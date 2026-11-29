@@ -83,12 +83,16 @@ def make_hook(shots: list[dict]) -> tuple[str, str]:
     pcts = " ".join(f"{s['pct']}%" for s in shots)
     low = min(shots, key=lambda s: s["pct"])
     if kills and kills == len(shots):
+        if len(shots) == 1:
+            return "One shot. One kill.", pcts
         return f"{words(len(shots))} shots. {words(kills)} kills.", pcts
     if low["hit"] and low["pct"] <= 45:
         return f"A {low['pct']}% shot.", "Watch it land."
     if misses and any(s["pct"] >= 80 and not s["hit"] for s in shots):
         hi = max((s for s in shots if not s["hit"]), key=lambda s: s["pct"])
         return f"{hi['pct']}% and it missed.", "The dice are the game's own."
+    if len(shots) == 1:
+        return "One shot. Real odds.", pcts
     return f"{words(len(shots))} shots. Real odds.", pcts
 
 
@@ -255,6 +259,14 @@ def main() -> int:
     run(["ffmpeg", "-hide_banner", "-y", "-i", str(raw), "-c:v", "copy", "-af", ln,
          "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", str(out)])
     i_lufs, tp = loudness(out)
+    # Short clips (under ~8 s) leave loudnorm's linear mode off target; one plain gain pass fixes it.
+    if abs(i_lufs + 14.0) > 0.8:
+        fixed = a.out / "work" / "clip_gain.mp4"
+        run(["ffmpeg", "-hide_banner", "-y", "-i", str(out), "-c:v", "copy", "-af",
+             f"volume={-14.0 - i_lufs:.2f}dB,alimiter=limit=0.85", "-c:a", "aac", "-b:a", "320k",
+             "-movflags", "+faststart", str(fixed)])
+        fixed.replace(out)
+        i_lufs, tp = loudness(out)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                 "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout)
     gates = {"lufs": i_lufs, "true_peak": tp, "duration": dur,
