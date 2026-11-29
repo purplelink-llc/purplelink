@@ -49,6 +49,7 @@ import { managedPaymentsOn, applyManagedPayments } from "../lib/managed-payments
 import { pickAddons, setOptionalItems } from "../lib/addons.mjs";
 import { appProductId } from "../lib/app-products.mjs";
 import { recoveryParams, isRecoveryParamError } from "../lib/checkout-recovery.mjs";
+import { CHECKOUT_NOTICE } from "../lib/newsletter.mjs";
 import { checkCode, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
 import { REF_RE, FRIEND_COUPON, FRIEND_PERCENT, friendEligible, checkRef, ensureFriendCoupon } from "../lib/referrals.mjs";
 import { checkoutSecretKey, priceEnvName, newAccountActive } from "../lib/stripe-account.mjs";
@@ -626,6 +627,10 @@ export default async function handler(request) {
     });
   }
   if (REFUND_TEXT[product]) params["custom_text[submit][message]"] = REFUND_TEXT[product];
+  // Newsletter notice under the Pay button (netlify/lib/newsletter.mjs adds paying buyers outside the EU, EEA, UK
+  // and Switzerland). The submit slot holds the refund line, so it goes in after_submit. If Stripe refuses it, the
+  // session is made again without it, so the notice can never block a sale.
+  params["custom_text[after_submit][message]"] = CHECKOUT_NOTICE;
   if (entry.seats) params["metadata[seats]"] = String(seats);
   if (entry.bundle) params["metadata[apps]"] = bundleParts.join(",");
   if (referralCode) {
@@ -709,6 +714,14 @@ export default async function handler(request) {
     if (!resp.ok && Object.keys(recovery).length && isRecoveryParamError(data)) {
       console.error("checkout: recovery parameters rejected, retrying without them:", data?.error?.param || data?.error?.code);
       ({ resp, data } = await post(params, `${idempotencyKey}:norecovery`));
+    }
+    if (!resp.ok && /after_submit|custom_text/i.test(`${data?.error?.param || ""} ${data?.error?.message || ""}`)) {
+      console.error("checkout: newsletter notice rejected, retrying without it:", data?.error?.param || data?.error?.code);
+      delete params["custom_text[after_submit][message]"];
+      ({ resp, data } = await post({ ...params, ...recovery }, `${idempotencyKey}:nonotice`));
+      if (!resp.ok && Object.keys(recovery).length && isRecoveryParamError(data)) {
+        ({ resp, data } = await post(params, `${idempotencyKey}:nonotice:norecovery`));
+      }
     }
   } catch (err) {
     console.error("checkout: stripe request failed:", err?.name, err?.message);

@@ -1,6 +1,6 @@
 /**
- * Step two of double opt-in for the Daily Digest, the researcher checklist, the Undershelf waitlist and the product
- * news asked for with "Send to my Mac" (send-to-mac.mjs).
+ * Step two of double opt-in for the Daily Digest, the researcher checklist, the Undershelf waitlist, the product
+ * news asked for with "Send to my Mac" (send-to-mac.mjs) and the Purplelink newsletter (newsletter-signup.mjs).
  *
  *   GET  ?t=<token>   The link in the confirmation email. Shows a page with one button and changes nothing, so
  *                     a mail scanner that follows the link cannot confirm an address for its owner.
@@ -18,6 +18,10 @@ import { addDigestSubscriber } from "../lib/digest-signup.mjs"
 import { completeChecklistSignup } from "./checklist-signup.mjs"
 import { completeUndershelfSignup } from "./undershelf-waitlist.mjs"
 import { completeNewsSignup, newsUnsubscribeUrl, NEWS_CONFIRM_KIND } from "./send-to-mac.mjs"
+import { getStore } from "@netlify/blobs"
+import {
+  addConfirmedSubscriber, NEWSLETTER_CONFIRM_KIND, NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE, newsletterUnsubscribeUrl,
+} from "../lib/newsletter.mjs"
 
 const SITE_ORIGIN = "https://purplelink.llc"
 const EMAIL_PATTERN = /^[^\s@<>"`\\]{1,64}@[^\s@<>"`\\]{1,190}\.[^\s@<>"`\\]{2,}$/
@@ -47,6 +51,10 @@ function identify(token, secret) {
   if (news && typeof news.e === "string" && EMAIL_PATTERN.test(news.e)) {
     return { kind: "news", email: news.e, product: typeof news.p === "string" ? news.p : "" }
   }
+  const letter = verifyConfirmToken(NEWSLETTER_CONFIRM_KIND, token, secret)
+  if (letter && typeof letter.e === "string" && EMAIL_PATTERN.test(letter.e)) {
+    return { kind: "newsletter", email: letter.e, source: typeof letter.p === "string" ? letter.p : "" }
+  }
   return null
 }
 
@@ -66,7 +74,8 @@ export default async function handler(request) {
   if (!who) return expired()
 
   const what = { digest: "the Purplelink Daily Digest", checklist: "the Purplelink submission checklist",
-    undershelf: "the Undershelf waitlist", news: "news about new Purplelink apps" }[who.kind]
+    undershelf: "the Undershelf waitlist", news: "news about new Purplelink apps",
+    newsletter: "the Purplelink newsletter" }[who.kind]
   if (request.method !== "POST") {
     return page(
       "Confirm your email", "Confirm your email",
@@ -88,6 +97,17 @@ export default async function handler(request) {
         `<p class="post-lede">${escapeHtml(who.email)} will get the next Daily Digest. Every email has an unsubscribe link.</p>
         <p>Know someone who would like it? Your referral link: <a href="${escapeHtml(share)}">${escapeHtml(share)}</a></p>
         <p><a href="/blog/">Back to the blog</a></p>`,
+      )
+    }
+    if (who.kind === "newsletter") {
+      await addConfirmedSubscriber(who.email, who.source ? `signup:${who.source}` : "signup",
+        { list: getStore(NEWSLETTER_STORE), unsub: getStore(NEWSLETTER_UNSUB_STORE) })
+      const stop = newsletterUnsubscribeUrl(who.email, secret)
+      return page(
+        "Subscribed", "You are on the newsletter",
+        `<p class="post-lede">${escapeHtml(who.email)} will get the next issue, about once a month: what Purplelink shipped, what the numbers did and what comes next.</p>
+        <p>Every issue has a one-click unsubscribe. To stop it now: <a href="${escapeHtml(stop)}">unsubscribe</a>.</p>
+        <p><a href="/products/">All products</a></p>`,
       )
     }
     if (who.kind === "news") {
