@@ -3,7 +3,7 @@
  * comes next. Two ways onto it:
  *
  *   "customer"   A paying buyer outside the EU, EEA, UK and Switzerland, added by stripe-webhook.mjs after a paid
- *                order (opt-out: checkout says so, every issue has a one-click unsubscribe). US law (CAN-SPAM) allows
+ *                order (opt-out: checkout says so, every issue has an unsubscribe link). US law (CAN-SPAM) allows
  *                this; EU/UK soft opt-in would need a refusal box at checkout, which Stripe cannot carry, so those
  *                buyers, and buyers whose billing country is unknown, are never added this way.
  *   "confirmed"  Anyone who signs up on the site and presses the button in the confirmation email
@@ -42,9 +42,14 @@ export const NO_OPTOUT_COUNTRIES = new Set([
   "GF", "GP", "MQ", "RE", "YT", "MF", "AX", "GI",
 ]);
 
-/** The checkout notice (checkout.mjs, custom_text[after_submit]). Kept here so the text and the rule match. */
+/**
+ * The checkout notice (checkout.mjs, custom_text[after_submit]). Kept here so the text and the rule match.
+ * Changing it changes the Stripe params, so bump the idempotency key prefix in checkout.mjs in the same change.
+ * Every issue must carry List-Unsubscribe (newsletterUnsubscribeUrl) and
+ * List-Unsubscribe-Post: List-Unsubscribe=One-Click, so mail clients can offer their own one-click button.
+ */
 export const CHECKOUT_NOTICE =
-  "We send customers the Purplelink newsletter, about once a month. Unsubscribe from any issue in one click. " +
+  "We send customers the Purplelink newsletter, about once a month. Unsubscribe from any issue. " +
   "Buyers in the EU, EEA, UK and Switzerland are not added unless they sign up.";
 
 export function normalEmail(value) {

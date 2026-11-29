@@ -81,7 +81,7 @@ async function sendConfirmation(to, link) {
   if (!apiKey) return "no_api_key";
   const what =
     "The newsletter comes about once a month: what Purplelink shipped, what the numbers did and what comes next. " +
-    "Every issue has a one-click unsubscribe.";
+    "Every issue has an unsubscribe link.";
   const mail = {
     from: FROM_ADDRESS,
     reply_to: REPLY_TO,
