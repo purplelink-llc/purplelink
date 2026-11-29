@@ -126,9 +126,18 @@ class HowtoAffiliate(unittest.TestCase):
     # tracking codes
 
     def test_fail_closed_without_youtube_ids(self):
-        self.assertTrue(all(v == "" for k, v in REAL["tracking"].items() if k != "TODO"))  # repo ships unset
-        for key in REAL["offers"]:
-            self.assertIsNone(A.line_for(sb_with(key), REAL, self.on), key)
+        blank = json.loads(json.dumps(REAL))
+        blank["tracking"] = {k: ("" if k != "TODO" else v) for k, v in REAL["tracking"].items()}
+        for key in blank["offers"]:
+            self.assertIsNone(A.line_for(sb_with(key), blank, self.on), key)
+
+    def test_shipped_codes_are_valid_and_youtube_only(self):
+        t = REAL["tracking"]
+        site = next(p.tag for p in aff.REGISTRY if p.id == "amazon")
+        self.assertNotEqual(t["amazon_tag"], site)
+        self.assertTrue(t["amazon_tag"] == "" or A._AMAZON_TAG.match(t["amazon_tag"]))
+        for k in ("impact_subid", "cj_sid"):
+            self.assertTrue(t[k] == "" or A._SUBID.match(t[k]), k)
 
     def test_never_falls_back_to_the_site_amazon_tag(self):
         site = next(p.tag for p in aff.REGISTRY if p.id == "amazon")

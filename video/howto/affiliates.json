@@ -1,8 +1,8 @@
 {
  "note": "Affiliate line on the daily how-to tutorial (16:9 only, never the Short or the Reel). Read by scripts/howto_affiliate.py. A storyboard opts in with \"affiliate\": \"<offer key>\" (checked by scripts/howto_gate.py); otherwise by_app decides; otherwise no link. Off unless ~/.purplelink/howto/AFFILIATE_ON exists. Test plan: docs/howto-affiliate-test.md.",
  "tracking": {
-  "TODO": "YouTube-only tracking codes, separate from the site's. Empty means unset, and an unset code means no affiliate link for that network (fail closed; the site tag is never used). Ben creates them: amazon_tag = a new Amazon Associates tracking ID for the YouTube channel (ends in -20), impact_subid = the Impact subId1 value for Setapp links, cj_sid = the CJ SID value for Parallels and NordVPN links.",
-  "amazon_tag": "",
+  "TODO": "YouTube-only tracking codes, separate from the site's. Empty means unset, and an unset code means no affiliate link for that network (fail closed; the site tag is never used). amazon_tag purplelinkyt-20 created 2026-11-28 and the channel added to the Associates site list; impact_subid and cj_sid stay empty until the channel is added as a property in Impact and CJ. Meaning: amazon_tag = the Amazon Associates tracking ID for the YouTube channel (ends in -20), impact_subid = the Impact subId1 value for Setapp links, cj_sid = the CJ SID value for Parallels and NordVPN links.",
+  "amazon_tag": "purplelinkyt-20",
   "impact_subid": "",
   "cj_sid": ""
  },
