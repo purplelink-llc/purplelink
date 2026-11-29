@@ -87,13 +87,15 @@ function parse(raw) {
 
 /**
  * Add a buyer after a paid order. `stores` is { list, unsub, followup } (Blobs stores), so tests pass Maps.
- * Returns one of: "added", "exists", "off", "not_paid", "no_email", "country", "unsubscribed".
+ * Returns one of: "added", "exists", "off", "not_paid", "no_notice", "no_email", "country", "unsubscribed".
  * Never throws for a missing field; the caller still wraps it, since enrollment must never touch delivery.
  */
 export async function enrollBuyer(session, product, stores, env = {}) {
   if (String(env.NEWSLETTER_BUYER_OPTOUT || "").toLowerCase() === "off") return "off";
   const paid = session && session.payment_status === "paid" && Number(session.amount_total) > 0;
   if (!paid) return "not_paid";
+  // Only sessions that showed CHECKOUT_NOTICE (checkout.mjs sets metadata.nl_notice beside it).
+  if (!session.metadata || session.metadata.nl_notice !== "1") return "no_notice";
   const details = session.customer_details || {};
   const email = normalEmail(details.email || session.customer_email);
   if (!email) return "no_email";

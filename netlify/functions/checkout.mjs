@@ -552,7 +552,7 @@ export default async function handler(request) {
     fixedProduct = await appProductId(secretKey, product, unitAmount);
   }
   const idempotencyKey = createHash("sha256")
-    .update(`v6:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}`)
+    .update(`v7:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}`)
     .digest("hex");
 
   // Attach the product key as Stripe metadata so the webhook can route
@@ -672,6 +672,9 @@ export default async function handler(request) {
     delete params["payment_method_types[1]"];
   }
   if (managed) applyManagedPayments(params, product);
+  // The buyer is added to the newsletter only when the notice is really on the page (stripe-webhook.mjs checks this
+  // flag). Managed Payments strips custom_text, so those sessions carry no flag.
+  if (params["custom_text[after_submit][message]"]) params["metadata[nl_notice]"] = "1";
   if (addonRows.length) {
     setOptionalItems(params, addonRows);
     // Only says which rows were OFFERED (the webhook reads the paid line items for what was bought).
@@ -718,6 +721,7 @@ export default async function handler(request) {
     if (!resp.ok && /after_submit|custom_text/i.test(`${data?.error?.param || ""} ${data?.error?.message || ""}`)) {
       console.error("checkout: newsletter notice rejected, retrying without it:", data?.error?.param || data?.error?.code);
       delete params["custom_text[after_submit][message]"];
+      delete params["metadata[nl_notice]"];
       ({ resp, data } = await post({ ...params, ...recovery }, `${idempotencyKey}:nonotice`));
       if (!resp.ok && Object.keys(recovery).length && isRecoveryParamError(data)) {
         ({ resp, data } = await post(params, `${idempotencyKey}:nonotice:norecovery`));

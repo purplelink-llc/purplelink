@@ -54,7 +54,7 @@ const stores = () => ({ list: storeFor(lib.NEWSLETTER_STORE), unsub: storeFor(li
 const listed = (email) => JSON.parse(blobs.get(`${lib.NEWSLETTER_STORE}/${emailHash(email)}`) || "null");
 const session = (over = {}) => ({
   payment_status: "paid", amount_total: 900,
-  customer_details: { email: "Buyer@Example.com", address: { country: "US" } }, ...over,
+  customer_details: { email: "Buyer@Example.com", address: { country: "US" } }, metadata: { nl_notice: "1" }, ...over,
 });
 
 // ---------- library ----------
@@ -84,6 +84,13 @@ test("free, unpaid and email-less orders are skipped", async () => {
   assert.equal(await lib.enrollBuyer(session({ payment_status: "unpaid" }), "p", stores()), "not_paid");
   assert.equal(await lib.enrollBuyer(session({ customer_details: { address: { country: "US" } } }), "p", stores()), "no_email");
   assert.equal(await lib.enrollBuyer(null, "p", stores()), "not_paid");
+});
+
+test("a session that never showed the checkout notice is not added", async () => {
+  assert.equal(await lib.enrollBuyer(session({ metadata: {} }), "p", stores()), "no_notice");
+  assert.equal(await lib.enrollBuyer(session({ metadata: { nl_notice: "0" } }), "p", stores()), "no_notice");
+  assert.equal(await lib.enrollBuyer(session({ metadata: undefined }), "p", stores()), "no_notice");
+  assert.equal(listed("buyer@example.com"), null);
 });
 
 test("an unsubscribed or follow-up-suppressed address is not added back", async () => {
@@ -195,26 +202,55 @@ test("confirming the emailed link puts the address on the list", async () => {
 
 // ---------- unsubscribe endpoint ----------
 
-test("one-click POST and GET both unsubscribe and store a suppression", async () => {
-  for (const method of ["POST", "GET"]) {
+const unsubUrl = (u) => `${fn}/newsletter-unsubscribe?u=${encodeURIComponent(u)}`;
+const formHeaders = { "Content-Type": "application/x-www-form-urlencoded" };
+
+test("a GET (as a mail scanner sends) shows the button and unsubscribes no one", async () => {
+  for (const method of ["GET", "HEAD"]) {
     blobs.clear();
     await lib.enrollBuyer(session(), "p", stores());
+    const before = blobs.size;
     const u = lib.newsletterUnsubscribeToken("buyer@example.com", SECRET);
-    const res = await unsubscribe(new Request(`${fn}/newsletter-unsubscribe?u=${encodeURIComponent(u)}`, { method }));
+    const res = await unsubscribe(new Request(unsubUrl(u), { method }));
     assert.equal(res.status, 200, method);
-    if (method === "POST") assert.deepEqual(await res.json(), { ok: true });
-    assert.equal(listed("buyer@example.com"), null, method);
-    assert.ok(blobs.get(`${lib.NEWSLETTER_UNSUB_STORE}/${emailHash("buyer@example.com")}`), method);
-    assert.equal(await lib.enrollBuyer(session(), "p", stores()), "unsubscribed", method);
+    if (method === "GET") {
+      const html = await res.text();
+      assert.match(html, /<form method="post" action="\/\.netlify\/functions\/newsletter-unsubscribe\?u=/);
+      assert.ok(html.includes(encodeURIComponent(u)));
+      assert.doesNotMatch(html, /You are unsubscribed/);
+    }
+    assert.ok(listed("buyer@example.com"), method);
+    assert.equal(blobs.size, before, method);
   }
 });
 
-test("a bad token changes nothing but still shows the page", async () => {
+test("the button's form POST and an RFC 8058 one-click POST both unsubscribe and store a suppression", async () => {
+  for (const kind of ["form", "one-click"]) {
+    blobs.clear();
+    await lib.enrollBuyer(session(), "p", stores());
+    const u = lib.newsletterUnsubscribeToken("buyer@example.com", SECRET);
+    const body = kind === "one-click" ? "List-Unsubscribe=One-Click" : "";
+    const res = await unsubscribe(new Request(unsubUrl(u), { method: "POST", headers: formHeaders, body }));
+    assert.equal(res.status, 200, kind);
+    if (kind === "one-click") assert.deepEqual(await res.json(), { ok: true });
+    else assert.match(await res.text(), /You are unsubscribed/);
+    assert.equal(listed("buyer@example.com"), null, kind);
+    assert.ok(blobs.get(`${lib.NEWSLETTER_UNSUB_STORE}/${emailHash("buyer@example.com")}`), kind);
+    assert.equal(await lib.enrollBuyer(session(), "p", stores()), "unsubscribed", kind);
+  }
+});
+
+test("a bad token changes nothing on GET or POST but still shows the page", async () => {
   await lib.enrollBuyer(session(), "p", stores());
   const before = blobs.size;
-  const res = await unsubscribe(new Request(`${fn}/newsletter-unsubscribe?u=bogus.token`));
-  assert.equal(res.status, 200);
-  assert.match(await res.text(), /You are unsubscribed/);
+  const get = await unsubscribe(new Request(unsubUrl("bogus.token")));
+  assert.equal(get.status, 200);
+  const post = await unsubscribe(new Request(unsubUrl("bogus.token"), { method: "POST", headers: formHeaders, body: "" }));
+  assert.equal(post.status, 200);
+  assert.match(await post.text(), /You are unsubscribed/);
+  const one = await unsubscribe(new Request(unsubUrl("bogus.token"),
+    { method: "POST", headers: formHeaders, body: "List-Unsubscribe=One-Click" }));
+  assert.deepEqual(await one.json(), { ok: true });
   assert.equal(blobs.size, before);
   assert.ok(listed("buyer@example.com"));
 });
@@ -231,7 +267,7 @@ const completed = (country, over = {}) => ({
   id: `evt_${country}`, type: "checkout.session.completed",
   data: { object: { id: `cs_live_nl_${country}_abcdefghij`, status: "complete", payment_status: "paid", amount_total: 900,
     amount_subtotal: 900, customer_details: { email: "reviewee@example.com", address: { country } },
-    metadata: { product: "paper-review-standard" }, ...over } },
+    metadata: { product: "paper-review-standard", nl_notice: "1" }, ...over } },
 });
 
 test("a paid US Paper Review order enrolls the buyer and still registers the order", async () => {
@@ -251,5 +287,12 @@ test("a German order registers but is not enrolled", async () => {
 test("the kill switch keeps the webhook from enrolling", async () => {
   process.env.NEWSLETTER_BUYER_OPTOUT = "off";
   await webhook(signed(completed("US")));
+  assert.equal(listed("reviewee@example.com"), null);
+});
+
+test("a US order whose session carried no notice flag (managed or fallback) registers but is not enrolled", async () => {
+  const res = await webhook(signed(completed("US", { metadata: { product: "paper-review-standard" } })));
+  assert.equal(res.status, 200);
+  assert.equal(calls.filter((c) => c.url.includes("/paper-review/register-token")).length, 1);
   assert.equal(listed("reviewee@example.com"), null);
 });
