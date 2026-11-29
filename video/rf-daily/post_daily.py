@@ -8,7 +8,7 @@ This wrapper fails closed:
 - ~/.purplelink/rubblefront-daily/PAUSE exists          -> post nothing
 - the ledger already has a post for today                -> post nothing
 - meta.json gates (loudness, length, lint) not all true   -> post nothing
-- voice slot empty and no VOICE_WAIVED file for the day  -> post nothing (approval is for the
+- no ElevenLabs voice from the pinned "rubblefront" voice id, and no VOICE_WAIVED -> post nothing (approval is for the
   cloned-voice version; a text-only day needs Ben's yes)
 - SKIP_TIKTOK in the state folder skips TikTok (YouTube still posts)
 - TikTok profile must be exactly ~/.tiktok_pipeline/chrome-profile-rubblefront (the uploader's
@@ -43,6 +43,7 @@ YT_UPLOAD = REPO / "scripts" / "yt-api-upload.py"
 YT_CHANNELS = REPO / "scripts" / "yt-channels.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rf_voice import voice_pin  # noqa: E402
 from post_meta import post_facebook, post_instagram  # noqa: E402
 from rf_lint import lint  # noqa: E402
 
@@ -137,8 +138,15 @@ def main() -> int:
     if not meta.get("synthetic_media"):
         log("BLOCK: synthetic_media must be true (AI art, cloned voice)")
         return 3
-    if not meta.get("voice") and not (a.day / "VOICE_WAIVED").exists():
-        log("BLOCK: no voice-over; the standing approval covers the cloned-voice version only")
+    v = meta.get("voice") or {}
+    pin = voice_pin()
+    voiced = bool(v.get("engine") == "elevenlabs" and pin and v.get("voice_id") == pin and v.get("lines"))
+    if voiced and "voice" not in meta.get("ai_line", ""):
+        log("BLOCK: voiced clip without the art-and-voice disclosure line")
+        return 3
+    if not voiced and not (a.day / "VOICE_WAIVED").exists():
+        log("BLOCK: no voice-over from the pinned RubbleFront voice; the standing approval covers "
+            "the cloned-voice version only")
         if not a.dry_run:
             return 3
 

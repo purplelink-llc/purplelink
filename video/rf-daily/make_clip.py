@@ -35,12 +35,14 @@ MUTED = (185, 178, 214)
 CYAN = (43, 208, 222)
 ORANGE = (255, 106, 31)
 AI_LINE = "The art is AI-generated; the game, rules and code are mine."
+AI_LINE_VOICE = "Art and voice are AI-generated; the game, rules and code are mine."
 CTA = "Free demo: link in bio"
 SEASON = "Full game Spring 2027"
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from rf_lint import lint  # noqa: E402
+from rf_voice import OUTRO, make_voice, spoken_intro  # noqa: E402
 
 SHOT_RE = re.compile(
     r"^LOG Your (?P<unit>[\w ]+?) fires at the enemy (?P<target>[\w ]+?) \((?P<pct>\d+)%\): "
@@ -116,7 +118,8 @@ def centered(d: ImageDraw.ImageDraw, y: int, text: str, f, fill) -> None:
     d.text(((W - w) / 2, y), text, font=f, fill=fill)
 
 
-def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, cta: bool) -> None:
+def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, cta: bool,
+                ai_line: str = AI_LINE) -> None:
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     if hook:
@@ -129,7 +132,7 @@ def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, c
         centered(d, y0 + 24, "RubbleFront", font("Fraunces-SemiBold.ttf", 64), INK)
         centered(d, y0 + 108, CTA, font("PlusJakartaSans-Bold.ttf", 44), ORANGE)
         centered(d, y0 + 168, SEASON, font("PlusJakartaSans-Regular.ttf", 34), MUTED)
-    centered(d, H - 210, AI_LINE, font("PlusJakartaSans-Regular.ttf", 30), MUTED)
+    centered(d, H - 210, ai_line, font("PlusJakartaSans-Regular.ttf", 30), MUTED)
     img.save(path)
 
 
@@ -179,9 +182,18 @@ def main() -> int:
     # shot, call to action for the last CTA_HOLD seconds.
     aims = [f / FPS - start for f in marks.get("aim", [])]
     cta_t = total - CTA_HOLD
+    # Voice first: the disclosure line on screen and in every caption depends on whether it exists.
+    # Spoken text comes only from the hook and a fixed outro, and passes the same lint.
+    spoken = [spoken_intro(hook), OUTRO]
+    if any(lint(t) for t in spoken):
+        print(f"GATE lint (voice): {[lint(t) for t in spoken]}", file=sys.stderr)
+        return 4
+    voice = make_voice(hook, work, {"intro": (0.25, cta_t - 0.2), "outro": (cta_t + 0.15, total - 0.1)},
+                       log=lambda m: print(m, file=sys.stderr))
+    ai_line = AI_LINE_VOICE if voice else AI_LINE
     segs: list[tuple[float, float, Path]] = []
     p = work / "ov_hook.png"
-    overlay_png(p, hook, None, False)
+    overlay_png(p, hook, None, False, ai_line)
     first_aim = max(0.0, aims[0]) if aims else 0.0
     segs.append((0.0, first_aim, p))
     caps = []
@@ -200,10 +212,10 @@ def main() -> int:
             if a1 - a0 < 0.2:
                 continue
             p = work / f"ov_shot{i}{tag}.png"
-            overlay_png(p, hook, c, False)
+            overlay_png(p, hook, c, False, ai_line)
             segs.append((a0, a1, p))
     p = work / "ov_cta.png"
-    overlay_png(p, hook, None, True)
+    overlay_png(p, hook, None, True, ai_line)
     segs.append((cta_t, total + 1, p))
 
     # Gate: every word on screen and in the post captions passes the wording lint.
@@ -213,11 +225,11 @@ def main() -> int:
                   f"#RubbleFront #indiegame #tactics #roguelite #gamedev",
         "yt_title": f"{hook[0]} | RubbleFront turn-based tactics",
         "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
-                          f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{AI_LINE}",
+                          f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{ai_line}",
         "instagram": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
-                     f"link in bio. {SEASON}. {AI_LINE} #RubbleFront #indiegame #tactics #roguelite",
+                     f"link in bio. {SEASON}. {ai_line} #RubbleFront #indiegame #tactics #roguelite",
         "facebook": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice.\n"
-                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}. {AI_LINE} #RubbleFront",
+                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}. {ai_line} #RubbleFront",
     }
     texts = [*hook, *caps, CTA, SEASON, *post.values()]
     problems = [f"{t!r}: {e}" for t in texts for e in lint(t)]
@@ -239,15 +251,34 @@ def main() -> int:
         fc.append(f"[{last}][{i + 2}:v]overlay=0:0:enable='between(t,{t0:.3f},{t1:.3f})'[v{i + 1}]")
         last = f"v{i + 1}"
     fc.append(f"[{last}]format=yuv420p[vout]")
-    aud = f"[1:a]apad=pad_dur={TAIL}[ga]"
+    # Audio: game sound, the bed (ducked under the voice) and the voice lines at their slots.
+    aud = [f"[1:a]apad=pad_dur={TAIL}[ga]"]
+    mix = ["[ga]"]
+    nxt = len(segs) + 2
+    if voice:
+        vos = []
+        for k, ln in enumerate(voice["lines"]):
+            inputs += ["-i", ln["file"]]
+            ms = int(ln["start"] * 1000)
+            aud.append(f"[{nxt}:a]aresample=48000,aformat=channel_layouts=stereo,adelay={ms}|{ms},"
+                       f"volume=1.6[vo{k}]")
+            vos.append(f"[vo{k}]")
+            nxt += 1
+        aud.append(f"{''.join(vos)}amix=inputs={len(vos)}:normalize=0,apad,atrim=0:{total:.3f}"
+                   + ("[vo];[vo]asplit[vk][vm]" if a.bed else "[vm]"))
     if a.bed:
         inputs += ["-stream_loop", "-1", "-i", str(a.bed)]
-        bi = len(segs) + 2
-        aud += (f";[{bi}:a]atrim=0:{total:.3f},volume={a.bed_db}dB,afade=t=out:st={total - 1.2:.3f}:d=1.2[bd]"
-                f";[ga][bd]amix=inputs=2:normalize=0[am]")
-    else:
-        aud += ";[ga]anull[am]"
-    fc.append(aud)
+        aud.append(f"[{nxt}:a]atrim=0:{total:.3f},volume={a.bed_db}dB,"
+                   f"afade=t=out:st={total - 1.2:.3f}:d=1.2[bd]")
+        if voice:
+            aud.append("[bd][vk]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=350[bdd]")
+            mix.append("[bdd]")
+        else:
+            mix.append("[bd]")
+    if voice:
+        mix.append("[vm]")
+    aud.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0[am]" if len(mix) > 1 else "[ga]anull[am]")
+    fc.append(";".join(aud))
     raw = work / "raw.mp4"
     run(["ffmpeg", "-hide_banner", "-y", *inputs, "-filter_complex", ";".join(fc),
          "-map", "[vout]", "-map", "[am]", "-t", f"{total:.3f}", "-r", str(FPS),
@@ -299,7 +330,7 @@ def main() -> int:
     meta = {"hook": hook, "captions": caps, "shots": shots, "start": start, "segments":
             [(round(t0, 2), round(t1, 2)) for t0, t1, _ in segs], "post": post, "gates": gates,
             "synthetic_media": True, "source": {"clip": str(a.clip), "log": str(a.log)},
-            "bed": str(a.bed) if a.bed else None}
+            "bed": str(a.bed) if a.bed else None, "voice": voice, "ai_line": ai_line}
     (a.out / "meta.json").write_text(json.dumps(meta, indent=2))
     ok = gates["lufs_ok"] and gates["peak_ok"] and gates["len_ok"]
     print(json.dumps({"out": str(out), **gates, "hook": hook, "captions": caps}, indent=2))
