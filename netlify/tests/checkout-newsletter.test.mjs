@@ -36,8 +36,9 @@ async function checkout(product, { flag = "", replies = [[200, { id: "cs_test_nl
   const calls = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, opts) => {
-    if (!String(url).includes("api.stripe.com")) throw new Error(`Unexpected fetch to ${url}`);
-    if (!String(url).includes("/v1/checkout/sessions")) {
+    const u = new URL(String(url));
+    if (u.hostname !== "api.stripe.com") throw new Error(`Unexpected fetch to ${url}`);
+    if (!u.pathname.startsWith("/v1/checkout/sessions")) {
       return new Response(JSON.stringify({ object: "list", data: [], has_more: false }), { status: 200 });
     }
     calls.push({ body: new URLSearchParams(opts.body), key: opts.headers["Idempotency-Key"] });
