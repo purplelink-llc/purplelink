@@ -30,6 +30,19 @@ _PLAIN = "Disclosure: the link marked (paid link) is an affiliate link. If you b
 _AMAZON = f"Disclosure: the link marked (paid link) is an affiliate link. {aff.AMAZON_DISCLOSURE}."
 _AMAZON_TAG = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}-2\d$")
 _SUBID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_CJ_PID = re.compile(r"^\d{5,12}$")
+_CJ_CLICK = re.compile(r"/click-\d+-")
+
+
+def _cj_property(base: str, tracking: dict) -> str | None:
+    """Swap the site's CJ property ID for the YouTube one (tracking cj_pid), so CJ credits the channel.
+    Unset cj_pid keeps the base as is; a malformed cj_pid or a base without /click-PID- fails closed."""
+    pid = str(tracking.get("cj_pid") or "")
+    if not pid:
+        return base
+    if not _CJ_PID.match(pid) or len(_CJ_CLICK.findall(base)) != 1:
+        return None
+    return _CJ_CLICK.sub(f"/click-{pid}-", base)
 
 
 def load_config(path: Path | None = None) -> dict:
@@ -81,10 +94,11 @@ def youtube_url(offer: dict, tracking: dict, registry=None) -> tuple[str, object
         if p.deep_link:
             if aff.program_for(url, registry) is not p:
                 return None
-            base, _ = p.deep_link.split("?url={url}")  # sid sits outside the encoded destination
-            return f"{base}?sid={sid}&url={quote(url, safe='')}", p
+            base = _cj_property(p.deep_link.split("?url={url}")[0], tracking)  # sid sits outside the encoded destination
+            return (f"{base}?sid={sid}&url={quote(url, safe='')}", p) if base else None
         if p.link and "?" not in p.link:
-            return f"{p.link}?sid={sid}", p
+            base = _cj_property(p.link, tracking)
+            return (f"{base}?sid={sid}", p) if base else None
         return None
     return None  # no YouTube sub-ID mechanism for this network: never reuse the site's code
 

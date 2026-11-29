@@ -149,10 +149,23 @@ class HowtoAffiliate(unittest.TestCase):
 
     def test_subids_are_added_per_network(self):
         self.assertTrue(A.line_for(sb_with("istat-menus"), cfg(**TRACK), self.on)["url"].endswith("/5114?subId1=youtube"))
-        pl = A.line_for(sb_with("windows-on-mac"), cfg(**TRACK), self.on)["url"]
+        pl = A.line_for(sb_with("windows-on-mac"), cfg(**{**TRACK, "cj_pid": ""}), self.on)["url"]
         self.assertTrue(pl.startswith("https://www.tkqlhce.com/click-101903253-15733336?sid=youtube&url=https%3A%2F%2F"))
         self.assertIsNone(A.line_for(sb_with("istat-menus"), cfg(**{**TRACK, "impact_subid": ""}), self.on))
         self.assertIsNone(A.line_for(sb_with("windows-on-mac"), cfg(**{**TRACK, "cj_sid": ""}), self.on))
+
+    def test_cj_youtube_property_replaces_site_pid(self):
+        pl = A.line_for(sb_with("windows-on-mac"), cfg(**{**TRACK, "cj_pid": "12345678"}), self.on)["url"]
+        self.assertTrue(pl.startswith("https://www.tkqlhce.com/click-12345678-15733336?sid=youtube&url=https%3A%2F%2F"))
+        self.assertNotIn("101903253", pl)
+        for bad in ("abc", "12", "1234567890123", "123 45"):
+            self.assertIsNone(A.line_for(sb_with("windows-on-mac"), cfg(**{**TRACK, "cj_pid": bad}), self.on), bad)
+
+    def test_shipped_cj_pid_is_not_the_site_pid(self):
+        pid = REAL["tracking"].get("cj_pid", "")
+        if pid:
+            self.assertRegex(pid, r"^\d{5,12}$")
+            self.assertNotEqual(pid, "101903253")
 
     # switch
 
