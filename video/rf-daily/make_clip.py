@@ -304,10 +304,14 @@ def main() -> int:
         i_lufs, tp = loudness(out)
     # The limiter caps sample peaks; AAC encoding can still push true peak over -0.5 dBTP. Trim the
     # overshoot plus 0.5 dB of margin (costs under 1 LU, which the -15.5 floor absorbs).
-    if tp > -0.5:
+    # Gravelly voices overshoot more after re-encoding, so up to three passes with a growing margin
+    # (-1.0, -1.5, -2.0 dBTP targets); the -15.5 LUFS floor still gates the result.
+    for margin in (1.0, 1.5, 2.0):
+        if tp <= -0.5:
+            break
         trimmed = a.out / "work" / "clip_trim.mp4"
         run(["ffmpeg", "-hide_banner", "-y", "-i", str(out), "-c:v", "copy", "-af",
-             f"volume={-1.0 - tp:.2f}dB", "-c:a", "aac", "-b:a", "320k",
+             f"volume={-margin - tp:.2f}dB", "-c:a", "aac", "-b:a", "320k",
              "-movflags", "+faststart", str(trimmed)])
         trimmed.replace(out)
         i_lufs, tp = loudness(out)
