@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Post one RubbleFront daily clip to TikTok @rubblefront and YouTube Shorts.
+"""Post one RubbleFront daily clip to TikTok, YouTube Shorts, Instagram Reels and the Facebook Page.
 
-Standing approval (2026-11-28): one clip per day on those two platforms, AI label on. Every
-other platform is a hand-post kit. This wrapper fails closed:
+Standing approval (2026-11-28): one clip per day, AI label on. TikTok and YouTube first; Instagram and
+Facebook added the same day (Ben: "Yes, both auto-post"). Replies, comments, DMs and spend stay manual.
+This wrapper fails closed:
 
 - ~/.purplelink/rubblefront-daily/PAUSE exists          -> post nothing
 - the ledger already has a post for today                -> post nothing
@@ -13,8 +14,10 @@ other platform is a hand-post kit. This wrapper fails closed:
 - TikTok profile must be exactly ~/.tiktok_pipeline/chrome-profile-rubblefront (the uploader's
   default profile is the NL account)
 - YouTube channel 'rubblefront' must be confirmed in scripts/yt-channels.json (Ben's step)
+- Instagram and Facebook need meta-page.json from meta_install.py, and the live Page name and
+  Instagram username must match the pins (post_meta.py)
 
-    python3 post_daily.py DAYDIR [--dry-run] [--only tiktok|youtube]
+    python3 post_daily.py DAYDIR [--dry-run] [--only tiktok|youtube|instagram|facebook]
 """
 from __future__ import annotations
 
@@ -31,7 +34,7 @@ HOME = Path.home()
 STATE = HOME / ".purplelink" / "rubblefront-daily"
 LEDGER = STATE / "ledger.jsonl"
 PAUSE = STATE / "PAUSE"
-SKIP_TIKTOK = STATE / "SKIP_TIKTOK"     # Ben 2026-11-29: no TikTok login for now; YouTube only
+SKIP_TIKTOK = STATE / "SKIP_TIKTOK"     # Ben 2026-11-28: no TikTok login for now; YouTube only
 TT_PROFILE = HOME / ".tiktok_pipeline" / "chrome-profile-rubblefront"
 TT_REPO = Path("/Volumes/Extreme SSD/TikTokPipeline")
 TT_ROOT = STATE / "tiktok-root"            # this pipeline's own post_queue.json lives here
@@ -40,6 +43,7 @@ YT_UPLOAD = REPO / "scripts" / "yt-api-upload.py"
 YT_CHANNELS = REPO / "scripts" / "yt-channels.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from post_meta import post_facebook, post_instagram  # noqa: E402
 from rf_lint import lint  # noqa: E402
 
 
@@ -114,7 +118,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("day", type=Path)
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--only", choices=["tiktok", "youtube"])
+    ap.add_argument("--only", choices=["tiktok", "youtube", "instagram", "facebook"])
     a = ap.parse_args()
     today = datetime.date.today().isoformat()
 
@@ -139,7 +143,8 @@ def main() -> int:
             return 3
 
     rc = 0
-    for plat, fn in (("tiktok", post_tiktok), ("youtube", post_youtube)):
+    for plat, fn in (("tiktok", post_tiktok), ("youtube", post_youtube),
+                     ("instagram", post_instagram), ("facebook", post_facebook)):
         if a.only and a.only != plat:
             continue
         if plat == "tiktok" and SKIP_TIKTOK.exists():
