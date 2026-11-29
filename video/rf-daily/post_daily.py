@@ -98,7 +98,7 @@ def post_tiktok(day: Path, meta: dict, dry: bool) -> int:
 
 def post_youtube(day: Path, meta: dict, dry: bool) -> int:
     if not yt_confirmed():
-        log("BLOCK: YouTube channel 'rubblefront' not confirmed in scripts/yt-channels.json (Ben's step)")
+        log("BLOCK: no confirmed 'rubblefront' entry in scripts/yt-channels.json (Ben adds it; see the rubblefront-daily-content skill)")
         return 2
     cmd = [sys.executable, str(YT_UPLOAD), "--channel", "rubblefront", "--kind", "gameplay-short",
            str(day / "clip.mp4"), "--title", meta["post"]["yt_title"],
