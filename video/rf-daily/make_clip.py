@@ -23,9 +23,20 @@ from PIL import Image, ImageDraw, ImageFont
 
 FPS = 30
 W, H = 1080, 1920
-TOP = 260            # hook strip height
+# Layouts. The crop aspect must equal the game box aspect (1080 / game_h) or the board stretches.
+# strip: hook strip on top, caption strip under the game. tall: a bigger board, a thinner hook.
+LAYOUTS = {
+    "strip": {"top": 260, "game_h": 1240, "crop": (110, 200, 860, 987),
+              "hook_y": (92, 186), "hook_size": (76, 44)},
+    "tall": {"top": 170, "game_h": 1340, "crop": (110, 160, 860, 1067),
+             "hook_y": (34, 118), "hook_size": (70, 36)},
+}
+# Formats: geometry plus how the shot is told in the strip under the game.
+FORMATS = {"strip": "strip", "bigodds": "strip", "tall": "tall", "tally": "strip"}
+TOP = 260            # hook strip height (strip layout; kept for callers)
 GAME_H = 1240        # game box height (1080 wide)
 CROP = (110, 200, 860, 987)  # x, y, w, h in the 1024x1730 capture (about 1.26x punch-in)
+CTA_Y = 1524         # call to action block, fixed so every layout clears the AI line at H - 210
 TAIL = 1.2           # seconds the last frame is held under the call to action
 CTA_HOLD = 3.0
 MAX_LEN = 14.8
@@ -34,6 +45,8 @@ INK = (245, 242, 255)
 MUTED = (185, 178, 214)
 CYAN = (43, 208, 222)
 ORANGE = (255, 106, 31)
+ACCENTS = {"grassland": (120, 214, 120), "snow": (150, 205, 255), "desert": (255, 184, 72),
+           "ruins": CYAN}
 AI_LINE = "The art is AI-generated; the game, rules and code are mine."
 AI_LINE_VOICE = "Art and voice are AI-generated; the game, rules and code are mine."
 CTA = "Free demo: link in bio"
@@ -78,24 +91,62 @@ def words(n: int) -> str:
     return ["No", "One", "Two", "Three", "Four", "Five", "Six"][n] if n < 7 else str(n)
 
 
-def make_hook(shots: list[dict]) -> tuple[str, str]:
-    """Two short lines, both true to the log."""
+def art(pct) -> str:
+    """Article for a spoken percentage: an 8%, an 11%, an 18%, an 80-89%; a otherwise."""
+    n = int(pct)
+    return "an" if n in (8, 11, 18) or 80 <= n <= 89 else "a"
+
+
+def hook_options(shots: list[dict]) -> list[tuple[str, str]]:
+    """Every hook that is true to this log, strongest first."""
+    n = len(shots)
     kills = sum(s["kill"] for s in shots)
     misses = sum(not s["hit"] for s in shots)
     pcts = " ".join(f"{s['pct']}%" for s in shots)
     low = min(shots, key=lambda s: s["pct"])
-    if kills and kills == len(shots):
-        if len(shots) == 1:
-            return "One shot. One kill.", pcts
-        return f"{words(len(shots))} shots. {words(kills)} kills.", pcts
+    shot_w = "shot" if n == 1 else "shots"
+    kill_w = "kill" if kills == 1 else "kills"
+    opts: list[tuple[str, str]] = []
+    if kills and kills == n:
+        opts.append(("One shot. One kill." if n == 1 else f"{words(n)} shots. {words(kills)} kills.", pcts))
+    elif kills:
+        opts.append((f"{words(n)} {shot_w}. {words(kills)} {kill_w}.", pcts))
     if low["hit"] and low["pct"] <= 45:
-        return f"A {low['pct']}% shot.", "Watch it land."
-    if misses and any(s["pct"] >= 80 and not s["hit"] for s in shots):
-        hi = max((s for s in shots if not s["hit"]), key=lambda s: s["pct"])
-        return f"{hi['pct']}% and it missed.", "The dice are the game's own."
-    if len(shots) == 1:
-        return "One shot. Real odds.", pcts
-    return f"{words(len(shots))} shots. Real odds.", pcts
+        opts.append((f"{art(low['pct']).capitalize()} {low['pct']}% shot.", "Watch it land."))
+    missed = [s for s in shots if not s["hit"]]
+    if missed and max(s["pct"] for s in missed) >= 75:
+        hi = max(missed, key=lambda s: s["pct"])
+        opts.append((f"{hi['pct']}% and it missed.", "The dice are the game's own."))
+    if any(s["crit"] for s in shots):
+        opts.append(("A critical hit.", pcts))
+    if kills:
+        last = [s for s in shots if s["kill"]][-1]
+        opts.append((f"The enemy {last['target']} goes down.", pcts))
+    opts.append((f"Would you take {art(shots[0]['pct'])} {shots[0]['pct']}% shot?", pcts))
+    opts.append(("Every roll is real.", pcts))
+    if misses == 0 and n > 1:
+        opts.append((f"{words(n)} shots. No misses.", pcts))
+    opts.append((f"{words(n)} {shot_w}. Real odds.", pcts))
+    seen, out = set(), []
+    for o in opts:
+        if o[0] not in seen:
+            seen.add(o[0])
+            out.append(o)
+    return out
+
+
+def make_hook(shots: list[dict], pick: int = 0) -> tuple[str, str]:
+    """Two short lines, both true to the log. pick rotates through the true options."""
+    opts = hook_options(shots)
+    return opts[pick % len(opts)]
+
+
+def stamp(s: dict) -> str:
+    if not s["hit"]:
+        return "MISS"
+    if s["kill"]:
+        return "DESTROYED"
+    return "CRITICAL HIT" if s["crit"] else "HIT"
 
 
 def shot_caption(s: dict) -> str:
@@ -113,25 +164,66 @@ def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(base / name), size)
 
 
+def fit(d: ImageDraw.ImageDraw, text: str, name: str, size: int, room: int = W - 96):
+    """Largest font up to `size` whose line fits inside the side margins."""
+    while size > 28 and d.textlength(text, font=font(name, size)) > room:
+        size -= 2
+    return font(name, size)
+
+
 def centered(d: ImageDraw.ImageDraw, y: int, text: str, f, fill) -> None:
     w = d.textlength(text, font=f)
     d.text(((W - w) / 2, y), text, font=f, fill=fill)
 
 
+CHIP = {  # state: (fill, outline, text colour); None means "use the accent"
+    "pending": ((28, 33, 52), (70, 76, 104), MUTED),
+    "aim": ((28, 33, 52), None, INK),
+    "hit": (None, None, BG),
+    "kill": (ORANGE, ORANGE, BG),
+    "miss": ((28, 33, 52), (70, 76, 104), MUTED),
+}
+
+
+def chip_label(s: dict, state: str) -> str:
+    return {"hit": f"{s['pct']}% HIT", "kill": f"{s['pct']}% KILL", "miss": f"{s['pct']}% MISS"}.get(
+        state, f"{s['pct']}%")
+
+
 def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, cta: bool,
-                ai_line: str = AI_LINE) -> None:
+                ai_line: str = AI_LINE, layout: dict | None = None, accent=CYAN,
+                big: tuple[str, tuple] | None = None, chips: list[tuple[str, str]] | None = None) -> None:
+    L = layout or LAYOUTS["strip"]
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     if hook:
-        centered(d, 92, hook[0], font("Fraunces-SemiBold.ttf", 76), INK)
-        centered(d, 186, hook[1], font("PlusJakartaSans-Bold.ttf", 44), CYAN)
-    y0 = TOP + GAME_H
-    if caption:
-        centered(d, y0 + 40, caption, font("PlusJakartaSans-Bold.ttf", 42), INK)
+        centered(d, L["hook_y"][0], hook[0], fit(d, hook[0], "Fraunces-SemiBold.ttf", L["hook_size"][0]), INK)
+        centered(d, L["hook_y"][1], hook[1], fit(d, hook[1], "PlusJakartaSans-Bold.ttf", L["hook_size"][1]), accent)
+    y0 = L["top"] + L["game_h"]
     if cta:
-        centered(d, y0 + 24, "RubbleFront", font("Fraunces-SemiBold.ttf", 64), INK)
-        centered(d, y0 + 108, CTA, font("PlusJakartaSans-Bold.ttf", 44), ORANGE)
-        centered(d, y0 + 168, SEASON, font("PlusJakartaSans-Regular.ttf", 34), MUTED)
+        centered(d, CTA_Y, "RubbleFront", font("Fraunces-SemiBold.ttf", 64), INK)
+        centered(d, CTA_Y + 84, CTA, font("PlusJakartaSans-Bold.ttf", 44), ORANGE)
+        centered(d, CTA_Y + 144, SEASON, font("PlusJakartaSans-Regular.ttf", 34), MUTED)
+    elif big:
+        centered(d, y0 + 4, big[0], font("Fraunces-SemiBold.ttf", 128 if len(big[0]) <= 9 else 96), big[1])
+        if caption:
+            centered(d, y0 + 156, caption, font("PlusJakartaSans-Bold.ttf", 32), MUTED)
+    elif chips:
+        n, gap = len(chips), 24
+        cw = min(300, (W - 120 - gap * (n - 1)) // n)
+        x = (W - (cw * n + gap * (n - 1))) // 2
+        f = font("PlusJakartaSans-Bold.ttf", 38)
+        for label, state in chips:
+            fill, line, ink = CHIP[state]
+            d.rounded_rectangle((x, y0 + 22, x + cw, y0 + 102), radius=18, fill=fill or accent,
+                                outline=line or accent, width=4)
+            tw = d.textlength(label, font=f)
+            d.text((x + (cw - tw) / 2, y0 + 39), label, font=f, fill=ink)
+            x += cw + gap
+        if caption:
+            centered(d, y0 + 124, caption, font("PlusJakartaSans-Bold.ttf", 34), INK)
+    elif caption:
+        centered(d, y0 + 40, caption, font("PlusJakartaSans-Bold.ttf", 42), INK)
     centered(d, H - 210, ai_line, font("PlusJakartaSans-Regular.ttf", 30), MUTED)
     img.save(path)
 
@@ -158,7 +250,14 @@ def main() -> int:
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--bed", type=Path, help="music bed (the game's own tracks)")
     ap.add_argument("--bed-db", type=float, default=-15.0)
+    ap.add_argument("--format", choices=sorted(FORMATS), default="strip")
+    ap.add_argument("--accent", default="ruins", help="biome name or r,g,b")
+    ap.add_argument("--pick", type=int, default=0, help="rotates through the hooks true to this log")
+    ap.add_argument("--design", default="{}", help="JSON recorded in meta.json (the day's plan)")
     a = ap.parse_args()
+    L = LAYOUTS[FORMATS[a.format]]
+    accent = ACCENTS.get(a.accent) or tuple(int(v) for v in a.accent.split(","))
+    design = json.loads(a.design)
 
     shots, marks = parse_log(a.log)
     if not shots or not any(s["hit"] for s in shots):
@@ -172,7 +271,7 @@ def main() -> int:
     if total > MAX_LEN:
         start = end - (MAX_LEN - TAIL)
         body, total = end - start, MAX_LEN
-    hook = make_hook(shots)
+    hook = make_hook(shots, a.pick)
 
     a.out.mkdir(parents=True, exist_ok=True)
     work = a.out / "work"
@@ -192,8 +291,21 @@ def main() -> int:
                        log=lambda m: print(m, file=sys.stderr))
     ai_line = AI_LINE_VOICE if voice else AI_LINE
     segs: list[tuple[float, float, Path]] = []
+    look = {"ai_line": ai_line, "layout": L, "accent": accent}
+
+    def chip_row(upto: int, phase: str) -> list[tuple[str, str]] | None:
+        """Tally chips: shots before `upto` resolved, shot `upto` aiming or resolved, the rest pending."""
+        if a.format != "tally":
+            return None
+        row = []
+        for j, s in enumerate(shots):
+            res = "kill" if s["kill"] else "hit" if s["hit"] else "miss"
+            st = res if j < upto or (j == upto and phase == "r") else "aim" if j == upto else "pending"
+            row.append((chip_label(s, st), st))
+        return row
+
     p = work / "ov_hook.png"
-    overlay_png(p, hook, None, False, ai_line)
+    overlay_png(p, hook, None, False, chips=chip_row(-1, "a"), **look)
     first_aim = max(0.0, aims[0]) if aims else 0.0
     segs.append((0.0, first_aim, p))
     caps = []
@@ -207,15 +319,23 @@ def main() -> int:
             continue
         aim_cap = f"{s['unit']} at {s['target']}: {s['pct']}%"
         cap = shot_caption(s)
-        caps += [aim_cap, cap]
-        for tag, c, a0, a1 in (("a", aim_cap, t0, min(t_res, t1)), ("r", cap, t_res, t1)):
+        if a.format == "bigodds":
+            pair = (("a", f"{s['unit']} at {s['target']}", (f"{s['pct']}%", INK)),
+                    ("r", f"{s['unit']} at {s['target']}, {s['pct']}%",
+                     (stamp(s), ORANGE if s["kill"] else accent if s["hit"] else MUTED)))
+        else:
+            pair = (("a", aim_cap, None), ("r", cap, None))
+        caps += [c for _, c, _ in pair] + [b[0] for _, _, b in pair if b]
+        for (tag, c, big), a0, a1 in ((pair[0], t0, min(t_res, t1)), (pair[1], t_res, t1)):
             if a1 - a0 < 0.2:
                 continue
             p = work / f"ov_shot{i}{tag}.png"
-            overlay_png(p, hook, c, False, ai_line)
+            overlay_png(p, hook, c, False, big=big, chips=chip_row(i, tag), **look)
             segs.append((a0, a1, p))
+    if a.format == "tally":
+        caps += [chip_label(s, "kill" if s["kill"] else "hit" if s["hit"] else "miss") for s in shots]
     p = work / "ov_cta.png"
-    overlay_png(p, hook, None, True, ai_line)
+    overlay_png(p, hook, None, True, **look)
     segs.append((cta_t, total + 1, p))
 
     # Gate: every word on screen and in the post captions passes the wording lint.
@@ -237,15 +357,15 @@ def main() -> int:
         print("GATE lint:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 4
 
-    x, y, cw, ch = CROP
+    x, y, cw, ch = L["crop"]
     inputs = ["-ss", f"{start:.3f}", "-t", f"{body:.3f}", "-i", str(a.clip),
               "-ss", f"{start:.3f}", "-t", f"{body:.3f}", "-i", str(a.clip.with_suffix(".wav"))]
     for _, _, png in segs:
         inputs += ["-loop", "1", "-i", str(png)]
     fc = [f"color=c=0x0f1320:s={W}x{H}:r={FPS}:d={total:.3f}[bg]",
-          f"[0:v]crop={cw}:{ch}:{x}:{y},scale={W}:{GAME_H}:flags=lanczos,setsar=1,"
+          f"[0:v]crop={cw}:{ch}:{x}:{y},scale={W}:{L['game_h']}:flags=lanczos,setsar=1,"
           f"tpad=stop_mode=clone:stop_duration={TAIL}[g]",
-          f"[bg][g]overlay=0:{TOP}[v0]"]
+          f"[bg][g]overlay=0:{L['top']}[v0]"]
     last = "v0"
     for i, (t0, t1, _) in enumerate(segs):
         fc.append(f"[{last}][{i + 2}:v]overlay=0:0:enable='between(t,{t0:.3f},{t1:.3f})'[v{i + 1}]")
@@ -315,6 +435,18 @@ def main() -> int:
              "-movflags", "+faststart", str(trimmed)])
         trimmed.replace(out)
         i_lufs, tp = loudness(out)
+    # Rescue: the peak trims above lower the whole mix, which can sink it under the -15.5 floor
+    # (2026-11-28 and a 2026-12-05 dry run hit -16.1). Gain back to -14 under a limiter at -3 dBFS with
+    # auto level off (alimiter's default auto level renormalizes to 0 dBFS and undoes the ceiling).
+    if not (-15.5 <= i_lufs <= -12.5 and tp <= -0.5):
+        rescued = a.out / "work" / "clip_rescue.mp4"
+        run(["ffmpeg", "-hide_banner", "-y", "-i", str(out), "-c:v", "copy", "-af",
+             f"volume={-14.0 - i_lufs:.2f}dB,alimiter=limit=0.71:level=disabled", "-c:a", "aac",
+             "-b:a", "320k", "-movflags", "+faststart", str(rescued)])
+        r_lufs, r_tp = loudness(rescued)
+        if -15.5 <= r_lufs <= -12.5 and r_tp <= -0.5:
+            rescued.replace(out)
+            i_lufs, tp = r_lufs, r_tp
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                 "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout)
     gates = {"lufs": i_lufs, "true_peak": tp, "duration": dur,
@@ -334,7 +466,8 @@ def main() -> int:
     meta = {"hook": hook, "captions": caps, "shots": shots, "start": start, "segments":
             [(round(t0, 2), round(t1, 2)) for t0, t1, _ in segs], "post": post, "gates": gates,
             "synthetic_media": True, "source": {"clip": str(a.clip), "log": str(a.log)},
-            "bed": str(a.bed) if a.bed else None, "voice": voice, "ai_line": ai_line}
+            "bed": str(a.bed) if a.bed else None, "voice": voice, "ai_line": ai_line,
+            "format": a.format, "accent": list(accent), "pick": a.pick, "design": design}
     (a.out / "meta.json").write_text(json.dumps(meta, indent=2))
     ok = gates["lufs_ok"] and gates["peak_ok"] and gates["len_ok"]
     print(json.dumps({"out": str(out), **gates, "hook": hook, "captions": caps}, indent=2))
