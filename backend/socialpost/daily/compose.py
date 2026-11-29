@@ -1,10 +1,13 @@
 """Deterministic post text: templates plus the page's own facts. No model, no paid API.
 
-Four formats are rotated across days so they can be compared (the weekly report does that):
-  card       image plus a short headline and the link
-  link       the headline and the link, nothing else
-  question   a question hook (fixed wording per kind), then the page's own description
-  statement  a plain statement: the headline, then the page's own description
+One weekly series, one format per weekday (`weekday_formats` in the config), so each day reads like a regular column:
+  this_week     Mon  "This week: ..."      something published in the last seven days
+  shipped       Tue  "Shipped: ..."        a release
+  how_it_works  Wed  "How it works: ..."   a page with steps or real section headings, those facts first
+  numbers       Thu  "By the numbers: ..." a page whose own facts carry a number, that fact first
+  lesson        Fri  "Lesson: ..."         a blog post
+  plain         any  the plain headline ("<App> 1.2 is out.", "New guide: ...") when the day's format does not fit
+When the day's format does not fit the picked page, the page's natural fit is used, then plain (see score.resolve_format).
 
 Voice (CLAUDE.md, .agents/product-marketing.md): calm, plain, specific. No em dashes, no emojis, no buzzwords.
 Every sentence of description is copied from the page, never paraphrased, so the vetting gate can check it.
@@ -17,7 +20,7 @@ from ..spec import SPEC
 from ..text import measure, utm_link
 
 MAX_SENTENCE_WORDS = 30  # Ben-voice limit for Mastodon text (enforced again in vet.py)
-FORMATS = ("card", "link", "question", "statement")
+FORMATS = ("this_week", "shipped", "how_it_works", "numbers", "lesson", "plain")
 
 HEADLINE = {
     "release": "{title} is out.",
@@ -29,15 +32,13 @@ HEADLINE = {
     "evergreen:tool": "From our tools: {title}",
     "evergreen:blog": "From the blog: {title}",
 }
-QUESTION = {
-    "release": "What changed in {title}?",
-    "guide": "Looking for a plain answer? {title}",
-    "blog": "Curious how this went? {title}",
-    "tool": "Need this done quickly? {title}",
-    "video": "Stuck on this? {title}",
-    "evergreen:guide": "Still looking for this? {title}",
-    "evergreen:tool": "Still looking for this? {title}",
-    "evergreen:blog": "Still looking for this? {title}",
+# The weekday series: a label in front of the title, on the same line (so a Mastodon line still names the page).
+SERIES = {
+    "this_week": {"release": "This week: {title} is out.", "other": "This week: {title}"},
+    "shipped": {"release": "Shipped: {title}.", "other": "Shipped: {title}"},
+    "how_it_works": {"release": "How it works: {title}", "other": "How it works: {title}"},
+    "numbers": {"release": "By the numbers: {title}", "other": "By the numbers: {title}"},
+    "lesson": {"release": "Lesson: {title}", "other": "Lesson: {title}"},
 }
 # Mastodon is written as Ben (his `benampel` skill, tutorial register) with no filler: the same first line as the other
 # platforms ("<App> <version> is out." or "New guide: <title>"), then the page's own verified sentences (each under 31
@@ -56,7 +57,8 @@ FACT_TEMPLATES = ["It covers {a} and {b}.", "The page lays it out in {steps}."]
 
 # Every word the templates themselves introduce. The vetting gate lets these through and requires everything else
 # that looks like a name or a number to appear in the page's own facts.
-TEMPLATE_TEXT = " ".join(list(HEADLINE.values()) + list(QUESTION.values()) + [MASTODON_CLOSING] + FACT_TEMPLATES + ["Link:"])
+TEMPLATE_TEXT = " ".join(list(HEADLINE.values()) + [t for v in SERIES.values() for t in v.values()] + [MASTODON_CLOSING]
+                         + FACT_TEMPLATES + ["Link:"])
 TEMPLATE_VOCAB = {w.lower() for w in re.findall(r"[A-Za-z]+", TEMPLATE_TEXT)}
 
 
@@ -69,8 +71,9 @@ def _key(c) -> str:
 
 
 def headline(c, facts: dict, fmt: str, platform: str = "") -> str:
-    table = QUESTION if fmt == "question" and platform != "mastodon" else HEADLINE
-    return table[_key(c)].format(title=facts["title"])
+    if fmt in SERIES:
+        return SERIES[fmt]["release" if c.kind == "release" else "other"].format(title=facts["title"])
+    return HEADLINE[_key(c)].format(title=facts["title"])
 
 
 # Longest a post may be, a little under each platform's limit (LinkedIn is read as a short note).
@@ -98,21 +101,50 @@ NOT_CONTENT_HEADING = re.compile(r"^\s*(on this page|contents|table of contents|
                                  r"related( guides| reading)?|see also|further reading)\s*$|\$\d", re.I)
 
 
-def fact_units(facts: dict, platform: str) -> list[str]:
+def fact_units(facts: dict, platform: str, fmt: str = "") -> list[str]:
     """Verified fact sentences for a post, best first: the page's own description (or, for a release, its changelog
     entry), then a line built from its section headings and one from a step count it states. Boilerplate such as
     'Earlier versions install ... through Check for Updates' is dropped."""
     base = sentences(facts.get("description") or "") or sentences(facts.get("notes") or "")
     base = [s for s in base if not any(b in s.lower() for b in BOILERPLATE) and not DEPENDENT.match(s)][:6]
     units = base[:3]
-    heads = [h for h in facts.get("headings") or [] if not NOT_CONTENT_HEADING.search(h)]
+    structure = []
+    heads = content_headings(facts)
     if len(heads) >= 2:
-        units.append(FACT_TEMPLATES[0].format(a=lower_first(heads[0]), b=lower_first(heads[1])))
+        structure.append(FACT_TEMPLATES[0].format(a=lower_first(heads[0]), b=lower_first(heads[1])))
     if facts.get("steps"):
-        units.append(FACT_TEMPLATES[1].format(steps=facts["steps"]))
+        structure.append(FACT_TEMPLATES[1].format(steps=facts["steps"]))
+    units = structure + units if fmt == "how_it_works" else units + structure
+    if fmt == "numbers":
+        units = [u for u in units if has_number(u, facts)] + [u for u in units if not has_number(u, facts)]
     if platform == "mastodon":
         units = [u for u in units if len(u.split()) <= MAX_SENTENCE_WORDS and "?" not in u]
     return units
+
+
+def content_headings(facts: dict) -> list[str]:
+    return [h for h in facts.get("headings") or [] if not NOT_CONTENT_HEADING.search(h)]
+
+
+def has_number(unit: str, facts: dict) -> bool:
+    """A number the reader can use: the release's own version string does not count."""
+    v = facts.get("version") or ""
+    return bool(re.search(r"\d", unit.replace(v, "") if v else unit))
+
+
+def eligible(fmt: str, c, facts: dict, today) -> bool:
+    """Does this page fit the format? plain always does."""
+    if fmt == "shipped":
+        return c.kind == "release"
+    if fmt == "this_week":
+        return c.kind != "evergreen" and c.published is not None and c.age_days(today) <= 6
+    if fmt == "how_it_works":
+        return bool(facts.get("steps")) or len(content_headings(facts)) >= 2
+    if fmt == "numbers":
+        return all(any(has_number(u, facts) for u in fact_units(facts, p)) for p in ("", "mastodon"))
+    if fmt == "lesson":
+        return c.kind == "blog" or (c.kind == "evergreen" and c.page_kind == "blog")
+    return fmt == "plain"
 
 
 def description_for(facts: dict) -> list[str]:
@@ -126,10 +158,9 @@ def clause(sentence: str) -> str | None:
 
 
 def _options(units: list[str], fmt: str, platform: str = "") -> list[list[str]]:
-    """Fact lists to try, richest first. card and link carry one fact (two on LinkedIn, which has no image);
-    question and statement carry up to two. When the last sentence is too long, its clause before a colon is tried."""
-    most = 2 if platform in ("linkedin", "facebook") or fmt not in ("card", "link") or \
-        (units and len(units[0].split()) < 8) else 1       # a very short first fact ("New: Where your space went.") needs a second
+    """Fact lists to try, richest first: up to two facts, then one. When the last sentence is too long, its clause
+    before a colon is tried. A `numbers` post only takes lists that still carry a number (see compose_best)."""
+    most = 2
     opts = []
     for k in range(min(most, len(units)), 0, -1):
         cut = clause(units[k - 1])
@@ -184,23 +215,32 @@ def compose_best(c, facts: dict, fmt: str, platforms: list[str], campaign: str):
     (Mastodon never: its template needs a fact to introduce). The richest wording that fits wins."""
     out, bad = {}, {}
     for p in platforms:
-        spec = SPEC[p]
-        limit = min(spec["text"], SOFT_LIMIT.get(p, spec["text"]))
-        units = fact_units(facts, p)
-        for opt in _options(units, fmt, p):
-            tries = [_body(c, facts, fmt, p, opt, True), _body(c, facts, fmt, p, opt, False)]
-            body = next((b for b in dict.fromkeys(tries)
-                         if measure(render_preview(b, p, c.url, campaign), spec["count"]) <= limit), None)
-            if body:
-                out[p] = body
-                break
+        body, why = _compose_one(c, facts, fmt, p, campaign)
+        if body is None and fmt != "plain":          # the day's label does not fit here: the plain headline instead
+            body, _ = _compose_one(c, facts, "plain", p, campaign)
+        if body is None:
+            bad[p] = why
         else:
-            if p != "mastodon" and title_is_a_fact(c, facts):
-                body = _body(c, facts, fmt, p, [])
-                body = body.replace("  ", " ").replace(" \n\n", "\n\n")
-                if measure(render_preview(body, p, c.url, campaign), spec["count"]) <= limit:
-                    out[p] = body
-                    continue
-            bad[p] = f"{p}: no verified fact fits within {limit} {spec['count']}" if units else \
-                f"{p}: the page gives no verified fact sentence to use"
+            out[p] = body
     return out, bad
+
+
+def _compose_one(c, facts: dict, fmt: str, p: str, campaign: str):
+    spec = SPEC[p]
+    limit = min(spec["text"], SOFT_LIMIT.get(p, spec["text"]))
+    units = fact_units(facts, p, fmt)
+    for opt in _options(units, fmt, p):
+        if fmt == "numbers" and not any(has_number(u, facts) for u in opt):
+            continue
+        tries = [_body(c, facts, fmt, p, opt, True), _body(c, facts, fmt, p, opt, False)]
+        body = next((b for b in dict.fromkeys(tries)
+                     if measure(render_preview(b, p, c.url, campaign), spec["count"]) <= limit), None)
+        if body:
+            return body, ""
+    if p != "mastodon" and fmt != "numbers" and title_is_a_fact(c, facts):
+        body = _body(c, facts, fmt, p, [])
+        body = body.replace("  ", " ").replace(" \n\n", "\n\n")
+        if measure(render_preview(body, p, c.url, campaign), spec["count"]) <= limit:
+            return body, ""
+    return None, (f"{p}: no verified fact fits within {limit} {spec['count']}" if units else
+                  f"{p}: the page gives no verified fact sentence to use")

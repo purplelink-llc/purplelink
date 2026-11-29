@@ -7,7 +7,8 @@ Drop rule (kind or format): at least `drop_min_posts` posts (counted since its l
 its mean is the lowest of all groups, under `drop_ratio` of everyone else's mean, and its upper confidence bound
 (mean + z x standard error) is below the others' lower bound. One bad week cannot satisfy that with 10 posts. A drop
 is logged with its numbers, lasts `reentry_days`, then the group re-enters and must earn a new 10 posts. Protected
-kinds are never dropped, and at least `min_formats` formats always stay in.
+kinds are never dropped. Formats are a fixed weekly series (one per weekday), so they get multipliers and a report row
+but are never dropped.
 """
 from __future__ import annotations
 
@@ -104,9 +105,7 @@ def update(rows: list[dict], learned: dict, cfg: dict, today: dt.date) -> dict:
             if gname == "kind" and name in cfg["protected_kinds"]:
                 continue
             if gname == "format":
-                live = [f for f in cfg["formats"] if f"format:{f}" not in learned["dropped"]]
-                if len(live) - 1 < cfg["min_formats"]:
-                    continue
+                continue
             nums = drop_candidate(name, groups, cfg)
             if nums:
                 learned["dropped"][key] = {"since": today.isoformat(), "numbers": nums}
