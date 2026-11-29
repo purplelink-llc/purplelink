@@ -76,6 +76,22 @@ import { sendRedditPurchase } from "../lib/reddit-capi.mjs";
 import { issueCode, markUsed, crossSellOffer, expiryText, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
 import { registerBuyer, saveReferral, referralText } from "../lib/referrals.mjs";
 import { currentSecretKey, runWithAccount, setRequestAccount, webhookSecrets } from "../lib/stripe-account.mjs";
+import { enrollBuyer, FOLLOWUP_SUPPRESSED_STORE, NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE } from "../lib/newsletter.mjs";
+
+/**
+ * Newsletter enrollment for a paid order (netlify/lib/newsletter.mjs decides who qualifies). Best effort: it never
+ * throws, never changes the response, and logs the outcome code only, never the address.
+ */
+async function newsletterEnroll(session, product) {
+  try {
+    const r = await enrollBuyer(session, product, {
+      list: getStore(NEWSLETTER_STORE), unsub: getStore(NEWSLETTER_UNSUB_STORE), followup: getStore(FOLLOWUP_SUPPRESSED_STORE),
+    }, { NEWSLETTER_BUYER_OPTOUT: Netlify.env.get("NEWSLETTER_BUYER_OPTOUT") });
+    console.log("newsletter enroll", r);
+  } catch (_) {
+    console.error("newsletter enroll failed");
+  }
+}
 
 /**
  * Cross-sell code for a paid order (netlify/lib/buyer-codes.mjs): marks a code this order used, then issues the
@@ -1293,6 +1309,7 @@ async function handleStripeEvent(request, context) {
     }
     // A buyer who later lets another checkout expire must not get a "you did not finish" email.
     try { await markBought(getStore(RECOVERY_STORE), rawProduct, email); } catch (_) { /* best effort */ }
+    await newsletterEnroll(session, rawProduct);
     return jsonResponse(200, { status: "registered", session_id: sessionId });
   }
   if (BLOB_DELIVERED_PRODUCTS.has(rawProduct)) {
@@ -1324,6 +1341,7 @@ async function handleStripeEvent(request, context) {
     const deliverMeta = deliverSession.metadata || {};
     // A buyer who later lets another checkout expire must not get a "you did not finish" email.
     try { await markBought(getStore(RECOVERY_STORE), rawProduct, email, entitledParts(rawProduct, deliverMeta)); } catch (_) { /* best effort */ }
+    await newsletterEnroll(session, rawProduct);
     const buyerCode = await buyerCodeFor(deliverSession, rawProduct, email);
     const ref = await referralFor(session, rawProduct, email, backendSecret);
     const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "" });
@@ -1412,6 +1430,7 @@ async function handleStripeEvent(request, context) {
   }
   // A buyer who later lets another checkout expire must not get a "you did not finish" email.
   try { await markBought(getStore(RECOVERY_STORE), product, email); } catch (_) { /* best effort */ }
+  await newsletterEnroll(session, product);
   // See checkout.mjs — passed through unchanged so the backend can credit
   // the referral loop (task: "co-author exposure referral loop"). Validated
   // server-side against referral_dict there, not trusted here.
