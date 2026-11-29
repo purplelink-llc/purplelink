@@ -45,10 +45,17 @@ pre-approval. Code: `backend/socialpost/daily/`. Run by hand with `social.py dai
    7 days. The same item is not posted again on a platform within 21 days; the same kind is not picked more than 3 days in a row. The repeat rule sees every post the accounts made, not only the pipeline's: rows of `Outreach/OUTREACH-LOG.md` with status "posted", every posted queue result, and a small private `~/.purplelink/social/history-extra.json` for a post nobody logged (`[{"date": "2026-10-18", "platforms": ["linkedin"], "text": "vitae 1.4.0 launch"}]`). A release matches by product and version, a page by its URL path, a video by its id. A platform an item is blocked on is served by the next-best candidate, so each network still gets one post a day (at most 2 items a day).
    Weights are in `~/.config/purplelink/social-daily.json` (written with defaults on the first live run).
 3. **Text** from fixed templates plus verified facts from the page itself (no model, no paid API): its description or, for a release, the newest changelog entry (first sentences, dropping lines like "Earlier versions install ..."), plus a line from its section headings and a step count only if the page states one. Every post carries at least one such fact; LinkedIn stays under about 600 characters, Bluesky under 300, Threads and Mastodon under 500.
-   A format rotates by day so formats can be compared: `card` (image plus headline), `link` (headline and link),
-   `question` (a question hook), `statement` (headline plus the page's own sentences). The format is recorded on the
-   item (`daily.format`) and in `~/.purplelink/social/daily/history.json`. Mastodon has its own first-person
-   templates (below).
+   **One weekly series** (since 2026-11-28), so each weekday reads like a regular column on every network:
+   Monday `this_week` ("This week: ...", something published in the last 7 days), Tuesday `shipped` ("Shipped: ...",
+   a release), Wednesday `how_it_works` ("How it works: ...", a page with steps or real section headings, those facts
+   first), Thursday `numbers` ("By the numbers: ...", a page whose own facts carry a number other than the version,
+   that fact first), Friday `lesson` ("Lesson: ...", a blog post). Saturday and Sunday post the `plain` headline
+   ("<App> 1.2 is out.", "New guide: ..."). The map is `weekday_formats` in the config. When the picked page does not
+   fit the day's format, its natural fit is used (`shipped` for a release, `lesson` for a blog post, `this_week` for
+   anything fresh), then `plain`; when one platform cannot fit the label within its limit, that platform alone falls
+   back to `plain`. Every image post still carries the page image and alt text. The resolved format is recorded on
+   the item (`daily.format`) and in `~/.purplelink/social/daily/history.json`. Mastodon uses the same first line,
+   held to Ben's voice rules (below).
 4. **Vetting gate.** Every rule must pass or the next candidate is tried and the reason is logged:
    voice (no em or en dash, emoji, exclamation mark, double hyphen, or banned hype word); facts (every number and
    every name in the text is in the page's own facts or in the template wording); the link answers 200 and ends on
@@ -87,10 +94,11 @@ counts (Bluesky, Mastodon; Threads needs the same permission; LinkedIn has no pu
 
 **Learn and prune** (the first metrics run each ISO week, so Mondays): `docs/growth-briefs/social-weekly-<date>.md`
 (git-ignored) lists results by kind and format. Multipliers are a shrunk mean (8 prior posts of average performance)
-divided by the overall mean, clamped to 0.5 to 1.5. A kind or format is dropped only with 10 or more posts AND being
+divided by the overall mean, clamped to 0.5 to 1.5. A kind is dropped only with 10 or more posts AND being
 the lowest group, under half of the others' mean, with its upper confidence bound below theirs. Each drop is logged
 with its numbers in `~/.purplelink/social/daily/learned.json`, lasts 30 days, then re-enters and must earn 10 new posts.
-`evergreen` is never dropped and at least 2 formats always stay.
+`evergreen` is never dropped. Formats are never dropped (the weekly series is fixed); their multipliers are still
+reported so a weak column shows up in the weekly brief and can be changed by hand in `weekday_formats`.
 
 **Pause:** `social.py pause` (creates `~/.purplelink/social/PAUSE`; nothing queues or posts) and `social.py resume`.
 `launchctl bootout gui/$(id -u)/com.purplelink.social-daily` stops the pick job.
