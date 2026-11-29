@@ -214,6 +214,10 @@ def main() -> int:
         "yt_title": f"{hook[0]} | RubbleFront turn-based tactics",
         "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
                           f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{AI_LINE}",
+        "instagram": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
+                     f"link in bio. {SEASON}. {AI_LINE} #RubbleFront #indiegame #tactics #roguelite",
+        "facebook": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice.\n"
+                    f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}. {AI_LINE} #RubbleFront",
     }
     texts = [*hook, *caps, CTA, SEASON, *post.values()]
     problems = [f"{t!r}: {e}" for t in texts for e in lint(t)]

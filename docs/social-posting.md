@@ -132,8 +132,10 @@ Reel, and that every LinkedIn company-page post also gets an Instagram post with
 standing approval to the company Instagram @purplelink.llc for exactly these two kinds of post, recorded as
 `approved_by: "ben (standing, 2026-10-23)"`. Only `socialpost/instagram/` writes it, only for items it built
 (`source: instagram-reel` or `instagram-companion`), and only for the platform `instagram`; `approval_valid` refuses
-it anywhere else, and the 2026-10-18 approval does not reach Instagram. Never RubbleFront's Instagram (same Meta
-account): the adapter refuses any account whose username contains "rubblefront" before it checks the pinned identity.
+it anywhere else, and the 2026-10-18 approval does not reach Instagram. The Purplelink adapters never post to RubbleFront's Instagram
+(same Meta account): the adapter refuses any account whose username contains "rubblefront" before it checks the pinned identity.
+RubbleFront's one daily clip (Instagram Reel and Facebook Page Reel included, Ben's yes 2026-11-28) posts only
+through `video/rf-daily/post_daily.py` with its own Page token pinned by `meta_install.py`.
 Nothing else changed: no posts as Ben, X needs Ben, Reddit stays manual.
 
 **API.** Instagram API with Instagram Login (`graph.instagram.com`), permissions `instagram_business_basic` and
