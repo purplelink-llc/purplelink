@@ -9,6 +9,7 @@ other platform is a hand-post kit. This wrapper fails closed:
 - meta.json gates (loudness, length, lint) not all true   -> post nothing
 - voice slot empty and no VOICE_WAIVED file for the day  -> post nothing (approval is for the
   cloned-voice version; a text-only day needs Ben's yes)
+- SKIP_TIKTOK in the state folder skips TikTok (YouTube still posts)
 - TikTok profile must be exactly ~/.tiktok_pipeline/chrome-profile-rubblefront (the uploader's
   default profile is the NL account)
 - YouTube channel 'rubblefront' must be confirmed in scripts/yt-channels.json (Ben's step)
@@ -30,6 +31,7 @@ HOME = Path.home()
 STATE = HOME / ".purplelink" / "rubblefront-daily"
 LEDGER = STATE / "ledger.jsonl"
 PAUSE = STATE / "PAUSE"
+SKIP_TIKTOK = STATE / "SKIP_TIKTOK"     # Ben 2026-11-29: no TikTok login for now; YouTube only
 TT_PROFILE = HOME / ".tiktok_pipeline" / "chrome-profile-rubblefront"
 TT_REPO = Path("/Volumes/Extreme SSD/TikTokPipeline")
 TT_ROOT = STATE / "tiktok-root"            # this pipeline's own post_queue.json lives here
@@ -139,6 +141,9 @@ def main() -> int:
     rc = 0
     for plat, fn in (("tiktok", post_tiktok), ("youtube", post_youtube)):
         if a.only and a.only != plat:
+            continue
+        if plat == "tiktok" and SKIP_TIKTOK.exists():
+            log(f"tiktok: skipped ({SKIP_TIKTOK})")
             continue
         if posted_today(plat, today):
             log(f"{plat}: already posted today; skipping")

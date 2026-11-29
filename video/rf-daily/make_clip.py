@@ -267,6 +267,15 @@ def main() -> int:
              "-movflags", "+faststart", str(fixed)])
         fixed.replace(out)
         i_lufs, tp = loudness(out)
+    # The limiter caps sample peaks; AAC encoding can still push true peak over -0.5 dBTP. Trim the
+    # overshoot plus 0.5 dB of margin (costs under 1 LU, which the -15.5 floor absorbs).
+    if tp > -0.5:
+        trimmed = a.out / "work" / "clip_trim.mp4"
+        run(["ffmpeg", "-hide_banner", "-y", "-i", str(out), "-c:v", "copy", "-af",
+             f"volume={-1.0 - tp:.2f}dB", "-c:a", "aac", "-b:a", "320k",
+             "-movflags", "+faststart", str(trimmed)])
+        trimmed.replace(out)
+        i_lufs, tp = loudness(out)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                 "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout)
     gates = {"lufs": i_lufs, "true_peak": tp, "duration": dur,
