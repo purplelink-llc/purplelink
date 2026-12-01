@@ -1,0 +1,78 @@
+{
+  "note": "Outputs the company is expected to produce, checked at the public end (what a viewer sees), not by the job's own log. max_hours is the longest normal gap; a longer gap is an alarm. paused_if names a file whose presence means the output is paused on purpose. Add every new recurring output here, then copy this file to ~/.purplelink/output-watch-registry.json (the live copy the launchd job reads; a merge alone does not reach it).",
+  "checks": [
+    {
+      "key": "yt:purplelink",
+      "kind": "youtube",
+      "channel_id": "UCUv28P5SUzT4RLQOmi3EK8w",
+      "label": "YouTube Purplelink (daily how-to)",
+      "max_hours": 48
+    },
+    {
+      "key": "yt:rubblefront",
+      "kind": "youtube",
+      "channel_id": "UCj9xlRmebe1nlgA6ClFIW4g",
+      "label": "YouTube RubbleFront (daily clip)",
+      "max_hours": 48
+    },
+    {
+      "key": "yt:nl",
+      "kind": "youtube",
+      "channel_id": "UCxWxCAUioXvzTwQcpqkG54A",
+      "label": "YouTube Bald Streamer Clips",
+      "max_hours": 36
+    },
+    {
+      "key": "yt:ballsim",
+      "kind": "youtube",
+      "channel_id": "UClzn7EBhD66_JgsapoQWgtA",
+      "label": "YouTube Ball Bouncer Videos",
+      "max_hours": 36
+    },
+    {
+      "key": "yt:aita",
+      "kind": "youtube",
+      "channel_id": "UCC9eXFnO7paaR-hnvVnHevQ",
+      "label": "YouTube AITA Story Reads (weekly)",
+      "max_hours": 216
+    },
+    {
+      "key": "yt:pixelhearth",
+      "kind": "youtube",
+      "channel_id": "UC2epO3ZuPku8fabf9XO4wmw",
+      "label": "YouTube Pixel Hearth",
+      "max_hours": 216
+    },
+    {
+      "key": "bluesky:purplelink",
+      "kind": "bluesky",
+      "actor": "purplelink.llc",
+      "label": "Daily company post (Bluesky)",
+      "max_hours": 48,
+      "paused_if": "~/.purplelink/social/PAUSE"
+    },
+    {
+      "key": "site:build",
+      "kind": "netlify_batch",
+      "label": "Site batch build (06:00 and 17:00)",
+      "slot_file": "~/.purplelink/netlify-batch-last-slot",
+      "error_file": "~/.purplelink/netlify-batch-last-error",
+      "max_hours": 15
+    },
+    {
+      "key": "launchd",
+      "kind": "launchd",
+      "label": "Background jobs",
+      "prefixes": [
+        "com.purplelink.",
+        "com.benampel.",
+        "llc.purplelink."
+      ],
+      "ok_codes": {
+        "com.purplelink.output-watch": [
+          1
+        ]
+      }
+    }
+  ]
+}
