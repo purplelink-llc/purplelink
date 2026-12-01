@@ -1,5 +1,5 @@
 {
-  "note": "Outputs the company is expected to produce, checked at the public end (what a viewer sees), not by the job's own log. max_hours is the longest normal gap; a longer gap is an alarm. paused_if names a file whose presence means the output is paused on purpose. Add every new recurring output here.",
+  "note": "Outputs the company is expected to produce, checked at the public end (what a viewer sees), not by the job's own log. max_hours is the longest normal gap; a longer gap is an alarm. paused_if names a file whose presence means the output is paused on purpose. Add every new recurring output here, then copy this file to ~/.purplelink/output-watch-registry.json (the live copy the launchd job reads; a merge alone does not reach it).",
   "checks": [
     {
       "key": "yt:purplelink",

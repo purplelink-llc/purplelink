@@ -176,7 +176,7 @@ def plan_pushes(rows: list[dict], state: dict, now: dt.datetime) -> tuple[list[s
         last = parse_ts(s["pushed"]) if s.get("pushed") else None
         due = r["status"] == "stale" or held_h >= UNCHECKED_GRACE_H
         if due and (last is None or (now - last).total_seconds() / 3600 >= REPUSH_H):
-            day = int(held_h // 24) + 1
+            day = round(held_h / 24) + 1  # repush at ~20 h reads "day 2", not "day 1"
             tag = "new" if last is None else f"day {day}"
             alarms.append(f"{r['label']}: {r['detail']} ({tag})")
             s["pushed"] = now.isoformat()
@@ -258,5 +258,19 @@ def main(argv=None) -> int:
     return 1 if problems else 0
 
 
+def guarded_main() -> int:
+    """A crash (bad registry edit, bug) must not be silent: push it and exit 3, which launchd shows as a failure."""
+    try:
+        return main()
+    except SystemExit:
+        raise
+    except Exception as e:
+        msg = f"{type(e).__name__}: {str(e)[:200]}"
+        print("output watch crashed: " + msg, file=sys.stderr)
+        if not push("Purplelink: output watch crashed", msg, "high"):
+            banner("Purplelink: output watch crashed", msg)
+        return 3
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(guarded_main())

@@ -100,6 +100,12 @@ class OutputWatch(unittest.TestCase):
         self.assertEqual(len(fixed), 1)
         self.assertEqual(st4, {})
 
+    def test_repush_at_20h_reads_day_2(self):
+        stale = [ow.row(YT, "stale", "old")]
+        _, _, st = ow.plan_pushes(stale, {}, NOW)
+        alarms, _, _ = ow.plan_pushes(stale, st, NOW + dt.timedelta(hours=20))
+        self.assertIn("(day 2)", alarms[0])
+
     def test_unchecked_waits_a_day_before_pushing(self):
         bad = [ow.row(YT, "unchecked", "check failed")]
         alarms, _, st = ow.plan_pushes(bad, {}, NOW)
