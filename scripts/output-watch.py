@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Output watch: alarm when a company output goes quiet (2026-12-01).
+
+Why: from 2026-11-26 the daily how-to job ran every day but could not upload (the upload browser lost the channel), and
+the only signal was a fading macOS banner. collector-health.py checks inputs and exit codes; this checks outputs at the
+public end: the newest upload in each YouTube channel's RSS feed, the newest company post on Bluesky, the site batch
+build stamp, and every launchd job's last exit.
+
+Each row is ok, stale (a problem), unchecked (the probe itself failed; never counted as ok), paused (paused on purpose)
+or acked (a known problem muted until a date). Problems push to the phone through ntfy (the topic in
+~/.config/purplelink/ntfy.env, else ~/.config/xarb/ntfy.env; never printed): once when first seen, then once a day as
+"day N" while still red, then once when fixed. An unchecked row pushes only after 24 h.
+
+Usage: output-watch.py [--no-push] [--json]
+Files: registry output-watch-registry.json beside this script; report ~/.purplelink/output-watch-report.json; state
+~/.purplelink/output-watch-state.json; acks ~/.purplelink/output-watch-ack.json ({"key": {"reason": "...",
+"until": "YYYY-MM-DD"}}); kill switch ~/.purplelink/OUTPUT_WATCH_OFF (stops pushes, still writes the report).
+Read-only toward every account: public feeds only, no tokens, no browser.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+HOME = Path.home()
+PL = HOME / ".purplelink"
+REGISTRY = Path(os.environ.get("OUTPUT_WATCH_REGISTRY", Path(__file__).with_name("output-watch-registry.json")))
+REPORT = PL / "output-watch-report.json"
+STATE = PL / "output-watch-state.json"
+ACK = PL / "output-watch-ack.json"
+OFF = PL / "OUTPUT_WATCH_OFF"
+NTFY_CFG = [HOME / ".config/purplelink/ntfy.env", HOME / ".config/xarb/ntfy.env"]
+UNCHECKED_GRACE_H = 24
+REPUSH_H = 20
+UA = "Mozilla/5.0 (output-watch)"
+
+
+def utcnow() -> dt.datetime:
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def parse_ts(s: str) -> dt.datetime:
+    t = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
+
+
+def http_get(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read()
+
+
+def row(c: dict, status: str, detail: str, age_h: float | None = None) -> dict:
+    return {"key": c["key"], "label": c.get("label", c["key"]), "status": status, "detail": detail,
+            "age_h": None if age_h is None else round(age_h, 1), "max_hours": c.get("max_hours")}
+
+
+def by_age(c: dict, newest: dt.datetime, now: dt.datetime, what: str) -> dict:
+    age = (now - newest).total_seconds() / 3600
+    lim = c["max_hours"]
+    st = "ok" if age <= lim else "stale"
+    return row(c, st, f"last {what} {age / 24:.1f} days ago (normal gap up to {lim / 24:.1f} days)", age)
+
+
+def check_youtube(c: dict, now: dt.datetime, fetch) -> dict:
+    url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + c["channel_id"]
+    root = ET.fromstring(fetch(url))
+    ns = {"a": "http://www.w3.org/2005/Atom"}
+    pubs = [parse_ts(e.findtext("a:published", default="", namespaces=ns))
+            for e in root.findall("a:entry", ns) if e.findtext("a:published", default="", namespaces=ns)]
+    if not pubs:
+        return row(c, "stale", "the channel feed lists no uploads")
+    return by_age(c, max(pubs), now, "upload")
+
+
+def check_bluesky(c: dict, now: dt.datetime, fetch) -> dict:
+    q = urllib.parse.urlencode({"actor": c["actor"], "limit": 20, "filter": "posts_no_replies"})
+    d = json.loads(fetch("https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?" + q))
+    own = [parse_ts(f["post"]["record"]["createdAt"]) for f in d.get("feed", []) if not f.get("reason")]
+    if not own:
+        return row(c, "stale", "no posts in the public feed")
+    return by_age(c, max(own), now, "post")
+
+
+def check_netlify_batch(c: dict, now: dt.datetime, fetch=None) -> dict:
+    slot = Path(os.path.expanduser(c["slot_file"]))
+    try:
+        s = slot.read_text().strip()  # e.g. 2026-12-01-06, local time of the build slot
+        t = dt.datetime.strptime(s, "%Y-%m-%d-%H").astimezone()
+    except (OSError, ValueError) as e:
+        return row(c, "unchecked", f"slot stamp unreadable ({type(e).__name__})")
+    r = by_age(c, t, now, "build slot")
+    if r["status"] != "ok":
+        err = Path(os.path.expanduser(c.get("error_file", "/nonexistent")))
+        tail = err.read_text(errors="replace").strip()[-160:] if err.exists() else ""
+        if tail:
+            r["detail"] += "; last error: " + " ".join(tail.split())
+    return r
+
+
+def launchctl_list() -> str:
+    return subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=30).stdout
+
+
+def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None) -> list[dict]:
+    text = launchctl_list() if listing is None else listing
+    ok_codes = c.get("ok_codes", {})
+    rows, n = [], 0
+    for line in text.splitlines()[1:]:
+        parts = line.split(None, 2)
+        if len(parts) != 3 or not parts[2].startswith(tuple(c["prefixes"])):
+            continue
+        pid, code, label = parts
+        n += 1
+        if pid != "-" or code == "0" or int(code) in ok_codes.get(label, []):
+            continue  # running now (a past exit is history) or clean
+        sub = {"key": "launchd:" + label, "label": "Job " + label, "max_hours": None}
+        rows.append(row(sub, "stale", f"last run exited {code}"))
+    if not n:
+        rows.append(row(c, "unchecked", "launchctl listed no matching jobs"))
+    return rows
+
+
+CHECKS = {"youtube": check_youtube, "bluesky": check_bluesky, "netlify_batch": check_netlify_batch,
+          "launchd": check_launchd}
+
+
+def run_checks(reg: dict, now: dt.datetime, fetch=http_get, listing=None) -> list[dict]:
+    rows = []
+    for c in reg["checks"]:
+        pause = c.get("paused_if")
+        if pause and Path(os.path.expanduser(pause)).exists():
+            rows.append(row(c, "paused", f"paused on purpose ({pause} exists)"))
+            continue
+        try:
+            if c["kind"] == "launchd":
+                rows.extend(check_launchd(c, now, fetch, listing))
+            else:
+                rows.append(CHECKS[c["kind"]](c, now, fetch))
+        except Exception as e:  # a broken probe is a finding, never a silent ok
+            rows.append(row(c, "unchecked", f"check failed: {type(e).__name__}: {str(e)[:120]}"))
+    return rows
+
+
+def apply_acks(rows: list[dict], acks: dict, now: dt.datetime) -> None:
+    today = now.astimezone().date().isoformat()
+    for r in rows:
+        a = acks.get(r["key"])
+        if r["status"] in ("stale", "unchecked") and a and str(a.get("until", "")) >= today:
+            r["status"] = "acked"
+            r["detail"] += f" [muted until {a['until']}: {a.get('reason', '')}]"
+
+
+def plan_pushes(rows: list[dict], state: dict, now: dt.datetime) -> tuple[list[str], list[str], dict]:
+    """Return (alarm lines, fixed lines, new state). Pure: no I/O."""
+    new_state, alarms, fixed = {}, [], []
+    seen = set()
+    for r in rows:
+        k = r["key"]
+        seen.add(k)
+        if r["status"] not in ("stale", "unchecked"):
+            if k in state and state[k].get("pushed"):
+                fixed.append(f"{r['label']}: back to normal")
+            continue
+        s = dict(state.get(k) or {"first": now.isoformat()})
+        first = parse_ts(s["first"])
+        held_h = (now - first).total_seconds() / 3600
+        last = parse_ts(s["pushed"]) if s.get("pushed") else None
+        due = r["status"] == "stale" or held_h >= UNCHECKED_GRACE_H
+        if due and (last is None or (now - last).total_seconds() / 3600 >= REPUSH_H):
+            day = int(held_h // 24) + 1
+            tag = "new" if last is None else f"day {day}"
+            alarms.append(f"{r['label']}: {r['detail']} ({tag})")
+            s["pushed"] = now.isoformat()
+        new_state[k] = s
+    for k, s in state.items():  # a key that vanished (job unloaded) counts as cleared
+        if k not in seen and s.get("pushed"):
+            fixed.append(f"{k}: no longer reported")
+    return alarms, fixed, new_state
+
+
+def ntfy_cfg() -> tuple[str, str] | None:
+    for p in NTFY_CFG:
+        if p.exists():
+            d = dict(l.split("=", 1) for l in p.read_text().splitlines() if "=" in l and not l.startswith("#"))
+            if d.get("NTFY_TOPIC"):
+                return d.get("NTFY_SERVER", "https://ntfy.sh").rstrip("/"), d["NTFY_TOPIC"].strip()
+    return None
+
+
+def push(title: str, body: str, priority: str) -> bool:
+    cfg = ntfy_cfg()
+    if not cfg:
+        return False
+    server, topic = cfg
+    req = urllib.request.Request(f"{server}/{topic}", data=body.encode(), method="POST",
+                                 headers={"Title": title, "Priority": priority, "Tags": "warning"})
+    try:
+        urllib.request.urlopen(req, timeout=20).read()
+        return True
+    except Exception:
+        return False
+
+
+def banner(title: str, body: str) -> None:
+    esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
+    subprocess.run(["osascript", "-e", f'display notification "{esc(body[:200])}" with title "{esc(title)}"'],
+                   capture_output=True, timeout=15)
+
+
+def load(p: Path, default):
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-push", action="store_true", help="report only; do not push or change alert state")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args(argv)
+    now = utcnow()
+    rows = run_checks(json.loads(REGISTRY.read_text()), now)
+    apply_acks(rows, load(ACK, {}), now)
+    problems = [r for r in rows if r["status"] in ("stale", "unchecked")]
+    pushed = None
+    if not a.no_push and not OFF.exists():
+        alarms, fixed, new_state = plan_pushes(rows, load(STATE, {}), now)
+        if alarms or fixed:
+            n = len(problems)
+            title = f"Purplelink: {n} output{'s' if n != 1 else ''} need attention" if alarms else "Purplelink: fixed"
+            body = "\n".join(alarms + fixed)
+            prio = "high" if any("(day" in x for x in alarms) else "default"
+            pushed = push(title, body, prio)
+            if not pushed:
+                banner(title, body)  # fallback so a missing topic is not silent
+            if pushed or not alarms:
+                STATE.write_text(json.dumps(new_state, indent=1))
+        else:
+            STATE.write_text(json.dumps(new_state, indent=1))
+    REPORT.write_text(json.dumps({"checked": now.isoformat(), "problems": len(problems), "pushed": pushed,
+                                  "rows": rows}, indent=1))
+    if a.json:
+        print(json.dumps(rows, indent=1))
+    else:
+        for r in rows:
+            print(f"{r['status']:9} {r['label']:42} {r['detail']}")
+        print(f"{len(problems)} problem(s); report {REPORT}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
