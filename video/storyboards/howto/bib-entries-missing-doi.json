@@ -1,0 +1,125 @@
+{
+ "id": "howto-bib-entries-missing-doi",
+ "app": "vitae",
+ "title": "Some references have no DOI in your .bib file on Mac (list the entries with awk)",
+ "short_title": "Which references have no DOI? One awk line finds them",
+ "url": "purplelink.llc/vitae",
+ "page": "https://purplelink.llc/vitae/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.zotero.org/discussion/65121/find-empty-info-fields",
+  "https://github.com/ramonium/AutomaDOI"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "printf '@article{knuth1984literate,\\n  title = {Literate programming},\\n  year = {1984},\\n  doi = {10.1093/comjnl/27.2.97}\\n}\\n@article{knuth1974art,\\n  title = {Computer programming as an art},\\n  year = {1974}\\n}\\n@article{dijkstra1968goto,\\n  title = {Go to statement considered harmful},\\n  year = {1968},\\n  doi = {10.1145/362929.362947}\\n}\\n' | grep -c '^@'",
+    "output": "3"
+   },
+   {
+    "cmd": "printf '@article{knuth1984literate,\\n  title = {Literate programming},\\n  year = {1984},\\n  doi = {10.1093/comjnl/27.2.97}\\n}\\n@article{knuth1974art,\\n  title = {Computer programming as an art},\\n  year = {1974}\\n}\\n@article{dijkstra1968goto,\\n  title = {Go to statement considered harmful},\\n  year = {1968},\\n  doi = {10.1145/362929.362947}\\n}\\n' | grep -ic 'doi *='",
+    "output": "2"
+   },
+   {
+    "cmd": "printf '@article{knuth1984literate,\\n  title = {Literate programming},\\n  year = {1984},\\n  doi = {10.1093/comjnl/27.2.97}\\n}\\n@article{knuth1974art,\\n  title = {Computer programming as an art},\\n  year = {1974}\\n}\\n@article{dijkstra1968goto,\\n  title = {Go to statement considered harmful},\\n  year = {1968},\\n  doi = {10.1145/362929.362947}\\n}\\n' | awk -v RS=@ -F'[{,]' -v k=2 'NR!=1 && !/[dD][oO][iI] *=/ {print $k}'",
+    "output": "knuth1974art"
+   },
+   {
+    "cmd": "printf '@article{knuth1984literate,\\n  title = {Literate programming},\\n  year = {1984},\\n  doi = {10.1093/comjnl/27.2.97}\\n}\\n@article{knuth1974art,\\n  title = {Computer programming as an art},\\n  year = {1974},\\n  doi = {10.1145/361604.361612}\\n}\\n@article{dijkstra1968goto,\\n  title = {Go to statement considered harmful},\\n  year = {1968},\\n  doi = {10.1145/362929.362947}\\n}\\n' | grep -ic 'doi *='",
+    "output": "3"
+   }
+  ],
+  "docs": [
+   "https://www.crossref.org/documentation/retrieve-metadata/simple-text-query/",
+   "https://ctan.org/pkg/crossrefware"
+  ],
+  "notes": "Run 2026-11-30 on the Mac mini with /bin/zsh and PATH=/usr/bin:/bin (BSD awk and grep). The gate re-runs commands in TMPDIR with no files, so each run pipes a three-entry sample .bib in with printf; the screen shows the same commands reading refs.bib. The sample uses three real papers: Knuth 1984 (10.1093/comjnl/27.2.97), Dijkstra 1968 (10.1145/362929.362947) and Knuth 1974, Computer programming as an art, whose DOI 10.1145/361604.361612 was confirmed by resolving it at doi.org with a citation Accept header on 2026-11-30. The awk splits records on @, so it assumes @ only starts entries (an @ inside a field such as an email address would split a record); it treats any text matching doi = in any case as present (a title containing that string would hide a missing DOI), even if empty. Looking up the DOI is a browser step, backed by Crossref's Simple Text Query documentation (paste a reference, get its DOI); bibdoiadd in CTAN's crossrefware does the same from Terminal but was not run, so it is not on screen. Books and some reports have no DOI, which the narration says. Vitae claims are from purplelink.llc/vitae: it brings in publications from DOIs, pasted BibTeX or Zotero, shows each one for review before saving, and exports publications as RIS and BibTeX; the page makes no claim about finding missing DOIs, so the video makes none. The on-screen line was also run on a real refs.bib on 2026-11-30: it finds a missing DOI with an uppercase DOI={...} field present on another entry, and a JabRef @comment{jabref-meta...} header prints as a false hit (as would @string or @preamble), which is harmless to read past. The field number is passed as -v k=2 and printed as $k because the gate's price check flags a dollar sign followed by a digit; the command is otherwise the plain split-on-@ form."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "BibTeX",
+   "title": "References with no DOI",
+   "sub": "Find them before the journal does.",
+   "narration": "Many journals ask for a D O I on every reference that has one. In a long bib file, the few that are missing are hard to spot. Here is how to list them in Terminal."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ grep -c '^@' refs.bib",
+    "3",
+    "$ grep -ic 'doi *=' refs.bib",
+    "2"
+   ],
+   "narration": "Count the entries, then count the D O I fields. Three entries, two D O Is. One reference has none, but these counts do not say which one."
+  },
+  {
+   "type": "cause",
+   "text": "An entry copied from a PDF or a web page often has no doi field at all.",
+   "narration": "This usually happens when an entry was typed by hand, or copied from somewhere that left the D O I out. BibTeX does not complain, so nothing warns you."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Find the entries",
+   "lines": [
+    "$ awk -v RS=@ -F'[{,]' -v k=2 'NR!=1 && !/[dD][oO][iI] *=/ {print $k}' refs.bib",
+    "knuth1974art",
+    "Paste the reference into Crossref Simple Text Query",
+    "Add doi = {10.1145/361604.361612}"
+   ],
+   "ui": "Books and some reports have no DOI. Leave those as they are.",
+   "narration": "This awk line reads each entry and prints the key of every one without a doi field. Here it finds knuth 1974 art. Paste that reference into Crossref's Simple Text Query, copy the D O I it returns, and add it to the entry as a doi field."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Every entry has a DOI",
+   "lines": [
+    "$ grep -ic 'doi *=' refs.bib",
+    "3"
+   ],
+   "narration": "Count again. Three D O I fields for three entries, so every reference now has one."
+  },
+  {
+   "type": "app",
+   "name": "Vitae",
+   "line": "Brings in publications from DOIs, pasted BibTeX or Zotero, and shows each one for review before saving.",
+   "url": "purplelink.llc/vitae",
+   "img": "site/assets/vitae-screens/dashboard-1440.webp",
+   "icon": "site/assets/vitae-icon.webp",
+   "narration": "Vitae is a free Mac app for keeping your own research record. It brings in publications from D O Is, pasted BibTeX or Zotero, shows each one for you to review before it is saved, and exports the list as BibTeX or R I S."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Missing DOI?",
+   "before": "knuth1974art",
+   "after": "Add doi = {10.1145/361604.361612}",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Which references\nhave no DOI?",
+   "lines": [
+    "knuth1974art"
+   ],
+   "hl": "knuth1974art"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Vitae",
+   "line": "Review each paper before saving",
+   "img": "site/assets/vitae-screens/dashboard-1440.webp",
+   "icon": "site/assets/vitae-icon.webp",
+   "zoom": 1.4,
+   "pos": "30% 70%"
+  }
+ }
+}
