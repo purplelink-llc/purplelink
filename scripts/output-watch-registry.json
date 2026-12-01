@@ -71,6 +71,9 @@
       "ok_codes": {
         "com.purplelink.output-watch": [
           1
+        ],
+        "com.benampel.ccair-voice": [
+          -15
         ]
       }
     }

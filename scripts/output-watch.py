@@ -38,6 +38,8 @@ STATE = PL / "output-watch-state.json"
 ACK = PL / "output-watch-ack.json"
 OFF = PL / "OUTPUT_WATCH_OFF"
 NTFY_CFG = [HOME / ".config/purplelink/ntfy.env", HOME / ".config/xarb/ntfy.env"]
+# Private heartbeat topic read by .github/workflows/heartbeat.yml (off-machine check that this Mac is still running).
+NTFY_HB = HOME / ".config/purplelink/heartbeat.env"
 UNCHECKED_GRACE_H = 24
 REPUSH_H = 20
 UA = "Mozilla/5.0 (output-watch)"
@@ -210,6 +212,19 @@ def push(title: str, body: str, priority: str) -> bool:
         return False
 
 
+def heartbeat(now: dt.datetime) -> bool:
+    """Tell the off-machine checker this Mac and the watch are alive. Never raises."""
+    try:
+        d = dict(l.split("=", 1) for l in NTFY_HB.read_text().splitlines() if "=" in l and not l.startswith("#"))
+        topic = d["NTFY_HEARTBEAT_TOPIC"].strip()
+        server = d.get("NTFY_SERVER", "https://ntfy.sh").rstrip("/")
+        req = urllib.request.Request(f"{server}/{topic}", data=f"hb {now.isoformat()}".encode(), method="POST")
+        urllib.request.urlopen(req, timeout=20).read()
+        return True
+    except Exception:
+        return False
+
+
 def banner(title: str, body: str) -> None:
     esc = lambda s: s.replace("\\", "\\\\").replace('"', '\\"')
     subprocess.run(["osascript", "-e", f'display notification "{esc(body[:200])}" with title "{esc(title)}"'],
@@ -229,6 +244,8 @@ def main(argv=None) -> int:
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     now = utcnow()
+    if not a.no_push:
+        heartbeat(now)  # first, so a crash in the checks below still counts as "Mac alive"
     rows = run_checks(json.loads(REGISTRY.read_text()), now)
     apply_acks(rows, load(ACK, {}), now)
     problems = [r for r in rows if r["status"] in ("stale", "unchecked")]
