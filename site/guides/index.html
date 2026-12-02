@@ -107,7 +107,7 @@
               <div class="gix-hubs">
                 <a class="catalog-card" href="/guides/latex/">
                   <span class="catalog-card-price">Topic hub</span>
-                  <h3>LaTeX for academic writing</h3>
+                  <h3>LaTeX on Mac for academic writing</h3>
                   <p>Compile, convert, diff, equations, tables and word counts, with the free tool for each step.</p>
                 </a>
                 <a class="catalog-card" href="/templates/">
@@ -153,6 +153,10 @@
                 <li><a href="/guides/csv-to-latex-table/">Turn CSV data into a LaTeX table</a></li>
                 <li><a href="/guides/latex-equation-to-png/">Export a LaTeX equation as a PNG</a></li>
                 <li><a href="/guides/overleaf-compile-timeout/">Fix an Overleaf compile timeout</a></li>
+                <li><a href="/guides/overleaf-file-size-limits/">Overleaf file and project size limits, and how to stay under them</a></li>
+                <li><a href="/guides/overleaf-version-history-free-plan/">Keep older versions of an Overleaf project on the free plan</a></li>
+                <li><a href="/guides/overleaf-git-sync-free-plan/">Move files in and out of Overleaf without Git on the free plan</a></li>
+                <li><a href="/guides/overleaf-collaborator-limit/">Work within the Overleaf free-plan collaborator limit</a></li>
                 <li><a href="/guides/move-overleaf-project-to-mac-with-git/">Move an Overleaf project to a local Mac editor with Git</a></li>
                 <li><a href="/guides/move-prism-project-to-mac/">Move a Prism project to a Mac before it shuts down</a></li>
                 <li><a href="/guides/tex-live-utility-listing-failed-mac/">Fix TeX Live Utility "Listing Failed" on a Mac</a></li>
@@ -163,6 +167,7 @@
                 <li><a href="/guides/latex-compile-time-benchmark-mac/">How long LaTeX takes to compile on a Mac: a reproducible benchmark</a></li>
                 <li><a href="/guides/research-paper-pdf-to-markdown/">Convert a research paper PDF to Markdown for an AI assistant</a></li>
                 <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editor for Mac (2026)</a></li>
+                <li><a href="/guides/best-pdf-apps-for-mac/">Best PDF apps for Mac for academics (2026)</a></li>
                 <li><a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac</a></li>
                 <li><a href="/guides/texshop-alternative-mac/">TeXShop alternative for Mac: ModernTex, TeXShop and TeXstudio compared</a></li>
               </ul>
@@ -263,9 +268,11 @@
               <h2 id="g-mac" class="guides-group-h">Mac how-tos</h2>
               <p class="gix-intro">Disk space, battery, windows, files, transcription and the rest of the Mac itself.</p>
               <ul class="guide-grid">
+                <li><a href="/guides/claude-code-notifications-mac/">Get a Mac notification when Claude Code finishes or needs you</a></li>
                 <li><a href="/guides/mac-storage-full-after-deleting-files/">Mac storage still full after deleting files: five reasons and how to check each</a></li>
                 <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac? What fills it and what is safe to remove</a></li>
                 <li><a href="/guides/clean-up-xcode-simulators-mac/">Xcode and the iOS simulators: where the space goes and how to get it back</a></li>
+                <li><a href="/guides/delete-node-modules-mac/">node_modules is filling my Mac: find and delete them safely</a></li>
                 <li><a href="/guides/mac-mail-storage-huge/">Why is Apple Mail taking up so much space on my Mac?</a></li>
                 <li><a href="/guides/show-free-disk-space-mac-menu-bar/">Show free disk space in the Mac menu bar</a></li>
                 <li><a href="/guides/find-electron-apps-on-mac/">Find the Electron apps on your Mac and how much space they take</a></li>
@@ -318,6 +325,18 @@
           </a>
           <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
           <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
           <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
         </div>
         <nav class="footer-col" aria-label="Products">
@@ -333,6 +352,7 @@
             <li><a href="/summonly/">Summonly</a></li>
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

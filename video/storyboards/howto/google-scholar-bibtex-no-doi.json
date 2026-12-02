@@ -1,0 +1,124 @@
+{
+ "id": "howto-google-scholar-bibtex-no-doi",
+ "app": "vitae",
+ "title": "Google Scholar BibTeX has no DOI on Mac (look up the DOI by title with Crossref)",
+ "short_title": "No DOI in your Google Scholar BibTeX? Look it up by title",
+ "url": "purplelink.llc/vitae",
+ "page": "https://purplelink.llc/vitae/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://discourse.jabref.org/t/the-google-scholar-fetcher-should-also-fetch-the-doi/360",
+  "https://forums.zotero.org/discussion/comment/50595"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "printf '@article{knuth1984literate,\\n  title={Literate programming},\\n  author={Knuth, Donald Ervin},\\n  journal={The computer journal},\\n  volume={27},\\n  number={2},\\n  pages={97--111},\\n  year={1984},\\n  publisher={Oxford University Press}\\n}\\n' | grep -i 'doi\\|title'",
+    "output": "  title={Literate programming},"
+   },
+   {
+    "cmd": "curl -s 'https://api.crossref.org/works?query.bibliographic=Literate+programming+Knuth+1984&rows=1' | jq -r '.message.items[0].DOI'",
+    "output": "10.1093/comjnl/27.2.97"
+   },
+   {
+    "cmd": "curl -s https://api.crossref.org/works/10.1093/comjnl/27.2.97 | jq -r '.message.author[0].family'",
+    "output": "Knuth"
+   },
+   {
+    "cmd": "printf '@article{knuth1984literate,\\n  title={Literate programming},\\n  author={Knuth, Donald Ervin},\\n  journal={The computer journal},\\n  volume={27},\\n  number={2},\\n  pages={97--111},\\n  year={1984},\\n  doi={10.1093/comjnl/27.2.97},\\n  publisher={Oxford University Press}\\n}\\n' | grep -i 'doi\\|title'",
+    "output": "  title={Literate programming},\n  doi={10.1093/comjnl/27.2.97},"
+   }
+  ],
+  "docs": [
+   "https://www.crossref.org/documentation/retrieve-metadata/rest-api/"
+  ],
+  "notes": "Run 2026-12-01 on the Mac mini with /bin/zsh and PATH=/usr/bin:/bin (curl and /usr/bin/jq ship with macOS 15). The gate re-runs commands in TMPDIR with no files, so the symptom and check pipe a sample .bib in with printf; the screen shows the same grep reading refs.bib. The sample is the BibTeX Google Scholar gives for Knuth, Literate Programming (Computer Journal 1984): no doi field, which is the complaint in both sources. query.bibliographic is the Crossref REST API's free-text field for title, author and year; rows=1 keeps the best match. JabRef's forum warns that title lookups sometimes match the wrong paper, so the fix checks the DOI's first author before adding it. On 2026-12-01 the same query without the year returned a different paper (10.1145/5689.315644), so the year stays in the query. Vitae claims are from purplelink.llc/vitae: it brings in publications from DOIs, pasted BibTeX or Zotero, shows each for review before saving, and exports publications as RIS and BibTeX. The page makes no claim that Vitae finds missing DOIs, so the video makes none."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "BibTeX",
+   "title": "No DOI from Google Scholar",
+   "sub": "The entry has a title, authors and a year, but no DOI.",
+   "narration": "Google Scholar gives you BibTeX for almost any paper, but the entry usually has no D O I. Here is how to look the D O I up by title in Terminal, and check it before you use it."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ grep -i 'doi\\|title' refs.bib",
+    "  title={Literate programming},"
+   ],
+   "narration": "Search the entry for a D O I or a title. Only the title comes back. The BibTeX Scholar exported has no D O I field at all."
+  },
+  {
+   "type": "cause",
+   "text": "Scholar's BibTeX export leaves the DOI out, even when the paper has one.",
+   "narration": "Scholar's BibTeX export leaves the D O I out, even when the paper has one. Crossref, which registers most journal D O Is, can find it from the title and author."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Look it up",
+   "lines": [
+    "$ curl -s 'https://api.crossref.org/works?query.bibliographic=Literate+programming+Knuth+1984&rows=1' | jq -r '.message.items[0].DOI'",
+    "10.1093/comjnl/27.2.97",
+    "$ curl -s https://api.crossref.org/works/10.1093/comjnl/27.2.97 | jq -r '.message.author[0].family'",
+    "Knuth"
+   ],
+   "ui": "Check the author first, then add doi={...} to the entry.",
+   "narration": "Ask Crossref for the best match to the title, author and year, and print its D O I. A title search can pick the wrong paper, so ask for that D O I's first author. It is Knuth, so add a doi line to the entry."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "The DOI is in the entry",
+   "lines": [
+    "$ grep -i 'doi\\|title' refs.bib",
+    "  title={Literate programming},",
+    "  doi={10.1093/comjnl/27.2.97},"
+   ],
+   "narration": "Run the same search again. The title and the D O I both come back now."
+  },
+  {
+   "type": "app",
+   "name": "Vitae",
+   "line": "Brings in publications from DOIs, pasted BibTeX or Zotero, and shows each one for review before saving.",
+   "url": "purplelink.llc/vitae",
+   "img": "site/assets/vitae-screens/cv-1440.webp",
+   "icon": "site/assets/vitae-icon.webp",
+   "narration": "If you keep your publication list on a Mac, Vitae is a free app that brings in publications from D O Is, pasted BibTeX or Zotero, and shows each one for review before saving. It exports your publications as BibTeX or R I S."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No DOI in the BibTeX?",
+   "before": "  title={Literate programming},",
+   "after": "  doi={10.1093/comjnl/27.2.97},",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Scholar BibTeX\nwith no DOI?",
+   "lines": [
+    "query.bibliographic=",
+    "10.1093/comjnl/27.2.97"
+   ],
+   "hl": "query.bibliographic="
+  },
+  "C": {
+   "kind": "product",
+   "name": "Vitae",
+   "line": "Review each paper before saving",
+   "img": "site/assets/vitae-screens/cv-1440.webp",
+   "icon": "site/assets/vitae-icon.webp",
+   "zoom": 1.4,
+   "pos": "30% 70%"
+  }
+ }
+}

@@ -146,9 +146,8 @@ live. No money moves.
    chooser, pricing row, sitemap, search index, `llms.txt` block, `gen_llms_full.py` page list, changelog entry, `/li/lenscrib`
    style redirects in `netlify.toml`, and the support-box topic (`support-message.mjs` `TOPICS` plus `apply_support_box.py`,
    which the topic test requires to stay in step).
-6. Add the click counter in `site/analytics.js` (a `lenscrib-download?(download|trial)=1` branch firing `lcb_trial_download`, and
-   `lcb_trial_download` in the `FUNNEL` regex). The server side (`stats.mjs`, dashboard) is already in. It is held back only
-   because changing `analytics.js` restamps every page.
+6. The click counter in `site/analytics.js` (`lenscrib-download?(download|trial)=1` firing `lcb_trial_download`, listed in
+   `FUNNEL`) went in on 2026-12-02, together with ModernPaper's `mp_trial_download`.
 7. Run `python3 scripts/apply_layout.py --check` and `python3 scripts/check_content.py --strict` (the build adds the `?v=` stamps).
 8. Confirm the Terms and Privacy wording against the shipped app: that the network use is exactly the one-time model download from
    Hugging Face and the update check (app name, version, macOS version, update token); that no photo, metadata or location is sent;

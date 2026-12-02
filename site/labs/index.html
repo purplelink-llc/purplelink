@@ -196,7 +196,7 @@
           <div class="catalog-card labs-static-card" id="labs-pubpack">
             <span class="catalog-card-price">$59 once</span>
             <h3>Publication Pack</h3>
-            <p>The pack covers one paper from the first review to the reply to reviewers. It has one Deep Paper Review, one Revision Review and one response letter draft. The three links do not expire, and each works once. The pack costs $9 less than the three bought separately.</p>
+            <p>The pack covers one paper from the first review to the reply to reviewers. It has one Deep Paper Review, one Revision Review and one reply plan. The three links do not expire, and each works once. The pack costs $9 less than the three bought separately.</p>
             <div class="labs-buy" data-lab-buy>
               <button class="btn btn-primary" type="button" data-lab-product="publication-pack">Buy the Publication Pack</button>
               <p class="labs-buy-status" role="status" aria-live="polite" data-lab-status></p>
@@ -219,9 +219,9 @@
             <span class="catalog-card-cta">Choose seats →</span>
           </a>
           <a class="catalog-card" href="/suite/">
-            <span class="catalog-card-price">$59.99 once, per person</span>
+            <span class="catalog-card-price">$99.99 once, per person</span>
             <h3>Mac Suite</h3>
-            <p>The Suite is ten Mac apps, and two of them are ModernTex and a lifetime Vitae Plus key. If a person needs fewer, any 2 apps are 25% off their combined price and any 3 are 40% off.</p>
+            <p>The Suite is eleven Mac apps, and two of them are ModernTex and a lifetime Vitae Plus key. If a person needs fewer, any 2 apps are 25% off their combined price and any 3 are 40% off.</p>
             <span class="catalog-card-cta">See what is in it →</span>
           </a>
           <a class="catalog-card" href="/vitae/">
@@ -314,6 +314,18 @@
           </a>
           <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
           <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
           <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
         </div>
         <nav class="footer-col" aria-label="Products">
@@ -329,6 +341,7 @@
             <li><a href="/summonly/">Summonly</a></li>
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

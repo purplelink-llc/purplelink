@@ -110,25 +110,40 @@ def test_evergreen_ranks_by_traffic():
     assert [x.id for _, x in r] == ["evergreen:hi", "evergreen:lo"]
 
 
-# ------------------------------------------------------------------ format rotation
-def test_format_rotates_across_days_and_skips_card_without_an_image():
-    h, seen = [], []
-    for n in range(8):
-        f = sc.pick_format(h, CFG, {})
-        seen.append(f)
-        h.append(row(TODAY + dt.timedelta(days=n), f"g:{n}", "guide", f))
-    assert seen == ["card", "link", "question", "statement"] * 2
-    assert "card" not in {sc.pick_format([], CFG, {}, has_image=False)}
+# ------------------------------------------------------------------ weekday format
+MON = D(2026, 10, 19)   # a Monday
 
 
-def test_dropped_format_leaves_the_rotation():
-    learned = {"dropped": {"format:question": {"since": "2026-10-01"}}}
-    h, seen = [], []
-    for n in range(6):
-        f = sc.pick_format(h, CFG, learned)
-        seen.append(f)
-        h.append(row(TODAY + dt.timedelta(days=n), f"g:{n}", "guide", f))
-    assert "question" not in seen and set(seen) == {"card", "link", "statement"}
+def test_weekday_format_follows_the_series_and_weekends_are_plain():
+    seen = [sc.weekday_format(MON + dt.timedelta(days=n), CFG) for n in range(7)]
+    assert seen == ["this_week", "shipped", "how_it_works", "numbers", "lesson", "plain", "plain"]
+    old = dict(CFG, formats=["card", "link", "question", "statement"])        # the pre-series private config
+    assert sc.weekday_format(MON, old) == "this_week"                          # unknown formats fall back to all
+    assert sc.weekday_format(MON, dict(CFG, formats=["plain", "shipped"])) == "plain"   # this_week switched off
+
+
+def test_resolve_format_uses_the_day_then_the_natural_fit_then_plain():
+    tue, wed, thu, fri = (MON + dt.timedelta(days=n) for n in (1, 2, 3, 4))
+    rel = cand.Candidate(id="release:vitae:1.4.0", kind="release", url="https://purplelink.llc/vitae/",
+                         published=tue - dt.timedelta(days=1))
+    guide = cand.Candidate(id="guide:g", kind="guide", url="https://purplelink.llc/guides/g/",
+                           published=wed - dt.timedelta(days=20))
+    blog = cand.Candidate(id="blog:b", kind="blog", url="https://purplelink.llc/blog/b/",
+                          published=thu - dt.timedelta(days=30))
+    rf = {"title": "Vitae 1.4.0", "version": "1.4.0", "notes": "New: For You, a screen that reads your own record."}
+    assert sc.resolve_format(rel, rf, tue, CFG) == "shipped"
+    assert sc.resolve_format(rel, rf, thu, CFG) == "shipped"            # the version is not a number fact
+    steps = {"title": "Export", "description": "", "steps": "five steps"}
+    assert sc.resolve_format(guide, steps, wed, CFG) == "how_it_works"
+    assert sc.resolve_format(guide, {"title": "Export", "description": ""}, wed, CFG) == "plain"
+    nums = {"title": "Costs", "description": "The plan costs 49 dollars once for a whole lab of users."}
+    assert sc.resolve_format(blog, nums, thu, CFG) == "numbers"
+    assert sc.resolve_format(blog, {"title": "Costs", "description": ""}, thu, CFG) == "lesson"
+    assert sc.resolve_format(blog, {"title": "Costs", "description": ""}, fri, CFG) == "lesson"
+    assert sc.resolve_format(guide, steps, MON + dt.timedelta(days=5), CFG) == "plain"   # Saturday
+    ev = cand.Candidate(id="evergreen:guide:g", kind="evergreen", url="https://purplelink.llc/guides/g/",
+                        page_kind="guide")
+    assert sc.resolve_format(ev, {"title": "Export", "description": ""}, MON, CFG) == "plain"
 
 
 # ------------------------------------------------------------------ compose and vet
@@ -248,12 +263,15 @@ def test_compose_fits_each_limit_and_keeps_formats_distinct(denv):
         t = comp.compose(GUIDE, long_desc, fmt, ["linkedin", "bluesky", "threads", "mastodon"], "daily-guide")
         for p, body in t.items():
             assert vet.voice_problems(body.replace("{link}", "")) == []
-    q = comp.compose(GUIDE, FACTS, "question", ["bluesky"], "daily-guide")["bluesky"]
-    assert q.startswith("Looking for a plain answer?")
-    link = comp.compose(GUIDE, FACTS, "link", ["bluesky"], "daily-guide")["bluesky"]
-    assert "walkthrough" in link and "ten minutes" not in link      # one verified fact, not the whole description
-    full = comp.compose(GUIDE, FACTS, "statement", ["linkedin"], "daily-guide")["linkedin"]
-    assert "ten minutes" in full
+    for fmt, head in (("shipped", "Shipped: Check"), ("this_week", "This week: Check"), ("lesson", "Lesson: Check"),
+                      ("how_it_works", "How it works: Check"), ("plain", "New guide: Check")):
+        body = comp.compose(GUIDE, FACTS, fmt, ["bluesky", "linkedin"], "daily-guide")
+        assert body["bluesky"].startswith(head) and body["linkedin"].startswith(head), fmt
+        assert vet.facts_problems(body["linkedin"], cand.source_text(FACTS)) == []
+    full = comp.compose(GUIDE, FACTS, "plain", ["linkedin"], "daily-guide")["linkedin"]
+    assert "walkthrough" in full and "ten minutes" in full                  # two verified facts on every platform
+    # numbers needs a number fact: with none, it falls back to the plain headline per platform
+    assert comp.compose(GUIDE, FACTS, "numbers", ["bluesky"], "daily-guide")["bluesky"].startswith("New guide:")
 
 
 # ------------------------------------------------------------------ Mastodon: in the run, in Ben's voice
@@ -279,19 +297,19 @@ def test_every_template_carries_a_verified_fact_and_stays_in_the_limits(denv):
             r = comp.render_preview(body, p, GUIDE.url, "daily-guide")
             assert len(r) <= {"linkedin": 600, "bluesky": 300, "threads": 500, "mastodon": 500}[p]
     facts = dict(FACTS, description="", headings=["The export steps", "Cleanup checklist"], steps="five steps")
-    body = comp.compose(GUIDE, facts, "statement", ["bluesky"], "daily-guide")["bluesky"]
+    body = comp.compose(GUIDE, facts, "plain", ["bluesky"], "daily-guide")["bluesky"]
     assert "It covers the export steps and cleanup checklist." in body and "five steps" in body
     assert vet.facts_problems(body, cand.source_text(facts)) == []
     # a guide whose title is descriptive may go out as its title plus the link when no fact fits ...
     nofact = dict(FACTS, description="")
-    assert "{link}" in comp.compose(GUIDE, nofact, "statement", ["bluesky"], "daily-guide")["bluesky"]
+    assert "{link}" in comp.compose(GUIDE, nofact, "plain", ["bluesky"], "daily-guide")["bluesky"]
     # ... but Mastodon needs a fact to introduce, and a release title ("Name 1.2.3") is not a fact
     with pytest.raises(comp.ComposeError):
-        comp.compose(GUIDE, nofact, "statement", ["mastodon"], "daily-guide")
+        comp.compose(GUIDE, nofact, "plain", ["mastodon"], "daily-guide")
     rel = cand.Candidate(id="release:vitae:1.4.0", kind="release", url="https://purplelink.llc/vitae/")
     with pytest.raises(comp.ComposeError):
         comp.compose(rel, {"title": "Vitae 1.4.0", "name": "Vitae", "version": "1.4.0", "description": "", "notes": ""},
-                     "statement", ["bluesky"], "daily-release")
+                     "plain", ["bluesky"], "daily-release")
 
 
 def test_release_uses_the_changelog_entry_and_skips_boilerplate(denv):
@@ -300,7 +318,7 @@ def test_release_uses_the_changelog_entry_and_skips_boilerplate(denv):
              "Earlier versions install 1.4.0 through Check for Updates.")
     f = {"title": "Vitae 1.4.0", "name": "Vitae", "version": "1.4.0", "price": "", "description": "", "notes": notes}
     rel = cand.Candidate(id="release:vitae:1.4.0", kind="release", url="https://purplelink.llc/vitae/")
-    t = comp.compose(rel, f, "statement", ["bluesky", "mastodon"], "daily-release")
+    t = comp.compose(rel, f, "plain", ["bluesky", "mastodon"], "daily-release")
     assert "For You, a screen that reads your own record" in t["bluesky"]
     assert "Check for Updates" not in t["bluesky"] and "Check for Updates" not in t["mastodon"]
     assert "A graph of how your papers connect" not in t["mastodon"] or len(t["mastodon"]) <= 500
@@ -321,15 +339,15 @@ REL_C = cand.Candidate(id="release:vitae:1.4.0", kind="release", url="https://pu
 
 
 def test_mastodon_release_is_title_line_then_changes_then_a_real_requirement_line():
-    body = comp.compose(REL_C, REL, "card", ["mastodon"], "daily-release")["mastodon"]
+    body = comp.compose(REL_C, REL, "plain", ["mastodon"], "daily-release")["mastodon"]
     assert body == ("Vitae 1.4.0 is out.\n\nNew: For You, a screen that reads your own record and lists what may need you."
                     "\n\nIt needs macOS 15 or later.\n\n{link}")
     assert vet.filler_problems(comp.render_preview(body, "mastodon", REL_C.url, "daily-release"), cand.source_text(REL)) == []
     assert vet.facts_problems(body, cand.source_text(REL)) == []
-    no_req = comp.compose(REL_C, dict(REL, requirement=""), "card", ["mastodon"], "daily-release")["mastodon"]
+    no_req = comp.compose(REL_C, dict(REL, requirement=""), "plain", ["mastodon"], "daily-release")["mastodon"]
     assert "It needs" not in no_req                                # no fact on the page, no closing line
     other = cand.Candidate(id="guide:new-guide", kind="guide", url="https://purplelink.llc/guides/new-guide/")
-    g = comp.compose(other, dict(FACTS, requirement="macOS 15 or later"), "statement", ["mastodon"], "daily-guide")["mastodon"]
+    g = comp.compose(other, dict(FACTS, requirement="macOS 15 or later"), "plain", ["mastodon"], "daily-guide")["mastodon"]
     assert "It needs" not in g                                      # closing line is for releases only
     assert g.startswith("New guide: Check a manuscript before you submit it\n\nA step by step walkthrough")
 
@@ -501,14 +519,15 @@ def test_re_entry_after_30_days_then_it_must_earn_ten_new_posts():
     assert any(e["event"] == "re-entered" for e in learned["log"])
 
 
-def test_protected_kind_and_minimum_formats_are_kept():
+def test_protected_kind_is_kept_and_formats_are_never_dropped():
     r = rows({"evergreen": [0] * 10, "guide": [30 + i for i in range(10)]})
     assert learn.update(r, fresh_learned(), CFG, TODAY)["dropped"] == {}
-    fr = rows({"guide": [30] * 10}, fmt="card") + rows({"guide": [0] * 10}, fmt="link")
+    fr = rows({"guide": [30] * 12}, fmt="shipped") + rows({"guide": [0] * 12}, fmt="lesson")
     for i, x in enumerate(fr):
         x["item"] = f"f{i}"
-    cfg = dict(CFG, formats=["card", "link"])
-    assert learn.update(fr, fresh_learned(), cfg, TODAY)["dropped"] == {}   # would leave under min_formats
+    out = learn.update(fr, fresh_learned(), CFG, TODAY)
+    assert out["dropped"] == {}                                             # a weekday column never leaves
+    assert out["format"].get("shipped", 1.0) >= out["format"].get("lesson", 1.0)   # but it is still weighed
 
 
 def test_shrinkage_barely_moves_a_small_sample_and_clamps():
@@ -615,7 +634,7 @@ def test_context_dependent_sentences_are_not_used_alone_and_colon_clauses_fit_sh
         "Choose it in the menu bar dropdown and Legroom lists the whole startup disk as parts that add up to its size: "
         "macOS, swap, simulators, caches, Mail, Photos and the Trash."]
     rel = cand.Candidate(id="release:legroom:1.4.0", kind="release", url="https://purplelink.llc/legroom/")
-    t = comp.compose(rel, f, "statement", ["bluesky"], "daily-release")["bluesky"]
+    t = comp.compose(rel, f, "plain", ["bluesky"], "daily-release")["bluesky"]
     assert "as parts that add up to its size." in t and "Until then" not in t and "swap" not in t
 
 

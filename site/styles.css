@@ -924,6 +924,49 @@ dd {
 
 .footer-mail:hover { text-decoration: underline; }
 
+/* Newsletter signup in the English footer (scripts/apply_layout.py news_html, site/newsletter.js).
+   The footer is dark in both themes, so these colours are fixed rather than theme tokens. */
+.footer-news { display: flex; flex-direction: column; gap: 8px; max-width: 340px; margin-top: 6px; }
+.footer-news label.footer-head { display: block; margin-bottom: 0; }
+.footer-news-blurb { font-size: 0.85rem; line-height: 1.5; color: oklch(99% 0.003 310 / 0.66); }
+.footer-news-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.footer-news-row input[type="email"] {
+  flex: 1 1 180px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid oklch(99% 0.003 310 / 0.28);
+  border-radius: 100px;
+  background: oklch(99% 0.003 310 / 0.06);
+  color: oklch(99% 0.003 310);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.footer-news-row input[type="email"]::placeholder { color: oklch(99% 0.003 310 / 0.62); }
+.footer-news-row input[type="email"]:focus-visible { outline: 2px solid oklch(84% 0.1 310); outline-offset: 2px; border-color: oklch(84% 0.1 310); }
+.footer-news-row input[type="email"]:disabled { opacity: 0.7; }
+.footer-news-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 100px;
+  background: oklch(84% 0.1 310);
+  color: oklch(20% 0.04 310);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.footer-news-btn:hover { background: oklch(90% 0.07 310); }
+.footer-news-btn:focus-visible { outline: 2px solid oklch(99% 0.003 310); outline-offset: 2px; }
+.footer-news-btn:disabled { opacity: 0.6; cursor: default; }
+.footer-news-note:empty { display: none; }
+.footer-news-note { font-size: 0.85rem; line-height: 1.5; color: oklch(99% 0.003 310 / 0.86); }
+.footer-news-fine { font-size: 0.78rem; color: oklch(99% 0.003 310 / 0.62); }
+.footer-news-fine a { color: oklch(84% 0.1 310); }
+@media (prefers-reduced-motion: reduce) { .footer-news-btn { transition: none; } }
+
 .footer-langs {
   display: flex;
   flex-wrap: wrap;
