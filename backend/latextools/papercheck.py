@@ -1908,12 +1908,23 @@ def _pin_public_address(url: str):
     return pinned, {"Host": host_header}, extensions
 
 
-async def _resolve_doi_redirects_safely(client, doi: str):
+_DOI_HOSTS = frozenset({"doi.org", "dx.doi.org", "www.doi.org"})
+
+
+async def _resolve_doi_redirects_safely(client, doi: str, *, stop_off_doi_org: bool = False):
     """Manually walk the doi.org redirect chain, validating every hop
     before requesting it, and connecting to the address that was validated
     (see `_pin_public_address`). Never follows redirects automatically
     (no `follow_redirects=True`) — that would hand an attacker-controlled
     DOI registrant an unguarded SSRF primitive.
+
+    With stop_off_doi_org, the walk ends at the first redirect that leaves
+    doi.org and returns that redirect: doi.org redirecting a DOI means the
+    DOI is registered. The publisher page is never requested. Measured
+    2026-12-02: SAGE, Wiley, INFORMS, MISQ, OUP, Taylor & Francis, AOM, APA,
+    Emerald and Annual Reviews answer a HEAD from a server with 403, so
+    walking on reported 22 of 45 registered DOIs in one reference list as
+    dead. The target is still vetted, so an unsafe one raises as before.
 
     Returns the final httpx.Response, or raises on network error / an
     unsafe redirect target (both treated as failures by the caller).
@@ -1933,9 +1944,18 @@ async def _resolve_doi_redirects_safely(client, doi: str):
             if not location:
                 return resp
             url = urljoin(url, location)
+            if stop_off_doi_org and (urlparse(url).hostname or "").lower() not in _DOI_HOSTS:
+                if _pin_public_address(url) is None:
+                    raise ValueError(f"refusing non-public redirect target: {url!r}")
+                return resp
             continue
         return resp
     raise ValueError("too many redirects resolving DOI")
+
+
+def _doi_unreachable(status_code: int) -> bool:
+    """doi.org throttled or failed: says nothing about the DOI."""
+    return status_code == 429 or status_code >= 500
 
 
 # CrossRef carries Retraction Watch data. A work that has been retracted lists
@@ -2102,7 +2122,9 @@ async def _crossref_lookup(client, ref: PaperReference) -> dict:
     # Prefer DOI — it's authoritative.
     if ref.doi:
         try:
-            resp = await _resolve_doi_redirects_safely(client, ref.doi)
+            resp = await _resolve_doi_redirects_safely(client, ref.doi, stop_off_doi_org=True)
+            if _doi_unreachable(resp.status_code):
+                return {"raw": ref.raw, "doi": ref.doi, "status": "network_error", "method": "doi"}
             if resp.status_code < 400:
                 out = {"raw": ref.raw, "doi": ref.doi, "status": "verified", "method": "doi"}
                 retraction = await _crossref_work_retraction(client, ref.doi)
