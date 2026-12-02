@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import quote
 
+from latextools.papercheck import crossref_get
 from latextools.bibcheck import (
     THRESHOLD_OK,
     THRESHOLD_WARN,
@@ -385,12 +386,21 @@ def classify(score: float, have_candidate: bool) -> str:
 
 
 async def _get_json(client, url: str, params: dict | None, headers: dict | None = None, retries: int = 1):
-    """GET with one short retry on 429/503. Returns (status, json_or_None). Never raises."""
+    """GET with one short retry on 429/503. Returns (status, json_or_None). Never raises.
+
+    Crossref requests go through papercheck.crossref_get, which paces them under Crossref's limits and does its
+    own retries (2026-12-02: one unpaced gather drew 25-27 429s on a 50-entry list)."""
+    crossref = url.startswith(CROSSREF)
     for attempt in range(retries + 1):
         try:
-            r = await client.get(url, params=params, headers=headers, follow_redirects=False)
+            if crossref:
+                r = await crossref_get(client, url, params=params, headers=headers, follow_redirects=False)
+            else:
+                r = await client.get(url, params=params, headers=headers, follow_redirects=False)
         except Exception:
             return 0, None
+        if crossref:
+            retries = 0   # crossref_get already retried
         if r.status_code in (429, 503) and attempt < retries:
             try:
                 wait = min(float(r.headers.get("retry-after", "1")), 2.0)
@@ -434,7 +444,7 @@ class Lookups:
             return "ok", candidate_from_crossref(data["message"])
         if status == 404:
             return "missing", None
-        self.crossref_down = self.crossref_down or status in (0, 429) or status >= 500
+        self.crossref_down = self.crossref_down or status == 0 or status >= 500
         return "error", None
 
     async def crossref_search(self, ref: Reference) -> list[Candidate] | None:
@@ -444,8 +454,8 @@ class Lookups:
         async with self.cr:
             status, data = await _get_json(self.client, CROSSREF, params, {"User-Agent": USER_AGENT})
         if status != 200 or not data:
-            self.crossref_down = self.crossref_down or status in (0, 429) or status >= 500
-            return []
+            self.crossref_down = self.crossref_down or status == 0 or status >= 500
+            return None
         return [candidate_from_crossref(i) for i in (data.get("message") or {}).get("items", [])]
 
     async def s2_search(self, ref: Reference) -> list[Candidate] | None:
@@ -455,7 +465,7 @@ class Lookups:
             status, data = await _get_json(self.client, S2_SEARCH, params, {"User-Agent": USER_AGENT}, retries=0)
         if status != 200 or data is None:
             self.s2_down = self.s2_down or status in (0, 429) or status >= 500
-            return []
+            return None
         return [candidate_from_s2(p) for p in (data.get("data") or []) if isinstance(p, dict)]
 
 
@@ -669,8 +679,8 @@ async def bibtex_for_dois(client, dois: list[str], deadline: float = DEADLINE_SE
     async def one(d: str) -> dict:
         async with sem:
             try:
-                r = await client.get(
-                    f"{CROSSREF}/{quote(d, safe='')}/transform/application/x-bibtex",
+                r = await crossref_get(
+                    client, f"{CROSSREF}/{quote(d, safe='')}/transform/application/x-bibtex",
                     headers={"User-Agent": USER_AGENT, "Accept": "application/x-bibtex"},
                     follow_redirects=False,
                 )
