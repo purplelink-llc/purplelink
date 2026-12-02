@@ -14,6 +14,7 @@ Checks, read-only:
   * launchd jobs: loaded, and last exit code
   * short-video pipeline tokens (Instagram, Facebook): dead, paused or not checked lately
   * the SSD itself
+  * BallSim's daily 3D clip: skipped days (posted 2D only) and why
 The daily-update task reads collector-health.json, so a dead collector shows up in the
 morning report instead of as a quiet gap.
 """
@@ -54,6 +55,18 @@ def add(area, status, detail, key=None, problem=None):
         problems.append((key or area, f"{area}: {detail}"))
 
 
+def photo_sweep_hour(default=7):
+    """Hour of the daily photo stats sweep, read from its launchd job so a schedule change is followed."""
+    try:
+        import plistlib
+        plist = Path.home() / "Library/LaunchAgents/llc.purplelink.photostats.plist"
+        cal = plistlib.loads(plist.read_bytes()).get("StartCalendarInterval") or {}
+        cal = cal[0] if isinstance(cal, list) else cal
+        return int(cal.get("Hour", default))
+    except Exception:  # noqa: BLE001 - a missing or odd plist falls back to 07:00
+        return default
+
+
 def age_h(ts):
     return (now - ts).total_seconds() / 3600
 
@@ -71,7 +84,13 @@ if ssd and PHOTO_HISTORY.exists():
         days_old = (now.date() - d).days
         oks = sorted(k for k, v in last["platforms"].items() if v.get("ok"))
         status = "ok" if days_old == 0 else ("late" if days_old == 1 and now.hour < 10 else "STALE")
-        add("photo stats", status, f"last day {last['date']} ({days_old}d old), {len(oks)} of {len(last['platforms'])} platforms read")
+        # Yesterday's day before the morning sweep has run is expected, not a fault: the 04:33 dashboard export read it
+        # as "late" and listed "Photo stats needs a look" every morning (2026-11-14). Only a missed sweep counts, so it
+        # becomes a problem from the sweep's own hour (launchd StartCalendarInterval) until it is fixed or turns STALE.
+        before_sweep = status == "late" and now.hour < photo_sweep_hour()
+        add("photo stats", "ok" if before_sweep else status,
+            f"last day {d:%b %-d} ({days_old}d old), {len(oks)} of {len(last['platforms'])} platforms read"
+            + ("; today's sweep has not run yet" if before_sweep else ""))
         # A platform is flagged when its latest read failed with "not signed in" (that never fixes itself), or when it
         # failed in each of the last two recorded days for any other reason.
         streak, done = {}, set()
@@ -185,8 +204,75 @@ except FileNotFoundError:
 except Exception as e:
     add("token check", "ERROR", f"{type(e).__name__}: {e}")
 
+# --- BallSim daily 3D clip (BallSimPipeline/blender/daily3d). When posting is on and the night's clip did not make
+# the morning queue, queue_hook.merge writes skipped.json at 04:40; it shows here so a 2D-only day is never silent
+# (2026-11-04: three nights in a row posted no 3D clip and nothing said so). Not a "problem": merge already notified.
+B3D = Path("/Volumes/Extreme SSD/TikTokPipeline/BallSimPipeline/output/blender3d")
+if ssd and B3D.exists():
+    try:
+        mode3d = (B3D / "MODE").read_text().strip() if (B3D / "MODE").exists() else "render"
+        day = B3D / now.strftime("%Y-%m-%d")
+        if mode3d != "post":
+            add("BallSim 3D", "ok", f"posting is {mode3d}")
+        elif (day / "skipped.json").exists():
+            add("BallSim 3D", "SKIPPED", "no 3D clip today, 2D only: " + json.loads((day / "skipped.json").read_text())["reason"],
+                problem=False)
+        elif (day / "ready.json").exists() and not json.loads((day / "ready.json").read_text()).get("late"):
+            add("BallSim 3D", "ok", "today's clip is in the 06:00-08:00 window")
+        elif (day / "ready.json").exists():
+            add("BallSim 3D", "SKIPPED", "today's clip finished after the 04:40 queue (late), 2D only", problem=False)
+        else:
+            add("BallSim 3D", "unknown", "no clip and no skip note for today yet (the merge runs at 04:40)", problem=False)
+    except Exception as e:
+        add("BallSim 3D", "ERROR", f"{type(e).__name__}: {e}", problem=False)
+
+# --- BallSim daily wind tunnel (BallSimPipeline/blender/tunnel_daily). Built a day ahead since 2026-11-15. A clip that
+# fails on purpose writes failed.json (deadline, disk, framing...). Ten nights failed silently 11-05..11-15, so a
+# failed.json written in the last 36 h is a problem here.
+WT = Path("/Volumes/Extreme SSD/TikTokPipeline/BallSimPipeline/output/windtunnel/daily")
+if ssd and WT.exists():
+    try:
+        fails, ready = [], []
+        for k in range(-1, 3):
+            d = WT / (now + dt.timedelta(days=k)).strftime("%Y-%m-%d")
+            f = d / "failed.json"
+            if f.exists() and now.timestamp() - f.stat().st_mtime < 36 * 3600:
+                j = json.loads(f.read_text())
+                fails.append(f"{d.name}: {j.get('stage')}: {'; '.join(j.get('problems') or [])}")
+            if (d / "ready.json").exists():
+                ready.append(d.name)
+        if fails:
+            add("BallSim tunnel", "FAILED", " | ".join(fails), key="ballsim-tunnel-failed", problem=True)
+        elif ready:
+            add("BallSim tunnel", "ok", "ready: " + ", ".join(ready))
+        else:
+            add("BallSim tunnel", "ok", "no clip ready yet, no failure in the last 36 h")
+    except Exception as e:
+        add("BallSim tunnel", "ERROR", f"{type(e).__name__}: {e}", problem=False)
+
+# --- output watch (scripts/output-watch.py, every 4 h). It checks outputs at the public end (YouTube uploads, Bluesky
+# posts, site builds, every job's exit) and pushes to ntfy. 2026-11-26..12-01 the daily how-to ran but never uploaded
+# and nothing said so. Its problems show here too, and a report older than 12 h means the watcher itself stopped.
+OW = HOME / ".purplelink" / "output-watch-report.json"
+try:
+    ow = json.loads(OW.read_text())
+    ow_at = dt.datetime.fromisoformat(ow["checked"]).astimezone().replace(tzinfo=None)
+    if age_h(ow_at) >= 12:
+        add("output watch", "STALE", f"last run {ow_at:%b %d %H:%M}; is com.purplelink.output-watch loaded?",
+            key="output-watch-stale")
+    else:
+        bad = [r for r in ow["rows"] if r["status"] in ("stale", "unchecked")]
+        if not bad:
+            add("output watch", "ok", f"{len(ow['rows'])} outputs checked {ow_at:%H:%M}")
+        for r in bad:
+            add(f"output {r['label']}", r["status"].upper(), r["detail"], key=f"output:{r['key']}")
+except FileNotFoundError:
+    add("output watch", "MISSING", f"{OW} not found; the output watch has never run", key="output-watch-missing")
+except Exception as e:
+    add("output watch", "ERROR", f"{type(e).__name__}: {e}")
+
 # --- launchd
-uid = subprocess.run(["id", "-u"], capture_output=True, text=True).stdout.strip()
+uid =subprocess.run(["id", "-u"], capture_output=True, text=True).stdout.strip()
 for label, what in JOBS.items():
     out = subprocess.run(["launchctl", "print", f"gui/{uid}/{label}"], capture_output=True, text=True)
     if out.returncode != 0:

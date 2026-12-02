@@ -52,6 +52,14 @@
       "default_category": "17",
       "uploader": "lockin",
       "confirmed": true
+    },
+    "rubblefront": {
+      "id": "UCj9xlRmebe1nlgA6ClFIW4g",
+      "title": "RubbleFront",
+      "token": "~/.config/purplelink/yt_token_rubblefront.json",
+      "kinds": ["gameplay-short"],
+      "default_category": "20",
+      "confirmed": true
     }
   }
 }

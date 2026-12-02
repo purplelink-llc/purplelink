@@ -970,5 +970,153 @@
    "ok": true,
    "utm_content": "howto-can-be-used-only-in-preamble-reel"
   }
+ },
+ {
+  "slug": "howto-typing-heard-on-calls-voice-isolation",
+  "app": "keyfeel",
+  "date": "2026-11-24",
+  "title": "Keyboard typing heard on calls on Mac (turn on Voice Isolation in Mic Mode)",
+  "long_id": "H1yl6WAepOY",
+  "short_id": "AcrqAfivjb8",
+  "link_arm": "A",
+  "link_utm_content": "howto-typing-heard-on-calls-voice-isolation",
+  "short_utm_content": "howto-typing-heard-on-calls-voice-isolation-short",
+  "sources": [
+   "https://forums.macrumors.com/threads/how-loudly-does-the-macbook-16-internal-mic-pick-up-keyboard-noise.2302553/",
+   "https://community.zoom.com/meetings-2/typing-sound-can-be-heard-despite-high-noise-suppression-22898"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "H1yl6WAepOY",
+    "caption_id": "AUieDaa3sD9LG3QTetOQUT_t8owfhajs34hTIA1mPRG8N1lrfXVNzna8"
+   },
+   "short": {
+    "video_id": "AcrqAfivjb8",
+    "caption_id": "AUieDaYWNY8QtQpVDF-PSUhCaye4ssYIiCNQY8OuQ-F-atOMUQDc2ERr"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-typing-heard-on-calls-voice-isolation-reel"
+  }
+ },
+ {
+  "slug": "howto-battery-cycle-count-not-in-system-settings",
+  "app": "batterymeter",
+  "date": "2026-11-25",
+  "title": "Battery cycle count not in System Settings on Mac (find it in System Information)",
+  "long_id": "6aCjJSYBHqY",
+  "short_id": "H-djIe4jQeM",
+  "link_arm": "A",
+  "link_utm_content": "howto-battery-cycle-count-not-in-system-settings",
+  "short_utm_content": "howto-battery-cycle-count-not-in-system-settings-short",
+  "sources": [
+   "https://discussions.apple.com/thread/252524930",
+   "https://discussions.apple.com/thread/255285270",
+   "https://discussions.apple.com/thread/254101786"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "6aCjJSYBHqY",
+    "caption_id": "AUieDaZIdMS25Twr6U56JJpRHO5j4i61iuIRruP_K_kECT2tPButsmlt"
+   },
+   "short": {
+    "video_id": "H-djIe4jQeM",
+    "caption_id": "AUieDaZ6rsQMD8jVm52WM38jIHYnZthfHv2jCGNwWH1j6BpSJLd4foma"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-battery-cycle-count-not-in-system-settings-reel"
+  }
+ },
+ {
+  "slug": "howto-pandoc-bib-to-word-empty-file-citeproc",
+  "app": "vitae",
+  "date": "2026-12-01",
+  "title": "pandoc .bib to Word gives an empty file on Mac (add --citeproc for a publication list)",
+  "long_id": "0Gu9OLWxrOY",
+  "short_id": "5CfCYfNZPs4",
+  "link_arm": "A",
+  "link_utm_content": "howto-pandoc-bib-to-word-empty-file-citeproc",
+  "short_utm_content": "howto-pandoc-bib-to-word-empty-file-citeproc-short",
+  "sources": [
+   "https://github.com/quarto-dev/quarto-cli/discussions/8260",
+   "https://kevcaz.github.io/notes/2021/09/2021-09-02_convert_bibtex_file/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "0Gu9OLWxrOY",
+    "caption_id": "AUieDaYqvQ_q_vHmERH5bOtn5KowMX6Gktw28LhaIQmIcXIvH9o-KCZO"
+   },
+   "short": {
+    "video_id": "5CfCYfNZPs4",
+    "caption_id": "AUieDaamDk2lBLL9lMfSYOo9cu1t6mlimjaF5EUS6OBVxMzxyH_kI-iw"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-pandoc-bib-to-word-empty-file-citeproc-reel"
+  }
+ },
+ {
+  "slug": "howto-bib-entries-missing-doi",
+  "app": "vitae",
+  "date": "2026-12-01",
+  "title": "Some references have no DOI in your .bib file on Mac (list the entries with awk)",
+  "long_id": "CHJflEuOWuQ",
+  "short_id": "KE9LaPUjyC8",
+  "link_arm": "A",
+  "link_utm_content": "howto-bib-entries-missing-doi",
+  "short_utm_content": "howto-bib-entries-missing-doi-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.zotero.org/discussion/65121/find-empty-info-fields",
+   "https://github.com/ramonium/AutomaDOI"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "CHJflEuOWuQ",
+    "caption_id": "AUieDabHa5bPEl8PVSWaYNdbIOK-5aDwWBMuJQZeLxxDzbf1B-Vv2V1C"
+   },
+   "short": {
+    "video_id": "KE9LaPUjyC8",
+    "caption_id": "AUieDabut4on76Snj-KGLS4SCqxrNhlPqwpLAQHAQojYsJ5qQYZlfEGq"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-bib-entries-missing-doi-reel"
+  }
+ },
+ {
+  "slug": "howto-google-scholar-bibtex-no-doi",
+  "app": "vitae",
+  "date": "2026-12-01",
+  "title": "Google Scholar BibTeX has no DOI on Mac (look up the DOI by title with Crossref)",
+  "long_id": "QhFgoCQ4zP8",
+  "short_id": "2Z4fPOdfkXE",
+  "link_arm": "A",
+  "link_utm_content": "howto-google-scholar-bibtex-no-doi",
+  "short_utm_content": "howto-google-scholar-bibtex-no-doi-short",
+  "affiliate": null,
+  "sources": [
+   "https://discourse.jabref.org/t/the-google-scholar-fetcher-should-also-fetch-the-doi/360",
+   "https://forums.zotero.org/discussion/comment/50595"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "QhFgoCQ4zP8",
+    "caption_id": "AUieDabPDzbRfmls0E083ZCDkMAhg-irUlF6Nrr3y4klYJgOFu9XYB1D"
+   },
+   "short": {
+    "video_id": "2Z4fPOdfkXE",
+    "caption_id": "AUieDaYPwHt2IeYQg7IVGZxjBp6N7Nqb-jrgr7keFN1ziQAhgOnoM1-k"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-google-scholar-bibtex-no-doi-reel"
+  }
  }
 ]
