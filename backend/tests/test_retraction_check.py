@@ -90,7 +90,7 @@ def _client(handler):
 
 
 def _ok_head(monkeypatch):
-    async def _head(client, doi):
+    async def _head(client, doi, **kwargs):
         return httpx.Response(200)
     monkeypatch.setattr(papercheck, "_resolve_doi_redirects_safely", _head)
 

@@ -2009,8 +2009,12 @@ def web():
             # see the identical guard used for papercheck.py's DOI lookup).
             # _resolve_doi_redirects_safely walks the chain manually and
             # vets every hop with _is_ssrf_safe_url before requesting it.
-            from latextools.papercheck import _resolve_doi_redirects_safely
-            resp = await _resolve_doi_redirects_safely(client, r.doi)
+            # stop_off_doi_org: a doi.org redirect means the DOI is registered;
+            # publisher pages answer servers with 403 and read as dead DOIs.
+            from latextools.papercheck import _doi_unreachable, _resolve_doi_redirects_safely
+            resp = await _resolve_doi_redirects_safely(client, r.doi, stop_off_doi_org=True)
+            if _doi_unreachable(resp.status_code):
+                return  # doi.org throttled or down: leave doi_ok as None
             r.doi_ok = resp.status_code < 400
             r.doi_status = resp.status_code
         except Exception:
