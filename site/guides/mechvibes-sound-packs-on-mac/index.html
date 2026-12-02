@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
     <title>Use Mechvibes sound packs on a Mac | Purplelink</title>
-    <meta name="description" content="How to tell a classic Mechvibes pack from a newer Mechvibes 3 (V2) one, import it into Keyfeel on a Mac, what does not carry over, and which apps can play packs.">
+    <meta name="description" content="How to import a classic or Mechvibes 3 (V2) sound pack into Keyfeel on a Mac, what does not carry over, why an import can fail, and which apps can play packs.">
     <link rel="canonical" href="https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/">
     <meta property="og:title" content="Use Mechvibes sound packs on a Mac">
-    <meta property="og:description" content="Classic and Mechvibes 3 (V2) packs differ. Which one Keyfeel imports, how to import it, what does not carry over, and the Mac options compared, with a disclosure that Purplelink makes Keyfeel.">
+    <meta property="og:description" content="Keyfeel 1.10.0 imports classic and Mechvibes 3 (V2) packs. How to import one, what does not carry over, why an import can fail, and the Mac options compared, with a disclosure that Purplelink makes Keyfeel.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/">
     <meta property="og:image" content="https://purplelink.llc/assets/og/keyfeel.png">
@@ -16,7 +16,7 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Use Mechvibes sound packs on a Mac">
-    <meta name="twitter:description" content="Classic and Mechvibes 3 (V2) packs differ. Which one Keyfeel imports, how to import it, what does not carry over, and the Mac options compared, with a disclosure that Purplelink makes Keyfeel.">
+    <meta name="twitter:description" content="Keyfeel 1.10.0 imports classic and Mechvibes 3 (V2) packs. How to import one, what does not carry over, why an import can fail, and the Mac options compared, with a disclosure that Purplelink makes Keyfeel.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/keyfeel.png">
     <meta name="twitter:image:alt" content="Use Mechvibes sound packs on a Mac: guide">
     <script type="application/ld+json">
@@ -26,7 +26,7 @@
     {
       "@type": "BlogPosting",
       "headline": "Use Mechvibes sound packs on a Mac",
-      "description": "How to tell a classic Mechvibes pack from a newer Mechvibes 3 (V2) one, import it into Keyfeel on a Mac, what does not carry over, and which apps can play packs.",
+      "description": "How to import a classic or Mechvibes 3 (V2) sound pack into Keyfeel on a Mac, what does not carry over, why an import can fail, and which apps can play packs.",
       "author": {
         "@id": "https://purplelink.llc/about/#person"
       },
@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-10-08",
-      "dateModified": "2026-11-24",
+      "dateModified": "2026-12-01",
       "image": "https://purplelink.llc/assets/og/keyfeel.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/"
     },
@@ -63,14 +63,14 @@
     },
     {
       "@type": "HowTo",
-      "name": "Import a classic Mechvibes sound pack into Keyfeel on a Mac",
-      "description": "Check that the pack is in the classic Mechvibes format, then import its folder, zip or config.json into Keyfeel.",
+      "name": "Import a Mechvibes sound pack into Keyfeel on a Mac",
+      "description": "Check which Mechvibes format the pack uses, then import its folder, zip or config.json into Keyfeel.",
       "step": [
         {
           "@type": "HowToStep",
           "position": 1,
           "name": "Check the pack's format.",
-          "text": "Open the pack's folder, or unzip it, and open its config.json in any text editor. If it contains a defines section, it is a classic pack and Keyfeel can read it. If it contains definitions with key names such as KeyA, it is a Mechvibes 3 (V2) pack and Keyfeel cannot."
+          "text": "Open the pack's folder, or unzip it, and open its config.json in any text editor. A defines section means a classic pack. A definitions section with key names such as KeyA means a Mechvibes 3 (V2) pack. Keyfeel 1.10.0 or later reads both. If soundpack_type says mouse, it is a mouse pack and Keyfeel refuses it."
         },
         {
           "@type": "HowToStep",
@@ -88,7 +88,7 @@
           "@type": "HowToStep",
           "position": 4,
           "name": "Listen to the preview.",
-          "text": "When the import finishes, Keyfeel selects the pack and plays a short phrase of presses in it. If the dialog says it could not import the pack, the message says whether no sounds were found or the audio could not be read."
+          "text": "When the import finishes, Keyfeel selects the pack and plays a short phrase of presses in it. If the dialog says it could not import the pack, the message names the reason, such as a newer pack format, a mouse pack or a missing sound file."
         },
         {
           "@type": "HowToStep",
@@ -121,7 +121,7 @@
       "name": "Do Mechvibes 3 (V2) packs work in Keyfeel?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. Mechvibes 3 (V2) packs use a V2 layout with definitions and key names, and Keyfeel reads only the original layout with defines. Read from the code, not tested in the app: a V2 folder would be treated as a pool of sounds, not a keyboard. Classic packs, including ones Mechvibes 3 has not converted, do import."
+        "text": "Yes, from Keyfeel 1.10.0 (November 25, 2026), for keyboard packs. Keyfeel reads the V2 layout with definitions and key names, both packs cut from one file and packs with a file per key. Two things do not work: Keyfeel does not play a pack's key release sounds, and it refuses mouse packs. This is read from the importer's code and tests. I have not imported real V2 packs in the app."
       }
     },
     {
@@ -196,19 +196,19 @@
       <div class="post-hero">
         <p class="post-date">How-to</p>
         <h1 class="post-title">Use Mechvibes sound packs on a Mac</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-08">October 8, 2026</time> · Updated <time datetime="2026-11-24">November 24, 2026</time></p>
-        <p class="post-lede">A Mechvibes sound pack is a folder with a config.json and some audio. Keyfeel, the Mac app I make, imports packs in the original Mechvibes format and does not read the newer Mechvibes 3 (V2) format. This guide shows how to tell which you have, how to import a pack, what does not carry over, and what else can play packs on a Mac.</p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-08">October 8, 2026</time> · Updated <time datetime="2026-12-01">December 1, 2026</time></p>
+        <p class="post-lede">A Mechvibes sound pack is a folder with a config.json and some audio. Keyfeel, the Mac app I make, imports packs in the original Mechvibes format and, from version 1.10.0, in the newer Mechvibes 3 (V2) format. This guide shows how to tell which you have, how to import a pack, what does not carry over, why an import can fail, and what else can play packs on a Mac.</p>
       </div>
 
       <article class="post-body">
 
-        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes <a href="/keyfeel/">Keyfeel</a>, a Mac menu-bar app sold as a free 7-day trial and then $9.99 once. I wrote this guide because people who search for Mechvibes on a Mac often end up needing an alternative, and Keyfeel is one. Everything about the other apps comes from their own pages, repositories and release notes, read on October 8, 2026. The Mechvibes facts were checked again on November 24, 2026 against its GitHub repositories and latest release. I did not install any of the apps. For Keyfeel's importer I read the app's source code and ran its config parser on sample files. I have not yet imported a set of real packs from the Mechvibes library, so "what carries over" below is read from the code, not seen on screen.</p>
+        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes <a href="/keyfeel/">Keyfeel</a>, a Mac menu-bar app sold as a free 7-day trial and then $9.99 once. I wrote this guide because people who search for Mechvibes on a Mac often end up needing an alternative, and Keyfeel is one. Everything about the other apps comes from their own pages, repositories and release notes, read on October 8, 2026. The Mechvibes facts were checked again on November 24, 2026 against its GitHub repositories and latest release. I did not install any of the apps. For Keyfeel's importer I read the app's source code and ran its config parser on sample files. I have not yet imported a set of real packs from the Mechvibes library, so "what carries over" below is read from the code, not seen on screen. Keyfeel 1.10.0 (November 25, 2026) added the Mechvibes 3 (V2) import. The V2 facts below come from that version's importer code, its tests and its release notes, read on December 1, 2026. I have not imported real V2 packs or an editor export in the app.</p>
 
         <h2>The short answer</h2>
         <ul>
           <li><strong>Classic Mechvibes packs import into Keyfeel.</strong> That is a <code>config.json</code> with a <code>defines</code> section and either one long <code>sound</code> file sliced by time or one audio file per key. Keyfeel takes the pack as a folder, a zip or the <code>config.json</code> itself, and each key keeps the sound the pack gave it.</li>
-          <li><strong>Mechvibes 3 (V2) packs do not.</strong> Their <code>config.json</code> uses <code>definitions</code> and key names, a layout Keyfeel does not parse. From the code, such a folder is treated as a pile of sounds instead, not a keyboard. See <a href="#what-carries-over">what carries over</a>.</li>
-          <li><strong>If you want V2 packs on a Mac,</strong> use Mechvibes 3 itself (the app that was called MechvibesDX). It reads both formats, is free, and its own notes say the Mac build is not notarized.</li>
+          <li><strong>Mechvibes 3 (V2) keyboard packs import too, from Keyfeel 1.10.0.</strong> Their <code>config.json</code> uses <code>definitions</code> and key names. Keyfeel maps those names to Mac keys and plays each key's press sound. It does not play release sounds. See <a href="#what-carries-over">what carries over</a>.</li>
+          <li><strong>If you want key release sounds or mouse packs,</strong> use Mechvibes 3 itself (the app that was called MechvibesDX). It reads both formats, is free, and its own notes say the Mac build is not notarized.</li>
         </ul>
 
         <h2>What Mechvibes is</h2>
@@ -258,19 +258,32 @@
         <p>A pack is data, not a program, but a zip can hold anything. Open it first and look. A pack should contain one <code>config.json</code> and audio files such as <code>.ogg</code> or <code>.wav</code>, and little else. Get packs from the pack's author or a list you trust, not from a search ad. I did not download any pack for this guide.</p>
 
         <h2 id="import">Import a pack into Keyfeel</h2>
-        <p>These steps are for a classic pack.</p>
+        <p>These steps work for a classic pack and for a Mechvibes 3 (V2) keyboard pack. A V2 pack needs Keyfeel 1.10.0 or later.</p>
         <ol>
-          <li><strong>Check the pack's format.</strong> Open the pack's folder, or unzip it, and open its <code>config.json</code> in any text editor. If it contains a <code>defines</code> section, it is a classic pack and Keyfeel can read it. If it contains <code>definitions</code> with key names such as <code>KeyA</code>, it is a Mechvibes 3 (V2) pack and Keyfeel cannot.</li>
+          <li><strong>Check the pack's format.</strong> Open the pack's folder, or unzip it, and open its <code>config.json</code> in any text editor. A <code>defines</code> section means a classic pack. A <code>definitions</code> section with key names such as <code>KeyA</code> means a Mechvibes 3 (V2) pack. Keyfeel 1.10.0 or later reads both. If <code>soundpack_type</code> says <code>mouse</code>, it is a mouse pack and Keyfeel refuses it.</li>
           <li><strong>Open the import dialog.</strong> Click the Keyfeel icon in the menu bar and choose Import sound pack, or open Settings, Sounds, and click Import a sound pack.</li>
           <li><strong>Choose the pack.</strong> Pick the pack's folder, its zip file or its <code>config.json</code>, then click Import. Keyfeel converts the audio once.</li>
-          <li><strong>Listen to the preview.</strong> When the import finishes, Keyfeel selects the pack and plays a short phrase of presses in it. If the dialog says it could not import the pack, the message says whether no sounds were found or the audio could not be read.</li>
+          <li><strong>Listen to the preview.</strong> When the import finishes, Keyfeel selects the pack and plays a short phrase of presses in it. If the dialog says it could not import the pack, the message names the reason, such as a newer pack format, a mouse pack or a missing sound file.</li>
           <li><strong>Allow Input Monitoring if macOS asks.</strong> The first time Keyfeel runs, macOS asks you to allow it under System Settings, Privacy &amp; Security, Input Monitoring. Without that permission Keyfeel cannot hear your keyboard, and the pack stays silent.</li>
           <li><strong>Switch or remove the pack later.</strong> Imported packs are listed under Imported in Settings, Sounds. Click a pack to use it, or Remove to delete Keyfeel's converted copy. Your original files are never changed.</li>
         </ol>
-        <p>Behind the dialog, Keyfeel extracts a zip into a temporary folder and deletes that folder afterwards. It looks for <code>config.json</code> in the folder you chose or one folder below it. It decodes the audio (<code>.ogg</code> with its own decoder, and <code>.wav</code>, <code>.mp3</code> and <code>.m4a</code> with the system's). It then writes small WAV files into a library of its own in your user Library folder, under Application Support, Keyfeel, Imported. If it finds no <code>config.json</code> with a <code>defines</code> section, it falls back to treating the audio files in the folder as a pool of sounds for every key.</p>
+        <p>Behind the dialog, Keyfeel extracts a zip into a temporary folder and deletes that folder afterwards. It looks for <code>config.json</code> in the folder you chose or one folder below it. It decodes the audio (<code>.ogg</code> with its own decoder, and <code>.wav</code>, <code>.mp3</code> and <code>.m4a</code> with the system's). It then writes small WAV files into a library of its own in your user Library folder, under Application Support, Keyfeel, Imported. If the folder has no <code>config.json</code> that Keyfeel can read as a Mechvibes config, it falls back to treating the audio files in the folder as a pool of sounds for every key. A Mechvibes config with no usable keys is an error instead, with the reason named.</p>
+        <h3 id="import-errors">When an import fails</h3>
+        <p>From 1.10.0 the dialog names the reason. These are the cases in the importer's code:</p>
+        <ul>
+          <li><strong>Newer pack format.</strong> The config's <code>config_version</code> is above 2. Update Keyfeel or choose an older pack.</li>
+          <li><strong>Mouse pack.</strong> <code>soundpack_type</code> is <code>mouse</code>. Keyfeel imports keyboard packs only.</li>
+          <li><strong>Missing sound file.</strong> The config names an audio file that is not in the folder. If only some keys' files are missing, Keyfeel skips those keys and imports the rest. If nothing is playable, the message names a missing file.</li>
+          <li><strong>No sound file named.</strong> The keys are cut from one recording, but the config does not say which file.</li>
+          <li><strong>No keys Keyfeel can read.</strong> The key definitions are empty, or none of them could be used.</li>
+        </ul>
+        <p>The messages are in English, German, Japanese and Simplified Chinese.</p>
+        <h3 id="editor-packs">Make a pack in the Mechvibes editor and import it</h3>
+        <p>The <a href="https://github.com/hainguyents13/mechvibes-editor" rel="noopener">Mechvibes editor</a> is a browser-based pack editor for Mechvibes. Its README says it loads audio or video files, maps sounds to keys or mouse buttons, and exports a pack as a zip in the V2 format. Make a keyboard pack there, export the zip, and import that zip into Keyfeel with the steps above.</p>
+        <p>From the importer's code, Keyfeel 1.10.0 reads packs in the format the editor writes: keys cut from one file, and keys that each name their own file. A release sound set in the editor is not played, and a mouse pack is refused. I have not run an editor export through Keyfeel, so this is read from the code, not seen on screen.</p>
 
         <h2 id="what-carries-over">What carries over, and what does not</h2>
-        <p>Read from Keyfeel's importer code on October 8, 2026, not from a test of real packs.</p>
+        <p>The classic rows were read from Keyfeel's importer code on October 8, 2026, and the Mechvibes 3 (V2) rows from the 1.10.0 code on December 1, 2026. Neither comes from a test of real packs.</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
             <thead>
@@ -280,17 +293,17 @@
               <tr><td class="u-cell">Classic, one sound file sliced by time</td><td class="u-cell">Supported. Each slice becomes its own sound, cut to at most 1.5 seconds.</td></tr>
               <tr><td class="u-cell">Classic, one audio file per key</td><td class="u-cell">Supported.</td></tr>
               <tr><td class="u-cell">Audio formats</td><td class="u-cell">.ogg, .wav, .mp3, .m4a. A folder import without a config also accepts .aif, .aiff, .caf and .flac.</td></tr>
-              <tr><td class="u-cell">Which key plays which sound</td><td class="u-cell">Pack key numbers are matched to the same physical keys on a US keyboard. Keys the pack does not define, and some keys Keyfeel has no match for, such as the number pad digits, play a random sound from the whole pack.</td></tr>
-              <tr><td class="u-cell">Key release sounds</td><td class="u-cell">None. An imported pack plays when a key goes down. The release is silent.</td></tr>
+              <tr><td class="u-cell">Which key plays which sound</td><td class="u-cell">In a classic pack, key numbers are matched to the same physical keys on a US keyboard. Keys the pack does not define, and some keys Keyfeel has no match for, such as the number pad digits, play a random sound from the whole pack. A V2 pack names its keys (<code>KeyA</code>), and Keyfeel maps those names, the number pad included. Names with no Mac key, such as <code>PrintScreen</code>, are skipped.</td></tr>
+              <tr><td class="u-cell">Key release sounds</td><td class="u-cell">None. An imported pack plays when a key goes down. The release is silent, including in a V2 pack that defines a release sound.</td></tr>
               <tr><td class="u-cell">Mouse clicks</td><td class="u-cell">If click sounds are on, they play a random sound from the pack.</td></tr>
               <tr><td class="u-cell">Loudness</td><td class="u-cell">Each sound is evened out to a common peak level, so a pack made deliberately quiet or loud plays at Keyfeel's level. Use the volume controls.</td></tr>
               <tr><td class="u-cell">Pack settings such as recommended volume or random pitch</td><td class="u-cell">Not read.</td></tr>
-              <tr><td class="u-cell">Mechvibes 3 (V2) packs</td><td class="u-cell">Not supported. The file has no <code>defines</code> section, so Keyfeel does not take the key mapping. From the code, a folder with one long recording would be cut to its first 1.2 seconds and used as the sound for every key. I have not run that case in the app.</td></tr>
-              <tr><td class="u-cell">Mechvibes 3 mouse packs</td><td class="u-cell">Not supported, for the same reason.</td></tr>
+              <tr><td class="u-cell">Mechvibes 3 (V2) packs</td><td class="u-cell">Keyboard packs are supported from Keyfeel 1.10.0. Keyfeel reads packs cut from one file and packs with a file per key, and uses each key's first timing segment (the press). A key with three or more timing segments is skipped. I have not run real V2 packs in the app.</td></tr>
+              <tr><td class="u-cell">Mechvibes 3 mouse packs</td><td class="u-cell">Not supported. Keyfeel refuses the pack and says it is a mouse pack.</td></tr>
             </tbody>
           </table>
         </div>
-        <p>My sample-file run behaved as the table says. A classic sliced config and a classic one-file-per-key config both parsed. A V2 config was rejected for having no definitions, and the number pad 7 key had no match. The importer's own tests cover the parsing and key mapping, not the audio conversion of real packs.</p>
+        <p>My sample-file run on October 8, 2026 used an earlier version of the importer. A classic sliced config and a classic one-file-per-key config both parsed, and the number pad 7 key had no match. A V2 config was rejected then, and 1.10.0 now parses that layout. I have not repeated the run on 1.10.0. The importer's own tests cover the parsing and key mapping of both formats, not the audio conversion of real packs.</p>
 
         <h2>Other ways to play the same packs on a Mac</h2>
         <p>Prices and requirements as listed on October 8, 2026. "Not stated" means the pages I read did not say.</p>
@@ -302,7 +315,7 @@
             <tbody>
               <tr><td class="u-cell">Mechvibes 2.3.4 (Electron, archived)</td><td class="u-cell">Free, MIT</td><td class="u-cell">Native format</td><td class="u-cell">Homebrew cask is Intel and disabled. Site lists .dmg files without saying which chip</td></tr>
               <tr><td class="u-cell">Mechvibes 3.5 (was MechvibesDX)</td><td class="u-cell">Free, MIT</td><td class="u-cell">Reads classic and V2</td><td class="u-cell">Apple silicon and Intel .dmg, experimental, not notarized, Accessibility and Input Monitoring</td></tr>
-              <tr><td class="u-cell">Keyfeel</td><td class="u-cell">$9.99 once, 7-day trial</td><td class="u-cell">Classic only</td><td class="u-cell">macOS 13 or later, Apple silicon and Intel, notarized, Input Monitoring</td></tr>
+              <tr><td class="u-cell">Keyfeel</td><td class="u-cell">$9.99 once, 7-day trial</td><td class="u-cell">Classic and V2 keyboard packs</td><td class="u-cell">macOS 13 or later, Apple silicon and Intel, notarized, Input Monitoring</td></tr>
               <tr><td class="u-cell">Klack</td><td class="u-cell">$4.99, Mac App Store</td><td class="u-cell">Not stated</td><td class="u-cell">macOS 15 or later per the listing. macOS 27 support in 2.2.0</td></tr>
               <tr><td class="u-cell">Thock</td><td class="u-cell">Free, MIT</td><td class="u-cell">Not stated. Its own JSON profiles</td><td class="u-cell">macOS 13.5 or later</td></tr>
               <tr><td class="u-cell">KeyOpera</td><td class="u-cell">$3</td><td class="u-cell">Not stated. Its own .keypak packs</td><td class="u-cell">Not stated</td></tr>
@@ -313,7 +326,7 @@
           <li><strong>Klack</strong> plays keys with up and down sounds and switch sets you choose. Its <a href="https://tryklack.com/changelog" rel="noopener">changelog</a> lists mouse click sounds since version 1.7 (January 29, 2025) and, in version 2.2 (July 21, 2026), scroll sounds with haptic ticks and macOS 27 support. I found no mention of importing your own sounds or Mechvibes packs on its site, changelog or <a href="https://apps.apple.com/app/klack/id6446206067" rel="noopener">Mac App Store listing</a>, which shows $4.99 and no data collected. Pick it for a polished keyboard app and not for packs.</li>
           <li><strong>Thock</strong> is open source with a command line and a Raycast extension. Its <a href="https://github.com/kamillobinski/thock" rel="noopener">README</a> describes custom switch profiles written in its own JSON structure and does not mention Mechvibes packs. Its latest release when I read it was 1.23.0, from March 28, 2026.</li>
           <li><strong>KeyOpera</strong> installs <code>.keypak</code> packs from its Sound Effects panel, per the <a href="https://mbirang.com/keyopera/" rel="noopener">developer's page</a>, which does not mention Mechvibes packs.</li>
-          <li><strong>Keyfeel</strong> is the paid one here that reads classic Mechvibes packs and also plays mouse click sounds, scroll ticks and optional trackpad haptics. It is new and costs the most of these. The <a href="/guides/best-keyboard-sound-apps-for-mac/">full comparison</a> says where each of the others is the better choice.</li>
+          <li><strong>Keyfeel</strong> is the paid one here that reads classic and Mechvibes 3 (V2) packs and also plays mouse click sounds, scroll ticks and optional trackpad haptics. It is new and costs the most of these. The <a href="/guides/best-keyboard-sound-apps-for-mac/">full comparison</a> says where each of the others is the better choice.</li>
         </ul>
         <p>I did not find another Mac app that advertises importing Mechvibes packs, but I did not search every app, so I will not say Keyfeel is the only one.</p>
 
@@ -333,7 +346,7 @@
 
         <h2 id="faq">Frequently asked</h2>
         <h3>Do Mechvibes 3 (V2) packs work in Keyfeel?</h3>
-        <p>No. Mechvibes 3 (V2) packs use a V2 layout with <code>definitions</code> and key names, and Keyfeel reads only the original layout with <code>defines</code>. Read from the code, not tested in the app: a V2 folder would be treated as a pool of sounds, not a keyboard. Classic packs, including ones Mechvibes 3 has not converted, do import.</p>
+        <p>Yes, from Keyfeel 1.10.0 (November 25, 2026), for keyboard packs. Keyfeel reads the V2 layout with <code>definitions</code> and key names, both packs cut from one file and packs with a file per key. Two things do not work: Keyfeel does not play a pack's key release sounds, and it refuses mouse packs. This is read from the importer's code and tests. I have not imported real V2 packs in the app.</p>
         <h3>Is Mechvibes safe to install?</h3>
         <p>Its code is open and MIT-licensed, so anyone can read it, and I have not audited it. It needs a permission that lets it see which keys you press, so install it only from the project's own GitHub releases. The Mechvibes releases list a SHA256SUMS file you can check a download against. Its macOS builds, Apple silicon and Intel, are experimental and not notarized, so macOS will warn you the first time you open one.</p>
         <h3>Why is Mechvibes silent on my Mac?</h3>
