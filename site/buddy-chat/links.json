@@ -269,6 +269,7 @@
 "/templates/academic-cv/",
 "/templates/acm-acmart/",
 "/templates/apa7/",
+"/templates/beamer/",
 "/templates/elsevier-elsarticle/",
 "/templates/ieee-conference/",
 "/templates/latex-article-template/",
