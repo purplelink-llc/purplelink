@@ -104,3 +104,49 @@ def test_summonly_update_rows_never_show_under_outbound_veil(capsys):
     out = capsys.readouterr().out
     assert "Summonly-1.4.0 x3" in out and "Panely" not in out
     assert td.own_update_rows({"A-1.dmg": 1}, None) == {"A-1.dmg": 1}
+
+
+def test_every_paid_app_download_store_is_read_and_labelled():
+    # Every paid app's download function keeps the same counters since 2026-12-02; the collector reads them all.
+    for key in ("moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee",
+                "modernpaper", "barroom", "panely", "summonly"):
+        assert td.APP_STATS_STORES[key] == f"{key}-stats"
+        assert key in td.APP_LABELS
+
+
+def test_outbound_veil_update_rows_match_its_dmg_name():
+    rows = {"OutboundVeil-3.1.0.dmg": 4, "OutboundVeil-Trial-3.0.0.dmg": 1, "Legroom-1.0.0.dmg": 9}
+    assert td.own_update_rows(rows, "outbound-veil") == {"OutboundVeil-3.1.0.dmg": 4, "OutboundVeil-Trial-3.0.0.dmg": 1}
+    assert td.own_update_rows({"ModernPaper-1.0.1.dmg": 2}, "modernpaper") == {"ModernPaper-1.0.1.dmg": 2}
+    assert td.own_update_rows({"Nee-1.2.0.dmg": 3}, "nee") == {"Nee-1.2.0.dmg": 3}
+
+
+def test_outbound_veil_and_legroom_show_server_counts(capsys):
+    h = _two_apps_history({"a": _row("outbound-veil"), "b": _row("legroom")})
+    h["appStats"] = {"outbound-veil": {"updates": {"OutboundVeil-3.1.0.dmg": 2}, "public": {"OutboundVeil-3.1.0.dmg": 6},
+                                       "buyer": {"OutboundVeil-3.1.0.dmg": 1}, "byDay": {}},
+                     "legroom": {"updates": {}, "public": {"Legroom-1.10.0.dmg": 4}, "buyer": {}, "byDay": {}}}
+    td.print_outbound_veil(td.outbound_veil_report(h))
+    out = capsys.readouterr().out
+    assert "6 public (trial), 1 to buyers" in out and "OutboundVeil-3.1.0 x2" in out and "no counter" not in out
+    td.print_legroom(td.legroom_report(h))
+    out = capsys.readouterr().out
+    assert "4 public (trial)" in out and "In-app updates installed: none yet" in out
+
+
+def test_server_download_table_keeps_updates_apart(capsys):
+    today = dt.date.today()
+    yday = (today - dt.timedelta(days=1)).isoformat()
+    h = {"appStats": {"keyfeel": {"updates": {"Keyfeel-2.0.0.dmg": 50}, "public": {"Keyfeel-2.0.0.dmg": 3},
+                                  "buyer": {"Keyfeel-2.0.0.dmg": 1}, "byDay": {yday: {"public": 3, "buyer": 1}}},
+                      "barroom": {"updates": {"Barroom-1.0.1.dmg": 2}, "public": {}, "buyer": {}, "byDay": {}}}}
+    rows = {r["app"]: r for r in td.server_download_rows(h, today)}
+    assert set(rows) == {"Keyfeel", "Barroom"}
+    k = rows["Keyfeel"]
+    assert (k["public7"], k["publicAll"], k["buyer7"], k["updatesAll"]) == (3, 3, 1, 50)
+    assert (rows["Barroom"]["publicAll"], rows["Barroom"]["updatesAll"]) == (0, 2)
+    td.print_server_download_counts(h)
+    out = capsys.readouterr().out
+    assert "Keyfeel" in out and "trial   3 last 7 days (3 all time)" in out and "in-app updates 50 all time" in out
+    td.print_server_download_counts({})
+    assert capsys.readouterr().out == ""

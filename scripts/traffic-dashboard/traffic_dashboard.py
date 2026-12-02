@@ -147,6 +147,7 @@ SITES = [
                         ("lcbTrialDownloads", "Lenscrib trial downloads"),
                         ("neeTrialDownloads", "Née trial downloads"),
                         ("lensesTrialDownloads", "Lenses trial downloads"),
+                        ("mpTrialDownloads", "ModernPaper trial downloads"),
                         ("pnTrialDownloads", "Panely trial downloads"),
                         ("smTrialDownloads", "Summonly trial downloads"),
                         ("vitaeDownloads", "Vitae downloads"),
@@ -518,12 +519,19 @@ def fetch_sparkle_updates_blobs() -> dict | None:
 
 # --- Panely and Summonly: downloads served and in-app updates ---------------------
 #
-# The two download functions count every served download in their own stats store: "public:<file>"
+# Every paid-app download function counts every served download in their own stats store: "public:<file>"
 # (the trial download), "buyer:<file>" (a purchase download), "day:<date>:<kind>" (per UTC day) and
 # "downloads:<file>" (Sparkle updates, one counter per version). They are requests handed the file,
 # not confirmed installs. Read straight from the Blobs store with the Netlify CLI's token, so no
 # update-channel secret has to be kept locally.
-APP_STATS_STORES = {"panely": "panely-stats", "summonly": "summonly-stats"}
+# Since 2026-12-02 every paid app's function keeps these keys (netlify/lib/download-counts.mjs); Barroom has
+# an update channel only, so its public and buyer counts stay at zero.
+APP_STATS_STORES = {"panely": "panely-stats", "summonly": "summonly-stats", "moderntex": "moderntex-stats",
+                    "outbound-veil": "outbound-veil-stats", "legroom": "legroom-stats", "keyfeel": "keyfeel-stats",
+                    "tapefolio": "tapefolio-stats", "lenscrib": "lenscrib-stats", "lenses": "lenses-stats",
+                    "nee": "nee-stats", "modernpaper": "modernpaper-stats", "barroom": "barroom-stats"}
+# DMG file-name prefix per app where it is not simply the app key (OutboundVeil-3.1.0.dmg for outbound-veil).
+APP_FILE_PREFIX = {"outbound-veil": "OutboundVeil"}
 
 
 def fetch_app_stats_blobs(app: str) -> dict | None:
@@ -549,7 +557,7 @@ def own_update_rows(updates: dict | None, product: str | None) -> dict:
     rows = dict(updates or {})
     if not product:
         return rows
-    prefix = product.lower() + "-"
+    prefix = APP_FILE_PREFIX.get(product, product).lower() + "-"
     return {k: n for k, n in rows.items() if str(k).lower().startswith(prefix)}
 
 
@@ -755,10 +763,11 @@ def buddy_github_summary(entry: dict | None, today: dt.date | None = None) -> di
 
 # Our own download counters per app (beacon trial clicks per day), for the all-sources view.
 SITE_DOWNLOAD_METRICS = {"moderntex": "trialDownloads", "outbound-veil": "ovTrialDownloads", "legroom": "lgTrialDownloads",
-                         "keyfeel": "kfTrialDownloads", "tapefolio": "tfTrialDownloads", "lenscrib": "lcbTrialDownloads", "nee": "neeTrialDownloads", "lenses": "lensesTrialDownloads", "panely": "pnTrialDownloads",
+                         "keyfeel": "kfTrialDownloads", "tapefolio": "tfTrialDownloads", "lenscrib": "lcbTrialDownloads", "nee": "neeTrialDownloads", "lenses": "lensesTrialDownloads", "modernpaper": "mpTrialDownloads", "panely": "pnTrialDownloads",
                          "summonly": "smTrialDownloads", "vitae": "vitaeDownloads"}
 APP_LABELS = {"moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
-              "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "vitae": "Vitae"}
+              "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "vitae": "Vitae",
+              "modernpaper": "ModernPaper", "barroom": "Barroom"}
 
 
 def downloads_all_sources(history: dict, today: dt.date | None = None) -> list[dict]:
@@ -782,6 +791,30 @@ def downloads_all_sources(history: dict, today: dt.date | None = None) -> list[d
     gh = buddy_github_summary(history.get("buddyGithub"), today)
     rows.append({"app": "Buddy (GitHub)", "site7": None, "mu": None, "gh": gh, "note": BUDDY_GH_NOTE})
     return rows
+
+
+def server_download_rows(history: dict, today: dt.date | None = None) -> list[dict]:
+    """One row per app whose download function's counters were archived: trial (public) and purchase (buyer)
+    downloads served, all time and over the last 7 complete days, and in-app updates all time. Updates are kept
+    apart and never added to the new-download figures."""
+    stats = history.get("appStats") or {}
+    rows = []
+    for key in APP_STATS_STORES:
+        sv = app_stats_summary(stats.get(key), today, product=key)
+        if sv:
+            rows.append({"app": APP_LABELS.get(key, key), **sv})
+    return rows
+
+
+def print_server_download_counts(history: dict) -> None:
+    rows = server_download_rows(history)
+    if not rows:
+        return
+    print("\n  Downloads served by our download functions (every browser, not only what the beacon sees; a request"
+          " handed the file, not a confirmed install; in-app updates kept apart)")
+    for r in rows:
+        print(f"   {r['app']:<14} trial {r['public7']:>3} last 7 days ({r['publicAll']} all time)   "
+              f"purchase {r['buyer7']:>3} ({r['buyerAll']} all time)   in-app updates {r['updatesAll']} all time")
 
 
 def print_downloads_all_sources(history: dict) -> None:
@@ -4940,10 +4973,13 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
 
 
 def outbound_veil_report(history: dict) -> dict | None:
-    """Outbound Veil: counted since 2026-10-04. In-app update downloads have no counter yet."""
-    return app_funnel_report(history, page="/outbound-veil", metric="ovTrialDownloads", since="2026-10-04",
-                             checkout_keys=("outbound-veil",),
-                             ledger_match=lambda r: r.get("product") == "outbound-veil" and r.get("kind") == "purchase")
+    """Outbound Veil: counted since 2026-10-04. `server` holds the download function's counters (from 2026-12-02)."""
+    r = app_funnel_report(history, page="/outbound-veil", metric="ovTrialDownloads", since="2026-10-04",
+                          checkout_keys=("outbound-veil",),
+                          ledger_match=lambda r: r.get("product") == "outbound-veil" and r.get("kind") == "purchase")
+    if r is not None:
+        r["server"] = app_stats_summary((history.get("appStats") or {}).get("outbound-veil"), product="outbound-veil")
+    return r
 
 
 def legroom_report(history: dict) -> dict | None:
@@ -4955,6 +4991,7 @@ def legroom_report(history: dict) -> dict | None:
     if r is not None:
         r["suiteOrders"] = sum(1 for x in (history.get("ledger") or {}).values()
                                if x.get("product") == "app-suite" and x.get("kind") == "purchase")
+        r["server"] = app_stats_summary((history.get("appStats") or {}).get("legroom"), product="legroom")
     return r
 
 
@@ -5025,14 +5062,16 @@ def print_app_funnel(o: dict | None, title: str, page: str, *, start_note: str =
 
 def print_outbound_veil(o: dict | None) -> None:
     print_app_funnel(o, "Outbound Veil (Mac app, $29.99, 7-day trial)", "/outbound-veil/", start_note="start")
+    print_app_server_counts(o)
     if o:
-        print("   Not measured: in-app update downloads (no counter for this app yet), trial-to-paid by email")
+        print("   Not measured: trial-to-paid by email")
 
 
 def print_legroom(o: dict | None) -> None:
     print_app_funnel(o, "Legroom (Mac app, $9.99, 7-day trial)", "/legroom/")
+    print_app_server_counts(o)
     if o:
-        print("   Not measured: in-app update downloads and trial-to-paid by email (the trial has no sign-up step)")
+        print("   Not measured: trial-to-paid by email (the trial has no sign-up step)")
 
 
 def print_app_server_counts(o: dict | None) -> None:
@@ -7428,13 +7467,13 @@ def main() -> int:
             merge_buddy_github(history, buddy_total)
             print(f"  ok Buddy GitHub releases: {buddy_total} Buddy.zip downloads all time")
 
-        # Panely and Summonly: downloads served (public and buyer) and in-app updates by version.
+        # Every paid app: downloads served (public and buyer) and in-app updates by version.
         for app_key in APP_STATS_STORES:
             app_entry = fetch_app_stats_blobs(app_key)
             if app_entry is not None:
                 history.setdefault("appStats", {})[app_key] = app_entry
                 sm_ = app_stats_summary(app_entry, product=app_key)
-                print(f"  ok {app_key.title()} downloads: {sm_['publicAll']} public, {sm_['buyerAll']} buyer, "
+                print(f"  ok {APP_LABELS.get(app_key, app_key)} downloads: {sm_['publicAll']} public, {sm_['buyerAll']} buyer, "
                       f"{sm_['updatesAll']} in-app update(s)")
 
         # App Store Connect (GlobePin): archived per day like everything else.
@@ -7609,6 +7648,7 @@ def main() -> int:
     print_summonly(summonly_report(history))
     print_vitae(vitae_report(history))
     print_downloads_all_sources(history)
+    print_server_download_counts(history)
     print_extensionpay(history)
     print_profit(profit, channels, tax)
     print_ad_funnel(history)
