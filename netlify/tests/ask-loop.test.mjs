@@ -85,7 +85,7 @@ test("app_source keeps only a short lowercase tag; trial_day and app_source are 
   assert.equal(p.get("metadata[app_source]"), null);
 });
 
-// ---- checkout: role and field questions -----------------------------------------------------------------
+// ---- checkout: the one optional question --------------------------------------------------------------
 function fields(p) {
   const out = [];
   for (let i = 0; p.get(`custom_fields[${i}][key]`); i++) {
@@ -98,10 +98,9 @@ function fields(p) {
   return out;
 }
 
-test("ModernTex checkout has heard, role and field: three optional dropdowns within Stripe's limits", async () => {
+test("ModernTex checkout asks only the optional heard question (role and field removed 2026-12-02)", async () => {
   const f = fields(await createSession({ product: "moderntex" }));
-  assert.deepEqual(f.map((x) => x.key), ["heard", "role", "field"]);
-  assert.ok(f.length <= 3);
+  assert.deepEqual(f.map((x) => x.key), ["heard"]);
   for (const x of f) {
     assert.equal(x.optional, "true");
     assert.equal(x.type, "dropdown");
@@ -117,14 +116,10 @@ test("ModernTex checkout has heard, role and field: three optional dropdowns wit
   // answer values are counted over time: the original eight stay, YouTube and MacUpdate were added 2026-10-27
   assert.deepEqual(by.heard.opts.map((o) => o.value),
     ["search", "ai", "reddit", "youtube", "macupdate", "directory", "email", "friend", "library", "other"]);
-  assert.equal(by.role.label, "Which best describes you?");
-  assert.deepEqual(by.role.opts.map((o) => o.label), ["Graduate student", "Faculty or researcher", "Industry researcher", "Other"]);
-  assert.equal(by.field.label, "Your main field?");
-  assert.deepEqual(by.field.opts.map((o) => o.label), ["Computer science or engineering", "Mathematics, statistics or physics", "Economics or finance", "Social sciences", "Humanities", "Life sciences", "Other"]);
 });
 
-test("other products keep only the heard question (or none), with no role or field", async () => {
-  for (const product of ["keyfeel", "outbound-veil", "app-suite", "moderntex-seats", "paper-review-standard", "sheet-submission"]) {
+test("no product asks role or field", async () => {
+  for (const product of ["moderntex", "keyfeel", "outbound-veil", "app-suite", "moderntex-seats", "paper-review-standard", "sheet-submission"]) {
     const body = product === "moderntex-seats" ? { product, seats: 5 } : { product };
     const f = fields(await createSession(body));
     assert.ok(!f.some((x) => x.key === "role" || x.key === "field"), product);
