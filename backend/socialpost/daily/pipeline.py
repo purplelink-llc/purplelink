@@ -202,7 +202,7 @@ def run_daily(http, dcfg: dict | None = None, main_cfg: dict | None = None, when
     notes: list[str] = []
     stats = stats if stats is not None else cand.fetch_stats(http, dcfg["stats_days"])
     cands = cand.gather(http, today, dcfg, stats=stats, added=added, ledger=ledger, notes=notes)
-    fmt0 = sc.pick_format(history, dcfg, learned, has_image=True)
+    fmt0 = sc.weekday_format(today, dcfg)    # ranks with the day's format; each pick resolves its own
     log_lines: list[str] = []
     threads_img = "threads" in platforms and threads_images_ready(http, main_cfg)
 
@@ -291,13 +291,10 @@ def _choose(http, cands, remaining, taken, fmt0, today, dcfg, learned, history, 
         except Exception as e:  # not live, no title, network
             log_lines.append(f"{c.id}: skipped, {e}")
             continue
-        fmt = fmt0
-        image = None
-        if fmt == "card":
-            image = fetch_image(http, facts.get("og_image", ""))
-            if image is None:
-                fmt = sc.pick_format(history, dcfg, learned, has_image=False)
-                log_lines.append(f"{c.id}: no usable card image; format {fmt} instead")
+        fmt = sc.resolve_format(c, facts, today, dcfg)
+        if fmt != fmt0:
+            log_lines.append(f"{c.id}: today's format {fmt0} does not fit; format {fmt} instead")
+        image = fetch_image(http, facts.get("og_image", ""))      # the page's card image whenever it has one
         texts, why = comp.compose_best(c, facts, fmt, plats, f"daily-{c.kind}")
         for msg in why.values():
             log_lines.append(f"{c.id}: {msg}")

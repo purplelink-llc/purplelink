@@ -1,0 +1,41 @@
+{
+ "note": "Affiliate line on the daily how-to tutorial (16:9 only, never the Short or the Reel). Read by scripts/howto_affiliate.py. A storyboard opts in with \"affiliate\": \"<offer key>\" (checked by scripts/howto_gate.py); otherwise by_app decides; otherwise no link. Off unless ~/.purplelink/howto/AFFILIATE_ON exists. Test plan: docs/howto-affiliate-test.md.",
+ "tracking": {
+  "TODO": "YouTube-only tracking codes, separate from the site's. Empty means unset, and an unset code means no affiliate link for that network (fail closed; the site tag is never used). amazon_tag purplelinkyt-20 created 2026-11-28 and the channel added to the Associates site list. CJ: YouTube property 101945368 (Social) created 2026-11-28; cj_pid swaps it into CJ links in place of the site's property, cj_sid tags the source. Impact: YouTube channel connected in Promotional Channels 2026-11-28; impact_subid yt-howto. Meaning: amazon_tag = the Amazon Associates tracking ID for the YouTube channel (ends in -20), impact_subid = the Impact subId1 value for Setapp links, cj_pid = the CJ property ID for the channel, cj_sid = the CJ SID value for Parallels and NordVPN links.",
+  "amazon_tag": "purplelinkyt-20",
+  "impact_subid": "yt-howto",
+  "cj_pid": "101945368",
+  "cj_sid": "yt-howto"
+ },
+ "offers": {
+  "windows-on-mac": {
+   "program": "parallels",
+   "url": "https://www.parallels.com/products/desktop/",
+   "text": "To run the Windows-only app itself: Parallels Desktop"
+  },
+  "external-ssd": {
+   "program": "amazon",
+   "url": "https://www.amazon.com/s?k=external+ssd+for+mac",
+   "text": "External SSDs that work with a Mac"
+  },
+  "usb-c-hub": {
+   "program": "amazon",
+   "url": "https://www.amazon.com/s?k=usb+c+hub+for+mac",
+   "text": "USB-C hubs for a Mac"
+  },
+  "mechanical-keyboard": {
+   "program": "amazon",
+   "url": "https://www.amazon.com/s?k=mechanical+keyboard+for+mac",
+   "text": "Mechanical keyboards with Mac layouts"
+  },
+  "istat-menus": {
+   "program": "setapp",
+   "url": "https://setapp.sjv.io/c/7961034/344394/5114",
+   "text": "iStat Menus on Setapp, for CPU temperature and fan speed",
+   "not_for_apps": [
+    "batterymeter"
+   ]
+  }
+ },
+ "by_app": {}
+}
