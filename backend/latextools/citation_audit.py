@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 from latextools import safety as _safety
-from .papercheck import _anthropic_message, _parse_json_findings
+from .papercheck import _anthropic_message, _parse_json_findings, crossref_get, paced_get
 
 logger = logging.getLogger(__name__)
 
@@ -185,17 +185,36 @@ def reconstruct_abstract(inverted_index: Optional[dict]) -> Optional[str]:
 _MAILTO = "ben@purplelink.llc"
 _UA = "purplelink-paper-review/1.0 (mailto:ben@purplelink.llc)"
 
+# Measured 2026-12-02 on a 40-claim audit: fetching every abstract at once drew 22-25 OpenAlex 429s ("this key can
+# send 10 requests per second") and 9 CrossRef 429s, and 19-20 claims came back "Source unavailable" against 15
+# when the same references were fetched one at a time. OpenAlex goes through its own pacer (8 per second, 3 in
+# flight), Semantic Scholar through a gentler one, and CrossRef through crossref_get, which it shares with layer 2.
+OPENALEX_MIN_INTERVAL = 0.125
+OPENALEX_MAX_IN_FLIGHT = 3
+S2_MIN_INTERVAL = 0.2
+S2_MAX_IN_FLIGHT = 3
+
+
+def _openalex_get(client, url: str, **kwargs):
+    return paced_get(client, url, pool="openalex", interval=OPENALEX_MIN_INTERVAL,
+                     max_in_flight=OPENALEX_MAX_IN_FLIGHT, **kwargs)
+
+
+def _s2_get(client, url: str, **kwargs):
+    return paced_get(client, url, pool="semantic-scholar", interval=S2_MIN_INTERVAL,
+                     max_in_flight=S2_MAX_IN_FLIGHT, **kwargs)
+
 
 async def _openalex(client, ref) -> Optional[SourceAbstract]:
     try:
         if getattr(ref, "doi", ""):
-            resp = await client.get(
-                f"https://api.openalex.org/works/https://doi.org/{ref.doi}",
+            resp = await _openalex_get(
+                client, f"https://api.openalex.org/works/https://doi.org/{ref.doi}",
                 params={"mailto": _MAILTO}, timeout=10.0,
             )
         elif getattr(ref, "title", ""):
-            resp = await client.get(
-                "https://api.openalex.org/works",
+            resp = await _openalex_get(
+                client, "https://api.openalex.org/works",
                 params={"search": ref.title[:200], "per-page": "1", "mailto": _MAILTO},
                 timeout=10.0,
             )
@@ -229,8 +248,8 @@ async def _semantic_scholar(client, ref) -> Optional[SourceAbstract]:
             ident = f"arXiv:{ref.arxiv_id}"
         else:
             return None
-        resp = await client.get(
-            f"https://api.semanticscholar.org/graph/v1/paper/{ident}",
+        resp = await _s2_get(
+            client, f"https://api.semanticscholar.org/graph/v1/paper/{ident}",
             params={"fields": "title,abstract,tldr"}, timeout=10.0,
         )
         if resp.status_code != 200:
@@ -253,8 +272,8 @@ async def _crossref_abstract(client, ref) -> Optional[SourceAbstract]:
     try:
         if not getattr(ref, "doi", ""):
             return None
-        resp = await client.get(
-            f"https://api.crossref.org/works/{ref.doi}",
+        resp = await crossref_get(
+            client, f"https://api.crossref.org/works/{ref.doi}",
             params={"mailto": _MAILTO}, headers={"User-Agent": _UA}, timeout=10.0,
         )
         if resp.status_code != 200:
@@ -492,15 +511,28 @@ async def run_citation_audit(client, structure) -> dict:
             else:
                 pairs.append((claim, ref))
 
-        # Fetch abstracts concurrently for the resolved refs.
+        # Fetch abstracts concurrently for the resolved refs, each reference once even when several selected
+        # claims cite it. The per-API pacers keep the burst under the rate limits.
+        fetches: dict[int, asyncio.Task] = {}
+
         async def _maybe_fetch(claim, ref_or_src):
             if isinstance(ref_or_src, SourceAbstract):
                 return (claim, ref_or_src)
             key = claim.ref_keys[0] if claim.ref_keys else ""
-            src = await fetch_source_abstract(client, key, ref_or_src)
-            return (claim, src)
+            task = fetches.get(id(ref_or_src))
+            if task is None:
+                task = fetches[id(ref_or_src)] = asyncio.ensure_future(
+                    fetch_source_abstract(client, key, ref_or_src))
+            src = await task
+            return (claim, dataclasses.replace(src, ref_key=key))
 
         fetched = await asyncio.gather(*[_maybe_fetch(c, r) for c, r in pairs])
+        sources: dict[str, int] = {}
+        for _, src in fetched:
+            label = src.source if src.status == "ok" else "unavailable"
+            sources[label] = sources.get(label, 0) + 1
+        logger.info("citation audit fetch: claims=%d refs_fetched=%d sources=%s",
+                    len(fetched), len(fetches), sources)
 
         findings = await assess_claims(client, list(fetched))
 
