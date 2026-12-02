@@ -2004,12 +2004,12 @@ CROSSREF_MIN_INTERVAL = 0.15          # /works/<doi>: about 6.7 starts per secon
 CROSSREF_SEARCH_MIN_INTERVAL = 0.4    # /works?query...: 2.5 starts per second (limit 3)
 CROSSREF_RETRIES = 3
 CROSSREF_RETRY_CAP_SECONDS = 4.0
-_crossref_pacers: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
+_pacers: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
 
 
-class _CrossrefPacer:
-    def __init__(self, interval: float) -> None:
-        self.slots = asyncio.Semaphore(CROSSREF_MAX_IN_FLIGHT)
+class _Pacer:
+    def __init__(self, interval: float, max_in_flight: int) -> None:
+        self.slots = asyncio.Semaphore(max_in_flight)
         self.lock = asyncio.Lock()
         self.interval = interval
         self.next_start = 0.0
@@ -2024,35 +2024,53 @@ class _CrossrefPacer:
             self.next_start = now + self.interval
 
 
-def _crossref_pacer(url: str) -> _CrossrefPacer:
+def _pacer(pool: str, interval: float, max_in_flight: int) -> _Pacer:
+    """One pacer per event loop and pool, so every caller in a run shares the API's budget."""
     loop = asyncio.get_running_loop()
-    pacers = _crossref_pacers.get(loop)
+    pacers = _pacers.get(loop)
     if pacers is None:
-        pacers = _crossref_pacers[loop] = {}
-    search = url.rstrip("/").endswith("/works")
-    key = "search" if search else "lookup"
-    if key not in pacers:
-        pacers[key] = _CrossrefPacer(CROSSREF_SEARCH_MIN_INTERVAL if search else CROSSREF_MIN_INTERVAL)
-    return pacers[key]
+        pacers = _pacers[loop] = {}
+    if pool not in pacers:
+        pacers[pool] = _Pacer(interval, max_in_flight)
+    return pacers[pool]
 
 
-async def crossref_get(client, url: str, **kwargs):
-    """client.get for api.crossref.org, paced and retried on 429/503. Raises what client.get raises."""
-    pacer = _crossref_pacer(url)
+async def paced_get(client, url: str, *, pool: str, interval: float, max_in_flight: int,
+                    retries: Optional[int] = None, **kwargs):
+    """client.get through a per-loop pacer for `pool`, retried on 429/503 with a short backoff.
+
+    A Retry-After longer than CROSSREF_RETRY_CAP_SECONDS (a spent daily budget, not a burst) is not waited out:
+    the 429 is returned at once. Raises what client.get raises."""
+    pacer = _pacer(pool, interval, max_in_flight)
+    retries = CROSSREF_RETRIES if retries is None else retries
     delay = 1.0
-    for attempt in range(CROSSREF_RETRIES + 1):
+    for attempt in range(retries + 1):
         async with pacer.slots:
             await pacer.wait_turn()
             resp = await client.get(url, **kwargs)
-        if resp.status_code not in (429, 503) or attempt == CROSSREF_RETRIES:
+        if resp.status_code not in (429, 503) or attempt == retries:
             return resp
         try:
             wait = float(resp.headers.get("retry-after") or delay)
         except ValueError:
             wait = delay
-        await asyncio.sleep(min(max(wait, 0.0), CROSSREF_RETRY_CAP_SECONDS))
+        if wait > CROSSREF_RETRY_CAP_SECONDS:
+            return resp
+        await asyncio.sleep(max(wait, 0.0))
         delay *= 2
     return resp
+
+
+async def crossref_get(client, url: str, **kwargs):
+    """client.get for api.crossref.org, paced and retried on 429/503. Raises what client.get raises."""
+    search = url.rstrip("/").endswith("/works")
+    return await paced_get(
+        client, url,
+        pool="crossref-search" if search else "crossref-lookup",
+        interval=CROSSREF_SEARCH_MIN_INTERVAL if search else CROSSREF_MIN_INTERVAL,
+        max_in_flight=CROSSREF_MAX_IN_FLIGHT,
+        **kwargs,
+    )
 
 
 async def _crossref_work_retraction(client, doi: str) -> Optional[dict]:
