@@ -198,8 +198,10 @@ research and writing; everything else is scripted. Ben chose fully automatic pub
    `after` copied verbatim from on-screen lines, no click counts; the gate checks this for new videos), B is `focus`,
    C is `face` only when its `face` file exists, otherwise a non-face template. Placeholder faces are never uploaded
    (`build-thumbs.mjs` needs `--allow-placeholder` and writes `.placeholder.jpg`, which the upload scripts refuse).
-4. `node build-howto.mjs <slug>`: gate, narration (ElevenLabs when its key exists, edge-tts otherwise), the 16:9
-   tutorial, the 9:16 Short (scenes marked `short`), thumbnails. Review the frames.
+4. `node build-howto.mjs <slug>`: gate, narration (VibeVoice only since 2026-11-12: the stored narrator voice cloned
+   with VibeVoice-1.5B, see `src/howto/voice-engine.js`; no fallback voice, a failed narration stops the build; the
+   storyboard's `voice` and `rate` stay in place but are not used for how-tos), the 16:9 tutorial, the 9:16 Short
+   (scenes marked `short`), thumbnails. Review the frames.
    After the full build, `python3 ../scripts/howto_gate.py storyboards/howto/<slug>.json --video out/howto/<slug>/<slug>-16x9.mp4
    --video out/howto/<slug>/<slug>-9x16.mp4` checks the renders with `TikTokPipeline/shared_media/video_qa.py`: no one-frame
    pops, no stretch over 6 s without change, text at 4.5:1 or better (boxes measured in `HowTo.jsx`, saved as `.qa.json`
@@ -210,6 +212,9 @@ research and writing; everything else is scripted. Ben chose fully automatic pub
    `utm_source=youtube&utm_medium=video|short&utm_campaign=howto-link-test&utm_content=<slug>`; from 2026-10-20 odd
    US Eastern days put the tracked link on the description's first line (arm B), even days keep it after the app
    paragraph (arm A); the arm is recorded in the ledger (`link_arm`). See the `howto-link-placement` experiment. `--dry-run` prints the titles and descriptions.
+   An optional affiliate line goes on the long description only (never the Short or the Reel): the storyboard's
+   `affiliate` key or `howto/affiliates.json` `by_app` picks one offer, and `scripts/howto_affiliate.py` adds it only when
+   `~/.purplelink/howto/AFFILIATE_ON` exists and the network's YouTube-only code is set; otherwise nothing (fail closed).
    Each cut has its own `utm_content`, issued by the marketing hub (`scripts/hub/hub.py make_utm`, checked against every
    tag in use): the long video `<slug>`, the Short `<slug>-short` (`utm_medium=short`) and the Instagram Reel
    `<slug>-reel`, with `-2`, `-3` ... if a name is taken. The ledger records `link_utm_content` (long),

@@ -21,6 +21,7 @@ Usage:
 Config (never in this repo, which is public) at ~/.config/purplelink/traffic.env:
     PURPLELINK_STATS_TOKEN=...
     MUSCLEONGLP_STATS_TOKEN=...
+    ITCH_API_KEY=...                # optional: itch.io API key with profile:games (RubbleFront tab); not the butler key
     STRIPE_EXTPAY_KEY=rk_live_...   # optional: restricted read-only key (Charges, Subscriptions) for the Stripe account ExtensionPay charges through
 """
 from __future__ import annotations
@@ -146,6 +147,7 @@ SITES = [
                         ("lcbTrialDownloads", "Lenscrib trial downloads"),
                         ("neeTrialDownloads", "Née trial downloads"),
                         ("lensesTrialDownloads", "Lenses trial downloads"),
+                        ("mpTrialDownloads", "ModernPaper trial downloads"),
                         ("pnTrialDownloads", "Panely trial downloads"),
                         ("smTrialDownloads", "Summonly trial downloads"),
                         ("vitaeDownloads", "Vitae downloads"),
@@ -517,12 +519,19 @@ def fetch_sparkle_updates_blobs() -> dict | None:
 
 # --- Panely and Summonly: downloads served and in-app updates ---------------------
 #
-# The two download functions count every served download in their own stats store: "public:<file>"
+# Every paid-app download function counts every served download in their own stats store: "public:<file>"
 # (the trial download), "buyer:<file>" (a purchase download), "day:<date>:<kind>" (per UTC day) and
 # "downloads:<file>" (Sparkle updates, one counter per version). They are requests handed the file,
 # not confirmed installs. Read straight from the Blobs store with the Netlify CLI's token, so no
 # update-channel secret has to be kept locally.
-APP_STATS_STORES = {"panely": "panely-stats", "summonly": "summonly-stats"}
+# Since 2026-12-02 every paid app's function keeps these keys (netlify/lib/download-counts.mjs); Barroom has
+# an update channel only, so its public and buyer counts stay at zero.
+APP_STATS_STORES = {"panely": "panely-stats", "summonly": "summonly-stats", "moderntex": "moderntex-stats",
+                    "outbound-veil": "outbound-veil-stats", "legroom": "legroom-stats", "keyfeel": "keyfeel-stats",
+                    "tapefolio": "tapefolio-stats", "lenscrib": "lenscrib-stats", "lenses": "lenses-stats",
+                    "nee": "nee-stats", "modernpaper": "modernpaper-stats", "barroom": "barroom-stats"}
+# DMG file-name prefix per app where it is not simply the app key (OutboundVeil-3.1.0.dmg for outbound-veil).
+APP_FILE_PREFIX = {"outbound-veil": "OutboundVeil"}
 
 
 def fetch_app_stats_blobs(app: str) -> dict | None:
@@ -548,7 +557,7 @@ def own_update_rows(updates: dict | None, product: str | None) -> dict:
     rows = dict(updates or {})
     if not product:
         return rows
-    prefix = product.lower() + "-"
+    prefix = APP_FILE_PREFIX.get(product, product).lower() + "-"
     return {k: n for k, n in rows.items() if str(k).lower().startswith(prefix)}
 
 
@@ -686,12 +695,79 @@ def macupdate_summary(entry: dict | None, today: dt.date | None = None) -> dict 
     return out
 
 
+# --- Buddy (GitHub release downloads) --------------------------------------
+#
+# Buddy's download button and its Sparkle appcast both point at GitHub Releases (purplelink-llc/buddy, Buddy.zip),
+# so GitHub's per-asset download_count is the only download figure there is. It is a running total with no per-day
+# series: one reading a day is archived in history["buddyGithub"] and the daily figure is the difference between
+# today's reading and the one 7 or more days back, divided by the days between them. The count includes Sparkle
+# auto-update downloads, not only new installs, so it overstates new users.
+BUDDY_GH_REPO = "purplelink-llc/buddy"
+BUDDY_GH_ASSET = "Buddy.zip"
+BUDDY_GH_NOTE = "includes Sparkle auto-update downloads, not only new installs"
+BUDDY_GH_JQ = f'[.[].assets[] | select(.name == "{BUDDY_GH_ASSET}") | .download_count] | add // 0'
+
+
+def fetch_buddy_github_total(repo: str = BUDDY_GH_REPO) -> int | None:
+    """Sum of download_count over every Buddy.zip release asset, or None when GitHub could not be read.
+    Uses the gh CLI (paginated, one sum per page); falls back to the unauthenticated REST API."""
+    try:
+        out = subprocess.run(["gh", "api", "--paginate", f"repos/{repo}/releases", "--jq", BUDDY_GH_JQ],
+                             capture_output=True, text=True, timeout=60, check=True).stdout
+        return sum(int(x) for x in out.split())
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    total, page = 0, 1
+    try:
+        while True:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}",
+                                         headers={"Accept": "application/vnd.github+json", "User-Agent": "purplelink-dashboard"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                releases = json.loads(r.read().decode("utf-8"))
+            for rel in releases:
+                total += sum(int(a.get("download_count", 0) or 0) for a in rel.get("assets", [])
+                             if a.get("name") == BUDDY_GH_ASSET)
+            if len(releases) < 100:
+                return total
+            page += 1
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        print(f"  ! Buddy GitHub downloads unavailable: {str(exc)[:80]}", file=sys.stderr)
+        return None
+
+
+def merge_buddy_github(history: dict, total: int, today: str | None = None) -> dict:
+    entry = history.setdefault("buddyGithub", {"snapshots": {}})
+    entry["snapshots"][today or _utc_today()] = {"total": int(total)}
+    return entry
+
+
+def buddy_github_summary(entry: dict | None, today: dt.date | None = None) -> dict | None:
+    """Running total, and downloads per day from the latest reading 7 or more days old (perDay is None, with
+    `weekly_from` saying when it appears, until one exists). A total that goes down is floored at 0."""
+    snaps = (entry or {}).get("snapshots") or {}
+    if not snaps:
+        return None
+    today = today or dt.date.today()
+    days = sorted(snaps)
+    last_day = days[-1]
+    cutoff = (today - dt.timedelta(days=7)).isoformat()
+    base_day = max((d for d in days if d <= cutoff and d < last_day), default=None)
+    out = {"total": snaps[last_day]["total"], "asOf": last_day, "perDay": None, "since": None,
+           "weeklyFrom": (dt.date.fromisoformat(days[0]) + dt.timedelta(days=7)).isoformat()}
+    if base_day:
+        span = (dt.date.fromisoformat(last_day) - dt.date.fromisoformat(base_day)).days
+        out["perDay"] = max(0, snaps[last_day]["total"] - snaps[base_day]["total"]) / span
+        out["since"] = base_day
+    return out
+
+
 # Our own download counters per app (beacon trial clicks per day), for the all-sources view.
 SITE_DOWNLOAD_METRICS = {"moderntex": "trialDownloads", "outbound-veil": "ovTrialDownloads", "legroom": "lgTrialDownloads",
-                         "keyfeel": "kfTrialDownloads", "tapefolio": "tfTrialDownloads", "lenscrib": "lcbTrialDownloads", "nee": "neeTrialDownloads", "lenses": "lensesTrialDownloads", "panely": "pnTrialDownloads",
+                         "keyfeel": "kfTrialDownloads", "tapefolio": "tfTrialDownloads", "lenscrib": "lcbTrialDownloads", "nee": "neeTrialDownloads", "lenses": "lensesTrialDownloads", "modernpaper": "mpTrialDownloads", "panely": "pnTrialDownloads",
                          "summonly": "smTrialDownloads", "vitae": "vitaeDownloads"}
 APP_LABELS = {"moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
-              "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "vitae": "Vitae"}
+              "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "vitae": "Vitae",
+              "modernpaper": "ModernPaper", "barroom": "Barroom"}
 
 
 def downloads_all_sources(history: dict, today: dt.date | None = None) -> list[dict]:
@@ -712,7 +788,33 @@ def downloads_all_sources(history: dict, today: dt.date | None = None) -> list[d
     if asd:
         rows.append({"app": "GlobePin (App Store)", "site7": None, "mu": None,
                      "store7": sum(int((asd.get(d) or {}).get("downloads", 0) or 0) for d in last7)})
+    gh = buddy_github_summary(history.get("buddyGithub"), today)
+    rows.append({"app": "Buddy (GitHub)", "site7": None, "mu": None, "gh": gh, "note": BUDDY_GH_NOTE})
     return rows
+
+
+def server_download_rows(history: dict, today: dt.date | None = None) -> list[dict]:
+    """One row per app whose download function's counters were archived: trial (public) and purchase (buyer)
+    downloads served, all time and over the last 7 complete days, and in-app updates all time. Updates are kept
+    apart and never added to the new-download figures."""
+    stats = history.get("appStats") or {}
+    rows = []
+    for key in APP_STATS_STORES:
+        sv = app_stats_summary(stats.get(key), today, product=key)
+        if sv:
+            rows.append({"app": APP_LABELS.get(key, key), **sv})
+    return rows
+
+
+def print_server_download_counts(history: dict) -> None:
+    rows = server_download_rows(history)
+    if not rows:
+        return
+    print("\n  Downloads served by our download functions (every browser, not only what the beacon sees; a request"
+          " handed the file, not a confirmed install; in-app updates kept apart)")
+    for r in rows:
+        print(f"   {r['app']:<14} trial {r['public7']:>3} last 7 days ({r['publicAll']} all time)   "
+              f"purchase {r['buyer7']:>3} ({r['buyerAll']} all time)   in-app updates {r['updatesAll']} all time")
 
 
 def print_downloads_all_sources(history: dict) -> None:
@@ -725,6 +827,16 @@ def print_downloads_all_sources(history: dict) -> None:
     for r in rows:
         if "store7" in r:
             print(f"   {r['app']:<22} App Store first-time downloads {r['store7']:>3}")
+            continue
+        if "gh" in r:
+            g = r["gh"]
+            if not g:
+                figure = "n/a (no reading yet)"
+            elif g["perDay"] is None:
+                figure = f"n/a until 7 days of readings (from {g['weeklyFrom']}); {g['total']} all time"
+            else:
+                figure = f"{g['perDay']:.1f} a day over 7+ days since {g['since']}; {g['total']} all time"
+            print(f"   {r['app']:<22} GitHub release downloads {figure} ({r['note']})")
             continue
         m = r["mu"]
         tot_site += r["site7"]
@@ -3479,6 +3591,135 @@ def extension_stores_block(history: dict) -> str:
 </section>"""
 
 
+# ---------------------------------------------------------------- itch.io (RubbleFront)
+#
+# itch's server API (GET /api/1/key/my-games) returns running totals per project: views, downloads, purchases and
+# earnings. It has no per-day series, so each run stores one reading per UTC day in history["itch"]["days"] and the
+# dashboard shows the change against earlier readings. The key needs the profile:games scope: the butler upload key
+# does not have it, so ITCH_API_KEY is a separate key made at itch.io/user/settings/api-keys, kept in traffic.env.
+ITCH_SETTING_NAME = "ITCH_API_KEY"
+ITCH_MY_GAMES_URL = "https://itch.io/api/1/key/my-games"
+
+
+def fetch_itch_games(token: str) -> dict:
+    """{"games": [...]} with one row per project, or {"error": text}. Never raises."""
+    req = urllib.request.Request(ITCH_MY_GAMES_URL, headers={
+        "Authorization": f"Bearer {token}", "User-Agent": "purplelink-traffic-dashboard"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT, context=_ssl_context()) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            detail = "; ".join(json.loads(exc.read().decode("utf-8")).get("errors") or [])
+        except Exception:  # noqa: BLE001
+            detail = ""
+        return {"error": f"HTTP {exc.code}" + (f": {detail}" if detail else "")}
+    except (OSError, http.client.HTTPException, json.JSONDecodeError) as exc:
+        return {"error": str(exc)[:120]}
+    if payload.get("errors"):
+        return {"error": "; ".join(payload["errors"])[:160]}
+    games = []
+    for g in payload.get("games") or []:
+        cents = sum(int(e.get("amount") or 0) for e in (g.get("earnings") or [])
+                    if (e.get("currency") or "USD").upper() == "USD")
+        games.append({"id": str(g.get("id")), "title": g.get("title") or "?", "url": g.get("url") or "",
+                      "published": bool(g.get("published")), "minPrice": int(g.get("min_price") or 0),
+                      "views": int(g.get("views_count") or 0), "downloads": int(g.get("downloads_count") or 0),
+                      "purchases": int(g.get("purchases_count") or 0), "earningsCents": cents})
+    return {"games": games}
+
+
+def record_itch(history: dict, result: dict, today: dt.date) -> None:
+    """Store today's reading (overwriting an earlier one from the same day) or the error, keeping older days."""
+    itch = history.setdefault("itch", {"days": {}})
+    if result.get("error"):
+        itch["error"] = result["error"]
+        return
+    itch.pop("error", None)
+    itch["games"] = {g["id"]: {k: g[k] for k in ("title", "url", "published", "minPrice")} for g in result["games"]}
+    itch["days"][today.isoformat()] = {g["id"]: {k: g[k] for k in ("views", "downloads", "purchases", "earningsCents")}
+                                       for g in result["games"]}
+
+
+ITCH_METRICS = ("views", "downloads", "purchases", "earningsCents")
+
+
+def itch_rows(itch: dict | None, today: dt.date) -> list[dict]:
+    """One row per project from the newest reading: totals, change since the previous reading, and change over the
+    last 7 days (against the newest reading at least 7 days old, else None)."""
+    days = sorted((itch or {}).get("days") or {})
+    if not days:
+        return []
+    latest = days[-1]
+    prev = days[-2] if len(days) > 1 else None
+    week_ago = (dt.date.fromisoformat(latest) - dt.timedelta(days=7)).isoformat()
+    base7 = max((d for d in days if d <= week_ago), default=None)
+    rows = []
+    for gid, now in itch["days"][latest].items():
+        meta = (itch.get("games") or {}).get(gid, {})
+        def diff(day):
+            if not day or gid not in itch["days"][day]:
+                return None
+            return {m: now.get(m, 0) - itch["days"][day][gid].get(m, 0) for m in ITCH_METRICS}
+        rows.append({"id": gid, "title": meta.get("title", gid), "url": meta.get("url", ""),
+                     "published": meta.get("published", True), "minPrice": meta.get("minPrice", 0),
+                     **{m: now.get(m, 0) for m in ITCH_METRICS},
+                     "sincePrev": diff(prev), "prevDay": prev, "last7": diff(base7), "asOf": latest})
+    rows.sort(key=lambda r: (-r["views"], r["title"]))
+    return rows
+
+
+def itch_block(itch: dict | None, today: dt.date | None = None) -> str:
+    """The itch.io card on the RubbleFront tab. Says plainly when the key is missing or the fetch failed."""
+    today = today or dt.date.today()
+    rows = itch_rows(itch, today)
+    note = ""
+    if (itch or {}).get("error"):
+        note = f"<p class='sales-foot'>Last fetch failed: {html.escape(itch['error'])}</p>"
+    if not rows:
+        msg = ((itch or {}).get("error") and "No reading yet; the last fetch failed (see below)."
+               or f"Not set up: add {ITCH_SETTING_NAME} (an itch.io API key with profile:games, from "
+                  "itch.io/user/settings/api-keys) to ~/.config/purplelink/traffic.env.")
+        return (f"<section class='sales appstore'><h2>itch.io</h2><p class='sales-foot'>{html.escape(msg)}</p>"
+                f"{note}</section>")
+
+    def chg(d, m):
+        if d is None:
+            return "—"
+        v = d[m]
+        return f"{v / 100:+,.2f}" if m == "earningsCents" else f"{v:+,}"
+
+    body = []
+    for r in rows:
+        name = (f"<a href=\"{html.escape(r['url'])}\">{html.escape(r['title'])}</a>" if r["url"]
+                else html.escape(r["title"]))
+        price = "free" if not r["minPrice"] else f"${r['minPrice'] / 100:,.2f}"
+        if not r["published"]:
+            price += ", draft"
+        conv = (f"{100 * r['downloads'] / r['views']:.1f}%" if r["views"] else "—")
+        body.append(
+            f"<tr><td>{name} <span class='win'>({price})</span></td>"
+            f"<td>{r['views']:,}</td><td>{chg(r['sincePrev'], 'views')}</td><td>{chg(r['last7'], 'views')}</td>"
+            f"<td>{r['downloads']:,}</td><td>{chg(r['sincePrev'], 'downloads')}</td><td>{chg(r['last7'], 'downloads')}</td>"
+            f"<td>{conv}</td><td>{r['purchases']:,}</td><td>{chg(r['last7'], 'purchases')}</td>"
+            f"<td>${r['earningsCents'] / 100:,.2f}</td><td>{chg(r['last7'], 'earningsCents')}</td></tr>")
+    prev = rows[0]["prevDay"]
+    return f"""
+<section class="sales appstore">
+  <h2>itch.io · as of {html.escape(rows[0]['asOf'])}</h2>
+  <div class="sales-scroll"><table class="sales-list">
+    <thead><tr><th>Project</th><th>Views</th><th>Since {html.escape(prev or 'last')}</th><th>7 days</th>
+      <th>Downloads</th><th>Since {html.escape(prev or 'last')}</th><th>7 days</th><th>Downloads per view</th>
+      <th>Purchases</th><th>7 days</th><th>Earnings (USD, gross)</th><th>7 days</th></tr></thead>
+    <tbody>{''.join(body)}</tbody>
+  </table></div>
+  <p class="sales-foot">Running totals from the itch.io API, one reading a day; changes compare stored readings, so
+    they start the day after the first reading. Downloads count file downloads (one person can download several
+    files). Earnings are before itch's cut and payment fees.</p>
+  {note}
+</section>"""
+
+
 # ---------------------------------------------------------------- manual ad platforms
 #
 # Some ad platforms have no API path we're willing to automate — Apple Search
@@ -4732,10 +4973,13 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
 
 
 def outbound_veil_report(history: dict) -> dict | None:
-    """Outbound Veil: counted since 2026-10-04. In-app update downloads have no counter yet."""
-    return app_funnel_report(history, page="/outbound-veil", metric="ovTrialDownloads", since="2026-10-04",
-                             checkout_keys=("outbound-veil",),
-                             ledger_match=lambda r: r.get("product") == "outbound-veil" and r.get("kind") == "purchase")
+    """Outbound Veil: counted since 2026-10-04. `server` holds the download function's counters (from 2026-12-02)."""
+    r = app_funnel_report(history, page="/outbound-veil", metric="ovTrialDownloads", since="2026-10-04",
+                          checkout_keys=("outbound-veil",),
+                          ledger_match=lambda r: r.get("product") == "outbound-veil" and r.get("kind") == "purchase")
+    if r is not None:
+        r["server"] = app_stats_summary((history.get("appStats") or {}).get("outbound-veil"), product="outbound-veil")
+    return r
 
 
 def legroom_report(history: dict) -> dict | None:
@@ -4747,6 +4991,7 @@ def legroom_report(history: dict) -> dict | None:
     if r is not None:
         r["suiteOrders"] = sum(1 for x in (history.get("ledger") or {}).values()
                                if x.get("product") == "app-suite" and x.get("kind") == "purchase")
+        r["server"] = app_stats_summary((history.get("appStats") or {}).get("legroom"), product="legroom")
     return r
 
 
@@ -4817,14 +5062,16 @@ def print_app_funnel(o: dict | None, title: str, page: str, *, start_note: str =
 
 def print_outbound_veil(o: dict | None) -> None:
     print_app_funnel(o, "Outbound Veil (Mac app, $29.99, 7-day trial)", "/outbound-veil/", start_note="start")
+    print_app_server_counts(o)
     if o:
-        print("   Not measured: in-app update downloads (no counter for this app yet), trial-to-paid by email")
+        print("   Not measured: trial-to-paid by email")
 
 
 def print_legroom(o: dict | None) -> None:
     print_app_funnel(o, "Legroom (Mac app, $9.99, 7-day trial)", "/legroom/")
+    print_app_server_counts(o)
     if o:
-        print("   Not measured: in-app update downloads and trial-to-paid by email (the trial has no sign-up step)")
+        print("   Not measured: trial-to-paid by email (the trial has no sign-up step)")
 
 
 def print_app_server_counts(o: dict | None) -> None:
@@ -6950,7 +7197,7 @@ def render(summaries: list[dict], obs: list[str], generated: str, first_day: str
            profit: dict | None = None, channels: dict | None = None, tax: dict | None = None,
            marketplaces: dict | None = None, market_rows: list[dict] | None = None,
            ledger_rows: list[dict] | None = None, revenue_daily: dict | None = None,
-           extension_history: dict | None = None) -> str:
+           extension_history: dict | None = None, itch: dict | None = None) -> str:
     cards = "".join(site_card(s) for s in summaries)
     obs_html = "".join(f"<li>{html.escape(o)}</li>" for o in obs) or "<li>No data yet.</li>"
 
@@ -7010,7 +7257,8 @@ def render(summaries: list[dict], obs: list[str], generated: str, first_day: str
         n = per_site.get(s_["label"], {"notes": [], "footnotes": []})
         body = (f"<div class='grid'>{site_card(s_)}</div>"
                 f"{notes_block(s_['label'], n['notes'], n['footnotes'])}"
-                f"{site_tables[s_['label']]}")
+                f"{site_tables[s_['label']]}"
+                + (itch_block(itch) if s_.get("key") == "rubblefront" else ""))
         panels.append((key, s_["label"], body))
     for k_, t_, path_ in EMBEDS:
         panels.append((k_, t_, embed_panel(t_, path_)))
@@ -7213,13 +7461,19 @@ def main() -> int:
                 merge_macupdate(history, mu_key, reading)
                 print(f"  ok MacUpdate {mu_key}: {reading['downloads']} downloads all time, listing shows {reading['version']}")
 
-        # Panely and Summonly: downloads served (public and buyer) and in-app updates by version.
+        # Buddy: GitHub release asset download_count (running total; one reading a day).
+        buddy_total = fetch_buddy_github_total()
+        if buddy_total is not None:
+            merge_buddy_github(history, buddy_total)
+            print(f"  ok Buddy GitHub releases: {buddy_total} Buddy.zip downloads all time")
+
+        # Every paid app: downloads served (public and buyer) and in-app updates by version.
         for app_key in APP_STATS_STORES:
             app_entry = fetch_app_stats_blobs(app_key)
             if app_entry is not None:
                 history.setdefault("appStats", {})[app_key] = app_entry
                 sm_ = app_stats_summary(app_entry, product=app_key)
-                print(f"  ok {app_key.title()} downloads: {sm_['publicAll']} public, {sm_['buyerAll']} buyer, "
+                print(f"  ok {APP_LABELS.get(app_key, app_key)} downloads: {sm_['publicAll']} public, {sm_['buyerAll']} buyer, "
                       f"{sm_['updatesAll']} in-app update(s)")
 
         # App Store Connect (GlobePin): archived per day like everything else.
@@ -7312,6 +7566,18 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001 -- never let this sink the run
             print(f"  ! extension stores unavailable: {str(exc)[:100]}", file=sys.stderr)
 
+        # itch.io (RubbleFront): one reading of the running totals per UTC day.
+        itch_token = cfg.get(ITCH_SETTING_NAME) or os.environ.get(ITCH_SETTING_NAME)
+        if itch_token:
+            itch_res = fetch_itch_games(itch_token)
+            record_itch(history, itch_res, dt.datetime.now(dt.timezone.utc).date())
+            if itch_res.get("error"):
+                print(f"  ! itch.io unavailable: {itch_res['error']}", file=sys.stderr)
+            else:
+                print(f"  ok itch.io: {len(itch_res['games'])} projects")
+        else:
+            print(f"  - itch.io: no {ITCH_SETTING_NAME} in traffic.env")
+
         stamp = dt.datetime.now(dt.timezone.utc).isoformat()
         month_ago = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)).isoformat()
         # Etsy, Gumroad, Payhip: after Stripe so merge_ledger's first-run logic is untouched.
@@ -7370,7 +7636,8 @@ def main() -> int:
         render(summaries, obs, generated, min(firsts) if firsts else None,
                sales, appstore, manual_ads, chrome_web_store, history.get("admob"), metrics,
                profit, channels, tax, marketplaces, market_rows,
-               list((history.get("ledger") or {}).values()), revenue_daily, history))
+               list((history.get("ledger") or {}).values()), revenue_daily, history,
+               history.get("itch")))
 
     # Terminal summary, so a manual run is useful without opening a browser.
     print_metrics(metrics)
@@ -7381,6 +7648,7 @@ def main() -> int:
     print_summonly(summonly_report(history))
     print_vitae(vitae_report(history))
     print_downloads_all_sources(history)
+    print_server_download_counts(history)
     print_extensionpay(history)
     print_profit(profit, channels, tax)
     print_ad_funnel(history)

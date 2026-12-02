@@ -1,8 +1,8 @@
 """Scoring: importance by kind x freshness decay x learned multipliers (kind and format) minus a fatigue penalty.
 
 Hard rules before scoring: the same item is not posted again within `dup_days`, the same kind is not picked more
-than `max_same_kind_streak` days in a row, and a kind or format that the weekly learning step dropped is out until
-it re-enters. All weights come from the private config, so they can be tuned without a code change.
+than `max_same_kind_streak` days in a row, and a kind that the weekly learning step dropped is out until it re-enters.
+The format follows the weekday (`weekday_formats`); learning still weighs formats but never drops one. All weights come from the private config, so they can be tuned without a code change.
 """
 from __future__ import annotations
 
@@ -114,17 +114,31 @@ def rank(cands: list[Candidate], fmt: str, today: dt.date, cfg: dict, learned: d
     return out
 
 
-# ---------------------------------------------------------------- format rotation
-def pick_format(history: list[dict], cfg: dict, learned: dict, has_image: bool = True, skip: set | None = None) -> str:
-    """Rotate the format by day so each one gets a fair run: the least-used live format, ties broken by the cycle
-    order. A dropped format is skipped; `card` needs an image. Returns the format name."""
-    formats = [f for f in cfg["formats"] if not is_dropped(learned, "format", f)]
-    if not has_image:
-        formats = [f for f in formats if f != "card"] or list(cfg["formats"])
-    formats = [f for f in formats if f not in (skip or set())] or [f for f in cfg["formats"] if f != "card"]
-    counts = {f: sum(1 for h in pipeline_rows(history) if h.get("format") == f) for f in formats}
-    order = {f: i for i, f in enumerate(cfg["formats"])}
-    last = max(pipeline_rows(history), key=lambda h: h["date"], default=None)
-    last_idx = order.get(last.get("format"), -1) if last else -1
-    n = len(cfg["formats"])
-    return sorted(formats, key=lambda f: (counts[f], (order[f] - last_idx - 1) % n))[0]
+# ---------------------------------------------------------------- weekday format
+DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+NATURAL_FIT = ("shipped", "lesson", "this_week")      # tried in this order when the day's format does not fit
+
+
+def live_formats(cfg: dict) -> list[str]:
+    from .compose import FORMATS
+    return [f for f in cfg.get("formats") or [] if f in FORMATS] or list(FORMATS)
+
+
+def weekday_format(today: dt.date, cfg: dict) -> str:
+    """The day's format from `weekday_formats`, or plain on a day without one (or a format no longer known)."""
+    f = (cfg.get("weekday_formats") or {}).get(DAYS[today.weekday()], "plain")
+    return f if f in live_formats(cfg) else "plain"
+
+
+def resolve_format(c: Candidate, facts: dict, today: dt.date, cfg: dict) -> str:
+    """The format this page goes out in: the day's format when the page fits it; on a series day, otherwise the
+    page's own natural fit (a release is shipped, a blog post a lesson, anything fresh this week); otherwise plain."""
+    from .compose import eligible
+    day = weekday_format(today, cfg)
+    if eligible(day, c, facts, today):
+        return day
+    if day != "plain":
+        for f in NATURAL_FIT:
+            if f in live_formats(cfg) and eligible(f, c, facts, today):
+                return f
+    return "plain"
