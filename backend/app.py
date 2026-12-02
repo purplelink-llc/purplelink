@@ -373,6 +373,7 @@ PREVIEW_DAILY_LIMIT = 20            # per IP per UTC day
 PREVIEW_GLOBAL_DAILY_LIMIT = 300    # all callers per UTC day
 PREVIEW_TIMEOUT_SECONDS = 60
 VALIDATE_BIB_NETWORK_BUDGET_SECONDS = 110   # the web function stops at 150 s
+REQUEST_CROSSREF_IN_FLIGHT = 2              # per request, so requests share crossref_get's pacer in turn
 
 # /paper-review/redeem-session limits, per hashed IP. A lookup that finds a
 # paid order (a session_id or token we issued) only counts toward the high
@@ -1768,6 +1769,10 @@ def web():
     # Shared async helpers for bib fetching
     # ------------------------------------------------------------------
 
+    async def _one_at_a_time(turns, coro):
+        async with turns:
+            return await coro
+
     async def _fetch_doi_bib(client, doi: str) -> dict:
         """Fetch BibTeX for a DOI via CrossRef content negotiation."""
         from urllib.parse import quote as _urlquote
@@ -1982,9 +1987,10 @@ def web():
             limits=httpx.Limits(max_connections=20, max_keepalive_connections=5),
         ) as client:
             coros = []
+            cr_turns = asyncio.Semaphore(REQUEST_CROSSREF_IN_FLIGHT)   # see /validate-bib
             for kind, clean_id in parsed:
                 if kind == "doi":
-                    coros.append(_fetch_doi_bib(client, clean_id))
+                    coros.append(_one_at_a_time(cr_turns, _fetch_doi_bib(client, clean_id)))
                 else:
                     coros.append(_fetch_arxiv_bib(client, clean_id))
             results = await asyncio.gather(*coros, return_exceptions=True)
@@ -2169,11 +2175,15 @@ def web():
             net = results[: bibcheck.MAX_NETWORK_ENTRIES]
             async with httpx.AsyncClient(timeout=10.0) as client:
                 coros = []
+                # crossref_get's pacer is shared by every request in this container. Queue at most
+                # REQUEST_CROSSREF_IN_FLIGHT checks per request at a time, so a small request is not stuck
+                # behind a 100-entry one (measured 2026-12-02: 62.5 s for 5 entries started 1 s after 100).
+                cr_turns = asyncio.Semaphore(REQUEST_CROSSREF_IN_FLIGHT)
                 for r in net:
                     if do_doi:
                         coros.append(_doi_check(client, r))
                     if do_crossref:
-                        coros.append(_crossref_check(client, r))
+                        coros.append(_one_at_a_time(cr_turns, _crossref_check(client, r)))
                     if do_s2:
                         coros.append(_s2_check(client, r))
                 # Paced CrossRef checks take about 70 s for 100 entries live (2026-12-02), and the web function
