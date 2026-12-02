@@ -1772,8 +1772,11 @@ def web():
         from urllib.parse import quote as _urlquote
         encoded_doi = _urlquote(doi, safe="")
         try:
-            resp = await client.get(
-                f"https://api.crossref.org/works/{encoded_doi}/transform/application/x-bibtex",
+            # Paced and retried: fetching every DOI at once drew 429s and returned 32 of 45 as "error"
+            # (2026-12-02). crossref_get keeps lookups under CrossRef's limit and retries 429/503.
+            from latextools.papercheck import crossref_get
+            resp = await crossref_get(
+                client, f"https://api.crossref.org/works/{encoded_doi}/transform/application/x-bibtex",
                 headers={
                     "User-Agent": "purplelink-bib-builder/1.0 (mailto:ben@purplelink.llc)",
                     "Accept": "application/x-bibtex",
