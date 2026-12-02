@@ -64,7 +64,9 @@ The rules are below. The full background (dates, IDs, file paths, why each rule 
   `approval_queue.py done ID --url <live url>`.
 - Standing approvals cover only: the daily company post (LinkedIn company page, Bluesky, Threads, Mastodon in Ben's
   voice, Facebook Page) and Instagram mirrors of Purplelink YouTube videos and company-page posts. Nothing else: no X,
-  no Reddit, no replies, likes, follows or DMs, never Ben's own LinkedIn, never RubbleFront's Instagram.
+  no Reddit, no replies, likes, follows or DMs, never Ben's own LinkedIn. RubbleFront: one daily clip auto-posts to YouTube Shorts, TikTok, Instagram and its
+  Facebook Page through `video/rf-daily/` only (Ben's yes 2026-11-28, AI label on); the Purplelink social adapters
+  still refuse RubbleFront.
 - `social.py approve <id>` only when Ben says so in chat for that item; never edit an approved item; never remove
   `~/.purplelink/social/PAUSE` unless Ben says so; never add the queue, config or tokens to the repo.
 - Details: `docs/agent-context.md`, "Marketing arm", and `docs/social-posting.md`.

@@ -99,3 +99,6 @@ def test_lenses_trial_downloads_are_shown_in_the_dashboard():
     purplelink = next(s for s in td.SITES if s["key"] == "purplelink")
     assert ("lensesTrialDownloads", "Lenses trial downloads") in purplelink["secondaries"]
     assert td.SITE_DOWNLOAD_METRICS["lenses"] == "lensesTrialDownloads"
+    assert ("mpTrialDownloads", "ModernPaper trial downloads") in purplelink["secondaries"]
+    assert td.SITE_DOWNLOAD_METRICS["modernpaper"] == "mpTrialDownloads"
+    assert td.SITE_DOWNLOAD_METRICS["lenscrib"] == "lcbTrialDownloads"
