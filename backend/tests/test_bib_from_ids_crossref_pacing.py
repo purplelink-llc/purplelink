@@ -22,7 +22,7 @@ def test_doi_bibtex_is_paced_and_survives_429s(monkeypatch):
     state = {"calls": 0, "in_flight": 0, "peak": 0}
 
     async def _fake_get(self, url, **kwargs):
-        assert "api.crossref.org" in str(url)
+        assert httpx.URL(str(url)).host == "api.crossref.org"
         state["calls"] += 1
         state["in_flight"] += 1
         state["peak"] = max(state["peak"], state["in_flight"])
