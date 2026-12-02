@@ -25,6 +25,7 @@ Everything else in this module is pure logic and unit-testable.
 from __future__ import annotations
 
 import asyncio
+import weakref
 import base64
 import contextvars
 import dataclasses
@@ -1992,6 +1993,68 @@ def crossref_retraction(message: dict) -> Optional[dict]:
     return None
 
 
+# CrossRef's polite pool limits single-work lookups (/works/<doi>) to 10 per second and searches (/works?query,
+# the "polite-array" pool) to 3 per second, both with x-concurrency-limit: 3, and answers 429 above them. Measured 2026-12-02: the free check got a 429 on its third reference, and the paid layer-2
+# gather (every reference at once) got 27 429s from 30 title searches. Every api.crossref.org request goes
+# through crossref_get: per event loop and per pool, at most CROSSREF_MAX_IN_FLIGHT in flight and one start per
+# interval (CROSSREF_MIN_INTERVAL for lookups, CROSSREF_SEARCH_MIN_INTERVAL for searches), with a short retry
+# on 429/503.
+CROSSREF_MAX_IN_FLIGHT = 2
+CROSSREF_MIN_INTERVAL = 0.15          # /works/<doi>: about 6.7 starts per second (limit 10)
+CROSSREF_SEARCH_MIN_INTERVAL = 0.4    # /works?query...: 2.5 starts per second (limit 3)
+CROSSREF_RETRIES = 3
+CROSSREF_RETRY_CAP_SECONDS = 4.0
+_crossref_pacers: "weakref.WeakKeyDictionary" = weakref.WeakKeyDictionary()
+
+
+class _CrossrefPacer:
+    def __init__(self, interval: float) -> None:
+        self.slots = asyncio.Semaphore(CROSSREF_MAX_IN_FLIGHT)
+        self.lock = asyncio.Lock()
+        self.interval = interval
+        self.next_start = 0.0
+
+    async def wait_turn(self) -> None:
+        async with self.lock:
+            loop = asyncio.get_running_loop()
+            now = loop.time()
+            if self.next_start > now:
+                await asyncio.sleep(self.next_start - now)
+                now = loop.time()
+            self.next_start = now + self.interval
+
+
+def _crossref_pacer(url: str) -> _CrossrefPacer:
+    loop = asyncio.get_running_loop()
+    pacers = _crossref_pacers.get(loop)
+    if pacers is None:
+        pacers = _crossref_pacers[loop] = {}
+    search = url.rstrip("/").endswith("/works")
+    key = "search" if search else "lookup"
+    if key not in pacers:
+        pacers[key] = _CrossrefPacer(CROSSREF_SEARCH_MIN_INTERVAL if search else CROSSREF_MIN_INTERVAL)
+    return pacers[key]
+
+
+async def crossref_get(client, url: str, **kwargs):
+    """client.get for api.crossref.org, paced and retried on 429/503. Raises what client.get raises."""
+    pacer = _crossref_pacer(url)
+    delay = 1.0
+    for attempt in range(CROSSREF_RETRIES + 1):
+        async with pacer.slots:
+            await pacer.wait_turn()
+            resp = await client.get(url, **kwargs)
+        if resp.status_code not in (429, 503) or attempt == CROSSREF_RETRIES:
+            return resp
+        try:
+            wait = float(resp.headers.get("retry-after") or delay)
+        except ValueError:
+            wait = delay
+        await asyncio.sleep(min(max(wait, 0.0), CROSSREF_RETRY_CAP_SECONDS))
+        delay *= 2
+    return resp
+
+
 async def _crossref_work_retraction(client, doi: str) -> Optional[dict]:
     """Retraction status for a DOI via the CrossRef works API. Best effort:
     any failure is None, never an exception. Only api.crossref.org is
@@ -1999,8 +2062,8 @@ async def _crossref_work_retraction(client, doi: str) -> Optional[dict]:
     from urllib.parse import quote as _q
 
     try:
-        resp = await client.get(
-            "https://api.crossref.org/works/" + _q(doi, safe="/"),
+        resp = await crossref_get(
+            client, "https://api.crossref.org/works/" + _q(doi, safe="/"),
             params={"mailto": "ben@purplelink.llc"},
             headers={"User-Agent": "purplelink-paper-review/1.0 (mailto:ben@purplelink.llc)"},
             timeout=10.0,
@@ -2041,8 +2104,8 @@ async def _crossref_lookup(client, ref: PaperReference) -> dict:
         return {"raw": ref.raw, "status": "no_identifier", "method": "title"}
 
     try:
-        resp = await client.get(
-            "https://api.crossref.org/works",
+        resp = await crossref_get(
+            client, "https://api.crossref.org/works",
             params={
                 "query.bibliographic": ref.title[:200],
                 "rows": "1",
