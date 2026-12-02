@@ -1118,5 +1118,36 @@
    "ok": true,
    "utm_content": "howto-google-scholar-bibtex-no-doi-reel"
   }
+ },
+ {
+  "slug": "howto-illegal-unit-of-measure-width-no-unit",
+  "app": "moderntex",
+  "date": "2026-12-02",
+  "title": "Illegal unit of measure (pt inserted) on Mac (give the width a unit like \\textwidth)",
+  "long_id": "JwuuyhpcS7g",
+  "short_id": "0PanYL3HufI",
+  "link_arm": "A",
+  "link_utm_content": "howto-illegal-unit-of-measure-width-no-unit",
+  "short_utm_content": "howto-illegal-unit-of-measure-width-no-unit-short",
+  "affiliate": null,
+  "sources": [
+   "https://email.esm.psu.edu/pipermail/macosx-tex/2016-June/054848.html",
+   "https://github.com/raphink/moderntimeline/issues/12",
+   "https://github.com/abaveja313/cheatsheet-template/issues/1"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "JwuuyhpcS7g",
+    "caption_id": "AUieDaYfFubbH__AChtW82zZfEhGMO4di7Z3L6o9zNFTBhYFOMNxZjB4"
+   },
+   "short": {
+    "video_id": "0PanYL3HufI",
+    "caption_id": "AUieDaap3R6RrX3l1tJQgXBVdEwDTZwnfSJ9f0tGORxLpf54GWy9hIFj"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-illegal-unit-of-measure-width-no-unit-reel"
+  }
  }
 ]

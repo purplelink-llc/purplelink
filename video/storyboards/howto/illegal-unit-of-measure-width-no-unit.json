@@ -1,0 +1,115 @@
+{
+ "id": "howto-illegal-unit-of-measure-width-no-unit",
+ "app": "moderntex",
+ "title": "Illegal unit of measure (pt inserted) on Mac (give the width a unit like \\textwidth)",
+ "short_title": "LaTeX says Illegal unit of measure? Add a unit to the width",
+ "url": "purplelink.llc/moderntex",
+ "page": "https://purplelink.llc/moderntex/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://email.esm.psu.edu/pipermail/macosx-tex/2016-June/054848.html",
+  "https://github.com/raphink/moderntimeline/issues/12",
+  "https://github.com/abaveja313/cheatsheet-template/issues/1"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- '\\documentclass{article}' '\\pagestyle{empty}' '\\begin{document}' 'Plot' '\\end{document}' > plot.tex && pdflatex -interaction=nonstopmode plot.tex > /dev/null && print -rl -- '\\documentclass{article}' '\\usepackage{graphicx}' '\\begin{document}' '\\includegraphics[width=0.5]{plot}' '\\end{document}' > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; grep -m1 '^!' out.txt; grep -n 'width' main.tex",
+    "output": "! Illegal unit of measure (pt inserted).\n4:\\includegraphics[width=0.5]{plot}"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- '\\documentclass{article}' '\\pagestyle{empty}' '\\begin{document}' 'Plot' '\\end{document}' > plot.tex && pdflatex -interaction=nonstopmode plot.tex > /dev/null && print -rl -- '\\documentclass{article}' '\\usepackage{graphicx}' '\\begin{document}' '\\includegraphics[width=0.5\\textwidth]{plot}' '\\end{document}' > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n 'width' main.tex; grep -c '^!' out.txt; grep -o 'Output written on main.pdf (1 page' out.txt",
+    "output": "4:\\includegraphics[width=0.5\\textwidth]{plot}\n0\nOutput written on main.pdf (1 page"
+   }
+  ],
+  "docs": [
+   "https://www.overleaf.com/learn/latex/Errors/Illegal_unit_of_measure_(pt_inserted)",
+   "https://www.ctan.org/pkg/graphicx"
+  ],
+  "notes": "Each run builds a one-page plot.pdf with pdfLaTeX (TinyTeX, TeX Live) in a fresh temporary folder, then a small article that includes it. With width=0.5 the build stops with Illegal unit of measure (pt inserted), because a length needs a unit and LaTeX finds only a number. With width=0.5\\textwidth the same document builds with no errors. The byte count in the Output written line changes by one between runs, so the check records only the start of that line."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "LaTeX on a Mac",
+   "title": "Illegal unit of measure",
+   "sub": "A length with no unit.",
+   "narration": "If LaTeX stops with illegal unit of measure, P T inserted, look for a length that is only a number, like an image width of zero point five."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ pdflatex main.tex",
+    "! Illegal unit of measure (pt inserted).",
+    "$ grep -n 'width' main.tex",
+    "4:\\includegraphics[width=0.5]{plot}"
+   ],
+   "narration": "Here is the error. Line four sets the image width to zero point five, with nothing after the number."
+  },
+  {
+   "type": "cause",
+   "text": "Every length in LaTeX needs a unit, such as cm, pt or \\textwidth. A bare 0.5 is not a length, so LaTeX assumes points, reports the error and stops.",
+   "narration": "Every length in LaTeX needs a unit, such as centimetres, points, or the text width. Zero point five on its own is not a length. LaTeX assumes points, reports the error, and stops."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "main.tex",
+   "lines": [
+    "Change width=0.5 to width=0.5\\textwidth",
+    "$ pdflatex main.tex"
+   ],
+   "narration": "To make the image half as wide as the text, change zero point five to zero point five text width. Then build again."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Built without errors",
+   "lines": [
+    "4:\\includegraphics[width=0.5\\textwidth]{plot}",
+    "$ grep -c '^!' out.txt",
+    "0",
+    "Output written on main.pdf (1 page"
+   ],
+   "narration": "With a unit on the width, the build log has no errors, and the PDF is written."
+  },
+  {
+   "type": "app",
+   "name": "ModernTex",
+   "line": "Translates LaTeX build errors into plain explanations with a suggested fix, and marks them in the editor.",
+   "url": "purplelink.llc/moderntex",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png",
+   "narration": "If you write LaTeX on a Mac, ModernTex translates build errors into plain explanations with a suggested fix, and marks them in the editor."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No unit?",
+   "before": "[width=0.5]",
+   "after": "[width=0.5\\textwidth]"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Illegal\nunit?",
+   "lines": [
+    "Illegal unit of measure",
+    "(pt inserted)."
+   ],
+   "hl": "Illegal unit of measure"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernTex",
+   "line": "Unit error? Explained",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png"
+  }
+ }
+}
