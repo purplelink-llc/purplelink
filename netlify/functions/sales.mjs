@@ -160,6 +160,12 @@ export default async function handler(request) {
 
   // Stripe fee and net per charge, from Stripe's own ledger.
   const feeOf = new Map(fees.rows.map((t) => [t.source, { fee: t.fee || 0, net: t.net || 0 }]));
+  // What an order cost us. Under Stripe Managed Payments the charge includes the sales tax or VAT Stripe remits,
+  // and Stripe books that tax inside the balance transaction's `fee` (a $19.99 + $5.00 VAT order showed fee 640,
+  // net 1859). `amount` already excludes tax, so amount - net is the real processing cost. Only for USD, where
+  // amount and net share a currency; otherwise Stripe's fee as before.
+  const costOf = (p) =>
+    p.net != null && (p.currency || "usd") === "usd" && p.amount >= p.net ? p.amount - p.net : p.fee;
   const chargeFacts = (charge) => {
     if (!charge || typeof charge !== "object") return { fee: null, net: null, refunded: 0, disputed: false };
     const f = feeOf.get(charge.id);
@@ -255,12 +261,15 @@ export default async function handler(request) {
 
   // Checkouts that expired unpaid in the window, per product, and how many of those buyers ticked the
   // promotional-consent box (only those get a recovery email; netlify/lib/checkout-recovery.mjs).
+  // `engaged`: the buyer typed an email on Stripe's page before it expired. A session nobody touched (a link
+  // checker, a bot, an automated test) has no email, so engaged is the figure that means a real person left.
   const abandoned = {};
   for (const s of sessions.rows) {
     if (s.status !== "expired" || !(s.created >= cutoff)) continue;
     const product = (s.metadata && s.metadata.product) || "unknown";
-    const a = abandoned[product] || (abandoned[product] = { expired: 0, consented: 0, recoverable: 0 });
+    const a = abandoned[product] || (abandoned[product] = { expired: 0, engaged: 0, consented: 0, recoverable: 0 });
     a.expired++;
+    if (s.customer_details && s.customer_details.email) a.engaged++;
     if (s.consent && s.consent.promotions === "opt_in") a.consented++;
     if (s.after_expiration && s.after_expiration.recovery && s.after_expiration.recovery.enabled) a.recoverable++;
   }
@@ -380,7 +389,7 @@ export default async function handler(request) {
     // Every customer order, newest first. No emails: `cust` is a salted hash.
     ledger: customer.map((p) => ({
       id: p.id, kind: p.kind, ts: p.created, product: p.product, site: p.site,
-      gross: p.amount, fee: p.fee, net: p.net, refunded: p.refunded, disputed: p.disputed,
+      gross: p.amount, fee: costOf(p), net: p.net, refunded: p.refunded, disputed: p.disputed,
       cust: custKey(p.email), attr: p.attr, heard: p.heard,
       app: p.app || null, td: p.td || null, recovered: !!p.recovered, reddit: p.reddit || null,
       ...(p.purchase ? { purchase: p.purchase, pr_preview: !!p.pr_preview } : {}),
