@@ -14,6 +14,7 @@
  * store; scripts/publish-release.sh in the Barroom repo uploads them.
  */
 import { getStore } from "@netlify/blobs";
+import { countUpdate, readStats } from "../lib/download-counts.mjs";
 
 const FILE_STORE = "barroom-files";
 const STATS_STORE = "barroom-stats";
@@ -32,13 +33,6 @@ function timingSafeEqual(a, b) {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
-}
-
-async function incrementDownloadCount(fileName) {
-  const stats = getStore(STATS_STORE);
-  const key = `downloads:${fileName}`;
-  const n = parseInt((await stats.get(key)) || "0", 10) || 0;
-  await stats.set(key, String(n + 1));
 }
 
 async function streamBlob(store, key) {
@@ -94,13 +88,10 @@ export default async function handler(request) {
   const store = getStore(FILE_STORE);
   if (wantsFeed) return serveFeed(store);
   if (wantsStats) {
-    const stats = getStore(STATS_STORE);
-    const { blobs } = await stats.list({ prefix: "downloads:" });
-    const counts = {};
-    for (const b of blobs) counts[b.key.slice("downloads:".length)] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
-    return json(200, { downloads: counts });
+    // downloads = Sparkle updates by file; public/buyer = trial and purchase downloads; byDay = those two per UTC day.
+    return json(200, await readStats(STATS_STORE));
   }
   if (!DMG_NAME.test(updateFile)) return json(400, { error: "bad_file" });
-  await incrementDownloadCount(updateFile);
+  await countUpdate(STATS_STORE, request, updateFile, "barroom-download");
   return streamBlob(store, updateFile);
 }

@@ -158,6 +158,11 @@ def check(sb_path: Path, offline: bool, rebuild: bool) -> list[str]:
         E(f"app {sb.get('app')!r} is not in the rotation ({', '.join(apps)})")
     elif not sb.get("page", "").startswith(apps[sb["app"]]["page"]):
         E(f"page must be the app's page {apps[sb['app']]['page']}")
+    if "affiliate" in sb:  # optional offer key; must name an offer in video/howto/affiliates.json (no free text)
+        aff_cfg = ROTATION.parent / "affiliates.json"
+        offers = json.loads(aff_cfg.read_text()).get("offers", {}) if aff_cfg.exists() else {}
+        if not isinstance(sb["affiliate"], str) or sb["affiliate"] not in offers:
+            E(f"affiliate {sb['affiliate']!r} is not an offer in video/howto/affiliates.json ({', '.join(offers)})")
     ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else []
     if not rebuild and not standalone and any(x.get("slug") == sb.get("id") for x in ledger):
         E(f"{sb.get('id')} is already published (ledger)")

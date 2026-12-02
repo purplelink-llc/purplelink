@@ -351,5 +351,60 @@
   "started": "2026-11-23",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-11-23"
+ },
+ {
+  "video": "H1yl6WAepOY",
+  "variants": {
+   "A": "video/out/howto/typing-heard-on-calls-voice-isolation/typing-heard-on-calls-voice-isolation-thumb-A.jpg",
+   "B": "video/out/howto/typing-heard-on-calls-voice-isolation/typing-heard-on-calls-voice-isolation-thumb-B.jpg",
+   "C": "video/out/howto/typing-heard-on-calls-voice-isolation/typing-heard-on-calls-voice-isolation-thumb-C.jpg"
+  },
+  "started": "2026-11-24",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-11-24"
+ },
+ {
+  "video": "6aCjJSYBHqY",
+  "variants": {
+   "A": "video/out/howto/battery-cycle-count-not-in-system-settings/battery-cycle-count-not-in-system-settings-thumb-A.jpg",
+   "B": "video/out/howto/battery-cycle-count-not-in-system-settings/battery-cycle-count-not-in-system-settings-thumb-B.jpg",
+   "C": "video/out/howto/battery-cycle-count-not-in-system-settings/battery-cycle-count-not-in-system-settings-thumb-C.jpg"
+  },
+  "started": "2026-11-25",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-11-25"
+ },
+ {
+  "video": "0Gu9OLWxrOY",
+  "variants": {
+   "A": "video/out/howto/pandoc-bib-to-word-empty-file-citeproc/pandoc-bib-to-word-empty-file-citeproc-thumb-A.jpg",
+   "B": "video/out/howto/pandoc-bib-to-word-empty-file-citeproc/pandoc-bib-to-word-empty-file-citeproc-thumb-B.jpg",
+   "C": "video/out/howto/pandoc-bib-to-word-empty-file-citeproc/pandoc-bib-to-word-empty-file-citeproc-thumb-C.jpg"
+  },
+  "started": "2026-12-01",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-01"
+ },
+ {
+  "video": "CHJflEuOWuQ",
+  "variants": {
+   "A": "video/out/howto/bib-entries-missing-doi/bib-entries-missing-doi-thumb-A.jpg",
+   "B": "video/out/howto/bib-entries-missing-doi/bib-entries-missing-doi-thumb-B.jpg",
+   "C": "video/out/howto/bib-entries-missing-doi/bib-entries-missing-doi-thumb-C.jpg"
+  },
+  "started": "2026-12-01",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-01"
+ },
+ {
+  "video": "QhFgoCQ4zP8",
+  "variants": {
+   "A": "video/out/howto/google-scholar-bibtex-no-doi/google-scholar-bibtex-no-doi-thumb-A.jpg",
+   "B": "video/out/howto/google-scholar-bibtex-no-doi/google-scholar-bibtex-no-doi-thumb-B.jpg",
+   "C": "video/out/howto/google-scholar-bibtex-no-doi/google-scholar-bibtex-no-doi-thumb-C.jpg"
+  },
+  "started": "2026-12-01",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-01"
  }
 ]

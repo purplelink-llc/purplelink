@@ -1,0 +1,39 @@
+name: Mac heartbeat
+
+# Off-machine check that the Mac is alive. The output watch on the Mac posts a heartbeat to a private ntfy topic
+# every 4 h; this job pushes a phone alert when none arrived for over 10 h (scripts/offmachine-heartbeat-check.py).
+# Scheduled runs on this repo can lag by hours, so the check is hourly and the threshold is generous.
+# Both topics are repository secrets; never echo them (the repo and its logs are public).
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Also send a test push to the alert topic"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heartbeat
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: scripts
+          sparse-checkout-cone-mode: true
+      - name: Check the Mac heartbeat
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          NTFY_HEARTBEAT_TOPIC: ${{ secrets.NTFY_HEARTBEAT_TOPIC }}
+          HB_TEST: ${{ inputs.test && '1' || '0' }}
+        run: python3 scripts/offmachine-heartbeat-check.py
