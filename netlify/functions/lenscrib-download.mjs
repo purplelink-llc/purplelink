@@ -24,9 +24,12 @@
  * store (the release script in the Lenscrib repo uploads them; see docs/products/lenscrib.md). Responses stream
  * straight from Blobs, which keeps a large disk image clear of the 6 MB buffered-response limit. Each served `update=<dmg>` also
  * increments a plain counter in the `lenscrib-stats` store — requests, not confirmed completions.
+ * Served trial and purchase downloads are counted too, under public:, buyer: and day: keys kept apart from the
+ * update counter, so updates never inflate new-download numbers (netlify/lib/download-counts.mjs).
  */
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { countServed, countUpdate, readStats } from "../lib/download-counts.mjs";
 import { latestReleasedDmg } from "../lib/release-pick.mjs";
 import { issueLenscribLicense } from "../lib/lenscrib-license.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
@@ -38,15 +41,6 @@ const STATS_STORE = "lenscrib-stats";
 const PRODUCT_KEY = "lenscrib";
 const DMG_NAME = /^Lenscrib-\d+\.\d+\.\d+\.dmg$/;
 const TRIAL_DAILY_LIMIT = 20;
-
-/** Durable per-file download count, in the same Blobs-as-counter style already used
- *  for the trial rate limit below — a plain string integer, read-increment-write. */
-async function incrementDownloadCount(fileName) {
-  const stats = getStore(STATS_STORE);
-  const key = `downloads:${fileName}`;
-  const n = parseInt((await stats.get(key)) || "0", 10) || 0;
-  await stats.set(key, String(n + 1));
-}
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -162,7 +156,9 @@ export default async function handler(request) {
     await rl.set(key, String(n + 1));
     const name = await latestDmgName(store);
     if (!name) return json(404, { error: "no_release", detail: "No download is available right now." });
-    return streamBlob(store, name, "application/x-apple-diskimage", `attachment; filename="${name}"`);
+    const res = await streamBlob(store, name, "application/x-apple-diskimage", `attachment; filename="${name}"`);
+    if (res.ok) await countServed(STATS_STORE, request, "public", name, "lenscrib-download");
+    return res;
   }
 
   // --- Update channel (Sparkle) -------------------------------------------------
@@ -180,17 +176,14 @@ export default async function handler(request) {
       // Same shared secret as the update channel gates this too — it's read-only
       // and non-sensitive (just counts), but there's no reason to expose it wider
       // than the channel that already requires the token, e.g. to curl -H.
-      const stats = getStore(STATS_STORE);
-      const { blobs } = await stats.list({ prefix: "downloads:" });
-      const counts = {};
-      for (const b of blobs) counts[b.key.slice("downloads:".length)] = parseInt((await stats.get(b.key)) || "0", 10) || 0;
-      return json(200, { downloads: counts });
+      // downloads = Sparkle updates by file; public/buyer = trial and purchase downloads; byDay = those two per UTC day.
+      return json(200, await readStats(STATS_STORE));
     }
     if (!DMG_NAME.test(updateFile)) return json(400, { error: "bad_file" });
     // Counted as a download the moment we decide to serve it — matching the trial
     // counter above, this does not confirm the client received every byte, only
     // that Sparkle asked for this exact file and was handed it.
-    await incrementDownloadCount(updateFile);
+    await countUpdate(STATS_STORE, request, updateFile, "lenscrib-download");
     return streamBlob(store, updateFile, "application/x-apple-diskimage", `attachment; filename="${updateFile}"`);
   }
 
@@ -221,5 +214,7 @@ export default async function handler(request) {
   }
   // A buyer may fetch any released version, not only the newest — an older Mac may need it.
   if (!DMG_NAME.test(fileKey)) return json(404, { error: "unknown_file" });
-  return streamBlob(store, fileKey, "application/x-apple-diskimage", `attachment; filename="${fileKey}"`);
+  const res = await streamBlob(store, fileKey, "application/x-apple-diskimage", `attachment; filename="${fileKey}"`);
+  if (res.ok) await countServed(STATS_STORE, request, "buyer", fileKey, "lenscrib-download");
+  return res;
 }

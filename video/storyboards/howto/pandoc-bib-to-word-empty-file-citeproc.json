@@ -1,0 +1,120 @@
+{
+ "id": "howto-pandoc-bib-to-word-empty-file-citeproc",
+ "app": "vitae",
+ "title": "pandoc .bib to Word gives an empty file on Mac (add --citeproc for a publication list)",
+ "short_title": "Your .bib file turned into an empty Word file? Add --citeproc",
+ "url": "purplelink.llc/vitae",
+ "page": "https://purplelink.llc/vitae/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://github.com/quarto-dev/quarto-cli/discussions/8260",
+  "https://kevcaz.github.io/notes/2021/09/2021-09-02_convert_bibtex_file/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "printf '@article{knuth1984,\\n  title = {Literate Programming},\\n  author = {Knuth, Donald E.},\\n  journal = {The Computer Journal},\\n  volume = {27},\\n  number = {2},\\n  pages = {97--111},\\n  year = {1984},\\n  doi = {10.1093/comjnl/27.2.97}\\n}\\n@article{shannon1948,\\n  title = {A Mathematical Theory of Communication},\\n  author = {Shannon, Claude E.},\\n  journal = {Bell System Technical Journal},\\n  volume = {27},\\n  number = {3},\\n  pages = {379--423},\\n  year = {1948},\\n  doi = {10.1002/j.1538-7305.1948.tb01338.x}\\n}\\n' | /opt/homebrew/bin/pandoc -f bibtex -o publications.docx && /opt/homebrew/bin/pandoc publications.docx -t plain | wc -w",
+    "output": "       0"
+   },
+   {
+    "cmd": "printf '@article{knuth1984,\\n  title = {Literate Programming},\\n  author = {Knuth, Donald E.},\\n  journal = {The Computer Journal},\\n  volume = {27},\\n  number = {2},\\n  pages = {97--111},\\n  year = {1984},\\n  doi = {10.1093/comjnl/27.2.97}\\n}\\n@article{shannon1948,\\n  title = {A Mathematical Theory of Communication},\\n  author = {Shannon, Claude E.},\\n  journal = {Bell System Technical Journal},\\n  volume = {27},\\n  number = {3},\\n  pages = {379--423},\\n  year = {1948},\\n  doi = {10.1002/j.1538-7305.1948.tb01338.x}\\n}\\n' | /opt/homebrew/bin/pandoc -f bibtex --citeproc -o publications.docx && /opt/homebrew/bin/pandoc publications.docx -t plain",
+    "output": "Knuth, Donald E. 1984. “Literate Programming.” The Computer Journal 27\n(2): 97–111. https://doi.org/10.1093/comjnl/27.2.97.\n\nShannon, Claude E. 1948. “A Mathematical Theory of Communication.” Bell\nSystem Technical Journal 27 (3): 379–423.\nhttps://doi.org/10.1002/j.1538-7305.1948.tb01338.x."
+   }
+  ],
+  "docs": [
+   "https://pandoc.org/MANUAL.html",
+   "https://pandoc.org/installing.html"
+  ],
+  "notes": "Run 2026-11-26 on the Mac mini with /bin/zsh, PATH=/usr/bin:/bin and Homebrew pandoc 3.12.1 called by full path (the gate's PATH has no /opt/homebrew/bin). The gate re-runs commands in TMPDIR with no files, so each run pipes a two-entry sample .bib in with printf and pandoc -f bibtex, and writes publications.docx in that temp folder; the screen shows the same commands reading refs.bib, where pandoc picks the bibtex reader from the .bib extension. The sample holds two real papers: Knuth, Literate Programming (10.1093/comjnl/27.2.97) and Shannon, A Mathematical Theory of Communication (10.1002/j.1538-7305.1948.tb01338.x). Without --citeproc the Word file has 0 words; with it pandoc writes one formatted reference per entry. The pandoc manual says running pandoc on a bibliography file with --citeproc creates a formatted bibliography, that the default style is Chicago author-date, and that --csl picks another style; installing.html gives brew install pandoc. The style sorts by author, not newest first; the video does not claim otherwise. Vitae claims are from purplelink.llc/vitae: brings in publications from DOIs, pasted BibTeX or Zotero, shows each for review before saving, and exports the CV as PDF, rich text, HTML and Markdown and publications as RIS and BibTeX. Word export is Vitae Plus, so the video does not say Vitae makes a Word file."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "BibTeX to Word",
+   "title": "An empty Word file",
+   "sub": "Your .bib file went in. Nothing came out.",
+   "narration": "You have a bib file with your papers, and you want them as a publication list in Word. You run pandoc, and the Word file comes out empty. Here is the one option that fixes it."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ pandoc refs.bib -o publications.docx",
+    "$ pandoc publications.docx -t plain | wc -w",
+    "0"
+   ],
+   "narration": "Pandoc reads the bib file without an error and writes the Word file. But count the words in it, and there are none."
+  },
+  {
+   "type": "cause",
+   "text": "A .bib file holds references, not text. Pandoc only formats them with --citeproc.",
+   "narration": "A bib file has no body text, only reference data. Pandoc reads that data, but it only turns it into formatted references when its citation processor runs, and that is off unless you ask for it."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Make the list",
+   "lines": [
+    "$ brew install pandoc",
+    "$ pandoc refs.bib --citeproc -o publications.docx",
+    "One formatted reference per entry"
+   ],
+   "ui": "The default style is Chicago author-date. Add --csl with a style file for another one.",
+   "narration": "If you do not have pandoc yet, install it with Homebrew. Then run the same command with the citeproc option. Pandoc writes one formatted reference for every entry. The default style is Chicago author date."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Every entry listed",
+   "lines": [
+    "$ pandoc publications.docx -t plain",
+    "Knuth, Donald E. 1984. “Literate Programming.” The Computer Journal 27",
+    "(2): 97–111. https://doi.org/10.1093/comjnl/27.2.97.",
+    "Shannon, Claude E. 1948. “A Mathematical Theory of Communication.” Bell",
+    "System Technical Journal 27 (3): 379–423."
+   ],
+   "narration": "Read the Word file back as text. Both papers are there, formatted, with their D O I links. Open it in Word and paste the list into your C V."
+  },
+  {
+   "type": "app",
+   "name": "Vitae",
+   "line": "Brings in publications from DOIs, pasted BibTeX or Zotero, and builds your CV.",
+   "url": "purplelink.llc/vitae",
+   "img": "site/assets/vitae-screens/cv-1440.webp",
+   "icon": "site/assets/vitae-icon.webp",
+   "narration": "If you keep your C V on a Mac, Vitae is a free app that brings in publications from D O Is, pasted BibTeX or Zotero, shows each one for review before saving, and exports your C V as PDF, rich text, HTML or Markdown."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Empty .docx?",
+   "before": "pandoc refs.bib -o publications.docx",
+   "after": "pandoc refs.bib --citeproc -o publications.docx",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Your .bib file\nto a Word list",
+   "lines": [
+    "pandoc refs.bib",
+    "--citeproc -o",
+    "publications.docx"
+   ],
+   "hl": "--citeproc"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Vitae",
+   "line": "Your publications, reviewed and in your CV",
+   "img": "site/assets/vitae-screens/cv-1440.webp",
+   "icon": "site/assets/vitae-icon.webp",
+   "zoom": 1.4,
+   "pos": "30% 70%"
+  }
+ }
+}

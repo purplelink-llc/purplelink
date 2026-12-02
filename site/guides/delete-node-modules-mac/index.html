@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>node_modules filling your Mac: find and delete them safely</title>
+    <meta name="description" content="What node_modules is, when it is safe to delete, a read-only command that finds every copy on a Mac, and how the npm cache and the pnpm store differ.">
+    <link rel="canonical" href="https://purplelink.llc/guides/delete-node-modules-mac/">
+    <meta property="og:title" content="node_modules is filling my Mac: find and delete them safely">
+    <meta property="og:description" content="What node_modules is, when it is safe to delete, a read-only command that finds every copy on a Mac, and how the npm cache and the pnpm store differ.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/delete-node-modules-mac/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-delete-node-modules-mac.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="node_modules is filling my Mac: find and delete them safely">
+    <meta name="twitter:description" content="What node_modules is, when it is safe to delete, a read-only command that finds every copy on a Mac, and how the npm cache and the pnpm store differ.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-delete-node-modules-mac.jpg">
+    <meta name="twitter:image:alt" content="node_modules folders on a Mac: how to find them and delete them safely">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "node_modules is filling my Mac: find and delete them safely",
+      "description": "What node_modules is, when it is safe to delete, a read-only command that finds every copy on a Mac, and how the npm cache and the pnpm store differ.",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      },
+      "datePublished": "2026-11-30",
+      "dateModified": "2026-11-30",
+      "image": "https://purplelink.llc/assets/og/brand.png",
+      "mainEntityOfPage": "https://purplelink.llc/guides/delete-node-modules-mac/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "node_modules on a Mac: find and delete them safely",
+          "item": "https://purplelink.llc/guides/delete-node-modules-mac/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#7c3aed">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Can I delete the node_modules folder?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, for a project you can reinstall. The folder holds copies of the packages listed in package.json, and npm install or npm ci downloads them again. Keep package.json and the lock file. Stop any dev server or build that uses the project first."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will deleting node_modules break my project?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The project will not run until you reinstall. Run npm ci, npm install or pnpm install in the project folder and the packages return. On one test project with 3 packages, the folder came back at the same 3.6 MB after npm ci. Changes you made by hand inside node_modules do not return."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does deleting node_modules free space at once?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Only when the files are gone for good. A folder in the Trash still takes space until you empty the Trash. Free space can also lag after that, because macOS may hold local snapshots for a while."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is the npm cache the same thing as node_modules?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. node_modules sits inside each project. The npm cache is one shared folder, ~/.npm by default, that npm reads when it installs. npm's documentation says the cache grows as you install packages and that npm does not remove data from it by itself."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Should I delete node_modules inside an app?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Some apps ship their own node_modules inside the app bundle, and editor extensions keep one in their own folders. Those belong to the app. Delete only the ones that sit beside a package.json in a project of yours."
+      }
+    }
+  ]
+}
+    </script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">Guide</p>
+        <h1 class="post-title">node_modules is filling my Mac: find and delete them safely</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-30">November 30, 2026</time></p>
+        <p class="post-lede">Every JavaScript project keeps its own node_modules folder, and old projects keep theirs for years. This guide says what the folder is, when you can delete it, how to find every copy with a read-only command, and which similar-looking folders to leave alone.</p>
+      </div>
+      <article class="post-body">
+        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes one app mentioned near the end, <a href="/legroom/">Legroom</a>, a menu-bar app sold as a 7-day trial and a $9.99 one-time purchase. I ran the commands below on my own Mac on November 30, 2026 (macOS 27.2.1, Node 24.21.0, npm 11.19.0). The two <code>find</code> commands only read. I tested the delete and reinstall steps on a small test project (3 packages, 3.6 MB) in a temporary folder, and the npm cache commands on a separate test cache. pnpm is not installed on this Mac and I did not run npkill, so what I say about both comes from their makers' pages, which I link. Sizes are from one Mac and yours will differ.</p>
+
+        <h2>The short answer</h2>
+        <p>A <code>node_modules</code> folder holds the packages one JavaScript project depends on. You can delete it in any project you can reinstall, which means a project that still has its <code>package.json</code> and its lock file. Find the folders with a read-only command, check that each one sits beside a <code>package.json</code>, and move the ones you do not need to the Trash. Leave alone any <code>node_modules</code> that sits inside an app, an editor extension or another tool's own folder.</p>
+
+        <h2 id="what">What node_modules is</h2>
+        <p>When you run <code>npm install</code> in a project, npm puts the packages in a folder named <code>node_modules</code> at the project's root. <a href="https://docs.npmjs.com/cli/v11/configuring-npm/folders" rel="noopener">npm's page on folders</a> describes this as a local install. Every project gets its own copy, so ten projects that use the same library hold ten copies of it. The folder is output. Your own code and the list of what to install live outside it.</p>
+
+        <h2 id="safe">When it is safe to delete</h2>
+        <p>It is safe when three things hold:</p>
+        <ul>
+          <li><strong>The project has a <code>package.json</code>.</strong> It lists the packages to download again. A lock file (<code>package-lock.json</code>, <code>pnpm-lock.yaml</code> or <code>yarn.lock</code>) pins the exact versions.</li>
+          <li><strong>Nothing is using the folder.</strong> Stop the dev server, the test runner and any build first. A program that is reading those files will fail partway.</li>
+          <li><strong>You have not edited files inside it by hand.</strong> A reinstall downloads fresh copies, so hand edits are lost.</li>
+        </ul>
+        <p>To get the folder back, run <code>npm install</code> or <code>npm ci</code> in the project folder. <a href="https://docs.npmjs.com/cli/v11/commands/npm-ci" rel="noopener">npm's page on <code>npm ci</code></a> says the command needs a lock file, removes any existing <code>node_modules</code> before it installs, and never writes to <code>package.json</code> or the lock file. On my test project, <code>npm ci</code> returned the same 3 packages at the same 3.6 MB.</p>
+
+        <h2 id="find">Find them first</h2>
+        <p>This command lists every <code>node_modules</code> folder under one folder. It only reads. Replace <code>~/Developer</code> with the folder that holds your projects.</p>
+        <pre><code>find ~/Developer -name node_modules -type d -prune</code></pre>
+        <p>The <code>-prune</code> part stops <code>find</code> from looking inside a <code>node_modules</code> once it has found one, so you get one line per project and not thousands of nested results. To see the size of each, add <code>du</code>:</p>
+        <pre><code>find ~/Developer -name node_modules -type d -prune -exec du -sh {} +</code></pre>
+        <p>Point the command at your projects folder, not at your whole home folder. A search from the home folder also returns the copies inside apps and editor extensions, which you should not delete (see <a href="#keep">what not to delete</a>).</p>
+        <p>On my Mac the command returned one folder of 400 KB, and it was not a project of mine. It sat inside a Python package (<code>.venv/lib/python3.12/site-packages/gradio/</code>) that ships its own JavaScript. This is why the next step matters: before you delete a result, check that a <code>package.json</code> you recognise sits in the same folder.</p>
+
+        <h2 id="delete">Delete the ones you do not need</h2>
+        <p>Use the Trash first, so a mistake can be undone. In Finder, press Shift-Command-G, paste the path from the list, and drag <code>node_modules</code> to the Trash. In Terminal, from inside the project folder:</p>
+        <pre><code>trash node_modules</code></pre>
+        <p>The <code>trash</code> command exists on macOS 27.2.1, where I ran it. If your Mac answers "command not found", use Finder. Many pages suggest <code>rm -rf node_modules</code>. It works, but it deletes at once with no undo, and a typo in the path deletes something else.</p>
+        <p>The space comes back when you empty the Trash. If the number in Storage does not move after that, the guide on <a href="/guides/mac-storage-full-after-deleting-files/">why a Mac still says storage is full after deleting files</a> lists the usual reasons.</p>
+
+        <h3>npkill, an interactive option</h3>
+        <p><a href="https://github.com/voidcosmos/npkill" rel="noopener">npkill</a> is a free, MIT-licensed tool that lists <code>node_modules</code> folders with their sizes and deletes the one you select. Its README says you start it with <code>npx npkill</code>, that it searches from the folder where you run it, and that Space or Del deletes the selected folder. Two of its options are useful here: <code>--dry-run</code> deletes nothing, and <code>-d</code> sets the starting folder. The README also warns that some installed applications need their <code>node_modules</code>, and it marks those results with a warning sign. It does not say whether a deleted folder goes to the Trash, so treat the deletion as permanent. I did not run it.</p>
+
+        <h2 id="caches">The shared caches are a different thing</h2>
+        <p>Deleting <code>node_modules</code> does not touch the caches the package managers keep in your home folder.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <thead>
+              <tr><th class="u-th">What</th><th class="u-th">Where</th><th class="u-th">Maker's command</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="u-cell">npm cache</td><td class="u-cell"><code>~/.npm</code> (data in <code>_cacache</code>)</td><td class="u-cell"><code>npm cache verify</code></td></tr>
+              <tr><td class="u-cell">pnpm store</td><td class="u-cell">printed by <code>pnpm store path</code></td><td class="u-cell"><code>pnpm store prune</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p><strong>npm.</strong> <a href="https://docs.npmjs.com/cli/v11/commands/npm-cache" rel="noopener">npm's page on the cache</a> says the cache grows as you install packages and that npm does not remove data from it by itself. <code>npm cache verify</code> checks the contents and garbage collects data that is no longer needed. <code>npm cache clean --force</code> empties the cache. The page says clearing should not be needed other than to reclaim disk space, which is why npm asks for <code>--force</code>. On my test cache, <code>verify</code> reported 3 entries (1.8 MB), <code>clean</code> without <code>--force</code> refused, and <code>clean --force</code> left 20 KB of logs.</p>
+        <p><strong>pnpm.</strong> pnpm keeps one store for the whole Mac and hard-links or clones files from it into each project (<a href="https://pnpm.io/motivation" rel="noopener">pnpm's motivation page</a>). <a href="https://pnpm.io/faq" rel="noopener">Its FAQ</a> says the same space is addressed from two locations. pnpm's pages give no figure, so this next point is my inference: deleting one pnpm project's <code>node_modules</code> frees little while the store still holds the files. The command that frees store space is <code>pnpm store prune</code>. <a href="https://pnpm.io/cli/store" rel="noopener">pnpm's page on the store</a> says it removes packages that no project on the system references, and that it downloads them again when a project needs them.</p>
+
+        <h2 id="keep">What not to delete</h2>
+        <ul>
+          <li><strong>node_modules inside an app.</strong> Some apps ship their own copy inside the app bundle. Deleting it can stop the app from opening.</li>
+          <li><strong>node_modules inside editor extensions.</strong> Folders such as <code>~/.vscode/extensions</code> and <code>~/.cursor/extensions</code> hold one per extension. Remove an extension from the editor, not from Finder.</li>
+          <li><strong>node_modules inside another tool's folder.</strong> The one result on my Mac sat inside a Python package. It belongs to that package.</li>
+          <li><strong>Global installs.</strong> npm puts tools installed with <code>-g</code> in <code>{prefix}/lib/node_modules</code>. Remove one with <code>npm uninstall -g</code> and its name.</li>
+          <li><strong>A project you cannot reinstall.</strong> This means no <code>package.json</code>, a private package you can no longer download, or hand edits inside the folder. Keep the folder, or copy the project to another drive first.</li>
+        </ul>
+
+        <h2 id="legroom">Where Legroom fits</h2>
+        <p>Legroom is the app I make. Three parts of version 1.15.0 deal with these folders, and they behave differently.</p>
+        <ul>
+          <li><strong>Developer leftovers.</strong> It lists project build and dependency folders, one line per project, with the longest unchanged first. Folders unchanged for 90 days or more start ticked and newer ones start unticked. Only what is ticked goes to the Trash.</li>
+          <li><strong>The project scan rule.</strong> It starts with no folders, so it does nothing until you add your code folder. It counts a <code>node_modules</code> only when a <code>package.json</code> written by npm, Yarn, pnpm or Bun sits beside it. The defaults are 30 untouched days and the Trash.</li>
+          <li><strong>The temporary files rule.</strong> It also takes a <code>node_modules</code> beside a <code>package.json</code> inside temporary folders, when you own it, no program has it open and nothing in it changed within the idle time. This rule deletes permanently, not to the Trash.</li>
+        </ul>
+        <p>Legroom also has presets for the npm cache (<code>~/.npm/_cacache</code>), npx packages (<code>~/.npm/_npx</code>) and the pnpm metadata cache (<code>~/Library/Caches/pnpm</code>). It never touches the pnpm store. The <code>find</code> command above does the finding for free, and the guide on <a href="/guides/best-disk-space-analyzer-for-mac/">disk space analyzers for Mac</a> compares several tools. <a href="/legroom/">Legroom is here</a>.</p>
+
+        <h2>Frequently asked</h2>
+        <h3>Can I delete the node_modules folder?</h3>
+        <p>Yes, for a project you can reinstall. The folder holds copies of the packages listed in package.json, and npm install or npm ci downloads them again. Keep package.json and the lock file. Stop any dev server or build that uses the project first.</p>
+        <h3>Will deleting node_modules break my project?</h3>
+        <p>The project will not run until you reinstall. Run npm ci, npm install or pnpm install in the project folder and the packages return. On one test project with 3 packages, the folder came back at the same 3.6 MB after npm ci. Changes you made by hand inside node_modules do not return.</p>
+        <h3>Does deleting node_modules free space at once?</h3>
+        <p>Only when the files are gone for good. A folder in the Trash still takes space until you empty the Trash. Free space can also lag after that, because macOS may hold local snapshots for a while.</p>
+        <h3>Is the npm cache the same thing as node_modules?</h3>
+        <p>No. node_modules sits inside each project. The npm cache is one shared folder, ~/.npm by default, that npm reads when it installs. npm's documentation says the cache grows as you install packages and that npm does not remove data from it by itself.</p>
+        <h3>Should I delete node_modules inside an app?</h3>
+        <p>No. Some apps ship their own node_modules inside the app bundle, and editor extensions keep one in their own folders. Those belong to the app. Delete only the ones that sit beside a package.json in a project of yours.</p>
+
+        <h2>Related guides</h2>
+        <ul>
+          <li><a href="/guides/mac-storage-full-after-deleting-files/">Mac still says storage is full after deleting files</a>: why the number does not move, and what to check.</li>
+          <li><a href="/guides/clean-up-xcode-simulators-mac/">Xcode and the iOS simulators: where the space goes and how to get it back</a>: the other large developer folders.</li>
+          <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac?</a>: the other usual causes, and what is safe to remove.</li>
+          <li><a href="/legroom/">Legroom</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
+        </ul>
+      </article>
+    </main>
+
+
+
+        <footer class="footer">
+          <div class="footer-grid">
+            <div class="footer-about">
+              <a class="footer-brand" href="/">
+                <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+                <span>Purplelink LLC</span>
+              </a>
+              <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+              <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+              <form class="footer-news" data-news-signup method="post" novalidate>
+                <label class="footer-head" for="footer-news-email">Newsletter</label>
+                <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+                <div class="footer-news-row">
+                  <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+                  <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+                  <button type="submit" class="footer-news-btn">Sign up</button>
+                </div>
+                <p class="footer-news-note" data-news-status aria-live="polite"></p>
+                <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+              </form>
+              <script src="/newsletter.js" defer></script>
+              <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+            </div>
+            <nav class="footer-col" aria-label="Products">
+              <p class="footer-head">Products</p>
+              <ul>
+                <li><a href="/moderntex/">ModernTex</a></li>
+                <li><a href="/outbound-veil/">Outbound Veil</a></li>
+                <li><a href="/vitae/">Vitae</a></li>
+                <li><a href="/legroom/">Legroom</a></li>
+                <li><a href="/keyfeel/">Keyfeel</a></li>
+                <li><a href="/tapefolio/">Tapefolio</a></li>
+                <li><a href="/panely/">Panely</a></li>
+                <li><a href="/summonly/">Summonly</a></li>
+                <li><a href="/nee/">Née</a></li>
+                <li><a href="/lenses/">Lenses</a></li>
+                <li><a href="/modernpaper/">ModernPaper</a></li>
+                <li><a href="/batterymeter/">BatteryMeter</a></li>
+                <li><a href="/publication-suite/">Publication suite</a></li>
+                <li><a href="/tools/paper-review/">Paper Review</a></li>
+                <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+                <li><a href="/suite/">Mac Suite</a></li>
+                <li><a href="/products/">All products</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Free tools">
+              <p class="footer-head">Free tools</p>
+              <ul>
+                <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+                <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+                <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+                <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+                <li><a href="/tools/word-counter/">Word Counter</a></li>
+                <li><a href="/games/">Daily games</a></li>
+                <li><a href="/tools/">All tools</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Learn">
+              <p class="footer-head">Learn</p>
+              <ul>
+                <li><a href="/guides/">Guides</a></li>
+                <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+                <li><a href="/templates/">LaTeX templates</a></li>
+                <li><a href="/latex-errors/">LaTeX errors</a></li>
+                <li><a href="/format/">Reference formats</a></li>
+                <li><a href="/blog/">Blog</a></li>
+                <li><a href="/changelog/">Changelog</a></li>
+                <li><a href="/search/">Search</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Company">
+              <p class="footer-head">Company</p>
+              <ul>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/pricing/">Pricing</a></li>
+                <li><a href="/press/">Press</a></li>
+                <li><a href="/photography/">Photography</a></li>
+                <li><a href="/support/">Support</a></li>
+                <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+                <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+                <li><a href="/privacy/">Privacy</a></li>
+                <li><a href="/terms/">Terms</a></li>
+                <li><a href="/recover/">Find a purchase</a></li>
+                <li><a href="/labs/">For labs</a></li>
+              </ul>
+            </nav>
+          </div>
+          <div class="footer-bottom">
+            <span>&copy; 2026 Purplelink LLC</span>
+            <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+            <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+          </div>
+        </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

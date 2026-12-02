@@ -156,7 +156,7 @@ def test_reels_and_instagram_companions_do_not_take_the_daily_slot(denv):
 def test_mastodon_is_in_the_daily_run_in_ben_voice(denv):
     res, _ = go(denv)
     t = res["texts"]["mastodon"]
-    assert t.startswith("Panely 1.1.0 is out.\n\nThe list of open windows can show a picture of each one")
+    assert t.startswith("Shipped: Panely 1.1.0.\n\nThe list of open windows can show a picture of each one")
     assert "utm_source=mastodon" in t and len(t) <= 500
     assert "—" not in t and "Moreover" not in t
 
@@ -189,9 +189,9 @@ def test_hand_edit_after_standing_approval_voids_it(denv):
     assert items.Item.load(it.path).approval_valid()[0] is False
 
 
-def test_card_format_attaches_a_hosted_image_and_alt_text(denv):
+def test_every_format_attaches_a_hosted_image_and_alt_text(denv):
     res, _ = go(denv)
-    assert res["format"] == "card"
+    assert res["format"] in comp_formats()
     it = items.find(res["item"])
     im = it.meta["images"][0]
     assert im["alt"].strip() and set(im["platforms"]) == {"bluesky", "threads", "mastodon"}
@@ -203,6 +203,11 @@ def test_threads_image_waits_for_the_image_function(denv):
     h.on("GET", r"/social-media/0{40}\.png$", Response404())  # HTML 404: the function is not deployed
     res, _ = go(denv, http=h)
     assert "threads" not in res["images"][0]["platforms"]
+
+
+def comp_formats():
+    from socialpost.daily.compose import FORMATS
+    return FORMATS
 
 
 # ---- single posting path: the existing engine posts the daily item, with the standing approval string
