@@ -40,7 +40,7 @@ def test_crossref_check_is_paced_and_survives_429s(monkeypatch):
     async def _fake_get(self, url, **kwargs):
         import asyncio
 
-        assert "api.crossref.org" in str(url)
+        assert httpx.URL(str(url)).host == "api.crossref.org"
         state["calls"] += 1
         state["in_flight"] += 1
         state["peak"] = max(state["peak"], state["in_flight"])
