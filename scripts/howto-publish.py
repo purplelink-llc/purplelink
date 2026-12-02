@@ -7,6 +7,8 @@
 Refuses unless scripts/howto_gate.py passes and video/out/howto/<slug>/ holds both cuts and all three thumbnails.
 A kill switch file at ~/.purplelink/howto/PAUSE stops every publish. Links are tagged utm_source=youtube, utm_medium=video|short,
 utm_campaign=howto-link-test, utm_content=<slug> (the Short adds -short) for the link placement test.
+Affiliate line (scripts/howto_affiliate.py): off unless ~/.purplelink/howto/AFFILIATE_ON exists; at most one, on the
+tutorial only, after the app's own link, with a disclosure as the description's first line. Never on the Short or Reel.
 """
 from __future__ import annotations
 import datetime as dt, json, os, re, subprocess, sys
@@ -126,8 +128,11 @@ def yt_safe(cmd: str) -> str:
     return cmd.replace("<", "").replace(">", "")
 
 
-def descriptions(sb: dict, long_url: str | None, arm: str = "A", links: dict | None = None) -> tuple[str, str]:
-    """links: hub_links(sb) (the publish path); without it the link test's default tags are used (dry runs, tests)."""
+def descriptions(sb: dict, long_url: str | None, arm: str = "A", links: dict | None = None,
+                 affiliate: dict | None = None) -> tuple[str, str]:
+    """links: hub_links(sb) (the publish path); without it the link test's default tags are used (dry runs, tests).
+    affiliate: howto_affiliate.line_for(sb) or None. It only touches the long description: its line goes right after
+    the app paragraph (so our own link always comes first) and its disclosure becomes the first line."""
     links = links or {"long": tagged(sb["page"], "video", sb["id"]),
                       "short": tagged(sb["page"], "short", sb["id"] + "-short")}
     scenes = sb["scenes"]
@@ -147,11 +152,15 @@ def descriptions(sb: dict, long_url: str | None, arm: str = "A", links: dict | N
         parts.append(f"{app['name']}: {app['line']}")
     else:
         parts.append(f"{app['name']}: {app['line']}\n{link}")
+    if affiliate:
+        parts.append(affiliate["line"])
     if sb.get("sources"):
         parts.append("Where this comes up:\n" + "\n".join(sb["sources"]))
     parts.append(trend_tags(sb, short=False))
     if arm == "B":
         parts.insert(0, f"{app['name']}: {link}")
+    if affiliate:
+        parts.insert(0, affiliate["disclosure"])
     long_d = "\n\n".join(parts)
     short_parts = [opener]
     if cmds:
@@ -247,7 +256,13 @@ def main() -> int:
         raise SystemExit(f"missing build output: {missing}")
     arm = link_arm(eastern_today())
     links = hub_links(sb)
-    long_d, _ = descriptions(sb, None, arm, links)
+    try:   # the affiliate line is optional: any problem with it means no line, never a missed publish
+        import howto_affiliate
+        affiliate = howto_affiliate.line_for(sb)
+    except Exception as e:
+        print(f"affiliate line skipped: {e}")
+        affiliate = None
+    long_d, _ = descriptions(sb, None, arm, links, affiliate)
     if not dry:   # the rendered-video check (pops, freezes, contrast) must pass for both cuts before anything uploads
         vq = [PY, str(REPO / "scripts" / "howto_gate.py"), str(sbp)]
         for k in ("16x9.mp4", "9x16.mp4"):
@@ -259,6 +274,7 @@ def main() -> int:
         print("--- long title\n" + sb["title"] + "\n--- long description\n" + long_d)
         print("--- short title\n" + sb["short_title"] + "\n--- short description\n"
               + descriptions(sb, "https://youtu.be/XXXXXXXXXXX", arm, links)[1])
+        print(f"--- affiliate: {affiliate['program'] + ' (' + affiliate['offer'] + ')' if affiliate else 'none'}")
         print(f"--- tags: long {links['long_tag']}, Short {links['short_tag']}, Reel {links['reel_tag']}")
         return 0
     long_id = upload(files["16x9.mp4"], sb["title"], long_d,
@@ -272,7 +288,9 @@ def main() -> int:
     ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else []
     ledger.append({"slug": sb["id"], "app": sb["app"], "date": today, "title": sb["title"],
                    "long_id": long_id, "short_id": short_id, "link_arm": arm,
-                   "link_utm_content": links["long_tag"], "short_utm_content": links["short_tag"], "sources": sb.get("sources", []), "captions": captions,
+                   "link_utm_content": links["long_tag"], "short_utm_content": links["short_tag"],
+                   "affiliate": {"program": affiliate["program"], "offer": affiliate["offer"]} if affiliate else None,
+                   "sources": sb.get("sources", []), "captions": captions,
                    "instagram": instagram})
     LEDGER.write_text(json.dumps(ledger, indent=1) + "\n")
     rot = json.loads(ROTATION.read_text())
