@@ -365,10 +365,10 @@ class EndToEnd(unittest.TestCase):
         self.originals = {q.name: q.read_bytes() for q in lib.iterdir()}
         sources = {"schema": 1, "contests": [
             {"id": "lake-awards", "name": "Lake Awards 2026", "url": "https://lake.example/rules", "group": "photo", "size": "small",
-             "themes": ["landscape"], "edition": "2026", "deadline": "2026-12-01", "deadline_status": "verified", "fee_usd": 0,
+             "themes": ["landscape"], "edition": "2026", "deadline": "2099-12-01", "deadline_status": "verified", "fee_usd": 0,
              "images": 3, "prize_usd": 1000, "us_eligible": True},
             {"id": "grab", "name": "Grab Contest", "url": "https://grab.example/rules", "group": "photo", "themes": ["landscape"],
-             "edition": "2026", "deadline": "2026-12-01", "deadline_status": "verified", "fee_usd": 0, "prize_usd": 2500, "us_eligible": True},
+             "edition": "2026", "deadline": "2099-12-01", "deadline_status": "verified", "fee_usd": 0, "prize_usd": 2500, "us_eligible": True},
             {"id": "old", "name": "Old Contest", "url": "https://old.example/", "group": "photo", "themes": ["landscape"],
              "edition": "2026", "deadline": "2026-10-01", "deadline_status": "verified", "fee_usd": 0, "prize_usd": 100},
         ]}
