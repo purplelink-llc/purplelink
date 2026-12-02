@@ -41,7 +41,10 @@ S2_SEARCH = "https://api.semanticscholar.org/graph/v1/paper/search"
 
 CROSSREF_CONCURRENCY = 3   # Crossref's polite pool allows about 3 at once
 S2_CONCURRENCY = 1
-DEADLINE_SECONDS = 24.0    # whole-call budget; unfinished entries come back as lookup_incomplete
+# Whole-call budget; unfinished entries come back as lookup_incomplete. 24 s was too tight once Crossref was paced
+# (2026-12-02: 100 entries took 23.8-24.1 s). The Modal function stops at 60 s; check_retractions shares one
+# budget across its two stages so a call stays under that.
+DEADLINE_SECONDS = 40.0
 
 RETRACTED_TYPES = {"retraction", "withdrawal", "removal"}
 CONCERN_TYPES = {"expression_of_concern", "partial_retraction"}

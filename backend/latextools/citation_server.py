@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from typing import Annotated, Any, Callable, Optional
 
 import httpx
@@ -310,8 +311,10 @@ def build_server(public: bool = False) -> FastMCP:
         if not wanted and not titleless:
             raise ToolError("No DOIs or checkable references found in the input.")
         async with _client_factory() as client:
+            started = time.monotonic()
             doi_results = await cc.retractions_for_dois(client, wanted) if wanted else []
-            ref_results = await cc.check_references(client, titleless) if titleless else []
+            left = max(5.0, cc.DEADLINE_SECONDS - (time.monotonic() - started))   # one budget for both stages
+            ref_results = await cc.check_references(client, titleless, deadline=left) if titleless else []
         counts: dict[str, int] = {}
         for r in doi_results:
             counts[r["status"]] = counts.get(r["status"], 0) + 1
