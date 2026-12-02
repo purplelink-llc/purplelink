@@ -252,6 +252,26 @@ def mark_src() -> str:
 _STAMP = re.compile(r"\?v=[0-9a-f]+(?=\")")
 
 
+def news_html(i: str) -> str:
+    """The newsletter signup in the English footer (site/newsletter.js posts it; the server emails a confirmation
+    link, so this alone adds nobody). The privacy page's #newsletter paragraph says what is kept. Localized footers
+    leave it out until the issues exist in those languages."""
+    return (
+        f'{i}<form class="footer-news" data-news-signup method="post" novalidate>\n'
+        f'{i}  <label class="footer-head" for="footer-news-email">Newsletter</label>\n'
+        f'{i}  <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>\n'
+        f'{i}  <div class="footer-news-row">\n'
+        f'{i}    <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>\n'
+        f'{i}    <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">\n'
+        f'{i}    <button type="submit" class="footer-news-btn">Sign up</button>\n'
+        f'{i}  </div>\n'
+        f'{i}  <p class="footer-news-note" data-news-status aria-live="polite"></p>\n'
+        f'{i}  <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>\n'
+        f'{i}</form>\n'
+        f'{i}<script src="/newsletter.js" defer></script>\n'
+    )
+
+
 def footer_html(indent: str, code: str | None = None) -> str:
     i = indent
     cols = []
@@ -281,7 +301,8 @@ def footer_html(indent: str, code: str | None = None) -> str:
         f'{i}      </a>\n'
         f'{i}      <p class="footer-blurb">{loc["blurb"] if loc else "Apps and tools made by a one-person studio in Atlanta, Georgia."}</p>\n'
         f'{i}      <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>\n'
-        + ("" if loc else
+        + ("" if loc else news_html(i + "      ")) +
+        ("" if loc else
            f'{i}      <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> '
            f'<a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> '
            f'<a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> '
