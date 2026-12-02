@@ -107,6 +107,10 @@ export const productOf = (path) => { const m = PRODUCT_RE.exec(path || ""); retu
 // section 3): the page itself, localized or not, and not its success or buy subpages.
 const CHAT_APP_PAGE_RE = /^\/(?:(?:de|fr|ja|pt-br|zh-cn)\/)?(?:moderntex|outbound-veil|legroom|keyfeel|tapefolio|panely|summonly|lenscrib|lenses|nee|modernpaper|suite)\/?$/;
 export const isChatAppPage = (path) => CHAT_APP_PAGE_RE.test(path || "");
+// Pages the Scholar Belt Chrome extension opens by itself on install and uninstall (mostly Windows Chrome). They stay
+// in pageviews; extensionPageviews lets a reader take them back out of site traffic, per day.
+const EXTENSION_PAGE_RE = /^\/scholar-utility-belt\/(?:start|uninstalled)\/?$/;
+export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
 /** visits: Map of vid -> [{ ts, path }] for one day. Returns { guide|tool|product|other: { visitors, reachedProduct, byProduct } }. */
 export function journeysOf(visits) {
   const out = {};
@@ -261,7 +265,7 @@ export default async function handler(request) {
   const store = getStore("analytics");
   const now = Date.now();
   const s = {
-    totals: { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, events: 0 },
+    totals: { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, events: 0 },
     byPath: {}, byReferrer: {}, byUtm: {}, byHost: {}, toolRuns: {},
     checkoutByProduct: {}, checkoutByPath: {},
     otherEvents: {}, otherEventDetail: {},
@@ -303,7 +307,7 @@ export default async function handler(request) {
   for (const { day, blobs } of listings) {
     if (!blobs) continue;            // preserves the old behaviour: skip the day entirely
     if (!s.byDay[day]) {
-      s.byDay[day] = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, appPageviews: 0, appConversions: 0 };
+      s.byDay[day] = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appPageviews: 0, appConversions: 0 };
       if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) s.byDay[day][f] = 0;
     }
     if (!uniquesPerDay[day]) uniquesPerDay[day] = new Set();
@@ -366,6 +370,11 @@ export default async function handler(request) {
       // definition; trialNotMac lets a reader take them back out, per day.
       if (/_?trial_download$/.test(rec.type) && String(rec.meta || "").endsWith("-not-mac")) {
         s.totals.trialNotMac++; s.byDay[day].trialNotMac++;
+      } else if (/_?trial_download$/.test(rec.type) && rec.suspect) {
+        // A trial click track.mjs labelled suspect (under 1.5 s on the page with no interaction: a link checker or
+        // bot). Kept in trialDownloads like the pointer clicks above; trialSuspect lets a reader take them out. A
+        // -not-mac click is counted only in trialNotMac, so subtracting both never removes one click twice.
+        s.totals.trialSuspect++; s.byDay[day].trialSuspect++;
       }
 
       // Buddy chat holdout: views of the ten Mac-app pages and the trial downloads and checkout clicks made on them, per
@@ -383,6 +392,7 @@ export default async function handler(request) {
           v.push({ ts: Number(rec.ts) || 0, path: rec.path });
         }
         s.totals.pageviews++; s.byDay[day].pageviews++;
+        if (isExtensionPage(rec.path)) { s.totals.extensionPageviews++; s.byDay[day].extensionPageviews++; }
         bump(s.byPath, rec.path);
         if (rec.refHost) bump(s.byReferrer, foldChannel(rec.refHost));
         if (rec.utm) bump(s.byUtm, foldSource(rec.utm));
