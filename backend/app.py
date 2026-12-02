@@ -372,6 +372,7 @@ PREVIEW_HOURLY_LIMIT = 5            # per IP per UTC hour
 PREVIEW_DAILY_LIMIT = 20            # per IP per UTC day
 PREVIEW_GLOBAL_DAILY_LIMIT = 300    # all callers per UTC day
 PREVIEW_TIMEOUT_SECONDS = 60
+VALIDATE_BIB_NETWORK_BUDGET_SECONDS = 110   # the web function stops at 150 s
 
 # /paper-review/redeem-session limits, per hashed IP. A lookup that finds a
 # paid order (a session_id or token we issued) only counts toward the high
@@ -2175,7 +2176,21 @@ def web():
                         coros.append(_crossref_check(client, r))
                     if do_s2:
                         coros.append(_s2_check(client, r))
-                await asyncio.gather(*coros, return_exceptions=True)
+                # Paced CrossRef checks take about 70 s for 100 entries live (2026-12-02), and the web function
+                # stops at 150 s. Past the budget the unfinished checks are cancelled and their entries stay
+                # unchecked, as a failed lookup would leave them, so the user still gets the parse results.
+                tasks = [asyncio.ensure_future(c) for c in coros]
+                if tasks:
+                    done, pending = await asyncio.wait(tasks, timeout=VALIDATE_BIB_NETWORK_BUDGET_SECONDS)
+                    for t in done:
+                        if not t.cancelled():
+                            t.exception()   # retrieved, as gather(return_exceptions=True) did; the checks catch their own
+                    for t in pending:
+                        t.cancel()
+                    if pending:
+                        await asyncio.gather(*pending, return_exceptions=True)
+                        logger.warning("validate-bib: %d of %d network checks cut by the time budget",
+                                       len(pending), len(tasks))
 
         return JSONResponse({
             "entries": [r.to_dict() for r in results],
