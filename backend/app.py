@@ -2034,8 +2034,11 @@ def web():
             "mailto": "ben@purplelink.llc",
         }
         try:
-            resp = await client.get(
-                "https://api.crossref.org/works", params=params,
+            # Paced and retried: one unpaced gather of every entry's search drew 429s and left 47 of 50
+            # entries unchecked (2026-12-02). crossref_get keeps searches under CrossRef's 3 per second.
+            from latextools.papercheck import crossref_get
+            resp = await crossref_get(
+                client, "https://api.crossref.org/works", params=params,
                 headers={"User-Agent": "purplelink-bib-validator/1.0 (mailto:ben@purplelink.llc)"},
             )
             if resp.status_code != 200:
