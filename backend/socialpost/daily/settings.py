@@ -29,7 +29,9 @@ DEFAULT = {
     # freshness = 0.5 ** (age_days / half_life); evergreen does not decay
     "half_life_days": {"release": 3.0, "guide": 3.0, "video": 3.0, "blog": 3.0, "tool": 3.0},
     "fatigue_penalty": 0.15,          # subtracted per post of the same kind in the last recent_days
-    "formats": ["card", "link", "question", "statement"],
+    # One weekly series: the day's format (compose.py). A day with no entry (Sat, Sun) posts the plain headline.
+    "formats": ["this_week", "shipped", "how_it_works", "numbers", "lesson", "plain"],
+    "weekday_formats": {"mon": "this_week", "tue": "shipped", "wed": "how_it_works", "thu": "numbers", "fri": "lesson"},
     # learning
     "prior_strength": 8,              # shrinkage: a group counts as this many average posts before its own data
     "multiplier_range": [0.5, 1.5],
@@ -38,7 +40,7 @@ DEFAULT = {
     "drop_ratio": 0.5,                # and its mean must be under this fraction of the others' mean
     "reentry_days": 30,
     "protected_kinds": ["evergreen"],
-    "min_formats": 2,
+    "min_formats": 2,                 # unused since formats are a fixed weekly series (they are never dropped)
 }
 
 
