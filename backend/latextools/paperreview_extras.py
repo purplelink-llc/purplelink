@@ -37,6 +37,7 @@ from latextools.papercheck import (
     PERSONA_MAX_OUTPUT_TOKENS,
 )
 from latextools import safety as _safety
+from latextools.papercheck import crossref_get as _crossref_get
 
 logger = logging.getLogger(__name__)
 
@@ -268,8 +269,8 @@ async def _verify_gap_candidate(client, gap: dict) -> dict:
         }
 
     try:
-        resp = await client.get(
-            "https://api.crossref.org/works",
+        resp = await _crossref_get(
+            client, "https://api.crossref.org/works",
             params={
                 "query.bibliographic": hint[:200],
                 "rows": "1",

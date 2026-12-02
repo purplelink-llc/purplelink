@@ -94,7 +94,10 @@ def test_verify_gap_candidate_network_error_does_not_raise():
     assert out["verification"]["status"] == "network_error"
 
 
-def test_verify_gap_candidate_crossref_unavailable():
+def test_verify_gap_candidate_crossref_unavailable(monkeypatch):
+    # crossref_get retries 429/503 (2026-12-02); with no retries left a 503 still reads as unavailable.
+    from latextools import papercheck as _pc
+    monkeypatch.setattr(_pc, "CROSSREF_RETRIES", 0)
     gap = {"candidate_title_hint": "Some Paper"}
     client = _FakeClient([("api.crossref.org", _FakeResp(503, {}))])
     out = asyncio.run(pre._verify_gap_candidate(gap=gap, client=client))

@@ -31,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 MAX_FINDINGS = 3
 QUOTE_MAX_CHARS = 240
-LOOKUP_CONCURRENCY = 6
+LOOKUP_CONCURRENCY = 6           # CrossRef itself is capped in papercheck.crossref_get
 LOOKUP_BUDGET_SECONDS = 35.0
 REQUEST_TIMEOUT_SECONDS = 10.0
 MAX_ANONYMITY_PAGES = 60
@@ -146,8 +146,8 @@ async def _check_doi(client, ref: PaperReference) -> dict:
     """A reference that carries a DOI: does it resolve, and to this title?"""
     doi = ref.doi
     try:
-        resp = await client.get(
-            "https://api.crossref.org/works/" + quote(doi, safe="/"),
+        resp = await papercheck.crossref_get(
+            client, "https://api.crossref.org/works/" + quote(doi, safe="/"),
             params={"mailto": "ben@purplelink.llc"},
             headers=_UA, timeout=REQUEST_TIMEOUT_SECONDS, follow_redirects=False,
         )
