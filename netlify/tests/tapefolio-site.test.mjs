@@ -73,9 +73,9 @@ test("the page has every section the brief asks for", () => {
 test("LAUNCHED: launch.js ships live with valid facts, and the static page already says the live wording", () => {
   const src = read("tapefolio/launch.js");
   assert.match(src, /live: true,/);
-  assert.match(src, /version: "1\.6\.0",/);
+  assert.match(src, /version: "1\.7\.0",/);
   assert.match(src, /sizeMb: "44",/);
-  assert.match(src, /released: "2026-11-18"/);
+  assert.match(src, /released: "2026-11-29"/);
   const cfg = JSON.parse(src.match(/window\.TAPEFOLIO_LAUNCH = (\{[\s\S]*?\});/)[1].replace(/(\w+):/g, '"$1":'));
   assert.equal(cfg.live, true);
   assert.match(cfg.version, /^\d+\.\d+\.\d+$/);
@@ -92,14 +92,14 @@ test("LAUNCHED: launch.js ships live with valid facts, and the static page alrea
   assert.match(html, /id="checkout-btn" data-product="tapefolio"[^>]*>Buy Tapefolio<\/button>/);
   assert.doesNotMatch(html, /Not released yet|opens at release|are listed here when|data-tf-pre-only/);
   assert.doesNotMatch(html, /data-tf-live-only hidden/);
-  assert.match(html, /<span data-tf-facts>Version 1\.6\.0, released November 18, 2026\. 44 MB disk image\.<\/span>/);
+  assert.match(html, /<span data-tf-facts>Version 1\.7\.0, released November 29, 2026\. 44 MB disk image\.<\/span>/);
   assert.equal([...html.matchAll(/>Try it free for 7 days<\/a>/g)].length, 2);
   // What launch.js would write into the page is exactly what the static page already says.
-  assert.equal(`Version ${cfg.version}, released November 18, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.6.0, released November 18, 2026. 44 MB disk image.");
-  // The size is the published DMG's: 1.6.0 is 44,253,318 bytes, 44 MB to the nearest whole megabyte.
-  assert.equal(Math.round(44253318 / 1e6), Number(cfg.sizeMb));
+  assert.equal(`Version ${cfg.version}, released November 29, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.7.0, released November 29, 2026. 44 MB disk image.");
+  // The size is the published DMG's: 1.7.0 is 44,313,538 bytes, 44 MB to the nearest whole megabyte.
+  assert.equal(Math.round(44313538 / 1e6), Number(cfg.sizeMb));
   const llms = read("llms.txt");
-  assert.match(llms.slice(llms.indexOf("### Tapefolio")), /\*\*Status:\*\* Shipping, version 1\.6\.0/);
+  assert.match(llms.slice(llms.indexOf("### Tapefolio")), /\*\*Status:\*\* Shipping, version 1\.7\.0/);
   assert.doesNotMatch(llms, /Not yet released/);
   const log = read("changelog/index.html");
   assert.match(log, /<span class="changelog-date">October 20, 2026<\/span>\s*<div class="changelog-content">\s*<span class="changelog-tag tag-update">Update<\/span>\s*<h2>Tapefolio 1\.1\.0<\/h2>/);
@@ -299,7 +299,7 @@ test("the share card is 1200 by 630, is what the page's meta tags and JSON-LD po
   }
   const gen = read("assets/og/_gen.html");
   assert.match(gen, /"tapefolio":\s+\{[^}]*title: "Tapefolio"/);
-  assert.match(gen, /"mac-suite":\s+\{[^}]*Ten Mac apps/);
+  assert.match(gen, /"mac-suite":\s+\{[^}]*Eleven Mac apps/);
 });
 
 test("the stylesheets, scripts and fonts the pages load all exist", () => {
@@ -331,9 +331,9 @@ test("the sitemap, llms.txt, the search index, the products and pricing pages, t
   assert.match(llms, /https:\/\/purplelink\.llc\/tapefolio\//);
   assert.match(llms, /It does not anonymize a transcript/);
   assert.ok(JSON.parse(read("search-index.json")).some((e) => e.u === "/tapefolio/"));
-  assert.match(read("products/index.html"), /<a class="catalog-card" href="\/tapefolio\/">/);
+  assert.match(read("products/index.html"), /<a class="catalog-card[^"]*" href="\/tapefolio\/">/);
   assert.match(read("products/index.html"), /"name": "Tapefolio", "url": "https:\/\/purplelink\.llc\/tapefolio\/"/);
-  assert.match(read("products/index.html"), /Mac apps, a set of pay-per-use/);
+  assert.match(read("products/index.html"), /Mac and iPhone apps, pay-per-use manuscript checks/);
   assert.match(read("pricing/index.html"), /Tapefolio for Mac/);
   assert.match(read("pricing/index.html"), /\$29\.99 once/);
   assert.match(read("index.html"), /<a href="\/tapefolio\/">Tapefolio<\/a>, after a 7-day trial/);
@@ -406,7 +406,7 @@ test("the Privacy page says what Tapefolio sends and does not send, and names it
   assert.match(html, /<strong>Tapefolio<\/strong> has no account and no analytics/);
   assert.match(html, /does not upload your recordings, transcripts, images or key files/);
   assert.match(html, /Tapefolio trial emails<\/strong>/);
-  assert.match(html, /Keyfeel, Tapefolio, Lenscrib, Née, Panely, Summonly, Mac Suite and kit purchases/);
+  assert.match(html, /Keyfeel, Tapefolio, Lenscrib, Née, Panely, Summonly, ModernPaper, Mac Suite and kit purchases/);
 });
 
 // ---- the success page's script, against a fake DOM ---------------------------------------
@@ -471,13 +471,13 @@ test("/tapefolio/success/ shows the server's reason when refused, and never fetc
 
 // ---- the Mac Suite --------------------------------------------------------------------------
 
-test("the Suite page lists Tapefolio with its own price and card, keeps the $59.99 price, and warns about macOS 26", () => {
+test("the Suite page lists Tapefolio with its own price and card, keeps the $99.99 price, and warns about macOS 26", () => {
   const html = read("suite/index.html");
   assert.match(html, /<h3>Tapefolio<\/h3>/);
   assert.match(html, /href="\/tapefolio\/">See Tapefolio/);
   assert.match(html, /<span class="suite-row-name">Tapefolio<\/span><span class="suite-row-price">\$29\.99 once<\/span>/);
   assert.match(html, /Tapefolio needs macOS 26 or later and Apple silicon, with no Intel version/);
-  assert.match(html, /Ten Mac apps, one \$59\.99 payment/);
+  assert.match(html, /Eleven Mac apps, one \$99\.99 payment/);
   assert.doesNotMatch(html, /\bfive Mac apps\b|Five Mac apps/i);
   assert.match(html, /<img class="suite-app-icon" src="\/assets\/tapefolio-icon\.webp" alt="" width="56" height="56" loading="lazy">\s*<h3>Tapefolio<\/h3>/);
   assert.match(html, /<img src="\/assets\/tapefolio-icon\.webp" alt="" width="72" height="72">/);
@@ -495,16 +495,16 @@ test("every page that names the Suite's contents names Tapefolio, and none still
       assert.match(m[0], /Tapefolio/, `${p}: ${m[0].trim()}`);
     }
   }
-  assert.match(read("products/index.html"), /Bought separately they come to \$164 the first year/);
+  assert.match(read("products/index.html"), /Bought separately they come to \$213 the first year/);
   assert.doesNotMatch(read("products/index.html"), /come to \$94 the first year/);
-  assert.match(read("suite/index.html"), /\$164/);
+  assert.match(read("suite/index.html"), /\$213/);
 });
 
 test("the Suite success page has a Tapefolio section and the script shows its key with the right label", async () => {
   const html = read("suite/success/index.html");
   assert.match(html, /id="dl-tf"/);
   assert.match(html, /Tapefolio&rsquo;s keys are with their downloads below/);
-  const nodes = Object.fromEntries(["dl-moderntex", "dl-ov", "dl-lg", "dl-kf", "dl-tf", "dl-pf", "dl-lf", "dl-nee", "dl-lenses", "license"].map((id) => [id, new FakeNode()]));
+  const nodes = Object.fromEntries(["dl-moderntex", "dl-ov", "dl-lg", "dl-kf", "dl-tf", "dl-pf", "dl-lf", "dl-nee", "dl-lenses", "dl-modernpaper", "license"].map((id) => [id, new FakeNode()]));
   const ctx = {
     document: { getElementById: (id) => nodes[id] || null, createElement: (t) => new FakeNode(t), createRange: () => ({}), body: new FakeNode("body") },
     window: { location: { search: `?session_id=${SID}` }, getSelection: () => ({}) },
@@ -574,8 +574,8 @@ test("the update check is described the same way everywhere: app name, version, 
 
 test("the Suite page, the Suite terms and llms.txt say the same about updates and the update check", () => {
   const terms = read("terms/index.html");
-  assert.match(terms, /all updates to Keyfeel, Tapefolio, Panely, Summonly, Née and Lenses, updates to the version of Legroom you receive/);
-  assert.match(read("suite/index.html"), /so is every Keyfeel, Tapefolio, Panely, Summonly, Née and Lenses update\. Legroom updates to the version you buy are included/);
+  assert.match(terms, /all updates to Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper, updates to the version of Legroom you receive/);
+  assert.match(read("suite/index.html"), /so is every Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper update\. Legroom updates to the version you buy are included/);
   assert.match(read("suite/index.html"), /its check for a new version, which sends the app's name, its version and the macOS version\. The third is macOS itself/);
 });
 

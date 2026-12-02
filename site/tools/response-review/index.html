@@ -107,7 +107,7 @@
       <a class="back-link" href="/tools/">← All tools</a>
       <div class="rr-stage">
         <div class="tools-hero rr-hero">
-          <p class="tools-kicker">$12 to check a letter · $24 to draft and check one</p>
+          <p class="tools-kicker">$12 to check a letter · $24 for a reply plan and check</p>
           <h1>Response to Reviewers</h1>
           <p>This tool red-teams your reply letter (an adversarial read that looks for weak points) before you send it. A three-persona AI panel (Skeptical Reviewer, Tone Editor and Editor-in-Chief) reads your reviewer comments, your draft response and the revised manuscript. The output has four parts: per-comment verdicts, tone concerns, missing responses and a final accept-or-revise estimate.</p>
         </div>
@@ -134,15 +134,15 @@
             <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="response-review">Start review, $12</button>
           </article>
           <article class="rr-card" id="draft" aria-labelledby="rr-draft-title">
-            <h3 id="rr-draft-title">Draft and check a letter</h3>
+            <h3 id="rr-draft-title">Plan the replies and check them</h3>
             <p class="rr-card-price">$24</p>
             <dl class="rr-card-facts">
               <dt>You upload</dt>
               <dd>The reviewer comments, your original manuscript and the revised PDF. No letter needed.</dd>
               <dt>You get</dt>
-              <dd>A reply to every comment, each stated change checked against the revised PDF, then the same review on that draft. You edit it before sending.</dd>
+              <dd>For each comment, the change your revised PDF makes and where, with a first-pass reply to rewrite in your own words. The panel then runs the same review on it.</dd>
             </dl>
-            <button type="button" class="btn btn-primary" id="checkout-draft-btn" data-checkout data-product="response-draft">Draft and check a letter, $24</button>
+            <button type="button" class="btn btn-primary" id="checkout-draft-btn" data-checkout data-product="response-draft">Reply plan and check, $24</button>
           </article>
           <p class="pr-checkout-meta rr-secure">Secure checkout via Stripe.</p>
         </div>
@@ -160,11 +160,11 @@
               </ol>
             </div>
             <div>
-              <h3>The $24 draft</h3>
-              <ol class="pr-steps" aria-label="How the $24 draft works">
+              <h3>The $24 reply plan</h3>
+              <ol class="pr-steps" aria-label="How the $24 reply plan works">
                 <li><strong>Pay</strong> through Stripe</li>
                 <li><strong>Upload</strong> the original manuscript, the revised PDF and the reviewer comments</li>
-                <li><strong>Read and edit</strong> the draft letter and its review on the status page</li>
+                <li><strong>Rewrite</strong> each reply in your own words, using the plan and its review on the status page</li>
               </ol>
             </div>
           </div>
@@ -266,6 +266,18 @@
           </a>
           <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
           <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
           <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
         </div>
         <nav class="footer-col" aria-label="Products">
@@ -281,6 +293,7 @@
             <li><a href="/summonly/">Summonly</a></li>
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
