@@ -18,6 +18,8 @@ export const SITE_ORIGIN = "https://purplelink.llc";
 export const LIST_SITE = "https://rubblefront.com";
 export const ALLOWED_ORIGINS = new Set([LIST_SITE, "https://www.rubblefront.com", SITE_ORIGIN, "https://www.purplelink.llc"]);
 export const RESEND_API_URL = "https://api.resend.com/emails";
+// A hung Resend call ends as the existing failure path (logged, an error answer) instead of holding the function.
+const RESEND_TIMEOUT_MS = 8000;
 export const FROM_ADDRESS = "RubbleFront <news@purplelink.llc>";
 export const REPLY_TO = "ben@purplelink.llc";
 // The one place the postal line lives. CAN-SPAM postal address (Purplelink's registered office, chosen by Ben).
@@ -62,6 +64,7 @@ export async function sendMail(mail) {
   try {
     const resp = await fetch(RESEND_API_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify(mail),
     });
