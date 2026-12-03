@@ -29,6 +29,7 @@
  */
 
 import { getStore } from "@netlify/blobs";
+import { createHash } from "node:crypto";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { readSignals, recentWeeks, isoWeek } from "../lib/signals.mjs";
 import { TOOL_SLUGS, COUNT_FIELDS, emptyCounts, readToolCounts } from "../lib/tool-counts.mjs";
@@ -226,6 +227,285 @@ async function toolsSection(weeks) {
   };
 }
 
+// Totals and the per-day row start from these shapes, in this key order (the response keeps it).
+function newTotals(hostFilter) {
+  const t = { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, events: 0 };
+  if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) t[f] = 0;
+  return t;
+}
+function newDayRow(hostFilter) {
+  const r = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appPageviews: 0, appConversions: 0 };
+  if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) r[f] = 0;
+  return r;
+}
+// Plain count maps a day contributes to; merged by adding, in the order their keys first appeared.
+const COUNT_MAPS = ["byPath", "byReferrer", "byUtm", "byHost", "toolRuns", "checkoutByProduct", "checkoutByPath", "otherEvents",
+  "otherEventDetail", "guideTrialByPlacement", "guidePageByPlacement", "guideCardClicksByPath", "guidePageviewsByPath", "excludedHosts"];
+const FUNNEL_MAPS = ["pageviewsByPath", "sendToMac", "trial", "trialSuspect", "freeDownload", "checkout", "os"];
+
+/**
+ * One day's contribution to the stats: its byDay row (uniques included), its journeys, and what it adds to every total,
+ * count map, funnel and ?host= breakdown. The loop is the one that used to run inline in the handler, with the day's
+ * own state in `p` instead of the shared `s`. A plain JSON object, so a finished day can be cached (see readDay).
+ */
+export function dayPartial(day, records, hostFilter) {
+  const p = {
+    day, row: newDayRow(hostFilter), totals: newTotals(hostFilter), journeys: null,
+    ...Object.fromEntries(COUNT_MAPS.map((m) => [m, {}])),
+    funnelByChannel: {}, funnelByContent: {},
+    geo: { countries: {}, unknown: 0 },
+    device: zeroed(DEVICE_CLASSES), scrollDepth: zeroed(SCROLL_BUCKETS), engagedTime: zeroed(ENGAGED_BUCKETS),
+  };
+  const uniques = new Set();
+  const visits = new Map();
+  for (const rec of records) {
+    if (!rec) continue;
+    const recHost = normalizeHost(rec.host);
+    if (hostFilter) {
+      if (recHost !== hostFilter) continue;
+    } else if (EXTERNAL_HOSTS.includes(recHost)) {
+      bump(p.excludedHosts, recHost);
+      continue;
+    }
+    if (hostFilter && !String(rec.meta || "").startsWith("__")) {
+      const meta = String(rec.meta || "");
+      if (rec.type === "pageview") {
+        const cc = /^[A-Z]{2}$/.test(rec.cc || "") ? rec.cc : "";
+        if (cc) bump(p.geo.countries, cc); else p.geo.unknown++;
+        if (DEVICE_CLASSES.includes(meta)) p.device[meta]++;
+      } else if (rec.type === "scroll_depth" && SCROLL_BUCKETS.includes(meta)) p.scrollDepth[meta]++;
+      else if (rec.type === "engaged_time" && ENGAGED_BUCKETS.includes(meta)) p.engagedTime[meta]++;
+    }
+    p.totals.events++;
+    if (rec.vid) uniques.add(rec.vid);
+    if (rec.host) bump(p.byHost, rec.host);
+    // Funnel by first-touch channel (analytics.js sends ft on pageviews, send-to-Mac requests, trial downloads and buy
+    // clicks only).
+    // Product-page views are the denominator for a channel's trial and buy rates; the path is kept for pageviews
+    // so the dashboard can restrict them to product pages.
+    if (rec.ft && !String(rec.meta || "").startsWith("__")) {
+      const ft = foldSource(rec.ft);
+      const fc = p.funnelByChannel[ft] || (p.funnelByChannel[ft] = { pageviews: 0, pageviewsByPath: {}, sendToMac: {}, trial: {}, trialSuspect: {}, freeDownload: {}, checkout: {}, os: {} });
+      // Operating-system family of the channel's pageviews (records before 2026-10-31 have none and are not counted).
+      if (rec.type === "pageview") { fc.pageviews++; bump(fc.pageviewsByPath, rec.path); if (rec.os) bump(fc.os, rec.os); }
+      else if (rec.type === "checkout_click") bump(fc.checkout, rec.meta || "unknown");
+      else if (rec.type === "send_to_mac") bump(fc.sendToMac, rec.meta || "unknown");
+      else if (/_?trial_download$/.test(rec.type)) bump(rec.suspect ? fc.trialSuspect : fc.trial, rec.meta || rec.type);
+      else if (rec.type === "guide_mtx_trial") bump(fc.trial, "guide_mtx_trial");
+      else if (rec.type === "download") bump(fc.freeDownload, freeApp(rec.meta));
+      // The same counts by the first-touch link tag (utm_content), so one placement can be read on its own.
+      if (rec.fc) {
+        const fk = String(rec.fc).slice(0, 60);
+        const fx = p.funnelByContent[fk] || (p.funnelByContent[fk] = { channel: ft, pageviews: 0, pageviewsByPath: {}, sendToMac: {}, trial: {}, trialSuspect: {}, freeDownload: {}, checkout: {}, os: {} });
+        if (rec.type === "pageview") { fx.pageviews++; bump(fx.pageviewsByPath, rec.path); if (rec.os) bump(fx.os, rec.os); }
+        else if (rec.type === "checkout_click") bump(fx.checkout, rec.meta || "unknown");
+        else if (rec.type === "send_to_mac") bump(fx.sendToMac, rec.meta || "unknown");
+        else if (/_?trial_download$/.test(rec.type)) bump(rec.suspect ? fx.trialSuspect : fx.trial, rec.meta || rec.type);
+        else if (rec.type === "guide_mtx_trial") bump(fx.trial, "guide_mtx_trial");
+        else if (rec.type === "download") bump(fx.freeDownload, freeApp(rec.meta));
+      }
+    }
+
+    // "Send to my Mac" pointer clicks: a trial-button click by a visitor not on a Mac that downloaded nothing (meta
+    // "<app>-not-mac"). They stay in trialDownloads and the per-app counts so the hero test's metric keeps its
+    // definition; trialNotMac lets a reader take them back out, per day.
+    if (/_?trial_download$/.test(rec.type) && String(rec.meta || "").endsWith("-not-mac")) {
+      p.totals.trialNotMac++; p.row.trialNotMac++;
+    } else if (/_?trial_download$/.test(rec.type) && rec.suspect) {
+      // A trial click track.mjs labelled suspect (under 1.5 s on the page with no interaction: a link checker or
+      // bot). Kept in trialDownloads like the pointer clicks above; trialSuspect lets a reader take them out. A
+      // -not-mac click is counted only in trialNotMac, so subtracting both never removes one click twice.
+      p.totals.trialSuspect++; p.row.trialSuspect++;
+    }
+
+    // Buddy chat holdout: views of the ten Mac-app pages and the trial downloads and checkout clicks made on them, per
+    // UTC day. A "send to my Mac" pointer click (meta ending -not-mac) downloads nothing, so it is not a conversion.
+    if (!hostFilter && isChatAppPage(rec.path)) {
+      if (rec.type === "pageview") p.row.appPageviews++;
+      else if (rec.type === "checkout_click" || (/_?trial_download$/.test(rec.type) && !String(rec.meta || "").endsWith("-not-mac"))) {
+        p.row.appConversions++;
+      }
+    }
+
+    if (rec.type === "pageview") {
+      if (rec.vid && !hostFilter && typeof rec.path === "string") {
+        const v = visits.get(rec.vid) || visits.set(rec.vid, []).get(rec.vid);
+        v.push({ ts: Number(rec.ts) || 0, path: rec.path });
+      }
+      p.totals.pageviews++; p.row.pageviews++;
+      if (isExtensionPage(rec.path)) { p.totals.extensionPageviews++; p.row.extensionPageviews++; }
+      bump(p.byPath, rec.path);
+      if (rec.refHost) bump(p.byReferrer, foldChannel(rec.refHost));
+      if (rec.utm) bump(p.byUtm, foldSource(rec.utm));
+      // Exact guide app-card clicks (experiment guide-trial-card, 2026-11-18). A card link lands on the target page with
+      // utm_source=guide-card, and the pageview beacon carries that as rec.utm, so this counts the click even when the
+      // reader's first touch was Google (the funnel keeps first touch). Self-test pageviews (meta "__") are skipped.
+      // guidePageviewsByPath is the per-guide denominator: byPath is truncated to the top 200 for the whole site.
+      if (!String(rec.meta || "").startsWith("__") && typeof rec.path === "string") {
+        if (rec.utm === "guide-card") bump(p.guideCardClicksByPath, rec.path);
+        if (rec.path.startsWith("/guides/")) bump(p.guidePageviewsByPath, rec.path);
+      }
+    } else if (rec.type === "tool_use") {
+      p.totals.toolRuns++; p.row.toolRuns++;
+      bump(p.toolRuns, toolName(rec));
+    } else if (rec.type === "trial_download") {
+      // ModernTex trial DMG downloads (2026-09-11). The funnel this exists to
+      // measure is trial_download -> checkout_click -> a paid session.
+      p.totals.trialDownloads++; p.row.trialDownloads++;
+    } else if (rec.type === "ov_trial_download") {
+      // Outbound Veil trial DMG downloads (2026-10-04). A separate event type, not a second meta on
+      // trial_download, so the ModernTex trial funnel above keeps counting only ModernTex.
+      p.totals.ovTrialDownloads++; p.row.ovTrialDownloads++;
+    } else if (rec.type === "lg_trial_download") {
+      // Legroom trial DMG downloads. Its own event type for the same reason as Outbound Veil'p.
+      p.totals.lgTrialDownloads++; p.row.lgTrialDownloads++;
+    } else if (rec.type === "kf_trial_download") {
+      // Keyfeel trial DMG downloads. Its own event type, for the same reason.
+      p.totals.kfTrialDownloads++; p.row.kfTrialDownloads++;
+    } else if (rec.type === "tf_trial_download") {
+      // Tapefolio trial DMG downloads. Its own event type, for the same reason.
+      p.totals.tfTrialDownloads++; p.row.tfTrialDownloads++;
+    } else if (rec.type === "send_to_mac" && !String(rec.meta || "").startsWith("__")) {
+      // "Send to my Mac" (2026-11-02): a visitor not on a Mac asked for the download link by email. A funnel stage of
+      // its own, between the product-page visit and the trial; meta is the app. See docs/designs/send-to-mac.md.
+      p.totals.sendToMac++; p.row.sendToMac++;
+    } else if (rec.type === "lcb_trial_download") {
+      // Lenscrib trial DMG downloads. Its own event type, for the same reason.
+      p.totals.lcbTrialDownloads++; p.row.lcbTrialDownloads++;
+    } else if (rec.type === "nee_trial_download") {
+      // Née trial DMG downloads. Its own event type, for the same reason.
+      p.totals.neeTrialDownloads++; p.row.neeTrialDownloads++;
+    } else if (rec.type === "lenses_trial_download") {
+      // Lenses trial DMG downloads. Its own event type, for the same reason.
+      p.totals.lensesTrialDownloads++; p.row.lensesTrialDownloads++;
+    } else if (rec.type === "mp_trial_download") {
+      // ModernPaper trial DMG downloads. Its own event type, for the same reason.
+      p.totals.mpTrialDownloads++; p.row.mpTrialDownloads++;
+    } else if (rec.type === "pn_trial_download") {
+      // Panely trial DMG downloads. Its own event type, for the same reason.
+      p.totals.pnTrialDownloads++; p.row.pnTrialDownloads++;
+    } else if (rec.type === "sm_trial_download") {
+      // Summonly trial DMG downloads. Its own event type, for the same reason.
+      p.totals.smTrialDownloads++; p.row.smTrialDownloads++;
+    } else if ((rec.type === "guide_mtx_trial" || rec.type === "guide_mtx_click") && !String(rec.meta || "").startsWith("__")) {
+      // ModernTex cards in the guides (2026-10-15): "guide_mtx_trial" is the card's trial button, which downloads the
+      // DMG directly and so is not a trial_download (that keeps the /moderntex/ hero test clean); "guide_mtx_click"
+      // goes to the product page. meta is the placement, e.g. "editors-guide:top-page".
+      const trial = rec.type === "guide_mtx_trial";
+      const f = trial ? "guideTrialClicks" : "guidePageClicks";
+      p.totals[f]++; p.row[f]++;
+      bump(trial ? p.guideTrialByPlacement : p.guidePageByPlacement, String(rec.meta || "unknown").slice(0, 80));
+    } else if (rec.type === "checkout_click" && !String(rec.meta || "").startsWith("__")) {
+      // Product keys are dunder-prefixed only by the self-test that verifies
+      // the beacon actually fires end to end. Real keys never look like this,
+      // and two synthetic clicks would badly distort a counter whose honest
+      // value is currently zero.
+      // Buy-button presses, counted at intent rather than at payment, and
+      // split by product so a page with traffic but no clicks is
+      // distinguishable from one with clicks that never reach Stripe.
+      p.totals.checkoutClicks++; p.row.checkoutClicks++;
+      bump(p.checkoutByProduct, rec.meta || "unknown");
+      // Where the press happened. The dashboard's checkout rate divides by
+      // views of pages that carry a buy button, and that list is maintained
+      // by hand; recording the path makes it checkable instead of trusted.
+      bump(p.checkoutByPath, rec.path || "unknown");
+    } else if (hostFilter && HOST_EVENT_FIELDS[rec.type] && !String(rec.meta || "").startsWith("__")) {
+      // This host's own funnel events (steam_click, outbound_click, download, newsletter_submit): a per-day count,
+      // and the same type and type-plus-meta counts every other event gets.
+      const f = HOST_EVENT_FIELDS[rec.type];
+      p.totals[f]++; p.row[f]++;
+      bump(p.otherEvents, rec.type);
+      if (rec.meta) bump(p.otherEventDetail, `${rec.type}: ${String(rec.meta).slice(0, 80)}`);
+    } else if (rec.type && !String(rec.meta || "").startsWith("__")) {
+      // Every other first-party event (deadline_signup, feedback_rating,
+      // checkout_canceled, search, tool_next, sticky_cta, ...) was stored
+      // but never counted. Count by type, and by type plus its meta, so a
+      // new event shows up here without another change to this file.
+      bump(p.otherEvents, rec.type);
+      if (rec.meta) bump(p.otherEventDetail, `${rec.type}: ${String(rec.meta).slice(0, 80)}`);
+    }
+  }
+  p.row.uniques = uniques.size;
+  if (!hostFilter) p.journeys = journeysOf(visits);
+  return p;
+}
+
+const addCounts = (dst, src) => { for (const [k, v] of Object.entries(src)) dst[k] = (dst[k] || 0) + v; };
+const newFunnel = (extra) => ({ ...extra, pageviews: 0, pageviewsByPath: {}, sendToMac: {}, trial: {}, trialSuspect: {}, freeDownload: {}, checkout: {}, os: {} });
+
+/** Adds one day's partial into the running stats. Days are merged newest first, the order the old loop read them in. */
+function mergePartial(s, p, hostFilter) {
+  s.byDay[p.day] = p.row;
+  if (!hostFilter) s.journeysByDay[p.day] = p.journeys;
+  for (const [k, v] of Object.entries(p.totals)) s.totals[k] += v;
+  for (const m of COUNT_MAPS) addCounts(s[m], p[m]);
+  for (const [ch, v] of Object.entries(p.funnelByChannel)) {
+    const f = s.funnelByChannel[ch] || (s.funnelByChannel[ch] = newFunnel({}));
+    f.pageviews += v.pageviews;
+    for (const m of FUNNEL_MAPS) addCounts(f[m], v[m]);
+  }
+  for (const [k, v] of Object.entries(p.funnelByContent)) {
+    // channel is the first-touch channel of the first record seen with this tag, newest day first, as before.
+    const f = s.funnelByContent[k] || (s.funnelByContent[k] = newFunnel({ channel: v.channel }));
+    f.pageviews += v.pageviews;
+    for (const m of FUNNEL_MAPS) addCounts(f[m], v[m]);
+  }
+  addCounts(s.geo.countries, p.geo.countries);
+  s.geo.unknown += p.geo.unknown;
+  addCounts(s.device, p.device); addCounts(s.scrollDepth, p.scrollDepth); addCounts(s.engagedTime, p.engagedTime);
+}
+
+// Finished days are cached (store "stats-cache"). track.mjs fixes an event's day before two awaited store calls, so an
+// event sent just before midnight UTC can land a moment after it under the old day: only days that ended at least a
+// full day ago (today - 2 and older) are cached, and only when the listing and every read succeeded. The key carries a
+// fingerprint of the aggregation code, so a change to it reads every day afresh instead of serving old partials.
+export const CACHE_MIN_AGE_DAYS = 2;
+const DAY_CONCURRENCY = 3;      // days read at once
+const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in all (the old code ran 64, one day at a time)
+// Every function dayPartial reaches and every constant it reads. tests/stats-day-cache.test.mjs checks that each
+// top-level function or constant named in dayPartial's source is listed here.
+export const FINGERPRINT_PARTS = () => [
+  dayPartial, newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, normalizeHost,
+  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed,
+  JSON.stringify({ COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source,
+].map(String).join("\n");
+let fingerprint = "";
+export function aggregationFingerprint() {
+  return fingerprint || (fingerprint = createHash("sha256").update(FINGERPRINT_PARTS()).digest("hex").slice(0, 12));
+}
+
+/** One day's partial: from the cache when the day is finished and cached, else read and (when finished) cached. */
+async function readDay(store, cache, day, hostFilter, cacheable) {
+  const key = `${aggregationFingerprint()}/${hostFilter || "_"}/${day}`;
+  if (cacheable && cache) {
+    try {
+      const hit = await cache.get(key, { type: "json" });
+      if (hit && hit.day === day) return hit;
+    } catch (_) { /* cache unavailable: read the events */ }
+  }
+  let blobs;
+  try {
+    const listing = await store.list({ prefix: `ev/${day}/` });
+    blobs = (listing && listing.blobs) || [];
+  } catch (_) {
+    return null;                     // "could not read", not "no events": the day is skipped, as before
+  }
+  let complete = true;
+  const records = await mapLimit(blobs, READS_PER_DAY, async (b) => {
+    try {
+      const rec = await store.get(b.key, { type: "json" });
+      if (!rec) complete = false;
+      return rec;
+    } catch (_) { complete = false; return null; }
+  });
+  const p = dayPartial(day, records, hostFilter);
+  if (cacheable && cache && complete) {
+    try { await cache.setJSON(key, p); } catch (_) { /* best effort */ }
+  }
+  return p;
+}
+
 export default async function handler(request) {
   const url = new URL(request.url);
   const expected = Netlify.env.get("STATS_TOKEN");
@@ -263,230 +543,33 @@ export default async function handler(request) {
   if (days > 120) days = 120;
 
   const store = getStore("analytics");
+  let cache = null;
+  try { cache = getStore("stats-cache"); } catch (_) { /* no cache store: every day is read */ }
   const now = Date.now();
   const s = {
-    totals: { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, events: 0 },
-    byPath: {}, byReferrer: {}, byUtm: {}, byHost: {}, toolRuns: {},
-    checkoutByProduct: {}, checkoutByPath: {},
-    otherEvents: {}, otherEventDetail: {},
-    guideTrialByPlacement: {}, guidePageByPlacement: {},
-    guideCardClicksByPath: {}, guidePageviewsByPath: {},
+    totals: newTotals(hostFilter),
+    ...Object.fromEntries(COUNT_MAPS.map((m) => [m, {}])),
     byDay: {},
     funnelByChannel: {},
     funnelByContent: {},
-    excludedHosts: {},
     journeysByDay: {},
+    geo: { countries: {}, unknown: 0 },
+    device: zeroed(DEVICE_CLASSES), scrollDepth: zeroed(SCROLL_BUCKETS), engagedTime: zeroed(ENGAGED_BUCKETS),
   };
-  if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) s.totals[f] = 0;
-  const uniquesPerDay = {};
   // ?host= only: country, device, scroll depth and engaged time. Read-only side tallies; they feed no total above.
-  const geo = { countries: {}, unknown: 0 };
-  const device = zeroed(DEVICE_CLASSES), scrollDepth = zeroed(SCROLL_BUCKETS), engagedTime = zeroed(ENGAGED_BUCKETS);
+  const { geo, device, scrollDepth, engagedTime } = s;
 
-  // Every blob read used to be awaited one at a time, so the wall clock was
-  // (number of events) x (one round trip). At ~670 events over 30 days that
-  // reached 21s and started returning 502 once it crossed the function
-  // timeout: the 2026-08-14 dashboard run fell back to archived figures for
-  // this reason. The work is entirely IO-bound, so issuing the reads
-  // concurrently removes the problem without changing what is counted. The
-  // scale note at the top of this file still stands: pre-aggregated counters
-  // are the real answer once daily volume gets large enough that even the
-  // parallel version is slow.
+  // History: every blob read was once awaited one at a time (21 s at ~670 events, 502s on 2026-08-14); then each day's
+  // reads ran 64 at a time but the days one after another, which at ~13,000 events over 28 days took 14-16 s and
+  // returned 502 at the 30 s limit on two of three calls (2026-12-02). Now finished days come from the cache (readDay)
+  // and the rest are read DAY_CONCURRENCY days at a time. Partials are merged newest day first, the order the old loop
+  // read them in, so key order, first-seen values and the response are byte-identical.
   const dayKeys = Array.from({ length: days },
     (_, i) => new Date(now - i * 86400000).toISOString().slice(0, 10));
-
-  const listings = await mapLimit(dayKeys, 10, async (day) => {
-    try {
-      const listing = await store.list({ prefix: `ev/${day}/` });
-      return { day, blobs: (listing && listing.blobs) || [] };
-    } catch (_) {
-      return { day, blobs: null };   // null means "could not read", not "no events"
-    }
-  });
-
-  for (const { day, blobs } of listings) {
-    if (!blobs) continue;            // preserves the old behaviour: skip the day entirely
-    if (!s.byDay[day]) {
-      s.byDay[day] = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appPageviews: 0, appConversions: 0 };
-      if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) s.byDay[day][f] = 0;
-    }
-    if (!uniquesPerDay[day]) uniquesPerDay[day] = new Set();
-    const visits = new Map();
-
-    const records = await mapLimit(blobs, 64, async (b) => {
-      try { return await store.get(b.key, { type: "json" }); } catch (_) { return null; }
-    });
-
-    for (const rec of records) {
-      if (!rec) continue;
-      const recHost = normalizeHost(rec.host);
-      if (hostFilter) {
-        if (recHost !== hostFilter) continue;
-      } else if (EXTERNAL_HOSTS.includes(recHost)) {
-        bump(s.excludedHosts, recHost);
-        continue;
-      }
-      if (hostFilter && !String(rec.meta || "").startsWith("__")) {
-        const meta = String(rec.meta || "");
-        if (rec.type === "pageview") {
-          const cc = /^[A-Z]{2}$/.test(rec.cc || "") ? rec.cc : "";
-          if (cc) bump(geo.countries, cc); else geo.unknown++;
-          if (DEVICE_CLASSES.includes(meta)) device[meta]++;
-        } else if (rec.type === "scroll_depth" && SCROLL_BUCKETS.includes(meta)) scrollDepth[meta]++;
-        else if (rec.type === "engaged_time" && ENGAGED_BUCKETS.includes(meta)) engagedTime[meta]++;
-      }
-      s.totals.events++;
-      if (rec.vid) uniquesPerDay[day].add(rec.vid);
-      if (rec.host) bump(s.byHost, rec.host);
-      // Funnel by first-touch channel (analytics.js sends ft on pageviews, send-to-Mac requests, trial downloads and buy
-      // clicks only).
-      // Product-page views are the denominator for a channel's trial and buy rates; the path is kept for pageviews
-      // so the dashboard can restrict them to product pages.
-      if (rec.ft && !String(rec.meta || "").startsWith("__")) {
-        const ft = foldSource(rec.ft);
-        const fc = s.funnelByChannel[ft] || (s.funnelByChannel[ft] = { pageviews: 0, pageviewsByPath: {}, sendToMac: {}, trial: {}, trialSuspect: {}, freeDownload: {}, checkout: {}, os: {} });
-        // Operating-system family of the channel's pageviews (records before 2026-10-31 have none and are not counted).
-        if (rec.type === "pageview") { fc.pageviews++; bump(fc.pageviewsByPath, rec.path); if (rec.os) bump(fc.os, rec.os); }
-        else if (rec.type === "checkout_click") bump(fc.checkout, rec.meta || "unknown");
-        else if (rec.type === "send_to_mac") bump(fc.sendToMac, rec.meta || "unknown");
-        else if (/_?trial_download$/.test(rec.type)) bump(rec.suspect ? fc.trialSuspect : fc.trial, rec.meta || rec.type);
-        else if (rec.type === "guide_mtx_trial") bump(fc.trial, "guide_mtx_trial");
-        else if (rec.type === "download") bump(fc.freeDownload, freeApp(rec.meta));
-        // The same counts by the first-touch link tag (utm_content), so one placement can be read on its own.
-        if (rec.fc) {
-          const fk = String(rec.fc).slice(0, 60);
-          const fx = s.funnelByContent[fk] || (s.funnelByContent[fk] = { channel: ft, pageviews: 0, pageviewsByPath: {}, sendToMac: {}, trial: {}, trialSuspect: {}, freeDownload: {}, checkout: {}, os: {} });
-          if (rec.type === "pageview") { fx.pageviews++; bump(fx.pageviewsByPath, rec.path); if (rec.os) bump(fx.os, rec.os); }
-          else if (rec.type === "checkout_click") bump(fx.checkout, rec.meta || "unknown");
-          else if (rec.type === "send_to_mac") bump(fx.sendToMac, rec.meta || "unknown");
-          else if (/_?trial_download$/.test(rec.type)) bump(rec.suspect ? fx.trialSuspect : fx.trial, rec.meta || rec.type);
-          else if (rec.type === "guide_mtx_trial") bump(fx.trial, "guide_mtx_trial");
-          else if (rec.type === "download") bump(fx.freeDownload, freeApp(rec.meta));
-        }
-      }
-
-      // "Send to my Mac" pointer clicks: a trial-button click by a visitor not on a Mac that downloaded nothing (meta
-      // "<app>-not-mac"). They stay in trialDownloads and the per-app counts so the hero test's metric keeps its
-      // definition; trialNotMac lets a reader take them back out, per day.
-      if (/_?trial_download$/.test(rec.type) && String(rec.meta || "").endsWith("-not-mac")) {
-        s.totals.trialNotMac++; s.byDay[day].trialNotMac++;
-      } else if (/_?trial_download$/.test(rec.type) && rec.suspect) {
-        // A trial click track.mjs labelled suspect (under 1.5 s on the page with no interaction: a link checker or
-        // bot). Kept in trialDownloads like the pointer clicks above; trialSuspect lets a reader take them out. A
-        // -not-mac click is counted only in trialNotMac, so subtracting both never removes one click twice.
-        s.totals.trialSuspect++; s.byDay[day].trialSuspect++;
-      }
-
-      // Buddy chat holdout: views of the ten Mac-app pages and the trial downloads and checkout clicks made on them, per
-      // UTC day. A "send to my Mac" pointer click (meta ending -not-mac) downloads nothing, so it is not a conversion.
-      if (!hostFilter && isChatAppPage(rec.path)) {
-        if (rec.type === "pageview") s.byDay[day].appPageviews++;
-        else if (rec.type === "checkout_click" || (/_?trial_download$/.test(rec.type) && !String(rec.meta || "").endsWith("-not-mac"))) {
-          s.byDay[day].appConversions++;
-        }
-      }
-
-      if (rec.type === "pageview") {
-        if (rec.vid && !hostFilter && typeof rec.path === "string") {
-          const v = visits.get(rec.vid) || visits.set(rec.vid, []).get(rec.vid);
-          v.push({ ts: Number(rec.ts) || 0, path: rec.path });
-        }
-        s.totals.pageviews++; s.byDay[day].pageviews++;
-        if (isExtensionPage(rec.path)) { s.totals.extensionPageviews++; s.byDay[day].extensionPageviews++; }
-        bump(s.byPath, rec.path);
-        if (rec.refHost) bump(s.byReferrer, foldChannel(rec.refHost));
-        if (rec.utm) bump(s.byUtm, foldSource(rec.utm));
-        // Exact guide app-card clicks (experiment guide-trial-card, 2026-11-18). A card link lands on the target page with
-        // utm_source=guide-card, and the pageview beacon carries that as rec.utm, so this counts the click even when the
-        // reader's first touch was Google (the funnel keeps first touch). Self-test pageviews (meta "__") are skipped.
-        // guidePageviewsByPath is the per-guide denominator: byPath is truncated to the top 200 for the whole site.
-        if (!String(rec.meta || "").startsWith("__") && typeof rec.path === "string") {
-          if (rec.utm === "guide-card") bump(s.guideCardClicksByPath, rec.path);
-          if (rec.path.startsWith("/guides/")) bump(s.guidePageviewsByPath, rec.path);
-        }
-      } else if (rec.type === "tool_use") {
-        s.totals.toolRuns++; s.byDay[day].toolRuns++;
-        bump(s.toolRuns, toolName(rec));
-      } else if (rec.type === "trial_download") {
-        // ModernTex trial DMG downloads (2026-09-11). The funnel this exists to
-        // measure is trial_download -> checkout_click -> a paid session.
-        s.totals.trialDownloads++; s.byDay[day].trialDownloads++;
-      } else if (rec.type === "ov_trial_download") {
-        // Outbound Veil trial DMG downloads (2026-10-04). A separate event type, not a second meta on
-        // trial_download, so the ModernTex trial funnel above keeps counting only ModernTex.
-        s.totals.ovTrialDownloads++; s.byDay[day].ovTrialDownloads++;
-      } else if (rec.type === "lg_trial_download") {
-        // Legroom trial DMG downloads. Its own event type for the same reason as Outbound Veil's.
-        s.totals.lgTrialDownloads++; s.byDay[day].lgTrialDownloads++;
-      } else if (rec.type === "kf_trial_download") {
-        // Keyfeel trial DMG downloads. Its own event type, for the same reason.
-        s.totals.kfTrialDownloads++; s.byDay[day].kfTrialDownloads++;
-      } else if (rec.type === "tf_trial_download") {
-        // Tapefolio trial DMG downloads. Its own event type, for the same reason.
-        s.totals.tfTrialDownloads++; s.byDay[day].tfTrialDownloads++;
-      } else if (rec.type === "send_to_mac" && !String(rec.meta || "").startsWith("__")) {
-        // "Send to my Mac" (2026-11-02): a visitor not on a Mac asked for the download link by email. A funnel stage of
-        // its own, between the product-page visit and the trial; meta is the app. See docs/designs/send-to-mac.md.
-        s.totals.sendToMac++; s.byDay[day].sendToMac++;
-      } else if (rec.type === "lcb_trial_download") {
-        // Lenscrib trial DMG downloads. Its own event type, for the same reason.
-        s.totals.lcbTrialDownloads++; s.byDay[day].lcbTrialDownloads++;
-      } else if (rec.type === "nee_trial_download") {
-        // Née trial DMG downloads. Its own event type, for the same reason.
-        s.totals.neeTrialDownloads++; s.byDay[day].neeTrialDownloads++;
-      } else if (rec.type === "lenses_trial_download") {
-        // Lenses trial DMG downloads. Its own event type, for the same reason.
-        s.totals.lensesTrialDownloads++; s.byDay[day].lensesTrialDownloads++;
-      } else if (rec.type === "mp_trial_download") {
-        // ModernPaper trial DMG downloads. Its own event type, for the same reason.
-        s.totals.mpTrialDownloads++; s.byDay[day].mpTrialDownloads++;
-      } else if (rec.type === "pn_trial_download") {
-        // Panely trial DMG downloads. Its own event type, for the same reason.
-        s.totals.pnTrialDownloads++; s.byDay[day].pnTrialDownloads++;
-      } else if (rec.type === "sm_trial_download") {
-        // Summonly trial DMG downloads. Its own event type, for the same reason.
-        s.totals.smTrialDownloads++; s.byDay[day].smTrialDownloads++;
-      } else if ((rec.type === "guide_mtx_trial" || rec.type === "guide_mtx_click") && !String(rec.meta || "").startsWith("__")) {
-        // ModernTex cards in the guides (2026-10-15): "guide_mtx_trial" is the card's trial button, which downloads the
-        // DMG directly and so is not a trial_download (that keeps the /moderntex/ hero test clean); "guide_mtx_click"
-        // goes to the product page. meta is the placement, e.g. "editors-guide:top-page".
-        const trial = rec.type === "guide_mtx_trial";
-        const f = trial ? "guideTrialClicks" : "guidePageClicks";
-        s.totals[f]++; s.byDay[day][f]++;
-        bump(trial ? s.guideTrialByPlacement : s.guidePageByPlacement, String(rec.meta || "unknown").slice(0, 80));
-      } else if (rec.type === "checkout_click" && !String(rec.meta || "").startsWith("__")) {
-        // Product keys are dunder-prefixed only by the self-test that verifies
-        // the beacon actually fires end to end. Real keys never look like this,
-        // and two synthetic clicks would badly distort a counter whose honest
-        // value is currently zero.
-        // Buy-button presses, counted at intent rather than at payment, and
-        // split by product so a page with traffic but no clicks is
-        // distinguishable from one with clicks that never reach Stripe.
-        s.totals.checkoutClicks++; s.byDay[day].checkoutClicks++;
-        bump(s.checkoutByProduct, rec.meta || "unknown");
-        // Where the press happened. The dashboard's checkout rate divides by
-        // views of pages that carry a buy button, and that list is maintained
-        // by hand; recording the path makes it checkable instead of trusted.
-        bump(s.checkoutByPath, rec.path || "unknown");
-      } else if (hostFilter && HOST_EVENT_FIELDS[rec.type] && !String(rec.meta || "").startsWith("__")) {
-        // This host's own funnel events (steam_click, outbound_click, download, newsletter_submit): a per-day count,
-        // and the same type and type-plus-meta counts every other event gets.
-        const f = HOST_EVENT_FIELDS[rec.type];
-        s.totals[f]++; s.byDay[day][f]++;
-        bump(s.otherEvents, rec.type);
-        if (rec.meta) bump(s.otherEventDetail, `${rec.type}: ${String(rec.meta).slice(0, 80)}`);
-      } else if (rec.type && !String(rec.meta || "").startsWith("__")) {
-        // Every other first-party event (deadline_signup, feedback_rating,
-        // checkout_canceled, search, tool_next, sticky_cta, ...) was stored
-        // but never counted. Count by type, and by type plus its meta, so a
-        // new event shows up here without another change to this file.
-        bump(s.otherEvents, rec.type);
-        if (rec.meta) bump(s.otherEventDetail, `${rec.type}: ${String(rec.meta).slice(0, 80)}`);
-      }
-    }
-    s.byDay[day].uniques = uniquesPerDay[day].size;
-    if (!hostFilter) s.journeysByDay[day] = journeysOf(visits);
-  }
+  const cutoff = new Date(now - CACHE_MIN_AGE_DAYS * 86400000).toISOString().slice(0, 10);
+  const partials = await mapLimit(dayKeys, DAY_CONCURRENCY,
+    (day) => readDay(store, cache, day, hostFilter, day <= cutoff));
+  for (const p of partials) if (p) mergePartial(s, p, hostFilter);
 
   return json(200, {
     generatedAt: new Date().toISOString(),
