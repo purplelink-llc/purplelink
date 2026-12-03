@@ -45,7 +45,7 @@
    "sub": "The words are still in the file.",
    "narration": "You drew a black box over a name or an address in a PDF and sent it. Anyone can still copy the words underneath.",
    "img": "video/assets/howto/modernpaper/pdf-black-box-text-still-there/blacked.jpg",
-   "img_at": "sent"
+   "img_at": "box"
   },
   {
    "type": "symptom",
