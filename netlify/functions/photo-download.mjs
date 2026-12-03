@@ -79,6 +79,12 @@ async function loadSession(sessionId) {
     console.error("photo-download: stripe request failed:", err?.name, err?.message);
     return { error: json(502, { error: "stripe_unreachable", detail: "Could not reach the payment processor. Try again in a minute." }) };
   }
+  // A Stripe 429 or 5xx says nothing about the link: answer "try again", not "not valid" (a good link must never
+  // be told it is wrong because Stripe had a bad minute).
+  if (resp.status === 429 || resp.status >= 500) {
+    console.error(`photo-download: stripe answered ${resp.status} for a session lookup`);
+    return { error: json(502, { error: "stripe_unreachable", detail: "Could not reach the payment processor. Try again in a minute." }) };
+  }
   if (!resp.ok) return { error: json(403, { error: "session_not_found", detail: "That download link is not valid for this store." }) };
   const session = await resp.json();
   if (session.payment_status !== "paid") return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
