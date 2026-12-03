@@ -154,10 +154,26 @@
             },
             {
               "@type": "Question",
+              "name": "What are Daily, Streak and themes?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Daily is one puzzle a day, the same for everyone, with a count of the days you solve in a row. Streak starts easy and gets a little harder with each solve; one miss ends the run, and you may skip one puzzle per run. Under Practice a theme you can pick a single idea, such as forks, pins or rook endgames, and play rated puzzles of that kind near your rating. Daily and Streak do not change your rating."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I make the puzzles easier or harder?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. The difficulty setting picks puzzles about 300 points below or above your rating instead of near it. Your rating still moves by the usual amount, so harder puzzles gain more and easier ones gain less."
+              }
+            },
+            {
+              "@type": "Question",
               "name": "How is my puzzle rating worked out?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "It is an Elo rating, like a chess rating. Each puzzle has a rating from the Lichess database. If you solve a puzzle rated above you, you gain a lot. If you solve one well below you, you gain a little. A miss costs more the easier the puzzle was. Early on, ratings move faster, and they settle after about 20 puzzles."
+                "text": "It is a Glicko-2 rating, the system Lichess uses for its puzzles. Each puzzle has a rating from the Lichess database. Solve a puzzle rated above you and you gain a lot; solve one well below you and you gain a little. Glicko-2 also keeps track of how sure it is of your rating, so a new player's rating moves fast and settles after about 20 puzzles, and the result screen says how close it thinks it is."
               }
             },
             {
@@ -301,7 +317,27 @@
           <span class="game-num" id="ch-number"></span>
         </div>
         <p class="game-lede">Chess Puzzles is a free, unlimited chess tactics trainer. Each puzzle is picked near your rating from the Lichess puzzle database. Solve it and your rating goes up, miss it and it goes down, with no daily limit.</p>
-        <p class="mode-switch" role="group" aria-label="Choose a mode"><a class="mode-opt" id="mode-rated" href="/games/chess-puzzles/">Rated</a><a class="mode-opt" id="mode-rush" href="/games/chess-puzzles/?mode=rush">Rush, 3 minutes</a></p>
+        <p class="mode-switch" role="group" aria-label="Choose a mode"><a class="mode-opt" id="mode-rated" href="/games/chess-puzzles/">Rated</a><a class="mode-opt" id="mode-daily" href="/games/chess-puzzles/?mode=daily">Daily</a><a class="mode-opt" id="mode-streak" href="/games/chess-puzzles/?mode=streak">Streak</a><a class="mode-opt" id="mode-rush" href="/games/chess-puzzles/?mode=rush">Rush, 3 minutes</a></p>
+        <details class="ch-themes" id="ch-themes">
+          <summary><span id="ch-theme-name"></span>Practice a theme, or change the difficulty</summary>
+          <label class="ch-set-row ch-diff-row"><span>Difficulty</span><select id="ch-diff"><option value="easier">Easier, about 300 below your rating</option><option value="normal">Near your rating</option><option value="harder">Harder, about 300 above</option></select></label>
+          <ul class="ch-theme-list" id="ch-theme-list" aria-label="Puzzle themes"><li><a class="ch-theme" href="/games/chess-puzzles/">All themes</a></li></ul>
+        </details>
+        <div class="rush-hud" id="streak-hud" hidden>
+          <div class="rate-stat"><span class="rate-n" id="sk-n">0</span><span class="rate-l">Solved in a row</span></div>
+          <div class="rate-stat"><span class="rate-n rate-n--sm" id="sk-best">0</span><span class="rate-l">Your best</span></div>
+          <button type="button" class="btn btn-ghost" id="sk-skip">Skip this one</button>
+        </div>
+        <section class="game-result" id="dy-result" hidden aria-labelledby="dy-head">
+          <h2 id="dy-head"></h2>
+          <p class="game-reveal" id="dy-line"></p>
+          <div class="game-actions">
+            <a class="gbtn" href="/games/chess-puzzles/" data-g="chess-puzzles">Play rated puzzles</a>
+            <button type="button" class="btn btn-primary" id="dy-share">Share</button>
+            <span class="game-note" id="dy-share-note"></span>
+          </div>
+          <textarea class="wg-share-text" id="dy-share-text" hidden readonly aria-label="Result text"></textarea>
+        </section>
         <section class="game-result" id="rush-start" hidden aria-labelledby="rush-start-h">
           <h2 id="rush-start-h">Rush</h2>
           <p class="game-reveal">Three minutes. Solve as many puzzles as you can, starting easy and getting harder. A wrong move costs five seconds and a strike, and three strikes end the run. Rush does not change your rating.</p>
@@ -348,6 +384,7 @@
           </div>
           <section class="ch-review" id="ch-review" hidden aria-label="The solution, move by move">
             <p class="ch-review-note" id="ch-review-note"></p>
+            <p class="ch-explain" id="ch-explain" hidden></p>
             <ol class="ch-line" id="ch-line"></ol>
             <div class="ch-steps" role="group" aria-label="Step through the solution">
               <button type="button" class="btn btn-ghost ch-step" id="rv-start" aria-label="Go to the start"><svg class="ch-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 4h2v12H4zM16 4v12L7 10z"/></svg></button>
@@ -436,8 +473,12 @@
         <h2>Questions</h2>
         <h3>What is Rush?</h3>
         <p>Rush is a three-minute run mode on the same page. Puzzles start easy and get harder. A wrong move costs five seconds and a strike, three strikes end the run, and your score is the number of puzzles solved. Rush does not change your rating, and your best score is kept on this device.</p>
+        <h3>What are Daily, Streak and themes?</h3>
+        <p>Daily is one puzzle a day, the same for everyone, with a count of the days you solve in a row. Streak starts easy and gets a little harder with each solve; one miss ends the run, and you may skip one puzzle per run. Under Practice a theme you can pick a single idea, such as forks, pins or rook endgames, and play rated puzzles of that kind near your rating. Daily and Streak do not change your rating.</p>
+        <h3>Can I make the puzzles easier or harder?</h3>
+        <p>Yes. The difficulty setting picks puzzles about 300 points below or above your rating instead of near it. Your rating still moves by the usual amount, so harder puzzles gain more and easier ones gain less.</p>
         <h3>How is my puzzle rating worked out?</h3>
-        <p>It is an Elo rating, like a chess rating. Each puzzle has a rating from the Lichess database. If you solve a puzzle rated above you, you gain a lot. If you solve one well below you, you gain a little. A miss costs more the easier the puzzle was. Early on, ratings move faster, and they settle after about 20 puzzles.</p>
+        <p>It is a Glicko-2 rating, the system Lichess uses for its puzzles. Each puzzle has a rating from the Lichess database. Solve a puzzle rated above you and you gain a lot; solve one well below you and you gain a little. Glicko-2 also keeps track of how sure it is of your rating, so a new player's rating moves fast and settles after about 20 puzzles, and the result screen says how close it thinks it is.</p>
         <h3>Is this the same as my Lichess puzzle rating?</h3>
         <p>No. It is a separate rating that starts at 1000 here, so the numbers are not comparable with Lichess or any other site.</p>
         <h3>What counts as a miss?</h3>
