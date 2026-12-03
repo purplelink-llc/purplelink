@@ -554,7 +554,7 @@
             <input class="pr-input pr-preview-file" type="file" id="pr-preview-file" name="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="pr-preview-privacy">
             <button type="submit" class="btn btn-secondary pr-preview-btn" id="pr-preview-btn">Check</button>
           </div>
-          <p class="pr-field-help" id="pr-preview-privacy">Your file is read on our server (a Word file is converted to PDF first). The server checks the reference list against CrossRef and looks for anonymity leftovers, then discards the file. It is not sent to Anthropic and nothing is kept.</p>
+          <p class="pr-field-help" id="pr-preview-privacy">Your file is read on our server (a Word file is converted to PDF first). The server checks the reference list against CrossRef (and OpenAlex for any reference CrossRef does not answer) and looks for anonymity leftovers, then discards the file. It is not sent to Anthropic and nothing is kept.</p>
         </form>
         <p class="pr-preview-status" id="pr-preview-status" role="status" aria-live="polite"></p>
         <div class="pr-preview-results" id="pr-preview-results" tabindex="-1" hidden></div>
