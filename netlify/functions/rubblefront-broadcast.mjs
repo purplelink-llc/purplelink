@@ -18,7 +18,7 @@
  * RUBBLEFRONT_BROADCAST_SECRET. Addresses are never logged or returned.
  */
 import { getStore } from "@netlify/blobs";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import {
   FROM_ADDRESS, REPLY_TO, POSTAL_ADDRESS, TOKEN_PATTERN, hashEmail, unsubscribeUrlFor, unsubscribePageFor, unsubscribeHeaders,
   confirmedRecords, sendMail, EMAIL_PATTERN,
@@ -27,8 +27,17 @@ import {
 export const BATCH_SIZE = 50;
 const SENT_STORE = "rf-broadcast-sent";
 const BATCH_URL = "https://api.resend.com/emails/batch";
-// A hung Resend call ends as the existing failure path (logged, an error answer) instead of holding the function.
-const RESEND_TIMEOUT_MS = 8000;
+// A hung Resend call ends as the existing failure path (logged, a 502) instead of holding the function. A batch of
+// 50 can take Resend a while to accept, and a timeout must not turn a slow success into a failure that the next resume
+// re-sends. So the batch gets a longer timeout and an Idempotency-Key (Resend dedupes it for 24 h): a resume of the
+// same broadcast to the same recipients reuses the key, and Resend does not send again.
+export const BATCH_TIMEOUT_MS = 25000;
+
+/** The same key for the same broadcast and the same recipients, whatever order they come in. */
+export function batchIdempotencyKey(broadcastId, emails) {
+  const hashes = emails.map((e) => hashEmail(e)).sort();
+  return `rf-${broadcastId}-${createHash("sha256").update(hashes.join(",")).digest("hex").slice(0, 32)}`;
+}
 const ID_PATTERN = /^[a-z0-9-]{8,64}$/;
 
 const reply = (status, body) =>
@@ -59,12 +68,16 @@ export function broadcastMail(to, token, subject, text, html) {
   };
 }
 
-async function sendBatch(mails) {
+async function sendBatch(mails, idempotencyKey) {
   try {
     const resp = await fetch(BATCH_URL, {
       method: "POST",
-      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${Netlify.env.get("RESEND_API_KEY")}` },
+      signal: AbortSignal.timeout(BATCH_TIMEOUT_MS),
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${Netlify.env.get("RESEND_API_KEY")}`,
+        "Idempotency-Key": idempotencyKey,
+      },
       body: JSON.stringify(mails),
     });
     return resp.ok ? null : `resend_${resp.status}`;
@@ -113,7 +126,10 @@ export default async function handler(request) {
         if ((await sentStore.get(`${id}:${hashEmail(rec.email)}`)) === null) todo.push(rec);
       }
       if (todo.length === 0) return reply(200, { sent: 0, remaining: 0, total: records.length });
-      const failure = await sendBatch(todo.map((r) => broadcastMail(r.email, r.unsubscribeToken, subject, text, html)));
+      const failure = await sendBatch(
+        todo.map((r) => broadcastMail(r.email, r.unsubscribeToken, subject, text, html)),
+        batchIdempotencyKey(id, todo.map((r) => r.email)),
+      );
       if (failure) { console.error("rubblefront-broadcast: batch failed", failure); return reply(502, { error: "send_failed" }); }
       for (const rec of todo) await sentStore.set(`${id}:${hashEmail(rec.email)}`, new Date().toISOString());
       // Remaining = recipients not yet marked (cheap recount: total minus those marked in this and earlier calls).
