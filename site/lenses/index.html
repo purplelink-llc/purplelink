@@ -27,7 +27,6 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
     <link rel="stylesheet" href="/vt.css">
-    <link rel="stylesheet" href="/product-flair.css">
     <link rel="stylesheet" href="/lenses/lenses.css">
     <script src="/site.js" defer></script>
     <script src="/support-box.js" defer></script>
@@ -263,6 +262,8 @@
       </div>
     </section>
 
+    <!-- The slider styles load here, not in the head: nothing above this needs them, so they do not hold up the first paint. -->
+    <link rel="stylesheet" href="/product-flair.css">
     <section class="specs-section lenses-ba-section" aria-labelledby="ba-h">
       <h2 id="ba-h">Before and after</h2>
       <p class="section-intro">Each pair shows one setting: drag the line to compare. These are simulated views through the glasses, made from real Mac screens; a camera cannot capture what you see in the lenses.</p>

@@ -27,3 +27,7 @@
 }
 /* Each view carries its "Simulated view through the glasses" label at the bottom: keep it uncovered. */
 .lenses-ba .flair-compare-tag { top: 12px; bottom: auto; }
+/* product-flair.css loads after this file (just above the sliders), so these win by specificity:
+   the grid sets the spacing, and captions stay left-aligned like the rest of the section. */
+.lenses-ba.flair-compare { margin: 0; }
+.lenses-ba.flair-compare figcaption { text-align: left; margin-inline: 0; max-width: 70ch; font-size: inherit; }
