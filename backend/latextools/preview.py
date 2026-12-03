@@ -237,6 +237,14 @@ async def _check_title(client, ref: PaperReference) -> dict:
     return {"status": "weak_match", "found_title": found}
 
 
+def _lookup_priority(ref: PaperReference) -> int:
+    """0 for a DOI, 1 for an indexed-looking title, 2 for a preprint or web page. sorted() is stable, so the
+    reference-list order holds within each group."""
+    if ref.doi:
+        return 0
+    return 2 if _looks_unindexed(ref.raw, ref) else 1
+
+
 async def check_references(client, references: list[PaperReference]) -> list[dict]:
     """One result dict per reference, in order. Never raises. References not
     reached inside the time budget come back as "unchecked"."""
@@ -253,7 +261,15 @@ async def check_references(client, references: list[PaperReference]) -> list[dic
             except Exception:
                 return NO_ANSWER
 
-    tasks = [asyncio.ensure_future(_one(r)) for r in references]
+    # Start order only; results stay in reference order. CrossRef search runs at about one answer per second
+    # (2026-12-03 IEEE profile: 36 answered searches and 24 429s in 35 s, 0 of 48 references with a DOI), so a
+    # long list is cut at LOOKUP_BUDGET_SECONDS. Preprints and web pages are looked up last: a CrossRef miss on one
+    # stays "unchecked" anyway (11 of the 16 the profile reached), while an indexed reference gets a verdict.
+    # DOI references go first: a single-work lookup in CrossRef's faster pool, and an exact answer.
+    by_index = {}
+    for i in sorted(range(len(references)), key=lambda i: _lookup_priority(references[i])):
+        by_index[i] = asyncio.ensure_future(_one(references[i]))
+    tasks = [by_index[i] for i in range(len(references))]
     if not tasks:
         return []
     loop = asyncio.get_running_loop()
