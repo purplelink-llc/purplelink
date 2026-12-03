@@ -254,6 +254,7 @@ async def _openalex(client, ref) -> Optional[SourceAbstract]:
         else:
             return None
         if resp.status_code != 200:
+            _log_lookup_status("openalex", resp.status_code)
             return None
         data = resp.json()
         work = data
@@ -269,8 +270,16 @@ async def _openalex(client, ref) -> Optional[SourceAbstract]:
             ref_key="", text=text, status="ok", source="openalex",
             title=work.get("title") or "",
         )
-    except Exception:
+    except Exception as e:
+        logger.warning("citation audit: openalex abstract lookup failed: %s", type(e).__name__)
         return None
+
+
+def _log_lookup_status(source: str, status: int) -> None:
+    """A 429 or 5xx from an abstract source is an outage or a rate limit, not "no abstract": say so in the log.
+    A 404 or other 4xx is an ordinary miss and stays quiet."""
+    if status == 429 or status >= 500:
+        logger.warning("citation audit: %s abstract lookup answered %s", source, status)
 
 
 async def _semantic_scholar(client, ref) -> Optional[SourceAbstract]:
@@ -286,6 +295,7 @@ async def _semantic_scholar(client, ref) -> Optional[SourceAbstract]:
             params={"fields": "title,abstract,tldr"}, timeout=10.0,
         )
         if resp.status_code != 200:
+            _log_lookup_status("semantic_scholar", resp.status_code)
             return None
         data = resp.json()
         text = data.get("abstract")
@@ -297,7 +307,8 @@ async def _semantic_scholar(client, ref) -> Optional[SourceAbstract]:
             ref_key="", text=body, status="ok", source="semantic_scholar",
             title=data.get("title") or "",
         )
-    except Exception:
+    except Exception as e:
+        logger.warning("citation audit: semantic_scholar abstract lookup failed: %s", type(e).__name__)
         return None
 
 
@@ -310,6 +321,7 @@ async def _crossref_abstract(client, ref) -> Optional[SourceAbstract]:
             params={"mailto": _MAILTO}, headers={"User-Agent": _UA}, timeout=10.0,
         )
         if resp.status_code != 200:
+            _log_lookup_status("crossref", resp.status_code)
             return None
         msg = (resp.json() or {}).get("message") or {}
         raw = msg.get("abstract")
@@ -323,7 +335,8 @@ async def _crossref_abstract(client, ref) -> Optional[SourceAbstract]:
             ref_key="", text=text, status="ok", source="crossref",
             title=(msg.get("title") or [""])[0],
         )
-    except Exception:
+    except Exception as e:
+        logger.warning("citation audit: crossref abstract lookup failed: %s", type(e).__name__)
         return None
 
 
@@ -441,7 +454,11 @@ async def _assess_batch(client, batch: list, depth: int = 0, model: Optional[str
         )
         parsed = _parse_json_findings(raw)
         by_index = {int(o.get("index", -1)): o for o in parsed if isinstance(o, dict)}
-    except Exception:
+    except Exception as e:
+        # The items still fall back to "could not be completed" as before, but an LLM outage or a cost-ceiling stop
+        # is no longer indistinguishable from a missing source in the log.
+        logger.warning("citation audit: assessment of a batch of %d failed: %s: %s",
+                       len(batch), type(e).__name__, str(e)[:160])
         by_index = {}
     missing = [i for i in range(len(batch)) if i not in by_index]
     if missing and depth == 0 and len(batch) > 1:
