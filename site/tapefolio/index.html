@@ -240,7 +240,10 @@
       </div>
       <figure class="app-hero-window tf-hero-window">
         <div class="frame-soft">
-          <img src="/assets/tapefolio-screens/review-main.webp" alt="Tapefolio's review window on an interview transcript. The left panel lists two speakers with their share of the words and seven identifiers found, none reviewed yet. The transcript fills the right, with names, a street and a first name underlined, and an audio player along the bottom." width="1600" height="1130" fetchpriority="high" decoding="async">
+          <picture>
+            <source type="image/avif" srcset="/assets/tapefolio-screens/review-main-640.avif 640w, /assets/tapefolio-screens/review-main-800.avif 800w, /assets/tapefolio-screens/review-main-1200.avif 1200w, /assets/tapefolio-screens/review-main.avif 1600w" sizes="(min-width: 1100px) 42vw, 88vw">
+            <img src="/assets/tapefolio-screens/review-main-1200.webp" srcset="/assets/tapefolio-screens/review-main-640.webp 640w, /assets/tapefolio-screens/review-main-800.webp 800w, /assets/tapefolio-screens/review-main-1200.webp 1200w, /assets/tapefolio-screens/review-main.webp 1600w" sizes="(min-width: 1100px) 42vw, 88vw" alt="Tapefolio's review window on an interview transcript. The left panel lists two speakers with their share of the words and seven identifiers found, none reviewed yet. The transcript fills the right, with names, a street and a first name underlined, and an audio player along the bottom." width="1600" height="1130" decoding="async">
+          </picture>
         </div>
         <figcaption>The review screen on a demo recording: an invented interview read by two computer voices. The draft is not perfect, and the first pass did not mark every identifier.</figcaption>
       </figure>
@@ -275,32 +278,101 @@
       </div>
     </section>
 
-    <section class="screenshots-section" aria-labelledby="shots-h">
-      <h2 id="shots-h">What it looks like</h2>
-      <p class="section-intro">Captures of the running app. The recording in the first four is an invented interview read by two computer voices. The letters in the OCR capture are generated test files. Every name and number is made up. The draft has transcription errors, and the first pass missed some identifiers.</p>
+    <section class="flair-scene flair-scene--swap" id="review" data-flair="steps" aria-labelledby="shots-h">
+      <div class="flair-track" data-flair-track>
+        <div class="flair-stage">
+          <div class="flair-head">
+            <h2 id="shots-h">From a recording to a transcript you can share</h2>
+            <p>Captures of the running app on a demo recording: an invented interview read by two computer voices. Every name and number is made up. The draft has transcription errors, and the first pass missed some identifiers.</p>
+          </div>
+          <div class="flair-steps-wrap">
+            <ol class="flair-steps flair-steps--tour">
+              <li data-step>
+                <div class="flair-step-text">
+                  <h3>It marks what identifies people</h3>
+                  <p>Tapefolio lists the names, places, phone numbers and email addresses it found, with the time and the code each one gets. The first pass is not complete, so you read it against the audio.</p>
+                </div>
+                <figure class="flair-step-shot">
+                  <picture>
+                    <source type="image/avif" srcset="/assets/tapefolio-screens/review-main-640.avif 640w, /assets/tapefolio-screens/review-main-800.avif 800w, /assets/tapefolio-screens/review-main-1200.avif 1200w, /assets/tapefolio-screens/review-main.avif 1600w" sizes="(min-width: 900px) 60vw, 88vw">
+                    <img src="/assets/tapefolio-screens/review-main-1200.webp" srcset="/assets/tapefolio-screens/review-main-640.webp 640w, /assets/tapefolio-screens/review-main-800.webp 800w, /assets/tapefolio-screens/review-main-1200.webp 1200w, /assets/tapefolio-screens/review-main.webp 1600w" sizes="(min-width: 900px) 60vw, 88vw" alt="The review window before any decisions. Speakers are named Speaker 1 and Speaker 2, with 46% and 54% of the words. Seven identifiers are listed on the left with their times and codes, and the progress line reads 0 to replace, 0 left in, 7 not reviewed." width="1600" height="1130" loading="lazy" decoding="async">
+                  </picture>
+                  <figcaption>Seven identifiers found and none reviewed. The draft reads the clinic line as &ldquo;Brightwater Clinic Indecator&rdquo;, and in this first pass the app did not mark &ldquo;Decatur&rdquo; (transcribed there as &ldquo;Indecator&rdquo;) or &ldquo;Brightwater Clinic&rdquo; as identifiers.</figcaption>
+                </figure>
+              </li>
+              <li data-step>
+                <div class="flair-step-text">
+                  <h3>You decide each one</h3>
+                  <p>Replace or keep each identifier, or replace everything left. Rename the speakers once and the name changes everywhere. A &ldquo;Check these too&rdquo; list offers more words you can remove as an identifier type.</p>
+                </div>
+                <figure class="flair-step-shot">
+                  <picture>
+                    <source type="image/avif" srcset="/assets/tapefolio-screens/review-decisions-640.avif 640w, /assets/tapefolio-screens/review-decisions-800.avif 800w, /assets/tapefolio-screens/review-decisions-1200.avif 1200w, /assets/tapefolio-screens/review-decisions.avif 1600w" sizes="(min-width: 900px) 60vw, 88vw">
+                    <img src="/assets/tapefolio-screens/review-decisions-1200.webp" srcset="/assets/tapefolio-screens/review-decisions-640.webp 640w, /assets/tapefolio-screens/review-decisions-800.webp 800w, /assets/tapefolio-screens/review-decisions-1200.webp 1200w, /assets/tapefolio-screens/review-decisions.webp 1600w" sizes="(min-width: 900px) 60vw, 88vw" alt="The same window after decisions. The speakers are renamed Interviewer and Participant. Five identifiers have a filled check mark, Elena is struck through and marked left in, and the progress line reads 5 to replace, 1 left in, 1 not reviewed. A Check these too list at the bottom offers Brightwater and Clinic." width="1600" height="1055" loading="lazy" decoding="async">
+                  </picture>
+                  <figcaption>After deciding case by case: five identifiers to replace, Elena left in and one not yet reviewed. Anything you do not review is replaced when you export.</figcaption>
+                </figure>
+              </li>
+              <li data-step>
+                <div class="flair-step-text">
+                  <h3>You export, and the key stays apart</h3>
+                  <p>Pick a format and a look, timestamps, a draft notice and MAXQDA time markers. The sheet says how many identifiers were replaced, left in and not reviewed.</p>
+                </div>
+                <figure class="flair-step-shot">
+                  <picture>
+                    <source type="image/avif" srcset="/assets/tapefolio-screens/export-sheet-640.avif 640w, /assets/tapefolio-screens/export-sheet-800.avif 800w, /assets/tapefolio-screens/export-sheet-1200.avif 1200w, /assets/tapefolio-screens/export-sheet.avif 1600w" sizes="(min-width: 900px) 60vw, 88vw">
+                    <img src="/assets/tapefolio-screens/export-sheet-1200.webp" srcset="/assets/tapefolio-screens/export-sheet-640.webp 640w, /assets/tapefolio-screens/export-sheet-800.webp 800w, /assets/tapefolio-screens/export-sheet-1200.webp 1200w, /assets/tapefolio-screens/export-sheet.webp 1600w" sizes="(min-width: 900px) 60vw, 88vw" alt="The Export sheet over the review window. Rows for Format (Web page, HTML), Look (Paper, light, serif), Title, Show timestamps, Add the draft notice at the top, Use MAXQDA time markers and Replace identifiers with codes. A note says 5 replaced, 1 left in, 1 not yet reviewed, and that the key that undoes the replacement is saved next to the export." width="1600" height="1055" loading="lazy" decoding="async">
+                  </picture>
+                  <figcaption>The key that maps the codes back is saved next to the export, to be kept apart from it.</figcaption>
+                </figure>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screenshots-section compare-section" aria-labelledby="codes-h">
+      <h2 id="codes-h">Codes in place of the identifiers</h2>
+      <p class="section-intro">The same transcript, with the identifiers marked and then with the codes shown. Drag the line to compare.</p>
+      <figure class="flair-compare tf-compare" data-flair="compare">
+        <div class="flair-compare-frame">
+          <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/tapefolio-screens/review-decisions-640.avif 640w, /assets/tapefolio-screens/review-decisions-800.avif 800w, /assets/tapefolio-screens/review-decisions-1200.avif 1200w, /assets/tapefolio-screens/review-decisions.avif 1600w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw">
+              <img src="/assets/tapefolio-screens/review-decisions-1200.webp" srcset="/assets/tapefolio-screens/review-decisions-640.webp 640w, /assets/tapefolio-screens/review-decisions-800.webp 800w, /assets/tapefolio-screens/review-decisions-1200.webp 1200w, /assets/tapefolio-screens/review-decisions.webp 1600w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw" alt="Before: The same window after decisions. The speakers are renamed Interviewer and Participant. Five identifiers have a filled check mark, Elena is struck through and marked left in, and the progress line reads 5 to replace, 1 left in, 1 not reviewed. A Check these too list at the bottom offers Brightwater and Clinic." width="1600" height="1055" loading="lazy" decoding="async">
+            </picture>
+            <span class="flair-compare-tag" aria-hidden="true">Before</span>
+          </div>
+          <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/tapefolio-screens/review-preview-640.avif 640w, /assets/tapefolio-screens/review-preview-800.avif 800w, /assets/tapefolio-screens/review-preview-1200.avif 1200w, /assets/tapefolio-screens/review-preview.avif 1600w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw">
+              <img src="/assets/tapefolio-screens/review-preview-1200.webp" srcset="/assets/tapefolio-screens/review-preview-640.webp 640w, /assets/tapefolio-screens/review-preview-800.webp 800w, /assets/tapefolio-screens/review-preview-1200.webp 1200w, /assets/tapefolio-screens/review-preview.webp 1600w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw" alt="After: The transcript with the replacements shown. The text reads Dr. [PERSON 1], [PERSON 2], [ADDRESS 1], [PHONE 1], [EMAIL 1] and [PERSON 3] in place of the names, street, phone number and email address. Elena and the words Brightwater Clinic Indecator are still readable." width="1600" height="1055" loading="lazy" decoding="async">
+            </picture>
+            <span class="flair-compare-tag" aria-hidden="true">After</span>
+          </div>
+        </div>
+        <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
+        <figcaption>Elena was kept, and &ldquo;Brightwater Clinic Indecator&rdquo; is still readable because it was never marked. Detection misses some identifiers, so you read the result.</figcaption>
+      </figure>
+    </section>
+
+    <section class="screenshots-section" aria-labelledby="more-h">
+      <h2 id="more-h">Scanned pages and models</h2>
+      <p class="section-intro">The letters in the OCR capture are generated test files. The names and numbers in them are invented.</p>
       <div class="tf-shots" data-motion="stagger">
         <figure class="tf-shot">
-          <img src="/assets/tapefolio-screens/review-main.webp" alt="The review window before any decisions. Speakers are named Speaker 1 and Speaker 2, with 46% and 54% of the words. Seven identifiers are listed on the left with their times and codes, and the progress line reads 0 to replace, 0 left in, 7 not reviewed." width="1600" height="1130" loading="lazy" decoding="async">
-          <figcaption>The review screen before any decisions. Seven identifiers are found and none is reviewed. The draft has errors: the clinic line reads &ldquo;Brightwater Clinic Indecator&rdquo;, and in this first pass the app did not mark &ldquo;Decatur&rdquo; (transcribed there as &ldquo;Indecator&rdquo;) or &ldquo;Brightwater Clinic&rdquo; as identifiers.</figcaption>
-        </figure>
-        <figure class="tf-shot">
-          <img src="/assets/tapefolio-screens/review-decisions.webp" alt="The same window after decisions. The speakers are renamed Interviewer and Participant. Five identifiers have a filled check mark, Elena is struck through and marked left in, and the progress line reads 5 to replace, 1 left in, 1 not reviewed. A Check these too list at the bottom offers Brightwater and Clinic." width="1600" height="1055" loading="lazy" decoding="async">
-          <figcaption>After deciding case by case: five identifiers to replace, one left in (Elena) and one not yet reviewed. The speakers have been renamed. A &ldquo;Check these too&rdquo; list at the bottom of the panel offers more words, here &ldquo;Brightwater&rdquo; and &ldquo;Clinic&rdquo;, that you can remove as an identifier type. Anything you do not review is replaced when you export.</figcaption>
-        </figure>
-        <figure class="tf-shot">
-          <img src="/assets/tapefolio-screens/review-preview.webp" alt="The transcript with the replacements shown. The text reads Dr. [PERSON 1], [PERSON 2], [ADDRESS 1], [PHONE 1], [EMAIL 1] and [PERSON 3] in place of the names, street, phone number and email address. Elena and the words Brightwater Clinic Indecator are still readable." width="1600" height="1055" loading="lazy" decoding="async">
-          <figcaption>The preview with codes in place of the identifiers marked to replace. Elena was kept, and &ldquo;Brightwater Clinic Indecator&rdquo; is still readable because it was never marked. Detection misses some identifiers, so you read the result.</figcaption>
-        </figure>
-        <figure class="tf-shot">
-          <img src="/assets/tapefolio-screens/export-sheet.webp" alt="The Export sheet over the review window. Rows for Format (Web page, HTML), Look (Paper, light, serif), Title, Show timestamps, Add the draft notice at the top, Use MAXQDA time markers and Replace identifiers with codes. A note says 5 replaced, 1 left in, 1 not yet reviewed, and that the key that undoes the replacement is saved next to the export." width="1600" height="1055" loading="lazy" decoding="async">
-          <figcaption>The export sheet. It offers a format and a look, timestamps, a draft notice, MAXQDA time markers and replacing identifiers with codes. It states how many were replaced, left in and not yet reviewed, and that the key that undoes the replacement is saved next to the export, to be kept apart from it.</figcaption>
-        </figure>
-        <figure class="tf-shot">
-          <img src="/assets/tapefolio-screens/ocr-results.webp" alt="The Batch OCR window. A left panel sets the workflow, what to read, how to read it and which outputs to make. In the middle a list of nine files shows each file's page count and confidence, with 97% for the receipt and 100% for the others. A page image and the recognized lines of a letter sit on the right." width="1600" height="1006" loading="lazy" decoding="async">
+          <picture>
+            <source type="image/avif" srcset="/assets/tapefolio-screens/ocr-results-640.avif 640w, /assets/tapefolio-screens/ocr-results-800.avif 800w, /assets/tapefolio-screens/ocr-results-1200.avif 1200w, /assets/tapefolio-screens/ocr-results.avif 1600w" sizes="(min-width: 760px) 46vw, 92vw">
+            <img src="/assets/tapefolio-screens/ocr-results-1200.webp" srcset="/assets/tapefolio-screens/ocr-results-640.webp 640w, /assets/tapefolio-screens/ocr-results-800.webp 800w, /assets/tapefolio-screens/ocr-results-1200.webp 1200w, /assets/tapefolio-screens/ocr-results.webp 1600w" sizes="(min-width: 760px) 46vw, 92vw" alt="The Batch OCR window. A left panel sets the workflow, what to read, how to read it and which outputs to make. In the middle a list of nine files shows each file's page count and confidence, with 97% for the receipt and 100% for the others. A page image and the recognized lines of a letter sit on the right." width="1600" height="1006" loading="lazy" decoding="async">
+          </picture>
           <figcaption>Batch OCR on nine generated test files, 11 pages. The panel on the left sets the outputs, the list shows each file's confidence (97% for the receipt, 100% for the rest), and the recognized lines of the selected letter are on the right. The names and numbers in the letter are invented.</figcaption>
         </figure>
         <figure class="tf-shot">
-          <img src="/assets/tapefolio-screens/settings-models.webp" alt="Settings, Models. Speech to text is set to Apple, built into macOS, many languages, and speaker separation to Standard. Under Models on this Mac, Whisper base English offers a 150 MB download, and NVIDIA Parakeet English and Whisper large v3 turbo are installed with a Delete button each." width="1200" height="1296" loading="lazy" decoding="async">
+          <picture>
+            <source type="image/avif" srcset="/assets/tapefolio-screens/settings-models-640.avif 640w, /assets/tapefolio-screens/settings-models-800.avif 800w, /assets/tapefolio-screens/settings-models.avif 1200w" sizes="(min-width: 760px) 46vw, 92vw">
+            <img src="/assets/tapefolio-screens/settings-models-800.webp" srcset="/assets/tapefolio-screens/settings-models-640.webp 640w, /assets/tapefolio-screens/settings-models-800.webp 800w, /assets/tapefolio-screens/settings-models.webp 1200w" sizes="(min-width: 760px) 46vw, 92vw" alt="Settings, Models. Speech to text is set to Apple, built into macOS, many languages, and speaker separation to Standard. Under Models on this Mac, Whisper base English offers a 150 MB download, and NVIDIA Parakeet English and Whisper large v3 turbo are installed with a Delete button each." width="1200" height="1296" loading="lazy" decoding="async">
+          </picture>
           <figcaption>Settings, Models. Speech to text is Apple&rsquo;s recognition until you choose another. Whisper base is a 150 MB download here, and Parakeet and Whisper large v3 turbo are installed on this Mac, each with a Delete button.</figcaption>
         </figure>
       </div>

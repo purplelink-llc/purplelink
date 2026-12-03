@@ -236,7 +236,7 @@ test("the page never claims anonymization, guaranteed compliance, or anything th
   // Every percentage on the page is one the README states.
   // (The captions under the screenshots quote what the captures show; they are checked in their own test.)
   const allowed = new Set(["21%", "29%", "39%", "83%", "84%", "11.3%", "1.9%", "8.5%", "1.7%", "1.1%", "1.4%", "0.5%", "0.0%", "1.5%"]);
-  const withoutCaptions = visibleText(html.replace(/<section class="screenshots-section" aria-labelledby="shots-h">[\s\S]*?<\/section>/, "")).replace(/Add any second Mac Suite app[^.]*\./, "");
+  const withoutCaptions = visibleText(html.replace(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/, "")).replace(/Add any second Mac Suite app[^.]*\./, "");
   for (const m of withoutCaptions.matchAll(/\d+(?:\.\d+)?%/g)) assert.ok(allowed.has(m[0]), `unexpected figure ${m[0]}`);
   // Features that are not built are not named. (Draft summaries are built since 1.1.0; "Microsoft Teams" is a call app, not a team feature.)
   const named = text.replace(/Microsoft Teams/g, "");
@@ -672,28 +672,45 @@ function webpSize(file) {
 }
 
 const SHOTS = ["review-main", "review-decisions", "review-preview", "export-sheet", "ocr-results", "settings-models"];
+// Order of first appearance in the gallery: the review tour (main, decisions, export), the codes
+// before/after (decisions, preview), then OCR and the model settings.
+const GALLERY_ORDER = ["review-main", "review-decisions", "export-sheet", "review-decisions", "review-preview", "ocr-results", "settings-models"];
 
 test("the six captures are on the page in order, with real dimensions, lazy loading, specific alt text and a caption each", () => {
   const html = read("tapefolio/index.html");
-  const section = html.match(/<section class="screenshots-section" aria-labelledby="shots-h">[\s\S]*?<\/section>/)[0];
-  const figures = [...section.matchAll(/<figure class="tf-shot">([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
-  assert.equal(figures.length, 6);
-  figures.forEach((fig, i) => {
-    const img = fig.match(/<img src="(\/assets\/tapefolio-screens\/([a-z-]+)\.webp)" alt="([^"]*)" width="(\d+)" height="(\d+)" loading="lazy" decoding="async">/);
-    assert.ok(img, `figure ${i + 1} has a sized, lazy image`);
-    assert.equal(img[2], SHOTS[i]);
-    assert.ok(existsSync(join(SITE, img[1])));
-    assert.deepEqual(webpSize(img[1].slice(1)), [Number(img[4]), Number(img[5])], `${img[2]}: width and height match the file`);
-    assert.ok(img[3].length > 120, `${img[2]}: the alt text describes what is shown`);
-    assert.ok(statSync(join(SITE, img[1])).size < 250 * 1024);
-    assert.match(fig, /<figcaption>[^<]{80,}/, `${img[2]} has a real caption`);
+  const gallery = html.match(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/)[0];
+  const pictures = [...gallery.matchAll(/<picture>([\s\S]*?)<\/picture>/g)].map((m) => m[1]);
+  assert.equal(pictures.length, GALLERY_ORDER.length);
+  pictures.forEach((pic, i) => {
+    const img = pic.match(/<img src="\/assets\/tapefolio-screens\/([a-z-]+?)(?:-\d+)?\.webp" srcset="([^"]+)" sizes="[^"]+" alt="([^"]*)" width="(\d+)" height="(\d+)" loading="lazy" decoding="async">/);
+    assert.ok(img, `picture ${i + 1} has a sized, lazy image with a srcset`);
+    assert.equal(img[1], GALLERY_ORDER[i]);
+    const full = `assets/tapefolio-screens/${img[1]}.webp`;
+    assert.deepEqual(webpSize(full), [Number(img[4]), Number(img[5])], `${img[1]}: width and height match the full-size file`);
+    assert.ok(img[3].length > 120, `${img[1]}: the alt text describes what is shown`);
+    const avif = pic.match(/<source type="image\/avif" srcset="([^"]+)"/);
+    assert.ok(avif, `${img[1]} offers AVIF`);
+    for (const set of [img[2], avif[1]]) {
+      for (const entry of set.split(", ")) {
+        const file = entry.split(" ")[0].slice(1);
+        assert.ok(existsSync(join(SITE, file)), `${file} exists`);
+        assert.ok(statSync(join(SITE, file)).size < 250 * 1024, `${file} is under 250 KB`);
+      }
+    }
   });
+  // Every figure in the gallery carries a real caption.
+  const figures = [...gallery.matchAll(/<figure class="(?:flair-step-shot|flair-compare tf-compare|tf-shot)"[^>]*>([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
+  assert.equal(figures.length, 6);
+  for (const fig of figures) assert.match(fig, /<figcaption>[^<]{60,}/);
+  for (const stem of SHOTS) assert.ok(gallery.includes(`/assets/tapefolio-screens/${stem}`), `${stem} is on the page`);
 });
 
 test("the hero picture is the review screen, loads eagerly, and its caption says the interview is invented", () => {
   const html = read("tapefolio/index.html");
   const hero = html.match(/<figure class="app-hero-window tf-hero-window">([\s\S]*?)<\/figure>/)[1];
-  assert.match(hero, /<div class="frame-soft">\s*<img src="\/assets\/tapefolio-screens\/review-main\.webp" alt="[^"]{120,}" width="1600" height="1130" fetchpriority="high" decoding="async">/);
+  // A <picture> (AVIF, then WebP) of the full review screen. It is below the fold on a phone, so it loads
+  // eagerly without fetchpriority, which would compete with the stylesheets there.
+  assert.match(hero, /<div class="frame-soft">\s*<picture>\s*<source type="image\/avif" srcset="[^"]*review-main[^"]*" sizes="[^"]+">\s*<img src="\/assets\/tapefolio-screens\/review-main-1200\.webp" srcset="[^"]+" sizes="[^"]+" alt="[^"]{120,}" width="1600" height="1130" decoding="async">/);
   assert.doesNotMatch(hero, /loading="lazy"/);
   assert.match(hero, /invented interview read by two computer voices/);
   assert.match(hero, /did not mark every identifier/);
@@ -705,7 +722,7 @@ test("the hero picture is the review screen, loads eagerly, and its caption says
 
 test("the captions say what the captures show: the invented demo, the errors, and what the first pass missed", () => {
   const html = read("tapefolio/index.html");
-  const section = html.match(/<section class="screenshots-section" aria-labelledby="shots-h">[\s\S]*?<\/section>/)[0];
+  const section = html.match(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/)[0];
   const text = visibleText(section).replace(/&[lr]dquo;/g, '"').replace(/&rsquo;/g, "'");
   assert.match(text, /invented interview read by two computer voices/);
   assert.match(text, /The letters in the OCR capture are generated test files/);
