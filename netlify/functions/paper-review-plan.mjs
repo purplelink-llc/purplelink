@@ -34,8 +34,12 @@ async function modal(path, body, secret) {
     })
     let data = {}
     try { data = await r.json() } catch { /* keep {} */ }
+    // A 5xx or an unreachable backend is logged: the "link" action answers the visitor before this settles (the same
+    // page whether or not a plan exists), so the log is the only place such a failure shows.
+    if (r.status >= 500) console.error(`paper-review-plan: Modal ${path} answered ${r.status}`)
     return { status: r.status, data }
-  } catch (_) {
+  } catch (err) {
+    console.error(`paper-review-plan: Modal ${path} unreachable:`, String(err).slice(0, 200))
     return { status: 0, data: {} }
   }
 }
