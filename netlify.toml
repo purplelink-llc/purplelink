@@ -799,12 +799,12 @@
 
 [[redirects]]
   from = "/games/daily-chess/*"
-  to = "/games/"
+  to = "/games/chess/"
   status = 301
 
 [[redirects]]
   from = "/games/daily-chess"
-  to = "/games/"
+  to = "/games/chess/"
   status = 301
 
 [[redirects]]

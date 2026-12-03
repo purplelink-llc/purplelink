@@ -423,6 +423,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://purplelink.llc/moderntex/"/>
   </url>
   <url>
+    <loc>https://purplelink.llc/games/chess/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/games/chess/analysis/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/games/chess-puzzles/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
