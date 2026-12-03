@@ -102,3 +102,27 @@
   window.addEventListener('beforeprint', () => scenes.forEach((s) => s.off()));
   window.addEventListener('afterprint', apply);
 })();
+
+/* Before and after: data-flair="compare" on a figure holding .flair-compare-frame
+   (two identically framed images, before first) and a .flair-compare-control
+   with a native range input. Without this script the two images sit side by
+   side with their labels; with it they stack and the range moves the line
+   between them. The range is the visitor's own input, not an animation, so it
+   works the same with reduced motion. */
+(() => {
+  'use strict';
+  document.querySelectorAll('[data-flair="compare"]').forEach((box) => {
+    const frame = box.querySelector('.flair-compare-frame');
+    const control = box.querySelector('.flair-compare-control');
+    const range = control && control.querySelector('input[type="range"]');
+    if (!frame || !range) return;
+    const set = () => {
+      frame.style.setProperty('--cut', range.value + '%');
+      range.setAttribute('aria-valuetext', range.value + ' percent of the page shows the before copy');
+    };
+    range.addEventListener('input', set);
+    set();
+    control.hidden = false;
+    box.setAttribute('data-compare-live', '');
+  });
+})();
