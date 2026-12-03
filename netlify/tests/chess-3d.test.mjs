@@ -26,6 +26,8 @@ test("the 3D view loads only self-hosted files", () => {
 test("every chess page offers the view setting", () => {
   for (const page of ["games/chess/index.html", "games/chess/analysis/index.html", "games/chess-puzzles/index.html"]) {
     assert.match(read(page), /<select data-pref="view"><\/select>/, page);
+    // board.js takes the file name from this link, so the build's ?v= stamp reaches a file cached for a year
+    assert.match(read(page), /<link rel="prefetch" href="\/games\/chess\/board3d\.js" as="script" data-board3d>/, page);
   }
 });
 

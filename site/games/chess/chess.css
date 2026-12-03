@@ -188,3 +188,6 @@
 .cb-3d[data-point] { cursor: pointer; }
 .cb-wrap[data-promo] .cb-3d { filter: brightness(0.5) saturate(0.6); }
 .cb-3dnote { margin: -6px auto 12px; max-width: 34rem; text-align: center; font-size: 0.85rem; color: var(--muted, inherit); }
+:root[data-theme="light"] .cb-3d { background: oklch(93% 0.012 300); }
+/* in 3D the promotion squares are not on a flat grid, so the picker sits over the middle of the board */
+.cb-wrap[data-3d] .ch-promo[data-col] { left: calc(50% - var(--sq) / 2); }

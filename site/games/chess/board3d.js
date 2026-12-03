@@ -173,10 +173,12 @@
       }
 
       var colors = { light: 0xece3f3, dark: 0x8a6aa6 }, orient = null, state = null, prefs = p, raf = 0, anims = [], focused = false;
+      var drag = null, dropped = false;
       var tint = new T.Color(), mix = new T.Color();
 
       function readTheme() {
-        var l = el.querySelector('[data-shade="light"]'), d = el.querySelector('[data-shade="dark"]');
+        var plain = ":not([data-sel]):not([data-last]):not([data-check]):not([data-hint]):not([data-wrong]):not([data-target])";
+        var l = el.querySelector('[data-shade="light"]' + plain), d = el.querySelector('[data-shade="dark"]' + plain);
         if (l) colors.light = cssColor(getComputedStyle(l).backgroundColor, colors.light);
         if (d) colors.dark = cssColor(getComputedStyle(d).backgroundColor, colors.dark);
         label.visible = prefs.coords !== false;
@@ -251,18 +253,26 @@
           if (src) { next[sq] = have[src]; moved.push([src, sq]); delete have[src]; }
         });
         Object.keys(have).forEach(function (sq) { pieces.remove(have[sq]); });
-        var glide = !still(prefs) && moved.length > 0 && moved.length <= 2;
+        var glide = !still(prefs) && !dropped && moved.length > 0 && moved.length <= 2;
+        dropped = false;
         Object.keys(want).forEach(function (sq) {
           var g = next[sq], xz = at(sq);
           if (!g) { g = next[sq] = piece(T, kit, want[sq][0], want[sq][1]); pieces.add(g); g.position.set(xz.x, 0, xz.z); }
           g.userData.sq = sq;
           var mv = moved.filter(function (m) { return m[1] === sq; })[0];
-          anims = anims.filter(function (a) { return a.g !== g; });
+          var run = anims.filter(function (a) { return a.g === g; })[0];
           if (mv && glide) {
+            anims = anims.filter(function (a) { return a.g !== g; });
             var a0 = at(mv[0]), dist = Math.hypot(xz.x - a0.x, xz.z - a0.z);
             anims.push({ g: g, x0: a0.x, z0: a0.z, x1: xz.x, z1: xz.z, t0: performance.now(), ms: 160 + 45 * Math.min(dist, 6),
               lift: want[sq][1] === "n" ? 0.55 : 0.12 });
-          } else g.position.set(xz.x, 0, xz.z);
+          } else if (drag && drag.g === g) {
+            // the piece under the pointer stays there until the drag ends
+          } else if (!(run && run.x1 === xz.x && run.z1 === xz.z)) {
+            // a repaint mid-glide (a selection, a quick reply) lets the glide finish; anything else snaps
+            anims = anims.filter(function (a) { return a.g !== g; });
+            g.position.set(xz.x, 0, xz.z);
+          }
         });
         pool = next;
       }
@@ -302,27 +312,60 @@
 
       // Clicks: a piece under the pointer wins over the square behind it, so a tall piece selects itself.
       var down = null, ray = new T.Raycaster(), ndc = new T.Vector2();
-      function squareAt(e) {
+      function aimRay(e) {
         var box = canvas.getBoundingClientRect();
         ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
         ray.setFromCamera(ndc, camera);
+      }
+      // where the pointer meets the board's surface, and the square there
+      function onBoard(e) {
+        aimRay(e);
+        var oy = ray.ray.origin.y, dy = ray.ray.direction.y;
+        if (dy >= 0) return null;
+        var t = -oy / dy;
+        return { x: ray.ray.origin.x + ray.ray.direction.x * t, z: ray.ray.origin.z + ray.ray.direction.z * t };
+      }
+      function squareOf(pt) {
+        if (!pt) return null;
+        var f = Math.floor(pt.x + 4), r = Math.floor(4 - pt.z);
+        return f >= 0 && f < 8 && r >= 0 && r < 8 ? FILES[f] + (r + 1) : null;
+      }
+      function squareAt(e) {
+        aimRay(e);
         var hits = ray.intersectObjects(pieces.children, true);
         for (var i = 0; i < hits.length; i++) {
           var o = hits[i].object;
           while (o && !o.userData.sq) o = o.parent;
           if (o) return o.userData.sq;
         }
-        var oy = ray.ray.origin.y, dy = ray.ray.direction.y;
-        if (dy >= 0) return null;
-        var t = -oy / dy, x = ray.ray.origin.x + ray.ray.direction.x * t, z = ray.ray.origin.z + ray.ray.direction.z * t;
-        var f = Math.floor(x + 4), r = Math.floor(4 - z);
-        return f >= 0 && f < 8 && r >= 0 && r < 8 ? FILES[f] + (r + 1) : null;
+        return squareOf(onBoard(e));
       }
       // the focus frame follows the keyboard only: a click on the canvas hides it until the next key press
       var byKey = false;
-      function onDown(e) { byKey = false; onFocus(); if (e.button === 0) down = { x: e.clientX, y: e.clientY }; }
+      // A press on a piece that may move can become a drag once the pointer travels a few pixels; otherwise it is a click.
+      function onDown(e) {
+        byKey = false; onFocus();
+        if (e.button !== 0) return;
+        down = { x: e.clientX, y: e.clientY, id: e.pointerId, from: null };
+        var n = squareAt(e), h = hooks();
+        if (n && pool[n] && h && h.canDrag && h.canDrag(n)) down.from = n;
+      }
       function onKey() { byKey = true; window.setTimeout(onFocus, 0); }
+      function endDrag(e, cancel) {
+        var d = drag, h = hooks(); drag = null; down = null;
+        var to = cancel ? null : squareOf(onBoard(e));
+        if (h && to && to !== d.from && h.dests(d.from).indexOf(to) >= 0) {
+          var xz = at(to); d.g.position.set(xz.x, 0, xz.z);
+          dropped = true;   // the piece is already there: no glide from the start square
+          h.drop(d.from, to);
+        } else {
+          var back = at(d.from); d.g.position.set(back.x, 0, back.z);
+          if (h && h.dragCancel) h.dragCancel(d.from);
+        }
+        draw();
+      }
       function onUp(e) {
+        if (drag) { endDrag(e, false); return; }
         if (!down) return;
         var far = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 8;
         down = null;
@@ -330,8 +373,20 @@
         var n = squareAt(e);
         if (n && hooks()) hooks().click(n);
       }
+      function onCancel(e) { if (drag) endDrag(e, true); down = null; }
       function onMove(e) {
         if (!state) return;
+        if (down && down.from && !drag && e.pointerId === down.id && Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) >= 6) {
+          drag = { from: down.from, g: pool[down.from] };
+          anims = anims.filter(function (a) { return a.g !== drag.g; });
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+          var h = hooks(); if (h && h.dragStart) h.dragStart(drag.from);
+        }
+        if (drag) {
+          var pt = onBoard(e);
+          if (pt) { drag.g.position.set(Math.max(-4, Math.min(4, pt.x)), 0.35, Math.max(-4, Math.min(4, pt.z))); draw(); }
+          return;
+        }
         var n = squareAt(e), pc = n && pool[n];
         var live = el.hasAttribute("data-live") || !!state.mover;
         canvas.toggleAttribute("data-point", !!n && live && ((pc && pc.userData.code[0] === state.mover) || !!(state.targets && state.targets[n])));
@@ -343,6 +398,7 @@
       canvas.addEventListener("pointerdown", onDown);
       canvas.addEventListener("pointerup", onUp);
       canvas.addEventListener("pointermove", onMove);
+      canvas.addEventListener("pointercancel", onCancel);
       el.addEventListener("focusin", onFocus);
       el.addEventListener("focusout", onFocus);
       document.addEventListener("keydown", onKey, true);
@@ -372,7 +428,8 @@
 
       readTheme();
       size();
-      var view = { update: update, look: look, destroy: destroy, onLost: null };
+      // pieceCount lets a test check that the 3D pieces match the 2D grid after a run of moves
+      var view = { update: update, look: look, destroy: destroy, onLost: null, pieceCount: function () { return pieces.children.length; } };
       return view;
     });
   }

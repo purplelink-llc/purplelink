@@ -89,7 +89,9 @@
   function load3d() {
     if (!loading3d) loading3d = new Promise(function (resolve, reject) {
       var s = document.createElement("script");
-      s.src = "/games/chess/board3d.js";
+      // the page names the file in a prefetch link, so the build's ?v= stamp reaches it (games JS is cached for a year)
+      var link = document.querySelector("link[data-board3d]");
+      s.src = (link && link.getAttribute("href")) || "/games/chess/board3d.js";
       s.onload = function () { if (window.PLBoard3D) resolve(window.PLBoard3D); else reject(new Error("3d")); };
       s.onerror = function () { loading3d = null; reject(new Error("3d")); };
       document.head.appendChild(s);
@@ -125,9 +127,10 @@
       v.onLost = function () { v.destroy(); el._cb3d = null; note3d(wrap, "The 3D view stopped, so the flat board is back."); };
       note3d(wrap, "");
       if (el._cbState) v.update(el._cbState);
-    }).catch(function () {
+    }).catch(function (e) {
       el._cb3dBusy = false;
-      note3d(wrap, "The 3D view needs WebGL, which this browser has turned off. The flat board works the same.");
+      note3d(wrap, e && e.message === "webgl" ? "The 3D view needs WebGL, which this browser has turned off. The flat board works the same."
+        : "The 3D view could not load. The flat board works the same.");
     });
   }
 

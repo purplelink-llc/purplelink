@@ -570,6 +570,7 @@ CP_BODY = """      <div class="games-wrap">
                 <label class="ch-set-row"><span>Pieces</span><select data-pref="set"></select></label>
                 <label class="ch-set-row"><span>Board</span><select data-pref="theme"></select></label>
                 <label class="ch-set-row"><span>View</span><select data-pref="view"></select></label>
+                <link rel="prefetch" href="/games/chess/board3d.js" as="script" data-board3d>
               </div>
               <div class="ch-set-grid ch-set-colors" hidden>
                 <label class="ch-set-row"><span>Light squares</span><input type="color" data-pref="light"></label>
