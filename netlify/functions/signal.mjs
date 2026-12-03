@@ -72,6 +72,9 @@ export default async function handler(request) {
     const key = counterKey(isoWeek(), kind, b.value, kind === "whynot" ? tdBucket(td) : "");
     const n = parseInt((await store.get(key)) || "0", 10) || 0;
     await store.set(key, String(n + 1));
-  } catch (_) { /* never surface a storage hiccup to the visitor */ }
+  } catch (err) {
+    // Never surface a storage hiccup to the visitor, but log it so a lost answer is not read as no answers.
+    console.error("signal: counter write failed:", String(err).slice(0, 200));
+  }
   return res(204);
 }

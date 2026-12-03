@@ -64,17 +64,21 @@ export async function bumpToolCount(store, day, slug, field) {
   return true;
 }
 
-/** Counts for a list of YYYY-MM-DD days: { "<day>": { "<slug>": counts } }, skipping unknown slugs and empty days. */
-export async function readToolCounts(store, days) {
+/**
+ * Counts for a list of YYYY-MM-DD days: { "<day>": { "<slug>": counts } }, skipping unknown slugs and empty days.
+ * When `errs` ({ days, records }) is passed, a day whose listing failed and a record whose read failed are counted there,
+ * so the caller can tell "no use" from "could not read".
+ */
+export async function readToolCounts(store, days, errs = null) {
   const out = {};
   for (const day of days) {
     let listing;
-    try { listing = await store.list({ prefix: `d/${day}/` }); } catch (_) { continue; }
+    try { listing = await store.list({ prefix: `d/${day}/` }); } catch (_) { if (errs) errs.days += 1; continue; }
     for (const b of (listing && listing.blobs) || []) {
       const slug = b.key.split("/")[2];
       if (!SLUG_SET.has(slug)) continue;
       let cur = null;
-      try { cur = await store.get(b.key, { type: "json" }); } catch (_) { /* skip */ }
+      try { cur = await store.get(b.key, { type: "json" }); } catch (_) { if (errs) errs.records += 1; }
       if (!cur) continue;
       const row = emptyCounts();
       for (const f of COUNT_FIELDS) row[f] = Number.isInteger(cur[f]) && cur[f] >= 0 ? cur[f] : 0;

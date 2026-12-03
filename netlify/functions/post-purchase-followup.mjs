@@ -33,7 +33,7 @@ async function dueOrdersFor(nowS, secretKey) {
     const qs = new URLSearchParams({ "created[gte]": String(gte), "created[lte]": String(lte), limit: "100" });
     qs.append("expand[]", "data.payment_intent.latest_charge");
     if (after) qs.set("starting_after", after);
-    const resp = await fetch(`${STRIPE_API}/checkout/sessions?${qs}`, { headers: { Authorization: `Bearer ${secretKey}` } });
+    const resp = await fetch(`${STRIPE_API}/checkout/sessions?${qs}`, { headers: { Authorization: `Bearer ${secretKey}` }, signal: AbortSignal.timeout(15000) });
     if (!resp.ok) return { error: `stripe_${resp.status}` };
     const data = await resp.json().catch(() => null);
     const rows = data?.data ?? [];
@@ -79,6 +79,7 @@ export async function runFollowups({ nowS = Math.floor(Date.now() / 1000), send 
     try {
       const resp = await (send || fetch)(RESEND_API_URL, {
         method: "POST",
+        signal: AbortSignal.timeout(8000),
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${resendKey}` },
         body: JSON.stringify(mail),
       });
@@ -94,8 +95,17 @@ export async function runFollowups({ nowS = Math.floor(Date.now() / 1000), send 
 }
 
 export default async function handler() {
-  const result = await runFollowups();
-  console.log("post-purchase-followup", JSON.stringify(result));
+  let result;
+  try {
+    result = await runFollowups();
+  } catch (err) {
+    // A hung or failed Stripe or Blobs call used to end the run with no line in the log at all.
+    result = { ok: false, reason: "error" };
+    console.error("post-purchase-followup: run failed:", String(err).slice(0, 200));
+  }
+  // A failed run or failed sends go to the error log, where an operator looks; a clean run logs as before.
+  if (!result.ok || result.failed) console.error("post-purchase-followup", JSON.stringify(result));
+  else console.log("post-purchase-followup", JSON.stringify(result));
   return new Response(JSON.stringify(result), { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
 

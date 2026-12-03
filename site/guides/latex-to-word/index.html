@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
     <title>Convert LaTeX to Word: Free Step-by-Step Guide | Purplelink</title>
-    <meta name="description" content="How to convert a LaTeX .tex paper into a Word .docx manuscript for free - what survives the conversion, what to check, and a free in-browser converter.">
+    <meta name="description" content="How to convert a LaTeX .tex paper into a Word .docx manuscript for free, or into an OpenDocument .odt for LibreOffice - what survives the conversion, what happens to your bibliography style, and what to check.">
     <link rel="canonical" href="https://purplelink.llc/guides/latex-to-word/">
     <meta property="og:title" content="Convert a LaTeX Paper to Word (Free)">
     <meta property="og:description" content="How to convert a LaTeX .tex paper into a Word .docx manuscript for free - what survives the conversion, what to check, and a free in-browser converter.">
@@ -78,7 +78,7 @@
           "publisher": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/", "logo": { "@type": "ImageObject", "url": "https://purplelink.llc/assets/purplelink-logo.png" } },
           "mainEntityOfPage": "https://purplelink.llc/guides/latex-to-word/",
           "datePublished": "2026-05-28",
-          "dateModified": "2026-05-28",
+          "dateModified": "2026-12-03",
           "image": "https://purplelink.llc/assets/og/tools-launch.png"
         },
         {
@@ -87,7 +87,9 @@
         { "@type": "Question", "name": "Is the LaTeX to Word converter free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The converter is free. Files are converted on our server and deleted once the result is built." } },
         { "@type": "Question", "name": "Will my equations survive the conversion?", "acceptedAnswer": { "@type": "Answer", "text": "Most inline and display math converts to native Word equations. Very complex or custom-macro math should be spot-checked after conversion." } },
         { "@type": "Question", "name": "How do I keep my citations?", "acceptedAnswer": { "@type": "Answer", "text": "Include your .bib file by uploading a ZIP of your project. The converter resolves cite commands and builds the bibliography in the Word document." } },
-        { "@type": "Question", "name": "Can I anonymize the paper for blind review?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The converter has an optional anonymize step that strips author identifying information for double-blind submissions." } }
+        { "@type": "Question", "name": "Can I anonymize the paper for blind review?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The converter has an optional anonymize step that strips author identifying information for double-blind submissions." } },
+        { "@type": "Question", "name": "Why does my bibliography look different in Word or LibreOffice?", "acceptedAnswer": { "@type": "Answer", "text": "Pandoc formats citations with a CSL style, not with your .bst file or biblatex style. Without a .csl file it uses Chicago author-date. Pick the matching style from the Zotero style repository and pass it with --csl, or use make4ht with the odt format, which keeps the biblatex output." } },
+        { "@type": "Question", "name": "Can I convert LaTeX to ODT for LibreOffice Writer?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Pandoc writes an .odt with pandoc main.tex --citeproc -o main.odt, and LibreOffice Writer opens it. Fonts and margins come out as LibreOffice defaults, so set them after converting." } }
           ]
         },
         {
@@ -148,6 +150,20 @@
           <p class="guide-app-card-link"><a href="/moderntex/?utm_source=guide-card&amp;utm_medium=site&amp;utm_campaign=guide-trial-card">About ModernTex</a></p>
         </aside>
 
+        <h2>Converting to OpenDocument (.odt) for LibreOffice</h2>
+        <p>If your co-author or department uses LibreOffice Writer, an OpenDocument <code>.odt</code> file opens there without the compatibility step a .docx sometimes needs. There are two ways to get one from LaTeX, and they differ mostly in what happens to your bibliography.</p>
+        <h3>Route 1: Pandoc</h3>
+        <p>Pandoc gives a clean, editable file. Run it in the folder that holds the <code>.tex</code> and <code>.bib</code> files:</p>
+        <pre><code>pandoc main.tex --citeproc --bibliography=references.bib -o main.odt</code></pre>
+        <p>Pandoc reads <code>\cite</code>, <code>\parencite</code> and <code>\textcite</code> and writes the references itself, with a CSL style. Unless you pass a <code>.csl</code> file with <code>--csl=style.csl</code>, that style is Chicago author-date. In a test with a biblatex <code>authoryear</code> document, Pandoc printed "Knuth, Donald E. 1984." where biblatex printed "Knuth, Donald E. (1984).", so a small difference in punctuation can appear even when the style looks alike.</p>
+        <h3>Route 2: make4ht</h3>
+        <p>make4ht is part of MacTeX and full TeX Live. It runs your real LaTeX build, so the bibliography comes from biblatex and biber, not from CSL. Add the <code>latexmk_build</code> extension so biber runs:</p>
+        <pre><code>make4ht -f odt+latexmk_build main.tex</code></pre>
+        <p>Without that extension, make4ht runs LaTeX but not biber. In my test the cite keys appeared as raw text (knuth84) and there was no reference list. With it, the author-year citations and the reference list matched the PDF.</p>
+        <p>Both routes have the same limits. The page size, margins and fonts come out as LibreOffice defaults, not the layout of your class file, so set them in Writer after converting. Check tables, equations and figures the same way you would after a .docx conversion.</p>
+        <p>The <a href="/tools/latex-to-word/">free converter</a> on this site writes .docx only. It uses Pandoc with citeproc, so the bibliography note above applies to it too.</p>
+        <p>In ModernTex, the Pandoc menu in the Submission Checker writes .docx and .odt as well as .rtf and Markdown. It needs Pandoc installed on the Mac (<code>brew install pandoc</code>), and it runs Pandoc with citeproc and no choice of CSL file yet, so the same bibliography caveat applies.</p>
+
         <h2>What converts well</h2>
         <ul>
           <li>Headings, paragraphs, and basic text formatting (bold, italic, emphasis).</li>
@@ -178,6 +194,8 @@
         <details><summary>Will my equations survive the conversion?</summary><div class="faq-body">Most inline and display math converts to native Word equations. Very complex or custom-macro math should be spot-checked after conversion.</div></details>
         <details><summary>How do I keep my citations?</summary><div class="faq-body">Include your <code>.bib</code> file by uploading a ZIP of your project. The converter resolves <code>\cite</code> commands and builds the bibliography in the Word document.</div></details>
         <details><summary>Can I anonymize the paper for blind review?</summary><div class="faq-body">Yes. The converter has an optional anonymize step that strips author identifying information for double-blind submissions.</div></details>
+        <details><summary>Why does my bibliography look different in Word or LibreOffice?</summary><div class="faq-body">Pandoc formats citations with a CSL style, not with your <code>.bst</code> file or biblatex style. Without a <code>.csl</code> file it uses Chicago author-date. Pick the style that matches your journal from the <a href="https://www.zotero.org/styles" rel="noopener">Zotero style repository</a> and pass it with <code>--csl</code>, or use make4ht with the odt format, which keeps the biblatex output.</div></details>
+        <details><summary>Can I convert LaTeX to ODT for LibreOffice Writer?</summary><div class="faq-body">Yes. <code>pandoc main.tex --citeproc -o main.odt</code> writes an .odt that Writer opens. Fonts and margins come out as LibreOffice defaults, so set them after converting. The section above also shows the make4ht route.</div></details>
       </section>
 
       <!-- moderntex-cta -->

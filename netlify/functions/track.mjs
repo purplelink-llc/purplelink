@@ -160,14 +160,18 @@ export default async function handler(request, context) {
   } catch (_) { /* limiter unavailable: record the event */ }
 
   if (toolField) {
-    try { await bumpToolCount(getStore("tool-counts"), day, toolSlug, toolField); } catch (_) { /* counts are best effort */ }
+    // Best effort for the visitor (still 204), but logged: a silent failure reads as a flat zero on the dashboard.
+    try { await bumpToolCount(getStore("tool-counts"), day, toolSlug, toolField); } catch (err) {
+      console.error("track: tool-count write failed:", String(err).slice(0, 200));
+    }
   }
   if (countOnly) return new Response(null, { status: 204 });
 
   try {
     await getStore("analytics").setJSON(`ev/${day}/${Date.now()}-${randomUUID().slice(0, 8)}`, rec);
-  } catch (_) {
-    // Never let analytics failure surface to the visitor.
+  } catch (err) {
+    // Never let analytics failure surface to the visitor, but log it: unlogged, a Blobs outage reads as a quiet day.
+    console.error("track: event write failed:", String(err).slice(0, 200));
   }
   return new Response(null, { status: 204 });
 }
