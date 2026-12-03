@@ -408,3 +408,73 @@
 @media print {
   .flair-spot, .flair-progress, .flair-marks { display: none; }
 }
+
+/* ─── Before and after: data-flair="compare" ─────────────────────────── */
+
+.flair-compare { max-width: 960px; margin: clamp(24px, 4vw, 40px) auto 0; }
+/* Default (no script): the two captures side by side, each with its label. */
+.flair-compare-frame {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+.flair-compare-pane { position: relative; margin: 0; }
+.flair-compare-pane img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px -28px color-mix(in oklch, var(--purple) 35%, transparent);
+}
+.flair-compare-tag {
+  position: absolute;
+  bottom: 12px;
+  padding: 3px 12px;
+  border-radius: 100px;
+  background: color-mix(in oklch, var(--bg) 88%, transparent);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.flair-compare-pane:first-child .flair-compare-tag { left: 12px; }
+.flair-compare-pane:last-child .flair-compare-tag { right: 12px; }
+
+/* Live (script ran): the captures stack, and the after copy shows right of the line. */
+[data-compare-live] .flair-compare-frame { --cut: 50%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+[data-compare-live] .flair-compare-pane { grid-area: 1 / 1; }
+[data-compare-live] .flair-compare-pane:last-child { clip-path: inset(0 0 0 var(--cut)); }
+[data-compare-live] .flair-compare-frame::after {
+  content: "";
+  grid-area: 1 / 1;
+  justify-self: start;
+  width: 2px;
+  margin-left: calc(var(--cut) - 1px);
+  background: var(--purple);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--bg) 60%, transparent);
+  pointer-events: none;
+  position: relative;
+  z-index: 1;
+}
+.flair-compare-control {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 560px;
+  margin: 18px auto 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.flair-compare-control[hidden] { display: none; }
+.flair-compare-control input { flex: 1; min-height: 32px; accent-color: var(--purple); cursor: ew-resize; }
+.flair-compare figcaption { margin-top: 14px; font-size: 0.85rem; color: var(--muted); text-align: center; max-width: 68ch; margin-inline: auto; }
+/* On paper both copies show, side by side. */
+@media print {
+  [data-compare-live] .flair-compare-frame { grid-template-columns: 1fr 1fr; gap: 16px; }
+  [data-compare-live] .flair-compare-pane { grid-area: auto; }
+  [data-compare-live] .flair-compare-pane:last-child { clip-path: none; }
+  [data-compare-live] .flair-compare-frame::after,
+  .flair-compare-control { display: none; }
+}

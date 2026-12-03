@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
     <script src="/motion.js" defer></script>
+    <script src="/product-flair.js" defer></script>
     <meta name="description" content="ModernPaper is a Mac PDF reader and editor for academics: annotations, a search index, OCR, read-aloud, forms, page tools and redaction. $49 once, with a 7-day trial.">
     <link rel="canonical" href="https://purplelink.llc/modernpaper/">
     <meta property="og:title" content="ModernPaper - PDF Reader and Editor for Academics">
@@ -30,6 +31,7 @@
   "@graph": [
     {
       "@type": "SoftwareApplication",
+      "screenshot": "https://purplelink.llc/assets/modernpaper-screens/hero-1920.webp",
       "name": "ModernPaper",
       "applicationCategory": "ProductivityApplication",
       "applicationSubCategory": "PDF reader and editor",
@@ -80,7 +82,6 @@
 }
     </script>
     <link rel="stylesheet" href="/product-flair.css">
-    <link rel="stylesheet" href="/modernpaper/modernpaper.css">
     <script src="/tools/paper-review/paid-tool-landing.js" defer></script>
     <script src="/buddy-chat/loader.js" defer></script>
   </head>
@@ -104,7 +105,8 @@
 
     <main id="main-content">
 
-    <div class="app-hero modernpaper-hero">
+    <div class="app-hero">
+      <img class="app-hero-icon" src="/assets/modernpaper-icon.webp" width="120" height="120" fetchpriority="high" alt="ModernPaper app icon">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
           <span class="platform-tag platform-macos">macOS</span>
@@ -120,6 +122,12 @@
         <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $49 payment. Your license key is on the page after you pay and in your receipt email. Every future version is included. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase for a refund. Version 1.1.0, released December 3, 2026. 16 MB disk image. Needs macOS 14 or later, on Apple silicon or Intel.</p>
         <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=modernpaper-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once.</p>
       </div>
+      <figure class="app-hero-window">
+        <div class="frame-soft">
+          <img src="/assets/modernpaper-screens/hero-1360.webp" srcset="/assets/modernpaper-screens/hero-800.webp 800w, /assets/modernpaper-screens/hero-1360.webp 1360w, /assets/modernpaper-screens/hero-1920.webp 1920w" sizes="(min-width: 1100px) 52vw, 92vw" alt="ModernPaper 1.1.0 in dark mode with a sample paper open: the paper's contents in a sidebar on the left, and the first page with its title, abstract and two columns of text" width="1360" height="860" fetchpriority="high" decoding="async">
+        </div>
+        <figcaption>ModernPaper 1.1.0 on an invented sample paper, with its contents in the sidebar.</figcaption>
+      </figure>
     </div>
 
     <section class="features-section" aria-labelledby="does-h">
@@ -140,6 +148,71 @@
           <p>Fill forms, rearrange pages, and redact text so it is removed from the file, not just covered.</p>
         </div>
       </div>
+    </section>
+
+
+    <section class="flair-scene flair-scene--swap" id="tour" data-flair="steps" aria-labelledby="tour-h">
+      <div class="flair-track" data-flair-track>
+        <div class="flair-stage">
+          <div class="flair-head">
+            <h2 id="tour-h">A paper in ModernPaper</h2>
+            <p>These are captures of version 1.1.0 on a Mac. The paper, its authors and its data are invented for this page.</p>
+          </div>
+          <div class="flair-steps-wrap">
+            <ol class="flair-steps flair-steps--tour">
+              <li data-step>
+                <div class="flair-step-text">
+                  <h3>Mark it up</h3>
+                  <p>Highlights and notes are saved into the PDF. The Pages sidebar shows every page with its marks, so you can see where you stopped.</p>
+                </div>
+                <figure class="flair-step-shot">
+                  <img src="/assets/modernpaper-screens/pages-1360.webp" srcset="/assets/modernpaper-screens/pages-800.webp 800w, /assets/modernpaper-screens/pages-1360.webp 1360w, /assets/modernpaper-screens/pages-1920.webp 1920w" sizes="(min-width: 900px) 60vw, 92vw" alt="ModernPaper with the Pages sidebar open: three page thumbnails on the left, and the first page of the sample paper with two passages highlighted in yellow and a note icon beside each" width="1360" height="860" loading="lazy" decoding="async">
+                  <figcaption>Two highlighted passages, each with a margin note.</figcaption>
+                </figure>
+              </li>
+              <li data-step>
+                <div class="flair-step-text">
+                  <h3>Change how the page looks</h3>
+                  <p>Pick a page theme for the light in the room. Midnight is shown here, and Sepia, Grey, Dusk and Black are in the same menu. The theme changes the screen only, and the PDF stays as it was.</p>
+                </div>
+                <figure class="flair-step-shot">
+                  <img src="/assets/modernpaper-screens/midnight-1360.webp" srcset="/assets/modernpaper-screens/midnight-800.webp 800w, /assets/modernpaper-screens/midnight-1360.webp 1360w, /assets/modernpaper-screens/midnight-1920.webp 1920w" sizes="(min-width: 900px) 60vw, 92vw" alt="The same sample paper in the Midnight page theme: a dark blue page with light text" width="1360" height="860" loading="lazy" decoding="async">
+                  <figcaption>The Midnight theme on the same paper.</figcaption>
+                </figure>
+              </li>
+              <li data-step>
+                <div class="flair-step-text">
+                  <h3>Open a Word file</h3>
+                  <p>A .docx file opens as a PDF, converted on your Mac. A bar at the top says nothing was uploaded. Save the file to keep the PDF.</p>
+                </div>
+                <figure class="flair-step-shot">
+                  <img src="/assets/modernpaper-screens/docx-1360.webp" srcset="/assets/modernpaper-screens/docx-800.webp 800w, /assets/modernpaper-screens/docx-1360.webp 1360w, /assets/modernpaper-screens/docx-1920.webp 1920w" sizes="(min-width: 900px) 60vw, 92vw" alt="A Word document titled Seminar reading guide (draft) open in ModernPaper as a PDF, under a bar that reads: Converted from a Word document on this Mac; nothing was uploaded. Save to keep it as a PDF." width="1360" height="860" loading="lazy" decoding="async">
+                  <figcaption>A Word draft, opened as a PDF with no upload.</figcaption>
+                </figure>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="screenshots-section compare-section" aria-labelledby="redact-h">
+      <h2 id="redact-h">Redaction removes the words</h2>
+      <p class="section-intro">A black box drawn over a name leaves the name in the file, where copy and paste can still find it. Redact takes the words out. Drag the line to compare the original notes with the copy ModernPaper saved.</p>
+      <figure class="flair-compare" data-flair="compare">
+        <div class="flair-compare-frame">
+          <div class="flair-compare-pane">
+            <img src="/assets/modernpaper-screens/before-1360.webp" srcset="/assets/modernpaper-screens/before-800.webp 800w, /assets/modernpaper-screens/before-1360.webp 1360w, /assets/modernpaper-screens/before-1920.webp 1920w" sizes="(min-width: 1000px) 960px, 94vw" alt="Before: invented interview notes showing a participant's name, email address and phone number, and an advisor's name, as ordinary text" width="1360" height="860" loading="lazy" decoding="async">
+            <span class="flair-compare-tag" aria-hidden="true">Before</span>
+          </div>
+          <div class="flair-compare-pane">
+            <img src="/assets/modernpaper-screens/after-1360.webp" srcset="/assets/modernpaper-screens/after-800.webp 800w, /assets/modernpaper-screens/after-1360.webp 1360w, /assets/modernpaper-screens/after-1920.webp 1920w" sizes="(min-width: 1000px) 960px, 94vw" alt="After: the redacted copy, with solid black bars where the name, email address, phone number and the advisor's name were" width="1360" height="860" loading="lazy" decoding="async">
+            <span class="flair-compare-tag" aria-hidden="true">After</span>
+          </div>
+        </div>
+        <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
+        <figcaption>Captures of an invented document. A separate PDF text tool finds none of the redacted words in the saved copy.</figcaption>
+      </figure>
     </section>
 
     <section class="features-section" aria-labelledby="new-h">
