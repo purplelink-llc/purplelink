@@ -10,7 +10,8 @@ upload. Checks:
   text        no prices, emoji, em dashes or hype words in titles, narration or on-screen text
   commands    no destructive commands; sudo only for allowlisted tools (tlmgr), and only with tug.org/ctan.org docs
   honesty     every output line on screen appears in a recorded verification run, and the gate re-runs those
-              commands itself (with TeX Live on PATH) to confirm the recorded output is real
+              commands itself (with TeX Live on PATH) to confirm the recorded output is real; a command can read a
+              committed fixture through $HOWTO_REPO (the repository root)
   sources     at least one https demand source; every documentation link answers 200; images exist
   thumbnails  (storyboards not yet in the ledger) A is the "diff" design: a short hook plus the real before and after
               strings, each copied verbatim from the storyboard's on-screen lines; a face variant needs a real image
@@ -131,7 +132,10 @@ def head_ok(url: str) -> bool:
 
 
 def rerun(cmd: str) -> str:
-    env = {"PATH": f"{TEX_BIN}:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(Path.home()), "LANG": "en_US.UTF-8"}
+    # HOWTO_REPO lets a command read a committed fixture (video/howto/fixtures/...), such as a file an app wrote,
+    # so the after state is re-checked too instead of being taken on trust.
+    env = {"PATH": f"{TEX_BIN}:/usr/bin:/bin:/usr/sbin:/sbin", "HOME": str(Path.home()), "LANG": "en_US.UTF-8",
+           "HOWTO_REPO": str(REPO)}
     r = subprocess.run(["/bin/zsh", "-c", cmd], capture_output=True, text=True, timeout=120, env=env,
                        cwd=str(Path(os.environ.get("TMPDIR", "/tmp"))))
     return r.stdout + r.stderr

@@ -86,6 +86,7 @@ APP_TAGS = {
     "panely": ["windowmanagement"], "summonly": ["spotlight"], "tapefolio": ["transcription"],
     "keyfeel": ["typingsounds"], "batterymeter": ["macbattery"], "vitae": ["academiclife"],
     "paper-review": ["academicwriting"], "scholar-utility-belt": ["googlescholar"],
+    "modernpaper": ["pdf"],
 }
 
 
