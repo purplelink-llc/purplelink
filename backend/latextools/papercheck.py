@@ -655,6 +655,10 @@ _PAGE_NUMBER_LINE = re.compile(r"^\d{1,3}$")
 # ("ECML PKDD 2013, Prague, ..., pages 387-402.") does not end the entry.
 _NATBIB_END_YEAR = re.compile(r"(?<!\d)(?:1[89]|20)\d{2}[a-z]?\.(?:\s+(?:URL\b|https?://|doi:).*)?$")
 _NATBIB_TRAILER_LINE = re.compile(r"(?:URL\b|https?://|www\.|doi:|DOI\b|Accessed\b)")
+# A line that ends inside a URL's host name ("https://openreview.", "http://doi.acm.", "https://www.") and a next
+# line that goes on with the rest of the host and its path ("net/forum?id=...", "org/10.1145/...", "langchain.com/").
+_NATBIB_URL_HOST_CUT = re.compile(r"(?:https?://|\bwww\.)[^/\s]*\.$")
+_NATBIB_URL_HOST_REST = re.compile(r"[a-z][a-z0-9-]*(?:\.[a-z0-9-]+)*/")
 # An entry longer than this is body text that follows the list (an appendix paragraph), not a reference.
 _NATBIB_MAX_ENTRY_CHARS = 1500
 # Prose that follows the list cites in running text ("Zou et al. (2023) aim to", "(Bai et al., 2022b; ...").
@@ -689,13 +693,17 @@ def _split_natbib_wrapped(txt: str) -> Optional[list[str]]:
         return None
     entries: list[str] = []
     cur: list[str] = []
-    for line in lines:
+    for i, line in enumerate(lines):
         if not cur and entries and _NATBIB_TRAILER_LINE.match(line):
             cur = [entries.pop()]   # "URL ..." / "Accessed: ..." after "..., 2023." belongs to that entry
         cur.append(line)
         joined = " ".join(cur)
         url_tail = _NATBIB_YEAR.search(joined) and re.search(r"URL\b|https?://", joined)
-        if line.endswith(".") and (_NATBIB_END_YEAR.search(line) or url_tail):
+        # A URL broken inside its host ("URL https://openreview." / "net/forum?id=...") ends the line with a dot
+        # that is not the entry's full stop; the next line carries the rest of the URL.
+        url_wrapped = (i + 1 < len(lines) and _NATBIB_URL_HOST_CUT.search(line)
+                       and _NATBIB_URL_HOST_REST.match(lines[i + 1]))
+        if line.endswith(".") and (_NATBIB_END_YEAR.search(line) or url_tail) and not url_wrapped:
             entries.append(" ".join(cur))
             cur = []
     if cur:
