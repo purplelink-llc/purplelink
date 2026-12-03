@@ -45,7 +45,7 @@ export function createReminder({ getStore, env, fetchFn = (...a) => fetch(...a),
     if (!apiKey) return { sent: 0, skipped: "no_api_key" };
     const store = getStore("games-accounts");
     const idx = dayIndexUTC(new Date(now() - 6 * 3600 * 1000));   // 8 pm Eastern is still the same puzzle day
-    let sent = 0, checked = 0;
+    let sent = 0, checked = 0, failed = 0;
     const { blobs } = await store.list({ prefix: "acct:" });
     for (const { key } of blobs) {
       if (sent >= MAX_PER_RUN) break;
@@ -55,15 +55,17 @@ export function createReminder({ getStore, env, fetchFn = (...a) => fetch(...a),
       const risks = streakAtRisk(acct.data, idx);
       if (!risks.length) continue;
       const mail = reminderMail(acct.email, key.slice("acct:".length), acct.remindToken, risks);
+      // A failed send is retried on the next run (lastRemind is not set), but it is counted and logged instead of
+      // vanishing: a run where Resend refused every mail used to look like a quiet night.
       try {
-        const resp = await fetchFn(RESEND_API_URL, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` }, body: JSON.stringify(mail) });
-        if (!resp.ok) continue;
-      } catch (_) { continue; }
+        const resp = await fetchFn(RESEND_API_URL, { method: "POST", signal: AbortSignal.timeout(8000), headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` }, body: JSON.stringify(mail) });
+        if (!resp.ok) { failed++; console.error(`games-reminder: Resend answered ${resp.status}`); continue; }
+      } catch (err) { failed++; console.error("games-reminder: Resend unreachable:", String(err).slice(0, 200)); continue; }
       acct.lastRemind = idx;
       await store.setJSON(key, acct);
       sent++;
     }
-    return { sent, checked, idx };
+    return { sent, checked, idx, ...(failed ? { failed } : {}) };
   };
 }
 
