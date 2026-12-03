@@ -88,34 +88,9 @@ const HEARD_OPTIONS = [
   ["Other", "other"],
 ];
 
-// ModernTex only: two more optional dropdowns, so an order says who bought and in which field. With the
-// "heard" question above that is Stripe's maximum of three custom fields. Stripe limits: label.custom up to
-// 50 characters, option label and value up to 100, up to 200 options; values here are lowercase letters and digits.
-// The answers stay in Stripe (dashboard and exports); sales.mjs reads them back as counts only.
-export const ROLE_FIELD = {
-  key: "role",
-  label: "Which best describes you?",
-  options: [
-    ["Graduate student", "gradstudent"],
-    ["Faculty or researcher", "faculty"],
-    ["Industry researcher", "industry"],
-    ["Other", "other"],
-  ],
-};
-export const FIELD_FIELD = {
-  key: "field",
-  label: "Your main field?",
-  options: [
-    ["Computer science or engineering", "cseng"],
-    ["Mathematics, statistics or physics", "mathstatphys"],
-    ["Economics or finance", "econfin"],
-    ["Social sciences", "socsci"],
-    ["Humanities", "humanities"],
-    ["Life sciences", "lifesci"],
-    ["Other", "other"],
-  ],
-};
-const ROLE_FIELD_PRODUCTS = new Set(["moderntex"]);
+// ModernTex also asked "Which best describes you?" and "Your main field?" from 2026-10-13 to 2026-12-02. Nothing read the
+// answers, and the extra dropdowns sat above the card form on the product with the most abandoned checkouts, so they
+// were removed (the answers given stay in Stripe). Only the optional "heard" question remains.
 
 // The trial day the app's Buy link carries (?td=): a whole number of days 0 to 30, or the word "unknown".
 // Anything else is dropped. Returns the string to store, or "".
@@ -610,20 +585,6 @@ export default async function handler(request) {
     HEARD_OPTIONS.forEach(([label, value], i) => {
       params[`custom_fields[0][dropdown][options][${i}][label]`] = label;
       params[`custom_fields[0][dropdown][options][${i}][value]`] = value;
-    });
-  }
-  if (mode === "payment" && !photo && ROLE_FIELD_PRODUCTS.has(product)) {
-    [ROLE_FIELD, FIELD_FIELD].forEach((f, n) => {
-      const i = n + 1;
-      params[`custom_fields[${i}][key]`] = f.key;
-      params[`custom_fields[${i}][label][type]`] = "custom";
-      params[`custom_fields[${i}][label][custom]`] = f.label;
-      params[`custom_fields[${i}][type]`] = "dropdown";
-      params[`custom_fields[${i}][optional]`] = "true";
-      f.options.forEach(([label, value], j) => {
-        params[`custom_fields[${i}][dropdown][options][${j}][label]`] = label;
-        params[`custom_fields[${i}][dropdown][options][${j}][value]`] = value;
-      });
     });
   }
   if (REFUND_TEXT[product]) params["custom_text[submit][message]"] = REFUND_TEXT[product];
