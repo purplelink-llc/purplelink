@@ -87,6 +87,7 @@ async function sendMail(mail) {
   try {
     const resp = await fetch(RESEND_API_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(8000),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify(mail),
     });
@@ -194,8 +195,9 @@ async function hasBought(email) {
     for (const address of [...new Set([email, email.toLowerCase()])]) {
       const resp = await fetch(`${STRIPE_API}/checkout/sessions?customer_details%5Bemail%5D=${encodeURIComponent(address)}&limit=100`, {
         headers: { Authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(8000),
       });
-      if (!resp.ok) return null;
+      if (!resp.ok) { console.error(`outbound-veil-reminder: buyer check answered ${resp.status}`); return null; }
       const data = await resp.json().catch(() => null);
       for (const s of data?.data ?? []) {
         const p = s?.metadata?.product;
@@ -224,7 +226,12 @@ export async function sendDueReminders(now = Date.now()) {
     if (now - Date.parse(record.createdAt) > KEEP_AT_MOST_DAYS * DAY_MS) { await drop(); result.expired++; continue; }
     if (now < Date.parse(record.remindAt)) continue;
     let bought;
-    try { bought = await hasBought(record.email); } catch (_) { bought = null; }
+    // An unknown buyer check defers the record (never email a buyer), but it is logged: a Stripe outage that lasts
+    // past the keep time used to age records out unsent with nothing in the log.
+    try { bought = await hasBought(record.email); } catch (err) {
+      console.error(`outbound-veil-reminder: buyer check unreachable:`, String(err).slice(0, 200));
+      bought = null;
+    }
     if (bought === null) { result.deferred++; continue; }
     if (bought) { await drop(); result.skippedBuyers++; continue; }
     const failure = await sendMail(reminderEmail(record.email, record.unsubscribeToken));
