@@ -18,7 +18,7 @@ httpx==0.27.2
 markitdown[pdf,docx,pptx,xlsx]==0.1.6
 pdfplumber>=0.11,<1
 pdf2image>=1.17,<2
-pillow>=12.3,<13
+pillow>=13.0.0,<14
 pypdf>=6.19,<7
 # Citation MCP server (citation_mcp_app.py); same pin as its Modal image.
 mcp==1.30.0

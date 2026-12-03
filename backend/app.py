@@ -76,7 +76,7 @@ image = (
         # Paper Review (paid) tool deps
         "pdfplumber>=0.11,<1",
         "pdf2image>=1.17,<2",
-        "pillow>=12.3,<13",
+        "pillow>=13.0.0,<14",
         "pypdf>=6.19,<7",   # PDF annotation rendering
     )
     # Append paranoid hardening to the texmf config via the Debian texmf.d
