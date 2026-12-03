@@ -3,7 +3,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHandler } from "../functions/games-api.mjs";
-import { applyResult, checkReport, emptyRecord, expected, kFactor, nextRating, publicNameOk, sudokuScore, upsertRow, weekOf } from "../lib/ratings.mjs";
+import { applyResult, checkReport, emptyRecord, expected, glicko2, kFactor, nextRating, publicNameOk, rdFor, sudokuScore, upsertRow, weekOf } from "../lib/ratings.mjs";
 
 const INDEX = { aaaaa: [1200, 4], bbbbb: [1800, 6], ccccc: [900, 4] };
 
@@ -16,6 +16,30 @@ test("elo basics: equal ratings expect 0.5, a win against a stronger puzzle gain
   assert.equal(kFactor(0, 1000), 48);
   assert.equal(kFactor(100, 2500), 16);
   assert.equal(nextRating({ r: 400, n: 100 }, 3000, 0).r, 400);   // floor
+});
+
+test("glicko-2 matches Glickman's worked example (2013, section 3)", () => {
+  const o = glicko2(1500, 200, 0.06, [{ r: 1400, rd: 30, s: 1 }, { r: 1550, rd: 100, s: 0 }, { r: 1700, rd: 300, s: 0 }], { tau: 0.5, raw: true });
+  assert.ok(Math.abs(o.exact - 1464.06) < 0.05, String(o.exact));
+  assert.ok(Math.abs(o.rd - 151.52) < 0.05, String(o.rd));
+  assert.ok(Math.abs(o.vol - 0.05999) < 0.00002, String(o.vol));
+});
+
+test("chess uses glicko-2: big early moves that settle, and no jump for records from before", () => {
+  // a record from before 2026-12-03 has no rd; it gets one from its puzzle count
+  assert.equal(rdFor({ r: 1500, n: 0 }), 200);
+  assert.equal(rdFor({ r: 1500, n: 200 }), 60);
+  assert.equal(rdFor({ r: 1500, n: 5, rd: 20 }), 50);                  // clamped
+  let rec = { r: 1000, n: 0 }; const moves = [];
+  for (let i = 0; i < 10; i++) { const o = nextRating(rec, 1000, i % 2 ? 0 : 1, "chess"); moves.push(Math.abs(o.delta)); rec = { ...rec, r: o.r, rd: o.rd, vol: o.vol, n: rec.n + 1 }; }
+  assert.ok(moves[0] > 60 && moves[9] < moves[0] / 2, moves.join(" "));
+  const vet = { r: 1600, n: 300 };
+  const win = nextRating(vet, 1600, 1, "chess").delta, loss = nextRating(vet, 1600, 0, "chess").delta;
+  assert.ok(win > 0 && win < 16 && loss < 0 && loss > -16, `${win} ${loss}`);  // a settled player moves about as much as before
+  // other games keep the Elo update
+  assert.deepEqual(nextRating({ r: 1500, n: 100 }, 1500, 1), { r: 1512, delta: 12 });
+  const out = applyResult(emptyRecord(), { puzzleRating: 1200, score: 1, solved: true, dayIdx: 3, dayKey: "2026-10-07", game: "chess" });
+  assert.ok(out.rec.rd < 200 && out.rec.vol > 0);
 });
 
 test("sudoku score steps down with time and help", () => {
@@ -98,6 +122,7 @@ test("rated puzzles: report, rating, opt-in, leaderboard, removal", async () => 
   const s = await signIn("a@example.com");
   assert.equal((await call({ action: "ratings" })).status, 401);
   const r1 = await call({ action: "rating_report", game: "chess", id: "aaaaa", result: "solved", ms: 9000 }, s);
+  assert.ok(r1.body.rd > 50 && r1.body.rd < 200 && r1.body.vol > 0, "chess reports carry the glicko-2 deviation");
   assert.equal(r1.status, 200); assert.ok(r1.body.delta > 0); assert.equal(r1.body.n, 1);
   assert.equal((await call({ action: "rating_report", game: "chess", id: "aaaaa", result: "solved", ms: 9000 }, s)).body.repeat, true);   // same puzzle twice is ignored
   assert.equal((await call({ action: "rating_report", game: "chess", id: "bbbbb", result: "solved", ms: 100 }, s)).body.error, "too_fast");
@@ -149,6 +174,9 @@ test("the browser copy of the formulas matches the service", async () => {
   for (const n of [0, 19, 20, 59, 60, 400]) for (const r of [500, 1500, 2399, 2400, 3000]) assert.equal(C.kFactor(n, r), kS(n, r));
   for (const r of [400, 1000, 1700, 2600]) for (const p of [600, 1200, 2000]) for (const s of [0, 0.35, 1]) for (const n of [0, 30, 99]) {
     assert.deepEqual(C.nextRating({ r, n }, p, s), nS({ r, n }, p, s));
+  }
+  for (const r of [400, 1000, 1700, 2600]) for (const p of [600, 1200, 2000]) for (const s of [0, 1]) for (const n of [0, 30, 99]) for (const rd of [undefined, 55, 180, 340]) {
+    assert.deepEqual(C.nextRating({ r, n, rd, vol: 0.06 }, p, s, "chess"), nS({ r, n, rd, vol: 0.06 }, p, s, "chess"));
   }
   for (const res of ["clean", "help", "skip"]) for (const t of [10, 200, 500, 900, 5000]) for (const l of [1, 2, 3, 4, 5]) assert.equal(C.sudokuScore(res, t, l), sS(res, t, l));
   assert.equal(C.tierFor(1000), "Learner"); assert.equal(C.tierFor(2450), "Grandmaster");

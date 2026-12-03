@@ -478,13 +478,13 @@ export function createHandler({ getStore: rawGetStore, env, fetchFn = (...a) => 
         if (rec.lastId === rid || (rec.ids || []).includes(rid)) return json(200, { r: rec.r, delta: 0, n: rec.n, streak: rec.streak, peak: rec.peak, repeat: true }, origin);
         const today = new Date(now()).toISOString().slice(0, 10);
         if (rec.day === today && rec.dn >= DAILY_REPORT_CAP) return json(429, { error: "daily_limit" }, origin);
-        const out = applyResult(rec, { puzzleRating: checked.puzzleRating, score: checked.score, solved: checked.solved, dayIdx: dayIndexUTC(new Date(now())), dayKey: today });
+        const out = applyResult(rec, { puzzleRating: checked.puzzleRating, score: checked.score, solved: checked.solved, dayIdx: dayIndexUTC(new Date(now())), dayKey: today, game });
         out.rec.lastId = rid;
         if (SPORTS_GAMES.includes(game)) out.rec.ids = [...(rec.ids || []), rid].slice(-40);       // one rated result per daily puzzle
         recs[game] = out.rec;
         await ratings().setJSON(`r:${sess.acct}`, recs);
         if (account.public) await syncBoards(sess.acct, account, recs);
-        return json(200, { r: out.rec.r, delta: out.delta, n: out.rec.n, streak: out.rec.streak, peak: out.rec.peak, public: !!account.public }, origin);
+        return json(200, { r: out.rec.r, delta: out.delta, n: out.rec.n, streak: out.rec.streak, peak: out.rec.peak, rd: out.rec.rd, vol: out.rec.vol, public: !!account.public }, origin);
       }
       if (action === "set_public") {
         const on = !!b.on;

@@ -13,8 +13,44 @@
 
   function expected(p, q) { return 1 / (1 + Math.pow(10, (q - p) / 400)); }
   function kFactor(n, r) { return n < 20 ? 48 : n < 60 ? 32 : r >= 2400 ? 16 : 24; }
-  function nextRating(rec, puzzleRating, score) {
-    var r = rec.r, nr = Math.min(MAX, Math.max(MIN, Math.round(r + kFactor(rec.n, r) * (score - expected(r, puzzleRating)))));
+  // Glicko-2 for Chess Puzzles: the same formulas as netlify/lib/ratings.mjs (a test keeps them in step).
+  var GLICKO = { scale: 173.7178, tau: 0.5, rd0: 200, rdMin: 50, rdMax: 350, vol0: 0.06, puzzleRd: 75 };
+  function rdFor(rec) {
+    if (isFinite(rec.rd) && rec.rd !== null) return Math.min(GLICKO.rdMax, Math.max(GLICKO.rdMin, rec.rd));
+    return Math.max(60, Math.round(GLICKO.rd0 * Math.pow(0.95, rec.n || 0)));
+  }
+  function glicko2(r, rd, vol, games, opts) {
+    opts = opts || {};
+    var S = GLICKO.scale, mu = (r - 1500) / S, phi = rd / S, v = 0, sum = 0;
+    games.forEach(function (x) {
+      var phiJ = x.rd / S, g = 1 / Math.sqrt(1 + 3 * phiJ * phiJ / (Math.PI * Math.PI)), E = 1 / (1 + Math.exp(-g * (mu - (x.r - 1500) / S)));
+      v += g * g * E * (1 - E); sum += g * (x.s - E);
+    });
+    v = 1 / v;
+    var delta = v * sum, a = Math.log(vol * vol), tau = opts.tau || GLICKO.tau, eps = 1e-6;
+    var f = function (x) { var ex = Math.exp(x), d = phi * phi + v + ex; return ex * (delta * delta - phi * phi - v - ex) / (2 * d * d) - (x - a) / (tau * tau); };
+    var A = a, B, k = 1;
+    if (delta * delta > phi * phi + v) B = Math.log(delta * delta - phi * phi - v);
+    else { while (f(a - k * tau) < 0) k++; B = a - k * tau; }
+    var fA = f(A), fB = f(B);
+    for (var i = 0; i < 100 && Math.abs(B - A) > eps; i++) {
+      var C = A + (A - B) * fA / (fB - fA), fC = f(C);
+      if (fC * fB <= 0) { A = B; fA = fB; } else fA /= 2;
+      B = C; fB = fC;
+    }
+    var vol2 = Math.exp(A / 2), phiStar = Math.sqrt(phi * phi + vol2 * vol2), phi2 = 1 / Math.sqrt(1 / (phiStar * phiStar) + 1 / v);
+    var mu2 = mu + phi2 * phi2 * sum;
+    if (opts.raw) return { exact: 1500 + S * mu2, rd: S * phi2, vol: vol2 };
+    return { exact: 1500 + S * mu2, rd: Math.min(GLICKO.rdMax, Math.max(GLICKO.rdMin, S * phi2)), vol: Math.min(0.2, vol2) };
+  }
+  function nextRating(rec, puzzleRating, score, game) {
+    var r = rec.r, nr;
+    if (game === "chess") {
+      var out = glicko2(r, rdFor(rec), isFinite(rec.vol) && rec.vol !== null ? rec.vol : GLICKO.vol0, [{ r: puzzleRating, rd: GLICKO.puzzleRd, s: score }]);
+      nr = Math.min(MAX, Math.max(MIN, Math.round(out.exact)));
+      return { r: nr, delta: nr - r, rd: Math.round(out.rd * 10) / 10, vol: Math.round(out.vol * 1e5) / 1e5 };
+    }
+    nr = Math.min(MAX, Math.max(MIN, Math.round(r + kFactor(rec.n, r) * (score - expected(r, puzzleRating)))));
     return { r: nr, delta: nr - r };
   }
   function sudokuScore(result, seconds, level) {
@@ -112,7 +148,8 @@
     var score = game === "chess" ? (info.result === "solved" ? 1 : 0) : sudokuScore(info.result, info.ms / 1000, info.level);
     var solved = game === "chess" ? info.result === "solved" : info.result !== "skip";
     function local() {
-      var out = nextRating(rec, info.puzzleRating, score), next = Object.assign({}, rec);
+      var out = nextRating(rec, info.puzzleRating, score, game), next = Object.assign({}, rec);
+      if (out.rd !== undefined) { next.rd = out.rd; next.vol = out.vol; }
       next.r = out.r; next.n += 1; next.peak = Math.max(next.peak, out.r);
       if (solved) { next.w += 1; next.streak += 1; next.best = Math.max(next.best, next.streak); } else next.streak = 0;
       put(game, next);
@@ -124,6 +161,7 @@
     return G.api(body, s.session).then(function (res) {
       if (res.status === 200 && typeof res.body.r === "number") {
         var next = Object.assign({}, rec, { r: res.body.r, n: res.body.n, peak: res.body.peak, streak: res.body.streak, w: rec.w + (solved ? 1 : 0) });
+        if (typeof res.body.rd === "number") { next.rd = res.body.rd; next.vol = res.body.vol; }
         next.best = Math.max(next.best || 0, res.body.streak);
         put(game, next);
         return { rec: next, delta: res.body.delta, signedIn: true, public: !!res.body.public };
@@ -146,7 +184,7 @@
   }
 
   return {
-    START: START, LEVEL_RATING: LEVEL_RATING, PAR: PAR, expected: expected, kFactor: kFactor, nextRating: nextRating, sudokuScore: sudokuScore, tierFor: tierFor,
+    START: START, LEVEL_RATING: LEVEL_RATING, PAR: PAR, expected: expected, kFactor: kFactor, nextRating: nextRating, glicko2: glicko2, rdFor: rdFor, GLICKO: GLICKO, sudokuScore: sudokuScore, tierFor: tierFor,
     get: get, load: load_, report: report, SPORTS: SPORTS, sportsRating: sportsRating, current: current, recentIds: recentIds, setPublic: setPublic, leaderboard: leaderboard
   };
 });

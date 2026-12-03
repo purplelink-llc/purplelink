@@ -13,10 +13,52 @@
     hangingPiece: "Hanging piece", trappedPiece: "Trapped piece", backRankMate: "Back-rank mate", smotheredMate: "Smothered mate", deflection: "Deflection", attraction: "Attraction",
     sacrifice: "Sacrifice", promotion: "Promotion", quietMove: "Quiet move", doubleCheck: "Double check", endgame: "Endgame", middlegame: "Middlegame", opening: "Opening",
     advantage: "Winning advantage", crushing: "Crushing", short: "Short", long: "Long", mate: "Mate", exposedKing: "Exposed king", capturingDefender: "Capturing the defender",
-    clearance: "Clearance", interference: "Interference", intermezzo: "In-between move", zugzwang: "Zugzwang", advancedPawn: "Advanced pawn" };
+    clearance: "Clearance", interference: "Interference", intermezzo: "In-between move", zugzwang: "Zugzwang", advancedPawn: "Advanced pawn",
+    rookEndgame: "Rook endgame", pawnEndgame: "Pawn endgame", queenEndgame: "Queen endgame", knightEndgame: "Knight endgame", bishopEndgame: "Bishop endgame" };
 
 
-  var RUSH = /[?&]mode=rush\b/.test(location.search);
+  // One theme sentence per theme, shown when a puzzle ends: what the idea is and what to look for next time.
+  var THEME_HELP = {
+    mateIn1: "Mate in one: one move ends the game. Check every check first.",
+    mateIn2: "Mate in two: a forcing first move, usually a check or a sacrifice, leaves the king with no way out.",
+    mateIn3: "Mate in three: a short forcing sequence. Checks keep the defender's choices down to one or two.",
+    fork: "A fork attacks two targets with one piece, so only one can be saved. Knights and queens fork most often.",
+    pin: "A pin stops a piece from moving because the piece behind it, often the king or queen, would then be exposed.",
+    skewer: "A skewer attacks a valuable piece in a line; when it moves, the piece behind it falls. A pin in reverse.",
+    discoveredAttack: "A discovered attack moves one piece out of the way so the piece behind it attacks. The moving piece can make a threat of its own.",
+    doubleCheck: "Double check: two pieces give check at once, so the king must move. Nothing can block or capture both.",
+    hangingPiece: "A hanging piece is one nobody defends. Before anything else, look for pieces you can take for free.",
+    trappedPiece: "A trapped piece has no safe square. Attack it and it is lost, even if it is not taken at once.",
+    backRankMate: "Back-rank mate: a rook or queen mates a king shut in behind its own pawns. Watch the first and last rank.",
+    smotheredMate: "Smothered mate: a knight mates a king boxed in by its own pieces, often after a queen sacrifice.",
+    deflection: "Deflection pulls a defender away from what it guards, usually with a capture or a check it must answer.",
+    attraction: "Attraction lures a piece, often the king, onto a square where it can be attacked, usually by a sacrifice.",
+    capturingDefender: "Capturing the defender removes the piece that guards something, then takes what it was guarding.",
+    clearance: "A clearance move empties a square or line so another piece can use it, often with tempo.",
+    interference: "Interference puts a piece between a defender and what it defends, cutting the line between them.",
+    intermezzo: "An in-between move: instead of the expected recapture, a stronger threat first. Check every check before recapturing.",
+    sacrifice: "A sacrifice gives up material on purpose for an attack, a mate or more material back.",
+    quietMove: "A quiet move neither checks nor captures, yet sets up a threat that cannot be met.",
+    zugzwang: "Zugzwang: every move the opponent has makes things worse. Sometimes the best move is one that waits.",
+    promotion: "Promotion: the pawn reaching the last rank decides it. Look at what blocks or guards the queening square.",
+    advancedPawn: "An advanced pawn near promotion ties the defence down. Pushing it or using its threat wins material.",
+    exposedKing: "An exposed king has few defenders around it. Open lines and checks usually win.",
+    opening: "An opening trap: an early mistake punished at once, often by a check or a piece left undefended.",
+    middlegame: "A middlegame tactic. Look at loose pieces, open lines to the king and forcing moves.",
+    endgame: "An endgame: few pieces, so king activity and passed pawns count for more than usual.",
+    rookEndgame: "A rook endgame: active rooks behind passed pawns, and the king cut off along a rank or file.",
+    pawnEndgame: "A pawn endgame: counting moves and the opposition (kings facing with one square between) decide it.",
+    queenEndgame: "A queen endgame: checks, forks and a passed pawn. Look for a check that also attacks the other king or queen.",
+    knightEndgame: "A knight endgame: knights are slow over long distances, so a far passed pawn is hard to stop.",
+    bishopEndgame: "A bishop endgame: which colour of square each bishop controls decides what can be defended."
+  };
+  var Q = new URLSearchParams(location.search);
+  var RUSH = Q.get("mode") === "rush";
+  // rated (the default), theme (rated, one theme), daily (one a day, unrated), streak (unrated, one miss ends it)
+  var THEME = /^[A-Za-z0-9]{2,30}$/.test(Q.get("theme") || "") ? Q.get("theme") : null;
+  var MODE = RUSH ? "rush" : Q.get("mode") === "daily" ? "daily" : Q.get("mode") === "streak" ? "streak" : THEME ? "theme" : "rated";
+  var RATED = MODE === "rated" || MODE === "theme";
+  var DIFF = { easier: -300, normal: 0, harder: 300 };
   var rush = { ms: 180000, penalty: 0, t0: 0, score: 0, strikes: 0, over: false, level: 600, seen: {}, timer: 0 };
   window.PLChessPuzzle = function () { return st.pz; };   // lets tests read the current puzzle
   var Chess = null;
@@ -26,7 +68,7 @@
   var prefs = CB.prefs, SPEED_MS = CB.SPEEDS;
 
   function cur() { return { id: st.pz.id, bucket: st.bucket, t0: st.t0, ply: st.ply }; }
-  function save() { if (!RUSH && !st.done && !st.practice) R.current("chess", cur()); }
+  function save() { if (RATED && !st.done && !st.practice) R.current("chess", cur()); }
   function say(t) { $("ch-msg").textContent = t || ""; }
   // Moves are read aloud through a separate live region, so they never overwrite a message.
   function announce(t) { if (prefs().announce) { var el = $("ch-sr"); el.textContent = ""; window.setTimeout(function () { el.textContent = t; }, 30); } }
@@ -108,6 +150,8 @@
       st.done = true; st.won = true;
       if (RUSH) { rushSolved(); return; }
       if (st.practice) { practiceOver(true); return; }
+      if (MODE === "streak") { streakSolved(); return; }
+      if (MODE === "daily") { dailyOver(true); review(st.ply - 1, "Solved. Step back through the line to see it again."); return; }
       finish(true, "solved");
       review(st.ply - 1, "Solved. Step back through the line to see it again.");
       return;
@@ -174,7 +218,10 @@
     st.done = true; st.won = false; st.busy = true;
     var at = st.ply - 1;
     st.rv0 = line();
-    if (st.practice) practiceOver(false); else { R.current("chess", null); finish(true, "failed"); }
+    if (st.practice) practiceOver(false);
+    else if (MODE === "streak") streakOver();
+    else if (MODE === "daily") dailyOver(false);
+    else { R.current("chess", null); finish(true, "failed"); }
     window.setTimeout(function () {
       if (st.wrong) { st.game.undo(); }
       st.busy = false;
@@ -190,6 +237,7 @@
   }
 
   function review(at, note) {
+    explain();
     stopPlay();
     st.rv0 = st.rv0 || line();
     st.rv = { i: at, missAt: st.won ? -1 : at, timer: 0 };
@@ -271,6 +319,16 @@
     }
   }
 
+  function explain() {
+    var el = $("ch-explain"); if (!el) return;
+    // the most specific idea wins: the order of THEME_HELP runs from mates and named tactics to the general phases
+    var order = Object.keys(THEME_HELP), mine = st.pz.themes.filter(function (x) { return THEME_HELP[x]; });
+    var rank = function (x) { return order.indexOf(x) + (/^(opening|middlegame|endgame)$/.test(x) ? 100 : 0); };   // a rook endgame says more than "endgame"
+    mine.sort(function (a, b) { return rank(a) - rank(b); });
+    var t = (THEME && THEME_HELP[THEME]) ? THEME : mine[0];
+    el.textContent = t ? THEME_HELP[t] : "";
+    el.hidden = !t;
+  }
   function themes() {
     return st.pz.themes.filter(function (t) { return THEME_LABEL[t]; }).slice(0, 3).map(function (t) { return THEME_LABEL[t]; });
   }
@@ -291,7 +349,8 @@
       $("cr-tier").textContent = R.tierFor(rec.r);
       $("cr-streak").textContent = String(rec.streak); $("cr-streak-top").textContent = String(rec.streak);
       $("cr-peak").textContent = String(rec.peak);
-      $("cr-about").textContent = "Puzzle rated " + st.pz.rating + (themes().length ? ". Themes: " + themes().join(", ") + "." : ".");
+      $("cr-about").textContent = "Puzzle rated " + st.pz.rating + (themes().length ? ". Themes: " + themes().join(", ") + "." : ".") + (rec.rd ? " Your rating is within about " + Math.round(rec.rd * 2) + " points of your true level." : "");
+      $("cr-next").href = THEME ? "/games/chess-puzzles/?theme=" + THEME : "/games/chess-puzzles/";
       var link = $("ch-game-link"); link.href = "https://lichess.org/training/" + st.pz.id;
       $("cr-rating").textContent = String(rec.r); $("cr-tier-top").textContent = R.tierFor(rec.r);
       $("cr-result").hidden = false;
@@ -414,8 +473,36 @@
   }
 
   function pickBucket(target) { return Math.min(2900, Math.max(500, Math.floor(target / 100) * 100)); }
+  function diffOffset() { var d; try { d = localStorage.getItem("pl-chess-diff"); } catch (e) { d = null; } return DIFF[d] || 0; }
+  var themeCache = {};
+  function loadTheme(t) {
+    if (themeCache[t]) return Promise.resolve(themeCache[t]);
+    return fetch("/games/data/chess-themes/" + t + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { themeCache[t] = d; return d; });
+  }
+  // Puzzles near a rating, skipping ones seen lately. A thin bucket at either end borrows from the next one inward.
+  function poolNear(target, seen) {
+    if (THEME) {
+      return loadTheme(THEME).then(function (d) {
+        var fresh = d.p.filter(function (p) { return seen.indexOf(p.i) < 0; });
+        if (!fresh.length) fresh = d.p;
+        fresh.sort(function (a, b) { return Math.abs(a.r - target) - Math.abs(b.r - target); });
+        return { list: fresh.slice(0, 24) };
+      });
+    }
+    var b = pickBucket(target);
+    return loadBucket(b).then(function (d) {
+      var fresh = d.p.filter(function (p) { return seen.indexOf(p.i) < 0; });
+      if (fresh.length >= 12) return { list: fresh };
+      var inward = b < 1500 ? b + 100 : b - 100;
+      return loadBucket(inward).then(function (e) {
+        var more = fresh.concat(e.p.filter(function (p) { return seen.indexOf(p.i) < 0; }));
+        return { list: more.length ? more : d.p };
+      });
+    });
+  }
 
   function loadBucket(b) {
+    if (typeof b === "string" && b.indexOf("t:") === 0) return loadTheme(b.slice(2)).then(function (d) { return { b: b, p: d.p }; });
     return fetch("/games/data/chess-pool/" + b + ".json").then(function (r) { if (!r.ok) throw 0; return r.json(); });
   }
 
@@ -503,9 +590,107 @@
     window.PLShareText = function () { return ""; };
   }
 
+  // ---- Daily: one puzzle a day, the same for everyone, unrated. A run of days solved is kept on this device. ----
+  var DAILY_KEY = "pl-chess-daily", daily = null;
+  function dailyRec() { try { return JSON.parse(localStorage.getItem(DAILY_KEY)) || {}; } catch (e) { return {}; } }
+  function dailyOver(won) {
+    var rec = dailyRec(), idx = daily.idx;
+    if (rec.idx !== idx) {
+      var run = won ? (rec.idx === idx - 1 && rec.won ? (rec.run || 0) + 1 : 1) : 0;
+      rec = { idx: idx, won: won, run: run, best: Math.max(rec.best || 0, run) };
+      try { localStorage.setItem(DAILY_KEY, JSON.stringify(rec)); } catch (e) { /* ignore */ }
+    }
+    $("ch-controls").hidden = true;
+    $("dy-head").textContent = won ? "Solved" : "Missed";
+    $("dy-line").textContent = rec.run > 1 ? rec.run + " days in a row." : won ? "A new puzzle comes at midnight." : "Tomorrow's puzzle comes at midnight.";
+    $("dy-result").hidden = false;
+    window.PLShareText = function () { return "Chess Puzzles daily #" + (idx + 1) + ": " + (won ? "solved" : "missed") + (rec.run > 1 ? ", " + rec.run + " days in a row" : "") + ".\n\nhttps://purplelink.llc/games/chess-puzzles/?mode=daily"; };
+    if (window.PLFX) window.PLFX.play(won ? "win" : "lose");
+    G.track("game_end", "chess-daily:" + (won ? "win" : "loss"));
+  }
+  function startDaily() {
+    $("rate-hud").hidden = true;
+    fetch("/games/data/chess-daily.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      var day = G.dayIndex(new Date(), d.start), idx = ((day % d.p.length) + d.p.length) % d.p.length;
+      daily = { idx: idx };
+      var rec = dailyRec();
+      begin(d.p[idx], "daily", null);
+      $("ch-number").textContent = "Daily puzzle " + (idx + 1) + ", rated " + d.p[idx].r;
+      if (rec.idx === idx) { st.practice = true; say("You " + (rec.won ? "solved" : "tried") + " today's puzzle already. Playing it again does not count."); }
+    }).catch(fail);
+  }
+
+  // ---- Streak: unrated, puzzles get a little harder with each solve, one miss ends the run, one skip allowed. ----
+  var streak = { n: 0, level: 800, skip: true, seen: [] };
+  function streakBest() { try { return Number(localStorage.getItem("pl-chess-streak-best")) || 0; } catch (e) { return 0; } }
+  function streakHud() { $("sk-n").textContent = String(streak.n); $("sk-best").textContent = String(Math.max(streakBest(), streak.n)); $("sk-skip").disabled = !streak.skip || st.done; }
+  function streakNext() {
+    var target = streak.level + Math.round((Math.random() - 0.5) * 100);
+    poolNear(target, streak.seen).then(function (x) {
+      var raw = x.list[Math.floor(Math.random() * x.list.length)];
+      streak.seen.push(raw.i);
+      begin(raw, pickBucket(raw.r), null); streakHud();
+    }).catch(fail);
+  }
+  function streakSolved() {
+    streak.n += 1; streak.level = 800 + 50 * streak.n;
+    if (window.PLFX) { window.PLFX.play("good"); window.PLFX.kick($("sk-n"), "fx-pop", 300); }
+    streakHud();
+    window.setTimeout(streakNext, 600);
+  }
+  function streakOver() {
+    var best = streakBest(), isBest = streak.n > best;
+    if (isBest) { try { localStorage.setItem("pl-chess-streak-best", String(streak.n)); } catch (e) { /* ignore */ } }
+    $("ch-controls").hidden = true; say("");
+    $("ru-head").textContent = "The streak ends";
+    $("ru-score").textContent = String(streak.n);
+    $("ru-best").textContent = isBest && streak.n ? "A new personal best." : "Your best is " + Math.max(best, streak.n) + ".";
+    $("ru-again").href = "/games/chess-puzzles/?mode=streak";
+    $("rush-result").hidden = false;
+    window.PLShareText = function () { return "Chess Puzzles Streak: " + streak.n + " in a row" + (isBest && streak.n ? " (a new best)" : "") + ".\n\nhttps://purplelink.llc/games/chess-puzzles/?mode=streak"; };
+    if (window.PLFX) window.PLFX.play(streak.n >= 10 ? "big" : streak.n ? "win" : "lose");
+    G.track("game_end", "chess-streak:" + streak.n);
+    streakHud();
+  }
+  function startStreak() {
+    $("rate-hud").hidden = true; $("streak-hud").hidden = false;
+    $("sk-skip").addEventListener("click", function () {
+      if (!streak.skip || st.done) return;
+      streak.skip = false; st.done = true; say("Skipped. That was your one skip for this run.");
+      streakNext();
+    });
+    streakHud(); streakNext();
+  }
+
+  // The theme list and the difficulty setting, on the rated and theme pages.
+  function wireThemes() {
+    var list = $("ch-theme-list"), diff = $("ch-diff");
+    if (diff) {
+      var d; try { d = localStorage.getItem("pl-chess-diff"); } catch (e) { d = null; }
+      diff.value = DIFF[d] !== undefined ? d : "normal";
+      diff.addEventListener("change", function () { try { localStorage.setItem("pl-chess-diff", diff.value); } catch (e) { /* ignore */ } say("The next puzzle will be " + (diff.value === "normal" ? "near your rating." : diff.value + " than your rating.")); });
+    }
+    if (!list) return;
+    fetch("/games/data/chess-themes/index.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d) return;
+      d.themes.forEach(function (t) {
+        var li = document.createElement("li"), a = document.createElement("a");
+        a.href = "/games/chess-puzzles/?theme=" + t[0]; a.className = "ch-theme";
+        if (t[0] === THEME) a.setAttribute("aria-current", "page");
+        a.textContent = THEME_LABEL[t[0]] || t[0];
+        li.appendChild(a); list.appendChild(li);
+      });
+    });
+  }
+
   function start() {
-    $(RUSH ? "mode-rush" : "mode-rated").setAttribute("aria-current", "page");
+    var tab = { rush: "mode-rush", daily: "mode-daily", streak: "mode-streak" }[MODE] || "mode-rated";
+    if ($(tab)) $(tab).setAttribute("aria-current", "page");
+    if (RATED) wireThemes();
+    if (THEME) { $("ch-theme-name").textContent = "Theme: " + (THEME_LABEL[THEME] || THEME) + ". "; $("ch-themes").open = false; }
     if (RUSH) { startRush(); return; }
+    if (MODE === "daily") { startDaily(); return; }
+    if (MODE === "streak") { startStreak(); return; }
     R.load("chess").then(function (info) {
       st.rec = info.rec; st.signedIn = info.signedIn; st.isPublic = !!info.public;
       $("cr-rating").textContent = String(info.rec.r); $("cr-tier-top").textContent = R.tierFor(info.rec.r);
@@ -522,13 +707,12 @@
     });
   }
 
-  // Aim a little around the player's rating, away from puzzles seen recently.
+  // Aim a little around the player's rating (moved by the difficulty setting), away from puzzles seen recently.
   function fresh(rating) {
-    var target = rating + Math.round((Math.random() - 0.5) * 240), seen = R.recentIds("chess");
-    return loadBucket(pickBucket(target)).then(function (d) {
-      var pool = d.p.filter(function (p) { return seen.indexOf(p.i) < 0; });
-      if (!pool.length) pool = d.p;
-      begin(pool[Math.floor(Math.random() * pool.length)], d.b, null);
+    var target = rating + diffOffset() + Math.round((Math.random() - 0.5) * 240), seen = R.recentIds("chess");
+    return poolNear(target, seen).then(function (x) {
+      var raw = x.list[Math.floor(Math.random() * x.list.length)];
+      begin(raw, THEME ? "t:" + THEME : pickBucket(raw.r), null);   // the bucket follows from the rating, so a reload finds it
     }).catch(fail);
   }
   function fail() { $("ch-loading").textContent = "The puzzles could not be loaded. Check your connection and reload the page."; }
