@@ -57,7 +57,7 @@
       "id": "UCj9xlRmebe1nlgA6ClFIW4g",
       "title": "RubbleFront",
       "token": "~/.config/purplelink/yt_token_rubblefront.json",
-      "kinds": ["gameplay-short"],
+      "kinds": ["gameplay-short", "trailer"],
       "default_category": "20",
       "confirmed": true
     }
