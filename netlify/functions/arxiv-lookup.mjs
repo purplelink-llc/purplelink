@@ -99,7 +99,15 @@ export default async function handler(request) {
     return jsonResponse(resp.status, { error: "arxiv_error", status: resp.status });
   }
 
-  const xml = await resp.text();
+  // The timeout signal also covers the body: arXiv can send headers and then stall.
+  let xml;
+  try {
+    xml = await resp.text();
+  } catch (err) {
+    if (err?.name === "TimeoutError" || err?.name === "AbortError") return unavailable("body stalled past the timeout");
+    console.error("arxiv-lookup: arxiv body read failed:", err?.name, err?.message);
+    return jsonResponse(502, { error: "arxiv_unreachable", detail: "Could not reach arXiv. Try again in a minute." });
+  }
   return new Response(xml, {
     status: 200,
     headers: { "Content-Type": "application/atom+xml; charset=utf-8" },

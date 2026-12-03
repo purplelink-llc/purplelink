@@ -25,7 +25,9 @@ beforeEach(() => {
     if (!step) throw new Error("unexpected extra fetch");
     if (step.elapse) clock += step.elapse;
     if (step.throw) throw step.throw;
-    return new Response(step.body ?? "", { status: step.status, headers: step.headers || {} });
+    const resp = new Response(step.body ?? "", { status: step.status, headers: step.headers || {} });
+    if (step.bodyThrows) resp.text = async () => { throw step.bodyThrows; };
+    return resp;
   };
 });
 
@@ -83,6 +85,13 @@ test("a timeout reads as arxiv_unavailable, not a crash or a 502", async () => {
   const err = new Error("The operation was aborted due to timeout");
   err.name = "TimeoutError";
   script = [{ throw: err, elapse: FETCH_TIMEOUT_MS }];
+  await busy(await get());
+});
+
+test("a body that stalls past the timeout reads as arxiv_unavailable", async () => {
+  const err = new Error("The operation was aborted due to timeout");
+  err.name = "TimeoutError";
+  script = [{ status: 200, bodyThrows: err }];
   await busy(await get());
 });
 
