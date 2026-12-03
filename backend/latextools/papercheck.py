@@ -810,6 +810,44 @@ def _parse_reference(raw: str) -> PaperReference:
     return ref
 
 
+def _running_head_key(line: str) -> str:
+    """A page's first line with its digits (page number, volume, year) and spacing removed, so that a running head
+    like "14 P. S. Patel" / "16 P. S. Patel" or "Computers & Security 140 (2024) 103736" compares equal across pages."""
+    key = re.sub(r"\s+", " ", re.sub(r"\d+", "", line)).strip()
+    return key if len(key) >= 8 else ""
+
+
+def _strip_running_heads(blob: str, page_heads: list, ref_page_heads: list) -> str:
+    """Drop running heads from the references blob. A references list that runs over several pages picks up each
+    page's running head ("Obfuscated Gradients Give a False Sense of Security: ...", "Published as a conference
+    paper at ICLR 2015") between two entries; glued onto the next entry it reads as prose, and the natbib split
+    stopped there.
+
+    *page_heads* holds every page's first-line key (_running_head_key), *ref_page_heads* those of the pages
+    appended whole to the blob. A key is a running head when it opens at least two pages of the document and, in
+    the blob, occurs only as many times as it opens a references page: a numbered list whose lines differ only by
+    their numbers ("[41] A. Author ...", "[81] A. Author ...") shares one key across every line and is left alone."""
+    if not blob or not ref_page_heads:
+        return blob
+    counts: dict = {}
+    for key in page_heads:
+        if key:
+            counts[key] = counts.get(key, 0) + 1
+    heads = {k for k in ref_page_heads if k and counts.get(k, 0) >= 2}
+    if not heads:
+        return blob
+    lines = blob.split("\n")
+    in_blob: dict = {}
+    for line in lines:
+        key = _running_head_key(line)
+        if key in heads:
+            in_blob[key] = in_blob.get(key, 0) + 1
+    drop = {k for k in heads if in_blob.get(k, 0) <= ref_page_heads.count(k)}
+    if not drop:
+        return blob
+    return "\n".join(l for l in lines if _running_head_key(l) not in drop)
+
+
 def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperStructure:
     """Extract structured content from a manuscript PDF using pdfplumber.
 
@@ -836,6 +874,8 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
     structure = PaperStructure()
     all_text_parts: list[str] = []
     references_blob = ""
+    page_heads: list[str] = []
+    ref_page_heads: list[str] = []   # running-head keys of the pages appended whole to the references blob
 
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
         # Walk the page tree via pdfminer's lazy generator directly instead
@@ -892,6 +932,7 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
                 continue
             if page_texts is not None:
                 page_texts.append((page_idx, page_text))
+            page_heads.append(_running_head_key(page_text.split("\n", 1)[0]))
 
             # First page → title + abstract heuristics
             if page_idx == 1:
@@ -958,6 +999,9 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
 
             # Already in references → keep appending to references blob
             references_blob += "\n" + page_text
+            ref_page_heads.append(page_heads[-1])
+
+    references_blob = _strip_running_heads(references_blob, page_heads, ref_page_heads)
 
     # If we never hit a heading, references blob is empty. Try a last-resort
     # split: the final 30% of the document.
