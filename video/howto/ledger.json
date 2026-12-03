@@ -1179,5 +1179,35 @@
    "ok": true,
    "utm_content": "howto-word-docx-author-name-blind-review-reel"
   }
+ },
+ {
+  "slug": "howto-pdf-black-box-text-still-there",
+  "app": "modernpaper",
+  "date": "2026-12-03",
+  "title": "Blacked-out text in a PDF can still be copied on Mac (redact it so it is really gone)",
+  "long_id": "JBDPFno35rg",
+  "short_id": "QJUVK2tIg6o",
+  "link_arm": "A",
+  "link_utm_content": "howto-pdf-black-box-text-still-there",
+  "short_utm_content": "howto-pdf-black-box-text-still-there-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/previews-markup-not-working-with-other-pdf-viewers.2483221/",
+   "https://community.adobe.com/t5/acrobat-discussions/how-to-programmatically-identify-pdfs-containing-black-boxes-or-black-objects-attempting-to-identify/m-p/8831378"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "JBDPFno35rg",
+    "caption_id": "AUieDaZKe4yzq8po1TtDHJLYhCi2Uze36N_nSmSVeGGahR1eeZFxkHAK"
+   },
+   "short": {
+    "video_id": "QJUVK2tIg6o",
+    "caption_id": "AUieDaaXbo8h6BP_t_xzUIj64g8rD5KTQQCFEgYWtEVki8NHp3zOxRDX"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-pdf-black-box-text-still-there-reel"
+  }
  }
 ]

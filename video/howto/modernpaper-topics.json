@@ -139,7 +139,7 @@
    "modernpaper": "Fill the form fields and save (forms); Annotate > Text Box for a form with no fields",
    "since": "1.0.0",
    "page_states_it": true,
-   "status": "open"
+   "status": "done", "episode_slug": "pdf-black-box-text-still-there"
   },
   {
    "rank": 8,
