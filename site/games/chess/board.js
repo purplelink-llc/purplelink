@@ -81,6 +81,15 @@
     // the promotion picker lives beside the board in .cb-wrap and draws the same pieces
     var wrap = el.parentElement;
     if (wrap && wrap.classList.contains("cb-wrap")) wrap.setAttribute("data-set", p.set);
+    // blindfold is remembered between visits, so an empty board always says why
+    if (wrap && wrap.classList.contains("cb-wrap")) {
+      var bn = wrap.parentElement.querySelector(":scope > .cb-blindnote");
+      if (p.blind && !bn) {
+        bn = document.createElement("p"); bn.className = "cb-blindnote";
+        bn.textContent = "Blindfold practice is on, so the pieces are hidden. Press D on the board to hear the position, or turn it off in Board and settings.";
+        wrap.after(bn);
+      } else if (!p.blind && bn) bn.remove();
+    }
     view3d(el, p);
   }
 

@@ -195,3 +195,4 @@
 /* blindfold practice: the pieces vanish, the squares keep their names for screen readers and the D key */
 .cb-board[data-blind] .cb-piece { visibility: hidden; }
 .cb-board[data-blind] .cb-ghost { visibility: visible; }
+.cb-blindnote { margin: -6px auto 12px; max-width: 34rem; text-align: center; font-size: 0.85rem; color: var(--muted, inherit); }
