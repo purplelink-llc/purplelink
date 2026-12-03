@@ -5,7 +5,7 @@
   "use strict";
   var FILES = "abcdefgh";
   var NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
-  var SETS = [["purplelink", "Purplelink"], ["purplelink-duo", "Purplelink Duo"], ["cburnett", "Classic"], ["chessnut", "Chessnut"], ["fantasy", "Fantasy"]];
+  var SETS = [["purplelink", "Purplelink"], ["purplelink-duo", "Purplelink Duo"], ["cburnett", "Classic"], ["chessnut", "Chessnut"], ["fantasy", "Fantasy"], ["bold", "High visibility"]];
   var THEMES = [["purple", "Default"], ["walnut", "Walnut"], ["slate", "Slate"], ["green", "Green"], ["contrast", "High contrast"], ["custom", "Your colours"]];
   var SPEEDS = { slow: 1700, normal: 1000, fast: 550 };
   var VIEWS = [["2d", "Flat"], ["3d", "3D"]];
@@ -13,7 +13,7 @@
   // Every setting the chess pages share. Accessibility ones: big pieces, strong (shape-heavy) marks, square names on
   // every square, no piece motion, spoken moves, and a box to type moves in.
   var DEFAULTS = { set: "purplelink", theme: "purple", light: "#ece3f3", dark: "#8a6aa6", coords: true, dests: true, autoQueen: false,
-    speed: "normal", view: "2d", big: false, marks: "soft", allCoords: false, still: false, announce: true, typeMove: false };
+    speed: "normal", view: "2d", big: false, marks: "soft", allCoords: false, still: false, announce: true, typeMove: false, blind: false };
   var HEX = /^#[0-9a-f]{6}$/i;
 
   function prefs() {
@@ -59,6 +59,7 @@
       }
     }
     el.setAttribute("data-orient", orient);
+    liveFor(el);
     look(el);
   }
 
@@ -73,12 +74,22 @@
     el.toggleAttribute("data-allcoords", !!p.allCoords);
     el.toggleAttribute("data-nomotion", !!p.still);
     el.setAttribute("data-marks", p.marks);
+    el.toggleAttribute("data-blind", !!p.blind);
     // custom colours are two CSS variables on the board (CSSOM, allowed under the site's style-src)
     if (p.theme === "custom") { el.style.setProperty("--cb-light", p.light); el.style.setProperty("--cb-dark", p.dark); }
     else { el.style.removeProperty("--cb-light"); el.style.removeProperty("--cb-dark"); }
     // the promotion picker lives beside the board in .cb-wrap and draws the same pieces
     var wrap = el.parentElement;
     if (wrap && wrap.classList.contains("cb-wrap")) wrap.setAttribute("data-set", p.set);
+    // blindfold is remembered between visits, so an empty board always says why
+    if (wrap && wrap.classList.contains("cb-wrap")) {
+      var bn = wrap.parentElement.querySelector(":scope > .cb-blindnote");
+      if (p.blind && !bn) {
+        bn = document.createElement("p"); bn.className = "cb-blindnote";
+        bn.textContent = "Blindfold practice is on, so the pieces are hidden. Press D on the board to hear the position, or turn it off in Board and settings.";
+        wrap.after(bn);
+      } else if (!p.blind && bn) bn.remove();
+    }
     view3d(el, p);
   }
 
@@ -176,6 +187,7 @@
       var name = c.getAttribute("data-sq"), f = name.charCodeAt(0) - 97, r = Number(name[1]) - 1, flip = el.getAttribute("data-orient") === "b", df = 0, dr = 0;
       if (e.key === "ArrowRight") df = flip ? -1 : 1; else if (e.key === "ArrowLeft") df = flip ? 1 : -1;
       else if (e.key === "ArrowUp") dr = flip ? -1 : 1; else if (e.key === "ArrowDown") dr = flip ? 1 : -1;
+      else if ((e.key === "d" || e.key === "D") && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); say(el, describe(el)); return; }
       else return;
       e.preventDefault();
       var next = sq(Math.min(7, Math.max(0, f + df)), Math.min(7, Math.max(0, r + dr)));
@@ -234,6 +246,48 @@
       .replace("#", ", checkmate").replace("+", ", check").replace(/\s+/g, " ").trim();
   }
 
+  /* A spoken description of the position, for screen readers and for blindfold practice: whose move it is when the
+     page knows, each side's pieces in order of value, and a check. D on the board or the Describe button reads it. */
+  var PLURAL = { k: "king", q: "queens", r: "rooks", b: "bishops", n: "knights", p: "pawns" };
+  function listing(squares) {
+    return squares.length < 3 ? squares.join(" and ") : squares.slice(0, -1).join(", ") + " and " + squares[squares.length - 1];
+  }
+  function describe(el) {
+    var s = el._cbState;
+    if (!s || !s.board) return "The board is empty.";
+    var out = [];
+    var turn = s.turn || s.mover;   // turn is the side to move; mover (the side the player may move) is the fallback
+    if (turn === "w" || turn === "b") out.push((turn === "w" ? "White" : "Black") + " to move.");
+    ["w", "b"].forEach(function (c) {
+      var parts = [];
+      "kqrbnp".split("").forEach(function (t) {
+        var at = [];
+        for (var f = 0; f < 8; f++) for (var r = 0; r < 8; r++) {
+          var p = s.board[7 - r][f];
+          if (p && p.color === c && p.type === t) at.push(FILES[f] + (r + 1));
+        }
+        if (at.length) parts.push((at.length > 1 ? PLURAL[t] : NAMES[t]) + " " + listing(at));
+      });
+      out.push((c === "w" ? "White: " : "Black: ") + (parts.length ? parts.join("; ") : "no pieces") + ".");
+    });
+    if (s.check) out.push("The king on " + s.check + " is in check.");
+    return out.join(" ");
+  }
+  /* One polite live region per board, made with the board so a screen reader is already watching it when the first
+     description arrives. The Describe button also shows the text in a visible line beside it (data-describe-out),
+     for blindfold practice without a screen reader. */
+  function liveFor(el) {
+    var wrap = el.parentElement && el.parentElement.classList.contains("cb-wrap") ? el.parentElement : el;
+    var live = wrap.querySelector(":scope > .cb-say");
+    if (!live) { live = document.createElement("div"); live.className = "cb-say visually-hidden"; live.setAttribute("role", "status"); wrap.appendChild(live); }
+    return live;
+  }
+  function say(el, text) {
+    var live = liveFor(el);
+    live.textContent = "";
+    window.setTimeout(function () { live.textContent = text; }, 30);
+  }
+
   // The settings controls on a page: any element with data-pref="<key>" (select or checkbox) is kept in sync.
   function wireSettings(root) {
     var p = prefs();
@@ -247,6 +301,15 @@
       if (input.closest(".ch-set-colors")) input.closest(".ch-set-colors").hidden = p.theme !== "custom";
       input.addEventListener(input.type === "color" ? "input" : "change", function () { setPref(k, input.type === "checkbox" ? input.checked : input.value); });
     });
+    root.querySelectorAll("[data-describe]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var b = document.querySelector(".cb-board"), out = btn.parentElement.querySelector("[data-describe-out]");
+        if (!b) return;
+        var text = describe(b);
+        if (out) { out.textContent = text; out.hidden = false; }   // the visible copy; the live region speaks it
+        say(b, text);
+      });
+    });
   }
   onPrefs(function (p) {
     document.querySelectorAll(".cb-board").forEach(function (b) { look(b, p); });
@@ -254,5 +317,5 @@
   });
 
   window.PLChessBoard = { build: build, paint: paint, attach: attach, look: look, cellOf: cellOf, prefs: prefs, setPref: setPref, onPrefs: onPrefs,
-    wireSettings: wireSettings, spoken: spoken, SETS: SETS, THEMES: THEMES, SPEEDS: SPEEDS, NAMES: NAMES };
+    wireSettings: wireSettings, spoken: spoken, describe: describe, SETS: SETS, THEMES: THEMES, SPEEDS: SPEEDS, NAMES: NAMES };
 })();

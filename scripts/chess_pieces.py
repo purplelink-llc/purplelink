@@ -19,7 +19,7 @@ CSS = ROOT / "site" / "games" / "chess" / "pieces.css"
 
 # Every set on the site, in menu order: (folder, label). Third-party sets keep their own files.
 SETS = [("purplelink", "Purplelink"), ("purplelink-duo", "Purplelink Duo"), ("cburnett", "Classic"),
-        ("chessnut", "Chessnut"), ("fantasy", "Fantasy")]
+        ("chessnut", "Chessnut"), ("fantasy", "Fantasy"), ("bold", "High visibility")]
 
 BASE = '<rect class="base" x="11" y="35.5" width="23" height="4" rx="2"/>'
 
@@ -55,7 +55,12 @@ SHAPES = {
 PALETTE = {
     "purplelink": {"w": ("#f7f3fb", "#1d1424", "#f7f3fb", "#1d1424"), "b": ("#2b2133", "#0d0911", "#2b2133", "#eadff3")},
     "purplelink-duo": {"w": ("#fcfaff", "#24182d", "#c39be6", "#24182d"), "b": ("#3b2649", "#100a15", "#9a5fd0", "#f1e6fa")},
+    # for low vision: pure white with a heavy black outline, pure black with a heavy white outline, so each side
+    # reads against light and dark squares alike and the outline colour alone tells the sides apart
+    "bold": {"w": ("#ffffff", "#000000", "#ffffff", "#000000"), "b": ("#000000", "#ffffff", "#000000", "#ffffff")},
 }
+# outline width per set (the 45 by 45 grid)
+STROKE = {"purplelink": 1.4, "purplelink-duo": 1.4, "bold": 2.6}
 
 
 def svg(set_name: str, color: str, piece: str) -> str:
@@ -69,10 +74,10 @@ def svg(set_name: str, color: str, piece: str) -> str:
         elif kind == "eye":
             parts.append(f'<g fill="{detail}" stroke="none">{el}</g>')
         else:
-            parts.append(f'<g fill="none" stroke="{detail}" stroke-width="1.3">{el}</g>')
+            parts.append(f'<g fill="none" stroke="{detail}" stroke-width="{1.3 if set_name != "bold" else 2.2}">{el}</g>')
     base = BASE.replace('class="base"', f'fill="{band}"')
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">'
-            f'<g stroke="{stroke}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">'
+            f'<g stroke="{stroke}" stroke-width="{STROKE[set_name]}" stroke-linejoin="round" stroke-linecap="round">'
             + base + "".join(parts) + "</g></svg>\n")
 
 

@@ -60,7 +60,7 @@
     if (g.sel) c.moves({ square: g.sel, verbose: true }).forEach(function (m) { targets[m.to] = 1; });
     $("ch-board").toggleAttribute("data-live", !!mover);
     CB.paint($("ch-board"), { board: c.board(), sel: g.sel, targets: targets, last: last && { from: last.from, to: last.to }, hint: g.hint,
-      check: kingSquare(c), focus: g.focus, mover: mover, wrong: null });
+      check: kingSquare(c), focus: g.focus, mover: mover, turn: c.turn(), wrong: null });
     paintMoves(); paintClocks(); paintOpening(c); paintSteps();
     $("cx-fen").textContent = c.fen();
     if (MODE === "analysis") analyse(c);

@@ -88,7 +88,7 @@
     var live = !st.done && !st.busy && st.game.turn() === st.orient;
     $("ch-board").toggleAttribute("data-live", live);
     CB.paint($("ch-board"), { board: st.game.board(), sel: st.sel, targets: targetsOf(st.sel), last: st.last, hint: st.hint, wrong: st.wrong,
-      check: kingInCheck(), focus: st.focus, mover: live ? st.orient : null });
+      check: kingInCheck(), focus: st.focus, mover: live ? st.orient : null, turn: st.game.turn() });
     var side = st.game.turn() === "w" ? "White" : "Black";
     $("ch-turn").textContent = st.done ? "" : (st.practice ? "Unrated retry. " : "") + side + " to move. " + (st.pz.moves.length - st.ply > 1 ? "Find the best move." : "Find the finishing move.");
     $("ch-fen").textContent = st.game.fen();

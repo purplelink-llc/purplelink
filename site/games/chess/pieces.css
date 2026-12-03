@@ -60,3 +60,15 @@
 [data-set="fantasy"] .cb-piece[data-p="bB"] { background-image: url("/games/chess/pieces/fantasy/bB.svg"); }
 [data-set="fantasy"] .cb-piece[data-p="bN"] { background-image: url("/games/chess/pieces/fantasy/bN.svg"); }
 [data-set="fantasy"] .cb-piece[data-p="bP"] { background-image: url("/games/chess/pieces/fantasy/bP.svg"); }
+[data-set="bold"] .cb-piece[data-p="wK"] { background-image: url("/games/chess/pieces/bold/wK.svg"); }
+[data-set="bold"] .cb-piece[data-p="wQ"] { background-image: url("/games/chess/pieces/bold/wQ.svg"); }
+[data-set="bold"] .cb-piece[data-p="wR"] { background-image: url("/games/chess/pieces/bold/wR.svg"); }
+[data-set="bold"] .cb-piece[data-p="wB"] { background-image: url("/games/chess/pieces/bold/wB.svg"); }
+[data-set="bold"] .cb-piece[data-p="wN"] { background-image: url("/games/chess/pieces/bold/wN.svg"); }
+[data-set="bold"] .cb-piece[data-p="wP"] { background-image: url("/games/chess/pieces/bold/wP.svg"); }
+[data-set="bold"] .cb-piece[data-p="bK"] { background-image: url("/games/chess/pieces/bold/bK.svg"); }
+[data-set="bold"] .cb-piece[data-p="bQ"] { background-image: url("/games/chess/pieces/bold/bQ.svg"); }
+[data-set="bold"] .cb-piece[data-p="bR"] { background-image: url("/games/chess/pieces/bold/bR.svg"); }
+[data-set="bold"] .cb-piece[data-p="bB"] { background-image: url("/games/chess/pieces/bold/bB.svg"); }
+[data-set="bold"] .cb-piece[data-p="bN"] { background-image: url("/games/chess/pieces/bold/bN.svg"); }
+[data-set="bold"] .cb-piece[data-p="bP"] { background-image: url("/games/chess/pieces/bold/bP.svg"); }
