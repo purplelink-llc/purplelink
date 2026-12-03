@@ -62,6 +62,19 @@ _AY_CITE = re.compile(
     r"\((" + _AUTHOR + r"(?:\s+et al\.?)?"
     r"(?:\s+(?:&|and)\s+" + _AUTHOR + r")?,?\s+\d{4}[a-z]?)\)"
 )
+# One author-year cite inside a group: "Smith et al., 2021", "Carlini and Wagner, 2017a", "Smith 2019".
+_AY_ONE = r"(?:e\.g\.,?\s+|see\s+|cf\.\s+)?(" + _AUTHOR + r"(?:\s+et al\.?)?(?:\s+(?:&|and)\s+" + _AUTHOR + r")?,?\s+\d{4}[a-z]?)"
+# Groups the single-cite pattern above misses (2026-12-02: a NeurIPS-style paper gave 0 claims, so the paid
+# Citation Support Audit audited nothing): square brackets "[Carlini and Wagner, 2017a]" (natbib's default in the
+# NeurIPS/ICML styles) and several cites in one group "(Bai et al., 2022b; Albert, 2023)".
+_AY_GROUP = re.compile(r"[\(\[](" + _AY_ONE + r"(?:\s*;\s*" + _AY_ONE + r")*)[\)\]]")
+_AY_ONE_RE = re.compile(_AY_ONE)
+# The sentence split breaks after "et al." when "(2023)" follows, so "Zou et al. (2023) optimize ..." arrives as
+# "Zou et al." and "(2023) optimize ...": the cite is read across that break and kept with the second part.
+_NARRATIVE_TAIL = re.compile(r"(" + _AUTHOR + r"\s+et al)\.$")
+_NARRATIVE_HEAD = re.compile(r"\((\d{4}[a-z]?)\)")
+# Narrative cites (natbib \citet): "Zou et al. (2023)", "Carlini and Wagner (2017a)".
+_AY_NARRATIVE = re.compile(r"(" + _AUTHOR + r"(?:\s+et al\.?)?(?:\s+(?:&|and)\s+" + _AUTHOR + r")?)\s+\((\d{4}[a-z]?)\)")
 
 
 @dataclass
@@ -98,17 +111,27 @@ def _split_sentences(text: Optional[str]) -> list[str]:
 def extract_claim_citations(structure) -> list[ClaimCitation]:
     """Find every sentence in the body that carries a citation marker.
 
-    Supports numeric ([12], [3,4], [5-7]) and author-year ((Smith, 2021))
-    styles — the two dominant academic conventions. Un-parseable markers are
+    Supports numeric ([12], [3,4], [5-7]) and author-year styles: (Smith, 2021),
+    [Smith and Lee, 2021a], (Smith, 2021; Lee et al., 2020) and narrative Smith et al. (2021). Un-parseable markers are
     simply not matched (never raises).
     """
     claims: list[ClaimCitation] = []
+    prev = ""
     for sent in _split_sentences(getattr(structure, "body", "") or ""):
         keys: list[str] = []
+        tail, head = _NARRATIVE_TAIL.search(prev), _NARRATIVE_HEAD.match(sent)
+        prev = sent
         for m in _NUM_CITE.finditer(sent):
             keys.extend(_expand_numeric(m.group(1)))
         for m in _AY_CITE.finditer(sent):
             keys.append(m.group(1).strip())
+        for g in _AY_GROUP.finditer(sent):    # a lone "(Smith, 2021)" repeats a key above; the de-dup drops it
+            for m in _AY_ONE_RE.finditer(g.group(1)):
+                keys.append(m.group(1).strip())
+        for m in _AY_NARRATIVE.finditer(sent):
+            keys.append(f"{m.group(1).strip()}, {m.group(2)}")
+        if tail and head:
+            keys.append(f"{tail.group(1).strip()}., {head.group(1)}")
         if keys:
             # De-dup while preserving order.
             seen = set()
@@ -339,6 +362,15 @@ def _resolve_ref(ref_key: str, references: list) -> Optional["PaperReference"]:
     if not surname or not year:
         return None
     sn, yr = surname.group(1).lower(), year.group(0)
+    # "2017a" / "2017b": prefer the reference that carries the same suffix, so two same-year papers by one author
+    # are not both read as the first.
+    suffixed = re.search(r"\d{4}[a-z]\b", key)
+    if suffixed:
+        sy = suffixed.group(0).lower()
+        for ref in references:
+            raw = (getattr(ref, "raw", "") or "").lower()
+            if sn in raw and re.search(r"(?<!\d)" + sy + r"(?![a-z])", raw):
+                return ref
     for ref in references:
         raw = (getattr(ref, "raw", "") or "").lower()
         if sn in raw and yr in raw:
