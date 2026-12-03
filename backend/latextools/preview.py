@@ -142,6 +142,14 @@ def _looks_unindexed(raw: str, ref: PaperReference) -> bool:
     return bool(ref.arxiv_id) or "arxiv" in low or "http://" in low or "https://" in low or "www." in low
 
 
+# An unchecked reference carries why when the reason is not the reference itself: CrossRef (or doi.org) gave no
+# usable answer (429, 5xx, timeout, connection error), or the lookup was not reached inside LOOKUP_BUDGET_SECONDS.
+# Both used to read as plain "unchecked", the same as a preprint CrossRef does not index, so a busy CrossRef
+# silently thinned the check. build_response counts them into a note and a log line; the counts are unchanged.
+NO_ANSWER = {"status": "unchecked", "reason": "no_answer"}
+OUT_OF_TIME = {"status": "unchecked", "reason": "out_of_time"}
+
+
 async def _check_doi(client, ref: PaperReference) -> dict:
     """A reference that carries a DOI: does it resolve, and to this title?"""
     doi = ref.doi
@@ -152,7 +160,7 @@ async def _check_doi(client, ref: PaperReference) -> dict:
             headers=_UA, timeout=REQUEST_TIMEOUT_SECONDS, follow_redirects=False,
         )
     except Exception:
-        return {"status": "unchecked"}
+        return NO_ANSWER
     if resp.status_code == 200:
         try:
             message = resp.json().get("message") or {}
@@ -174,7 +182,7 @@ async def _check_doi(client, ref: PaperReference) -> dict:
             return {"status": "doi_mismatch", "found_title": found, "doi": doi}
         return {"status": "weak_match", "found_title": found, "doi": doi}
     if resp.status_code != 404:
-        return {"status": "unchecked"}
+        return NO_ANSWER
 
     # Not a CrossRef DOI. DataCite and other agencies still resolve at
     # doi.org: a redirect means the DOI exists. The redirect is not followed.
@@ -184,11 +192,11 @@ async def _check_doi(client, ref: PaperReference) -> dict:
             headers=_UA, timeout=REQUEST_TIMEOUT_SECONDS, follow_redirects=False,
         )
     except Exception:
-        return {"status": "unchecked"}
+        return NO_ANSWER
     if head.status_code in (301, 302, 303, 307, 308):
         return {"status": "verified"}
     if head.status_code != 404:
-        return {"status": "unchecked"}
+        return NO_ANSWER
     # The DOI does not exist as printed. PDF text often splits a DOI across
     # lines, so give the reference a second chance by title before flagging.
     by_title = await _check_title(client, PaperReference(raw=ref.raw, title=ref.title))
@@ -208,6 +216,8 @@ async def _check_title(client, ref: PaperReference) -> dict:
         return {"status": "verified", **({"retraction": res["retraction"]} if res.get("retraction") else {})}
     if status == "not_found":
         return {"status": "unchecked" if _looks_unindexed(raw, ref) else "reference_not_found"}
+    if status in ("crossref_unavailable", "network_error"):
+        return NO_ANSWER
     if status != "weak_match":
         return {"status": "unchecked"}
     found = res.get("found_title") or ""
@@ -235,7 +245,7 @@ async def check_references(client, references: list[PaperReference]) -> list[dic
                     return await _check_doi(client, ref)
                 return await _check_title(client, ref)
             except Exception:
-                return {"status": "unchecked"}
+                return NO_ANSWER
 
     tasks = [asyncio.ensure_future(_one(r)) for r in references]
     if not tasks:
@@ -245,7 +255,7 @@ async def check_references(client, references: list[PaperReference]) -> list[dic
         t.cancel()
     out = []
     for t, ref in zip(tasks, references):
-        res = {"status": "unchecked"}
+        res = OUT_OF_TIME
         if t in done and not t.cancelled() and t.exception() is None:
             res = t.result()
         out.append({**res, "raw": ref.raw})
@@ -476,6 +486,18 @@ def build_response(structure, ref_results: list[dict], anonymity: list[dict]) ->
         notes.append("No reference list was found. A heading such as References or Bibliography is needed to locate it.")
     elif n_found > len(ref_results):
         notes.append(f"The first {len(ref_results)} of {n_found} references were checked.")
+    no_answer = sum(1 for r in ref_results if r.get("reason") == "no_answer")
+    out_of_time = sum(1 for r in ref_results if r.get("reason") == "out_of_time")
+    if no_answer or out_of_time:
+        parts = []
+        if no_answer:
+            parts.append(f"{no_answer} got no answer from CrossRef")
+        if out_of_time:
+            parts.append(f"{out_of_time} {'was' if out_of_time == 1 else 'were'} not reached in the time limit")
+        notes.append(f"Of the unchecked references, {' and '.join(parts)}. Running the check again in a few minutes "
+                     "usually covers them.")
+        logger.warning("paper preview: unchecked for lack of an answer: no_answer=%d out_of_time=%d of %d",
+                       no_answer, out_of_time, len(ref_results))
     if anonymity:
         notes.append("Anonymity leftovers matter only if the venue reviews double-blind.")
 
