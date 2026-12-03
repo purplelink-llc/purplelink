@@ -476,7 +476,9 @@ export function aggregationFingerprint() {
 }
 
 /** One day's partial: from the cache when the day is finished and cached, else read and (when finished) cached. */
-async function readDay(store, cache, day, hostFilter, cacheable) {
+// `errs` counts what could not be read (a day whose listing failed, a record whose read failed or came back empty), so
+// the report can say it is short instead of passing a Blobs failure off as "no events".
+async function readDay(store, cache, day, hostFilter, cacheable, errs) {
   const key = `${aggregationFingerprint()}/${hostFilter || "_"}/${day}`;
   if (cacheable && cache) {
     try {
@@ -489,15 +491,16 @@ async function readDay(store, cache, day, hostFilter, cacheable) {
     const listing = await store.list({ prefix: `ev/${day}/` });
     blobs = (listing && listing.blobs) || [];
   } catch (_) {
-    return null;                     // "could not read", not "no events": the day is skipped, as before
+    errs.days += 1;
+    return null;                     // "could not read", not "no events": the day is skipped and counted
   }
   let complete = true;
   const records = await mapLimit(blobs, READS_PER_DAY, async (b) => {
     try {
       const rec = await store.get(b.key, { type: "json" });
-      if (!rec) complete = false;
+      if (!rec) { complete = false; errs.records += 1; }
       return rec;
-    } catch (_) { complete = false; return null; }
+    } catch (_) { complete = false; errs.records += 1; return null; }
   });
   const p = dayPartial(day, records, hostFilter);
   if (cacheable && cache && complete) {
@@ -567,12 +570,16 @@ export default async function handler(request) {
   const dayKeys = Array.from({ length: days },
     (_, i) => new Date(now - i * 86400000).toISOString().slice(0, 10));
   const cutoff = new Date(now - CACHE_MIN_AGE_DAYS * 86400000).toISOString().slice(0, 10);
+  const errs = { days: 0, records: 0 };
   const partials = await mapLimit(dayKeys, DAY_CONCURRENCY,
-    (day) => readDay(store, cache, day, hostFilter, day <= cutoff));
+    (day) => readDay(store, cache, day, hostFilter, day <= cutoff, errs));
+  if (errs.days || errs.records) console.error(`stats: could not read ${errs.days} day(s) and ${errs.records} record(s)`);
   for (const p of partials) if (p) mergePartial(s, p, hostFilter);
 
   return json(200, {
     generatedAt: new Date().toISOString(),
+    // Present only when a day or record could not be read: the totals below are then short by that much.
+    ...(errs.days || errs.records ? { readErrors: errs } : {}),
     ...(hostFilter ? { host: hostFilter } : { excludedHosts: s.excludedHosts }),
     totals: s.totals,
     ...(hostFilter ? {
