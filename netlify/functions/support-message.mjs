@@ -36,6 +36,8 @@ import { getStore } from "@netlify/blobs";
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
 const RESEND_API_URL = "https://api.resend.com/emails";
+// A hung Resend call ends as the existing failure path (logged, an error answer) instead of holding the function.
+const RESEND_TIMEOUT_MS = 8000;
 const FROM_ADDRESS = "Purplelink LLC <orders@purplelink.llc>";
 const TO_ADDRESS = "ben@purplelink.llc";
 
@@ -163,6 +165,7 @@ async function send(mail) {
   try {
     const resp = await fetch(RESEND_API_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify(mail),
     });

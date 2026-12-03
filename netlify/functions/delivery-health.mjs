@@ -53,10 +53,14 @@ function sameToken(given, expected) {
   return a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
 }
 
+const STRIPE_TIMEOUT_MS = 15000;
+
 async function stripeGet(path, params, key) {
   const qs = params.toString();
   const resp = await fetch(`${STRIPE_API}${path}${qs ? `?${qs}` : ""}`, {
     headers: { Authorization: `Bearer ${key}`, "Stripe-Version": STRIPE_VERSION },
+    // The monitor must answer even when Stripe hangs: a timeout becomes the logged 502 stripe_unreachable.
+    signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
   });
   if (!resp.ok) throw new Error(`stripe ${path} ${resp.status}: ${(await resp.text()).slice(0, 160)}`);
   return resp.json();

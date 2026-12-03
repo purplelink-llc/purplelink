@@ -27,6 +27,8 @@ import { safeEqual } from '../lib/auth.mjs';
 const INDEXNOW_KEY = '7c6ea98702bc415eccb029b334bc63fef6905e06458c01f93ea762fa140019cf';
 const HOST = 'purplelink.llc';
 const SITEMAP_URL = `https://${HOST}/sitemap.xml`;
+// A hung sitemap or IndexNow call ends as a logged error instead of holding the function until it is killed.
+const FETCH_TIMEOUT_MS = 10000;
 const KEY_LOCATION = `https://${HOST}/${INDEXNOW_KEY}.txt`;
 const ENDPOINT = 'https://api.indexnow.org/IndexNow';
 
@@ -57,7 +59,7 @@ export default async function handler(request, context) {
   // Fetch the live sitemap (just-published, since deploy succeeded).
   let sitemapXml;
   try {
-    const resp = await fetch(SITEMAP_URL, { cache: 'no-store' });
+    const resp = await fetch(SITEMAP_URL, { cache: 'no-store', signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!resp.ok) {
       return jsonResponse(502, {
         status: 'sitemap-fetch-failed',
@@ -99,6 +101,7 @@ export default async function handler(request, context) {
     const resp = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       body: JSON.stringify({
         host: HOST,
         key: INDEXNOW_KEY,
@@ -113,8 +116,11 @@ export default async function handler(request, context) {
     return jsonResponse(502, { status: 'indexnow-error', error: 'IndexNow could not be reached. The function log has the reason.' });
   }
 
-  return jsonResponse(200, {
-    status: indexNowStatus >= 200 && indexNowStatus < 300 ? 'pinged' : 'failed',
+  const ok = indexNowStatus >= 200 && indexNowStatus < 300;
+  // A refused ping used to come back 200 with 'failed' only in the body and nothing in the log.
+  if (!ok) console.error(`indexnow-ping: IndexNow answered ${indexNowStatus} for ${urls.length} URL(s): ${indexNowBody.slice(0, 200)}`);
+  return jsonResponse(ok ? 200 : 502, {
+    status: ok ? 'pinged' : 'failed',
     indexNowStatus,
     indexNowBody: indexNowBody.slice(0, 200),
     urlCount: urls.length,

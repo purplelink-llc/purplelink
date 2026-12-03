@@ -515,7 +515,9 @@ export function createHandler({ getStore: rawGetStore, env, fetchFn = (...a) => 
         return json(200, { ok: true }, origin);
       }
       return json(400, { error: "unknown_action" }, origin);
-    } catch (_) {
+    } catch (err) {
+      // The player still gets the plain server_error; the log keeps what failed.
+      console.error("games-api: request failed:", String(err).slice(0, 200));
       return json(500, { error: "server_error" }, origin);
     }
   }
