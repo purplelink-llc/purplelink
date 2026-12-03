@@ -99,15 +99,20 @@ export async function isSuppressed(email) {
 export async function confirmedRecords() {
   const store = getStore(STORE);
   const out = [];
+  let unreadable = 0;
   let cursor;
   do {
     const page = await store.list({ cursor });
     for (const { key } of page.blobs ?? []) {
-      const rec = parseRecord(await store.get(key));
+      const raw = await store.get(key);
+      const rec = parseRecord(raw);
+      if (raw !== null && raw !== undefined && !rec) unreadable++;
       if (rec && rec.status === "confirmed" && rec.email && rec.unsubscribeToken && !(await isSuppressed(rec.email))) out.push(rec);
     }
     cursor = page.cursor;
   } while (cursor);
+  // A record that does not parse is left out of the count and the send, as before, but no longer silently.
+  if (unreadable) console.error(`rubblefront-list: ${unreadable} record(s) could not be parsed and were left out`);
   out.sort((a, b) => (a.email < b.email ? -1 : 1));
   return out;
 }
