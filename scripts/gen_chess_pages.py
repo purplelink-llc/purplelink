@@ -214,7 +214,7 @@ ANALYSIS_MAIN = """        <div class="cx-game" id="cx-game">
 """ + SETTINGS + """        </div>
 """
 
-CREDIT = '<p class="quiz-credit">The engine is <a href="https://stockfishchess.org/" rel="noopener">Stockfish 19</a>, free software under the GNU GPL version 3, running in your browser from this site; its licence and source are listed in <a href="/assets/vendor/stockfish/SOURCE.md">SOURCE.md</a>. Opening names come from <a href="https://github.com/lichess-org/chess-openings" rel="noopener">lichess-org/chess-openings</a> (CC0). Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a> (BSD). The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink sets are our own.</p>'
+CREDIT = '<p class="quiz-credit">The engine is <a href="https://stockfishchess.org/" rel="noopener">Stockfish 19</a>, free software under the GNU GPL version 3, running in your browser from this site; its licence and source are listed in <a href="/assets/vendor/stockfish/SOURCE.md">SOURCE.md</a>. Opening names come from <a href="https://github.com/lichess-org/chess-openings" rel="noopener">lichess-org/chess-openings</a> (CC0). Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a> (BSD). The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink and High visibility sets are our own.</p>'
 
 PAGES = {
  "chess": dict(

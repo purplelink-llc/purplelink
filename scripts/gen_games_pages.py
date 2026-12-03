@@ -488,7 +488,7 @@ CP_PROSE = """        <h2>How it works</h2>
         </table>
         <h2>Questions</h2>
 """ + faq_html(CP_FAQ) + """
-        <p class="quiz-credit">Puzzles come from the <a href="https://database.lichess.org/#puzzles" rel="noopener">Lichess puzzle database</a>, released under CC0. Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a>, used under its BSD licence. The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink sets are our own.</p>"""
+        <p class="quiz-credit">Puzzles come from the <a href="https://database.lichess.org/#puzzles" rel="noopener">Lichess puzzle database</a>, released under CC0. Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a>, used under its BSD licence. The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink and High visibility sets are our own.</p>"""
 CP_BODY = """      <div class="games-wrap">
         <div class="game-head">
           <h1>Chess Puzzles</h1>
@@ -613,8 +613,10 @@ CP_BODY = """      <div class="games-wrap">
               <label class="ac-check"><input type="checkbox" data-pref="big"><span>Larger pieces</span></label>
               <label class="ac-check"><input type="checkbox" data-pref="allCoords"><span>The name of every square on the square</span></label>
               <label class="ac-check"><input type="checkbox" data-pref="still"><span>No piece motion</span></label>
+              <label class="ac-check"><input type="checkbox" data-pref="blind"><span>Hide the pieces, for blindfold practice</span></label>
               <label class="ch-set-row"><span>Highlights</span><select data-pref="marks"><option value="soft">Soft tints</option><option value="strong">Strong outlines, for low vision and colour blindness</option></select></label>
-              <p class="ch-set-note">On the board, the arrow keys move between squares and Enter or Space picks a piece up and puts it down.</p>
+              <p class="ch-set-note">On the board, the arrow keys move between squares, Enter or Space picks a piece up and puts it down, and D reads out where every piece stands.</p>
+              <button type="button" class="gbtn gbtn--ghost" data-describe>Describe the position</button>
             </fieldset>
           </details>
           <details class="ch-fen"><summary>Position as text (FEN)</summary><code id="ch-fen"></code></details>

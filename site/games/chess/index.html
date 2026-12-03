@@ -395,8 +395,10 @@
                 <label class="ac-check"><input type="checkbox" data-pref="big"><span>Larger pieces</span></label>
                 <label class="ac-check"><input type="checkbox" data-pref="allCoords"><span>The name of every square on the square</span></label>
                 <label class="ac-check"><input type="checkbox" data-pref="still"><span>No piece motion</span></label>
+                <label class="ac-check"><input type="checkbox" data-pref="blind"><span>Hide the pieces, for blindfold practice</span></label>
                 <label class="ch-set-row"><span>Highlights</span><select data-pref="marks"><option value="soft">Soft tints</option><option value="strong">Strong outlines, for low vision and colour blindness</option></select></label>
-                <p class="ch-set-note">On the board, the arrow keys move between squares and Enter or Space picks a piece up and puts it down.</p>
+                <p class="ch-set-note">On the board, the arrow keys move between squares, Enter or Space picks a piece up and puts it down, and D reads out where every piece stands.</p>
+                <button type="button" class="gbtn gbtn--ghost" data-describe>Describe the position</button>
               </fieldset>
             </details>
         </div>
@@ -424,7 +426,7 @@
         <p>Yes. A game in progress is kept on this device, so a reload picks up where you left off. Download PGN saves the game in the standard format every chess site and program reads.</p>
         <h3>What does Review the game do?</h3>
         <p>It opens the game on the analysis board and has Stockfish grade every move. Inaccuracies, mistakes and blunders get the usual ?!, ? and ?? marks, with the better move and a one-line reason. Moves that were the only good option, and sacrifices that work, get marked too.</p>
-        <p class="quiz-credit">The engine is <a href="https://stockfishchess.org/" rel="noopener">Stockfish 19</a>, free software under the GNU GPL version 3, running in your browser from this site; its licence and source are listed in <a href="/assets/vendor/stockfish/SOURCE.md">SOURCE.md</a>. Opening names come from <a href="https://github.com/lichess-org/chess-openings" rel="noopener">lichess-org/chess-openings</a> (CC0). Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a> (BSD). The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink sets are our own.</p>
+        <p class="quiz-credit">The engine is <a href="https://stockfishchess.org/" rel="noopener">Stockfish 19</a>, free software under the GNU GPL version 3, running in your browser from this site; its licence and source are listed in <a href="/assets/vendor/stockfish/SOURCE.md">SOURCE.md</a>. Opening names come from <a href="https://github.com/lichess-org/chess-openings" rel="noopener">lichess-org/chess-openings</a> (CC0). Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a> (BSD). The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink and High visibility sets are our own.</p>
         </div>
         <div class="games-prose">
           <h2>More chess</h2>

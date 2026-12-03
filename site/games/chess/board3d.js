@@ -407,7 +407,7 @@
       var lost = function (e) { e.preventDefault(); if (view.onLost) view.onLost(); };
       canvas.addEventListener("webglcontextlost", lost);
 
-      function look(np) { prefs = np; readTheme(); if (state) { placePieces(state); paintTiles(state); } draw(); }
+      function look(np) { prefs = np; pieces.visible = !np.blind; readTheme(); if (state) { placePieces(state); paintTiles(state); } draw(); }
       function destroy() {
         if (raf) window.cancelAnimationFrame(raf);
         if (ro) ro.disconnect(); else window.removeEventListener("resize", size);
@@ -426,6 +426,7 @@
         wrap.removeAttribute("data-3d");
       }
 
+      pieces.visible = !prefs.blind;
       readTheme();
       size();
       // pieceCount lets a test check that the 3D pieces match the 2D grid after a run of moves

@@ -9,7 +9,7 @@ const sets = [...board.match(/var SETS = \[(.*?)\];/)[1].matchAll(/\["([a-z-]+)"
 const css = readFileSync(new URL("pieces.css", site), "utf8");
 const notice = readFileSync(new URL("pieces/NOTICE.md", site), "utf8");
 
-test("the board offers the five sets", () => assert.deepEqual(sets, ["purplelink", "purplelink-duo", "cburnett", "chessnut", "fantasy"]));
+test("the board offers the six sets", () => assert.deepEqual(sets, ["purplelink", "purplelink-duo", "cburnett", "chessnut", "fantasy", "bold"]));
 
 for (const s of sets) {
   test(`piece set ${s}: twelve SVGs, a CSS rule each, and a licence line`, () => {

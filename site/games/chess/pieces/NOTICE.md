@@ -4,6 +4,7 @@
 |---|---|---|---|
 | `purplelink/` | Purplelink | Purplelink LLC | Drawn by `scripts/chess_pieces.py`; same licence as this repository |
 | `purplelink-duo/` | Purplelink Duo | Purplelink LLC | Drawn by `scripts/chess_pieces.py`; same licence as this repository |
+| `bold/` | High visibility | Purplelink LLC | Drawn by `scripts/chess_pieces.py`; same licence as this repository |
 | `cburnett/` | Classic | Colin M. L. Burnett ([User:Cburnett](https://commons.wikimedia.org/wiki/User:Cburnett)) | 3-clause BSD, one of the licences offered on Wikimedia Commons (also GFDL, GPL and CC BY-SA 3.0). Files from `commons.wikimedia.org/wiki/File:Chess_{k,q,r,b,n,p}{l,d}t45.svg`, unmodified. |
 | `chessnut/` | Chessnut | Alexis Luengas ([chessnut-pieces](https://github.com/LexLuengas/chessnut-pieces)) | Apache License 2.0, see `chessnut/LICENSE.txt`. Unmodified, as distributed with lichess. |
 | `fantasy/` | Fantasy | Maurizio Monge ([chess-art](https://github.com/maurimo/chess-art)) | MIT, see `fantasy/LICENSE.txt`. Unmodified, as distributed with lichess. |
