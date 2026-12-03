@@ -57,6 +57,43 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(line.split("|")[1], "GET", "probes never POST or create anything")
 
 
+class DoorChecksAreSafe(unittest.TestCase):
+    """Every line must be safe as a plain GET from any client (2026-12-03 monitoring pass).
+
+    The operator sensors on the Mac read this file too, always GET, follow redirects, and send a User-Agent that the
+    download counters do not skip. A free download door without a parameter would serve and count a real download
+    every 20 minutes."""
+
+    def setUp(self):
+        self.lines = [l for l in read("scripts/uptime-checks.txt").splitlines() if l.strip() and not l.startswith("#")]
+        self.rows = [l.split("|") for l in self.lines]
+
+    def test_every_line_parses(self):
+        for row in self.rows:
+            self.assertEqual(len(row), 4, row)
+            [int(c) for c in row[3].split(",")]
+        names = [r[0] for r in self.rows]
+        self.assertEqual(len(names), len(set(names)), "check names are unique")
+
+    def test_no_line_serves_or_counts_a_download(self):
+        for name, _, url, codes in self.rows:
+            self.assertNotIn("vitae-download", url, "Vitae is free: a bare GET serves and counts the DMG")
+            for param in ("trial=", "update=", "file=", "session_id=", "token=", "stats="):
+                self.assertNotIn(param, url, name)
+            if "-download" in url:
+                self.assertNotIn("200", codes.split(","), f"{name}: a download door must refuse, never serve")
+
+    def test_customer_doors_are_covered(self):
+        checks = read("scripts/uptime-checks.txt")
+        for door in ("moderntex", "keyfeel", "legroom", "tapefolio", "outbound-veil", "nee", "lenscrib",
+                     "modernpaper", "panely", "summonly", "lenses", "photo", "kit"):
+            self.assertIn(f"/.netlify/functions/{door}-download|400", checks)
+        for needle in ("/purchase-license|400", "barroom-download?feed=1|403",
+                       "/batterymeter/appcast.xml|200", "/rubblefront-subscribe|405", "/purchases-recover|405",
+                       "/support-message|405", "/newsletter-signup|405", "/tools/paper-review/status/|200"):
+            self.assertIn(needle, checks)
+
+
 class CheckScript(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
