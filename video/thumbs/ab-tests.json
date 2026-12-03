@@ -417,5 +417,16 @@
   "started": "2026-12-02",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-02"
+ },
+ {
+  "video": "lXWEEJYR2c8",
+  "variants": {
+   "A": "video/out/howto/word-docx-author-name-blind-review/word-docx-author-name-blind-review-thumb-A.jpg",
+   "B": "video/out/howto/word-docx-author-name-blind-review/word-docx-author-name-blind-review-thumb-B.jpg",
+   "C": "video/out/howto/word-docx-author-name-blind-review/word-docx-author-name-blind-review-thumb-C.jpg"
+  },
+  "started": "2026-12-03",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-03"
  }
 ]

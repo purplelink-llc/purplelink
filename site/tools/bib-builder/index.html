@@ -180,7 +180,11 @@
 
           fetch(API_BASE + "/bib-from-ids", { method: "POST", body: fd })
             .then(function (resp) {
-              if (!resp.ok) return resp.json().then(function (p) { throw p; });
+              if (!resp.ok) {
+                return resp.json().catch(function () { return {}; }).then(function (p) {
+                  p = p || {}; p.status = resp.status; throw p;
+                });
+              }
               return resp.json();
             })
             .then(function (data) {
@@ -193,7 +197,10 @@
             .catch(function (err) {
               statusEl.textContent = "";
               runBtn.disabled = false;
-              var msg = (err && err.detail) ? escapeHtml(err.detail) : "Something went wrong. Please try again.";
+              var msg;
+              if (err && err.status === 429) msg = "You've reached the daily limit. Please try again tomorrow.";
+              else if (err && err.detail) msg = escapeHtml(err.detail);
+              else msg = "Something went wrong. Please try again.";
               resultEl.innerHTML = '<div class="tool-error" role="alert">' + msg + "</div>";
             });
         });

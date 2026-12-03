@@ -69,3 +69,34 @@ test("a -beta.N DMG is never the newest pick, even with no feed", () => {
   assert.equal(pickLatestDmg([...names, "App-3.5.0.dmg"], null), "App-3.5.0.dmg");
   assert.equal(channelVersions(feed(item("App-3.5.0-beta.1.dmg", "beta"))).items, 1);
 });
+
+// latestReleasedDmg reads the store itself: a failed appcast read must not drop the beta filter.
+test("latestReleasedDmg: an appcast read that keeps failing throws instead of serving the beta", async () => {
+  const { latestReleasedDmg } = await import("../lib/release-pick.mjs");
+  const names = ["App-1.1.0.dmg", "App-1.2.0.dmg"]; // 1.2.0 is a beta in the real feed
+  const store = {
+    list: async () => ({ blobs: names.map((key) => ({ key })) }),
+    get: async () => { throw new Error("blobs 503"); },
+  };
+  const orig = console.error; console.error = () => {};
+  try {
+    await assert.rejects(latestReleasedDmg(store, /^App-.*\.dmg$/), /appcast_unreadable/);
+  } finally { console.error = orig; }
+});
+
+test("latestReleasedDmg: one failed read is retried and the beta stays out", async () => {
+  const { latestReleasedDmg } = await import("../lib/release-pick.mjs");
+  const names = ["App-1.1.0.dmg", "App-1.2.0.dmg"];
+  let n = 0;
+  const store = {
+    list: async () => ({ blobs: names.map((key) => ({ key })) }),
+    get: async () => { if (n++ === 0) throw new Error("blip"); return feed(item("App-1.2.0.dmg", "beta"), item("App-1.1.0.dmg")); },
+  };
+  assert.equal(await latestReleasedDmg(store, /^App-.*\.dmg$/), "App-1.1.0.dmg");
+});
+
+test("latestReleasedDmg: a missing appcast (null) still excludes nothing, as before", async () => {
+  const { latestReleasedDmg } = await import("../lib/release-pick.mjs");
+  const store = { list: async () => ({ blobs: [{ key: "App-1.2.0.dmg" }] }), get: async () => null };
+  assert.equal(await latestReleasedDmg(store, /^App-.*\.dmg$/), "App-1.2.0.dmg");
+});

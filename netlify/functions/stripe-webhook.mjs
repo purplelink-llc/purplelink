@@ -150,6 +150,32 @@ const ORDER_PRODUCTS = new Set([
   "response-draft", "publication-pack", "resume-review",
 ]);
 const RESEND_API_URL = "https://api.resend.com/emails";
+// The delivery dedupe key is written before the buyer's email goes out (a second send would mint a second license
+// key). So a Resend call that hangs until the platform kills the function loses the email for good, with no alert.
+// A timeout turns the hang into an ordinary failure, which alerts the operator with the link to send by hand.
+const RESEND_TIMEOUT_MS = 6000;
+const ALERT_TIMEOUT_MS = 3000;
+// Delivery marker states. The dedupe key holds "pending:<iso>" while a delivery runs and "done:<iso>" after it (older
+// keys hold a bare ISO date and count as done). A function killed mid-delivery leaves "pending"; Stripe then retries
+// (it got no 2xx), and the retry alerts the operator instead of silently answering "duplicate". Nothing is re-sent, so
+// no second license key is minted. A "pending" younger than the 60 s function limit may still be running: answer 409
+// so Stripe tries again later.
+const DELIVERY_STALE_MS = 70_000;
+async function claimDelivery(dedupeStore, dedupeKey, nowMs = Date.now()) {
+  const prev = await dedupeStore.get(dedupeKey);
+  if (!prev) {
+    await dedupeStore.set(dedupeKey, `pending:${new Date(nowMs).toISOString()}`);
+    return "claimed";
+  }
+  if (!String(prev).startsWith("pending:")) return "done";
+  const since = Date.parse(String(prev).slice("pending:".length));
+  return Number.isFinite(since) && nowMs - since < DELIVERY_STALE_MS ? "in_progress" : "interrupted";
+}
+async function finishDelivery(dedupeStore, dedupeKey) {
+  try { await dedupeStore.set(dedupeKey, `done:${new Date().toISOString()}`); } catch (err) {
+    console.error(`stripe-webhook: could not mark ${dedupeKey} done:`, String(err).slice(0, 200));
+  }
+}
 // Resend verifies domains exactly: send from `purplelink.llc`, never a
 // subdomain. RESEND_API_KEY is the "purplelink-netlify" key (sending access,
 // purplelink.llc only); until 2026-09-04 the value in Netlify was a
@@ -472,10 +498,14 @@ async function orderRevokeOrRestore(pi, kind, reason, backendSecret, disputeId =
 async function alertOperator(subject, detail) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
   const to = Netlify.env.get("ALERT_EMAIL_TO");
-  if (!apiKey || !to) return;
+  if (!apiKey || !to) {
+    console.error(`stripe-webhook: operator alert not sent (RESEND_API_KEY or ALERT_EMAIL_TO unset): ${subject}`);
+    return;
+  }
 
   try {
-    await fetch(RESEND_API_URL, {
+    const resp = await fetch(RESEND_API_URL, {
+      signal: AbortSignal.timeout(ALERT_TIMEOUT_MS),
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -488,8 +518,10 @@ async function alertOperator(subject, detail) {
         text: detail,
       }),
     });
-  } catch (_) {
-    // Swallow — alerting is best-effort and must never break the webhook.
+    if (!resp.ok) console.error(`stripe-webhook: operator alert failed (${resp.status}): ${subject}\n${detail}`);
+  } catch (err) {
+    // Never throws (alerting must not break the webhook), but the log keeps the detail when the email cannot.
+    console.error(`stripe-webhook: operator alert errored (${String(err).slice(0, 120)}): ${subject}\n${detail}`);
   }
 }
 
@@ -623,7 +655,10 @@ export function calendarOffer(productKey, nowMs = Date.now()) {
 async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = "", addons = "", buyerCode = null, referralLink = "" } = {}) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
   const entry = BLOB_DELIVERED_PRODUCTS.get(productKey);
-  if (!apiKey || !to || !entry) return false;
+  if (!apiKey || !to || !entry) {
+    if (!apiKey && to) console.error(`stripe-webhook: RESEND_API_KEY unset, download email not sent for session ${sessionId}`);
+    return false;
+  }
   const link = `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}`;
   // Every app that needs a key: each runs free for 7 days from first launch, then a license key unlocks it
   // for good, offline, no account. A signing failure (missing secret, transient error) must not block the
@@ -845,6 +880,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
     `<p>Purplelink LLC, Atlanta, Georgia</p>`;
   try {
     const resp = await fetch(RESEND_API_URL, {
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
@@ -879,7 +915,10 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
  */
 async function emailVitaePlusLink(to, sessionId) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
-  if (!apiKey || !to || !sessionId) return false;
+  if (!apiKey || !to || !sessionId) {
+    if (!apiKey && to) console.error(`stripe-webhook: RESEND_API_KEY unset, vitae plus email not sent for session ${sessionId}`);
+    return false;
+  }
   const link = `${SITE_ORIGIN}/vitae/plus/success/?session_id=${encodeURIComponent(sessionId)}`;
   const recover = `${SITE_ORIGIN}/vitae/plus/recover/`;
   const text =
@@ -898,6 +937,7 @@ async function emailVitaePlusLink(to, sessionId) {
     `<p>Purplelink LLC, Atlanta, Georgia</p>`;
   try {
     const resp = await fetch(RESEND_API_URL, {
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
@@ -921,7 +961,10 @@ async function emailVitaePlusLink(to, sessionId) {
 async function emailLiveSetupLink(to, sessionId, productKey) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
   const entry = LIVE_PRODUCTS.get(productKey);
-  if (!apiKey || !to || !entry) return false;
+  if (!apiKey || !to || !entry) {
+    if (!apiKey && to) console.error(`stripe-webhook: RESEND_API_KEY unset, live sheet email not sent for session ${sessionId}`);
+    return false;
+  }
   const link = `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}`;
   const text =
     `Thanks for subscribing to ${entry.name}.\n\n` +
@@ -938,6 +981,7 @@ async function emailLiveSetupLink(to, sessionId, productKey) {
     `<p>Questions: reply to this email.</p><p>Purplelink LLC, Atlanta, Georgia</p>`;
   try {
     const resp = await fetch(RESEND_API_URL, {
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ from: ORDER_FROM_ADDRESS, reply_to: ORDER_REPLY_TO, to: [to],
@@ -1334,10 +1378,21 @@ async function handleStripeEvent(request, context) {
     // 2026-09-21 backend audit).
     const dedupeStore = getStore("webhook-events");
     const dedupeKey = `blob-delivery:${event.id || sessionId}`;
-    if (await dedupeStore.get(dedupeKey)) {
+    const claim = await claimDelivery(dedupeStore, dedupeKey);
+    if (claim === "in_progress") return jsonResponse(409, { status: "delivery_in_progress", product: rawProduct });
+    if (claim === "interrupted") {
+      const entry = BLOB_DELIVERED_PRODUCTS.get(rawProduct);
+      const link = entry ? `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}` : "(no page)";
+      await alertOperator("A paid order's delivery was interrupted",
+        `session_id=${sessionId}\nproduct=${rawProduct}\nemail=${email}\n\nThe webhook stopped after claiming this delivery ` +
+          `and before finishing it, so the buyer may have no email. Nothing was re-sent (a second send would mint a ` +
+          `second license key). Check Resend for this address and, if nothing went out, send the buyer: ${link}`);
+      await finishDelivery(dedupeStore, dedupeKey);
+      return jsonResponse(200, { status: "delivery_interrupted_alerted", product: rawProduct, event_id: event.id || null });
+    }
+    if (claim === "done") {
       return jsonResponse(200, { status: "duplicate_event_ignored", product: rawProduct, event_id: event.id || null });
     }
-    await dedupeStore.set(dedupeKey, new Date().toISOString());
     const deliverMeta = deliverSession.metadata || {};
     // A buyer who later lets another checkout expire must not get a "you did not finish" email.
     try { await markBought(getStore(RECOVERY_STORE), rawProduct, email, entitledParts(rawProduct, deliverMeta)); } catch (_) { /* best effort */ }
@@ -1345,6 +1400,7 @@ async function handleStripeEvent(request, context) {
     const buyerCode = await buyerCodeFor(deliverSession, rawProduct, email);
     const ref = await referralFor(session, rawProduct, email, backendSecret);
     const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "" });
+    await finishDelivery(dedupeStore, dedupeKey);
     if (LIFECYCLE_PRODUCTS.has(rawProduct) && email) {
       // Day-3 tips and a day-21 note, sent by the backend's daily sweep with
       // an unsubscribe link. The buyer already has the key and download, so

@@ -130,7 +130,7 @@ async function serveStats() {
   return json(200, { downloads, byDay, updates, updatesByDay });
 }
 
-export default async function handler(request) {
+async function handleRequest(request) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" });
   const url = new URL(request.url);
 
@@ -202,4 +202,17 @@ export default async function handler(request) {
   }
 
   return streamBlob(store, name);
+}
+
+// The newest-release pick throws when the appcast cannot be read (netlify/lib/release-pick.mjs): without it a beta
+// could go out as the release. Answer "try again" rather than crash or serve the beta.
+export default async function handler(request) {
+  try {
+    return await handleRequest(request);
+  } catch (err) {
+    if (err?.message !== "appcast_unreadable") throw err;
+    const res = json(503, { error: "temporarily_unavailable", detail: "The download is briefly unavailable. Try again in a minute." });
+    res.headers.set("Retry-After", "60");
+    return res;
+  }
 }

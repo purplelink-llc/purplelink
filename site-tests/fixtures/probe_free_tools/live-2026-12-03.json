@@ -1,0 +1,262 @@
+{
+ "recorded": "2026-12-03",
+ "responses": {
+  "latex-to-pdf": {
+   "status": 200,
+   "content_type": "application/pdf",
+   "head_b64": "JVBERi0xLjUKJdDUxdgKMw=="
+  },
+  "equation-renderer": {
+   "status": 200,
+   "content_type": "image/png",
+   "head_b64": "iVBORw0KGgoAAAANSUhEUg=="
+  },
+  "bib-validator": {
+   "status": 200,
+   "content_type": "application/json",
+   "json": {
+    "entries": [
+     {
+      "key": "lecun2015",
+      "type": "article",
+      "year": "2015",
+      "parse_error": "",
+      "missing_fields": [],
+      "position": 1,
+      "line": 1,
+      "duplicate_of": "",
+      "duplicate_of_position": 0,
+      "duplicate_of_line": null,
+      "duplicate_case_only": false,
+      "possible_duplicate_of": "",
+      "possible_duplicate_position": 0,
+      "possible_duplicate_line": null,
+      "possible_duplicate_reason": "",
+      "doi": "10.1038/nature14539",
+      "doi_ok": true,
+      "doi_status": 302,
+      "crossref_confidence": 1.0,
+      "crossref_title": "Deep learning",
+      "crossref_doi": "10.1038/nature14539",
+      "crossref_authors": [
+       "LeCun, Yann",
+       "Bengio, Yoshua",
+       "Hinton, Geoffrey"
+      ],
+      "crossref_year": 2015,
+      "crossref_journal": "Nature",
+      "crossref_volume": "521",
+      "crossref_issue": "7553",
+      "crossref_pages": "436-444",
+      "crossref_publisher": "Springer Science and Business Media LLC",
+      "s2_confidence": null,
+      "s2_title": null,
+      "s2_year": null,
+      "s2_authors": null,
+      "author_match": 1.0,
+      "year_mismatch": false,
+      "overall": "ok"
+     },
+     {
+      "key": "krizhevsky2017",
+      "type": "article",
+      "year": "2017",
+      "parse_error": "",
+      "missing_fields": [],
+      "position": 2,
+      "line": 10,
+      "duplicate_of": "",
+      "duplicate_of_position": 0,
+      "duplicate_of_line": null,
+      "duplicate_case_only": false,
+      "possible_duplicate_of": "",
+      "possible_duplicate_position": 0,
+      "possible_duplicate_line": null,
+      "possible_duplicate_reason": "",
+      "doi": "10.1145/3065386",
+      "doi_ok": true,
+      "doi_status": 302,
+      "crossref_confidence": 1.0,
+      "crossref_title": "ImageNet classification with deep convolutional neural networks",
+      "crossref_doi": "10.1145/3065386",
+      "crossref_authors": [
+       "Krizhevsky, Alex",
+       "Sutskever, Ilya",
+       "Hinton, Geoffrey E."
+      ],
+      "crossref_year": 2017,
+      "crossref_journal": "Communications of the ACM",
+      "crossref_volume": "60",
+      "crossref_issue": "6",
+      "crossref_pages": "84-90",
+      "crossref_publisher": "Association for Computing Machinery (ACM)",
+      "s2_confidence": null,
+      "s2_title": null,
+      "s2_year": null,
+      "s2_authors": null,
+      "author_match": 1.0,
+      "year_mismatch": false,
+      "overall": "ok"
+     },
+     {
+      "key": "probefake2026",
+      "type": "article",
+      "year": "2026",
+      "parse_error": "",
+      "missing_fields": [],
+      "position": 3,
+      "line": 20,
+      "duplicate_of": "",
+      "duplicate_of_position": 0,
+      "duplicate_of_line": null,
+      "duplicate_case_only": false,
+      "possible_duplicate_of": "",
+      "possible_duplicate_position": 0,
+      "possible_duplicate_line": null,
+      "possible_duplicate_reason": "",
+      "doi": "10.5555/purplelink-probe-does-not-exist-0001",
+      "doi_ok": false,
+      "doi_status": 404,
+      "crossref_confidence": 0.0625,
+      "crossref_title": "Book Review",
+      "crossref_doi": "10.1002/(sici)1099-1689(199912)9:4<283::aid-stvr192>3.0.co;2-m",
+      "crossref_authors": [
+       "Quentin, Geoff"
+      ],
+      "crossref_year": 1999,
+      "crossref_journal": "Software Testing, Verification and Reliability",
+      "crossref_volume": "9",
+      "crossref_issue": "4",
+      "crossref_pages": "283-284",
+      "crossref_publisher": "Wiley",
+      "s2_confidence": null,
+      "s2_title": null,
+      "s2_year": null,
+      "s2_authors": null,
+      "author_match": 0.0,
+      "year_mismatch": true,
+      "overall": "error"
+     }
+    ],
+    "summary": {
+     "ok": 2,
+     "warning": 0,
+     "error": 1,
+     "total": 3,
+     "duplicate_keys": 0,
+     "possible_duplicates": 0
+    }
+   }
+  },
+  "bib-builder": {
+   "status": 200,
+   "content_type": "application/json",
+   "json": {
+    "entries": [
+     {
+      "id": "10.1038/nature14539",
+      "type": "doi",
+      "status": "ok",
+      "bib": "@article{LeCun_2015, title={Deep learning}, volume={521}, ISSN={1476-4687}, url={http://dx.doi.org/10.1038/nature14539}, DOI={10.1038/nature14539}, number={7553}, journal={Nature}, publisher={Springer Science and Business Media LLC}, author={LeCun, Yann and Bengio, Yoshua and Hinton, Geoffrey}, year={2015}, month=May, pages={436\u2013444} }"
+     },
+     {
+      "id": "10.1145/3065386",
+      "type": "doi",
+      "status": "ok",
+      "bib": "@article{Krizhevsky_2017, title={ImageNet classification with deep convolutional neural networks}, volume={60}, ISSN={1557-7317}, url={http://dx.doi.org/10.1145/3065386}, DOI={10.1145/3065386}, number={6}, journal={Communications of the ACM}, publisher={Association for Computing Machinery (ACM)}, author={Krizhevsky, Alex and Sutskever, Ilya and Hinton, Geoffrey E.}, year={2017}, month=May, pages={84\u201390} }"
+     },
+     {
+      "id": "1706.03762",
+      "type": "arxiv",
+      "status": "ok",
+      "bib": "@misc{arxiv1706_03762,\n  author        = {Vaswani, Ashish and Shazeer, Noam and Parmar, Niki and Uszkoreit, Jakob and Jones, Llion and Gomez, Aidan N. and Kaiser, Lukasz and Polosukhin, Illia},\n  title         = {{Attention Is All You Need}},\n  year          = {2017},\n  eprint        = {1706.03762},\n  archivePrefix = {arXiv},\n  primaryClass  = {cs.CL},\n  url           = {https://arxiv.org/abs/1706.03762}\n}"
+     },
+     {
+      "id": "10.5555/purplelink-probe-does-not-exist-0001",
+      "type": "doi",
+      "status": "not_found",
+      "bib": null
+     }
+    ]
+   }
+  },
+  "citation-check": {
+   "status": 200,
+   "content_type": "application/json",
+   "json": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Checked 3 references: 2 found, 0 need review, 1 likely hallucinated, 0 not found, 0 not looked up. Retracted: 0, expression of concern: 0, corrected: 0.\n- probefake2026: likely hallucinated; closest: \"Non destructive testing. Eddy current examination. Equipment characteristics and verificat\"\nA found match means a published paper with that title exists, not that it supports the claim it is cited for.\nFull free tool: https://purplelink.llc/tools/bib-validator/?utm_source=chatgpt-app&utm_medium=app&utm_campaign=citations"
+      }
+     ],
+     "structuredContent": {
+      "summary": {
+       "total": 3,
+       "found": 2,
+       "needs_review": 0,
+       "likely_hallucinated": 1,
+       "not_found": 0,
+       "lookup_failed": 0,
+       "retracted": 0,
+       "expression_of_concern": 0,
+       "corrected": 0
+      },
+      "results": [
+       {
+        "index": 1,
+        "key": "lecun2015",
+        "reference": "Deep learning",
+        "status": "found",
+        "match_score": 1.0,
+        "matched_doi": "10.1038/nature14539",
+        "matched_title": "Deep learning",
+        "matched_source": "crossref",
+        "mismatches": [],
+        "retraction_status": "none",
+        "retraction_notices": [],
+        "notes": []
+       },
+       {
+        "index": 2,
+        "key": "krizhevsky2017",
+        "reference": "ImageNet classification with deep convolutional neural networks",
+        "status": "found",
+        "match_score": 1.0,
+        "matched_doi": "10.1145/3065386",
+        "matched_title": "ImageNet classification with deep convolutional neural networks",
+        "matched_source": "crossref",
+        "mismatches": [],
+        "retraction_status": "none",
+        "retraction_notices": [],
+        "notes": []
+       },
+       {
+        "index": 3,
+        "key": "probefake2026",
+        "reference": "Synthetic verification of nonexistent zebra-striped quantum ledgers for probe testing",
+        "status": "likely_hallucinated",
+        "match_score": 0.25,
+        "matched_doi": null,
+        "matched_title": "Non destructive testing. Eddy current examination. Equipment characteristics and verification",
+        "matched_source": "crossref",
+        "mismatches": [],
+        "retraction_status": "unknown",
+        "retraction_notices": [],
+        "notes": [
+         "The DOI is not registered with Crossref (it may belong to another agency such as DataCite, or be invalid).",
+         "The closest published title is a poor match. Check that the reference exists before citing it."
+        ]
+       }
+      ],
+      "notes": []
+     },
+     "isError": false
+    }
+   }
+  }
+ }
+}

@@ -52,6 +52,10 @@ export default async function handler(request) {
   } catch {
     return json(502, { error: "stripe_unreachable" });
   }
+  if (resp.status === 429 || resp.status >= 500) {
+    console.error(`purchase-license: stripe answered ${resp.status} for a session lookup`);
+    return json(502, { error: "stripe_unreachable" });
+  }
   if (!resp.ok) return json(403, { error: "session_not_found", detail: "That link is not valid for this store." });
   // A second app added at checkout is derived from the paid line items; see netlify/lib/addons.mjs.
   const session = withAddons(await resp.json());

@@ -611,10 +611,12 @@ async def check_reference(lk: Lookups, ref: Reference) -> dict:
                     if st == "ok" and cc:
                         b2.retraction = cc.retraction
 
-    if best is None and not cr_answered and not doi_missing:
+    if best is None and not cr_answered:
         # Crossref is the main index: "not found" needs its answer. Semantic Scholar alone finding nothing is not
         # enough (2026-12-02, keyed: Crossref throttled for "Zhao (2021) ... twitch.tv", S2 searched the guessed
         # title with the journal tail still on it, got 0 hits, and a real JAIS paper read as not_found).
+        # A DOI Crossref does not know is not enough either: a DOI split at a PDF line end reads as unregistered,
+        # so with the title search throttled a real paper read as not_found (2026-12-03).
         why = ("Crossref could not be reached for this entry and Semantic Scholar found nothing." if s2_answered
                else "Crossref and Semantic Scholar could not be reached for this entry.")
         return _result(ref, "lookup_failed", None, [], notes + [why + " Try again."])
