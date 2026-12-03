@@ -69,3 +69,36 @@ test("the key depends on the broadcast and the recipients, not their order", () 
 test("the batch timeout is long enough for a slow accept and under the 60 s function limit", () => {
   assert.ok(BATCH_TIMEOUT_MS >= 20000 && BATCH_TIMEOUT_MS < 60000);
 });
+
+test("a subscriber added between a slow batch and its resume does not make anyone get two copies", async () => {
+  const oe = console.error; console.error = () => {};
+  let first;
+  try { first = await send(); } finally { console.error = oe; }
+  assert.equal(first.status, 502);                // a, b, c accepted by Resend, but we timed out
+  // Someone confirms before the operator resumes. Without the pending batch this reshaped the batch, changed its
+  // key, and Resend sent a, b and c a second copy.
+  m.set(`${rf.STORE}/aa@example.com`, JSON.stringify({ email: "aa@example.com", status: "confirmed", unsubscribeToken: "u".repeat(48) }));
+  const resumed = await (await send()).json();
+  assert.equal(resumed.resumed, true);
+  assert.equal(resumed.remaining, 1);
+  const last = await (await send()).json();
+  assert.deepEqual([last.sent, last.remaining], [1, 0]);
+  assert.deepEqual(delivered.sort(), ["a@example.com", "aa@example.com", "b@example.com", "c@example.com"]);
+  assert.equal([...m.keys()].filter((k) => k.startsWith("rf-broadcast-pending/")).length, 0, "pending batch cleared");
+});
+
+test("a batch that keeps failing stays pending and is re-sent unchanged, with the same key", async () => {
+  const bodies = [];
+  globalThis.fetch = async (_url, init = {}) => {
+    bodies.push([init.headers["Idempotency-Key"], init.body]);
+    return new Response("{}", { status: 503 });
+  };
+  const oe = console.error; console.error = () => {};
+  try {
+    assert.equal((await send()).status, 502);
+    m.set(`${rf.STORE}/aa@example.com`, JSON.stringify({ email: "aa@example.com", status: "confirmed", unsubscribeToken: "u".repeat(48) }));
+    assert.equal((await send()).status, 502);
+  } finally { console.error = oe; }
+  assert.equal(bodies.length, 2);
+  assert.deepEqual(bodies[1], bodies[0]);
+});
