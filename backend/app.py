@@ -179,6 +179,23 @@ preview_counts_dict = DurableDict(
 _PREVIEW_CONTAINER = uuid.uuid4().hex[:8]
 
 
+# User agents that are not a person checking a paper: crawlers, link checkers, headless browsers, HTTP libraries
+# and our own probe (scripts/probe_free_tools.py). Same list as the wallpaper download counter
+# (netlify/functions/wallpaper-download.mjs, #938). They still get the preview; they are only left out of the count.
+_PREVIEW_NOT_A_VISITOR_UA = re.compile(
+    "bot|crawl|spider|slurp|preview|facebookexternalhit|headless|linkcheck|purplelink-probe|"
+    "curl|wget|python-requests|python-urllib|python-httpx|aiohttp|httpclient|node-fetch|undici|axios|"
+    "go-http-client|okhttp|java/|libwww-perl|scrapy|^node$",
+    re.IGNORECASE,
+)
+
+
+def _preview_counts_visitor(user_agent: str | None) -> bool:
+    """True when a free-check request should be counted: a non-empty UA that is not a bot or tool."""
+    ua = (user_agent or "").strip()
+    return bool(ua) and not _PREVIEW_NOT_A_VISITOR_UA.search(ua)
+
+
 def _count_preview(status_code: int) -> None:
     """Bump today's counter for one free-check request: 200 ok, 429 limited,
     anything else error. Never raises: counting must not break the check."""
@@ -2755,7 +2772,7 @@ def web():
                         html=lab.html_pack_links(groups=lab.pack_groups(_annual_store(), session_id)),
                         tags=[{"name": "product", "value": lab.PUBLICATION_PACK}, {"name": "type", "value": "pack_links"}])
                 if (_res or {}).get("status") != "ok":
-                    logger.warning("pack links email not sent for %s: %s", session_id[:16], _res)
+                    logger.error("pack links email not sent for %s: %s", session_id[:16], _res)
             except Exception:
                 logger.exception("pack links email failed for %s", session_id[:16])
         return JSONResponse({"tokens": [v["token"] for v in minted.values()], "product": lab.PUBLICATION_PACK,
@@ -2981,7 +2998,7 @@ def web():
                         tags=[{"name": "product", "value": product_key}],
                     )
                 if _email_result.get("status") != "ok":
-                    logger.warning("purchase link email not sent for session_id=%s: %s", session_id, _email_result)
+                    logger.error("purchase link email not sent for session_id=%s: %s", session_id, _email_result)
             except Exception:
                 logger.exception("purchase link email send failed")
 
@@ -3002,7 +3019,7 @@ def web():
                         tags=[{"name": "product", "value": product_key}],
                     )
                 if _email_result.get("status") != "ok":
-                    logger.warning(
+                    logger.error(
                         "volume pack email not sent for session_id=%s qty=%d: %s",
                         session_id, qty, _email_result,
                     )
@@ -3303,8 +3320,12 @@ def web():
         res = lab.sync(_annual_store(), snap, gen_token=_annual_gen_token, now=_time_module.time())
         if res.get("minted") or res.get("cancel_flipped"):
             try:
-                await lab.notify(_annual_store(), res, secret=_annual_secret(), now=_time_module.time(),
-                                 send_email=lambda **kw: _lab_send(kw["to"], kw["subject"], kw["html"], kw["tag"]))
+                sent = await lab.notify(_annual_store(), res, secret=_annual_secret(), now=_time_module.time(),
+                                        send_email=lambda **kw: _lab_send(kw["to"], kw["subject"], kw["html"], kw["tag"]))
+                if (sent or {}).get("errors"):
+                    # The grant stands; the customer was not told about it.
+                    logger.error("lab: %d grant/cancel email(s) not sent for %s", sent["errors"],
+                                 str(snap.get("subscription_id"))[:20])
             except Exception:
                 logger.exception("lab: grant email failed for %s", str(snap.get("subscription_id"))[:20])
         return res
@@ -4588,8 +4609,9 @@ def web():
     @api.post("/paper-review/preview")
     async def paper_review_preview(request: Request, file: UploadFile = File(...)):
         response = await _paper_review_preview(request, file)
-        async with _count_lock:
-            await asyncio.to_thread(_count_preview, response.status_code)
+        if _preview_counts_visitor(request.headers.get("user-agent")):
+            async with _count_lock:
+                await asyncio.to_thread(_count_preview, response.status_code)
         return response
 
     async def _paper_review_preview(request: Request, file: UploadFile):
@@ -5973,7 +5995,12 @@ def _annual_secret() -> str:
 
 async def _annual_fetch_subscription(subscription_id: str):
     """The live subscription from Stripe as annual.snapshot_from_stripe() output, or None when it cannot be read."""
-    if not _stripe_account.lookup_keys() or not isinstance(subscription_id, str) or not subscription_id.startswith("sub_"):
+    if not _stripe_account.lookup_keys():
+        # Every plan is then skipped by the daily sweep (no reminders, no missed renewals picked up).
+        logger.error("annual: no Stripe key configured; subscription %s not read", str(subscription_id)[:20])
+        return None
+    if not isinstance(subscription_id, str) or not subscription_id.startswith("sub_"):
+        logger.warning("annual: plan has no usable subscription id (%r); not read", str(subscription_id)[:20])
         return None
     import httpx
     try:
@@ -5982,6 +6009,8 @@ async def _annual_fetch_subscription(subscription_id: str):
                 c, "GET", f"https://api.stripe.com/v1/subscriptions/{subscription_id}",
                 params={"expand[]": "latest_invoice"})
         if r.status_code != 200:
+            logger.warning("annual: Stripe answered %d for subscription %s; plan skipped this pass",
+                           r.status_code, subscription_id[:20])
             return None
         return annual.snapshot_from_stripe(r.json())
     except Exception:
@@ -6027,7 +6056,7 @@ async def _annual_send_welcome(plan: dict, tokens: list, renewed: bool) -> None:
         annual.html_plan_welcome(tokens=tokens, end_label=end, link=link, renewed=renewed),
         "annual_renewed" if renewed else "annual_welcome")
     if res.get("status") != "ok":
-        logger.warning("annual welcome email not sent for plan %s: %s", plan.get("plan_id"), res)
+        logger.error("annual welcome email not sent for plan %s: %s", plan.get("plan_id"), res)
 
 
 async def _annual_on_renewed(res: dict) -> None:
@@ -6087,7 +6116,12 @@ def annual_plan_sweep() -> dict:
 
 async def _lab_fetch_subscription(subscription_id: str):
     """The live subscription from Stripe as lab.snapshot_from_stripe() output, or None when it cannot be read."""
-    if not _stripe_account.lookup_keys() or not isinstance(subscription_id, str) or not subscription_id.startswith("sub_"):
+    if not _stripe_account.lookup_keys():
+        # Every plan is then skipped by the daily sweep (no reminders, no missed renewals picked up).
+        logger.error("lab: no Stripe key configured; subscription %s not read", str(subscription_id)[:20])
+        return None
+    if not isinstance(subscription_id, str) or not subscription_id.startswith("sub_"):
+        logger.warning("lab: plan has no usable subscription id (%r); not read", str(subscription_id)[:20])
         return None
     import httpx
     try:
@@ -6096,6 +6130,8 @@ async def _lab_fetch_subscription(subscription_id: str):
                 c, "GET", f"https://api.stripe.com/v1/subscriptions/{subscription_id}",
                 params={"expand[]": "latest_invoice"})
         if r.status_code != 200:
+            logger.warning("lab: Stripe answered %d for subscription %s; plan skipped this pass",
+                           r.status_code, subscription_id[:20])
             return None
         return lab.snapshot_from_stripe(r.json())
     except Exception:

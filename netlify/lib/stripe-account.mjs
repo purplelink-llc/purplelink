@@ -69,8 +69,12 @@ export function configEnvName(name, key) {
  * fetch() for a Stripe URL that tries each account's key until one answers ok. Drop-in for the per-function
  * `fetch(url, { headers: { Authorization: Bearer … } })`: the Authorization header is replaced per key. A 404 (the
  * object lives in the other account) or a key the account rejects falls through to the next key; the last response is
- * returned when none succeed, and a network error is thrown only when every attempt threw.
+ * returned when none succeed. A network error is thrown when any attempt threw and none succeeded (a 404 from one
+ * account says nothing about an account that could not be reached).
  */
+/** Per-attempt timeout for stripeFetchAny (Stripe answers in well under a second; 8 s is a hang). */
+export const STRIPE_TIMEOUT_MS = 8000;
+
 export async function stripeFetchAny(url, init = {}) {
   const keys = lookupKeys();
   if (keys.length === 0) throw new Error("no Stripe key is set");
@@ -78,7 +82,9 @@ export async function stripeFetchAny(url, init = {}) {
   let lastErr = null;
   for (const key of keys) {
     try {
-      const resp = await fetch(url, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${key}` } });
+      // A hung Stripe call must end as a thrown error the caller already handles (502 "try again"), not hold the
+      // function until the platform kills it. A caller's own signal wins.
+      const resp = await fetch(url, { signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS), ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${key}` } });
       if (resp.ok) return resp;
       last = resp;
       if (![401, 403, 404].includes(resp.status)) return resp;
@@ -86,8 +92,10 @@ export async function stripeFetchAny(url, init = {}) {
       lastErr = err;
     }
   }
-  if (last) return last;
-  throw lastErr;
+  // One account said 401/403/404 and another could not be reached: the object may well live in the unreachable one,
+  // so "not found" would be a guess. Throw (callers answer "try again") instead of returning the stale answer.
+  if (lastErr) throw lastErr;
+  return last;
 }
 
 /** Both signing secrets, old first (the live endpoint today). Empty strings are dropped. */

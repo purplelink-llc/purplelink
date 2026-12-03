@@ -38,6 +38,9 @@ FROM_ADDRESS = "Purplelink Paper Review <reviews@purplelink.llc>"
 REPLY_TO = "ben@purplelink.llc"
 
 
+RETRY_AFTER_CAP_SECONDS = 30.0
+
+
 def _is_valid_email(addr: str) -> bool:
     if not addr or not isinstance(addr, str) or len(addr) > 254:
         return False
@@ -80,10 +83,13 @@ async def send_email(
     """
     api_key = os.environ.get("RESEND_API_KEY")
     if not api_key:
-        logger.info("RESEND_API_KEY not set; skipping email send to %s", to)
+        # In production every caller is a customer email; a missing key means none of them go out.
+        logger.error("RESEND_API_KEY not set; email not sent (subject=%r)", subject[:80])
         return {"status": "skipped", "reason": "no_api_key"}
 
     if not _is_valid_email(to):
+        logger.warning("email not sent: address rejected as invalid (%s..., subject=%r)",
+                       str(to or "")[:3], subject[:80])
         return {"status": "error", "reason": "invalid_email"}
 
     sender = FROM_ADDRESS
@@ -174,6 +180,8 @@ async def send_email(
                     delay = float(retry_after) if retry_after else (attempt * attempt) * 2.0
                 except ValueError:
                     delay = (attempt * attempt) * 2.0
+                # A large or negative Retry-After would hold the paid job (or sleep(-1) raise); keep it bounded.
+                delay = min(max(delay, 0.0), RETRY_AFTER_CAP_SECONDS)
                 await asyncio.sleep(delay)
                 continue
             logger.warning("Resend returned %d: %s", resp.status_code, text)

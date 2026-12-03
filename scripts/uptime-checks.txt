@@ -15,3 +15,45 @@ site-moderntex-fr|GET|https://purplelink.llc/fr/moderntex/|200
 site-moderntex-pt-br|GET|https://purplelink.llc/pt-br/moderntex/|200
 site-moderntex-ja|GET|https://purplelink.llc/ja/moderntex/|200
 site-moderntex-zh-cn|GET|https://purplelink.llc/zh-cn/moderntex/|200
+
+# Customer doors (2026-12-03 monitoring pass). Each answers a GET with no parameters before any work: no Stripe call,
+# no email, no Blobs write and no download served or counted. Two readers use this file: the GitHub uptime job (curl,
+# no redirects, every 15 min) and the operator sensors on the Mac (~/.purplelink/operator/bin/sensors.py, every 20
+# min). The sensors always send a GET whatever the method column says, follow redirects, and send a User-Agent that
+# the download counters do not treat as a bot. So a line here must be safe as a plain GET from any client: never a
+# free download door without a parameter (vitae-download serves and counts the DMG), never ?trial=1, ?update= or
+# ?file=. site-tests/test_uptime.py enforces this.
+#
+# Purchase download doors: no session_id -> 400 bad_session_id (the function loaded; Stripe is not called).
+dl-moderntex|GET|https://purplelink.llc/.netlify/functions/moderntex-download|400
+dl-keyfeel|GET|https://purplelink.llc/.netlify/functions/keyfeel-download|400
+dl-legroom|GET|https://purplelink.llc/.netlify/functions/legroom-download|400
+dl-tapefolio|GET|https://purplelink.llc/.netlify/functions/tapefolio-download|400
+dl-outbound-veil|GET|https://purplelink.llc/.netlify/functions/outbound-veil-download|400
+dl-nee|GET|https://purplelink.llc/.netlify/functions/nee-download|400
+dl-lenscrib|GET|https://purplelink.llc/.netlify/functions/lenscrib-download|400
+dl-modernpaper|GET|https://purplelink.llc/.netlify/functions/modernpaper-download|400
+dl-panely|GET|https://purplelink.llc/.netlify/functions/panely-download|400
+dl-summonly|GET|https://purplelink.llc/.netlify/functions/summonly-download|400
+dl-lenses|GET|https://purplelink.llc/.netlify/functions/lenses-download|400
+dl-photo|GET|https://purplelink.llc/.netlify/functions/photo-download|400
+dl-kit|GET|https://purplelink.llc/.netlify/functions/kit-download|400
+# Licence delivery: no session_id -> 400 before the rate-limit counter.
+purchase-license|GET|https://purplelink.llc/.netlify/functions/purchase-license|400
+# Barroom's update-only door: no token -> 403 (a bare GET is a 404, which a missing function would also return).
+dl-barroom-feed|GET|https://purplelink.llc/.netlify/functions/barroom-download?feed=1|403
+# BatteryMeter's public Sparkle feed, read from Blobs (feed requests are never counted; only zips are).
+batterymeter-appcast|GET|https://purplelink.llc/batterymeter/appcast.xml|200
+# POST-only forms: a GET is refused with 405 before the body is read.
+rubblefront-subscribe|GET|https://purplelink.llc/.netlify/functions/rubblefront-subscribe|405
+newsletter-signup|GET|https://purplelink.llc/.netlify/functions/newsletter-signup|405
+purchases-recover|GET|https://purplelink.llc/.netlify/functions/purchases-recover|405
+support-message|GET|https://purplelink.llc/.netlify/functions/support-message|405
+# RubbleFront confirm link without a token: redirect to /confirmed/?error=1, nothing read or written (302 for curl,
+# 200 for the sensors, which follow it). Subscription portal without a token: the request form.
+rubblefront-confirm|GET|https://purplelink.llc/.netlify/functions/rubblefront-confirm|302,200
+subscription-portal|GET|https://purplelink.llc/.netlify/functions/subscription-portal|200
+# Paper Review pages a buyer moves through (static; site-home alone would not catch one missing from a build).
+page-paper-review|GET|https://purplelink.llc/tools/paper-review/|200
+page-paper-review-upload|GET|https://purplelink.llc/tools/paper-review/upload/|200
+page-paper-review-status|GET|https://purplelink.llc/tools/paper-review/status/|200

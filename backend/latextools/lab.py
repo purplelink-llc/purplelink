@@ -21,12 +21,15 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import hmac
+import logging
 import secrets
 import time
 import urllib.parse as _up
 from typing import Awaitable, Callable
 
 from . import annual
+
+logger = logging.getLogger(__name__)
 
 PLAN_PREFIX = "lab_"
 PUBLICATION_PACK = "publication-pack"
@@ -890,7 +893,10 @@ async def notify(store, res: dict, *, send_email: Callable[..., Awaitable[dict]]
                                                  link=link, group=group_url(plan), first=first),
                                  tag="lab_grant")
             out["grants" if (r or {}).get("status") == "ok" else "errors"] += 1
+            if (r or {}).get("status") != "ok":
+                logger.error("lab: grant email not sent for plan %s: %s", plan.get("plan_id"), r)
         except Exception:
+            logger.exception("lab: grant email failed for plan %s", plan.get("plan_id"))
             out["errors"] += 1
     if res.get("cancel_flipped"):
         try:
@@ -898,7 +904,10 @@ async def notify(store, res: dict, *, send_email: Callable[..., Awaitable[dict]]
                                  html=html_cancel_confirmation(end_label=date_label(plan["period_end"]), link=link, undone=False),
                                  tag="lab_cancel")
             out["cancel" if (r or {}).get("status") == "ok" else "errors"] += 1
+            if (r or {}).get("status") != "ok":
+                logger.error("lab: cancel confirmation email not sent for plan %s: %s", plan.get("plan_id"), r)
         except Exception:
+            logger.exception("lab: cancel confirmation email failed for plan %s", plan.get("plan_id"))
             out["errors"] += 1
     return out
 
@@ -921,6 +930,7 @@ async def run_sweep(store, *, now: float, secret: str, gen_token,
         try:
             snap = await fetch_subscription(plan["subscription_id"])
         except Exception:
+            logger.exception("lab sweep: subscription read raised for plan %s", plan.get("plan_id"))
             snap = None
         if not snap:
             out["errors"] += 1
@@ -928,6 +938,7 @@ async def run_sweep(store, *, now: float, secret: str, gen_token,
         try:
             res = sync(store, snap, gen_token=gen_token, now=now)
         except Exception:
+            logger.exception("lab sweep: sync failed for plan %s; no grant issued this pass", plan.get("plan_id"))
             out["errors"] += 1
             continue
         out["minted"] += len(res.get("minted", []))
