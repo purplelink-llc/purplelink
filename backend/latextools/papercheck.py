@@ -411,14 +411,104 @@ _REF_YEAR_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 # tolerance fixes this without observable cost on normally-spaced PDFs.
 _TEXT_X_TOLERANCE = 2
 
-# Fraction of a page's width, centered on the midline, treated as the
-# "gutter" a two-column layout's text should not cross.
-_COLUMN_GUTTER_FRACTION = 0.03
-# If more than this fraction of words on a page cross the gutter band, the
-# page is treated as single-column (or a wide table/figure) rather than
-# two-column.
-_COLUMN_CROSSING_THRESHOLD = 0.05
+# Two-column detection (see _extract_page_text). The gutter is searched for in the middle band of the page,
+# from 35% to 65% of its width. A page counts as two columns when at most _COLUMN_MAX_CROSSING_ROWS of its text
+# rows run across the gutter (running heads, full-width captions), each side holds at least
+# _COLUMN_MIN_SIDE_WORDS of the words, and the rows on each side are text lines that fill most of their column
+# (_COLUMN_MIN_FILL), and the two columns are close to the same width (_COLUMN_MIN_BALANCE). The fill and balance
+# tests are what keep a single-column table or figure, whose cells leave a gap down the page, from being read as two
+# columns: real two-column layouts have equal columns, a table's widest gap rarely falls in the middle.
+_COLUMN_SEARCH_BAND = (0.35, 0.65)
+_COLUMN_MAX_CROSSING_ROWS = 0.10
+_COLUMN_MIN_SIDE_WORDS = 0.20
+_COLUMN_MIN_FILL = 0.60
+_COLUMN_MIN_BALANCE = 0.85
+_COLUMN_ROW_PT = 3.0
+# Each word counts as covering this many points past its edges when testing for the gutter, so the space between
+# two words of one line (2-5 pt) never reads as a gutter (12-25 pt in real layouts).
+_COLUMN_WORD_PAD = 3.0
 _COLUMN_MIN_WORDS = 20
+
+
+def _text_rows(words) -> list:
+    """Group words into rows by their top edge (within _COLUMN_ROW_PT points), top to bottom."""
+    rows = {}
+    for w in words:
+        rows.setdefault(round(w["top"] / _COLUMN_ROW_PT), []).append(w)
+    return [rows[k] for k in sorted(rows)]
+
+
+def _row_crosses(row, x: float) -> bool:
+    return any(w["x0"] - _COLUMN_WORD_PAD < x < w["x1"] + _COLUMN_WORD_PAD for w in row)
+
+
+def _find_gutter(rows, x_lo: float, x_hi: float):
+    """Return (x, crossing_rows): the x in the middle band of [x_lo, x_hi] that the fewest rows run across,
+    nearest the midline on ties."""
+    width = x_hi - x_lo
+    mid = x_lo + width / 2
+    best = None
+    for x in range(int(x_lo + width * _COLUMN_SEARCH_BAND[0]), int(x_lo + width * _COLUMN_SEARCH_BAND[1]) + 1):
+        crossing = sum(1 for r in rows if _row_crosses(r, x))
+        key = (crossing, abs(x - mid))
+        if best is None or key < best[0]:
+            best = (key, x)
+    return best[1], best[0][0]
+
+
+def _median(values: list) -> float:
+    values = sorted(values)
+    return values[len(values) // 2] if values else 0.0
+
+
+def _two_column_bands(words, bbox):
+    """If the page is laid out in two columns, return its reading order as a list of bands, each
+    ("full", top, bottom) or ("split", top, bottom, gutter_x), top to bottom. Otherwise None.
+
+    Rows that run across the gutter (running heads, full-width titles, captions, display equations) become
+    "full" bands read whole, so they are neither cut in half nor moved to the end of the left column."""
+    x0, top, x1, bottom = bbox
+    rows = _text_rows(words)
+    if len(rows) < 4:
+        return None
+    gx, crossing = _find_gutter(rows, x0, x1)
+    if crossing > len(rows) * _COLUMN_MAX_CROSSING_ROWS:
+        return None
+    left_words = sum(1 for w in words if w["x1"] <= gx)
+    right_words = sum(1 for w in words if w["x0"] >= gx)
+    if min(left_words, right_words) < len(words) * _COLUMN_MIN_SIDE_WORDS:
+        return None
+    cross = [_row_crosses(r, gx) for r in rows]
+    margin_l = min(w["x0"] for w in words)
+    margin_r = max(w["x1"] for w in words)
+    width_l, width_r = gx - margin_l, margin_r - gx
+    if min(width_l, width_r) < max(width_l, width_r) * _COLUMN_MIN_BALANCE:
+        return None
+    fill_l, fill_r = [], []
+    for r, c in zip(rows, cross):
+        if c:
+            continue
+        lw = [w for w in r if w["x1"] <= gx]
+        rw = [w for w in r if w["x0"] >= gx]
+        if lw:
+            fill_l.append((max(w["x1"] for w in lw) - min(w["x0"] for w in lw)) / max(1.0, width_l))
+        if rw:
+            fill_r.append((max(w["x1"] for w in rw) - min(w["x0"] for w in rw)) / max(1.0, width_r))
+    if _median(fill_l) < _COLUMN_MIN_FILL or _median(fill_r) < _COLUMN_MIN_FILL:
+        return None
+    # Cut between rows: halfway between one row's lowest bottom and the next row's highest top.
+    edges = [top]
+    for prev, nxt in zip(rows, rows[1:]):
+        edges.append((max(w["bottom"] for w in prev) + min(w["top"] for w in nxt)) / 2)
+    edges.append(bottom)
+    bands = []
+    for i, c in enumerate(cross):
+        kind = "full" if c else "split"
+        if bands and bands[-1][0] == kind:
+            bands[-1][2] = edges[i + 1]
+        else:
+            bands.append([kind, edges[i], edges[i + 1]])
+    return [("full", t, b) if k == "full" else ("split", t, b, gx) for k, t, b in bands]
 
 
 def _extract_page_text(page) -> str:
@@ -435,43 +525,40 @@ def _extract_page_text(page) -> str:
     appearing as a clean, isolated line, silently dropping the entire
     bibliography even though it's present and well-formed. Both are fixed
     here: a tighter `x_tolerance` for accurate word boundaries, and a
-    gutter-detection heuristic that extracts a two-column page's halves
-    separately, left column fully before right column.
+    gutter search (_two_column_bands) that reads a two-column page left
+    column before right column, band by band, with rows that span both
+    columns read whole.
+
+    The earlier gutter test looked for words in a fixed band 3% either side of
+    the exact midline and gave up when more than 5% of words touched it. Real
+    two-column pages failed it (a running head, an off-centre gutter, words that
+    end near the gutter), and a page whose bounding box does not start at 0 made
+    the crop raise, so on 13 test PDFs it never split a page: references from
+    both columns were interleaved line by line, and two papers yielded none.
     """
     try:
         words = page.extract_words(x_tolerance=_TEXT_X_TOLERANCE) or []
     except Exception:
         words = []
-    if len(words) < _COLUMN_MIN_WORDS:
-        return page.extract_text(x_tolerance=_TEXT_X_TOLERANCE) or ""
-
-    page_width = page.width
-    mid = page_width / 2
-    gutter_lo = mid - page_width * _COLUMN_GUTTER_FRACTION
-    gutter_hi = mid + page_width * _COLUMN_GUTTER_FRACTION
-    crossing_gutter = sum(
-        1 for w in words if w["x0"] < gutter_hi and w["x1"] > gutter_lo
-    )
-    if crossing_gutter > len(words) * _COLUMN_CROSSING_THRESHOLD:
-        # Words straddle the midline too often for this to be a clean
-        # two-column split (single column, or a wide table/figure caption).
-        return page.extract_text(x_tolerance=_TEXT_X_TOLERANCE) or ""
-
     default_text = page.extract_text(x_tolerance=_TEXT_X_TOLERANCE) or ""
+    if len(words) < _COLUMN_MIN_WORDS:
+        return default_text
     try:
-        left = page.crop((0, 0, mid, page.height)).extract_text(
-            x_tolerance=_TEXT_X_TOLERANCE
-        ) or ""
-        right = page.crop((mid, 0, page_width, page.height)).extract_text(
-            x_tolerance=_TEXT_X_TOLERANCE
-        ) or ""
-        cropped_text = left + "\n" + right
-        # Sanity check: cropping to the two halves should never lose
-        # meaningful content on a well-formed page — the halves' text
-        # should sum to roughly the same total as the uncropped page, just
-        # reordered. If it comes back much shorter, something's off (e.g. a
-        # malformed/generated PDF whose content extends past the page's own
-        # nominal bounding box, which `page.crop()` clips at) — trust the
+        bands = _two_column_bands(words, page.bbox)
+        if not bands:
+            return default_text
+        x0, _, x1, _ = page.bbox
+        parts = []
+        for band in bands:
+            if band[0] == "full":
+                parts.append(page.crop((x0, band[1], x1, band[2])).extract_text(x_tolerance=_TEXT_X_TOLERANCE) or "")
+            else:
+                _, t, b, gx = band
+                parts.append(page.crop((x0, t, gx, b)).extract_text(x_tolerance=_TEXT_X_TOLERANCE) or "")
+                parts.append(page.crop((gx, t, x1, b)).extract_text(x_tolerance=_TEXT_X_TOLERANCE) or "")
+        cropped_text = "\n".join(p for p in parts if p)
+        # Sanity check: the bands' text should add up to roughly the uncropped page's, just reordered. If it
+        # comes back much shorter (content outside the page's own box, which `page.crop()` clips), trust the
         # uncropped extraction instead of silently losing text.
         if not cropped_text.strip() or len(cropped_text) < len(default_text) * 0.9:
             return default_text

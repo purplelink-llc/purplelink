@@ -96,12 +96,25 @@ def _build_page_text_map(pdf_bytes: bytes) -> dict[int, str]:
                     )
                     break
                 try:
-                    out[idx] = page.extract_text() or ""
+                    text = page.extract_text() or ""
                 except Exception:
-                    out[idx] = ""
+                    text = ""
+                # Quotes come from the review's body text, which extract_paper reads column by column on a
+                # two-column page. Search that reading order too, so a quote that runs down one column still
+                # finds its page; the plain text stays first, so every quote it matched still matches.
+                try:
+                    ordered = _column_text(page)
+                except Exception:
+                    ordered = ""
+                out[idx] = text + "\n" + ordered if ordered and ordered != text else text
     except Exception:
         logger.warning("pdfplumber failed during annotation page-text map build")
     return out
+
+
+def _column_text(page) -> str:
+    from latextools.papercheck import _extract_page_text
+    return _extract_page_text(page)
 
 
 def _normalize_for_search(s: str) -> str:
