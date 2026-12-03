@@ -9,8 +9,8 @@
  "voice": "en-GB-SoniaNeural",
  "rate": "-4%",
  "sources": [
-  "https://discussions.apple.com/thread/254765555",
-  "https://forums.macrumors.com/threads/previews-markup-not-working-with-other-pdf-viewers.2483221/"
+  "https://forums.macrumors.com/threads/previews-markup-not-working-with-other-pdf-viewers.2483221/",
+  "https://community.adobe.com/t5/acrobat-discussions/how-to-programmatically-identify-pdfs-containing-black-boxes-or-black-objects-attempting-to-identify/m-p/8831378"
  ],
  "verify": {
   "runs": [
@@ -34,7 +34,7 @@
   "docs": [
    "https://support.apple.com/guide/preview/annotate-a-pdf-prvw11580/mac"
   ],
-  "notes": "Run 2026-12-03 on the Mac mini under /bin/zsh, re-run the same way by scripts/howto_gate.py. Run 1 makes an invented one-page note with macOS cupsfilter, draws a filled black Square annotation over '14 Alder Lane' with PDFKit (the same kind of shape a Markup rectangle makes), and asks Spotlight's importer for the file's text: the covered words are still there. Runs 2 and 3 read video/howto/fixtures/modernpaper/pdf-black-box-text-still-there/notes redacted.pdf, which ModernPaper wrote from notes.pdf with '14 Alder Lane' marked, through the same call Redact > Save Redacted Copy makes (the app's --redact-check launch option, scripts/howto_mp_capture.sh redact, a throwaway llc.purplelink.modernpaper.howtocap.handtest copy built from Recto main 4fc2d23): 'Alder' is gone and the rest of the text is kept. Run 4 reads Preview 11.0's own English string for its redaction warning. The Preview steps follow Apple's Annotate a PDF guide (Redact in the Markup toolbar, final once the document is closed, work on a duplicate); they were not clicked (no GUI automation of Preview). Both window pictures are background captures (screencapture -l) of the same copy on the two fixture files. The app scene claims only what https://purplelink.llc/modernpaper/ states for 1.0.0: it redacts text so it is removed from the file, not just covered, runs on the Mac with no account, and has a seven-day trial."
+  "notes": "Run 2026-12-03 on the Mac mini under /bin/zsh, re-run the same way by scripts/howto_gate.py. Run 1 makes an invented one-page note with macOS cupsfilter, draws a filled black Square annotation over '14 Alder Lane' with PDFKit (the same kind of shape a Markup rectangle makes), and asks Spotlight's importer for the file's text: the covered words are still there. Runs 2 and 3 (the check scene, shown after the app scene and labelled as ModernPaper's copy) read video/howto/fixtures/modernpaper/pdf-black-box-text-still-there/notes redacted.pdf, which ModernPaper wrote from notes.pdf with '14 Alder Lane' marked, through the same call Redact > Save Redacted Copy makes (the app's --redact-check launch option, scripts/howto_mp_capture.sh redact, a throwaway llc.purplelink.modernpaper.howtocap.handtest copy built from Recto main 4fc2d23): 'Alder' is gone and the rest of the text is kept. Run 4 reads Preview 11.0's own English string for its redaction warning. The Preview steps follow Apple's Annotate a PDF guide (Redact in the Markup toolbar, final once the document is closed, work on a duplicate); they were not clicked (no GUI automation of Preview). Both window pictures are background captures (screencapture -l) of the same copy on the two fixture files. The app scene claims only what https://purplelink.llc/modernpaper/ states for 1.0.0: it redacts text so it is removed from the file, not just covered, runs on the Mac with no account, and has a seven-day trial. The Preview steps' own result was not produced here, so no check scene is credited to Preview; the narration tells the viewer to run the same command on their copy. Demand: the MacRumors thread (2026-06-02) is a Preview Markup rectangle that other viewers showed through; the Adobe thread is about finding PDFs where a black box was drawn instead of redacting."
  },
  "scenes": [
   {
@@ -77,24 +77,24 @@
    "narration": "In Preview, duplicate the file first. Show the Markup toolbar and choose Redact, then drag across the words. Preview warns that redacted content is permanently removed. Save and close the copy, then run the same check again."
   },
   {
-   "type": "check",
-   "short": true,
-   "label": "Terminal",
-   "ok": "Gone",
-   "lines": [
-    "$ mdimport -t -d3 'notes redacted.pdf' | grep -c Alder",
-    "0"
-   ],
-   "narration": "In the redacted copy the address is gone. The count is zero."
-  },
-  {
    "type": "app",
    "name": "ModernPaper",
    "line": "Redact text so it is removed from the file, not just covered. Runs on your Mac with no account.",
    "url": "purplelink.llc/modernpaper",
    "icon": "video/assets/howto/modernpaper/icon.png",
    "img": "video/assets/howto/modernpaper/pdf-black-box-text-still-there/redacted.jpg",
-   "narration": "ModernPaper is a PDF reader and editor for the Mac. It redacts text so it is removed from the file, not just covered, and it runs on your Mac with no account. Try it free for seven days."
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. It redacts text so it is removed from the file, not just covered, and it runs on your Mac with no account."
+  },
+  {
+   "type": "check",
+   "short": false,
+   "label": "Terminal: ModernPaper's copy",
+   "ok": "Gone",
+   "lines": [
+    "$ mdimport -t -d3 'notes redacted.pdf' | grep -c Alder",
+    "0"
+   ],
+   "narration": "Here is the copy ModernPaper saved with the address marked. Ask for the text again, and the address is gone. Try it free for seven days."
   }
  ],
  "thumbs": {

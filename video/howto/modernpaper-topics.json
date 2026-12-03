@@ -1,29 +1,9 @@
 {
- "note": "Topic bank for the daily ModernPaper PDF videos (scheduled task daily-modernpaper-video). The task takes the first open topic in rank order whose feature the live page https://purplelink.llc/modernpaper/ states today (page_states_it is the 2026-12-03 reading of the 1.0.0 page; re-read the page every run, since the 1.1.0 page update adds most features). demand_estimate is an estimate from public forum threads (count, recency, duplicates), not a measured search volume; sources are the threads read on 2026-12-03 and must be re-checked on the day. A topic is done when its slug's video is in video/howto/ledger.json; set status to done then. Rank: high demand first, then topics macOS has no free fix for, since those make the app part of the answer. Status: open (not made), drafted (storyboard built, waiting for Ben's review; publish it by hand with scripts/howto-publish.py, then set done), done (in the ledger).",
+ "note": "Topic bank for the daily ModernPaper PDF videos (scheduled task daily-modernpaper-video). The task takes the first open topic in rank order whose feature the live page https://purplelink.llc/modernpaper/ states today (page_states_it is the 2026-12-03 reading of the 1.0.0 page; re-read the page every run, since the 1.1.0 page update adds most features). demand_estimate is an estimate from public forum threads (count, recency, duplicates), not a measured search volume; sources are the threads read on 2026-12-03 and must be re-checked on the day. A topic is done when its slug's video is in video/howto/ledger.json; set status to done then. Rank: demand estimate (high, medium, low), then topics macOS has no free fix for, since those make the app part of the answer. 27 of 32 topics have forum evidence; the 5 without are marked in evidence. Status: open (not made), drafted (storyboard built, waiting for Ben's review; publish it by hand with scripts/howto-publish.py, then set done), done (in the ledger).",
  "researched": "2026-12-03",
  "topics": [
   {
    "rank": 1,
-   "slug": "redaction-black-box-text-still-there",
-   "problem": "Blacked-out text in a PDF can still be copied or searched",
-   "search_phrase": "redacted PDF text still searchable / black box text still selectable",
-   "demand_estimate": "high",
-   "demand_basis": "ESTIMATE: recurring news-style failure (shape over text), several current threads in 2026, plus Microsoft Q&A thread on proper redaction. Strong safety angle. Apple Support redact page not seen in results.",
-   "sources": [
-    "https://discussions.apple.com/thread/254765555",
-    "https://forums.macrumors.com/threads/previews-markup-not-working-with-other-pdf-viewers.2483221/"
-   ],
-   "manual_fix": "Preview (Big Sur+): Tools > Redact (removes text); a Markup rectangle only covers it; duplicate first, redaction is final on close",
-   "fix_doc": "https://support.apple.com/guide/preview/annotate-a-pdf-prvw11580/mac",
-   "free_mac_fix": true,
-   "modernpaper": "Redact > Mark Every Occurrence / Mark Selection / Mark Area, then Redact > Save Redacted Copy (text removed from the file)",
-   "since": "1.0.0",
-   "page_states_it": true,
-   "status": "drafted",
-   "storyboard": "video/storyboards/howto/pdf-black-box-text-still-there.json"
-  },
-  {
-   "rank": 2,
    "slug": "pdf-to-jpg-mac",
    "problem": "Export every page of a PDF as JPG or PNG at a chosen resolution (Preview exports one page at a time)",
    "search_phrase": "Preview export PDF to JPEG only first page / all pages / resolution",
@@ -45,7 +25,7 @@
    "status": "open"
   },
   {
-   "rank": 3,
+   "rank": 2,
    "slug": "add-page-numbers-pdf-mac",
    "problem": "Add page numbers to a PDF on a Mac (Preview has no page-number tool)",
    "search_phrase": "how do I add page numbers to a pdf in preview",
@@ -65,7 +45,7 @@
    "status": "open"
   },
   {
-   "rank": 4,
+   "rank": 3,
    "slug": "pdf-to-word-mac",
    "problem": "Turn a PDF into an editable Word document on a Mac",
    "search_phrase": "convert PDF to Word editable mac",
@@ -83,7 +63,66 @@
    "status": "open"
   },
   {
+   "rank": 4,
+   "slug": "watermark-pdf-mac",
+   "problem": "Put a DRAFT or CONFIDENTIAL watermark on every page",
+   "search_phrase": "add watermark DRAFT CONFIDENTIAL to pdf mac preview",
+   "demand_estimate": "high",
+   "demand_basis": "ESTIMATE: many vendor guides and several dedicated watermark Mac App Store apps; no Apple thread found.",
+   "sources": [
+    "https://community.adobe.com/t5/acrobat-discussions/watermark-is-always-showed-on-mac-preview/m-p/11391602"
+   ],
+   "manual_fix": "Preview: Markup text box or pasted image per page, no opacity control (guide claims)",
+   "fix_doc": null,
+   "free_mac_fix": false,
+   "modernpaper": "Pages > Add Watermark (diagonal or across, see-through, every page)",
+   "since": "1.1.0",
+   "page_states_it": false,
+   "status": "open"
+  },
+  {
    "rank": 5,
+   "slug": "preview-annotations-disappear",
+   "problem": "Highlights and notes made in Preview vanish or do not show in other readers",
+   "search_phrase": "Preview highlights notes disappear / not showing in other PDF viewer",
+   "demand_estimate": "high",
+   "demand_basis": "ESTIMATE: six+ threads across Apple, Adobe, Zotero, PDF Studio KB; recurring data-loss scare.",
+   "sources": [
+    "https://discussions.apple.com/thread/8313241",
+    "https://discussions.apple.com/thread/251532057",
+    "https://discussions.apple.com/thread/253663343",
+    "https://community.adobe.com/t5/acrobat-discussions/acrobat-does-not-show-annotations-made-with-preview-on-mac/m-p/12620810"
+   ],
+   "manual_fix": "No official fix; community advice is to use one reader; Print > Save as PDF flattens so they show everywhere",
+   "fix_doc": null,
+   "free_mac_fix": false,
+   "modernpaper": "Annotate (highlights, notes, drawings); File > Save Flattened Copy draws them into the page so every reader shows them",
+   "since": "1.0.0",
+   "page_states_it": true,
+   "status": "open"
+  },
+  {
+   "rank": 6,
+   "slug": "redaction-black-box-text-still-there",
+   "problem": "Blacked-out text in a PDF can still be copied or searched",
+   "search_phrase": "redacted PDF text still searchable / black box text still selectable",
+   "demand_estimate": "high",
+   "demand_basis": "ESTIMATE: recurring news-style failure (shape over text), several current threads in 2026, plus Microsoft Q&A thread on proper redaction. Strong safety angle. Apple Support redact page not seen in results.",
+   "sources": [
+    "https://discussions.apple.com/thread/254765555",
+    "https://forums.macrumors.com/threads/previews-markup-not-working-with-other-pdf-viewers.2483221/"
+   ],
+   "manual_fix": "Preview (Big Sur+): Tools > Redact (removes text); a Markup rectangle only covers it; duplicate first, redaction is final on close",
+   "fix_doc": "https://support.apple.com/guide/preview/annotate-a-pdf-prvw11580/mac",
+   "free_mac_fix": true,
+   "modernpaper": "Redact > Mark Every Occurrence / Mark Selection / Mark Area, then Redact > Save Redacted Copy (text removed from the file)",
+   "since": "1.0.0",
+   "page_states_it": true,
+   "status": "drafted",
+   "storyboard": "video/storyboards/howto/pdf-black-box-text-still-there.json"
+  },
+  {
+   "rank": 7,
    "slug": "fill-pdf-form-mac",
    "problem": "PDF form text disappears after saving in Preview, or fields show blank in other apps",
    "search_phrase": "Preview erases my text input when saving PDF / form fields blank in other readers",
@@ -103,25 +142,7 @@
    "status": "open"
   },
   {
-   "rank": 6,
-   "slug": "watermark-pdf-mac",
-   "problem": "Put a DRAFT or CONFIDENTIAL watermark on every page",
-   "search_phrase": "add watermark DRAFT CONFIDENTIAL to pdf mac preview",
-   "demand_estimate": "high",
-   "demand_basis": "ESTIMATE: many vendor guides and several dedicated watermark Mac App Store apps; no Apple thread found.",
-   "sources": [
-    "https://community.adobe.com/t5/acrobat-discussions/watermark-is-always-showed-on-mac-preview/m-p/11391602"
-   ],
-   "manual_fix": "Preview: Markup text box or pasted image per page, no opacity control (guide claims)",
-   "fix_doc": null,
-   "free_mac_fix": false,
-   "modernpaper": "Pages > Add Watermark (diagonal or across, see-through, every page)",
-   "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
-  },
-  {
-   "rank": 7,
+   "rank": 8,
    "slug": "combine-files-into-one-pdf",
    "problem": "Combine PDFs, Word files and images into one PDF",
    "search_phrase": "combine pdf and images into one pdf mac preview",
@@ -139,7 +160,7 @@
    "status": "open"
   },
   {
-   "rank": 8,
+   "rank": 9,
    "slug": "compress-pdf-mac",
    "problem": "Preview's Reduce File Size makes the PDF blurry or does nothing",
    "search_phrase": "Preview Reduce File Size blurry / has no effect",
@@ -153,30 +174,9 @@
    "manual_fix": "Preview: File > Export > Quartz Filter > Reduce File Size; custom filter via ColorSync Utility",
    "fix_doc": "https://support.apple.com/guide/preview/prvw1509",
    "free_mac_fix": true,
-   "modernpaper": "File > Save Compressed Copy",
+   "modernpaper": "File > Save Compressed Copy (measure the result's size and look at it before claiming anything about quality)",
    "since": "1.0.0",
    "page_states_it": false,
-   "status": "open"
-  },
-  {
-   "rank": 9,
-   "slug": "preview-annotations-disappear",
-   "problem": "Highlights and notes made in Preview vanish or do not show in other readers",
-   "search_phrase": "Preview highlights notes disappear / not showing in other PDF viewer",
-   "demand_estimate": "high",
-   "demand_basis": "ESTIMATE: six+ threads across Apple, Adobe, Zotero, PDF Studio KB; recurring data-loss scare.",
-   "sources": [
-    "https://discussions.apple.com/thread/8313241",
-    "https://discussions.apple.com/thread/251532057",
-    "https://discussions.apple.com/thread/253663343",
-    "https://community.adobe.com/t5/acrobat-discussions/acrobat-does-not-show-annotations-made-with-preview-on-mac/m-p/12620810"
-   ],
-   "manual_fix": "No official fix; community advice is to use one reader; Print > Save as PDF flattens so they show everywhere",
-   "fix_doc": null,
-   "free_mac_fix": false,
-   "modernpaper": "Annotate (highlights, notes, drawings) saved as standard PDF annotations; File > Save Flattened Copy",
-   "since": "1.0.0",
-   "page_states_it": true,
    "status": "open"
   },
   {
@@ -200,6 +200,24 @@
   },
   {
    "rank": 11,
+   "slug": "jpg-to-pdf-mac",
+   "problem": "Combine JPG or HEIC photos into one PDF (Preview saves only the first page)",
+   "search_phrase": "combine JPG HEIC photos into one PDF mac",
+   "demand_estimate": "high",
+   "demand_basis": "ESTIMATE: many vendor and MacRumors guides, Apple thread; Preview solves it free.",
+   "sources": [
+    "https://discussions.apple.com/thread/255703364"
+   ],
+   "manual_fix": "Preview: open all images, View > Thumbnails, File > Print > Save as PDF; or Finder Quick Action > Create PDF",
+   "fix_doc": "https://support.apple.com/guide/preview/prvw1012",
+   "free_mac_fix": true,
+   "modernpaper": "File > Create PDF from Files with the pictures",
+   "since": "1.1.0",
+   "page_states_it": false,
+   "status": "open"
+  },
+  {
+   "rank": 12,
    "slug": "remove-pdf-metadata-before-sending",
    "problem": "Remove the author and hidden information from a PDF before sending it",
    "search_phrase": "remove metadata author from PDF mac",
@@ -216,10 +234,11 @@
    "modernpaper": "File > Save Clean Copy (document properties, XMP, attachments, scripts)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "open",
+   "overlaps": "howto-author-name-in-pdf-properties-double-blind (published): choose a different angle, such as attachments, XMP and scripts, not the author field alone"
   },
   {
-   "rank": 12,
+   "rank": 13,
    "slug": "bates-numbering-mac",
    "problem": "Bates-number a set of PDFs on a Mac without Acrobat",
    "search_phrase": "bates numbering pdf mac",
@@ -237,7 +256,7 @@
    "status": "open"
   },
   {
-   "rank": 13,
+   "rank": 14,
    "slug": "delete-blank-pages-pdf",
    "problem": "Remove the blank pages from a scanned PDF",
    "search_phrase": "remove blank pages from scanned pdf",
@@ -256,7 +275,7 @@
    "status": "open"
   },
   {
-   "rank": 14,
+   "rank": 15,
    "slug": "split-pdf-by-bookmarks",
    "problem": "Split a PDF into chapters at its bookmarks, or every few pages",
    "search_phrase": "split pdf into chapters by bookmarks mac",
@@ -274,7 +293,7 @@
    "status": "open"
   },
   {
-   "rank": 15,
+   "rank": 16,
    "slug": "add-bookmarks-pdf-mac",
    "problem": "Add or rename bookmarks (a table of contents) in a PDF; Preview's bookmarks stay in Preview",
    "search_phrase": "create pdf table of contents in preview",
@@ -292,7 +311,78 @@
    "status": "open"
   },
   {
-   "rank": 16,
+   "rank": 17,
+   "slug": "export-pdf-highlights-notes",
+   "problem": "Export PDF highlights and comments as notes (Markdown for Obsidian or Zettlr)",
+   "search_phrase": "saving highlights from pdf in Preview / export annotations to markdown",
+   "demand_estimate": "medium",
+   "demand_basis": "ESTIMATE: one Apple thread, several paid apps and a free CLI; research/PKM audience.",
+   "sources": [
+    "https://discussions.apple.com/thread/8288666"
+   ],
+   "manual_fix": "Preview cannot export; free: Skim notes export (RTF), pdfannots CLI",
+   "fix_doc": null,
+   "free_mac_fix": false,
+   "modernpaper": "File > Export Annotations (Markdown literature note with page numbers and cite key)",
+   "since": "1.0.0",
+   "page_states_it": false,
+   "status": "open"
+  },
+  {
+   "rank": 18,
+   "slug": "pdf-to-audio-mac",
+   "problem": "Turn a PDF into an audio file you can listen to",
+   "search_phrase": "turn pdf into audiobook mac",
+   "demand_estimate": "medium",
+   "demand_basis": "ESTIMATE: many app listings (Audio Book, Voice Dream, Speech Central); no forum evidence.",
+   "sources": [],
+   "manual_fix": "Preview speaks but cannot save a file; no free built-in file export found in sources",
+   "fix_doc": null,
+   "free_mac_fix": false,
+   "modernpaper": "Export Audio from Read mode (skips running heads, page numbers and citations; check the menu path in the app)",
+   "since": "1.0.0",
+   "page_states_it": false,
+   "status": "open",
+   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic"
+  },
+  {
+   "rank": 19,
+   "slug": "add-approved-stamp-pdf",
+   "problem": "Add an Approved, Draft or Confidential stamp to a PDF",
+   "search_phrase": "add stamp approved draft pdf mac preview",
+   "demand_estimate": "medium",
+   "demand_basis": "ESTIMATE: vendor guides, MacMost page; no preset stamps in Preview.",
+   "sources": [
+    "https://macmost.com/?p=31007"
+   ],
+   "manual_fix": "Preview: no preset stamps; draw shape + text or place an image",
+   "fix_doc": null,
+   "free_mac_fix": false,
+   "modernpaper": "Annotate > Stamp (Approved, Not Approved, Draft, Final, Confidential, For Comment)",
+   "since": "1.1.0",
+   "page_states_it": false,
+   "status": "open"
+  },
+  {
+   "rank": 20,
+   "slug": "dark-mode-pdf-mac",
+   "problem": "Read a PDF with dark or sepia pages",
+   "search_phrase": "pdf dark mode mac invert colors",
+   "demand_estimate": "medium",
+   "demand_basis": "ESTIMATE: Adobe threads and Zotero; Preview gap is real.",
+   "sources": [
+    "https://community.adobe.com/t5/acrobat-discussions/how-do-i-invert-colors-on-document/m-p/13555634"
+   ],
+   "manual_fix": "Preview has no invert; system Invert Colors shortcut inverts whole screen; Skim/Negative apps",
+   "fix_doc": null,
+   "free_mac_fix": false,
+   "modernpaper": "Page Colour (dark, sepia) and Text Colour in Read mode (check the menu path in the app before writing it on screen)",
+   "since": "1.0.0",
+   "page_states_it": false,
+   "status": "open"
+  },
+  {
+   "rank": 21,
    "slug": "word-to-pdf-offline",
    "problem": "Convert a Word .docx to PDF on a Mac without Word and without uploading it",
    "search_phrase": "convert docx to pdf mac without word",
@@ -311,7 +401,7 @@
    "status": "open"
   },
   {
-   "rank": 17,
+   "rank": 22,
    "slug": "crop-pdf-margins",
    "problem": "Trim the white margins of a paper for reading on a small screen",
    "search_phrase": "crop pdf margins mac preview all pages",
@@ -329,7 +419,7 @@
    "status": "open"
   },
   {
-   "rank": 18,
+   "rank": 23,
    "slug": "rotate-only-landscape-pages",
    "problem": "Rotate only the landscape pages, or only odd or even pages",
    "search_phrase": "rotate some pages of pdf preview / rotated pages not saving",
@@ -348,25 +438,7 @@
    "status": "open"
   },
   {
-   "rank": 19,
-   "slug": "export-pdf-highlights-notes",
-   "problem": "Export PDF highlights and comments as notes (Markdown for Obsidian or Zettlr)",
-   "search_phrase": "saving highlights from pdf in Preview / export annotations to markdown",
-   "demand_estimate": "medium",
-   "demand_basis": "ESTIMATE: one Apple thread, several paid apps and a free CLI; research/PKM audience.",
-   "sources": [
-    "https://discussions.apple.com/thread/8288666"
-   ],
-   "manual_fix": "Preview cannot export; free: Skim notes export (RTF), pdfannots CLI",
-   "fix_doc": null,
-   "free_mac_fix": false,
-   "modernpaper": "File > Export Annotations (Markdown literature note with page numbers and cite key)",
-   "since": "1.0.0",
-   "page_states_it": true,
-   "status": "open"
-  },
-  {
-   "rank": 20,
+   "rank": 24,
    "slug": "search-text-across-many-pdfs",
    "problem": "Search the text of a whole folder of PDFs (Spotlight misses scans and phrases)",
    "search_phrase": "Spotlight can't find text in PDF",
@@ -380,49 +452,15 @@
    "manual_fix": "Finder/Spotlight search, rebuild index; OCR scans first",
    "fix_doc": null,
    "free_mac_fix": true,
-   "modernpaper": "Search Folder: an index of the folder's PDFs, OCR text included",
+   "modernpaper": "Search Folder: an index of the folder's PDFs, OCR text included (check the menu path in the app)",
    "since": "1.0.0",
    "page_states_it": true,
    "status": "open"
   },
   {
-   "rank": 21,
-   "slug": "pdf-to-audio-mac",
-   "problem": "Turn a PDF into an audio file you can listen to",
-   "search_phrase": "turn pdf into audiobook mac",
-   "demand_estimate": "medium",
-   "demand_basis": "ESTIMATE: many app listings (Audio Book, Voice Dream, Speech Central); no forum evidence.",
-   "sources": [],
-   "manual_fix": "Preview speaks but cannot save a file; no free built-in file export found in sources",
-   "fix_doc": null,
-   "free_mac_fix": false,
-   "modernpaper": "Read > Export Audio (Read mode skips running heads, page numbers and citations)",
-   "since": "1.0.0",
-   "page_states_it": false,
-   "status": "open"
-  },
-  {
-   "rank": 22,
-   "slug": "add-approved-stamp-pdf",
-   "problem": "Add an Approved, Draft or Confidential stamp to a PDF",
-   "search_phrase": "add stamp approved draft pdf mac preview",
-   "demand_estimate": "medium",
-   "demand_basis": "ESTIMATE: vendor guides, MacMost page; no preset stamps in Preview.",
-   "sources": [
-    "https://macmost.com/?p=31007"
-   ],
-   "manual_fix": "Preview: no preset stamps; draw shape + text or place an image",
-   "fix_doc": null,
-   "free_mac_fix": false,
-   "modernpaper": "Annotate > Stamp (Approved, Not Approved, Draft, Final, Confidential, For Comment)",
-   "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
-  },
-  {
-   "rank": 23,
+   "rank": 25,
    "slug": "excel-to-pdf-mac",
-   "problem": "Turn an Excel sheet into a PDF on a Mac without Excel",
+   "problem": "Turn an Excel sheet into a PDF on a Mac without Excel or an upload",
    "search_phrase": "excel to pdf mac fit one page cut off columns",
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: Microsoft threads, many WPS pages; needs Excel, not a PDF-app problem.",
@@ -439,7 +477,7 @@
    "status": "open"
   },
   {
-   "rank": 24,
+   "rank": 26,
    "slug": "markdown-to-pdf-mac",
    "problem": "Convert a Markdown file to PDF on a Mac",
    "search_phrase": "convert markdown to pdf mac",
@@ -452,28 +490,11 @@
    "modernpaper": "File > Open the .md file: it opens as a PDF, offline",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "open",
+   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic"
   },
   {
-   "rank": 25,
-   "slug": "jpg-to-pdf-mac",
-   "problem": "Combine JPG or HEIC photos into one PDF (Preview saves only the first page)",
-   "search_phrase": "combine JPG HEIC photos into one PDF mac",
-   "demand_estimate": "high",
-   "demand_basis": "ESTIMATE: many vendor and MacRumors guides, Apple thread; Preview solves it free.",
-   "sources": [
-    "https://discussions.apple.com/thread/255703364"
-   ],
-   "manual_fix": "Preview: open all images, View > Thumbnails, File > Print > Save as PDF; or Finder Quick Action > Create PDF",
-   "fix_doc": "https://support.apple.com/guide/preview/prvw1012",
-   "free_mac_fix": true,
-   "modernpaper": "File > Create PDF from Files with the pictures",
-   "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
-  },
-  {
-   "rank": 26,
+   "rank": 27,
    "slug": "flatten-pdf-mac",
    "problem": "Flatten a PDF so its comments and form entries cannot be changed",
    "search_phrase": "flatten pdf mac preview",
@@ -492,24 +513,6 @@
    "status": "open"
   },
   {
-   "rank": 27,
-   "slug": "dark-mode-pdf-mac",
-   "problem": "Read a PDF with dark or sepia pages",
-   "search_phrase": "pdf dark mode mac invert colors",
-   "demand_estimate": "medium",
-   "demand_basis": "ESTIMATE: Adobe threads and Zotero; Preview gap is real.",
-   "sources": [
-    "https://community.adobe.com/t5/acrobat-discussions/how-do-i-invert-colors-on-document/m-p/13555634"
-   ],
-   "manual_fix": "Preview has no invert; system Invert Colors shortcut inverts whole screen; Skim/Negative apps",
-   "fix_doc": null,
-   "free_mac_fix": false,
-   "modernpaper": "View > Page Colour (dark, sepia), Read mode text colour",
-   "since": "1.0.0",
-   "page_states_it": false,
-   "status": "open"
-  },
-  {
    "rank": 28,
    "slug": "compare-two-pdf-versions",
    "problem": "See what changed between two versions of a PDF",
@@ -523,7 +526,8 @@
    "modernpaper": "File > Compare with Earlier Version (marks added and removed words)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "open",
+   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic"
   },
   {
    "rank": 29,
@@ -539,7 +543,8 @@
    "modernpaper": "Pages > Add Image (nine places, size, opacity; every, first or this page)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "open",
+   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic"
   },
   {
    "rank": 30,
@@ -562,24 +567,6 @@
   },
   {
    "rank": 31,
-   "slug": "pdf-read-aloud-mac",
-   "problem": "Have a Mac read a PDF aloud without the page numbers, headers and citations",
-   "search_phrase": "Mac read pdf aloud Speak selection",
-   "demand_estimate": "low",
-   "demand_basis": "ESTIMATE: no Mac Speak-skips-headers thread found; mostly Adobe Read Out Loud threads.",
-   "sources": [
-    "https://applevis.com/comment/173491"
-   ],
-   "manual_fix": "Preview: Edit > Speech > Start Speaking; Spoken Content in Accessibility",
-   "fix_doc": null,
-   "free_mac_fix": true,
-   "modernpaper": "Read > Read Aloud in Read mode (skips running heads, citations, reference list)",
-   "since": "1.0.0",
-   "page_states_it": true,
-   "status": "open"
-  },
-  {
-   "rank": 32,
    "slug": "pdf-two-column-paper-reflow",
    "problem": "Read a two-column journal article on a small screen without zooming and scrolling sideways",
    "search_phrase": "",
@@ -592,6 +579,25 @@
    "modernpaper": "Read mode: the paper as one column of text, figures kept",
    "since": "1.0.0",
    "page_states_it": false,
+   "status": "open",
+   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic"
+  },
+  {
+   "rank": 32,
+   "slug": "pdf-read-aloud-mac",
+   "problem": "Have a Mac read a PDF aloud without the page numbers, headers and citations",
+   "search_phrase": "Mac read pdf aloud Speak selection",
+   "demand_estimate": "low",
+   "demand_basis": "ESTIMATE: no Mac Speak-skips-headers thread found; mostly Adobe Read Out Loud threads.",
+   "sources": [
+    "https://applevis.com/comment/173491"
+   ],
+   "manual_fix": "Preview: Edit > Speech > Start Speaking; Spoken Content in Accessibility",
+   "fix_doc": null,
+   "free_mac_fix": true,
+   "modernpaper": "Read Aloud in Read mode, with Skip Citations and Skip Reference List (check the menu path in the app)",
+   "since": "1.0.0",
+   "page_states_it": true,
    "status": "open"
   }
  ],
