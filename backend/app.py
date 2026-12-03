@@ -374,6 +374,12 @@ PREVIEW_GLOBAL_DAILY_LIMIT = 300    # all callers per UTC day
 PREVIEW_TIMEOUT_SECONDS = 60
 VALIDATE_BIB_NETWORK_BUDGET_SECONDS = 110   # the web function stops at 150 s
 REQUEST_CROSSREF_IN_FLIGHT = 2              # per request, so requests share crossref_get's pacer in turn
+# Keyed Semantic Scholar search answers 429 to about 4 in 10 requests at any spacing and allows 1 per second, so a
+# long list is bound by that rate. Measured 2026-12-02 (50 entries, S2 only; keyless 2/50 checked in 3.8 s):
+# turns/retries 1/3 -> 28/50 checked, cut at the 110 s budget; 2/1 -> 31/50 in 89 s; 2/0 -> 18/50 in 55 s;
+# 1/0 -> 21/50 in 54 s. S2 is opt-in on the page, so the longer wait only reaches people who tick it.
+REQUEST_S2_IN_FLIGHT = 2
+VALIDATE_BIB_S2_RETRIES = 1
 
 # /paper-review/redeem-session limits, per hashed IP. A lookup that finds a
 # paid order (a session_id or token we issued) only counts toward the high
@@ -1514,7 +1520,8 @@ def pdf_structure_run(pdf_bytes: bytes) -> dict:
     # namespaced, rather than minting a new one). The paid tools' Anthropic
     # key is NOT mounted here; only the heavy pipelines need it. buddy_secret
     # carries the site chat's own, separately limited key.
-    secrets=[paper_review_shared_secret, stripe_secret, stripe_secret_new, resend_secret, subscribe_secret, buddy_secret],
+    secrets=[paper_review_shared_secret, stripe_secret, stripe_secret_new, resend_secret, subscribe_secret, buddy_secret,
+             scholarly_apis_secret],
 )
 @modal.concurrent(max_inputs=4)
 @modal.asgi_app()
@@ -2104,10 +2111,13 @@ def web():
             "limit": "1",
         }
         try:
-            resp = await client.get(
-                "https://api.semanticscholar.org/graph/v1/paper/search",
-                params=params,
-            )
+            from latextools.papercheck import s2_api_key, s2_keyed_get
+            key = s2_api_key()
+            url = "https://api.semanticscholar.org/graph/v1/paper/search"
+            if key:
+                resp = await s2_keyed_get(client, url, key=key, params=params, retries=VALIDATE_BIB_S2_RETRIES)
+            else:
+                resp = await client.get(url, params=params)
             if resp.status_code != 200:
                 return
             papers = resp.json().get("data", [])
@@ -2181,13 +2191,17 @@ def web():
                 # REQUEST_CROSSREF_IN_FLIGHT checks per request at a time, so a small request is not stuck
                 # behind a 100-entry one (measured 2026-12-02: 62.5 s for 5 entries started 1 s after 100).
                 cr_turns = asyncio.Semaphore(REQUEST_CROSSREF_IN_FLIGHT)
+                # Same for Semantic Scholar once keyed: its pacer allows one request per 1.1 s across the container.
+                # Two turns, so one entry uses the pacer while another waits out a 429 backoff.
+                from latextools.papercheck import s2_api_key
+                s2_turns = asyncio.Semaphore(REQUEST_S2_IN_FLIGHT) if s2_api_key() else None
                 for r in net:
                     if do_doi:
                         coros.append(_doi_check(client, r))
                     if do_crossref:
                         coros.append(_one_at_a_time(cr_turns, _crossref_check(client, r)))
                     if do_s2:
-                        coros.append(_s2_check(client, r))
+                        coros.append(_one_at_a_time(s2_turns, _s2_check(client, r)) if s2_turns else _s2_check(client, r))
                 # Paced CrossRef checks take about 70 s for 100 entries live (2026-12-02), and the web function
                 # stops at 150 s. Past the budget the unfinished checks are cancelled and their entries stay
                 # unchecked, as a failed lookup would leave them, so the user still gets the parse results.

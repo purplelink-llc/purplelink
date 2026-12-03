@@ -59,6 +59,8 @@ def _rate_check(ip: str) -> bool:
     memory=256,
     max_containers=4,
     scaledown_window=5,
+    # S2_API_KEY: Semantic Scholar search at the key's 1 request per second (keyless it answers 429 to most).
+    secrets=[modal.Secret.from_name("scholarly-apis")],
 )
 @modal.concurrent(max_inputs=16)
 @modal.asgi_app()
