@@ -2101,6 +2101,18 @@ async def s2_keyed_get(client, url: str, *, key: str, headers: Optional[dict] = 
                            headers={**(headers or {}), "x-api-key": key}, **kwargs)
 
 
+# Without the key every S2 search shares the public pool, which answered 2 of 50 in a burst and 13 of 15 with a 429
+# even one per second (2026-12-02). Keyless searches in a process therefore go one at a time, 1.1 s apart, with no
+# retry, and callers stop asking S2 after the first 429 instead of sending the rest of the list into it.
+S2_KEYLESS_INTERVAL = 1.1
+
+
+async def s2_keyless_get(client, url: str, **kwargs):
+    """client.get for an api.semanticscholar.org search without a key: shared pacer, no retry. Raises what client.get raises."""
+    return await paced_get(client, url, pool="semantic-scholar-search", interval=S2_KEYLESS_INTERVAL, max_in_flight=1,
+                           retries=0, **kwargs)
+
+
 async def crossref_get(client, url: str, **kwargs):
     """client.get for api.crossref.org, paced and retried on 429/503. Raises what client.get raises."""
     search = url.rstrip("/").endswith("/works")

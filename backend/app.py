@@ -2101,9 +2101,13 @@ def web():
         except Exception:
             pass
 
-    async def _s2_check(client, r) -> None:
+    async def _s2_check(client, r, s2_gate: "dict | None" = None) -> None:
+        """S2 title match for one entry. Keyless, the first 429 (or no answer) sets s2_gate["down"] and the rest
+        of the request skips S2, leaving those entries unchecked (s2_confidence None), never "not found"."""
         from latextools.bibcheck import author_similarity, title_similarity
         if not r.title:
+            return
+        if s2_gate is not None and s2_gate.get("down"):
             return
         params = {
             "query": r.title[:200],
@@ -2111,14 +2115,21 @@ def web():
             "limit": "1",
         }
         try:
-            from latextools.papercheck import s2_api_key, s2_keyed_get
+            from latextools.papercheck import s2_api_key, s2_keyed_get, s2_keyless_get
             key = s2_api_key()
             url = "https://api.semanticscholar.org/graph/v1/paper/search"
             if key:
                 resp = await s2_keyed_get(client, url, key=key, params=params, retries=VALIDATE_BIB_S2_RETRIES)
             else:
-                resp = await client.get(url, params=params)
+                try:
+                    resp = await s2_keyless_get(client, url, params=params)
+                except Exception:
+                    if s2_gate is not None:
+                        s2_gate["down"] = True
+                    raise
             if resp.status_code != 200:
+                if not key and s2_gate is not None and (resp.status_code == 429 or resp.status_code >= 500):
+                    s2_gate["down"] = True
                 return
             papers = resp.json().get("data", [])
             if not papers:
@@ -2194,14 +2205,18 @@ def web():
                 # Same for Semantic Scholar once keyed: its pacer allows one request per 1.1 s across the container.
                 # Two turns, so one entry uses the pacer while another waits out a 429 backoff.
                 from latextools.papercheck import s2_api_key
-                s2_turns = asyncio.Semaphore(REQUEST_S2_IN_FLIGHT) if s2_api_key() else None
+                # Keyless, checks go one at a time so each reads the gate only when its turn comes: the first 429
+                # then stops S2 for the rest of this request instead of every queued entry drawing one.
+                s2_keyed = bool(s2_api_key())
+                s2_turns = asyncio.Semaphore(REQUEST_S2_IN_FLIGHT if s2_keyed else 1)
+                s2_gate = None if s2_keyed else {"down": False}
                 for r in net:
                     if do_doi:
                         coros.append(_doi_check(client, r))
                     if do_crossref:
                         coros.append(_one_at_a_time(cr_turns, _crossref_check(client, r)))
                     if do_s2:
-                        coros.append(_one_at_a_time(s2_turns, _s2_check(client, r)) if s2_turns else _s2_check(client, r))
+                        coros.append(_one_at_a_time(s2_turns, _s2_check(client, r, s2_gate)))
                 # Paced CrossRef checks take about 70 s for 100 entries live (2026-12-02), and the web function
                 # stops at 150 s. Past the budget the unfinished checks are cancelled and their entries stay
                 # unchecked, as a failed lookup would leave them, so the user still gets the parse results.

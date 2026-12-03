@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import quote
 
-from latextools.papercheck import crossref_get, s2_api_key, s2_keyed_get
+from latextools.papercheck import crossref_get, s2_api_key, s2_keyed_get, s2_keyless_get
 from latextools.bibcheck import (
     THRESHOLD_OK,
     THRESHOLD_WARN,
@@ -468,6 +468,21 @@ async def _s2_keyed_json(client, params: dict, key: str) -> tuple[int, dict | No
         return 0, None
 
 
+async def _s2_keyless_json(client, params: dict) -> tuple[int, dict | None]:
+    """(status, json) for a keyless S2 search through the shared keyless pacer (papercheck.s2_keyless_get)."""
+    try:
+        r = await s2_keyless_get(client, S2_SEARCH, params=params, headers={"User-Agent": USER_AGENT},
+                                 follow_redirects=False)
+    except Exception:
+        return 0, None
+    if r.status_code != 200:
+        return r.status_code, None
+    try:
+        return 200, r.json()
+    except Exception:
+        return 0, None
+
+
 def _unavailable(status: int) -> bool:
     """No answer, throttled, or a server error: the service, not the reference, is the problem."""
     return status == 0 or status == 429 or status >= 500
@@ -517,7 +532,7 @@ class Lookups:
             if key:
                 status, data = await _s2_keyed_json(self.client, params, key)
             else:
-                status, data = await _get_json(self.client, S2_SEARCH, params, {"User-Agent": USER_AGENT}, retries=0)
+                status, data = await _s2_keyless_json(self.client, params)
         if status != 200 or data is None:
             # Keyless, a 429 means the shared public pool is spent, so S2 is skipped for the rest of the run.
             # With the key, a 429 that outlasted the retries is a one-off: only no answer or a 5xx switches S2 off.
