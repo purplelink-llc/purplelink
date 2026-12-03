@@ -1,4 +1,5 @@
 """Modal app for the purplelink LaTeX tools backend."""
+import asyncio
 import datetime
 import hashlib
 import logging
@@ -1559,6 +1560,21 @@ def web():
         allowed, _ = core.check_and_increment(rate_dict, key)
         return allowed
 
+    # The rate counters live in a modal.Dict, whose plain calls block the event loop for a network round trip (a get
+    # and a set per counter). Every handler that limits is async, so a slow Dict call stalled every other request in
+    # the container. _rate_check runs the same sync check in a worker thread. The lock keeps the checks one at a
+    # time, as the blocking calls did: a check is a read then a write, and two at once could both pass a limit.
+    # Async handlers use only these forms; tests/test_dict_offloop.py fails if one calls a sync form.
+    _rate_lock = asyncio.Lock()
+    _count_lock = asyncio.Lock()
+
+    async def _rate_check(fn, *args):
+        async with _rate_lock:
+            return await asyncio.to_thread(fn, *args)
+
+    async def _enforce_rate_limit_async(request: Request, bucket: str) -> bool:
+        return await _rate_check(_enforce_rate_limit, request, bucket)
+
     def _too_large(request: Request, max_bytes: int) -> bool:
         """True when the declared Content-Length already exceeds the cap.
 
@@ -1650,7 +1666,7 @@ def web():
         file: UploadFile = File(...),
         engine: str = Form("pdflatex"),
     ):
-        if not _enforce_rate_limit(request, "compile"):
+        if not await _enforce_rate_limit_async(request, "compile"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
             tex, zip_bytes = await _read_upload(file)
@@ -1679,7 +1695,7 @@ def web():
         engine: str = Form("pdflatex"),
         legend: str = Form("false"),
     ):
-        if not _enforce_rate_limit(request, "diff"):
+        if not await _enforce_rate_limit_async(request, "diff"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
             old_tex, old_zip = await _read_upload(old)
@@ -1738,7 +1754,7 @@ def web():
         anonymize: str = Form("false"),
         style: str = Form("manuscript"),
     ):
-        if not _enforce_rate_limit(request, "convert"):
+        if not await _enforce_rate_limit_async(request, "convert"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if style not in ("manuscript", "preprint"):
             style = "manuscript"
@@ -1835,7 +1851,7 @@ def web():
         request: Request,
         file: UploadFile = File(...),
     ):
-        if not _enforce_rate_limit(request, "word-to-latex"):
+        if not await _enforce_rate_limit_async(request, "word-to-latex"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_DOCX_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File is too large (max 5 MB)."}, status_code=400)
@@ -1893,7 +1909,7 @@ def web():
         mode: str = Form("display"),
         dpi: int = Form(300),
     ):
-        if not _enforce_rate_limit(request, "render-equation"):
+        if not await _enforce_rate_limit_async(request, "render-equation"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         equation = equation.strip()
         if not equation:
@@ -1987,7 +2003,7 @@ def web():
         import httpx
         from latextools.bibbuilder import parse_ids
 
-        if not _enforce_rate_limit(request, "bib-from-ids"):
+        if not await _enforce_rate_limit_async(request, "bib-from-ids"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
 
         parsed = parse_ids(ids)
@@ -2216,7 +2232,7 @@ def web():
         import httpx
         from latextools import bibcheck
 
-        if not _enforce_rate_limit(request, "validate-bib"):
+        if not await _enforce_rate_limit_async(request, "validate-bib"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_BIB_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File is too large (max 2 MB)."}, status_code=400)
@@ -2294,7 +2310,7 @@ def web():
         file: UploadFile = File(None),
         target: str = Form("pdf"),
     ):
-        if not _enforce_rate_limit(request, "markdown-convert"):
+        if not await _enforce_rate_limit_async(request, "markdown-convert"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_MD_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "Markdown is too large (max 2 MB)."}, status_code=400)
@@ -2396,7 +2412,7 @@ def web():
         file: UploadFile = File(...),
         level: str = Form("ebook"),
     ):
-        if not _enforce_rate_limit(request, "pdf-compress"):
+        if not await _enforce_rate_limit_async(request, "pdf-compress"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PDF_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File is too large (max 20 MB)."}, status_code=400)
@@ -2459,7 +2475,7 @@ def web():
         request: Request,
         file: UploadFile = File(...),
     ):
-        if not _enforce_rate_limit(request, "file-to-markdown"):
+        if not await _enforce_rate_limit_async(request, "file-to-markdown"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_DOC2MD_UPLOAD_BYTES):
             return JSONResponse(
@@ -2523,7 +2539,7 @@ def web():
         request: Request,
         file: UploadFile = File(...),
     ):
-        if not _enforce_rate_limit(request, "pdf-structure"):
+        if not await _enforce_rate_limit_async(request, "pdf-structure"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PDF_UPLOAD_BYTES):
             return JSONResponse(
@@ -2593,7 +2609,7 @@ def web():
         request: Request,
         file: UploadFile = File(...),
     ):
-        if not _enforce_rate_limit(request, "word-stats"):
+        if not await _enforce_rate_limit_async(request, "word-stats"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_DOC2MD_UPLOAD_BYTES):
             return JSONResponse(
@@ -3755,7 +3771,7 @@ def web():
         link) or `token` (a Paper Review token, from the status page) mark
         the feedback as coming from a buyer; neither is stored.
         """
-        if not _enforce_rate_limit(request, "feedback"):
+        if not await _enforce_rate_limit_async(request, "feedback"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
             payload = await request.json()
@@ -3818,7 +3834,7 @@ def web():
         opted out, or already a buyer, so it reveals nothing about an address.
         The setup email is sent now; the sweep sends the other two.
         """
-        if not _enforce_rate_limit(request, "trial-signup"):
+        if not await _enforce_rate_limit_async(request, "trial-signup"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
             payload = await request.json()
@@ -3890,7 +3906,7 @@ def web():
         the first, so an address has at most one reminder waiting. Answers
         the same way for opted-out and new addresses.
         """
-        if not _enforce_rate_limit(request, "deadline-signup"):
+        if not await _enforce_rate_limit_async(request, "deadline-signup"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
             payload = await request.json()
@@ -4009,7 +4025,8 @@ def web():
                 return _rate_limited(_to_next_hour if hit == 0 else _to_next_day)
             return JSONResponse(body, status_code=status)
 
-        _ok, _ = core.check_and_increment(
+        _ok, _ = await _rate_check(
+            core.check_and_increment,
             rate_dict,
             core.rate_limit_key(_ip, _hour, bucket="redeem-lookup-hour"),
             REDEEM_LOOKUPS_PER_HOUR,
@@ -4212,7 +4229,7 @@ def web():
         anonymity scan on its own, supply a journal_key for compliance, or
         provide an email for completion notification.
         """
-        if not _enforce_rate_limit(request, "paper-review"):
+        if not await _enforce_rate_limit_async(request, "paper-review"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
             return JSONResponse(
@@ -4568,7 +4585,8 @@ def web():
     @api.post("/paper-review/preview")
     async def paper_review_preview(request: Request, file: UploadFile = File(...)):
         response = await _paper_review_preview(request, file)
-        _count_preview(response.status_code)
+        async with _count_lock:
+            await asyncio.to_thread(_count_preview, response.status_code)
         return response
 
     async def _paper_review_preview(request: Request, file: UploadFile):
@@ -4582,7 +4600,7 @@ def web():
         day, hour = now.strftime("%Y-%m-%d"), now.strftime("%Y-%m-%dT%H")
         ip = _client_ip(request)
         try:
-            blocked = core.check_limits_and_increment(rate_dict, [
+            blocked = await _rate_check(core.check_limits_and_increment, rate_dict, [
                 (core.rate_limit_key(ip, hour, bucket="paper-preview-hour"), PREVIEW_HOURLY_LIMIT),
                 (core.rate_limit_key(ip, day, bucket="paper-preview-day"), PREVIEW_DAILY_LIMIT),
                 (f"rl:paper-preview-global:{day}", PREVIEW_GLOBAL_DAILY_LIMIT),
@@ -4689,7 +4707,7 @@ def web():
     # ------------------------------------------------------------------
     @api.get("/paper-review/journals")
     async def paper_review_journals(request: Request, domain: str = "general"):
-        if not _enforce_rate_limit(request, "paper-review-journals"):
+        if not await _enforce_rate_limit_async(request, "paper-review-journals"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         from latextools import journals as _jnl
         return JSONResponse({
@@ -4760,7 +4778,7 @@ def web():
         custom_note: str = Form(""),
         email: str = Form(""),
     ):
-        if not _enforce_rate_limit(request, "cover-letter"):
+        if not await _enforce_rate_limit_async(request, "cover-letter"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         session_id, entry = _lookup_token(token)
         if entry is None:
@@ -4814,7 +4832,7 @@ def web():
         file: UploadFile = File(...),
         email: str = Form(""),
     ):
-        if not _enforce_rate_limit(request, "anonymity-check"):
+        if not await _enforce_rate_limit_async(request, "anonymity-check"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
@@ -4864,7 +4882,7 @@ def web():
     ):
         """The $2 journal check: the Journal tier's rule-based checklist for one journal, on its own."""
         from latextools import journals as _journals
-        if not _enforce_rate_limit(request, "journal-check"):
+        if not await _enforce_rate_limit_async(request, "journal-check"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
@@ -4915,7 +4933,7 @@ def web():
         file: UploadFile = File(...),
         email: str = Form(""),
     ):
-        if not _enforce_rate_limit(request, "citation-gap"):
+        if not await _enforce_rate_limit_async(request, "citation-gap"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
@@ -5014,6 +5032,9 @@ def web():
                   (f"rl:{bucket}:d:{now:%Y-%m-%d}:{digest}", per_day)]
         return core.check_limits_and_increment(rate_dict, limits) is None
 
+    async def _buddy_ip_ok_async(request: Request, bucket: str, per_minute: int, per_day: int) -> bool:
+        return await _rate_check(_buddy_ip_ok, request, bucket, per_minute, per_day)
+
     def _buddy_ip_digest(request: Request) -> str:
         return core.rate_limit_key(_client_ip(request), "", bucket="buddy").rsplit(":", 1)[-1]
 
@@ -5100,7 +5121,7 @@ def web():
                 return JSONResponse({"error": "invalid"}, status_code=400)
         except Exception:
             return JSONResponse({"error": "off"}, status_code=200)
-        if not _buddy_ip_ok(request, "buddy-session", _buddy.SESSIONS_PER_IP_DAY, _buddy.SESSIONS_PER_IP_DAY):
+        if not await _buddy_ip_ok_async(request, "buddy-session", _buddy.SESSIONS_PER_IP_DAY, _buddy.SESSIONS_PER_IP_DAY):
             return JSONResponse({"error": "limited"}, status_code=200)
         _sid, token = _buddy.new_session(secret)
         return JSONResponse({"session": token})
@@ -5126,11 +5147,12 @@ def web():
             return JSONResponse({"error": "no_session"}, status_code=401)
         if turns is None:
             return JSONResponse({"error": "invalid"}, status_code=400)
-        if not _buddy_ip_ok(request, "buddy-chat", _buddy.CHAT_PER_IP_MINUTE, _buddy.CHAT_PER_IP_DAY):
+        if not await _buddy_ip_ok_async(request, "buddy-chat", _buddy.CHAT_PER_IP_MINUTE, _buddy.CHAT_PER_IP_DAY):
             return JSONResponse({"reply": "That is a lot of questions for one day. You can write to Ben instead.",
                                  "limited": True})
         day = datetime.datetime.utcnow().strftime("%Y-%m-%d")
-        if core.check_limits_and_increment(rate_dict, [(f"buddy:msgs:{day}", _buddy.GLOBAL_MESSAGES_DAY)]) is not None:
+        if await _rate_check(core.check_limits_and_increment, rate_dict,
+                                   [(f"buddy:msgs:{day}", _buddy.GLOBAL_MESSAGES_DAY)]) is not None:
             return JSONResponse({"reply": _buddy.OFF_LINE, "off": True})
         if _buddy.looks_like_injection(turns[-1]):
             _buddy_strike(request, "injection")
@@ -5222,7 +5244,7 @@ def web():
                                                          "throwaway one."})
         day = datetime.datetime.utcnow().strftime("%Y-%m-%d")
         try:
-            if not _buddy_ip_ok(request, "buddy-free", _buddy.FREE_PER_IP_DAY, _buddy.FREE_PER_IP_DAY):
+            if not await _buddy_ip_ok_async(request, "buddy-free", _buddy.FREE_PER_IP_DAY, _buddy.FREE_PER_IP_DAY):
                 return JSONResponse(sent)
             akey = _buddy.address_key(addr, secret)
             if _buddy_claims().get(f"claim:{akey}"):
@@ -5275,7 +5297,7 @@ def web():
                 return JSONResponse({"ok": True, "code": held["code"], "expires_at": held["expires_at"]})
             if held:
                 return JSONResponse({"ok": False, "message": "That code has run out. Each chat gets one."})
-            if not _buddy_ip_ok(request, "buddy-coupon", _buddy.COUPON_PER_IP_DAY, _buddy.COUPON_PER_IP_DAY):
+            if not await _buddy_ip_ok_async(request, "buddy-coupon", _buddy.COUPON_PER_IP_DAY, _buddy.COUPON_PER_IP_DAY):
                 return JSONResponse({"ok": False, "message": "That is all the codes for today from here."})
             if not buddy_dict.put(skey, {"pending": True}, skip_if_exists=True):
                 return JSONResponse({"ok": False, "message": "Your code is on its way. Try again in a moment."})
@@ -5322,7 +5344,7 @@ def web():
         akey = _buddy.coupon_address_key(addr, secret)
         claim = f"claim:coupon:{akey}"   # a claim: key, so _buddy_claims keeps a durable copy past the Dict's 7 days
         try:
-            if not _buddy_ip_ok(request, "buddy-coupon-email", _buddy.COUPON_EMAIL_PER_IP_DAY,
+            if not await _buddy_ip_ok_async(request, "buddy-coupon-email", _buddy.COUPON_EMAIL_PER_IP_DAY,
                                 _buddy.COUPON_EMAIL_PER_IP_DAY):
                 return JSONResponse(sent)
             if not _buddy_claims().put(claim, {"at": _time_module.time(), "state": "sent"}, skip_if_exists=True):
@@ -5351,7 +5373,7 @@ def web():
     async def buddy_free_check_redeem(request: Request):
         if not _buddy_origin_ok(request):
             return JSONResponse({"error": "forbidden_origin"}, status_code=403)
-        if not _enforce_rate_limit(request, "buddy-redeem"):
+        if not await _enforce_rate_limit_async(request, "buddy-redeem"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         secret = _buddy_secret()
         body = await _buddy_body(request)
@@ -5397,7 +5419,7 @@ def web():
 
         The buyer types their email; the link goes only to that address, and only when it paid for a Deep
         review. The token is never returned here, so knowing someone's address gets you nothing."""
-        if not _enforce_rate_limit(request, "revision-free-claim"):
+        if not await _enforce_rate_limit_async(request, "revision-free-claim"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
             body = await request.json()
@@ -5476,7 +5498,7 @@ def web():
         original_review_md: str = Form(...),
         email: str = Form(""),
     ):
-        if not _enforce_rate_limit(request, "revision-review"):
+        if not await _enforce_rate_limit_async(request, "revision-review"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
@@ -5528,7 +5550,7 @@ def web():
         author_response: str = Form(...),
         email: str = Form(""),
     ):
-        if not _enforce_rate_limit(request, "response-review"):
+        if not await _enforce_rate_limit_async(request, "response-review"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
@@ -5587,7 +5609,7 @@ def web():
         """Response letter drafting (2026-11-13, latextools/response_draft.py). The original manuscript and
         the reviewer comments are required; the revised manuscript is optional but is the only thing that
         lets a "we changed X" line be verified, so without it every change is a placeholder."""
-        if not _enforce_rate_limit(request, "response-draft"):
+        if not await _enforce_rate_limit_async(request, "response-draft"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         # Two PDFs plus text fields can come in one request.
         if _too_large(request, 2 * core.MAX_PAPER_UPLOAD_BYTES + 256 * 1024):
@@ -5658,7 +5680,7 @@ def web():
         Same token/claim/spawn shape as the other adjacent tools above;
         the only real difference is accepting PDF or DOCX (core.RESUME_
         ALLOWED_EXTENSIONS) instead of PDF-only."""
-        if not _enforce_rate_limit(request, "resume-review"):
+        if not await _enforce_rate_limit_async(request, "resume-review"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
             return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
@@ -5709,7 +5731,7 @@ def web():
         for a past Checkout session, then email the hosted-invoice URL via
         Resend. The caller provides the Stripe session_id and (optionally)
         an institutional tax-ID line to append."""
-        if not _enforce_rate_limit(request, "paper-review-invoice"):
+        if not await _enforce_rate_limit_async(request, "paper-review-invoice"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
             payload = await request.json()
