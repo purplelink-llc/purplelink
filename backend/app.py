@@ -179,6 +179,23 @@ preview_counts_dict = DurableDict(
 _PREVIEW_CONTAINER = uuid.uuid4().hex[:8]
 
 
+# User agents that are not a person checking a paper: crawlers, link checkers, headless browsers, HTTP libraries
+# and our own probe (scripts/probe_free_tools.py). Same list as the wallpaper download counter
+# (netlify/functions/wallpaper-download.mjs, #938). They still get the preview; they are only left out of the count.
+_PREVIEW_NOT_A_VISITOR_UA = re.compile(
+    "bot|crawl|spider|slurp|preview|facebookexternalhit|headless|linkcheck|purplelink-probe|"
+    "curl|wget|python-requests|python-urllib|python-httpx|aiohttp|httpclient|node-fetch|undici|axios|"
+    "go-http-client|okhttp|java/|libwww-perl|scrapy|^node$",
+    re.IGNORECASE,
+)
+
+
+def _preview_counts_visitor(user_agent: str | None) -> bool:
+    """True when a free-check request should be counted: a non-empty UA that is not a bot or tool."""
+    ua = (user_agent or "").strip()
+    return bool(ua) and not _PREVIEW_NOT_A_VISITOR_UA.search(ua)
+
+
 def _count_preview(status_code: int) -> None:
     """Bump today's counter for one free-check request: 200 ok, 429 limited,
     anything else error. Never raises: counting must not break the check."""
@@ -4588,8 +4605,9 @@ def web():
     @api.post("/paper-review/preview")
     async def paper_review_preview(request: Request, file: UploadFile = File(...)):
         response = await _paper_review_preview(request, file)
-        async with _count_lock:
-            await asyncio.to_thread(_count_preview, response.status_code)
+        if _preview_counts_visitor(request.headers.get("user-agent")):
+            async with _count_lock:
+                await asyncio.to_thread(_count_preview, response.status_code)
         return response
 
     async def _paper_review_preview(request: Request, file: UploadFile):
