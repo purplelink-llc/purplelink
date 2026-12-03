@@ -5,10 +5,9 @@
    The rating report goes out the moment a puzzle is missed, so time spent reviewing never counts. */
 (function () {
   "use strict";
-  var G = window.PLGames, R = window.PLRating, NAME = "chess-puzzles";
-  if (!G || !R) return;
+  var G = window.PLGames, R = window.PLRating, CB = window.PLChessBoard, NAME = "chess-puzzles";
+  if (!G || !R || !CB) return;
   var $ = function (id) { return document.getElementById(id); };
-  var GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟︎" };
   var NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
   var THEME_LABEL = { mateIn1: "Mate in 1", mateIn2: "Mate in 2", mateIn3: "Mate in 3", mateIn4: "Mate in 4", fork: "Fork", pin: "Pin", skewer: "Skewer", discoveredAttack: "Discovered attack",
     hangingPiece: "Hanging piece", trappedPiece: "Trapped piece", backRankMate: "Back-rank mate", smotheredMate: "Smothered mate", deflection: "Deflection", attraction: "Attraction",
@@ -24,59 +23,30 @@
   var st = { pz: null, raw: null, bucket: 0, game: null, ply: 1, done: false, won: false, sel: null, last: null, orient: "w", busy: false, focus: "e1", pendingPromo: null, t0: 0, rec: null, signedIn: false,
     practice: false, hint: null, wrong: null, rv: null };
 
-  // Preferences kept on this device: promote without asking, and how fast a replay steps.
-  var PREF_KEY = "pl-chess-prefs", SPEED_MS = { slow: 1700, normal: 1000, fast: 550 };
-  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { /* ignore */ } return { autoQueen: !!p.autoQueen, speed: SPEED_MS[p.speed] ? p.speed : "normal" }; }
-  function setPref(k, v) { var p = prefs(); p[k] = v; try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ } }
+  var prefs = CB.prefs, SPEED_MS = CB.SPEEDS;
 
   function cur() { return { id: st.pz.id, bucket: st.bucket, t0: st.t0, ply: st.ply }; }
   function save() { if (!RUSH && !st.done && !st.practice) R.current("chess", cur()); }
-  function sq(f, r) { return "abcdefgh"[f] + (r + 1); }
   function say(t) { $("ch-msg").textContent = t || ""; }
+  // Moves are read aloud through a separate live region, so they never overwrite a message.
+  function announce(t) { if (prefs().announce) { var el = $("ch-sr"); el.textContent = ""; window.setTimeout(function () { el.textContent = t; }, 30); } }
 
-  function build() {
-    var b = $("ch-board");
-    b.textContent = "";
-    for (var row = 0; row < 8; row++) {
-      var rank = st.orient === "w" ? 7 - row : row;
-      for (var col = 0; col < 8; col++) {
-        var file = st.orient === "w" ? col : 7 - col;
-        var name = sq(file, rank), cell = document.createElement("button");
-        cell.type = "button";
-        cell.className = "cb-sq";
-        cell.setAttribute("data-sq", name);
-        cell.setAttribute("data-shade", (file + rank) % 2 ? "light" : "dark");
-        cell.tabIndex = -1;
-        if (col === 0) cell.setAttribute("data-rank", String(rank + 1));
-        if (row === 7) cell.setAttribute("data-file", "abcdefgh"[file]);
-        var piece = document.createElement("span");
-        piece.className = "cb-piece";
-        piece.setAttribute("aria-hidden", "true");
-        cell.appendChild(piece);
-        b.appendChild(cell);
-      }
-    }
+  function build() { CB.build($("ch-board"), st.orient); }
+  function cellOf(name) { return CB.cellOf($("ch-board"), name); }
+
+  function kingInCheck() {
+    if (!st.game.isCheck()) return null;
+    var b = st.game.board(), turn = st.game.turn();
+    for (var r = 0; r < 8; r++) for (var f = 0; f < 8; f++) { var p = b[r][f]; if (p && p.type === "k" && p.color === turn) return "abcdefgh"[f] + (8 - r); }
+    return null;
   }
-
-  function cellOf(name) { return $("ch-board").querySelector('[data-sq="' + name + '"]'); }
+  function targetsOf(from) { var t = {}; if (from) st.game.moves({ square: from, verbose: true }).forEach(function (m) { t[m.to] = 1; }); return t; }
 
   function paint() {
-    var board = st.game.board(), targets = {}, i, j;
-    if (st.sel) st.game.moves({ square: st.sel, verbose: true }).forEach(function (m) { targets[m.to] = 1; });
-    var cells = $("ch-board").children;
-    for (i = 0; i < cells.length; i++) {
-      var c = cells[i], name = c.getAttribute("data-sq"), f = name.charCodeAt(0) - 97, r = Number(name[1]) - 1;
-      var p = board[7 - r][f], span = c.firstChild;
-      span.textContent = p ? GLYPH[p.type] : "";
-      if (p) span.setAttribute("data-c", p.color); else span.removeAttribute("data-c");
-      c.toggleAttribute("data-sel", st.sel === name);
-      c.toggleAttribute("data-target", !!targets[name]);
-      c.toggleAttribute("data-last", !!st.last && (st.last.from === name || st.last.to === name));
-      c.toggleAttribute("data-hint", !!st.hint && (st.hint.from === name || st.hint.to === name));
-      c.toggleAttribute("data-wrong", !!st.wrong && (st.wrong.from === name || st.wrong.to === name));
-      c.setAttribute("aria-label", name + (p ? ", " + (p.color === "w" ? "white " : "black ") + NAMES[p.type] : ", empty") + (targets[name] ? ", legal move" : ""));
-      c.tabIndex = name === st.focus ? 0 : -1;
-    }
+    var live = !st.done && !st.busy && st.game.turn() === st.orient;
+    $("ch-board").toggleAttribute("data-live", live);
+    CB.paint($("ch-board"), { board: st.game.board(), sel: st.sel, targets: targetsOf(st.sel), last: st.last, hint: st.hint, wrong: st.wrong,
+      check: kingInCheck(), focus: st.focus, mover: live ? st.orient : null });
     var side = st.game.turn() === "w" ? "White" : "Black";
     $("ch-turn").textContent = st.done ? "" : (st.practice ? "Unrated retry. " : "") + side + " to move. " + (st.pz.moves.length - st.ply > 1 ? "Find the best move." : "Find the finishing move.");
     $("ch-fen").textContent = st.game.fen();
@@ -85,7 +55,8 @@
   function parse(uci) { return { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci.length > 4 ? uci[4] : undefined }; }
 
   // the sound and a small landing pulse for a move that was just played
-  function moveFx(m) {
+  function moveFx(m, who) {
+    if (who) announce(who + " " + CB.spoken(m.san) + ".");
     var FX = window.PLFX; if (!FX) return;
     FX.play(m.captured ? "capture" : "place");
     if (m.san && /[+#]/.test(m.san)) window.setTimeout(function () { FX.play("check"); }, 110);
@@ -100,7 +71,7 @@
       st.last = { from: m.from, to: m.to };
       st.ply += 1;
       st.busy = false;
-      save(); paint(); moveFx(m);
+      save(); paint(); moveFx(m, "Opponent played");
     }, 500);
   }
 
@@ -132,7 +103,7 @@
     st.last = { from: m.from, to: m.to };
     st.ply += 1;
     say("");
-    paint(); moveFx(m);
+    paint(); moveFx(m, "You played");
     if (st.game.isCheckmate() || st.ply >= st.pz.moves.length) {
       st.done = true; st.won = true;
       if (RUSH) { rushSolved(); return; }
@@ -157,7 +128,7 @@
     var box = $("ch-promo"), f = to.charCodeAt(0) - 97, col = st.orient === "w" ? f : 7 - f;
     var color = st.game.turn();
     box.setAttribute("data-col", String(col));
-    box.querySelectorAll(".cb-piece").forEach(function (s) { s.setAttribute("data-c", color); });
+    box.querySelectorAll(".cb-piece").forEach(function (s) { s.setAttribute("data-p", color + s.getAttribute("data-t")); });
     box.hidden = false;
     $("ch-wrap").setAttribute("data-promo", "");
     say("Choose a piece for the pawn on " + to + ".");
@@ -240,10 +211,7 @@
     $("rv-fwd").focus({ preventScroll: true });
   }
 
-  function spoken(san) {
-    return san.replace("O-O-O", "castles long").replace("O-O", "castles short").replace(/x/g, " takes ").replace(/=([QRBN])/, function (_, p) { return " promotes to " + NAMES[p.toLowerCase()]; })
-      .replace(/^([KQRBN])/, function (_, p) { return NAMES[p.toLowerCase()] + " "; }).replace("#", ", checkmate").replace("+", ", check").replace(/\s+/g, " ").trim();
-  }
+  var spoken = CB.spoken;
 
   function goTo(i, quiet) {
     var n = st.rv0.length - 1;
@@ -364,17 +332,31 @@
   window.PLShareText = shareText;
 
   function wire() {
-    $("ch-board").addEventListener("click", function (e) { var c = e.target.closest(".cb-sq"); if (c) onSquare(c.getAttribute("data-sq")); });
-    $("ch-board").addEventListener("keydown", function (e) {
-      var c = e.target.closest(".cb-sq"); if (!c) return;
-      var name = c.getAttribute("data-sq"), f = name.charCodeAt(0) - 97, r = Number(name[1]) - 1, df = 0, dr = 0;
-      if (e.key === "ArrowRight") df = st.orient === "w" ? 1 : -1; else if (e.key === "ArrowLeft") df = st.orient === "w" ? -1 : 1;
-      else if (e.key === "ArrowUp") dr = st.orient === "w" ? 1 : -1; else if (e.key === "ArrowDown") dr = st.orient === "w" ? -1 : 1;
-      else return;
-      e.preventDefault();
-      var nf = Math.min(7, Math.max(0, f + df)), nr = Math.min(7, Math.max(0, r + dr));
-      st.focus = sq(nf, nr); paint(); cellOf(st.focus).focus();
+    CB.attach($("ch-board"), {
+      click: onSquare,
+      focus: function (name) { st.focus = name; paint(); },
+      canDrag: function (name) { var p = st.game.get(name); return !st.done && !st.busy && !st.pendingPromo && !!p && p.color === st.game.turn() && st.game.turn() === st.orient; },
+      dests: function (from) { return Object.keys(targetsOf(from)); },
+      dragStart: function (from) { st.sel = from; st.focus = from; paint(); },
+      dragCancel: function () { paint(); },
+      drop: function (from, to) { st.focus = to; attempt(from, to); }
     });
+    // Type to move: chess notation (Nf3, exd5, e8=Q, O-O) or the two squares (g1f3, e7e8q).
+    $("ch-type").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var input = $("ch-type-in"), raw = input.value.trim(), m = typed(raw);
+      if (!raw) return;
+      if (st.done || st.busy || !m) { input.setAttribute("aria-invalid", "true"); say(st.done ? "This puzzle is over." : "That is not a legal move here. Try notation such as Nf3, or the two squares such as g1f3."); return; }
+      input.removeAttribute("aria-invalid"); input.value = "";
+      attempt(m.from, m.to, m.promotion);
+    });
+    $("ch-type-in").addEventListener("input", function () { this.removeAttribute("aria-invalid"); });
+    CB.wireSettings($("ch-settings"));
+    CB.onPrefs(function (p, k) {
+      $("ch-type").hidden = !p.typeMove;
+      if (k === "speed" && st.rv && st.rv.timer) { stopPlay(); togglePlay(); }
+    });
+    $("ch-type").hidden = !prefs().typeMove;
     $("ch-giveup").addEventListener("click", function () {
       var b = $("ch-giveup");
       if (st.busy || st.done) return;
@@ -413,13 +395,22 @@
       if (go === undefined) return;
       e.preventDefault(); stopPlay(); stepTo(go);
     });
-    var pf = prefs(), aq = $("set-autoqueen"), sp = $("set-speed");
-    aq.checked = pf.autoQueen; sp.value = pf.speed;
-    aq.addEventListener("change", function () { setPref("autoQueen", aq.checked); });
-    sp.addEventListener("change", function () {
-      setPref("speed", sp.value);
-      if (st.rv && st.rv.timer) { stopPlay(); togglePlay(); }
-    });
+  }
+
+  // A typed move, matched against the legal moves only, so nothing typed can be illegal.
+  function typed(raw) {
+    if (!st.game || st.game.turn() !== st.orient) return null;
+    var s = raw.replace(/[+#!?\s]/g, "").replace(/^0-0-0$/, "O-O-O").replace(/^0-0$/, "O-O"), legal = st.game.moves({ verbose: true }), i, m;
+    var u = s.toLowerCase().replace(/[-x]/g, "");
+    if (/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(u)) {
+      for (i = 0; i < legal.length; i++) { m = legal[i]; if (m.from + m.to === u.slice(0, 4) && (!m.promotion || m.promotion === (u[4] || m.promotion))) return { from: m.from, to: m.to, promotion: u[4] || undefined }; }
+      return null;
+    }
+    var bare = function (x) { return x.replace(/[+#]/g, "").replace("=", ""); }, want = bare(s);
+    for (i = 0; i < legal.length; i++) { m = legal[i]; if (bare(m.san) === want) return { from: m.from, to: m.to, promotion: m.promotion }; }
+    // forgive a lower-case piece letter ("nf3"), but never for b, which is also a pawn file
+    if (/^[kqrn]/.test(want)) { want = want[0].toUpperCase() + want.slice(1); for (i = 0; i < legal.length; i++) { m = legal[i]; if (bare(m.san) === want) return { from: m.from, to: m.to, promotion: m.promotion }; } }
+    return null;
   }
 
   function pickBucket(target) { return Math.min(2900, Math.max(500, Math.floor(target / 100) * 100)); }

@@ -1,0 +1,200 @@
+/* The chess board shared by every chess page: squares, pieces (CSS background images from pieces.css),
+   click and drag moves, keyboard play, and the look the player picked. It holds no game state of its own;
+   the page passes a snapshot to paint() and answers questions through the hooks given to attach(). */
+(function () {
+  "use strict";
+  var FILES = "abcdefgh";
+  var NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
+  var SETS = [["purplelink", "Purplelink"], ["purplelink-duo", "Purplelink Duo"], ["cburnett", "Classic"], ["chessnut", "Chessnut"], ["fantasy", "Fantasy"]];
+  var THEMES = [["purple", "Default"], ["walnut", "Walnut"], ["slate", "Slate"], ["green", "Green"], ["contrast", "High contrast"], ["custom", "Your colours"]];
+  var SPEEDS = { slow: 1700, normal: 1000, fast: 550 };
+  var KEY = "pl-chess-prefs";
+  // Every setting the chess pages share. Accessibility ones: big pieces, strong (shape-heavy) marks, square names on
+  // every square, no piece motion, spoken moves, and a box to type moves in.
+  var DEFAULTS = { set: "purplelink", theme: "purple", light: "#ece3f3", dark: "#8a6aa6", coords: true, dests: true, autoQueen: false,
+    speed: "normal", view: "2d", big: false, marks: "soft", allCoords: false, still: false, announce: true, typeMove: false };
+  var HEX = /^#[0-9a-f]{6}$/i;
+
+  function prefs() {
+    var p = {}; try { p = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* ignore */ }
+    var out = {}; Object.keys(DEFAULTS).forEach(function (k) { out[k] = p[k] === undefined ? DEFAULTS[k] : p[k]; });
+    if (!SETS.some(function (s) { return s[0] === out.set; })) out.set = DEFAULTS.set;
+    if (!THEMES.some(function (s) { return s[0] === out.theme; })) out.theme = DEFAULTS.theme;
+    if (!SPEEDS[out.speed]) out.speed = DEFAULTS.speed;
+    if (!HEX.test(out.light)) out.light = DEFAULTS.light;
+    if (!HEX.test(out.dark)) out.dark = DEFAULTS.dark;
+    if (out.marks !== "strong") out.marks = "soft";
+    return out;
+  }
+  var listeners = [];
+  function setPref(k, v) {
+    var p = {}; try { p = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* ignore */ }
+    p[k] = v; try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
+    listeners.forEach(function (fn) { fn(prefs(), k); });
+  }
+  function onPrefs(fn) { listeners.push(fn); }
+
+  function sq(f, r) { return FILES[f] + (r + 1); }
+
+  function build(el, orient) {
+    el.textContent = "";
+    for (var row = 0; row < 8; row++) {
+      var rank = orient === "w" ? 7 - row : row;
+      for (var col = 0; col < 8; col++) {
+        var file = orient === "w" ? col : 7 - col, cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "cb-sq";
+        cell.setAttribute("data-sq", sq(file, rank));
+        cell.setAttribute("data-shade", (file + rank) % 2 ? "light" : "dark");
+        cell.tabIndex = -1;
+        if (col === 0) cell.setAttribute("data-rank", String(rank + 1));
+        if (row === 7) cell.setAttribute("data-file", FILES[file]);
+        var piece = document.createElement("span");
+        piece.className = "cb-piece";
+        piece.setAttribute("aria-hidden", "true");
+        cell.appendChild(piece);
+        el.appendChild(cell);
+      }
+    }
+    el.setAttribute("data-orient", orient);
+    look(el);
+  }
+
+  // The look follows the saved preferences; every board on the page updates when they change.
+  function look(el, p) {
+    p = p || prefs();
+    el.setAttribute("data-set", p.set);
+    el.setAttribute("data-bt", p.theme);
+    el.toggleAttribute("data-nocoords", !p.coords);
+    el.toggleAttribute("data-nodests", !p.dests);
+    el.toggleAttribute("data-big", !!p.big);
+    el.toggleAttribute("data-allcoords", !!p.allCoords);
+    el.toggleAttribute("data-nomotion", !!p.still);
+    el.setAttribute("data-marks", p.marks);
+    // custom colours are two CSS variables on the board (CSSOM, allowed under the site's style-src)
+    if (p.theme === "custom") { el.style.setProperty("--cb-light", p.light); el.style.setProperty("--cb-dark", p.dark); }
+    else { el.style.removeProperty("--cb-light"); el.style.removeProperty("--cb-dark"); }
+    // the promotion picker lives beside the board in .cb-wrap and draws the same pieces
+    var wrap = el.parentElement;
+    if (wrap && wrap.classList.contains("cb-wrap")) wrap.setAttribute("data-set", p.set);
+  }
+
+  function cellOf(el, name) { return el.querySelector('[data-sq="' + name + '"]'); }
+
+  // s: { board: chess.board(), sel, targets: {sq: 1}, last: {from, to}, hint, wrong, check, focus, mover: "w"|"b"|null }
+  function paint(el, s) {
+    var cells = el.children, mark = function (o, name) { return !!o && (o.from === name || o.to === name); };
+    for (var i = 0; i < cells.length; i++) {
+      var c = cells[i], name = c.getAttribute("data-sq");
+      if (!name) continue;
+      var f = name.charCodeAt(0) - 97, r = Number(name[1]) - 1, p = s.board[7 - r][f], span = c.firstChild;
+      if (p) span.setAttribute("data-p", p.color + p.type.toUpperCase()); else span.removeAttribute("data-p");
+      if (p) span.setAttribute("data-c", p.color); else span.removeAttribute("data-c");
+      c.toggleAttribute("data-mine", !!p && p.color === s.mover);
+      var target = !!(s.targets && s.targets[name]);
+      c.toggleAttribute("data-sel", s.sel === name);
+      c.toggleAttribute("data-target", target);
+      c.toggleAttribute("data-last", mark(s.last, name));
+      c.toggleAttribute("data-hint", mark(s.hint, name));
+      c.toggleAttribute("data-wrong", mark(s.wrong, name));
+      c.toggleAttribute("data-check", s.check === name);
+      c.setAttribute("aria-label", name + (p ? ", " + (p.color === "w" ? "white " : "black ") + NAMES[p.type] : ", empty") +
+        (target ? ", legal move" : "") + (s.sel === name ? ", selected" : "") + (s.check === name ? ", in check" : ""));
+      c.tabIndex = name === s.focus ? 0 : -1;
+    }
+  }
+
+  /* Input. hooks: click(sq) for a click or Enter/Space; canDrag(sq) and dests(sq) for a drag; drop(from, to)
+     when a dragged piece lands on one of its squares; focus(sq) when the keyboard moves the focus ring.
+     A drag starts after the pointer moves a few pixels, so a plain click still selects as before. */
+  function attach(el, hooks) {
+    var drag = null, suppress = false;
+    el.addEventListener("click", function (e) {
+      if (suppress) { suppress = false; return; }
+      var c = e.target.closest(".cb-sq"); if (c) hooks.click(c.getAttribute("data-sq"));
+    });
+    el.addEventListener("keydown", function (e) {
+      var c = e.target.closest(".cb-sq"); if (!c) return;
+      var name = c.getAttribute("data-sq"), f = name.charCodeAt(0) - 97, r = Number(name[1]) - 1, flip = el.getAttribute("data-orient") === "b", df = 0, dr = 0;
+      if (e.key === "ArrowRight") df = flip ? -1 : 1; else if (e.key === "ArrowLeft") df = flip ? 1 : -1;
+      else if (e.key === "ArrowUp") dr = flip ? -1 : 1; else if (e.key === "ArrowDown") dr = flip ? 1 : -1;
+      else return;
+      e.preventDefault();
+      var next = sq(Math.min(7, Math.max(0, f + df)), Math.min(7, Math.max(0, r + dr)));
+      if (hooks.focus) hooks.focus(next);
+      var n = cellOf(el, next); if (n) n.focus();
+    });
+    el.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || !hooks.canDrag) return;
+      var c = e.target.closest(".cb-sq"); if (!c) return;
+      var name = c.getAttribute("data-sq");
+      if (!hooks.canDrag(name)) return;
+      drag = { from: name, cell: c, x: e.clientX, y: e.clientY, id: e.pointerId, ghost: null, over: null };
+    });
+    window.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (!drag.ghost) {
+        if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 6) return;
+        var size = drag.cell.getBoundingClientRect().width;
+        var g = document.createElement("span");
+        g.className = "cb-piece cb-ghost";
+        g.setAttribute("aria-hidden", "true");
+        g.setAttribute("data-p", drag.cell.firstChild.getAttribute("data-p"));
+        el.appendChild(g);
+        g.style.width = g.style.height = size + "px";   // CSSOM sizing, allowed under the site's style-src
+        drag.ghost = g; drag.half = size / 2;
+        drag.cell.setAttribute("data-dragging", "");
+        if (hooks.dragStart) hooks.dragStart(drag.from);
+      }
+      e.preventDefault();
+      var box = el.getBoundingClientRect();
+      drag.ghost.style.transform = "translate(" + (e.clientX - box.left - drag.half) + "px," + (e.clientY - box.top - drag.half) + "px)";
+      var under = document.elementFromPoint(e.clientX, e.clientY), cell = under && under.closest && under.closest(".cb-sq");
+      var over = cell && el.contains(cell) ? cell : null;
+      if (over !== drag.over) { if (drag.over) drag.over.removeAttribute("data-over"); if (over) over.setAttribute("data-over", ""); drag.over = over; }
+    }, { passive: false });
+    function end(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag; drag = null;
+      if (!d.ghost) return;
+      suppress = true; window.setTimeout(function () { suppress = false; }, 0);
+      d.ghost.remove(); d.cell.removeAttribute("data-dragging");
+      if (d.over) d.over.removeAttribute("data-over");
+      var to = d.over && d.over.getAttribute("data-sq");
+      if (e.type === "pointerup" && to && to !== d.from && hooks.dests(d.from).indexOf(to) >= 0) hooks.drop(d.from, to);
+      else if (hooks.dragCancel) hooks.dragCancel(d.from);
+    }
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+  }
+
+  // "Nxe5+" -> "knight takes e5, check", for screen readers.
+  function spoken(san) {
+    return san.replace("O-O-O", "castles long").replace("O-O", "castles short").replace(/x/g, " takes ")
+      .replace(/=([QRBN])/, function (_, p) { return " promotes to " + NAMES[p.toLowerCase()]; })
+      .replace(/^([KQRBN])/, function (_, p) { return NAMES[p.toLowerCase()] + " "; })
+      .replace("#", ", checkmate").replace("+", ", check").replace(/\s+/g, " ").trim();
+  }
+
+  // The settings controls on a page: any element with data-pref="<key>" (select or checkbox) is kept in sync.
+  function wireSettings(root) {
+    var p = prefs();
+    root.querySelectorAll("[data-pref]").forEach(function (input) {
+      var k = input.getAttribute("data-pref");
+      if (input.tagName === "SELECT" && !input.options.length) {
+        var list = k === "set" ? SETS : k === "theme" ? THEMES : null;
+        if (list) list.forEach(function (o) { var opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1]; input.appendChild(opt); });
+      }
+      if (input.type === "checkbox") input.checked = !!p[k]; else input.value = p[k];
+      if (input.closest(".ch-set-colors")) input.closest(".ch-set-colors").hidden = p.theme !== "custom";
+      input.addEventListener(input.type === "color" ? "input" : "change", function () { setPref(k, input.type === "checkbox" ? input.checked : input.value); });
+    });
+  }
+  onPrefs(function (p) {
+    document.querySelectorAll(".cb-board").forEach(function (b) { look(b, p); });
+    document.querySelectorAll(".ch-set-colors").forEach(function (b) { b.hidden = p.theme !== "custom"; });
+  });
+
+  window.PLChessBoard = { build: build, paint: paint, attach: attach, look: look, cellOf: cellOf, prefs: prefs, setPref: setPref, onPrefs: onPrefs,
+    wireSettings: wireSettings, spoken: spoken, SETS: SETS, THEMES: THEMES, SPEEDS: SPEEDS, NAMES: NAMES };
+})();

@@ -46,7 +46,7 @@ def seo_graph(path, m, faq_node, url, og):
     return {"@context": "https://schema.org", "@graph": [ORG, web, app, how, faq_node, crumb]}
 
 
-def page(path, title, desc, body, jsonld, scripts, og_title=None, robots="index, follow", ads=False):
+def page(path, title, desc, body, jsonld, scripts, og_title=None, robots="index, follow", ads=False, css=()):
     url = f"https://purplelink.llc/{path}"
     og_image, og_alt = "https://purplelink.llc/assets/og/brand.png", "Purplelink: Mac apps and manuscript tools for researchers"
     m = META.get(path)
@@ -72,6 +72,7 @@ def page(path, title, desc, body, jsonld, scripts, og_title=None, robots="index,
         scripts = [x for x in scripts if x not in ("/games/achievements.js", "/games/confetti.js", "/games/sync.js")]
         scripts = ["/games/core.js", "/games/fx.js", "/games/sync.js", "/games/achievements.js", "/games/goals.js", "/games/confetti.js", "/games/dock.js", "/games/share.js"] + [x for x in scripts if x != "/games/core.js"]
     game_css = f'    <link rel="stylesheet" href="/games/{slug}.css">\n' if slug and (SITE / "games" / f"{slug}.css").exists() else ""
+    game_css += "".join(f'    <link rel="stylesheet" href="{c}">\n' for c in css)
     ads_tag = '    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>' if ads else ""
     ld = json.dumps(jsonld, indent=2)
     ld = "\n".join("    " + l for l in ld.splitlines())
@@ -487,7 +488,7 @@ CP_PROSE = """        <h2>How it works</h2>
         </table>
         <h2>Questions</h2>
 """ + faq_html(CP_FAQ) + """
-        <p class="quiz-credit">Puzzles come from the <a href="https://database.lichess.org/#puzzles" rel="noopener">Lichess puzzle database</a>, released under CC0. Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a>, used under its BSD licence.</p>"""
+        <p class="quiz-credit">Puzzles come from the <a href="https://database.lichess.org/#puzzles" rel="noopener">Lichess puzzle database</a>, released under CC0. Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a>, used under its BSD licence. The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink sets are our own.</p>"""
 CP_BODY = """      <div class="games-wrap">
         <div class="game-head">
           <h1>Chess Puzzles</h1>
@@ -528,13 +529,14 @@ CP_BODY = """      <div class="games-wrap">
         <div id="ch-game" hidden>
           <p class="ch-turn" id="ch-turn"></p>
           <p class="ch-msg" id="ch-msg" role="status" aria-live="polite"></p>
+          <p class="visually-hidden" id="ch-sr" aria-live="polite"></p>
           <div class="cb-wrap" id="ch-wrap">
             <div class="cb-board" id="ch-board" role="group" aria-label="Chess board"></div>
             <div class="ch-promo" id="ch-promo" hidden role="dialog" aria-modal="true" aria-label="Promote the pawn to">
-              <button type="button" class="ch-promo-opt" data-p="q" aria-label="Queen"><span class="cb-piece" aria-hidden="true">♛</span></button>
-              <button type="button" class="ch-promo-opt" data-p="n" aria-label="Knight"><span class="cb-piece" aria-hidden="true">♞</span></button>
-              <button type="button" class="ch-promo-opt" data-p="r" aria-label="Rook"><span class="cb-piece" aria-hidden="true">♜</span></button>
-              <button type="button" class="ch-promo-opt" data-p="b" aria-label="Bishop"><span class="cb-piece" aria-hidden="true">♝</span></button>
+              <button type="button" class="ch-promo-opt" data-p="q" aria-label="Queen"><span class="cb-piece" data-t="Q" aria-hidden="true"></span></button>
+              <button type="button" class="ch-promo-opt" data-p="n" aria-label="Knight"><span class="cb-piece" data-t="N" aria-hidden="true"></span></button>
+              <button type="button" class="ch-promo-opt" data-p="r" aria-label="Rook"><span class="cb-piece" data-t="R" aria-hidden="true"></span></button>
+              <button type="button" class="ch-promo-opt" data-p="b" aria-label="Bishop"><span class="cb-piece" data-t="B" aria-hidden="true"></span></button>
               <button type="button" class="ch-promo-x" data-p="" aria-label="Cancel the promotion">Cancel</button>
             </div>
           </div>
@@ -551,15 +553,46 @@ CP_BODY = """      <div class="games-wrap">
             <p class="ch-keys">Arrow keys step through the moves. Home and End jump to the start and the end.</p>
             <div class="game-actions"><button type="button" class="btn btn-ghost" id="rv-retry">Try this puzzle again, unrated</button></div>
           </section>
+          <form class="ch-type" id="ch-type" hidden>
+            <label for="ch-type-in">Type a move</label>
+            <input id="ch-type-in" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Nf3 or g1f3" aria-describedby="ch-type-help">
+            <button type="submit" class="btn btn-ghost">Play</button>
+            <span class="visually-hidden" id="ch-type-help">Use chess notation such as Nf3, exd5 or e8=Q, or the two squares such as g1f3.</span>
+          </form>
           <div class="game-actions" id="ch-controls">
             <button type="button" class="btn btn-ghost" id="ch-giveup">Show solution</button>
           </div>
-          <details class="ch-settings">
-            <summary>Settings</summary>
-            <label class="ac-check"><input type="checkbox" id="set-autoqueen"><span>Promote to a queen without asking. A puzzle whose answer needs another piece still asks.</span></label>
-            <label class="ch-speed"><span>Replay speed</span>
-              <select id="set-speed"><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select>
-            </label>
+          <details class="ch-settings" id="ch-settings">
+            <summary>Board and settings</summary>
+            <fieldset>
+              <legend>Board</legend>
+              <div class="ch-set-grid">
+                <label class="ch-set-row"><span>Pieces</span><select data-pref="set"></select></label>
+                <label class="ch-set-row"><span>Board</span><select data-pref="theme"></select></label>
+              </div>
+              <div class="ch-set-grid ch-set-colors" hidden>
+                <label class="ch-set-row"><span>Light squares</span><input type="color" data-pref="light"></label>
+                <label class="ch-set-row"><span>Dark squares</span><input type="color" data-pref="dark"></label>
+              </div>
+              <label class="ac-check"><input type="checkbox" data-pref="coords"><span>Letters and numbers on the board edge</span></label>
+              <label class="ac-check"><input type="checkbox" data-pref="dests"><span>Dots where the selected piece can go</span></label>
+            </fieldset>
+            <fieldset>
+              <legend>Moves</legend>
+              <p class="ch-set-note">Drag a piece, or tap it and then tap the square.</p>
+              <label class="ac-check"><input type="checkbox" data-pref="autoQueen"><span>Promote to a queen without asking. A puzzle whose answer needs another piece still asks.</span></label>
+              <label class="ch-set-row"><span>Replay speed</span><select data-pref="speed"><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></label>
+            </fieldset>
+            <fieldset>
+              <legend>Accessibility</legend>
+              <label class="ac-check"><input type="checkbox" data-pref="typeMove"><span>Type moves in a box, as well as clicking</span></label>
+              <label class="ac-check"><input type="checkbox" data-pref="announce"><span>Read each move aloud to screen readers</span></label>
+              <label class="ac-check"><input type="checkbox" data-pref="big"><span>Larger pieces</span></label>
+              <label class="ac-check"><input type="checkbox" data-pref="allCoords"><span>The name of every square on the square</span></label>
+              <label class="ac-check"><input type="checkbox" data-pref="still"><span>No piece motion</span></label>
+              <label class="ch-set-row"><span>Highlights</span><select data-pref="marks"><option value="soft">Soft tints</option><option value="strong">Strong outlines, for low vision and colour blindness</option></select></label>
+              <p class="ch-set-note">On the board, the arrow keys move between squares and Enter or Space picks a piece up and puts it down.</p>
+            </fieldset>
           </details>
           <details class="ch-fen"><summary>Position as text (FEN)</summary><code id="ch-fen"></code></details>
           <section class="game-result rate-result" id="cr-result" hidden aria-labelledby="cr-head">
@@ -590,7 +623,7 @@ CP_BODY = """      <div class="games-wrap">
       </div>"""
 page("games/chess-puzzles/", "", "", CP_BODY,
      {"@context": "https://schema.org", "@graph": [faq(CP_FAQ)]},
-     ["/games/core.js", "/games/ratings.js", "/games/partners.js", "/games/chess-puzzles.js"], ads=True)
+     ["/games/core.js", "/games/ratings.js", "/games/partners.js", "/games/chess/board.js", "/games/chess-puzzles.js"], ads=True, css=("/games/chess/chess.css", "/games/chess/pieces.css"))
 
 # ---------------- Leaderboards ----------------
 LB_FAQ = [

@@ -1,0 +1,71 @@
+/* Chess board look: board themes, piece lift, highlights, drag, type-to-move and the settings sheet.
+   Loaded after games.css on every chess page. Pieces themselves come from pieces.css. */
+
+.cb-board { position: relative; }
+.cb-wrap .cb-board { touch-action: none; }   /* a drag on the board moves a piece, not the page */
+
+/* ---- board themes (content colours: the same in light and dark site themes) ---- */
+.cb-board[data-bt="walnut"] .cb-sq[data-shade="light"] { background: oklch(88% 0.055 75); }
+.cb-board[data-bt="walnut"] .cb-sq[data-shade="dark"] { background: oklch(60% 0.09 58); }
+.cb-board[data-bt="slate"] .cb-sq[data-shade="light"] { background: oklch(91% 0.018 250); }
+.cb-board[data-bt="slate"] .cb-sq[data-shade="dark"] { background: oklch(60% 0.05 250); }
+.cb-board[data-bt="green"] .cb-sq[data-shade="light"] { background: oklch(93% 0.035 110); }
+.cb-board[data-bt="green"] .cb-sq[data-shade="dark"] { background: oklch(58% 0.09 145); }
+.cb-board[data-bt="contrast"] .cb-sq[data-shade="light"] { background: oklch(98% 0 0); }
+.cb-board[data-bt="contrast"] .cb-sq[data-shade="dark"] { background: oklch(52% 0 0); }
+/* custom: the two colours come from the player's pickers as --cb-light and --cb-dark on the board */
+.cb-board[data-bt="custom"] .cb-sq[data-shade="light"] { background: var(--cb-light, oklch(91% 0.03 310)); }
+.cb-board[data-bt="custom"] .cb-sq[data-shade="dark"] { background: var(--cb-dark, oklch(55% 0.1 310)); }
+.cb-board:not([data-bt="purple"]) .cb-sq[data-rank]::before, .cb-board:not([data-bt="purple"]) .cb-sq[data-file]::after { color: oklch(22% 0.02 260); }
+.cb-board[data-bt="contrast"] .cb-sq[data-shade="dark"][data-rank]::before, .cb-board[data-bt="contrast"] .cb-sq[data-shade="dark"][data-file]::after { color: oklch(99% 0 0); }
+
+/* ---- pieces: drawn as background images (pieces.css), sized by the square, larger on request ---- */
+.cb-piece { display: block; width: 100%; height: 100%; font-size: 0; }
+.cb-board[data-big] .cb-piece { background-size: 104%; }
+.cb-board .cb-piece { transition: transform 140ms cubic-bezier(.2, .8, .2, 1), filter 140ms ease-out; }
+/* a piece you can move lifts and lights up under the pointer; the selected one stays lifted */
+@media (hover: hover) {
+  .cb-board[data-live] .cb-sq[data-mine]:hover .cb-piece { transform: translateY(-3%) scale(1.04); filter: drop-shadow(0 4px 5px oklch(0% 0 0 / 0.35)) brightness(1.08); }
+}
+.cb-sq[data-sel] .cb-piece { transform: translateY(-4%) scale(1.06); filter: drop-shadow(0 5px 6px oklch(0% 0 0 / 0.4)) drop-shadow(0 0 6px color-mix(in oklch, var(--purple) 70%, transparent)); }
+.cb-sq[data-dragging] .cb-piece { opacity: 0.25; transform: none; filter: none; }
+.cb-ghost { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; background-size: 100%; filter: drop-shadow(0 10px 10px oklch(0% 0 0 / 0.45)); transform-origin: center; }
+.cb-board[data-nomotion] .cb-piece, .cb-board[data-nomotion] .cb-sq { transition: none; }
+@media (prefers-reduced-motion: reduce) { .cb-board .cb-piece { transition: none; } }
+
+/* ---- marks: every one has a shape as well as a colour ---- */
+.cb-sq[data-over] { box-shadow: inset 0 0 0 4px color-mix(in oklch, var(--ink) 55%, transparent); }
+.cb-sq[data-check] { background-image: radial-gradient(circle, oklch(64% 0.24 25 / 0.95) 0 22%, oklch(64% 0.24 25 / 0.5) 45%, transparent 72%); }
+.cb-board[data-nodests] .cb-sq[data-target]::after { display: none; }
+.cb-board[data-nodests] .cb-sq[data-target][data-file]::after { display: block; }
+/* high-contrast marks: thick dark-and-light rings instead of tints */
+.cb-board[data-marks="strong"] .cb-sq[data-last] { box-shadow: inset 0 0 0 3px oklch(15% 0 0), inset 0 0 0 6px oklch(98% 0 0); }
+.cb-board[data-marks="strong"] .cb-sq[data-sel] { box-shadow: inset 0 0 0 5px oklch(15% 0 0), inset 0 0 0 9px oklch(98% 0 0); }
+.cb-board[data-marks="strong"] .cb-sq[data-hint] { box-shadow: inset 0 0 0 4px oklch(98% 0 0), inset 0 0 0 8px oklch(15% 0 0); background-image: repeating-linear-gradient(-45deg, oklch(15% 0 0 / 0.25) 0 4px, transparent 4px 9px); }
+.cb-board[data-marks="strong"] .cb-sq[data-target]::after { background: oklch(15% 0 0 / 0.75); box-shadow: 0 0 0 3px oklch(98% 0 0); }
+.cb-board[data-marks="strong"] .cb-sq[data-target]:has([data-c])::after { background: none; border-color: oklch(15% 0 0 / 0.85); box-shadow: inset 0 0 0 3px oklch(98% 0 0); }
+/* coordinates on every square, for players who read squares by name */
+.cb-board[data-allcoords] .cb-sq::before { content: attr(data-sq); position: absolute; top: 2px; left: 3px; font: 700 0.6rem/1 var(--font-body); color: oklch(22% 0.02 260); opacity: 0.75; pointer-events: none; }
+.cb-board[data-allcoords] .cb-sq[data-file]::after { content: none; }
+
+/* ---- type to move ---- */
+.ch-type { display: flex; justify-content: center; align-items: center; gap: 8px; max-width: 520px; margin: 0 auto 10px; }
+.ch-type label { font-size: 0.88rem; color: var(--muted); }
+.ch-type input { width: 9.5em; min-height: 40px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: 600 1rem/1 var(--font-body); }
+.ch-type input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ch-type input[aria-invalid="true"] { border-color: var(--g-bad); }
+.ch-type[hidden] { display: none; }
+
+/* ---- settings sheet ---- */
+.ch-settings fieldset { margin: 12px 0 0; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.ch-settings legend { padding: 0 6px; font-weight: 700; color: var(--ink); }
+.ch-set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 16px; }
+.ch-set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink); }
+.ch-set-row select, .ch-set-row input[type="color"] { min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
+.ch-set-row select { padding: 4px 8px; }
+.ch-set-row input[type="color"] { width: 52px; padding: 2px; }
+.ch-set-colors[hidden] { display: none; }
+.ch-settings .ac-check { margin: 4px 0; }
+.ch-preview { display: grid; grid-template-columns: repeat(6, 1fr); width: min(100%, 300px); margin: 10px 0 0; border-radius: 8px; overflow: hidden; }
+.ch-preview .cb-sq { width: auto; height: auto; aspect-ratio: 1; cursor: default; }
+.ch-set-note { margin: 4px 0 8px; font-size: 0.86rem; color: var(--muted); }
