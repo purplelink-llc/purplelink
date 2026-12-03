@@ -569,6 +569,7 @@ CP_BODY = """      <div class="games-wrap">
               <div class="ch-set-grid">
                 <label class="ch-set-row"><span>Pieces</span><select data-pref="set"></select></label>
                 <label class="ch-set-row"><span>Board</span><select data-pref="theme"></select></label>
+                <label class="ch-set-row"><span>View</span><select data-pref="view"></select></label>
               </div>
               <div class="ch-set-grid ch-set-colors" hidden>
                 <label class="ch-set-row"><span>Light squares</span><input type="color" data-pref="light"></label>

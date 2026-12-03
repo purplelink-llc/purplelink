@@ -181,3 +181,10 @@
 :where(:root[data-theme="light"]) .cx-mv[data-mark="inaccuracy"] { color: oklch(50% 0.12 85); }
 :where(:root[data-theme="light"]) .cx-mv[data-mark="brilliant"] { color: oklch(48% 0.11 195); }
 :where(:root[data-theme="light"]) .cx-mv[data-mark="only"] { color: oklch(48% 0.13 250); }
+
+/* 3D view: a canvas laid over the 2D grid, which stays in the page (invisible) for keyboard and screen readers */
+.cb-wrap[data-3d] .cb-board { opacity: 0; }
+.cb-3d { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; border-radius: 6px; touch-action: manipulation; background: oklch(20% 0.02 300); }
+.cb-3d[data-point] { cursor: pointer; }
+.cb-wrap[data-promo] .cb-3d { filter: brightness(0.5) saturate(0.6); }
+.cb-3dnote { margin: -6px auto 12px; max-width: 34rem; text-align: center; font-size: 0.85rem; color: var(--muted, inherit); }

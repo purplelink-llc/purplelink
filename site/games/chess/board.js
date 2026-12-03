@@ -8,6 +8,7 @@
   var SETS = [["purplelink", "Purplelink"], ["purplelink-duo", "Purplelink Duo"], ["cburnett", "Classic"], ["chessnut", "Chessnut"], ["fantasy", "Fantasy"]];
   var THEMES = [["purple", "Default"], ["walnut", "Walnut"], ["slate", "Slate"], ["green", "Green"], ["contrast", "High contrast"], ["custom", "Your colours"]];
   var SPEEDS = { slow: 1700, normal: 1000, fast: 550 };
+  var VIEWS = [["2d", "Flat"], ["3d", "3D"]];
   var KEY = "pl-chess-prefs";
   // Every setting the chess pages share. Accessibility ones: big pieces, strong (shape-heavy) marks, square names on
   // every square, no piece motion, spoken moves, and a box to type moves in.
@@ -24,6 +25,7 @@
     if (!HEX.test(out.light)) out.light = DEFAULTS.light;
     if (!HEX.test(out.dark)) out.dark = DEFAULTS.dark;
     if (out.marks !== "strong") out.marks = "soft";
+    if (out.view !== "3d") out.view = "2d";
     return out;
   }
   var listeners = [];
@@ -77,12 +79,63 @@
     // the promotion picker lives beside the board in .cb-wrap and draws the same pieces
     var wrap = el.parentElement;
     if (wrap && wrap.classList.contains("cb-wrap")) wrap.setAttribute("data-set", p.set);
+    view3d(el, p);
+  }
+
+  /* The 3D view. board3d.js (and three.js through it) loads on the first board that asks for it. The view lives in
+     the board's .cb-wrap, draws each paint() snapshot, and sends canvas clicks to the same click hook. If the browser
+     has no WebGL, the flat board stays and a short note says why. */
+  var loading3d = null;
+  function load3d() {
+    if (!loading3d) loading3d = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "/games/chess/board3d.js";
+      s.onload = function () { if (window.PLBoard3D) resolve(window.PLBoard3D); else reject(new Error("3d")); };
+      s.onerror = function () { loading3d = null; reject(new Error("3d")); };
+      document.head.appendChild(s);
+    });
+    return loading3d;
+  }
+  function note3d(wrap, text) {
+    var n = wrap.nextElementSibling && wrap.nextElementSibling.classList.contains("cb-3dnote") ? wrap.nextElementSibling : null;
+    if (!text) { if (n) n.remove(); return; }
+    if (!n) { n = document.createElement("p"); n.className = "cb-3dnote"; n.setAttribute("role", "status"); wrap.after(n); }
+    n.textContent = text;
+  }
+  function view3d(el, p) {
+    var wrap = el.parentElement;
+    if (!wrap || !wrap.classList.contains("cb-wrap")) return;
+    var want = p.view === "3d";
+    if (!want) {
+      el._cb3dWant = false;
+      if (el._cb3d) { el._cb3d.destroy(); el._cb3d = null; }
+      note3d(wrap, "");
+      return;
+    }
+    el._cb3dWant = true;
+    if (el._cb3d) { el._cb3d.look(p); return; }
+    if (el._cb3dBusy) return;
+    el._cb3dBusy = true;
+    load3d().then(function (B) {
+      return B.mount(el, wrap, function () { return el._cbHooks; }, prefs());
+    }).then(function (v) {
+      el._cb3dBusy = false;
+      if (!el._cb3dWant) { v.destroy(); return; }   // the player switched back while it loaded
+      el._cb3d = v;
+      v.onLost = function () { v.destroy(); el._cb3d = null; note3d(wrap, "The 3D view stopped, so the flat board is back."); };
+      note3d(wrap, "");
+      if (el._cbState) v.update(el._cbState);
+    }).catch(function () {
+      el._cb3dBusy = false;
+      note3d(wrap, "The 3D view needs WebGL, which this browser has turned off. The flat board works the same.");
+    });
   }
 
   function cellOf(el, name) { return el.querySelector('[data-sq="' + name + '"]'); }
 
   // s: { board: chess.board(), sel, targets: {sq: 1}, last: {from, to}, hint, wrong, check, focus, mover: "w"|"b"|null }
   function paint(el, s) {
+    el._cbState = s;
     var cells = el.children, mark = function (o, name) { return !!o && (o.from === name || o.to === name); };
     for (var i = 0; i < cells.length; i++) {
       var c = cells[i], name = c.getAttribute("data-sq");
@@ -102,12 +155,14 @@
         (target ? ", legal move" : "") + (s.sel === name ? ", selected" : "") + (s.check === name ? ", in check" : ""));
       c.tabIndex = name === s.focus ? 0 : -1;
     }
+    if (el._cb3d) el._cb3d.update(s);
   }
 
   /* Input. hooks: click(sq) for a click or Enter/Space; canDrag(sq) and dests(sq) for a drag; drop(from, to)
      when a dragged piece lands on one of its squares; focus(sq) when the keyboard moves the focus ring.
      A drag starts after the pointer moves a few pixels, so a plain click still selects as before. */
   function attach(el, hooks) {
+    el._cbHooks = hooks;
     var drag = null, suppress = false;
     el.addEventListener("click", function (e) {
       if (suppress) { suppress = false; return; }
@@ -182,7 +237,7 @@
     root.querySelectorAll("[data-pref]").forEach(function (input) {
       var k = input.getAttribute("data-pref");
       if (input.tagName === "SELECT" && !input.options.length) {
-        var list = k === "set" ? SETS : k === "theme" ? THEMES : null;
+        var list = k === "set" ? SETS : k === "theme" ? THEMES : k === "view" ? VIEWS : null;
         if (list) list.forEach(function (o) { var opt = document.createElement("option"); opt.value = o[0]; opt.textContent = o[1]; input.appendChild(opt); });
       }
       if (input.type === "checkbox") input.checked = !!p[k]; else input.value = p[k];
