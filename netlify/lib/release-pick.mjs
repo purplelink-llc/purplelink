@@ -5,7 +5,8 @@
 // the same store, and the plain "highest version in the store" pick would hand it to every buyer and trial download.
 // So versions whose appcast item has a channel are left out. The version is read from each enclosure's file name and
 // excluded across every name pattern (paid and trial DMGs of a beta version both stay out).
-// If the appcast is missing, unreadable or lists no DMG, nothing is excluded: the pick is exactly the old one.
+// If the appcast is missing or lists no DMG, nothing is excluded: the pick is exactly the old one. If reading it
+// throws twice, latestReleasedDmg throws instead of guessing (a beta must never go out as the release).
 // A DMG named as a prerelease ("ModernTex-3.5.0-beta.1.dmg", beta 1 of the coming 3.5.0) is never picked, feed or no feed.
 
 /**
@@ -64,11 +65,19 @@ export function pickLatestDmg(names, xml) {
 export async function latestReleasedDmg(store, pattern) {
   const { blobs } = await store.list();
   const names = blobs.map((b) => b.key).filter((k) => pattern.test(k));
+  // A missing appcast (null) means "no betas to exclude". A read that throws is different: the feed may well list a
+  // beta, and picking without it would hand that beta to every buyer and trial download. Retry once, then fail the
+  // request (a retryable error) rather than serve a beta.
   let xml = null;
   try {
     xml = await store.get("appcast.xml", { type: "text" });
   } catch {
-    xml = null;
+    try {
+      xml = await store.get("appcast.xml", { type: "text" });
+    } catch (err) {
+      console.error("release-pick: appcast.xml unreadable, not picking a DMG:", String(err).slice(0, 200));
+      throw new Error("appcast_unreadable");
+    }
   }
   return pickLatestDmg(names, xml);
 }

@@ -68,6 +68,12 @@ async function loadSession(sessionId) {
     console.error("lenscrib-download: stripe request failed:", err?.name, err?.message);
     return { error: json(502, { error: "stripe_unreachable", detail: "Could not reach the payment processor. Try again in a minute." }) };
   }
+  // A Stripe 429 or 5xx says nothing about the link: answer "try again", not "not valid" (a good link must never
+  // be told it is wrong because Stripe had a bad minute).
+  if (resp.status === 429 || resp.status >= 500) {
+    console.error(`lenscrib-download: stripe answered ${resp.status} for a session lookup`);
+    return { error: json(502, { error: "stripe_unreachable", detail: "Could not reach the payment processor. Try again in a minute." }) };
+  }
   if (!resp.ok) return { error: json(403, { error: "session_not_found", detail: "That download link is not valid for this store." }) };
   const session = await resp.json();
   if (session.payment_status !== "paid") return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
@@ -138,7 +144,7 @@ async function serveFeed(store) {
   });
 }
 
-export default async function handler(request) {
+async function handleRequest(request) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" });
   const url = new URL(request.url);
   const store = getStore(FILE_STORE);
@@ -217,4 +223,17 @@ export default async function handler(request) {
   const res = await streamBlob(store, fileKey, "application/x-apple-diskimage", `attachment; filename="${fileKey}"`);
   if (res.ok) await countServed(STATS_STORE, request, "buyer", fileKey, "lenscrib-download");
   return res;
+}
+
+// The newest-release pick throws when the appcast cannot be read (netlify/lib/release-pick.mjs): without it a beta
+// could go out as the release. Answer "try again" rather than crash or serve the beta.
+export default async function handler(request) {
+  try {
+    return await handleRequest(request);
+  } catch (err) {
+    if (err?.message !== "appcast_unreadable") throw err;
+    const res = json(503, { error: "temporarily_unavailable", detail: "The download is briefly unavailable. Try again in a minute." });
+    res.headers.set("Retry-After", "60");
+    return res;
+  }
 }

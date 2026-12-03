@@ -31,31 +31,70 @@ import { stripeFetchAny } from "../lib/stripe-account.mjs"
 
 const STRIPE_API = "https://api.stripe.com/v1"
 
-// Best-effort: cancel the Stripe subscription behind a paid-tier record.
-// Failure here (network blip, already-cancelled subscription, bad key)
-// must NOT block the unsubscribe — leaving the person still subscribed
-// to email AND still being billed is strictly worse than degrading to
-// "no longer emailed, but the still-active charge is now their or
-// support's problem to notice." Log and move on either way.
+// Cancel the Stripe subscription behind a paid-tier record. Returns true only when the subscription is known to be
+// cancelled (Stripe accepted the DELETE, or the subscription is already cancelled or gone). Anything else (no key,
+// network error, Stripe 429/5xx) returns false: the caller still stops the emails, but keeps the subscription id
+// and alerts the operator, instead of deleting the only record of a subscription that may still bill. Every failure
+// is logged.
 async function cancelStripeSubscription(subscriptionId) {
   const secretKey = process.env.STRIPE_SECRET_KEY
   if (!secretKey) {
     console.error(`unsubscribe: STRIPE_SECRET_KEY not set, cannot cancel subscription ${subscriptionId}`)
-    return
+    return false
   }
+  const url = `${STRIPE_API}/subscriptions/${subscriptionId}`
   try {
     // The subscription is in whichever Stripe account sold it: stripeFetchAny tries each key.
-    const resp = await stripeFetchAny(`${STRIPE_API}/subscriptions/${subscriptionId}`, {
+    const resp = await stripeFetchAny(url, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${secretKey}` },
     })
-    if (!resp.ok) {
-      const detail = await resp.text().catch(() => "")
-      console.error(`unsubscribe: Stripe cancellation failed for ${subscriptionId}: ${resp.status} ${detail}`)
+    if (resp.ok) return true
+    const detail = await resp.text().catch(() => "")
+    console.error(`unsubscribe: Stripe cancellation failed for ${subscriptionId}: ${resp.status} ${detail.slice(0, 300)}`)
+    if (resp.status === 429 || resp.status >= 500) return false
+    // A 4xx may mean it is already cancelled or no longer exists: check before calling it a failure.
+    const check = await stripeFetchAny(url, { headers: { Authorization: `Bearer ${secretKey}` } })
+    if (check.status === 404) return true
+    if (check.ok) {
+      const sub = await check.json().catch(() => ({}))
+      if (sub.status === "canceled" || sub.status === "incomplete_expired") return true
     }
+    return false
   } catch (err) {
     console.error(`unsubscribe: Stripe cancellation errored for ${subscriptionId}:`, err)
+    return false
   }
+}
+
+// Tell the operator by email (the same Resend key and ALERT_EMAIL_TO the Stripe webhook uses). Never throws; a
+// failure is logged with the detail so the log still has it.
+async function alertOperator(subject, detail) {
+  const apiKey = process.env.RESEND_API_KEY
+  const to = process.env.ALERT_EMAIL_TO
+  if (!apiKey || !to) {
+    console.error(`unsubscribe: operator alert not sent (RESEND_API_KEY or ALERT_EMAIL_TO unset): ${subject}\n${detail}`)
+    return
+  }
+  try {
+    const resp = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      signal: AbortSignal.timeout(3000),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ from: "Purplelink Alerts <alerts@purplelink.llc>", to: [to], subject: `[purplelink.llc] ${subject}`, text: detail }),
+    })
+    if (!resp.ok) console.error(`unsubscribe: operator alert failed (${resp.status}): ${subject}\n${detail}`)
+  } catch (err) {
+    console.error(`unsubscribe: operator alert errored (${String(err).slice(0, 120)}): ${subject}\n${detail}`)
+  }
+}
+
+function tryAgainPage(email) {
+  return page(
+    "Try again", "We could not unsubscribe you just now",
+    `<p class="post-lede">Nothing has changed yet for ${escapeHtml(email)}: we could not reach our subscription records or the payment processor. Please try the link again in a minute. If it keeps failing, reply to any Daily Digest email and we will cancel it by hand.</p><p><a href="/blog/">Back to the blog</a></p>`,
+    503,
+  )
 }
 
 export default async function handler(request) {
@@ -117,15 +156,44 @@ export default async function handler(request) {
   const store = getStore("subscribers")
 
   let record = null
+  let raw = null
   try {
-    const raw = await store.get(email)
+    raw = await store.get(email)
+  } catch (err) {
+    // The record may hold a paid subscription: deleting blind would stop emails but keep billing. Ask for a retry,
+    // and tell the operator (a one-click unsubscribe from a mail client never sees this page or retries).
+    console.error(`unsubscribe: failed to read record for ${email}:`, err)
+    await alertOperator("Unsubscribe could not read a subscriber record",
+      `email=${email}\nerror=${String(err).slice(0, 200)}\n\nNothing was changed. Remove this address from the Daily ` +
+        `Digest by hand and, if it has a paid subscription, cancel it in Stripe.`)
+    return tryAgainPage(email)
+  }
+  try {
     record = raw ? JSON.parse(raw) : null
   } catch (err) {
-    console.error(`unsubscribe: failed to read/parse record for ${email}:`, err)
+    console.error(`unsubscribe: failed to parse record for ${email}:`, err)
   }
 
   if (record && record.tier === "paid" && record.stripe_subscription_id) {
-    await cancelStripeSubscription(record.stripe_subscription_id)
+    const cancelled = await cancelStripeSubscription(record.stripe_subscription_id)
+    if (!cancelled) {
+      // Emails stop as asked, but the subscription id is kept (store "subscribers-cancel-pending") and the operator
+      // is told, so billing does not continue with no record of it. The page says plainly what happened.
+      try {
+        await getStore("subscribers-cancel-pending").set(email, JSON.stringify({ ...record, cancelFailedAt: new Date().toISOString() }))
+      } catch (err) {
+        console.error(`unsubscribe: could not keep the pending cancel for ${email}:`, err)
+      }
+      await alertOperator("Unsubscribe could not cancel a paid subscription",
+        `email=${email}\nsubscription=${record.stripe_subscription_id}\ncustomer=${record.stripe_customer_id || ""}\n\n` +
+          `The person unsubscribed and no longer gets the Daily Digest, but Stripe did not confirm the cancel. ` +
+          `Cancel this subscription in Stripe by hand. The record is kept in the subscribers-cancel-pending store.`)
+      await store.delete(email)
+      return page(
+        "Unsubscribed", "Unsubscribed",
+        `<p class="post-lede">You've been removed from the Daily Digest. No more emails will be sent to ${escapeHtml(email)}.</p><p>We could not cancel your paid subscription automatically just now. We have been notified and will cancel it by hand.</p><p><a href="/blog/">Back to the blog</a></p>`,
+      )
+    }
   }
 
   await store.delete(email)

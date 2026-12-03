@@ -179,6 +179,23 @@ preview_counts_dict = DurableDict(
 _PREVIEW_CONTAINER = uuid.uuid4().hex[:8]
 
 
+# User agents that are not a person checking a paper: crawlers, link checkers, headless browsers, HTTP libraries
+# and our own probe (scripts/probe_free_tools.py). Same list as the wallpaper download counter
+# (netlify/functions/wallpaper-download.mjs, #938). They still get the preview; they are only left out of the count.
+_PREVIEW_NOT_A_VISITOR_UA = re.compile(
+    "bot|crawl|spider|slurp|preview|facebookexternalhit|headless|linkcheck|purplelink-probe|"
+    "curl|wget|python-requests|python-urllib|python-httpx|aiohttp|httpclient|node-fetch|undici|axios|"
+    "go-http-client|okhttp|java/|libwww-perl|scrapy|^node$",
+    re.IGNORECASE,
+)
+
+
+def _preview_counts_visitor(user_agent: str | None) -> bool:
+    """True when a free-check request should be counted: a non-empty UA that is not a bot or tool."""
+    ua = (user_agent or "").strip()
+    return bool(ua) and not _PREVIEW_NOT_A_VISITOR_UA.search(ua)
+
+
 def _count_preview(status_code: int) -> None:
     """Bump today's counter for one free-check request: 200 ok, 429 limited,
     anything else error. Never raises: counting must not break the check."""
@@ -619,10 +636,13 @@ def _reissue_token_on_failure(token: str) -> str | None:
                     session_id = _sid
                     break
         if not session_id:
+            # The customer is told replacement_token is null; without this line nothing says why.
+            logger.warning("token reissue: no purchase found for failed token=%s", token[:12])
             return None
 
         entry = paper_tokens_dict.get(session_id)
         if not isinstance(entry, dict):
+            logger.warning("token reissue: purchase record unreadable for failed token=%s", token[:12])
             return None
 
         new_token = _secrets.token_urlsafe(32)
@@ -2752,7 +2772,7 @@ def web():
                         html=lab.html_pack_links(groups=lab.pack_groups(_annual_store(), session_id)),
                         tags=[{"name": "product", "value": lab.PUBLICATION_PACK}, {"name": "type", "value": "pack_links"}])
                 if (_res or {}).get("status") != "ok":
-                    logger.warning("pack links email not sent for %s: %s", session_id[:16], _res)
+                    logger.error("pack links email not sent for %s: %s", session_id[:16], _res)
             except Exception:
                 logger.exception("pack links email failed for %s", session_id[:16])
         return JSONResponse({"tokens": [v["token"] for v in minted.values()], "product": lab.PUBLICATION_PACK,
@@ -2978,7 +2998,7 @@ def web():
                         tags=[{"name": "product", "value": product_key}],
                     )
                 if _email_result.get("status") != "ok":
-                    logger.warning("purchase link email not sent for session_id=%s: %s", session_id, _email_result)
+                    logger.error("purchase link email not sent for session_id=%s: %s", session_id, _email_result)
             except Exception:
                 logger.exception("purchase link email send failed")
 
@@ -2999,7 +3019,7 @@ def web():
                         tags=[{"name": "product", "value": product_key}],
                     )
                 if _email_result.get("status") != "ok":
-                    logger.warning(
+                    logger.error(
                         "volume pack email not sent for session_id=%s qty=%d: %s",
                         session_id, qty, _email_result,
                     )
@@ -3300,8 +3320,12 @@ def web():
         res = lab.sync(_annual_store(), snap, gen_token=_annual_gen_token, now=_time_module.time())
         if res.get("minted") or res.get("cancel_flipped"):
             try:
-                await lab.notify(_annual_store(), res, secret=_annual_secret(), now=_time_module.time(),
-                                 send_email=lambda **kw: _lab_send(kw["to"], kw["subject"], kw["html"], kw["tag"]))
+                sent = await lab.notify(_annual_store(), res, secret=_annual_secret(), now=_time_module.time(),
+                                        send_email=lambda **kw: _lab_send(kw["to"], kw["subject"], kw["html"], kw["tag"]))
+                if (sent or {}).get("errors"):
+                    # The grant stands; the customer was not told about it.
+                    logger.error("lab: %d grant/cancel email(s) not sent for %s", sent["errors"],
+                                 str(snap.get("subscription_id"))[:20])
             except Exception:
                 logger.exception("lab: grant email failed for %s", str(snap.get("subscription_id"))[:20])
         return res
@@ -4585,8 +4609,9 @@ def web():
     @api.post("/paper-review/preview")
     async def paper_review_preview(request: Request, file: UploadFile = File(...)):
         response = await _paper_review_preview(request, file)
-        async with _count_lock:
-            await asyncio.to_thread(_count_preview, response.status_code)
+        if _preview_counts_visitor(request.headers.get("user-agent")):
+            async with _count_lock:
+                await asyncio.to_thread(_count_preview, response.status_code)
         return response
 
     async def _paper_review_preview(request: Request, file: UploadFile):
@@ -6031,7 +6056,7 @@ async def _annual_send_welcome(plan: dict, tokens: list, renewed: bool) -> None:
         annual.html_plan_welcome(tokens=tokens, end_label=end, link=link, renewed=renewed),
         "annual_renewed" if renewed else "annual_welcome")
     if res.get("status") != "ok":
-        logger.warning("annual welcome email not sent for plan %s: %s", plan.get("plan_id"), res)
+        logger.error("annual welcome email not sent for plan %s: %s", plan.get("plan_id"), res)
 
 
 async def _annual_on_renewed(res: dict) -> None:
@@ -6279,6 +6304,14 @@ def sweep_stale_paper_jobs() -> int:
             started_at = entry.get("started_at", 0)
             if not started_at or (now - started_at) < PAPER_JOB_TTL_SECONDS:
                 continue
+            if entry.get("status") not in ("done", "error"):
+                # A job still "running" a day later was killed (timeout or out of memory) before any handler ran:
+                # the customer polled a spinner, the token is spent and no replacement was issued. Say so once,
+                # here, before the entry goes.
+                logger.error(
+                    "paid job never finished: token=%s status=%s started %.0f h ago; no result, no replacement token",
+                    str(token)[:12], entry.get("status"), (now - started_at) / 3600,
+                )
         try:
             del paper_jobs_dict[token]
         except Exception:
