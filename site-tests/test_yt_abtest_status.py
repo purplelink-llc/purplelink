@@ -1,49 +1,70 @@
 """The weekly thumbnail-test check: a finished test is reported, and one video that fails to load does not stop the
 others. scripts/yt-abtest.py status is driven with a stubbed Studio reader; no browser, no network."""
+import contextlib
 import importlib.util
+import io
 import json
+import os
+import tempfile
+import unittest
 from pathlib import Path
-
-import pytest
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "yt-abtest.py"
 
 
-@pytest.fixture
-def abtest(tmp_path, monkeypatch):
-    log = tmp_path / "ab-tests.json"
-    log.write_text(json.dumps([{"video": v, "status": "Running…"} for v in ("vidDONE", "vidFAIL", "vidRUN")]))
-    monkeypatch.setenv("YT_ABTEST_LOG", str(log))
-    spec = importlib.util.spec_from_file_location("yt_abtest_under_test", SCRIPT)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod, log
+def _load(log_path):
+    with mock.patch.dict(os.environ, {"YT_ABTEST_LOG": str(log_path)}):
+        spec = importlib.util.spec_from_file_location("yt_abtest_under_test", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    mod.LOG = str(log_path)
+    return mod
 
 
-def test_results_ready_is_a_result_and_one_failure_does_not_drop_the_rest(abtest, capsys):
-    mod, log = abtest
-    studio = {"vidDONE": "Thumbnail Learn more Results ready Get suggestions",
-              "vidRUN": "Thumbnail Learn more Running… Get suggestions"}
+class StatusCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.log = Path(self.tmp.name) / "ab-tests.json"
 
-    def status_of(vid):
-        if vid == "vidFAIL":
-            raise TimeoutError("document.querySelectorAll('#textbox').length >= 2")
-        return studio[vid]
+    def tearDown(self):
+        self.tmp.cleanup()
 
-    mod.status_of = status_of
-    with pytest.raises(SystemExit) as exit_:
-        mod.status([])
-    assert exit_.value.code == 1
-    out, err = capsys.readouterr()
-    assert "RESULT vidDONE" in out and "open vidRUN" in out
-    assert "ERROR vidFAIL: TimeoutError" in err
-    saved = {x["video"]: x["status"] for x in json.loads(log.read_text())}
-    assert "Results ready" in saved["vidDONE"] and "Running" in saved["vidRUN"]
-    assert saved["vidFAIL"] == "Running…"           # unread, still checked next week
+    def test_results_ready_is_a_result_and_one_failure_does_not_drop_the_rest(self):
+        self.log.write_text(json.dumps([{"video": v, "status": "Running…"} for v in ("vidDONE", "vidFAIL", "vidRUN")]))
+        mod = _load(self.log)
+        studio = {"vidDONE": "Thumbnail Learn more Results ready Get suggestions",
+                  "vidRUN": "Thumbnail Learn more Running… Get suggestions"}
+
+        def status_of(vid):
+            if vid == "vidFAIL":
+                raise TimeoutError("document.querySelectorAll('#textbox').length >= 2")
+            return studio[vid]
+
+        mod.status_of = status_of
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as exit_:
+            mod.status([])
+        self.assertEqual(exit_.exception.code, 1)
+        self.assertIn("RESULT vidDONE", out.getvalue())
+        self.assertIn("open vidRUN", out.getvalue())
+        self.assertIn("ERROR vidFAIL: TimeoutError", err.getvalue())
+        saved = {x["video"]: x["status"] for x in json.loads(self.log.read_text())}
+        self.assertIn("Results ready", saved["vidDONE"])
+        self.assertIn("Running", saved["vidRUN"])
+        self.assertEqual(saved["vidFAIL"], "Running…")    # unread, still checked next week
+
+    def test_a_reported_result_is_not_checked_again(self):
+        self.log.write_text(json.dumps([{"video": "vidDONE", "status": "Results ready"}]))
+        mod = _load(self.log)
+
+        def status_of(vid):
+            raise AssertionError("a finished test was opened again")
+
+        mod.status_of = status_of
+        with contextlib.redirect_stdout(io.StringIO()):
+            mod.status([])
 
 
-def test_a_reported_result_is_not_checked_again(abtest, capsys):
-    mod, log = abtest
-    log.write_text(json.dumps([{"video": "vidDONE", "status": "Results ready"}]))
-    mod.status_of = lambda vid: pytest.fail("a finished test was opened again")
-    mod.status([])
+if __name__ == "__main__":
+    unittest.main()
