@@ -31,17 +31,21 @@ export default async function handler(request) {
       allBlobs.push(...blobs)
       cursor = nextCursor
     } while (cursor)
+    let dropped = 0
     const subscribers = await Promise.all(
       allBlobs.map(async (b) => {
         const raw = await store.get(b.key)
         try {
           return JSON.parse(raw)
         } catch {
+          dropped++
           return null
         }
       })
     )
     const valid = subscribers.filter(Boolean)
+    // A record that does not parse is left out of the digest list, as before, but no longer silently.
+    if (dropped) console.error(`subscribers-list: ${dropped} record(s) could not be parsed and were left out`)
 
     return new Response(JSON.stringify({ subscribers: valid, count: valid.length }), {
       headers: { "Content-Type": "application/json" },
