@@ -2752,7 +2752,7 @@ def web():
                         html=lab.html_pack_links(groups=lab.pack_groups(_annual_store(), session_id)),
                         tags=[{"name": "product", "value": lab.PUBLICATION_PACK}, {"name": "type", "value": "pack_links"}])
                 if (_res or {}).get("status") != "ok":
-                    logger.warning("pack links email not sent for %s: %s", session_id[:16], _res)
+                    logger.error("pack links email not sent for %s: %s", session_id[:16], _res)
             except Exception:
                 logger.exception("pack links email failed for %s", session_id[:16])
         return JSONResponse({"tokens": [v["token"] for v in minted.values()], "product": lab.PUBLICATION_PACK,
@@ -2978,7 +2978,7 @@ def web():
                         tags=[{"name": "product", "value": product_key}],
                     )
                 if _email_result.get("status") != "ok":
-                    logger.warning("purchase link email not sent for session_id=%s: %s", session_id, _email_result)
+                    logger.error("purchase link email not sent for session_id=%s: %s", session_id, _email_result)
             except Exception:
                 logger.exception("purchase link email send failed")
 
@@ -2999,7 +2999,7 @@ def web():
                         tags=[{"name": "product", "value": product_key}],
                     )
                 if _email_result.get("status") != "ok":
-                    logger.warning(
+                    logger.error(
                         "volume pack email not sent for session_id=%s qty=%d: %s",
                         session_id, qty, _email_result,
                     )
@@ -3300,8 +3300,12 @@ def web():
         res = lab.sync(_annual_store(), snap, gen_token=_annual_gen_token, now=_time_module.time())
         if res.get("minted") or res.get("cancel_flipped"):
             try:
-                await lab.notify(_annual_store(), res, secret=_annual_secret(), now=_time_module.time(),
-                                 send_email=lambda **kw: _lab_send(kw["to"], kw["subject"], kw["html"], kw["tag"]))
+                sent = await lab.notify(_annual_store(), res, secret=_annual_secret(), now=_time_module.time(),
+                                        send_email=lambda **kw: _lab_send(kw["to"], kw["subject"], kw["html"], kw["tag"]))
+                if (sent or {}).get("errors"):
+                    # The grant stands; the customer was not told about it.
+                    logger.error("lab: %d grant/cancel email(s) not sent for %s", sent["errors"],
+                                 str(snap.get("subscription_id"))[:20])
             except Exception:
                 logger.exception("lab: grant email failed for %s", str(snap.get("subscription_id"))[:20])
         return res
@@ -6024,7 +6028,7 @@ async def _annual_send_welcome(plan: dict, tokens: list, renewed: bool) -> None:
         annual.html_plan_welcome(tokens=tokens, end_label=end, link=link, renewed=renewed),
         "annual_renewed" if renewed else "annual_welcome")
     if res.get("status") != "ok":
-        logger.warning("annual welcome email not sent for plan %s: %s", plan.get("plan_id"), res)
+        logger.error("annual welcome email not sent for plan %s: %s", plan.get("plan_id"), res)
 
 
 async def _annual_on_renewed(res: dict) -> None:
