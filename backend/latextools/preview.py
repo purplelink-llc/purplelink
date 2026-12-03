@@ -203,6 +203,11 @@ async def _check_doi(client, ref: PaperReference) -> dict:
     by_title = await _check_title(client, PaperReference(raw=ref.raw, title=ref.title))
     if by_title["status"] == "verified":
         return by_title
+    # "Dead DOI" tells the user their reference is wrong, so it needs a completed title search. A throttled or
+    # failed search (CrossRef 429/5xx/timeout) leaves the reference unchecked, never dead (2026-12-03: three real
+    # Elsevier DOIs split at a line end read dead on runs where the search drew a 429, verified on the others).
+    if by_title.get("reason") == "no_answer":
+        return NO_ANSWER
     return {"status": "dead_doi", "doi": doi}
 
 
