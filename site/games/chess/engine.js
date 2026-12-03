@@ -5,7 +5,8 @@
   "use strict";
   var PATH = "/assets/vendor/stockfish/stockfish-19-lite-single.js";
 
-  // Strength levels. Stockfish's own limiter (UCI_Elo) is calibrated from 1320 up; below that the bot picks among
+  // Strength levels. Stockfish's own limiter (UCI_Elo) starts at 1320 and is calibrated against engines on the CCRL
+  // list at a one-minute time control, so its numbers are a rough human guide. Below 1320 the bot picks among
   // the engine's top moves with deliberate slips, which is not calibrated, so those levels carry no number.
   var LEVELS = [
     { id: 1, name: "Beginner", elo: null, note: "Makes beginner mistakes. Not calibrated.", weak: { pool: 6, slip: 0.45, depth: 4 } },
@@ -24,12 +25,15 @@
   function boot() {
     if (ready) return ready;
     ready = new Promise(function (resolve, reject) {
-      try { worker = new Worker(PATH); } catch (e) { reject(e); return; }
-      worker.onerror = function (e) { reject(e); };
+      var fail = function (e) { window.clearTimeout(timer); if (worker) worker.terminate(); worker = null; ready = null; reject(e); };
+      // a filter that blocks the .wasm, or a browser without WebAssembly, never answers: give up after 20 seconds
+      var timer = window.setTimeout(function () { fail(new Error("engine timeout")); }, 20000);
+      try { worker = new Worker(PATH); } catch (e) { fail(e); return; }
+      worker.onerror = function (e) { fail(e); };
       worker.onmessage = function (e) {
         var line = typeof e.data === "string" ? e.data : "";
         if (line === "uciok") { send("setoption name Threads value 1"); send("setoption name Hash value 16"); send("isready"); return; }
-        if (line === "readyok" && !worker.booted) { worker.booted = true; resolve(); return; }
+        if (line === "readyok" && !worker.booted) { worker.booted = true; window.clearTimeout(timer); resolve(); return; }
         listeners.forEach(function (fn) { fn(line); });
       };
       send("uci");

@@ -225,8 +225,8 @@ PAGES = {
    main=PLAY_MAIN, og="games-chess", ogalt="Play Chess on Purplelink",
    features=["Stockfish 19 at eight levels, with honest strength labels", "Pass-and-play against a friend", "Bullet, blitz, rapid and classical clocks", "Hints, takebacks, draw offers and resignation", "PGN download and copy", "Opening names and a move-by-move game review"],
    faq=[
-    ("How strong is the computer?", "Levels 3 to 7 use Stockfish's own strength limit, which its authors calibrated against human ratings from about 1320 upward, so the labels (about 1400 to about 2600) are a fair guide. Levels 1 and 2 are weaker than that limit allows; they pick among the engine's top moves and slip on purpose, and carry no rating because nobody has calibrated them. Level 8 is full strength, far above any human."),
-    ("Does the engine run on your server?", "No. Stockfish runs in your browser as WebAssembly, loaded from this site. Your moves are not sent anywhere, and the game keeps working if your connection drops after the page loads."),
+    ("How strong is the computer?", "Levels 3 to 7 use Stockfish's own strength limit. Its authors calibrated that limit against other engines on the CCRL rating list, in one-minute games, so the labels (about 1400 to about 2600) are a rough guide to a human rating, not an exact match. Levels 1 and 2 are weaker than the limit allows: they pick among the engine's top moves and slip on purpose, and carry no number because nobody has calibrated them. Level 8 is full strength, far above any human."),
+    ("Does the engine run on your server?", "No. Stockfish runs in your browser as WebAssembly, loaded from this site when the game starts. Your moves are not sent anywhere, and once the engine has loaded the game keeps working without a connection."),
     ("Can I take a move back?", "Yes. Against the computer, Take back undoes your last move and its reply. Against a friend it undoes one move. Hints and takebacks are free; the end-of-game note lists how many hints you used."),
     ("How do the clocks work?", "Pick a time control before the game. The side to move loses time; a move adds the increment, if there is one. Running out of time loses, unless the other side has no pieces left that could give mate, which is a draw. In a friend game the clocks start after both first moves."),
     ("Can I save a game?", "Yes. A game in progress is kept on this device, so a reload picks up where you left off. Download PGN saves the game in the standard format every chess site and program reads."),
@@ -262,13 +262,13 @@ PAGES = {
    desc="A free chess analysis board with Stockfish 19 in your browser. See the best lines, explore named openings, paste a PGN and have every move graded for inaccuracies, mistakes and blunders.",
    lede="Move pieces for either side and Stockfish shows the evaluation and its three best lines as you go. Paste a game to have every move graded, or look up an opening by name and step through its moves.",
    main=ANALYSIS_MAIN, og="games-chess-analysis", ogalt="The Purplelink chess analysis board",
-   features=["Stockfish 19 in the browser, with an evaluation bar and three best lines", "Game review with inaccuracy, mistake and blunder marks", "Only-move and sacrifice marks", "Opening book of 3,600 named lines (CC0)", "PGN and FEN import and export"],
+   features=["Stockfish 19 in the browser, with an evaluation bar and three best lines", "Game review with inaccuracy, mistake and blunder marks", "Only-move and sacrifice marks", "Opening book of 3,865 named lines (CC0)", "PGN and FEN import and export"],
    faq=[
     ("Is the analysis really free?", "Yes. Stockfish runs in your browser as WebAssembly, loaded from this site, so there is no server to pay for and no limit on how much you analyse. Nothing you load is uploaded."),
-    ("How are moves graded?", "For each move, Stockfish scores the position before and after it and turns both scores into winning chances. A move that gives away 10 points of winning chances is an inaccuracy (?!), 20 points a mistake (?) and 30 points a blunder (??). This is the scale Lichess uses, so the marks are comparable."),
+    ("How are moves graded?", "For each move, Stockfish scores the position before and after it and turns both scores into a winning percentage for the side that moved. A move that lowers it by 5 points is an inaccuracy (?!), by 10 points a mistake (?) and by 15 points a blunder (??). These are the thresholds Lichess uses, so the marks are comparable."),
     ("What are only moves and brilliant moves?", "An only move (!) is the engine's best move in a position where every other move is clearly worse. A brilliant move (!!) is a best move that offers up material, a knight or more, and still holds the position. They are rare, by design."),
-    ("How accurate is the review?", "Each position gets a fast search to depth 12, which is strong enough to catch every tactical blunder but can misjudge deep endgames. For a closer look at one position, step to it and let the live engine run; it keeps searching deeper."),
-    ("Where does the opening book come from?", "From lichess-org/chess-openings, a public-domain (CC0) list of about 3,600 named lines with their ECO codes. The book shows the named continuations from the current position; once a game leaves them, it says so."),
+    ("How accurate is the review?", "Each position gets a fast search to depth 14. That finds most tactical mistakes, but it can miss deep tactics and misjudge long endgames. The engine's own first choice is never marked as an error. For a closer look at one position, step to it after the review and let the live engine run; it keeps searching deeper."),
+    ("Where does the opening book come from?", "From lichess-org/chess-openings, a public-domain (CC0) list of 3,865 named lines with their ECO codes. The book shows the named continuations from the current position; once a game leaves them, it says so."),
     ("Can I load a game from another site?", "Yes. Paste the PGN that Lichess, Chess.com or any chess program exports. A FEN loads a single position."),
    ],
    howto=["Make moves for either side, or paste a PGN or FEN and press Load.", "Read the evaluation bar and the three best lines; click a line to play its first move.", "Press Review this game to grade every move, then use Next mistake to jump to each one.", "Search Learn an opening by name to load and step through its main line."],
@@ -279,7 +279,7 @@ PAGES = {
         <table class="games-table">
           <thead><tr><th scope="col">Mark</th><th scope="col">Meaning</th></tr></thead>
           <tbody>
-            <tr><td>??</td><td>Blunder: loses 30 or more points of winning chances</td></tr><tr><td>?</td><td>Mistake: loses 20 to 30 points</td></tr><tr><td>?!</td><td>Inaccuracy: loses 10 to 20 points</td></tr>
+            <tr><td>??</td><td>Blunder: the mover&#x27;s winning percentage drops 15 points or more</td></tr><tr><td>?</td><td>Mistake: drops 10 to 15 points</td></tr><tr><td>?!</td><td>Inaccuracy: drops 5 to 10 points</td></tr>
             <tr><td>!</td><td>Only move: the one move that holds</td></tr><tr><td>!!</td><td>Brilliant: a sound sacrifice of a piece or more</td></tr>
           </tbody>
         </table>

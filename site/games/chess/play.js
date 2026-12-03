@@ -28,6 +28,7 @@
   // ---------- position helpers ----------
   function gameAt(i) { var c = new Chess(g.start); for (var k = 0; k < i; k++) c.move(g.moves[k].san); return c; }
   function view() { return gameAt(g.cursor); }
+  function live() { return gameAt(g.moves.length); }   // the game as played, whatever move is being looked at
   function atEnd() { return g.cursor === g.moves.length; }
   function epd(fen) { return fen.split(" ").slice(0, 4).join(" "); }
   function uciOf(m) { return m.from + m.to + (m.promotion || ""); }
@@ -155,6 +156,7 @@
     if (legal[0].promotion && !promo) {
       if (CB.prefs().autoQueen) promo = "q"; else { askPromotion(from, to, c.turn()); return false; }
     }
+    if (g.review && g.review.running) { g.review = null; say("The review stopped because the moves changed."); }
     if (!atEnd()) {
       if (MODE !== "analysis") return false;
       g.moves = g.moves.slice(0, g.cursor);   // a new line from an earlier position replaces what followed
@@ -192,14 +194,17 @@
 
   function botTurn() {
     g.thinking = true; paint(); say("The computer is thinking.");
-    var t0 = Date.now(), fen = view().fen(), id = g.gameId;
+    var t0 = Date.now(), fen = live().fen(), id = g.gameId;
     EN.botMove(fen, g.level).then(function (uci) {
       var wait = Math.max(0, 350 - (Date.now() - t0));
       window.setTimeout(function () {
         if (id !== g.gameId || !g.live || g.over) return;
         g.thinking = false; say("");
         if (!uci || uci === "(none)") { paint(); return; }
-        var c = view(), m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+        var c = live(), m = null;
+        try { m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); } catch (e) { m = null; }
+        if (!m) { paint(); return; }
+        g.sel = null;
         g.moves.push({ san: m.san, from: m.from, to: m.to, promotion: m.promotion, captured: m.captured });
         g.cursor = g.moves.length;
         if (g.clock) g.left[m.color] += g.inc * 1000;
@@ -242,7 +247,7 @@
       el.hidden = !g.clock;
       if (!g.clock) return;
       el.textContent = fmt(g.left[side]);
-      var running = g.live && !g.over && view().turn() === side && atEnd();
+      var running = g.live && !g.over && live().turn() === side;
       el.toggleAttribute("data-running", running);
       el.toggleAttribute("data-low", g.left[side] < 20000);
     });
@@ -260,13 +265,13 @@
     g.lastTick = Date.now();
     g.tick = window.setInterval(function () {
       var now = Date.now(), dt = now - g.lastTick; g.lastTick = now;
-      if (!g.live || g.over || !atEnd()) return;
-      var side = view().turn();
+      if (!g.live || g.over) return;
+      var lv = live(), side = lv.turn();
       if (g.moves.length < 2 && g.opp === "friend") return;   // a friend game starts the clocks after both first moves
       g.left[side] -= dt;
       if (g.left[side] <= 0) {
         g.left[side] = 0;
-        var other = side === "w" ? "b" : "w", c = view(), mat = c.board().some(function (row) { return row.some(function (p) { return p && p.color === other && p.type !== "k"; }); });
+        var other = side === "w" ? "b" : "w", c = lv, mat = c.board().some(function (row) { return row.some(function (p) { return p && p.color === other && p.type !== "k"; }); });
         finish(mat ? { winner: other, why: "time" } : { winner: null, why: "time, with no mating material left" });
       }
       paintClocks();
@@ -379,6 +384,7 @@
   function analyse(c) {
     window.clearTimeout(evalTimer);
     var lines = $("cx-lines");
+    if (g.review && g.review.running) return;   // the review has the engine; it hands it back when it ends
     if (!g.engineOn) { EN.stop(); lines.textContent = ""; setBar(null); $("cx-depth").textContent = "Engine off"; return; }
     if (c.isGameOver()) { EN.stop(); lines.textContent = ""; setBar(c.isCheckmate() ? { kind: "mate", value: 0, turn: c.turn() } : { kind: "cp", value: 0, turn: c.turn() }); $("cx-depth").textContent = c.isCheckmate() ? "Checkmate" : "Draw"; return; }
     var fen = c.fen();
@@ -389,7 +395,7 @@
         $("cx-depth").textContent = "Depth " + info.depth;
         if (info.multipv === 1) setBar({ kind: info.kind, value: info.value, turn: c.turn() });
         drawLines(fen, all);
-      });
+      }).catch(function () { $("cx-depth").textContent = "The engine could not start in this browser. Reload the page to try again."; });
     }, 120);
   }
   function scoreText(kind, value, turn) {
@@ -423,25 +429,39 @@
 
   // ---------- game review ----------
   // Every position gets a short search with two lines; then every move is graded by how much of the mover's
-  // winning chances it gave away (the lichess scale: 0.1 inaccuracy, 0.2 mistake, 0.3 blunder).
+  // winning chances it gave away (the lichess scale on [-1, 1]: 0.1 inaccuracy, 0.2 mistake, 0.3 blunder, which is
+  // 5, 10 and 15 points of winning percentage).
   function review() {
     if (!g.moves.length) { say("Play or load some moves to review first."); return; }
-    var n = g.moves.length, evals = new Array(n + 1), i = 0, stopped = false;
-    g.review = { running: true, marks: {}, evals: evals };
+    if (g.review && g.review.running) return;
+    var n = g.moves.length, evals = new Array(n + 1), i = 0, tries = 0;
+    var rv = { running: true, marks: {}, evals: evals }, wasOn = g.engineOn;
+    // the review owns the engine until it ends: the live analysis waits (see analyse) and nothing else searches
+    window.clearTimeout(evalTimer); EN.stop();
+    g.review = rv; g.engineOn = false;
     $("cx-review-run").disabled = true; $("cx-review-progress").hidden = false; $("cx-review-out").hidden = true;
-    var wasOn = g.engineOn; g.engineOn = false; EN.stop();
+    $("cx-depth").textContent = "Reviewing the game.";
     var c = new Chess(g.start), fens = [c.fen()];
     g.moves.forEach(function (m) { c.move(m.san); fens.push(c.fen()); });
+    // every way out comes through here: done, or cancelled because the moves changed under it
+    function end(done) {
+      rv.running = false; g.engineOn = $("cx-engine-on") ? $("cx-engine-on").checked : wasOn;   // the switch wins if it moved meanwhile
+      $("cx-review-run").disabled = false; $("cx-review-progress").hidden = true;
+      if (done && g.review === rv) grade(fens); else paint();
+    }
     (function next() {
-      if (!g.review || stopped) return;
-      if (i > n) { g.engineOn = wasOn; grade(fens); return; }
+      if (g.review !== rv) { end(false); return; }
+      if (i > n) { end(true); return; }
       var pos = new Chess(fens[i]);
       if (pos.isGameOver()) { evals[i] = { over: true, mate: pos.isCheckmate(), turn: pos.turn() }; i++; progress(i, n); next(); return; }
-      EN.search(fens[i], { depth: 12, multipv: 2 }).then(function (r) {
-        if (r.stopped && !r.lines.length) { stopped = true; return; }
+      EN.search(fens[i], { depth: 14, multipv: 2 }).then(function (r) {
+        if (g.review !== rv) { end(false); return; }
+        // a search cut short (another caller stopped the engine) is run again, up to twice, before keeping what it found
+        if (r.stopped && tries < 2) { tries++; next(); return; }
+        tries = 0;
         evals[i] = { lines: r.lines, best: r.best, turn: pos.turn() };
         i++; progress(i, n); next();
-      });
+      }, function () { end(false); say("The engine stopped during the review. Press Review this game to try again."); });
     })();
   }
   function progress(i, n) { var p = $("cx-review-bar"); p.value = i; p.max = n + 1; $("cx-review-progress-text").textContent = "Reviewing position " + Math.min(i, n + 1) + " of " + (n + 1) + "."; }
@@ -457,8 +477,10 @@
     var ev = g.review.evals, marks = {}, n = g.moves.length, acc = { w: [], b: [] }, counts = { w: {}, b: {} };
     for (var i = 0; i < n; i++) {
       var before = ev[i], after = ev[i + 1], mover = new Chess(fens[i]).turn(), sign = mover === "w" ? 1 : -1;
-      var wBefore = wcWhite(before) * sign, wAfter = wcWhite(after) * sign, loss = Math.max(0, wBefore - wAfter);
-      var m = g.moves[i], uci = uciOf(m), isBest = before && before.best === uci, kind = null;
+      var m = g.moves[i], uci = uciOf(m), isBest = !!(before && before.best === uci), kind = null;
+      // the engine's own first choice is never an error: a drop there is the search horizon (the next position was
+      // searched from one move further on and saw something new), not a fault in the move
+      var wBefore = wcWhite(before) * sign, wAfter = wcWhite(after) * sign, loss = isBest ? 0 : Math.max(0, wBefore - wAfter);
       if (loss >= 0.3) kind = "blunder"; else if (loss >= 0.2) kind = "mistake"; else if (loss >= 0.1) kind = "inaccuracy";
       else if (isBest && before.lines[1]) {
         var top = EN.winChance(before.lines[0].kind, before.lines[0].value), second = EN.winChance(before.lines[1].kind, before.lines[1].value);
@@ -470,7 +492,6 @@
       acc[mover].push(Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * (loss * 50)) - 3.1669)));
     }
     g.review = { marks: marks, evals: ev, acc: acc, counts: counts };
-    $("cx-review-run").disabled = false; $("cx-review-progress").hidden = true;
     paintReview(); paint();
     say("Review done. Marked moves carry a symbol in the move list.");
   }
@@ -668,27 +689,27 @@
         g.hint = { from: r.best.slice(0, 2), to: r.best.slice(2, 4) };
         var san = pvSan(c.fen(), [r.best], 1)[0];
         say("A good move: " + san + ", marked on the board."); announce("Hint: " + CB.spoken(san) + "."); save(); paint();
-      });
+      }, function () { $("cx-hint").disabled = false; say("The engine could not start in this browser. Reload the page to try again."); });
     });
     $("cx-takeback").addEventListener("click", function () {
       if (!g.live || g.over || !g.moves.length) return;
       EN.stop(); g.thinking = false; g.gameId = Date.now();
-      var back = g.opp === "bot" ? (view().turn() === g.you ? 2 : 1) : 1;
+      var back = g.opp === "bot" ? (live().turn() === g.you ? 2 : 1) : 1;
       back = Math.min(back, g.moves.length);
       g.moves = g.moves.slice(0, g.moves.length - back); g.cursor = g.moves.length; g.hint = null; g.sel = null;
       say(back === 2 ? "Took back your last move and the reply." : "Took back the last move."); save(); paint();
-      if (g.opp === "bot" && view().turn() !== g.you) botTurn();
+      if (g.opp === "bot" && live().turn() !== g.you) botTurn();
     });
     $("cx-resign").addEventListener("click", function () {
       var b = $("cx-resign"); if (!g.live || g.over) return;
       if (!b.hasAttribute("data-armed")) { b.setAttribute("data-armed", ""); b.textContent = "Press again to resign"; window.setTimeout(function () { b.removeAttribute("data-armed"); b.textContent = "Resign"; }, 4000); return; }
       b.removeAttribute("data-armed"); b.textContent = "Resign";
-      var loser = g.opp === "bot" ? g.you : view().turn();
+      var loser = g.opp === "bot" ? g.you : live().turn();
       finish({ winner: loser === "w" ? "b" : "w", why: "resignation" });
     });
     $("cx-draw").addEventListener("click", function () {
       if (!g.live || g.over) return;
-      var c = view();
+      var c = live();
       if (g.opp === "friend") {
         if (g.drawOffer && g.drawOffer !== c.turn()) { finish({ winner: null, why: "agreement" }); return; }
         g.drawOffer = c.turn(); $("cx-draw").textContent = "Accept the draw"; say((c.turn() === "w" ? "White" : "Black") + " offers a draw. The other player can accept on their move."); return;
@@ -697,8 +718,9 @@
       say("The computer is considering the offer.");
       EN.search(c.fen(), { ms: 500 }).then(function (r) {
         var l = r.lines[0], level = l && l.kind === "cp" && Math.abs(l.value) <= 30;
+        if (!g.live || g.over) return;
         if (level && g.moves.length >= 40) finish({ winner: null, why: "agreement" }); else say("The computer declines the draw.");
-      });
+      }, function () { say("The engine could not start in this browser. Reload the page to try again."); });
     });
     $("cx-review-game").addEventListener("click", function () {
       try { localStorage.setItem(ANALYSIS_KEY, JSON.stringify({ start: g.start, moves: g.moves.map(function (m) { return m.san; }), cursor: 0, review: true })); } catch (e) { /* ignore */ }
@@ -714,7 +736,7 @@
 
   function wireAnalysis() {
     $("cx-engine-on").checked = g.engineOn;
-    $("cx-engine-on").addEventListener("change", function () { g.engineOn = this.checked; paint(); });
+    $("cx-engine-on").addEventListener("change", function () { if (!(g.review && g.review.running)) { g.engineOn = this.checked; paint(); } });
     $("cx-lines").addEventListener("click", function (e) { var b = e.target.closest(".cx-line"); if (!b) return; var u = b.getAttribute("data-uci"); play(u.slice(0, 2), u.slice(2, 4), u[4]); });
     $("cx-book").addEventListener("click", function (e) { var b = e.target.closest(".cx-book-mv"); if (!b) return; var m = view().move(b.getAttribute("data-san")); if (m) play(m.from, m.to, m.promotion); });
     $("cx-review-run").addEventListener("click", review);
@@ -759,7 +781,7 @@
       if (resumed && (g.live || g.over)) {
         $("cx-setup").hidden = true; $("cx-game").hidden = false;
         $("cx-over").hidden = !g.over; $("cx-play-actions").hidden = !!g.over;
-        if (g.over) { finishLabels(); } else { say("Game resumed."); startTicking(); if (g.opp === "bot" && view().turn() !== g.you) botTurn(); }
+        if (g.over) { finishLabels(); } else { say("Game resumed."); startTicking(); if (g.opp === "bot" && live().turn() !== g.you) botTurn(); }
       }
     } else {
       var wantReview = /[?&]review=1/.test(location.search);

@@ -72,12 +72,12 @@
 
 /* ---------- Play and analysis (/games/chess/, /games/chess/analysis/) ---------- */
 .cx-wrap { max-width: 1040px; }
-.cx-layout { display: grid; gap: 18px 28px; align-items: start; }
+.cx-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px 28px; align-items: start; }
 @media (min-width: 900px) { .cx-layout { grid-template-columns: max-content minmax(0, 1fr); } }
 .cx-boardcol { display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .cx-boardrow { display: flex; gap: 8px; align-items: stretch; }
 .cx-boardrow .cb-wrap { margin: 0; }
-.cx-boardrow:has(.cx-evalbar:not([hidden])) .cb-wrap { --sq: min(calc((100vw - 64px) / 8), 64px); }
+.cx-boardrow:has(.cx-evalbar:not([hidden])) :is(.cb-wrap, .cb-board) { --sq: min(calc((100vw - 64px) / 8), 64px); }
 .ch-promo[data-bottom] { top: auto; bottom: 2px; flex-direction: column-reverse; border-radius: 10px 10px 0 0; }
 
 .cx-player { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: calc(var(--sq, 64px) * 8 + 4px); min-height: 40px; margin: 6px 0; font-weight: 700; }
@@ -92,7 +92,7 @@
 .cx-evalbar[data-flip] .cx-evalfill { bottom: auto; top: 0; }
 .cx-evalnum { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%) rotate(-90deg); font: 700 0.62rem/1 var(--font-body); text-align: center; color: oklch(55% 0.03 300); mix-blend-mode: difference; white-space: nowrap; }
 
-.cx-side { display: grid; gap: 14px; min-width: 0; }
+.cx-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .cx-panel { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .cx-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cx-h { margin: 0 0 8px; font: 800 0.95rem/1.2 var(--font-body); letter-spacing: 0; }
@@ -124,7 +124,8 @@
 .cx-line:hover, .cx-book-mv:hover, .cx-learn-item:hover { border-color: var(--line); background: oklch(100% 0 0 / 0.08); }
 .cx-line:focus-visible, .cx-book-mv:focus-visible, .cx-learn-item:focus-visible { outline: 3px solid var(--purple); outline-offset: -2px; }
 .cx-line b { flex: none; min-width: 5.5ch; font-variant-numeric: tabular-nums; }
-.cx-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.cx-lines li { min-width: 0; }
+.cx-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .cx-book-mv b { flex: none; min-width: 5ch; }
 .cx-book-mv span { color: var(--muted); }
 .cx-eco { flex: none; min-width: 4ch; color: var(--muted); font-variant-numeric: tabular-nums; }

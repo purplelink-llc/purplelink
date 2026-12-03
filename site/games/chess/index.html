@@ -147,7 +147,7 @@
               "name": "How strong is the computer?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Levels 3 to 7 use Stockfish's own strength limit, which its authors calibrated against human ratings from about 1320 upward, so the labels (about 1400 to about 2600) are a fair guide. Levels 1 and 2 are weaker than that limit allows; they pick among the engine's top moves and slip on purpose, and carry no rating because nobody has calibrated them. Level 8 is full strength, far above any human."
+                "text": "Levels 3 to 7 use Stockfish's own strength limit. Its authors calibrated that limit against other engines on the CCRL rating list, in one-minute games, so the labels (about 1400 to about 2600) are a rough guide to a human rating, not an exact match. Levels 1 and 2 are weaker than the limit allows: they pick among the engine's top moves and slip on purpose, and carry no number because nobody has calibrated them. Level 8 is full strength, far above any human."
               }
             },
             {
@@ -155,7 +155,7 @@
               "name": "Does the engine run on your server?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "No. Stockfish runs in your browser as WebAssembly, loaded from this site. Your moves are not sent anywhere, and the game keeps working if your connection drops after the page loads."
+                "text": "No. Stockfish runs in your browser as WebAssembly, loaded from this site when the game starts. Your moves are not sent anywhere, and once the engine has loaded the game keeps working without a connection."
               }
             },
             {
@@ -411,9 +411,9 @@
         </table>
         <h2>Questions</h2>
         <h3>How strong is the computer?</h3>
-        <p>Levels 3 to 7 use Stockfish&#x27;s own strength limit, which its authors calibrated against human ratings from about 1320 upward, so the labels (about 1400 to about 2600) are a fair guide. Levels 1 and 2 are weaker than that limit allows; they pick among the engine&#x27;s top moves and slip on purpose, and carry no rating because nobody has calibrated them. Level 8 is full strength, far above any human.</p>
+        <p>Levels 3 to 7 use Stockfish&#x27;s own strength limit. Its authors calibrated that limit against other engines on the CCRL rating list, in one-minute games, so the labels (about 1400 to about 2600) are a rough guide to a human rating, not an exact match. Levels 1 and 2 are weaker than the limit allows: they pick among the engine&#x27;s top moves and slip on purpose, and carry no number because nobody has calibrated them. Level 8 is full strength, far above any human.</p>
         <h3>Does the engine run on your server?</h3>
-        <p>No. Stockfish runs in your browser as WebAssembly, loaded from this site. Your moves are not sent anywhere, and the game keeps working if your connection drops after the page loads.</p>
+        <p>No. Stockfish runs in your browser as WebAssembly, loaded from this site when the game starts. Your moves are not sent anywhere, and once the engine has loaded the game keeps working without a connection.</p>
         <h3>Can I take a move back?</h3>
         <p>Yes. Against the computer, Take back undoes your last move and its reply. Against a friend it undoes one move. Hints and takebacks are free; the end-of-game note lists how many hints you used.</p>
         <h3>How do the clocks work?</h3>

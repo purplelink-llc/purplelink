@@ -96,7 +96,7 @@
             "Stockfish 19 in the browser, with an evaluation bar and three best lines",
             "Game review with inaccuracy, mistake and blunder marks",
             "Only-move and sacrifice marks",
-            "Opening book of 3,600 named lines (CC0)",
+            "Opening book of 3,865 named lines (CC0)",
             "PGN and FEN import and export"
           ],
           "image": "https://purplelink.llc/assets/og/games-chess-analysis.png",
@@ -154,7 +154,7 @@
               "name": "How are moves graded?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "For each move, Stockfish scores the position before and after it and turns both scores into winning chances. A move that gives away 10 points of winning chances is an inaccuracy (?!), 20 points a mistake (?) and 30 points a blunder (??). This is the scale Lichess uses, so the marks are comparable."
+                "text": "For each move, Stockfish scores the position before and after it and turns both scores into a winning percentage for the side that moved. A move that lowers it by 5 points is an inaccuracy (?!), by 10 points a mistake (?) and by 15 points a blunder (??). These are the thresholds Lichess uses, so the marks are comparable."
               }
             },
             {
@@ -170,7 +170,7 @@
               "name": "How accurate is the review?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Each position gets a fast search to depth 12, which is strong enough to catch every tactical blunder but can misjudge deep endgames. For a closer look at one position, step to it and let the live engine run; it keeps searching deeper."
+                "text": "Each position gets a fast search to depth 14. That finds most tactical mistakes, but it can miss deep tactics and misjudge long endgames. The engine's own first choice is never marked as an error. For a closer look at one position, step to it after the review and let the live engine run; it keeps searching deeper."
               }
             },
             {
@@ -178,7 +178,7 @@
               "name": "Where does the opening book come from?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "From lichess-org/chess-openings, a public-domain (CC0) list of about 3,600 named lines with their ECO codes. The book shows the named continuations from the current position; once a game leaves them, it says so."
+                "text": "From lichess-org/chess-openings, a public-domain (CC0) list of 3,865 named lines with their ECO codes. The book shows the named continuations from the current position; once a game leaves them, it says so."
               }
             },
             {
@@ -417,7 +417,7 @@
         <table class="games-table">
           <thead><tr><th scope="col">Mark</th><th scope="col">Meaning</th></tr></thead>
           <tbody>
-            <tr><td>??</td><td>Blunder: loses 30 or more points of winning chances</td></tr><tr><td>?</td><td>Mistake: loses 20 to 30 points</td></tr><tr><td>?!</td><td>Inaccuracy: loses 10 to 20 points</td></tr>
+            <tr><td>??</td><td>Blunder: the mover&#x27;s winning percentage drops 15 points or more</td></tr><tr><td>?</td><td>Mistake: drops 10 to 15 points</td></tr><tr><td>?!</td><td>Inaccuracy: drops 5 to 10 points</td></tr>
             <tr><td>!</td><td>Only move: the one move that holds</td></tr><tr><td>!!</td><td>Brilliant: a sound sacrifice of a piece or more</td></tr>
           </tbody>
         </table>
@@ -425,13 +425,13 @@
         <h3>Is the analysis really free?</h3>
         <p>Yes. Stockfish runs in your browser as WebAssembly, loaded from this site, so there is no server to pay for and no limit on how much you analyse. Nothing you load is uploaded.</p>
         <h3>How are moves graded?</h3>
-        <p>For each move, Stockfish scores the position before and after it and turns both scores into winning chances. A move that gives away 10 points of winning chances is an inaccuracy (?!), 20 points a mistake (?) and 30 points a blunder (??). This is the scale Lichess uses, so the marks are comparable.</p>
+        <p>For each move, Stockfish scores the position before and after it and turns both scores into a winning percentage for the side that moved. A move that lowers it by 5 points is an inaccuracy (?!), by 10 points a mistake (?) and by 15 points a blunder (??). These are the thresholds Lichess uses, so the marks are comparable.</p>
         <h3>What are only moves and brilliant moves?</h3>
         <p>An only move (!) is the engine&#x27;s best move in a position where every other move is clearly worse. A brilliant move (!!) is a best move that offers up material, a knight or more, and still holds the position. They are rare, by design.</p>
         <h3>How accurate is the review?</h3>
-        <p>Each position gets a fast search to depth 12, which is strong enough to catch every tactical blunder but can misjudge deep endgames. For a closer look at one position, step to it and let the live engine run; it keeps searching deeper.</p>
+        <p>Each position gets a fast search to depth 14. That finds most tactical mistakes, but it can miss deep tactics and misjudge long endgames. The engine&#x27;s own first choice is never marked as an error. For a closer look at one position, step to it after the review and let the live engine run; it keeps searching deeper.</p>
         <h3>Where does the opening book come from?</h3>
-        <p>From lichess-org/chess-openings, a public-domain (CC0) list of about 3,600 named lines with their ECO codes. The book shows the named continuations from the current position; once a game leaves them, it says so.</p>
+        <p>From lichess-org/chess-openings, a public-domain (CC0) list of 3,865 named lines with their ECO codes. The book shows the named continuations from the current position; once a game leaves them, it says so.</p>
         <h3>Can I load a game from another site?</h3>
         <p>Yes. Paste the PGN that Lichess, Chess.com or any chess program exports. A FEN loads a single position.</p>
         <p class="quiz-credit">The engine is <a href="https://stockfishchess.org/" rel="noopener">Stockfish 19</a>, free software under the GNU GPL version 3, running in your browser from this site; its licence and source are listed in <a href="/assets/vendor/stockfish/SOURCE.md">SOURCE.md</a>. Opening names come from <a href="https://github.com/lichess-org/chess-openings" rel="noopener">lichess-org/chess-openings</a> (CC0). Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a> (BSD). The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink sets are our own.</p>
