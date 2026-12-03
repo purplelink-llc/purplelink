@@ -36,6 +36,9 @@ test("describe reads each side's pieces by square, in order of value, with the m
   assert.equal(CB.describe(el), "White to move. White: king e1; rooks a1 and h1; pawns a2 and b2. Black: king e8.");
   el._cbState = { board: boardOf("4k3/4Q3/8/8/8/8/8/4K3"), mover: "b", check: "e8" };
   assert.equal(CB.describe(el), "Black to move. White: king e1; queen e7. Black: king e8. The king on e8 is in check.");
+  // the side to move comes from turn, even while the player may not move (the bot thinking, a replay)
+  el._cbState = { board: boardOf("4k3/8/8/8/8/8/8/4K3"), mover: null, turn: "b" };
+  assert.match(CB.describe(el), /^Black to move\./);
   el._cbState = { board: boardOf("8/8/8/8/8/8/PPP5/4K3"), mover: null };
   assert.match(CB.describe(el), /^White: king e1; pawns a2, b2 and c2\. Black: no pieces\.$/);
 });
@@ -55,6 +58,7 @@ test("every chess page has the blindfold setting and the describe button", () =>
     assert.match(html, /<input type="checkbox" data-pref="blind">/, page);
     assert.match(html, /<button type="button" class="gbtn gbtn--ghost" data-describe>Describe the position<\/button>/, page);
     assert.match(html, /D reads out where every piece stands/, page);
+    assert.match(html, /<p class="ch-set-note cb-describe-out" data-describe-out hidden><\/p>/, page);
   }
 });
 
@@ -63,4 +67,5 @@ test("blindfold hides only the piece images, so square labels still read", () =>
   assert.match(css, /\.cb-board\[data-blind\] \.cb-piece \{ visibility: hidden; \}/);
   assert.ok(!/\[data-blind\][^{]*\.cb-sq[^{]*\{[^}]*(display: none|visibility: hidden)/.test(css));
   assert.match(read("games/chess/board3d.js"), /pieces\.visible = !np\.blind/);
+  assert.match(read("games/chess/board3d.js"), /prefs\.blind \? \[\] : ray\.intersectObjects/);
 });

@@ -332,7 +332,8 @@
       }
       function squareAt(e) {
         aimRay(e);
-        var hits = ray.intersectObjects(pieces.children, true);
+        // in blindfold practice the pieces are hidden, so a click goes to the square under the pointer
+        var hits = prefs.blind ? [] : ray.intersectObjects(pieces.children, true);
         for (var i = 0; i < hits.length; i++) {
           var o = hits[i].object;
           while (o && !o.userData.sq) o = o.parent;

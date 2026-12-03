@@ -59,6 +59,7 @@
       }
     }
     el.setAttribute("data-orient", orient);
+    liveFor(el);
     look(el);
   }
 
@@ -246,7 +247,8 @@
     var s = el._cbState;
     if (!s || !s.board) return "The board is empty.";
     var out = [];
-    if (s.mover === "w" || s.mover === "b") out.push((s.mover === "w" ? "White" : "Black") + " to move.");
+    var turn = s.turn || s.mover;   // turn is the side to move; mover (the side the player may move) is the fallback
+    if (turn === "w" || turn === "b") out.push((turn === "w" ? "White" : "Black") + " to move.");
     ["w", "b"].forEach(function (c) {
       var parts = [];
       "kqrbnp".split("").forEach(function (t) {
@@ -262,11 +264,17 @@
     if (s.check) out.push("The king on " + s.check + " is in check.");
     return out.join(" ");
   }
-  // one polite live region per board, next to it, read by screen readers and nothing else
-  function say(el, text) {
+  /* One polite live region per board, made with the board so a screen reader is already watching it when the first
+     description arrives. The Describe button also shows the text in a visible line beside it (data-describe-out),
+     for blindfold practice without a screen reader. */
+  function liveFor(el) {
     var wrap = el.parentElement && el.parentElement.classList.contains("cb-wrap") ? el.parentElement : el;
     var live = wrap.querySelector(":scope > .cb-say");
     if (!live) { live = document.createElement("div"); live.className = "cb-say visually-hidden"; live.setAttribute("role", "status"); wrap.appendChild(live); }
+    return live;
+  }
+  function say(el, text) {
+    var live = liveFor(el);
     live.textContent = "";
     window.setTimeout(function () { live.textContent = text; }, 30);
   }
@@ -286,8 +294,11 @@
     });
     root.querySelectorAll("[data-describe]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var b = document.querySelector(".cb-board");
-        if (b) say(b, describe(b));
+        var b = document.querySelector(".cb-board"), out = btn.parentElement.querySelector("[data-describe-out]");
+        if (!b) return;
+        var text = describe(b);
+        if (out) { out.textContent = text; out.hidden = false; }   // the visible copy; the live region speaks it
+        say(b, text);
       });
     });
   }
