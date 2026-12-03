@@ -156,7 +156,8 @@ export default async function handler(request) {
     console.error("sales: Stripe unreachable:", String(err).slice(0, 300));
     return json(502, { error: "stripe_unreachable", detail: "Stripe could not be reached. The function log has the reason." });
   }
-  const truncated = sessions.truncated || invoices.truncated || subs.truncated;
+  // Any list cut at MAX_PAGES. The fee ledger grows with every charge, so it is usually the first to hit the cap.
+  const truncated = sessions.truncated || invoices.truncated || subs.truncated || fees.truncated;
 
   // Stripe fee and net per charge, from Stripe's own ledger.
   const feeOf = new Map(fees.rows.map((t) => [t.source, { fee: t.fee || 0, net: t.net || 0 }]));
