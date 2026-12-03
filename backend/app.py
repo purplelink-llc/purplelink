@@ -5995,7 +5995,12 @@ def _annual_secret() -> str:
 
 async def _annual_fetch_subscription(subscription_id: str):
     """The live subscription from Stripe as annual.snapshot_from_stripe() output, or None when it cannot be read."""
-    if not _stripe_account.lookup_keys() or not isinstance(subscription_id, str) or not subscription_id.startswith("sub_"):
+    if not _stripe_account.lookup_keys():
+        # Every plan is then skipped by the daily sweep (no reminders, no missed renewals picked up).
+        logger.error("annual: no Stripe key configured; subscription %s not read", str(subscription_id)[:20])
+        return None
+    if not isinstance(subscription_id, str) or not subscription_id.startswith("sub_"):
+        logger.warning("annual: plan has no usable subscription id (%r); not read", str(subscription_id)[:20])
         return None
     import httpx
     try:
@@ -6004,6 +6009,8 @@ async def _annual_fetch_subscription(subscription_id: str):
                 c, "GET", f"https://api.stripe.com/v1/subscriptions/{subscription_id}",
                 params={"expand[]": "latest_invoice"})
         if r.status_code != 200:
+            logger.warning("annual: Stripe answered %d for subscription %s; plan skipped this pass",
+                           r.status_code, subscription_id[:20])
             return None
         return annual.snapshot_from_stripe(r.json())
     except Exception:
@@ -6109,7 +6116,12 @@ def annual_plan_sweep() -> dict:
 
 async def _lab_fetch_subscription(subscription_id: str):
     """The live subscription from Stripe as lab.snapshot_from_stripe() output, or None when it cannot be read."""
-    if not _stripe_account.lookup_keys() or not isinstance(subscription_id, str) or not subscription_id.startswith("sub_"):
+    if not _stripe_account.lookup_keys():
+        # Every plan is then skipped by the daily sweep (no reminders, no missed renewals picked up).
+        logger.error("lab: no Stripe key configured; subscription %s not read", str(subscription_id)[:20])
+        return None
+    if not isinstance(subscription_id, str) or not subscription_id.startswith("sub_"):
+        logger.warning("lab: plan has no usable subscription id (%r); not read", str(subscription_id)[:20])
         return None
     import httpx
     try:
@@ -6118,6 +6130,8 @@ async def _lab_fetch_subscription(subscription_id: str):
                 c, "GET", f"https://api.stripe.com/v1/subscriptions/{subscription_id}",
                 params={"expand[]": "latest_invoice"})
         if r.status_code != 200:
+            logger.warning("lab: Stripe answered %d for subscription %s; plan skipped this pass",
+                           r.status_code, subscription_id[:20])
             return None
         return lab.snapshot_from_stripe(r.json())
     except Exception:

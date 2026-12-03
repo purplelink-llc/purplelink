@@ -20,9 +20,12 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import hmac
+import logging
 import secrets
 import time
 from typing import Any, Awaitable, Callable
+
+logger = logging.getLogger(__name__)
 
 ANNUAL_PRODUCT = "paper-review-annual"
 PLAN_REVIEWS = 12
@@ -544,6 +547,7 @@ async def run_sweep(store, *, now: float, secret: str, cfg: dict, gen_token, can
         try:
             snap = await fetch_subscription(plan["subscription_id"])
         except Exception:
+            logger.exception("annual sweep: subscription read raised for plan %s", plan.get("plan_id"))
             snap = None
         if not snap:
             out["errors"] += 1          # no blind send: try again tomorrow

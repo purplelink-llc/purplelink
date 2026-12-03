@@ -930,6 +930,7 @@ async def run_sweep(store, *, now: float, secret: str, gen_token,
         try:
             snap = await fetch_subscription(plan["subscription_id"])
         except Exception:
+            logger.exception("lab sweep: subscription read raised for plan %s", plan.get("plan_id"))
             snap = None
         if not snap:
             out["errors"] += 1
@@ -937,6 +938,7 @@ async def run_sweep(store, *, now: float, secret: str, gen_token,
         try:
             res = sync(store, snap, gen_token=gen_token, now=now)
         except Exception:
+            logger.exception("lab sweep: sync failed for plan %s; no grant issued this pass", plan.get("plan_id"))
             out["errors"] += 1
             continue
         out["minted"] += len(res.get("minted", []))
