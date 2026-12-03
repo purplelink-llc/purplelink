@@ -380,6 +380,9 @@ REQUEST_CROSSREF_IN_FLIGHT = 2              # per request, so requests share cro
 # 1/0 -> 21/50 in 54 s. S2 is opt-in on the page, so the longer wait only reaches people who tick it.
 REQUEST_S2_IN_FLIGHT = 2
 VALIDATE_BIB_S2_RETRIES = 1
+# A batch record (looked up by the entry's DOI) settles the S2 check only when its title clearly is the cited work;
+# below this the entry gets the per-entry title search, as every entry did before the batch lookup (2026-12-02).
+VALIDATE_BIB_S2_BATCH_MIN_MATCH = 0.8
 
 # /paper-review/redeem-session limits, per hashed IP. A lookup that finds a
 # paid order (a session_id or token we issued) only counts toward the high
@@ -2135,21 +2138,60 @@ def web():
             if not papers:
                 r.s2_confidence = 0.0
                 return
-            found = papers[0]
-            found_title = found.get("title", "")
-            r.s2_confidence = title_similarity(r.title, found_title)
-            r.s2_title = found_title
-            r.s2_year = found.get("year")
-            authors = found.get("authors") or []
-            r.s2_authors = [a.get("name", "") for a in authors if a.get("name")] or None
-
-            if r.author and r.s2_authors:
-                score = author_similarity(r.author, r.s2_authors)
-                # Prefer the higher of CrossRef / S2 author scores
-                if r.author_match is None or score > r.author_match:
-                    r.author_match = score
+            _apply_s2_paper(r, papers[0])
         except Exception:
             pass
+
+    def _apply_s2_paper(r, found: dict) -> None:
+        """Fill an entry's S2 fields from one S2 paper record (search hit or batch record)."""
+        from latextools.bibcheck import author_similarity, title_similarity
+        found_title = found.get("title", "")
+        r.s2_confidence = title_similarity(r.title, found_title)
+        r.s2_title = found_title
+        r.s2_year = found.get("year")
+        authors = found.get("authors") or []
+        r.s2_authors = [a.get("name", "") for a in authors if a.get("name")] or None
+
+        if r.author and r.s2_authors:
+            score = author_similarity(r.author, r.s2_authors)
+            # Prefer the higher of CrossRef / S2 author scores
+            if r.author_match is None or score > r.author_match:
+                r.author_match = score
+
+    async def _s2_batch_by_doi(client, entries) -> set:
+        """Settle entries that carry a DOI with POST /paper/batch: one request per 500 entries instead of one title
+        search each. An entry counts as settled only when S2 has a record for its DOI and that record's title matches
+        the cited title (>= VALIDATE_BIB_S2_BATCH_MIN_MATCH); everything else, and every entry when the batch call
+        fails, goes on to the per-entry title search exactly as before. Returns the id()s of settled entries."""
+        from latextools.bibcheck import title_similarity
+        from latextools.papercheck import S2_BATCH_MAX_IDS, s2_api_key, s2_batch_post
+        todo = [r for r in entries if r.title and r.doi]
+        settled: set = set()
+        for i in range(0, len(todo), S2_BATCH_MAX_IDS):
+            chunk = todo[i:i + S2_BATCH_MAX_IDS]
+            try:
+                resp = await s2_batch_post(client, [f"DOI:{r.doi}" for r in chunk],
+                                           fields="title,authors,year,venue", key=s2_api_key())
+                if resp.status_code != 200:
+                    continue
+                records = resp.json()
+            except Exception:
+                continue
+            if not isinstance(records, list) or len(records) != len(chunk):
+                continue
+            for r, rec in zip(chunk, records):
+                if isinstance(rec, dict) and \
+                        title_similarity(r.title, rec.get("title") or "") >= VALIDATE_BIB_S2_BATCH_MIN_MATCH:
+                    _apply_s2_paper(r, rec)
+                    settled.add(id(r))
+        return settled
+
+    async def _s2_checks(client, entries, turns, s2_gate) -> None:
+        """Batch by DOI first, then title-search only the entries the batch did not settle."""
+        import asyncio
+        settled = await _s2_batch_by_doi(client, entries)
+        await asyncio.gather(*[_one_at_a_time(turns, _s2_check(client, r, s2_gate))
+                               for r in entries if id(r) not in settled])
 
     def _crossref_author_string(author: dict) -> str:
         """Render a CrossRef author object as "Family, Given" if possible."""
@@ -2215,8 +2257,9 @@ def web():
                         coros.append(_doi_check(client, r))
                     if do_crossref:
                         coros.append(_one_at_a_time(cr_turns, _crossref_check(client, r)))
-                    if do_s2:
-                        coros.append(_one_at_a_time(s2_turns, _s2_check(client, r, s2_gate)))
+
+                if do_s2:
+                    coros.append(_s2_checks(client, net, s2_turns, s2_gate))
                 # Paced CrossRef checks take about 70 s for 100 entries live (2026-12-02), and the web function
                 # stops at 150 s. Past the budget the unfinished checks are cancelled and their entries stay
                 # unchecked, as a failed lookup would leave them, so the user still gets the parse results.
