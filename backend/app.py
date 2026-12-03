@@ -619,10 +619,13 @@ def _reissue_token_on_failure(token: str) -> str | None:
                     session_id = _sid
                     break
         if not session_id:
+            # The customer is told replacement_token is null; without this line nothing says why.
+            logger.warning("token reissue: no purchase found for failed token=%s", token[:12])
             return None
 
         entry = paper_tokens_dict.get(session_id)
         if not isinstance(entry, dict):
+            logger.warning("token reissue: purchase record unreadable for failed token=%s", token[:12])
             return None
 
         new_token = _secrets.token_urlsafe(32)
@@ -6265,6 +6268,14 @@ def sweep_stale_paper_jobs() -> int:
             started_at = entry.get("started_at", 0)
             if not started_at or (now - started_at) < PAPER_JOB_TTL_SECONDS:
                 continue
+            if entry.get("status") not in ("done", "error"):
+                # A job still "running" a day later was killed (timeout or out of memory) before any handler ran:
+                # the customer polled a spinner, the token is spent and no replacement was issued. Say so once,
+                # here, before the entry goes.
+                logger.error(
+                    "paid job never finished: token=%s status=%s started %.0f h ago; no result, no replacement token",
+                    str(token)[:12], entry.get("status"), (now - started_at) / 3600,
+                )
         try:
             del paper_jobs_dict[token]
         except Exception:
