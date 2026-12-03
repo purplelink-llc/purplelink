@@ -434,3 +434,16 @@
 .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 
 .cw-clues ol, .lb-list { overscroll-behavior: contain; }
+
+/* Chess Puzzles: themes, difficulty, streak, daily (2026-12-03) */
+.ch-themes { max-width: 640px; margin: 4px auto 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.ch-themes summary { cursor: pointer; font-weight: 700; }
+.ch-diff-row { margin: 12px 0 10px; }
+.ch-theme-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ch-theme { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 0.86rem; font-weight: 600; text-decoration: none; }
+.ch-theme:hover { border-color: var(--purple); }
+.ch-theme[aria-current] { background: var(--purple); border-color: var(--purple); color: #fff; }
+.ch-theme:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.ch-explain { margin: 8px 0 10px; padding: 10px 12px; border-left: 4px solid var(--purple); border-radius: 0 8px 8px 0; background: var(--panel); color: var(--ink); font-size: 0.92rem; }
+.ch-explain[hidden] { display: none; }
+#streak-hud .btn { align-self: center; }

@@ -495,7 +495,27 @@ CP_BODY = """      <div class="games-wrap">
           <span class="game-num" id="ch-number"></span>
         </div>
         <p class="game-lede">Chess Puzzles is a free, unlimited chess tactics trainer.</p>
-        <p class="mode-switch" role="group" aria-label="Choose a mode"><a class="mode-opt" id="mode-rated" href="/games/chess-puzzles/">Rated</a><a class="mode-opt" id="mode-rush" href="/games/chess-puzzles/?mode=rush">Rush, 3 minutes</a></p>
+        <p class="mode-switch" role="group" aria-label="Choose a mode"><a class="mode-opt" id="mode-rated" href="/games/chess-puzzles/">Rated</a><a class="mode-opt" id="mode-daily" href="/games/chess-puzzles/?mode=daily">Daily</a><a class="mode-opt" id="mode-streak" href="/games/chess-puzzles/?mode=streak">Streak</a><a class="mode-opt" id="mode-rush" href="/games/chess-puzzles/?mode=rush">Rush, 3 minutes</a></p>
+        <details class="ch-themes" id="ch-themes">
+          <summary><span id="ch-theme-name"></span>Practice a theme, or change the difficulty</summary>
+          <label class="ch-set-row ch-diff-row"><span>Difficulty</span><select id="ch-diff"><option value="easier">Easier, about 300 below your rating</option><option value="normal">Near your rating</option><option value="harder">Harder, about 300 above</option></select></label>
+          <ul class="ch-theme-list" id="ch-theme-list" aria-label="Puzzle themes"><li><a class="ch-theme" href="/games/chess-puzzles/">All themes</a></li></ul>
+        </details>
+        <div class="rush-hud" id="streak-hud" hidden>
+          <div class="rate-stat"><span class="rate-n" id="sk-n">0</span><span class="rate-l">Solved in a row</span></div>
+          <div class="rate-stat"><span class="rate-n rate-n--sm" id="sk-best">0</span><span class="rate-l">Your best</span></div>
+          <button type="button" class="btn btn-ghost" id="sk-skip">Skip this one</button>
+        </div>
+        <section class="game-result" id="dy-result" hidden aria-labelledby="dy-head">
+          <h2 id="dy-head"></h2>
+          <p class="game-reveal" id="dy-line"></p>
+          <div class="game-actions">
+            <a class="gbtn" href="/games/chess-puzzles/" data-g="chess-puzzles">Play rated puzzles</a>
+            <button type="button" class="btn btn-primary" id="dy-share">Share</button>
+            <span class="game-note" id="dy-share-note"></span>
+          </div>
+          <textarea class="wg-share-text" id="dy-share-text" hidden readonly aria-label="Result text"></textarea>
+        </section>
         <section class="game-result" id="rush-start" hidden aria-labelledby="rush-start-h">
           <h2 id="rush-start-h">Rush</h2>
           <p class="game-reveal">Three minutes. Solve as many puzzles as you can, starting easy and getting harder. A wrong move costs five seconds and a strike, and three strikes end the run. Rush does not change your rating.</p>
@@ -542,6 +562,7 @@ CP_BODY = """      <div class="games-wrap">
           </div>
           <section class="ch-review" id="ch-review" hidden aria-label="The solution, move by move">
             <p class="ch-review-note" id="ch-review-note"></p>
+            <p class="ch-explain" id="ch-explain" hidden></p>
             <ol class="ch-line" id="ch-line"></ol>
             <div class="ch-steps" role="group" aria-label="Step through the solution">
               <button type="button" class="btn btn-ghost ch-step" id="rv-start" aria-label="Go to the start"><svg class="ch-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 4h2v12H4zM16 4v12L7 10z"/></svg></button>
