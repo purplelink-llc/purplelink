@@ -114,6 +114,7 @@ class StandaloneLaunchVideo(unittest.TestCase):
         sb = copy.deepcopy(LENSES); sb["scenes"] = [s for s in sb["scenes"] if s["type"] != "hook"]
         self.assertTrue(errors(sb))
 
+    @unittest.skipUnless(Path("/bin/zsh").exists(), "the gate re-runs commands with /bin/zsh (the Mac that publishes)")
     def test_a_rerun_can_read_a_committed_fixture(self):
         # The ModernPaper series re-checks the file the app wrote, committed under video/howto/fixtures/.
         self.assertEqual(gate.rerun('printf %s "$HOWTO_REPO"'), str(ROOT))
