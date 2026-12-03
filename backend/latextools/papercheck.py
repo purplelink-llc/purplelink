@@ -2265,9 +2265,16 @@ def _pacer(pool: str, interval: float, max_in_flight: int) -> _Pacer:
     return pacers[pool]
 
 
+# 429/503 are retried up to `retries` times. A 500, 502 or 504 is retried once: CrossRef answers some single
+# requests with a 500 that passes on the next try (live probe 2026-12-02: one reference of an ICML paper went
+# unchecked on a lone 500), while a 500 that repeats is usually the query itself and not worth the budget.
+_RETRY_STATUSES = (429, 500, 502, 503, 504)
+_RETRY_ONCE_STATUSES = (500, 502, 504)
+
+
 async def paced_get(client, url: str, *, pool: str, interval: float, max_in_flight: int,
                     retries: Optional[int] = None, method: str = "GET", **kwargs):
-    """client.get through a per-loop pacer for `pool`, retried on 429/503 with a short backoff.
+    """client.get through a per-loop pacer for `pool`, retried on 429/503 (and once on 500/502/504) with a short backoff.
 
     A Retry-After longer than CROSSREF_RETRY_CAP_SECONDS (a spent daily budget, not a burst) is not waited out:
     the 429 is returned at once. Raises what client.get raises."""
@@ -2278,7 +2285,9 @@ async def paced_get(client, url: str, *, pool: str, interval: float, max_in_flig
         async with pacer.slots:
             await pacer.wait_turn()
             resp = await (client.post if method == "POST" else client.get)(url, **kwargs)
-        if resp.status_code not in (429, 503) or attempt == retries:
+        if resp.status_code not in _RETRY_STATUSES or attempt == retries:
+            return resp
+        if resp.status_code in _RETRY_ONCE_STATUSES and attempt >= 1:
             return resp
         try:
             wait = float(resp.headers.get("retry-after") or delay)
