@@ -280,15 +280,44 @@ def title_score(ref: Reference, found_title: str) -> float:
     if not found.strip():
         return 0.0
     score = title_similarity(ref.title, found) if ref.title else 0.0
+    main = _main_title(found)
+    if main and ref.title:
+        score = max(score, title_similarity(ref.title, main))
     if not ref.from_bibtex:
         nf, nr = normalize_title(found), normalize_title(ref.raw)
         if len(nf) >= 8 and f" {nf} " in f" {nr} ":
             score = 1.0   # the whole found title appears verbatim in the reference
+        elif main and _cites_main_title_only(ref.raw, main):
+            score = 1.0   # the reference cites the title without its subtitle
         else:
             ft = _tokens(found)
             if len(ft) >= 3:
                 score = max(score, len(ft & _tokens(ref.raw)) / len(ft))
     return round(score, 3)
+
+
+def _main_title(title: str) -> str:
+    """The part before the subtitle colon, when it is long enough to identify a paper on its own.
+
+    References often cite only the main title ("Trust, satisfaction, and online repurchase intention" for the MISQ
+    paper whose record adds ": The Moderating Role of ..."), and the whole-title word overlap then scored 0.535.
+    Short main titles ("Deep learning: ...") are too generic to count, so at least 3 words and 20 characters.
+    """
+    head, sep, _ = title.partition(":")
+    if not sep:
+        return ""
+    head = head.strip()
+    return head if len(_tokens(head)) >= 3 and len(normalize_title(head)) >= 20 else ""
+
+
+def _cites_main_title_only(raw: str, main: str) -> bool:
+    """The main title appears in the reference and is not followed by a subtitle of its own.
+
+    "Doctor-patient communication: a review" must not match "Doctor-Patient Communication: An Overview": the
+    cited subtitle differs, so it is another work (replay of 2026-12-02 showed it jump from 0.935 to 1.0).
+    """
+    i = raw.lower().find(main.lower())
+    return i >= 0 and not raw[i + len(main):].lstrip().startswith(":")
 
 
 @dataclass
@@ -525,15 +554,17 @@ async def check_reference(lk: Lookups, ref: Reference) -> dict:
             notes.append("The DOI is not registered with Crossref (it may belong to another agency such as DataCite, or be invalid).")
 
     searched_ok = False   # at least one index answered the title search
+    cr_answered = s2_answered = False   # each index's title search answered (both needed to call a ref invented)
     if not _settled(ref, best):
         cands = await lk.crossref_search(ref) if not lk.crossref_down else None
-        searched_ok = cands is not None
+        searched_ok = cr_answered = cands is not None
         b = _best(ref, cands or [])
         if b and (best is None or _rank(ref, b) > _rank(ref, best)):
             best = b
         if not _settled(ref, best):
             s2c = await lk.s2_search(ref) if not lk.s2_down else None
             searched_ok = searched_ok or s2c is not None
+            s2_answered = s2c is not None
             b2 = _best(ref, s2c or [])
             if b2 and (best is None or _rank(ref, b2) > _rank(ref, best)):
                 best = b2
@@ -547,7 +578,8 @@ async def check_reference(lk: Lookups, ref: Reference) -> dict:
     if best is None and not searched_ok and not doi_missing:
         return _result(ref, "lookup_failed", None, [], notes + ["Crossref and Semantic Scholar could not be reached for this entry. Try again."])
     status = classify(best.score if best else 0.0, best is not None)
-    if status == "not_found" and doi_missing:
+    both_answered = cr_answered and s2_answered
+    if status == "not_found" and doi_missing and both_answered:
         status = "likely_hallucinated"
         notes.append("No DOI match and no title match anywhere: a fabricated DOI is a common sign of an invented reference.")
     mism = find_mismatches(ref, best) if best and status in ("found", "needs_review") else []
@@ -560,6 +592,13 @@ async def check_reference(lk: Lookups, ref: Reference) -> dict:
         notes.append("The only close title match is from a different year. It may be a reprint or a copy rather than the cited work.")
     elif status == "needs_review":
         notes.append("The closest published title is similar but not the same. Compare it with your source.")
+    if status == "likely_hallucinated" and not both_answered:
+        # One index alone misses whole journals (CMAJ 1995 has no DOIs: Stewart's much-cited review read as invented
+        # on 2026-12-02 while Semantic Scholar was throttled). Calling a reference invented needs both indexes.
+        status = "needs_review"
+        busy = "Semantic Scholar" if cr_answered else "Crossref"
+        notes.append(f"{busy} could not be searched for this entry, and one index alone does not cover every "
+                     "journal, so the closest title found is only a weak match. Check this reference against your source.")
     if status == "likely_hallucinated" and best:
         notes.append("The closest published title is a poor match. Check that the reference exists before citing it.")
     return _result(ref, status, best, mism, notes)
