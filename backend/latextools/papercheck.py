@@ -401,6 +401,34 @@ class PaperStructure:
 
 
 _REF_DOI_RE = re.compile(r"\b(10\.\d{4,9}/[-._;()/:A-Za-z0-9]+)", re.IGNORECASE)
+# A DOI broken at a PDF line end reaches the parser with a space where the break was: "10.1016/j. jesp.2008.04.010",
+# "10.1016/j.cose.2017.04. 006" (three of the 60 APA references on 2026-12-03, each read as a dead DOI). The next
+# token is glued back on only when the DOI stops at "." or "-" and the token looks like the rest of a DOI: it starts
+# lowercase or with a digit and is not a link or an identifier label. After "-" that is enough (no DOI ends in a
+# hyphen; the hyphen is kept). After "." the token must carry ".<digit>", or be all digits and end the reference,
+# so a page number or a year after a complete DOI is never glued on.
+_DOI_TAIL_RE = re.compile(r"\s+([a-z0-9][-._;()/:A-Za-z0-9]*)")
+_NOT_DOI_TAIL_RE = re.compile(r"(?:arxiv|https?|www|doi|url|pmid|pmcid|isbn|issn|retrieved|accessed)", re.IGNORECASE)
+
+
+def _rejoin_split_doi(doi: str, rest: str) -> str:
+    """doi as matched (before trailing punctuation is stripped) and the raw text after it."""
+    if not doi or doi[-1] not in ".-":
+        return doi
+    m = _DOI_TAIL_RE.match(rest)
+    if not m:
+        return doi
+    tail = m.group(1)
+    core = tail.rstrip(".,;)")
+    if _NOT_DOI_TAIL_RE.match(core):
+        return doi
+    if doi[-1] == "-":   # a DOI never ends in a hyphen, so the break came after one that belongs to the DOI
+        return doi + tail
+    if re.search(r"\.\d", core) and not re.fullmatch(r"(?:19|20)\d{2}", core):
+        return doi + tail
+    if core.isdigit() and not re.fullmatch(r"(?:19|20)\d{2}", core) and not rest[m.end():].strip(" .,;)"):
+        return doi + tail
+    return doi
 _REF_ARXIV_RE = re.compile(r"\barXiv:\s*(\d{4}\.\d{4,5})", re.IGNORECASE)
 _REF_YEAR_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 
@@ -800,7 +828,7 @@ def _parse_reference(raw: str) -> PaperReference:
     raw_clean = raw.strip()
     ref = PaperReference(raw=raw_clean)
     if m := _REF_DOI_RE.search(raw_clean):
-        ref.doi = m.group(1).rstrip(".,;)")
+        ref.doi = _rejoin_split_doi(m.group(1), raw_clean[m.end():]).rstrip(".,;)")
     if m := _REF_ARXIV_RE.search(raw_clean):
         ref.arxiv_id = m.group(1)
     if m := _REF_YEAR_RE.search(raw_clean):
