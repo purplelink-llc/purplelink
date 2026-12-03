@@ -30,6 +30,8 @@ import { NEWSLETTER_CONFIRM_KIND, NEWSLETTER_STORE, normalEmail } from "../lib/n
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
 const RESEND_API_URL = "https://api.resend.com/emails";
+// A hung Resend call ends as the existing failure path (logged, an error answer) instead of holding the function.
+const RESEND_TIMEOUT_MS = 8000;
 const FROM_ADDRESS = "Ben from Purplelink LLC <orders@purplelink.llc>";
 const REPLY_TO = "ben@purplelink.llc";
 const PER_EMAIL_DAILY = 3;
@@ -99,6 +101,7 @@ async function sendConfirmation(to, link) {
   try {
     const resp = await fetch(RESEND_API_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify(mail),
     });

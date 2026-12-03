@@ -180,7 +180,9 @@ async function toolsSection(weeks) {
     return w[slug] || (w[slug] = { ...emptyCounts(), attributed: { pageviews: 0, dayVisitors: 0, trialDownloads: 0, checkoutClicks: 0 } });
   };
 
-  const counts = await readToolCounts(getStore("tool-counts"), days);
+  // Days and records that could not be read are reported (readErrors), so a failed read is not shown as zero use.
+  const errs = { days: 0, records: 0 };
+  const counts = await readToolCounts(getStore("tool-counts"), days, errs);
   for (const [day, bySlug] of Object.entries(counts)) {
     const week = weekOf(day);
     for (const [slug, c] of Object.entries(bySlug)) {
@@ -193,10 +195,10 @@ async function toolsSection(weeks) {
   await mapLimit(days, 6, async (day) => {
     const week = weekOf(day);
     let blobs = [];
-    try { blobs = ((await events.list({ prefix: `ev/${day}/` })) || {}).blobs || []; } catch (_) { return; }
+    try { blobs = ((await events.list({ prefix: `ev/${day}/` })) || {}).blobs || []; } catch (_) { errs.days += 1; return; }
     const seen = {};
     const recs = await mapLimit(blobs, 64, async (b) => {
-      try { return await events.get(b.key, { type: "json" }); } catch (_) { return null; }
+      try { return await events.get(b.key, { type: "json" }); } catch (_) { errs.records += 1; return null; }
     });
     for (const rec of recs) {
       if (!rec || !rec.ft || String(rec.meta || "").startsWith("__")) continue;
@@ -215,8 +217,10 @@ async function toolsSection(weeks) {
     }
   });
 
+  if (errs.days || errs.records) console.error(`stats: tools section could not read ${errs.days} day(s) and ${errs.records} record(s)`);
   return {
     generatedAt: new Date().toISOString(),
+    ...(errs.days || errs.records ? { readErrors: errs } : {}),
     weeks: weekLabels,
     tools: Object.fromEntries(weekLabels.filter((w) => out[w]).map((w) => [w, Object.fromEntries(Object.entries(out[w]).sort())])),
     notes: [

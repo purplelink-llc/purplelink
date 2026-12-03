@@ -1149,5 +1149,35 @@
    "ok": true,
    "utm_content": "howto-illegal-unit-of-measure-width-no-unit-reel"
   }
+ },
+ {
+  "slug": "howto-word-docx-author-name-blind-review",
+  "app": "paper-review",
+  "date": "2026-12-03",
+  "title": "Word .docx still lists your name as Author on Mac (remove it before blind review)",
+  "long_id": "lXWEEJYR2c8",
+  "short_id": "q8KW4RrJTxo",
+  "link_arm": "A",
+  "link_utm_content": "howto-word-docx-author-name-blind-review",
+  "short_utm_content": "howto-word-docx-author-name-blind-review-short",
+  "affiliate": null,
+  "sources": [
+   "https://learn.microsoft.com/en-us/answers/questions/5874148/how-to-remove-personal-information-from-a-word-doc",
+   "https://forum.pkp.sfu.ca/t/maintain-anonymity-between-author-and-reviewer-in-ojs/12032"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "lXWEEJYR2c8",
+    "caption_id": "AUieDabuOK1meI43235C-R-dn6LWwlE0Dg0GYZnk6H0SkXGjs3LvikrT"
+   },
+   "short": {
+    "video_id": "q8KW4RrJTxo",
+    "caption_id": "AUieDaZTnCY_sITVKtw6z5_35N8rbWcJ4S5GIz2qBqT99Zll67CShNq7"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-word-docx-author-name-blind-review-reel"
+  }
  }
 ]

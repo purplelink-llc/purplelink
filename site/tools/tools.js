@@ -98,7 +98,7 @@ function renderError(resultEl, status, payload) {
 
 function renderErrorText(resultEl, status, payload) {
   if (status === 429) { resultEl.innerHTML = '<div class="tool-error" role="alert">You\'ve reached the daily limit. Please try again tomorrow.</div>'; return; }
-  if (payload && payload.error === "timeout") { resultEl.innerHTML = '<div class="tool-error" role="alert">Compilation took too long (over 60s). Your document may have an infinite loop or be too large for the free tool.</div>'; return; }
+  if (payload && payload.error === "timeout") { resultEl.innerHTML = '<div class="tool-error" role="alert">Compilation reached the free tool\'s time limit (60 seconds for a .tex file, 120 for a .zip project or a diff). Your document may have an infinite loop or be too large for the free tool.</div>'; return; }
   if (payload && payload.errors && payload.errors.length) {
     const lines = payload.errors.map((e) => `Line ${e.line}: ${escapeHtml(e.message)}`).join("\n");
     let html = `<div class="tool-error" role="alert">Compilation failed:\n${lines}</div>`;

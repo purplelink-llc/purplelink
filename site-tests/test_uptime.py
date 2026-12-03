@@ -57,6 +57,43 @@ class Workflow(unittest.TestCase):
                 self.assertEqual(line.split("|")[1], "GET", "probes never POST or create anything")
 
 
+class DoorChecksAreSafe(unittest.TestCase):
+    """Every line must be safe as a plain GET from any client (2026-12-03 monitoring pass).
+
+    The operator sensors on the Mac read this file too, always GET, follow redirects, and send a User-Agent that the
+    download counters do not skip. A free download door without a parameter would serve and count a real download
+    every 20 minutes."""
+
+    def setUp(self):
+        self.lines = [l for l in read("scripts/uptime-checks.txt").splitlines() if l.strip() and not l.startswith("#")]
+        self.rows = [l.split("|") for l in self.lines]
+
+    def test_every_line_parses(self):
+        for row in self.rows:
+            self.assertEqual(len(row), 4, row)
+            [int(c) for c in row[3].split(",")]
+        names = [r[0] for r in self.rows]
+        self.assertEqual(len(names), len(set(names)), "check names are unique")
+
+    def test_no_line_serves_or_counts_a_download(self):
+        for name, _, url, codes in self.rows:
+            self.assertNotIn("vitae-download", url, "Vitae is free: a bare GET serves and counts the DMG")
+            for param in ("trial=", "update=", "file=", "session_id=", "token=", "stats="):
+                self.assertNotIn(param, url, name)
+            if "-download" in url:
+                self.assertNotIn("200", codes.split(","), f"{name}: a download door must refuse, never serve")
+
+    def test_customer_doors_are_covered(self):
+        checks = read("scripts/uptime-checks.txt")
+        for door in ("moderntex", "keyfeel", "legroom", "tapefolio", "outbound-veil", "nee", "lenscrib",
+                     "modernpaper", "panely", "summonly", "lenses", "photo", "kit"):
+            self.assertIn(f"/.netlify/functions/{door}-download|400", checks)
+        for needle in ("/purchase-license|400", "barroom-download?feed=1|403",
+                       "/batterymeter/appcast.xml|200", "/rubblefront-subscribe|405", "/purchases-recover|405",
+                       "/support-message|405", "/newsletter-signup|405", "/tools/paper-review/status/|200"):
+            self.assertIn(needle, checks)
+
+
 class CheckScript(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -107,7 +144,7 @@ class CheckScript(unittest.TestCase):
 
 
 class IssueScript(unittest.TestCase):
-    def run_issue(self, failed, open_issue, body=""):
+    def run_issue(self, failed, open_issue, body="", gh_exit=0, expect_rc=0):
         with tempfile.TemporaryDirectory() as d:
             log = Path(d, "calls.log")
             gh = Path(d, "gh")
@@ -118,13 +155,15 @@ class IssueScript(unittest.TestCase):
                 f'  "issue list") echo "{open_issue}" ;;\n'
                 f'  "issue view") printf "%s" "{body}" ;;\n'
                 "esac\n"
+                f"exit {gh_exit}\n"
             )
             gh.chmod(gh.stat().st_mode | stat.S_IEXEC)
             ff = Path(d, "failed.txt")
-            ff.write_text(failed)
+            if failed is not None:      # None: the check died before writing its file
+                ff.write_text(failed)
             env = dict(os.environ, PATH=f"{d}:{os.environ['PATH']}", GITHUB_REPOSITORY="o/r", GITHUB_RUN_ID="1")
             r = subprocess.run(["bash", str(SCRIPTS / "uptime_issue.sh"), str(ff)], env=env, capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.returncode, expect_rc, r.stderr)
             return log.read_text().splitlines()
 
     def test_failure_opens_one_labelled_issue(self):
@@ -152,6 +191,24 @@ class IssueScript(unittest.TestCase):
     def test_healthy_with_no_issue_does_nothing(self):
         calls = self.run_issue("", "")
         self.assertFalse([c for c in calls if c.startswith(("issue create", "issue comment", "issue close"))])
+
+    def test_a_check_that_did_not_finish_never_closes_the_alert(self):
+        """A missing failed-file used to read as "all pass": the open issue was closed with "All checks pass again"."""
+        calls = self.run_issue(None, "7", "x <!-- failing: checkout -->")
+        self.assertFalse([c for c in calls if c.startswith("issue close")])
+        self.assertFalse([c for c in calls if "All checks pass again" in c])
+        self.assertTrue([c for c in calls if c.startswith("issue edit 7") and "uptime-check-did-not-finish" in c])
+
+    def test_a_check_that_did_not_finish_opens_an_alert(self):
+        calls = self.run_issue(None, "")
+        create = [c for c in calls if c.startswith("issue create")]
+        self.assertEqual(len(create), 1)
+        self.assertIn("uptime-check-did-not-finish", create[0])
+
+    def test_a_failed_gh_call_fails_the_step(self):
+        """If GitHub refuses the issue, the run must go red rather than lose the alert quietly."""
+        self.run_issue("checkout\n", "", gh_exit=1, expect_rc=1)
+        self.run_issue("", "7", gh_exit=1, expect_rc=1)
 
 
 if __name__ == "__main__":
