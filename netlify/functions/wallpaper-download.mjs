@@ -23,7 +23,15 @@ const STATS_STORE = "wallpaper-stats";
 const IMAGE_NAME = /^purplelink-[a-z0-9]+(-[a-z0-9]+){0,5}-(6k|macbook)\.jpg$/;
 const ZIP_NAME = /^purplelink-wallpapers-(6k|macbook)\.zip$/;
 const PREFIX = "/photography/wallpapers/files/";
-const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python-requests|httpclient|headless/i;
+// Not a person downloading: crawlers, link checkers, headless browsers and HTTP libraries. A 2026-12-03 link-check
+// crawl ("purplelink-linkcheck") counted 10 downloads because none of these matched. Node's built-in fetch sends
+// the bare user agent "node".
+const BOT_UA = new RegExp(
+  "bot|crawl|spider|slurp|preview|facebookexternalhit|headless|linkcheck|" +
+    "curl|wget|python-requests|python-urllib|python-httpx|aiohttp|httpclient|node-fetch|undici|axios|" +
+    "go-http-client|okhttp|java/|libwww-perl|scrapy|^node$",
+  "i",
+);
 
 function notFound() {
   return new Response("Not found", {
