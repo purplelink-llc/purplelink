@@ -245,6 +245,10 @@ async def run_aiscore(
         )
 
     evaluations = _parse_json_findings(raw)
+    if not evaluations:
+        # With no evaluations every item scores notMet, so the customer sees a low score, not an error.
+        logger.error("aiscore: no checklist evaluations could be read from the model reply (%d chars)",
+                     len(raw or ""))
     verdicts = {e["id"]: e.get("verdict", "notMet") for e in evaluations if e.get("id")}
     score = score_from_verdicts(verdicts, items)
     _emit(95, "scoring")

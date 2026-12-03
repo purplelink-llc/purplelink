@@ -1869,6 +1869,9 @@ async def _call_json_findings(
         salvaged = _salvage_json_objects(raw)
         if salvaged:
             return salvaged, "salvaged"
+    # The caller marks this section as an error; this line says why (two unreadable replies in a row).
+    logger.warning("model reply unreadable as a JSON array twice (model=%s, %d chars); section left empty",
+                   model, len(raw or ""))
     return [], "unparsed"
 
 
