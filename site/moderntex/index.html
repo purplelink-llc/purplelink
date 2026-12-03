@@ -403,7 +403,10 @@
             <p>One window holds the project, the source and the PDF it builds. Here is a sample manuscript in it, one part at a time.</p>
           </div>
           <figure class="flair-shot">
-            <img src="/assets/moderntex-screens/20-editor-v2-1416.webp" srcset="/assets/moderntex-screens/20-editor-v2-800.webp 800w, /assets/moderntex-screens/20-editor-v2-1416.webp 1416w, /assets/moderntex-screens/20-editor-v2.webp 2832w" sizes="(min-width: 900px) 64vw, 92vw" alt="ModernTex editor: the project's files, figures and .bib file in a sidebar, LaTeX source with syntax highlighting in the middle, and the two-page PDF it builds on the right" width="1416" height="836" decoding="async" loading="lazy">
+            <picture>
+              <source type="image/avif" srcset="/assets/moderntex-screens/20-editor-v2-800.avif 800w, /assets/moderntex-screens/20-editor-v2-1416.avif 1416w, /assets/moderntex-screens/20-editor-v2.avif 2832w" sizes="(min-width: 900px) 64vw, 92vw">
+              <img src="/assets/moderntex-screens/20-editor-v2-1416.webp" srcset="/assets/moderntex-screens/20-editor-v2-800.webp 800w, /assets/moderntex-screens/20-editor-v2-1416.webp 1416w, /assets/moderntex-screens/20-editor-v2.webp 2832w" sizes="(min-width: 900px) 64vw, 92vw" alt="ModernTex editor: the project's files, figures and .bib file in a sidebar, LaTeX source with syntax highlighting in the middle, and the two-page PDF it builds on the right" width="1416" height="836" decoding="async" loading="lazy">
+            </picture>
             <span class="flair-spot" aria-hidden="true"></span>
           </figure>
           <div class="flair-steps-wrap">
@@ -435,7 +438,10 @@
           <p>Drag boxes and arrows into place, pick colors from a swatch, resize by the corner, connect two shapes by dragging between them. Start from a flowchart, pipeline, state machine, or tree preset, or a blank canvas. Reopen an existing diagram from the Figures menu to keep editing it instead of redrawing it.</p>
         </div>
         <div class="screenshot-wide">
-          <img src="/assets/moderntex-screens/07-tikz-editor.webp" alt="ModernTex's TikZ Designer: a flowchart built from draggable, connected boxes with the generated TikZ code shown below, ready to insert at the cursor" width="2840" height="1812" decoding="async" loading="lazy">
+          <picture>
+            <source type="image/avif" srcset="/assets/moderntex-screens/07-tikz-editor-800.avif 800w, /assets/moderntex-screens/07-tikz-editor-1440.avif 1440w, /assets/moderntex-screens/07-tikz-editor.avif 2840w" sizes="(min-width: 1360px) 1280px, 94vw">
+            <img src="/assets/moderntex-screens/07-tikz-editor-1440.webp" srcset="/assets/moderntex-screens/07-tikz-editor-800.webp 800w, /assets/moderntex-screens/07-tikz-editor-1440.webp 1440w, /assets/moderntex-screens/07-tikz-editor.webp 2840w" sizes="(min-width: 1360px) 1280px, 94vw" alt="ModernTex's TikZ Designer: a flowchart built from draggable, connected boxes with the generated TikZ code shown below, ready to insert at the cursor" width="2840" height="1812" loading="lazy" decoding="async">
+          </picture>
         </div>
       </div>
       <div class="screenshot-block">
@@ -444,7 +450,10 @@
           <p>Paste a range straight from Excel or Google Sheets and it lands in the right cells. The table grows if the data is bigger, and the rest stays untouched if it is smaller. Return moves down a row, &#8997;Return breaks a line inside a cell, and dragging a column edge resizes it, as in a spreadsheet. Underneath is booktabs-style <code>tabular</code>.</p>
         </div>
         <div class="screenshot-wide">
-          <img src="/assets/moderntex-screens/08-table-editor.webp" alt="ModernTex's Table Editor: a three-column results table with a caption, and the generated booktabs LaTeX shown below" width="1488" height="974" decoding="async" loading="lazy">
+          <picture>
+            <source type="image/avif" srcset="/assets/moderntex-screens/08-table-editor-800.avif 800w, /assets/moderntex-screens/08-table-editor.avif 1488w" sizes="(min-width: 1360px) 1280px, 94vw">
+            <img src="/assets/moderntex-screens/08-table-editor.webp" srcset="/assets/moderntex-screens/08-table-editor-800.webp 800w, /assets/moderntex-screens/08-table-editor.webp 1488w" sizes="(min-width: 1360px) 1280px, 94vw" alt="ModernTex's Table Editor: a three-column results table with a caption, and the generated booktabs LaTeX shown below" width="1488" height="974" loading="lazy" decoding="async">
+          </picture>
         </div>
       </div>
       <p class="section-intro section-outro"><a href="/blog/tikz-and-tables-without-the-syntax/">Read more about both on the blog →</a></p>
@@ -455,11 +464,17 @@
       <p class="section-intro">Two small jobs from the end of a paper, done from the app instead of by hand.</p>
       <div class="mt-pair">
         <figure>
-          <img src="/assets/moderntex-screens/22-theorem-insert.webp" alt="ModernTex's command palette searched for theorem: Insert Theorem is selected, with Insert Proof, Insert Lemma and Insert Remark further down the list" width="562" height="450" decoding="async" loading="lazy">
+          <picture>
+            <source type="image/avif" srcset="/assets/moderntex-screens/22-theorem-insert.avif">
+            <img src="/assets/moderntex-screens/22-theorem-insert.webp" alt="ModernTex's command palette searched for theorem: Insert Theorem is selected, with Insert Proof, Insert Lemma and Insert Remark further down the list" width="562" height="450" decoding="async" loading="lazy">
+          </picture>
           <figcaption>Type <kbd>&#8679;&#8984;P</kbd>, then theorem. Insert Theorem puts the environment with a label at the cursor, and adds <code>\usepackage{amsthm}</code> and the <code>\newtheorem</code> line to the preamble when they are missing. Lemma, proposition, corollary, definition, remark and proof work the same way, also from the Insert menu.</figcaption>
         </figure>
         <figure>
-          <img src="/assets/moderntex-screens/23-export-zip.webp" alt="ModernTex's Export Project as ZIP sheet: options to include the compiled PDF and to make one folder for arXiv, and the list of files in the archive: main.tex, figures/ring.pdf, main.bbl, references.bib and sections/proof.tex" width="565" height="525" decoding="async" loading="lazy">
+          <picture>
+            <source type="image/avif" srcset="/assets/moderntex-screens/23-export-zip.avif">
+            <img src="/assets/moderntex-screens/23-export-zip.webp" alt="ModernTex's Export Project as ZIP sheet: options to include the compiled PDF and to make one folder for arXiv, and the list of files in the archive: main.tex, figures/ring.pdf, main.bbl, references.bib and sections/proof.tex" width="565" height="525" decoding="async" loading="lazy">
+          </picture>
           <figcaption>File &gt; Export &gt; Project as ZIP collects the main file, every file it reads with <code>\input</code> or <code>\include</code>, the figures, the .bib and .bbl files, and your class and style files. For arXiv it can make one folder with the references rewritten. Nothing in the project is changed.</figcaption>
         </figure>
       </div>
@@ -534,9 +549,25 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </div>
       </div>
       <p class="fix-note">This is an illustrative example, not a capture from the app. The wording varies with the error.</p>
-      <figure class="fix-shot">
-        <img src="/assets/moderntex-screens/21-error-fix-760.webp" srcset="/assets/moderntex-screens/21-error-fix-760.webp 760w, /assets/moderntex-screens/21-error-fix.webp 1520w" sizes="(min-width: 860px) 760px, 92vw" alt="ModernTex after a build with a typo on line 24: the line is marked in the margin, and a note under the source says Line 24: Unknown LaTeX command. Check for typos in command name, with a button that reads Replace \lamda with \lambda" width="760" height="348" decoding="async" loading="lazy">
-        <figcaption>The same kind of mistake in the app: a mistyped <code>\lambda</code> on a sample paper. The button makes the change and builds again.</figcaption>
+      <figure class="flair-compare flair-compare--source fix-compare" data-flair="compare">
+        <div class="flair-compare-frame">
+          <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/moderntex-screens/24-fix-before-800.avif 800w, /assets/moderntex-screens/24-fix-before-1040.avif 1040w, /assets/moderntex-screens/24-fix-before-1360.avif 1360w, /assets/moderntex-screens/24-fix-before-1920.avif 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw">
+              <img src="/assets/moderntex-screens/24-fix-before-1360.webp" srcset="/assets/moderntex-screens/24-fix-before-800.webp 800w, /assets/moderntex-screens/24-fix-before-1040.webp 1040w, /assets/moderntex-screens/24-fix-before-1360.webp 1360w, /assets/moderntex-screens/24-fix-before-1920.webp 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw" alt="Before: ModernTex after a build that failed on line 14, which reads lamda for lambda. The line is marked in the margin, a note under the source says Line 14: Unknown LaTeX command, with a button that reads Replace \lamda with \lambda, and a bar over the PDF says it shows the last successful build" width="1360" height="939" loading="lazy" decoding="async">
+            </picture>
+            <span class="flair-compare-tag" aria-hidden="true">Before</span>
+          </div>
+          <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/moderntex-screens/24-fix-after-800.avif 800w, /assets/moderntex-screens/24-fix-after-1040.avif 1040w, /assets/moderntex-screens/24-fix-after-1360.avif 1360w, /assets/moderntex-screens/24-fix-after-1920.avif 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw">
+              <img src="/assets/moderntex-screens/24-fix-after-1360.webp" srcset="/assets/moderntex-screens/24-fix-after-800.webp 800w, /assets/moderntex-screens/24-fix-after-1040.webp 1040w, /assets/moderntex-screens/24-fix-after-1360.webp 1360w, /assets/moderntex-screens/24-fix-after-1920.webp 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw" alt="After: the same window once line 14 reads lambda. The margin mark, the note and the bar over the PDF are gone, and the PDF is the new build" width="1360" height="939" loading="lazy" decoding="async">
+            </picture>
+            <span class="flair-compare-tag" aria-hidden="true">After</span>
+          </div>
+        </div>
+        <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
+        <figcaption>The same kind of mistake in the app, captured from ModernTex 3.4.2 on an invented paper: a mistyped <code>\lambda</code>, then the fix and a clean build. While a build fails, the PDF pane keeps the last good PDF and says so. The button in the note makes the change for you.</figcaption>
       </figure>
       <button type="button" class="btn btn-ghost fix-replay" data-motion-replay hidden>Replay the example</button>
     </section>
