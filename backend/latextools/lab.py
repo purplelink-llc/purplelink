@@ -21,12 +21,15 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import hmac
+import logging
 import secrets
 import time
 import urllib.parse as _up
 from typing import Awaitable, Callable
 
 from . import annual
+
+logger = logging.getLogger(__name__)
 
 PLAN_PREFIX = "lab_"
 PUBLICATION_PACK = "publication-pack"
@@ -921,6 +924,7 @@ async def run_sweep(store, *, now: float, secret: str, gen_token,
         try:
             snap = await fetch_subscription(plan["subscription_id"])
         except Exception:
+            logger.exception("lab sweep: subscription read raised for plan %s", plan.get("plan_id"))
             snap = None
         if not snap:
             out["errors"] += 1
@@ -928,6 +932,7 @@ async def run_sweep(store, *, now: float, secret: str, gen_token,
         try:
             res = sync(store, snap, gen_token=gen_token, now=now)
         except Exception:
+            logger.exception("lab sweep: sync failed for plan %s; no grant issued this pass", plan.get("plan_id"))
             out["errors"] += 1
             continue
         out["minted"] += len(res.get("minted", []))
