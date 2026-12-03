@@ -630,6 +630,8 @@
             // returns the same Atom XML unchanged.
             var url = "/.netlify/functions/arxiv-lookup?id=" + encodeURIComponent(id);
             return fetch(url).then(function (r) {
+              // 503 = arxiv-lookup's arxiv_unavailable: arXiv is throttling or slow.
+              if (r.status === 503) throw { kind: "busy" };
               if (!r.ok) throw { kind: "http", status: r.status };
               return r.text();
             }).then(function (xml) {
@@ -665,7 +667,9 @@
           }
 
           function handleError(err) {
-            if (err && err.kind === "notfound") {
+            if (err && err.kind === "busy") {
+              setStatus("arXiv is busy, try again in a minute.");
+            } else if (err && err.kind === "notfound") {
               setStatus("No record found for that identifier. Double-check it, or use manual entry.");
             } else if (err && err.kind === "http") {
               setStatus("The lookup service returned an error (HTTP " + err.status + "). Please try again later.");
