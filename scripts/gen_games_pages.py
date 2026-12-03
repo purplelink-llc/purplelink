@@ -468,7 +468,7 @@ CP_FAQ = [
     ('What is Rush?', 'Rush is a three-minute run mode on the same page. Puzzles start easy and get harder. A wrong move costs five seconds and a strike, three strikes end the run, and your score is the number of puzzles solved. Rush does not change your rating, and your best score is kept on this device.'),
     ("How is my puzzle rating worked out?", "It is an Elo rating, like a chess rating. Each puzzle has a rating from the Lichess database. If you solve a puzzle rated above you, you gain a lot; if you solve one well below you, you gain a little; a miss costs more the easier the puzzle was. Early on, ratings move faster, and they settle after about 20 puzzles."),
     ("Is this the same as my Lichess puzzle rating?", "No. It is a separate rating that starts at 1000 here, so the numbers are not comparable with Lichess or any other site."),
-    ("What counts as a miss?", "The first wrong move ends the puzzle, as on Lichess, and the correct line is shown. Show solution also counts as a miss. A move that gives checkmate is always accepted."),
+    ("What counts as a miss?", "The first wrong move ends the puzzle, as on Lichess. The board then waits at the position you missed, marks the right move, and lets you step through the solution at your own pace or replay it at the speed you choose. Show solution also counts as a miss. A move that gives checkmate is always accepted. You can try a missed puzzle again without it counting toward your rating."),
     ("Is there a daily limit?", "No. Play as many puzzles as you like. Each new puzzle is picked near your current rating and avoids ones you saw recently."),
     ("Do I need an account?", "No. Without one, your rating is kept on this device. Signing in with an email link keeps it across devices and lets you appear on the leaderboard if you choose."),
     ("How do the leaderboards work?", "Signed-in players can opt in under a display name. The board shows the top 100 by rating and the top 100 by rating gained this week. The rating service checks that every report is for a real puzzle taken in a plausible time and works out the rating itself, so the browser cannot send a rating."),
@@ -528,17 +528,39 @@ CP_BODY = """      <div class="games-wrap">
         <div id="ch-game" hidden>
           <p class="ch-turn" id="ch-turn"></p>
           <p class="ch-msg" id="ch-msg" role="status" aria-live="polite"></p>
-          <div class="cb-board" id="ch-board" role="group" aria-label="Chess board"></div>
-          <div class="ch-promo" id="ch-promo" hidden role="group" aria-label="Promote the pawn to">
-            <span>Promote to</span>
-            <button type="button" class="btn btn-ghost" data-p="q">Queen</button>
-            <button type="button" class="btn btn-ghost" data-p="r">Rook</button>
-            <button type="button" class="btn btn-ghost" data-p="b">Bishop</button>
-            <button type="button" class="btn btn-ghost" data-p="n">Knight</button>
+          <div class="cb-wrap" id="ch-wrap">
+            <div class="cb-board" id="ch-board" role="group" aria-label="Chess board"></div>
+            <div class="ch-promo" id="ch-promo" hidden role="dialog" aria-modal="true" aria-label="Promote the pawn to">
+              <button type="button" class="ch-promo-opt" data-p="q" aria-label="Queen"><span class="cb-piece" aria-hidden="true">♛</span></button>
+              <button type="button" class="ch-promo-opt" data-p="n" aria-label="Knight"><span class="cb-piece" aria-hidden="true">♞</span></button>
+              <button type="button" class="ch-promo-opt" data-p="r" aria-label="Rook"><span class="cb-piece" aria-hidden="true">♜</span></button>
+              <button type="button" class="ch-promo-opt" data-p="b" aria-label="Bishop"><span class="cb-piece" aria-hidden="true">♝</span></button>
+              <button type="button" class="ch-promo-x" data-p="" aria-label="Cancel the promotion">Cancel</button>
+            </div>
           </div>
+          <section class="ch-review" id="ch-review" hidden aria-label="The solution, move by move">
+            <p class="ch-review-note" id="ch-review-note"></p>
+            <ol class="ch-line" id="ch-line"></ol>
+            <div class="ch-steps" role="group" aria-label="Step through the solution">
+              <button type="button" class="btn btn-ghost ch-step" id="rv-start" aria-label="Go to the start"><svg class="ch-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 4h2v12H4zM16 4v12L7 10z"/></svg></button>
+              <button type="button" class="btn btn-ghost ch-step" id="rv-back" aria-label="Back one move"><svg class="ch-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M14 4v12L5 10z"/></svg></button>
+              <button type="button" class="btn btn-ghost ch-step ch-step--play" id="rv-play">Play</button>
+              <button type="button" class="btn btn-ghost ch-step" id="rv-fwd" aria-label="Forward one move"><svg class="ch-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 4v12l9-6z"/></svg></button>
+              <button type="button" class="btn btn-ghost ch-step" id="rv-end" aria-label="Go to the end"><svg class="ch-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M14 4h2v12h-2zM4 4v12l9-6z"/></svg></button>
+            </div>
+            <p class="ch-keys">Arrow keys step through the moves. Home and End jump to the start and the end.</p>
+            <div class="game-actions"><button type="button" class="btn btn-ghost" id="rv-retry">Try this puzzle again, unrated</button></div>
+          </section>
           <div class="game-actions" id="ch-controls">
             <button type="button" class="btn btn-ghost" id="ch-giveup">Show solution</button>
           </div>
+          <details class="ch-settings">
+            <summary>Settings</summary>
+            <label class="ac-check"><input type="checkbox" id="set-autoqueen"><span>Promote to a queen without asking. A puzzle whose answer needs another piece still asks.</span></label>
+            <label class="ch-speed"><span>Replay speed</span>
+              <select id="set-speed"><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select>
+            </label>
+          </details>
           <details class="ch-fen"><summary>Position as text (FEN)</summary><code id="ch-fen"></code></details>
           <section class="game-result rate-result" id="cr-result" hidden aria-labelledby="cr-head">
             <h2 id="cr-head"></h2>

@@ -464,7 +464,7 @@
   .game-dock { padding-left: 14px; padding-right: 14px; }
   .run { padding: 18px 14px; }
   .sd-grid { --sd: min(calc((100vw - 28px) / 9), 52px); }
-  .cb-board { --sq: min(calc((100vw - 28px) / 8), 64px); }
+  .cb-board, .cb-wrap { --sq: min(calc((100vw - 28px) / 8), 64px); }
   .ac-row { grid-template-columns: minmax(96px, 1.4fr) repeat(4, minmax(58px, 1fr)); gap: 6px; font-size: 0.86rem; }
   .ac-table[data-ranked] .ac-row { grid-template-columns: minmax(84px, 1.3fr) repeat(4, minmax(46px, 1fr)) minmax(74px, 1.2fr); gap: 4px; font-size: 0.8rem; }
 }
