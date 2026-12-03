@@ -52,8 +52,11 @@ test("Stockfish is self-hosted with its licence and source pointers", () => {
 
 test("the old daily-chess links go to the play page", () => {
   const toml = readFileSync(new URL("../../netlify.toml", import.meta.url), "utf8");
-  for (const from of ["/games/daily-chess", "/games/daily-chess/*"]) {
-    const re = new RegExp(`from = "${from.replace(/[*/]/g, "\\$&")}"\\s+to = "([^"]+)"`);
-    assert.equal(toml.match(re)?.[1], "/games/chess/", from);
+  // read each [[redirects]] block as plain text: from -> to
+  const to = {};
+  for (const block of toml.split("[[redirects]]").slice(1)) {
+    const from = block.match(/from = "([^"]+)"/)?.[1], dest = block.match(/to = "([^"]+)"/)?.[1];
+    if (from && !(from in to)) to[from] = dest;
   }
+  for (const from of ["/games/daily-chess", "/games/daily-chess/*"]) assert.equal(to[from], "/games/chess/", from);
 });
