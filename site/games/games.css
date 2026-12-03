@@ -355,6 +355,50 @@
 .ch-promo[hidden] { display: none; }
 .ch-fen { max-width: 520px; margin: 14px auto 0; font-size: 0.85rem; color: var(--muted); }
 .ch-fen code { display: block; margin-top: 6px; overflow-wrap: anywhere; font-family: ui-monospace, Menlo, monospace; }
+/* the board sits in a wrapper so the promotion picker can be laid over the promotion square */
+.cb-wrap { --sq: min(calc((100vw - 40px) / 8), 64px); position: relative; width: max-content; margin: 10px auto 14px; }
+.cb-wrap .cb-board { margin: 0; }
+.cb-wrap[data-promo] .cb-board { filter: brightness(0.5) saturate(0.6); }
+.ch-promo { position: absolute; top: 2px; left: 2px; z-index: 3; display: flex; flex-direction: column; width: var(--sq); border-radius: 0 0 10px 10px; background: var(--panel); box-shadow: 0 10px 28px oklch(0% 0 0 / 0.45); overflow: hidden; }
+.ch-promo[hidden] { display: none; }
+.ch-promo[data-col="0"] { left: calc(2px + var(--sq) * 0); }
+.ch-promo[data-col="1"] { left: calc(2px + var(--sq) * 1); }
+.ch-promo[data-col="2"] { left: calc(2px + var(--sq) * 2); }
+.ch-promo[data-col="3"] { left: calc(2px + var(--sq) * 3); }
+.ch-promo[data-col="4"] { left: calc(2px + var(--sq) * 4); }
+.ch-promo[data-col="5"] { left: calc(2px + var(--sq) * 5); }
+.ch-promo[data-col="6"] { left: calc(2px + var(--sq) * 6); }
+.ch-promo[data-col="7"] { left: calc(2px + var(--sq) * 7); }
+/* a light tile in both themes, so white and black pieces both read */
+.ch-promo-opt { display: grid; place-items: center; width: var(--sq); height: var(--sq); padding: 0; border: 0; border-bottom: 1px solid oklch(80% 0.03 310); background: oklch(93% 0.02 310); cursor: pointer; }
+.ch-promo-opt:hover, .ch-promo-opt:focus-visible { background: oklch(84% 0.07 310); }
+.ch-promo-opt:focus-visible, .ch-promo-x:focus-visible { outline: 3px solid var(--purple); outline-offset: -3px; }
+.ch-promo-x { min-height: 32px; padding: 6px 4px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--muted); font: 600 0.74rem/1 var(--font-body); cursor: pointer; }
+.ch-promo-x:hover { color: var(--ink); }
+.cb-sq[data-hint] { box-shadow: inset 0 0 0 4px var(--g-good), inset 0 0 0 100px color-mix(in oklch, var(--g-good) 24%, transparent); }
+/* a wrong move is striped as well as tinted, so it reads without colour */
+.cb-sq[data-wrong] { background-image: repeating-linear-gradient(45deg, color-mix(in oklch, var(--g-bad) 42%, transparent) 0 6px, transparent 6px 12px); }
+/* the solution, move by move */
+.ch-review { max-width: 560px; margin: 2px auto 12px; text-align: center; }
+.ch-review-note { margin: 0 0 8px; font-weight: 600; }
+.ch-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.ch-mv { min-height: 36px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: 650 0.92rem/1 var(--font-body); font-variant-numeric: tabular-nums; cursor: pointer; }
+.ch-mv[data-side="them"] { color: var(--muted); font-weight: 500; }
+.ch-mv:hover { border-color: var(--purple); }
+.ch-mv[aria-current] { border-color: var(--purple); background: var(--purple); color: oklch(99% 0.005 310); }
+.ch-mv:focus-visible { outline: 3px solid var(--purple); outline-offset: 2px; }
+.ch-steps { display: flex; justify-content: center; gap: 8px; }
+.ch-step { display: inline-grid; place-items: center; min-width: 48px; min-height: 44px; padding: 0 12px; }
+.ch-step--play { min-width: 84px; }
+.ch-step:disabled { opacity: 0.38; cursor: default; }
+.ch-ico { width: 18px; height: 18px; fill: currentColor; }
+.ch-keys { margin: 8px 0 0; color: var(--muted); font-size: 0.82rem; }
+@media (hover: none) { .ch-keys { display: none; } }
+.ch-settings { max-width: 520px; margin: 14px auto 0; font-size: 0.9rem; color: var(--muted); }
+.ch-settings summary, .ch-fen summary { cursor: pointer; }
+.ch-settings .ac-check { margin: 10px 0 8px; color: var(--ink); }
+.ch-speed { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.ch-speed select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); font: inherit; }
 .game-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 10px 0; }
 
 /* sudoku */

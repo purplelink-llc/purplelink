@@ -1,6 +1,8 @@
 /* Chess Puzzles: unlimited rated tactics from the Lichess puzzle database (CC0). The first wrong move ends the
    puzzle, like the Lichess trainer. A solve raises your rating, a miss lowers it. Move rules come from the
-   self-hosted chess.js. The next puzzle is a fresh page load. */
+   self-hosted chess.js (proven by netlify/tests/chess-rules.test.mjs). The next puzzle is a fresh page load.
+   After a puzzle ends, the board waits: the player steps through the solution or replays it at a chosen speed.
+   The rating report goes out the moment a puzzle is missed, so time spent reviewing never counts. */
 (function () {
   "use strict";
   var G = window.PLGames, R = window.PLRating, NAME = "chess-puzzles";
@@ -19,10 +21,16 @@
   var rush = { ms: 180000, penalty: 0, t0: 0, score: 0, strikes: 0, over: false, level: 600, seen: {}, timer: 0 };
   window.PLChessPuzzle = function () { return st.pz; };   // lets tests read the current puzzle
   var Chess = null;
-  var st = { pz: null, bucket: 0, game: null, ply: 1, done: false, won: false, sel: null, last: null, orient: "w", busy: false, focus: "e1", pendingPromo: null, t0: 0, rec: null, signedIn: false };
+  var st = { pz: null, raw: null, bucket: 0, game: null, ply: 1, done: false, won: false, sel: null, last: null, orient: "w", busy: false, focus: "e1", pendingPromo: null, t0: 0, rec: null, signedIn: false,
+    practice: false, hint: null, wrong: null, rv: null };
+
+  // Preferences kept on this device: promote without asking, and how fast a replay steps.
+  var PREF_KEY = "pl-chess-prefs", SPEED_MS = { slow: 1700, normal: 1000, fast: 550 };
+  function prefs() { var p = {}; try { p = JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch (e) { /* ignore */ } return { autoQueen: !!p.autoQueen, speed: SPEED_MS[p.speed] ? p.speed : "normal" }; }
+  function setPref(k, v) { var p = prefs(); p[k] = v; try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ } }
 
   function cur() { return { id: st.pz.id, bucket: st.bucket, t0: st.t0, ply: st.ply }; }
-  function save() { if (!RUSH && !st.done) R.current("chess", cur()); }
+  function save() { if (!RUSH && !st.done && !st.practice) R.current("chess", cur()); }
   function sq(f, r) { return "abcdefgh"[f] + (r + 1); }
   function say(t) { $("ch-msg").textContent = t || ""; }
 
@@ -64,12 +72,13 @@
       c.toggleAttribute("data-sel", st.sel === name);
       c.toggleAttribute("data-target", !!targets[name]);
       c.toggleAttribute("data-last", !!st.last && (st.last.from === name || st.last.to === name));
-      c.removeAttribute("data-hint");
+      c.toggleAttribute("data-hint", !!st.hint && (st.hint.from === name || st.hint.to === name));
+      c.toggleAttribute("data-wrong", !!st.wrong && (st.wrong.from === name || st.wrong.to === name));
       c.setAttribute("aria-label", name + (p ? ", " + (p.color === "w" ? "white " : "black ") + NAMES[p.type] : ", empty") + (targets[name] ? ", legal move" : ""));
       c.tabIndex = name === st.focus ? 0 : -1;
     }
     var side = st.game.turn() === "w" ? "White" : "Black";
-    $("ch-turn").textContent = st.done ? "" : side + " to move. " + (st.pz.moves.length - st.ply > 1 ? "Find the best move." : "Find the finishing move.");
+    $("ch-turn").textContent = st.done ? "" : (st.practice ? "Unrated retry. " : "") + side + " to move. " + (st.pz.moves.length - st.ply > 1 ? "Find the best move." : "Find the finishing move.");
     $("ch-fen").textContent = st.game.fen();
   }
 
@@ -99,40 +108,81 @@
   function attempt(from, to, promo) {
     var legal = st.game.moves({ square: from, verbose: true }).filter(function (m) { return m.to === to; });
     if (!legal.length) { st.sel = null; paint(); return; }
-    if (legal[0].promotion && !promo) { openPromotion(from, to); return; }
-    var uci = from + to + (promo || "");
     var expected = st.pz.moves[st.ply];
+    if (legal[0].promotion && !promo) {
+      // Auto-queen, unless this puzzle's answer here is a different piece: then the player must be able to choose it.
+      var under = expected && expected.slice(0, 4) === from + to && expected.length > 4 && expected[4] !== "q";
+      if (prefs().autoQueen && !under) promo = "q";
+      else { openPromotion(from, to); return; }
+    }
+    var uci = from + to + (promo || "");
     var m = st.game.move({ from: from, to: to, promotion: promo });
     var ok = uci === expected || st.game.isCheckmate();
     st.sel = null;
     if (!ok) {
-      st.game.undo();
-      paint();
-      var bad = cellOf(to);
-      if (bad) { bad.setAttribute("data-wrong", "1"); window.setTimeout(function () { bad.removeAttribute("data-wrong"); }, 700); }
       if (window.PLFX) { window.PLFX.play("bad"); window.PLFX.vibrate(40); window.PLFX.kick($("ch-board"), "fx-shake", 500); }
-      say("That is not the move.");
-      if (RUSH) { rushMiss(); return; }
-      reveal(false);
+      if (RUSH) { st.game.undo(); paint(); flashWrong(to); say("That is not the move."); rushMiss(); return; }
+      // Leave the wrong move on the board, marked, so the player sees what was played; then take it back.
+      st.wrong = { from: m.from, to: m.to, san: m.san };
+      st.last = { from: m.from, to: m.to };
+      paint();
+      miss(m.san);
       return;
     }
     st.last = { from: m.from, to: m.to };
     st.ply += 1;
     say("");
     paint(); moveFx(m);
-    if (st.game.isCheckmate() || st.ply >= st.pz.moves.length) { st.done = true; st.won = true; if (RUSH) { rushSolved(); return; } save(); finish(true, "solved"); return; }
+    if (st.game.isCheckmate() || st.ply >= st.pz.moves.length) {
+      st.done = true; st.won = true;
+      if (RUSH) { rushSolved(); return; }
+      if (st.practice) { practiceOver(true); return; }
+      finish(true, "solved");
+      review(st.ply - 1, "Solved. Step back through the line to see it again.");
+      return;
+    }
     save();
     reply();
   }
 
+  function flashWrong(to) {
+    var bad = cellOf(to);
+    if (bad) { bad.setAttribute("data-wrong", "1"); window.setTimeout(function () { bad.removeAttribute("data-wrong"); }, 700); }
+  }
+
+  // The promotion picker sits on the board over the promotion square, like a real board's piece box.
+  // Escape, Cancel or a click on the board puts the pawn back; Tab and the arrow keys stay inside it.
   function openPromotion(from, to) {
     st.pendingPromo = { from: from, to: to };
-    var box = $("ch-promo");
+    var box = $("ch-promo"), f = to.charCodeAt(0) - 97, col = st.orient === "w" ? f : 7 - f;
+    var color = st.game.turn();
+    box.setAttribute("data-col", String(col));
+    box.querySelectorAll(".cb-piece").forEach(function (s) { s.setAttribute("data-c", color); });
     box.hidden = false;
-    box.querySelector("button").focus();
+    $("ch-wrap").setAttribute("data-promo", "");
+    say("Choose a piece for the pawn on " + to + ".");
+    box.querySelector("button").focus({ preventScroll: true });
+    window.requestAnimationFrame(function () {
+      var r = box.getBoundingClientRect();
+      if (r.bottom > window.innerHeight - 8) window.scrollBy(0, r.bottom - window.innerHeight + 16);
+      else if (r.top < 64) window.scrollBy(0, r.top - 72);   // clear the sticky header
+    });
+  }
+  function closePromotion() {
+    var p = st.pendingPromo; st.pendingPromo = null;
+    $("ch-promo").hidden = true;
+    $("ch-wrap").removeAttribute("data-promo");
+    return p;
+  }
+  function choosePromotion(piece) {
+    var p = closePromotion(); if (!p) return;
+    if (!piece) { st.sel = null; say(""); paint(); var c = cellOf(p.from); if (c) c.focus(); return; }
+    say("");
+    attempt(p.from, p.to, piece);
   }
 
   function onSquare(name) {
+    if (st.pendingPromo) { choosePromotion(null); return; }
     if (st.done || st.busy) return;
     st.focus = name;
     var piece = st.game.get(name);
@@ -146,20 +196,111 @@
     var el = cellOf(name); if (el) el.focus();
   }
 
-  // After a miss or "Show solution": play out the real line so the player sees it, then rate.
-  function reveal(won) {
+  // A miss (a wrong move or "Show solution"). The result is reported now, so the clock stops here and a reload
+  // cannot undo it. Then the board takes back the wrong move and waits at the missed position for the player.
+  function miss(wrongSan) {
     if (st.done) return;
-    st.done = true; st.won = won;
-    R.current("chess", null);
-    var chain = st.pz.moves.slice(st.ply), k = 0;
-    (function step() {
-      if (k >= chain.length) { finish(true, "failed"); return; }
-      var m = st.game.move(parse(chain[k++]));
-      st.last = { from: m.from, to: m.to };
-      paint();
-      if (window.PLFX) window.PLFX.play(m.captured ? "capture" : "place");
-      window.setTimeout(step, 520);
-    })();
+    st.done = true; st.won = false; st.busy = true;
+    var at = st.ply - 1;
+    st.rv0 = line();
+    if (st.practice) practiceOver(false); else { R.current("chess", null); finish(true, "failed"); }
+    window.setTimeout(function () {
+      if (st.wrong) { st.game.undo(); }
+      st.busy = false;
+      review(at, wrongSan ? "You played " + wrongSan + ". The right move was " + st.rv0[at + 1].san + ", marked on the board." : "The right move is " + st.rv0[at + 1].san + ", marked on the board.");
+    }, wrongSan ? 900 : 0);
+  }
+
+  // Every position of the puzzle line: index k is the board after the first k+1 moves (index 0 is the start).
+  function line() {
+    var g = new Chess(st.pz.fen), out = [];
+    st.pz.moves.forEach(function (uci) { var m = g.move(parse(uci)); out.push({ fen: g.fen(), from: m.from, to: m.to, san: m.san }); });
+    return out;
+  }
+
+  function review(at, note) {
+    stopPlay();
+    st.rv0 = st.rv0 || line();
+    st.rv = { i: at, missAt: st.won ? -1 : at, timer: 0 };
+    $("ch-controls").hidden = true;
+    $("ch-review-note").textContent = note || "";
+    $("rv-retry").hidden = RUSH || st.won;
+    var ol = $("ch-line"); ol.textContent = "";
+    st.rv0.forEach(function (p, k) {
+      if (k === 0) return;
+      var li = document.createElement("li"), b = document.createElement("button");
+      b.type = "button"; b.className = "ch-mv"; b.setAttribute("data-k", String(k));
+      b.setAttribute("data-side", k % 2 ? "you" : "them");
+      b.textContent = p.san;
+      b.setAttribute("aria-label", "Move " + k + ", " + (k % 2 ? "your move " : "reply ") + spoken(p.san));
+      li.appendChild(b); ol.appendChild(li);
+    });
+    $("ch-review").hidden = false;
+    goTo(at, true);
+    $("rv-fwd").focus({ preventScroll: true });
+  }
+
+  function spoken(san) {
+    return san.replace("O-O-O", "castles long").replace("O-O", "castles short").replace(/x/g, " takes ").replace(/=([QRBN])/, function (_, p) { return " promotes to " + NAMES[p.toLowerCase()]; })
+      .replace(/^([KQRBN])/, function (_, p) { return NAMES[p.toLowerCase()] + " "; }).replace("#", ", checkmate").replace("+", ", check").replace(/\s+/g, " ").trim();
+  }
+
+  function goTo(i, quiet) {
+    var n = st.rv0.length - 1;
+    i = Math.max(0, Math.min(n, i));
+    st.rv.i = i;
+    var p = st.rv0[i];
+    st.game = new Chess(p.fen);
+    st.last = { from: p.from, to: p.to };
+    st.wrong = null;
+    st.hint = i === st.rv.missAt && i < n ? { from: st.rv0[i + 1].from, to: st.rv0[i + 1].to } : null;
+    st.sel = null;
+    paint();
+    $("ch-line").querySelectorAll(".ch-mv").forEach(function (b) {
+      var k = Number(b.getAttribute("data-k"));
+      if (k === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+    });
+    $("rv-start").disabled = $("rv-back").disabled = i === 0;
+    $("rv-end").disabled = $("rv-fwd").disabled = i === n;
+    if (i === n && st.rv.timer) stopPlay();
+    if (!quiet) say(i === 0 ? "The starting position." : "Move " + i + " of " + n + ": " + spoken(p.san) + ".");
+  }
+
+  function stepTo(i) {
+    var before = st.rv.i;
+    goTo(i);
+    if (st.rv.i === before + 1 && window.PLFX) { var m = st.rv0[st.rv.i]; window.PLFX.play(/x/.test(m.san) ? "capture" : "place"); }
+  }
+
+  function stopPlay() {
+    if (st.rv && st.rv.timer) { window.clearInterval(st.rv.timer); st.rv.timer = 0; }
+    var b = $("rv-play"); if (b) { b.textContent = "Play"; b.removeAttribute("aria-pressed"); }
+  }
+  function togglePlay() {
+    if (!st.rv) return;
+    if (st.rv.timer) { stopPlay(); return; }
+    if (st.rv.i >= st.rv0.length - 1) goTo(st.rv.missAt >= 0 ? st.rv.missAt : 0);
+    $("rv-play").textContent = "Pause"; $("rv-play").setAttribute("aria-pressed", "true");
+    st.rv.timer = window.setInterval(function () { stepTo(st.rv.i + 1); }, SPEED_MS[prefs().speed]);
+  }
+
+  // A retry is for practice: it never reports to the rating service.
+  function retry() {
+    stopPlay();
+    $("ch-review").hidden = true; $("cr-result").hidden = true; $("ch-controls").hidden = false;
+    st.practice = true;
+    begin(st.raw, st.bucket, null);
+    say("Unrated retry. Your rating already counted the first try.");
+  }
+  function practiceOver(won) {
+    $("ch-controls").hidden = true;
+    if (won) {
+      review(st.ply - 1, "Solved on a retry. It does not change your rating.");
+      $("cr-result").hidden = true;
+      $("rv-retry").hidden = true;
+      var next = document.createElement("a"); next.className = "gbtn"; next.href = "/games/chess-puzzles/"; next.textContent = "Next puzzle"; next.setAttribute("data-g", "chess-puzzles");
+      $("rv-retry").parentNode.appendChild(next);
+    }
   }
 
   function themes() {
@@ -169,6 +310,7 @@
   function finish(fresh, result) {
     $("ch-controls").hidden = true;
     var ms = Date.now() - st.t0;
+    R.current("chess", null);
     var done = function (out) {
       var rec = out.rec, delta = out.delta;
       R.current("chess", null); R.recentIds("chess", st.pz.id);
@@ -191,7 +333,7 @@
       join(out);
       if (window.PLAch) window.PLAch.check({ game: NAME, rated: true, idx: G.dayIndex(new Date(), "2026-10-04"), won: st.won, rating: rec.r, streak: rec.streak, n: rec.n, puzzleRating: st.pz.rating });
       G.track("game_end", NAME + ":" + (st.won ? "win" : "loss"));
-      $("cr-next").focus({ preventScroll: true });
+      if (!st.rv) $("cr-next").focus({ preventScroll: true });
     };
     R.report("chess", { id: st.pz.id, puzzleRating: st.pz.rating, result: result, ms: ms }).then(done);
   }
@@ -235,13 +377,48 @@
     });
     $("ch-giveup").addEventListener("click", function () {
       var b = $("ch-giveup");
-      if (!b.hasAttribute("data-armed")) { b.setAttribute("data-armed", "1"); b.textContent = "Press again: counts as a miss"; window.setTimeout(function () { b.removeAttribute("data-armed"); b.textContent = "Show solution"; }, 4000); return; }
-      reveal(false);
+      if (st.busy || st.done) return;
+      if (!st.practice && !b.hasAttribute("data-armed")) { b.setAttribute("data-armed", "1"); b.textContent = "Press again: counts as a miss"; window.setTimeout(function () { b.removeAttribute("data-armed"); b.textContent = "Show solution"; }, 4000); return; }
+      b.removeAttribute("data-armed"); b.textContent = "Show solution";
+      if (st.pendingPromo) closePromotion();
+      miss(null);
     });
-    $("ch-promo").addEventListener("click", function (e) {
+    var promo = $("ch-promo");
+    promo.addEventListener("click", function (e) {
       var b = e.target.closest("[data-p]"); if (!b || !st.pendingPromo) return;
-      var p = st.pendingPromo; st.pendingPromo = null; $("ch-promo").hidden = true;
-      attempt(p.from, p.to, b.getAttribute("data-p"));
+      choosePromotion(b.getAttribute("data-p"));
+    });
+    promo.addEventListener("keydown", function (e) {
+      var opts = Array.prototype.slice.call(promo.querySelectorAll("button")), k = opts.indexOf(document.activeElement);
+      if (e.key === "Escape") { e.preventDefault(); choosePromotion(null); return; }
+      var d = e.key === "ArrowDown" || e.key === "ArrowRight" || (e.key === "Tab" && !e.shiftKey) ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" || (e.key === "Tab" && e.shiftKey) ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      opts[(k + d + opts.length) % opts.length].focus();
+    });
+    $("rv-start").addEventListener("click", function () { stopPlay(); stepTo(0); });
+    $("rv-back").addEventListener("click", function () { stopPlay(); stepTo(st.rv.i - 1); });
+    $("rv-fwd").addEventListener("click", function () { stopPlay(); stepTo(st.rv.i + 1); });
+    $("rv-end").addEventListener("click", function () { stopPlay(); stepTo(st.rv0.length - 1); });
+    $("rv-play").addEventListener("click", togglePlay);
+    $("rv-retry").addEventListener("click", retry);
+    $("ch-line").addEventListener("click", function (e) { var b = e.target.closest(".ch-mv"); if (b) { stopPlay(); stepTo(Number(b.getAttribute("data-k"))); } });
+    // Step keys work anywhere on the page once a puzzle is over, except where the keys already mean something.
+    document.addEventListener("keydown", function (e) {
+      if (!st.rv || $("ch-review").hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+      var el = e.target, tag = el && el.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || (el && el.isContentEditable)) return;
+      if (el && el.closest && el.closest(".cb-sq")) return;
+      var go = { ArrowLeft: st.rv.i - 1, ArrowRight: st.rv.i + 1, Home: 0, End: st.rv0.length - 1 }[e.key];
+      if (go === undefined) return;
+      e.preventDefault(); stopPlay(); stepTo(go);
+    });
+    var pf = prefs(), aq = $("set-autoqueen"), sp = $("set-speed");
+    aq.checked = pf.autoQueen; sp.value = pf.speed;
+    aq.addEventListener("change", function () { setPref("autoQueen", aq.checked); });
+    sp.addEventListener("change", function () {
+      setPref("speed", sp.value);
+      if (st.rv && st.rv.timer) { stopPlay(); togglePlay(); }
     });
   }
 
@@ -252,7 +429,7 @@
   }
 
   function begin(raw, bucket, resume) {
-    st.bucket = bucket;
+    st.bucket = bucket; st.raw = raw;
     st.pz = { id: raw.i, fen: raw.f, moves: G.decodeText(raw.m).split(" "), rating: raw.r, themes: raw.t || [] };
     st.game = new Chess(st.pz.fen);
     var first = st.game.move(parse(st.pz.moves[0]));
@@ -262,7 +439,9 @@
     st.t0 = resume ? resume.t0 : Date.now();
     if (resume) for (var k = 1; k < (resume.ply || 1) && k < st.pz.moves.length; k++) { var mv = st.game.move(parse(st.pz.moves[k])); st.last = { from: mv.from, to: mv.to }; st.ply = k + 1; }
     $("ch-number").textContent = "Puzzle rated " + st.pz.rating;
-    st.sel = null; st.pendingPromo = null; st.done = false; st.won = false; st.busy = false;
+    st.sel = null; st.done = false; st.won = false; st.busy = false; st.hint = null; st.wrong = null; st.rv = null; st.rv0 = null;
+    closePromotion();
+    if (!RUSH) $("ch-review").hidden = true;
     build(); if (!st.wired) { wire(); st.wired = true; }
     st.focus = st.orient === "w" ? "e2" : "e7";
     $("ch-loading").hidden = true; $("ch-game").hidden = false;
