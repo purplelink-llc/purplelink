@@ -562,6 +562,64 @@ _REF_PAGE_FURNITURE = re.compile(
 _REF_BACK_MATTER = re.compile(r"(?im)^[ \t]*(?:about the authors?|appendix\b|copyright ©)")
 
 
+_NATBIB_YEAR = re.compile(r"(?<!\d)(?:1[89]|20)\d{2}[a-z]?(?!\d)")
+_PAGE_NUMBER_LINE = re.compile(r"^\d{1,3}$")
+# natbib puts the year last: "..., 2022." or "..., 2022. URL https://...". A line that only holds a year somewhere
+# ("ECML PKDD 2013, Prague, ..., pages 387-402.") does not end the entry.
+_NATBIB_END_YEAR = re.compile(r"(?<!\d)(?:1[89]|20)\d{2}[a-z]?\.(?:\s+(?:URL\b|https?://|doi:).*)?$")
+_NATBIB_TRAILER_LINE = re.compile(r"(?:URL\b|https?://|www\.|doi:|DOI\b|Accessed\b)")
+# An entry longer than this is body text that follows the list (an appendix paragraph), not a reference.
+_NATBIB_MAX_ENTRY_CHARS = 1500
+# Prose that follows the list cites in running text ("Zou et al. (2023) aim to", "(Bai et al., 2022b; ...").
+_NATBIB_PROSE_CITE = re.compile(r"et al\.\s*\((?:1[89]|20)\d{2}|\([A-Z][^()]{0,60}et al\.,\s*(?:1[89]|20)\d{2}")
+_NATBIB_NAME_PARTICLES = {"and", "et", "al", "van", "von", "der", "den", "de", "di", "da", "du", "dos", "del", "la", "le"}
+
+
+def _natbib_is_prose(entry: str) -> bool:
+    """Body text, not a reference: it cites in running text, or its first sentence (where a reference keeps its
+    author list) has four or more lowercase words that are not name particles."""
+    if _NATBIB_PROSE_CITE.search(entry):
+        return True
+    head = entry.split(". ", 1)[0]
+    lower = [w for w in re.findall(r"[A-Za-z][\w'’-]*", head) if w[0].islower() and w not in _NATBIB_NAME_PARTICLES]
+    return len(lower) >= 4
+
+
+def _split_natbib_wrapped(txt: str) -> Optional[list[str]]:
+    """Unnumbered lists with the year at the END of each entry (natbib plainnat/abbrvnat: NeurIPS, ICML, ICLR, ACL
+    preprints), wrapped over several lines: "Hadi Abdullah, ..., and Patrick Traynor. Demystifying limited" /
+    "adversarial transferability in ... In International Conference" / "on Learning Representations, 2022. URL ...".
+
+    A line ends an entry when it ends with the year (", 2022." or ", 2022. URL ..."), or ends with a period inside
+    the entry's URL tail; a "URL ..." line right after a closed entry reopens it. Lone page numbers are
+    dropped, and the list stops at the first entry too long to be a reference (body text after the list).
+    Prose after the list (an appendix that cites "Zou et al. (2023)") also ends it.
+    Returns None unless the blob is clearly wrapped (at least 40% of lines carry no year) and gives at least
+    three entries, so one-line-per-entry lists keep their old split."""
+    lines = [l.strip() for l in txt.split("\n")]
+    lines = [l for l in lines if l and not _PAGE_NUMBER_LINE.match(l)]
+    if len(lines) < 6 or sum(1 for l in lines if not _NATBIB_YEAR.search(l)) < 0.4 * len(lines):
+        return None
+    entries: list[str] = []
+    cur: list[str] = []
+    for line in lines:
+        if not cur and entries and _NATBIB_TRAILER_LINE.match(line):
+            cur = [entries.pop()]   # "URL ..." / "Accessed: ..." after "..., 2023." belongs to that entry
+        cur.append(line)
+        joined = " ".join(cur)
+        url_tail = _NATBIB_YEAR.search(joined) and re.search(r"URL\b|https?://", joined)
+        if line.endswith(".") and (_NATBIB_END_YEAR.search(line) or url_tail):
+            entries.append(" ".join(cur))
+            cur = []
+    if cur:
+        entries.append(" ".join(cur))
+    for i, e in enumerate(entries):
+        if len(e) > _NATBIB_MAX_ENTRY_CHARS or _natbib_is_prose(e):
+            entries = entries[:i]
+            break
+    return entries if len(entries) >= 3 else None
+
+
 def _split_references(refs_blob: str) -> list[str]:
     """Best-effort split of a flat references blob into individual entries.
 
@@ -600,6 +658,15 @@ def _split_references(refs_blob: str) -> list[str]:
     # A numbered list keeps priority: its wrapped lines can look author-year shaped ("Proc. IEEE Conf. (2019)"),
     # while a stray "20." page-number line in an author-year list gives only a few numbered markers.
     n_numbered = len(re.findall(r"(?m)^\s*(?:\[\d{1,3}\]|\d{1,3}\.)\s+\S", txt))
+    natbib = None
+    if len(ay_starts) >= 3 and n_numbered * 2 < len(ay_starts):
+        # A natbib list with the year at the end can carry a few lines that happen to look author-year shaped
+        # ("Lavina Daryanani. How to jailbreak chatgpt., 2023."); then the author-year split finds a handful of
+        # starts and swallows the list into a few giant entries. Prefer the natbib grouping when it finds at least
+        # three times as many entries; a real author-year list groups into about as many either way.
+        natbib = _split_natbib_wrapped(txt)
+    if natbib is not None and len(natbib) >= 3 * len(ay_starts):
+        return natbib
     if len(ay_starts) >= 3 and n_numbered * 2 < len(ay_starts):
         back = _REF_BACK_MATTER.search(ay_txt, ay_starts[-1])
         stop = back.start() if back else len(ay_txt)
@@ -621,6 +688,10 @@ def _split_references(refs_blob: str) -> list[str]:
     blanksep = [s.strip() for s in re.split(r"\n\s*\n", txt) if s.strip()]
     if len(blanksep) >= 3:
         return blanksep
+    # Pattern 3b: unnumbered natbib entries wrapped over several lines, year at the end (see _split_natbib_wrapped).
+    natbib = _split_natbib_wrapped(txt)
+    if natbib is not None:
+        return natbib
     # Pattern 4: single-line entries (each line is a ref) — only when the
     # average line length looks ref-shaped (>= 60 chars)
     lines = [s.strip() for s in txt.split("\n") if s.strip()]
