@@ -13,9 +13,9 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FILES = [
   "functions/checklist-signup.mjs", "functions/newsletter-signup.mjs", "functions/send-to-mac.mjs",
-  "functions/support-message.mjs", "functions/undershelf-waitlist.mjs", "lib/rubblefront-list.mjs",
-  "functions/rubblefront-broadcast.mjs",
+  "functions/support-message.mjs", "functions/undershelf-waitlist.mjs", "lib/rubblefront-list.mjs"
 ];
+// rubblefront-broadcast's batch has its own longer timeout and an Idempotency-Key: rubblefront-broadcast-idempotency.test.mjs.
 
 for (const f of FILES) {
   test(`${f}: every Resend fetch has a timeout signal`, () => {
