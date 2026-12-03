@@ -56,6 +56,10 @@ class SlowDict(dict):
         super().__setitem__(key, value)
 
 
+BROWSER_UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+              "Version/18.1 Safari/605.1.15")
+
+
 async def overlapping_previews(backend_app, n: int):
     """n preview POSTs at once (non-PDF bodies: rate checks, then a 400, then the counter), and a CORS preflight sent
     while they run. Returns (wall seconds, preflight seconds, responses)."""
@@ -63,7 +67,9 @@ async def overlapping_previews(backend_app, n: int):
     transport = httpx.ASGITransport(app=app, client=("203.0.113.7", 1234))
     async with httpx.AsyncClient(transport=transport, base_url="http://t") as http:
         async def post():
-            r = await http.post("/paper-review/preview", files={"file": ("x.pdf", b"not a pdf", "application/pdf")})
+            # A browser UA: the counter skips HTTP libraries such as httpx's default UA (test_preview_count_bots.py).
+            r = await http.post("/paper-review/preview", files={"file": ("x.pdf", b"not a pdf", "application/pdf")},
+                                headers={"user-agent": BROWSER_UA})
             return r.status_code, r.json()
 
         t0 = time.perf_counter()
