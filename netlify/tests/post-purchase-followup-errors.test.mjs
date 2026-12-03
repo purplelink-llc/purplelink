@@ -28,7 +28,7 @@ beforeEach(() => {
   console.log = (...a) => logs.push(a.join(" "));
   globalThis.fetch = async (url, opts = {}) => {
     signals.push(opts.signal);
-    if (String(url).includes("api.stripe.com")) return stripe();
+    if (String(url).startsWith("https://api.stripe.com/")) return stripe();
     return resend();
   };
 });
