@@ -85,4 +85,4 @@ def test_old_asa_reading_left_out_of_last_7_days_acquisition():
     assert td.revenue_metrics(hist, [], {"appleSearchAds": ASA_1005})["acquisition"] == []
     assert "Acquisition" not in td.metrics_block(td.revenue_metrics(hist, [], {"appleSearchAds": ASA_1005}))
     html = td.manual_ads_block({"appleSearchAds": ASA_1005})
-    assert "no reading since 2026-10-05" in html
+    assert "ended by choice on 2026-10-06" in html and "last reading 2026-10-05" in html

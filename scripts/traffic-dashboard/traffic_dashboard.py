@@ -3764,7 +3764,8 @@ def manual_ads_block(data: dict, admob: dict | None = None) -> str:
     asa_stale = bool(asa) and asa_reading_stale(asa)
     if asa and asa_stale:
         cs = asa.get("campaigns", [])
-        asa_html = (f"<p class='cust-line'>Apple Search Ads: no reading since {html.escape(str(asa.get('asOf')))}. "
+        asa_html = (f"<p class='cust-line'>Apple Search Ads: ended by choice on 2026-10-06, no longer collected; "
+                    f"last reading {html.escape(str(asa.get('asOf')))}. "
                     f"That reading ({html.escape(asa.get('window', '').lower())}) was ${sum(c.get('spend', 0) for c in cs):,.2f} spent, "
                     f"{sum(c.get('installs', 0) for c in cs):,} installs.</p>")
         asa = None
