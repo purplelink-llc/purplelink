@@ -14,17 +14,19 @@ const paid = (id, charge, extra = {}) => ({
   amount_total: 1999, customer_details: { email: `${id}@example.com` }, metadata: { product: "moderntex" },
   payment_intent: { latest_charge: { id: charge, refunded: false, amount_refunded: 0, disputed: false } }, ...extra,
 });
-const expired = (id, product, email) => ({
+const expired = (id, product, email, consent = null) => ({
   id, object: "checkout.session", status: "expired", payment_status: "unpaid", created: NOW - 7200, currency: "usd",
   amount_total: 1999, customer_details: email ? { email } : null, metadata: { product },
+  consent: consent ? { promotions: consent } : null,
 });
 const SESSIONS = [
   // Managed Payments: $19.99 + $5.00 VAT charged; Stripe's fee 640 includes the 500 VAT.
   paid("cs_mp", "ch_mp", { amount_total: 2499, total_details: { amount_tax: 500 } }),
   paid("cs_plain", "ch_plain"),
-  expired("cs_x1", "legroom", null),
+  expired("cs_x1", "legroom", null, "opt_in"),          // consent recorded, no email: not reachable
   expired("cs_x2", "legroom", null),
   expired("cs_x3", "legroom", "buyer@example.com"),
+  expired("cs_x4", "keyfeel", "buyer2@example.com", "opt_in"),
 ];
 const BTS = [
   { source: "ch_mp", type: "charge", amount: 2499, fee: 640, net: 1859 },
@@ -60,4 +62,11 @@ test("abandoned checkouts split engaged (email typed) from untouched sessions", 
   const body = await get();
   assert.equal(body.abandoned.legroom.expired, 3);
   assert.equal(body.abandoned.legroom.engaged, 1);
+});
+
+test("reachable needs both consent and an email; consent alone does not count", async () => {
+  const body = await get();
+  assert.equal(body.abandoned.legroom.consented, 1);
+  assert.equal(body.abandoned.legroom.reachable, 0);
+  assert.equal(body.abandoned.keyfeel.reachable, 1);
 });

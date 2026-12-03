@@ -263,14 +263,20 @@ export default async function handler(request) {
   // promotional-consent box (only those get a recovery email; netlify/lib/checkout-recovery.mjs).
   // `engaged`: the buyer typed an email on Stripe's page before it expired. A session nobody touched (a link
   // checker, a bot, an automated test) has no email, so engaged is the figure that means a real person left.
+  // `consented` and `recoverable` describe the session, not a person: Stripe can record the consent box with no email
+  // typed, and recoverable only means the recovery link was switched on. `reachable` (consented AND an email) is the
+  // number a recovery email can actually go to (2026-12-02: ModernTex showed 6 consented, 11 recoverable, 0 reachable).
   const abandoned = {};
   for (const s of sessions.rows) {
     if (s.status !== "expired" || !(s.created >= cutoff)) continue;
     const product = (s.metadata && s.metadata.product) || "unknown";
-    const a = abandoned[product] || (abandoned[product] = { expired: 0, engaged: 0, consented: 0, recoverable: 0 });
+    const a = abandoned[product] || (abandoned[product] = { expired: 0, engaged: 0, consented: 0, reachable: 0, recoverable: 0 });
     a.expired++;
-    if (s.customer_details && s.customer_details.email) a.engaged++;
-    if (s.consent && s.consent.promotions === "opt_in") a.consented++;
+    const email = !!(s.customer_details && s.customer_details.email);
+    const consent = !!(s.consent && s.consent.promotions === "opt_in");
+    if (email) a.engaged++;
+    if (consent) a.consented++;
+    if (consent && email) a.reachable++;
     if (s.after_expiration && s.after_expiration.recovery && s.after_expiration.recovery.enabled) a.recoverable++;
   }
 
