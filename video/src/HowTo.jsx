@@ -75,11 +75,17 @@ function Hook({ sc, v, cues, dur }) {
     <AbsoluteFill>
       <Backdrop px={0} py={0} />
       <Drift cues={cues} dur={dur}>
-      <Card v={v} style={{ display: "grid", gap: v ? 34 : 30 }}>
+      {/* With a capture the text keeps to the app scene's column (left in 16:9, top in 9:16), clear of the laptop. */}
+      <Card v={v} style={{ display: "grid", gap: v ? 34 : 30, ...(sc.img ? (v ? { top: 200 } : { left: 110, right: "auto", width: 580, top: 200 }) : {}) }}>
         <Q name="kicker" style={{ fontFamily: FONT_BODY, fontWeight: 800, fontSize: v ? 40 : 34, letterSpacing: "0.1em", textTransform: "uppercase", color: PURPLE, ...up(rv(cues.kicker)) }}>{sc.kicker || "Problem"}</Q>
-        <Q name="title" style={{ fontFamily: FONT_DISPLAY, fontWeight: 650, fontSize: v ? 112 : 136, lineHeight: 1.04, letterSpacing: "-0.02em", color: INK, ...up(rv(cues.title), 34) }}>{sc.title}</Q>
-        {sc.sub && <Q name="sub" style={{ fontFamily: FONT_BODY, fontWeight: 500, fontSize: v ? 54 : 56, lineHeight: 1.3, color: MUTED, ...up(rv(cues.sub)) }}>{sc.sub}</Q>}
+        <Q name="title" style={{ fontFamily: FONT_DISPLAY, fontWeight: 650, fontSize: sc.img ? (v ? 100 : 88) : (v ? 112 : 136), lineHeight: 1.04, letterSpacing: "-0.02em", color: INK, ...up(rv(cues.title), 34) }}>{sc.title}</Q>
+        {sc.sub && <Q name="sub" style={{ fontFamily: FONT_BODY, fontWeight: 500, fontSize: sc.img ? (v ? 50 : 40) : (v ? 54 : 56), lineHeight: 1.3, color: MUTED, ...up(rv(cues.sub)) }}>{sc.sub}</Q>}
       </Card>
+      {sc.img && (
+        <div style={{ position: "absolute", left: 0, top: 0, width: v ? 1080 : 1920, height: v ? 1920 : 1080, opacity: rv(cues.img, 0.5) }}>
+          <AppLaptop img={sc.img} t={t} dur={dur} v={v} width={v ? 1080 : 1920} height={v ? 1920 : 1080} />
+        </div>
+      )}
       </Drift>
     </AbsoluteFill>
   );

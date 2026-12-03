@@ -113,3 +113,12 @@ class StandaloneLaunchVideo(unittest.TestCase):
     def test_a_standalone_video_still_needs_a_hook(self):
         sb = copy.deepcopy(LENSES); sb["scenes"] = [s for s in sb["scenes"] if s["type"] != "hook"]
         self.assertTrue(errors(sb))
+
+    def test_a_rerun_can_read_a_committed_fixture(self):
+        # The ModernPaper series re-checks the file the app wrote, committed under video/howto/fixtures/.
+        self.assertEqual(gate.rerun('printf %s "$HOWTO_REPO"'), str(ROOT))
+
+    def test_modernpaper_is_a_rotation_app_outside_the_daily_cycle(self):
+        rot = json.loads((ROOT / "video" / "howto" / "rotation.json").read_text())
+        self.assertIn("modernpaper", [a["app"] for a in rot["apps"]])
+        self.assertNotIn("modernpaper", rot["cycle"])   # its own series; the main job never picks it

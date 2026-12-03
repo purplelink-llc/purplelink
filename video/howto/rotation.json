@@ -1,5 +1,5 @@
 {
- "note": "Daily problem-and-fix videos: the job takes cycle[next], then advances next (mod len). ModernTex has 4 of 14 slots: LaTeX problems carry the most search demand.",
+ "note": "Daily problem-and-fix videos: the job takes cycle[next], then advances next (mod len). ModernTex has 4 of 14 slots: LaTeX problems carry the most search demand. modernpaper is in apps but not in cycle: it has its own daily PDF series (video/howto/modernpaper-topics.json, scheduled task daily-modernpaper-video), so the main cycle never picks it.",
  "apps": [
   {
    "app": "moderntex",
@@ -55,6 +55,11 @@
    "app": "scholar-utility-belt",
    "page": "https://purplelink.llc/scholar-utility-belt/",
    "topics": "Google Scholar: journal rankings, h-index, retractions"
+  },
+  {
+   "app": "modernpaper",
+   "page": "https://purplelink.llc/modernpaper/",
+   "topics": "PDF problems on a Mac: redaction, metadata, blank pages, margins, page numbers, converting, splitting, comparing"
   }
  ],
  "cycle": [

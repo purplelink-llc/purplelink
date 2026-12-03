@@ -225,6 +225,30 @@ hype words; no destructive commands; `sudo` only for `tlmgr` with tug.org/ctan.o
 `site-tests/test_howto_gate.py`. `node_modules` lives at `/Volumes/Extreme SSD/_node/purplelink-video/node_modules`
 (symlink it into a fresh worktree).
 
+### ModernPaper PDF series (a second daily video, held until Ben says yes)
+
+Common PDF problems that ModernPaper solves, built and published with the same storyboard, gate, build and publish
+steps as above. `modernpaper` is in `howto/rotation.json` `apps` but not in `cycle`, so the main job never picks it and
+`howto-publish.py` never moves the main rotation for it. Its own scheduled task (`daily-modernpaper-video`) picks the
+topic instead:
+
+- **Topic bank:** `howto/modernpaper-topics.json`, ranked by estimated demand (forum evidence read on 2026-12-03, not
+  measured search volume), then by whether macOS has no free fix. The task takes the first open topic whose feature the
+  live page https://purplelink.llc/modernpaper/ states that day (the app scene may claim only what the page says),
+  and whose slug is not in `howto/ledger.json`.
+- **Real app captures:** `scripts/howto_mp_capture.sh` copies a built ModernPaper to `/private/tmp/mp-howto-capture`
+  with the id `llc.purplelink.modernpaper.howtocap.handtest` (a `.handtest` id keeps trial and key in memory; it is not
+  the release gate's `llc.purplelink.modernpaper.handtest`), opens invented files in it with `open -g`, and captures
+  only its window (`screencapture -l`). It stops if the frontmost app changes. Menus report disabled while the window
+  is not key, so menu commands cannot be driven in the background: an after state comes only from a launch option
+  that runs the menu's own call (`--redact-check` for Save Redacted Copy) or from opening a file (a .docx opens as a
+  PDF). Otherwise the video shows the real before state and the app scene states the page's claim.
+- **Fixtures:** invented files under `howto/fixtures/modernpaper/<slug>/`, including the file the app wrote; a
+  verification command reads them through `$HOWTO_REPO`, so the gate re-checks the after state too. Check every
+  fixture for personal metadata (`strings f.pdf | grep -i -e author -e /T`) before committing: PDFKit stamps
+  annotations with the Mac user's full name unless `userName` is set.
+- Pictures go in `assets/howto/modernpaper/<slug>/`; the icon is `assets/howto/modernpaper/icon.png`.
+
 ## ModernTex Reddit video ads
 
 Square (1200x1200) and 4:5 (1200x1500) cuts at 30 fps, the sizes Reddit's Video Ad Specifications recommend for mobile

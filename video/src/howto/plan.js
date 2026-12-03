@@ -39,7 +39,12 @@ export function sceneCues(sc, words, dur) {
   if (sc.type === "hook") {
     const sub = sc.sub && have ? anchor(sc.sub, words) : null;
     const title = Math.max(first, 0.2);
-    return fin({ kicker: 0.1, title, sub: Math.max(sub ? sub.at : title + 0.5, title + 0.4) }, 0.7, dur);
+    const subAt = Math.max(sub ? sub.at : title + 0.5, title + 0.4);
+    if (!sc.img) return fin({ kicker: 0.1, title, sub: subAt }, 0.7, dur);
+    // A hook may show a real capture of the problem (the ModernPaper PDF series): it fades in on the word named by
+    // img_at, else a beat after the subtitle, and the laptop frame covers the card the way the app scene's does.
+    const at = sc.img_at && have ? anchor(sc.img_at, words) : null;
+    return fin({ kicker: 0.1, title, sub: subAt, img: Math.max(at ? at.at : subAt + 0.8, subAt + 0.3) }, 0.7, dur);
   }
   if (sc.type === "cause") return fin({ text: first }, 0.7, dur);
   if (sc.type === "app") {
