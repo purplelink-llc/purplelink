@@ -2,7 +2,7 @@
 //
 // Posts the chosen PDF to POST /paper-review/preview and renders the counts
 // and up to three findings it returns. The endpoint runs no AI: it reads the
-// reference list, checks it against CrossRef, scans for anonymity leftovers
+// reference list, checks it against CrossRef (OpenAlex for unanswered ones), scans for anonymity leftovers
 // and discards the file. Everything from the response is written with
 // textContent, never innerHTML, because the quotes are manuscript text.
 (function () {
@@ -110,7 +110,7 @@
 
     var dl = el("dl", "pr-preview-counts");
     dl.appendChild(countCard("References found", counts.references_found || 0));
-    dl.appendChild(countCard("Confirmed by CrossRef", counts.verified || 0));
+    dl.appendChild(countCard("Confirmed by CrossRef or OpenAlex", counts.verified || 0));
     dl.appendChild(countCard("Partial matches", counts.weak_matches || 0));
     dl.appendChild(countCard("No match", (counts.not_found || 0) + (counts.doi_mismatches || 0)));
     if (counts.retracted) dl.appendChild(countCard("Retracted", counts.retracted));
@@ -189,7 +189,7 @@
 
     results.hidden = true;
     setBusy(true);
-    setStatus("Checking the reference list against CrossRef. This can take up to a minute.", "busy");
+    setStatus("Checking the reference list against CrossRef and OpenAlex. This can take up to a minute.", "busy");
 
     var body = new FormData();
     body.append("file", file, file.name);
