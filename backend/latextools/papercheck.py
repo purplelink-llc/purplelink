@@ -2056,7 +2056,7 @@ def _pacer(pool: str, interval: float, max_in_flight: int) -> _Pacer:
 
 
 async def paced_get(client, url: str, *, pool: str, interval: float, max_in_flight: int,
-                    retries: Optional[int] = None, **kwargs):
+                    retries: Optional[int] = None, method: str = "GET", **kwargs):
     """client.get through a per-loop pacer for `pool`, retried on 429/503 with a short backoff.
 
     A Retry-After longer than CROSSREF_RETRY_CAP_SECONDS (a spent daily budget, not a burst) is not waited out:
@@ -2067,7 +2067,7 @@ async def paced_get(client, url: str, *, pool: str, interval: float, max_in_flig
     for attempt in range(retries + 1):
         async with pacer.slots:
             await pacer.wait_turn()
-            resp = await client.get(url, **kwargs)
+            resp = await (client.post if method == "POST" else client.get)(url, **kwargs)
         if resp.status_code not in (429, 503) or attempt == retries:
             return resp
         try:
@@ -2111,6 +2111,27 @@ async def s2_keyless_get(client, url: str, **kwargs):
     """client.get for an api.semanticscholar.org search without a key: shared pacer, no retry. Raises what client.get raises."""
     return await paced_get(client, url, pool="semantic-scholar-search", interval=S2_KEYLESS_INTERVAL, max_in_flight=1,
                            retries=0, **kwargs)
+
+
+# POST /graph/v1/paper/batch looks up to 500 ids ("DOI:10.x/y") in one request. Measured 2026-12-02 on the 50-entry
+# DSS list: one call answered 44 of 45 DOIs in 0.3 s, keyed or keyless, where 50 keyed title searches 1.1 s apart drew
+# 49-55 429s and answered 26-31 in 88 s. The 429s come from S2's gateway even after the key sat idle 30 s with no
+# container running, so pacing harder (or across containers) cannot remove them; fewer requests can.
+S2_BATCH_URL = "https://api.semanticscholar.org/graph/v1/paper/batch"
+S2_BATCH_MAX_IDS = 500
+S2_BATCH_RETRIES = 3
+
+
+async def s2_batch_post(client, ids: list, *, fields: str, key: str = ""):
+    """POST /paper/batch for up to S2_BATCH_MAX_IDS ids, through the same pacer as the caller's other S2 requests
+    (keyed or keyless) and retried on 429/503. Raises what client.post raises."""
+    if key:
+        return await paced_get(client, S2_BATCH_URL, pool="semantic-scholar-key", interval=S2_KEYED_INTERVAL,
+                               max_in_flight=1, retries=S2_BATCH_RETRIES, method="POST",
+                               params={"fields": fields}, json={"ids": ids}, headers={"x-api-key": key})
+    return await paced_get(client, S2_BATCH_URL, pool="semantic-scholar-search", interval=S2_KEYLESS_INTERVAL,
+                           max_in_flight=1, retries=S2_BATCH_RETRIES, method="POST",
+                           params={"fields": fields}, json={"ids": ids})
 
 
 async def crossref_get(client, url: str, **kwargs):
