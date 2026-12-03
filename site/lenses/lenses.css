@@ -19,3 +19,11 @@
 .lenses-table td, .lenses-table th { vertical-align: top; }
 .lenses-profile-list { padding-left: 1.2em; max-width: 70ch; }
 .lenses-profile-list li { margin-top: 8px; }
+
+/* The before/after sliders show whole simulated views, so on a phone they keep their 16:9 shape
+   instead of the shared 4:5 crop. */
+@media (max-width: 640px) {
+  .lenses-ba .flair-compare-pane img { aspect-ratio: 16 / 9; }
+}
+/* Each view carries its "Simulated view through the glasses" label at the bottom: keep it uncovered. */
+.lenses-ba .flair-compare-tag { top: 12px; bottom: auto; }
