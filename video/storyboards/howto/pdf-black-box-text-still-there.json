@@ -100,9 +100,9 @@
  "thumbs": {
   "A": {
    "kind": "diff",
-   "hook": "The box hides nothing",
+   "hook": "Not hidden",
    "before": "Home address: 14 Alder Lane",
-   "after": "Redacted content is permanently removed."
+   "after": "Markup toolbar > Redact"
   },
   "B": {
    "kind": "focus",

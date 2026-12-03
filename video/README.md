@@ -248,6 +248,8 @@ topic instead:
   fixture for personal metadata (`strings f.pdf | grep -i -e author -e /T`) before committing: PDFKit stamps
   annotations with the Mac user's full name unless `userName` is set.
 - Pictures go in `assets/howto/modernpaper/<slug>/`; the icon is `assets/howto/modernpaper/icon.png`.
+- Thumbnail A's hook fits about 12 characters on one line; a longer hook wraps under the before/after bars. Read
+  `thumb-A.jpg` after every build.
 
 ## ModernTex Reddit video ads
 
