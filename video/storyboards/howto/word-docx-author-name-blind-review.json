@@ -1,0 +1,105 @@
+{
+ "id": "howto-word-docx-author-name-blind-review",
+ "app": "paper-review",
+ "title": "Word .docx still lists your name as Author on Mac (remove it before blind review)",
+ "short_title": "Blinded your Word manuscript? Your name may still be in the file",
+ "url": "purplelink.llc/tools/paper-review",
+ "page": "https://purplelink.llc/tools/paper-review/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://learn.microsoft.com/en-us/answers/questions/5874148/how-to-remove-personal-information-from-a-word-doc",
+  "https://forum.pkp.sfu.ca/t/maintain-anonymity-between-author-and-reviewer-in-ojs/12032"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf 'Title\\n\\nBody.\\n' > p.txt && textutil -convert docx -author 'Jane Smith' p.txt -output paper.docx && unzip -p paper.docx docProps/core.xml | grep -oE '<(dc:creator|cp:lastModifiedBy)>[^<]*'",
+    "output": "<dc:creator>Jane Smith"
+   },
+   {
+    "cmd": "plutil -p '/Applications/Microsoft Word.app/Contents/Resources/en.lproj/csecure.strings' | grep -o 'Protect Document\\.\\.\\.\\|Remove personal information from this file on save' | sort -u",
+    "output": "Protect Document...\nRemove personal information from this file on save"
+   },
+   {
+    "cmd": "grep -o 'removes all user information from comments, revisions, and the properties dialog box upon saving' '/Applications/Microsoft Word.app/Contents/Resources/Word.sdef'",
+    "output": "removes all user information from comments, revisions, and the properties dialog box upon saving"
+   }
+  ],
+  "docs": [
+   "https://learn.microsoft.com/en-us/office/vba/api/word.document.removepersonalinformation",
+   "https://learn.microsoft.com/en-us/answers/questions/5874148/how-to-remove-personal-information-from-a-word-doc"
+  ],
+  "notes": "Run 2026-12-03 on the Mac mini under /bin/zsh. The sample paper.docx is made with macOS textutil, which writes the -author value into docProps/core.xml as dc:creator, the same field Word fills from your name; a file saved by Word usually also carries cp:lastModifiedBy, so the command looks for both. Only dc:creator is printed for this sample. The GUI fix was not clicked (no GUI automation of Word): the second run reads Word 16.115.3's own English strings for the Protect Document dialog and confirms the menu item 'Protect Document...' and the checkbox 'Remove personal information from this file on save' exist; the site guide site/guides/remove-metadata-word-document-mac/ read the same options under Tools, Protect Document, Privacy in Word 16.114.3, and the Microsoft Q&A accepted answer (MVP) points Word for Mac 16.108.1 users to Tools, then Protect Document. The third run quotes Word's scripting dictionary for the same setting (RemovePersonalInformation, documented on Microsoft Learn): it removes user information from comments, revisions and the properties dialog box on save. No check scene: the result of the checkbox was not produced here, so no after output is shown; the narration tells the viewer to run the same command again. The Paper Review page states the free check takes a PDF or Word file, confirms references against CrossRef or OpenAlex, and looks for anonymity leftovers; the app scene claims only that."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Double-blind review",
+   "title": "Your name is still in the Word file",
+   "sub": "Not on the page. In the file's properties.",
+   "narration": "You took your name off the title page of your Word manuscript. But the file itself can still list you as the author, where a reviewer can find it."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ unzip -p paper.docx docProps/core.xml | grep -oE '<(dc:creator|cp:lastModifiedBy)>[^<]*'",
+    "<dc:creator>Jane Smith"
+   ],
+   "narration": "A docx file is a zip archive, and its properties sit in core dot x m l. The creator field still says Jane Smith."
+  },
+  {
+   "type": "cause",
+   "text": "Word saves your name as the file's Author and Last Modified By. Blinding the title page does not touch them.",
+   "narration": "Word writes your name into the file's properties when it saves. Editing the text, even removing every name on the page, leaves those fields alone. Comments and tracked changes carry your name too."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Word for Mac",
+   "lines": [
+    "Tools > Protect Document...",
+    "Remove personal information from this file on save",
+    "Click OK, then save the file",
+    "Run the unzip command again"
+   ],
+   "ui": "The setting is saved per document. Set it in every file you send.",
+   "narration": "Open the Tools menu and choose Protect Document. Under Privacy, turn on Remove personal information from this file on save. Click OK and save. Run the unzip command again to check. The setting is saved per document. Set it in every file you send."
+  },
+  {
+   "type": "app",
+   "name": "Paper Review",
+   "line": "Upload the PDF or Word file. The free check looks for anonymity leftovers and confirms your references.",
+   "url": "purplelink.llc/tools/paper-review",
+   "img": "site/assets/tool-shots/paper-review-sample.webp",
+   "narration": "Before a double-blind submission, upload your PDF or Word file to Paper Review's free check. It looks for anonymity leftovers, and shows how many of your references CrossRef or OpenAlex can confirm."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Your name is in the file",
+   "before": "<dc:creator>Jane Smith",
+   "after": "Remove personal information from this file on save"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Blind review?\nCheck the .docx",
+   "lines": [
+    "<dc:creator>Jane Smith"
+   ],
+   "hl": "Jane Smith"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Paper Review",
+   "line": "Check for anonymity leftovers before you submit",
+   "img": "site/assets/tool-shots/paper-review-sample.webp",
+   "zoom": 1.2,
+   "pos": "30% 40%"
+  }
+ }
+}
