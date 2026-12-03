@@ -28,6 +28,9 @@ OUT="$STATE/$DAY"
 # class_name scripts do not resolve. Refresh and re-import (seconds when cached) before each capture.
 export RF_WORKTREE="${RF_WORKTREE:-/Volumes/Extreme SSD/_worktrees/RubbleFront/daily-capture}"
 [ -d "$RF_WORKTREE/game" ] || { echo "no capture worktree at $RF_WORKTREE"; exit 66; }
+# Godot's --import rewrites the compiled game/locale/*.translation files (same size, new bytes), and the next
+# day's checkout then refuses to overwrite them (failed 12-01 and 12-02). They are generated, so drop them first.
+git -C "$RF_WORKTREE" checkout -q -- 'game/locale/*.translation'
 git -C "$RF_WORKTREE" fetch -q origin && git -C "$RF_WORKTREE" checkout -q --detach origin/main
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path "$RF_WORKTREE/game" --import >/dev/null 2>&1 || true
 export WDOG=200 RES=1024x1790
