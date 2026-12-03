@@ -409,3 +409,16 @@ test("annual checkout is closed to new buyers unless PAPER_REVIEW_ANNUAL_OPEN=1 
   assert.equal(res.status, 400);
   assert.equal(body, null, "no Stripe session is made");
 });
+
+test("a plan-link request Modal answers with a 5xx is logged, while the visitor still sees the same page", async () => {
+  modalReply["/paper-review/annual-link"] = { status: 503, body: {} };
+  const logged = mock.method(console, "error", () => {});
+  try {
+    const r = await plan(planReq("POST", { form: { action: "link", email: "has-plan@example.com" } }));
+    assert.equal(r.status, 200);
+    assert.match(await r.text(), /Check your email/);
+    assert.ok(logged.mock.calls.some((c) => /\/paper-review\/annual-link answered 503/.test(String(c.arguments[0]))));
+  } finally {
+    logged.mock.restore();
+  }
+});

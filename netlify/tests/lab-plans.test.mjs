@@ -963,3 +963,19 @@ test("an IP can claim 30 times a day, then is stopped", async () => {
 test("other methods are refused", async () => {
   assert.equal((await start(startReq("DELETE"))).status, 405);
 });
+
+test("a link request Modal fails is logged, while the visitor still sees the same page", async () => {
+  for (const reply of [new Error("connect refused"), { status: 503, body: {} }]) {
+    modalReply["/lab/link"] = reply;
+    const logged = mock.method(console, "error", () => {});
+    try {
+      const r = await plan(planReq("POST", { form: { action: "link", email: "has-plan@example.com" } }));
+      assert.equal(r.status, 200);
+      assert.match(await r.text(), /Check your email/);
+      assert.ok(logged.mock.calls.some((c) => String(c.arguments[0]).includes("/lab/link")),
+        `failure logged for ${reply instanceof Error ? "an error" : reply.status}`);
+    } finally {
+      logged.mock.restore();
+    }
+  }
+});
