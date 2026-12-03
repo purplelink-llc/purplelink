@@ -469,6 +469,15 @@
 }
 .flair-compare-control[hidden] { display: none; }
 .flair-compare-control input { flex: 1; min-height: 32px; accent-color: var(--purple); cursor: ew-resize; }
+/* On a phone the whole window is too small to read, so both captures crop to the same
+   region (the participant block) and stay aligned under the line. */
+@media (max-width: 640px) {
+  .flair-compare-pane img {
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: 22% 30%;
+  }
+}
 .flair-compare figcaption { margin-top: 14px; font-size: 0.85rem; color: var(--muted); text-align: center; max-width: 68ch; margin-inline: auto; }
 /* On paper both copies show, side by side. */
 @media print {

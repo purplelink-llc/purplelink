@@ -8,6 +8,8 @@
 #
 # Fixtures come from modernpaper_fixtures.py (invented documents only). Every state is reached with the app's own
 # launch options, so nothing is typed or clicked. Stops at the first failure.
+# Read mode (--read) opens a second window and the shot helper takes the first one, so there is no Read mode still.
+# --window-snapshot is not used: it draws the window without the PDF layer.
 set -euo pipefail
 FIX="${1:?fixtures dir}"; OUT="${2:?out dir}"
 export MP_CAP_DIR="${MP_CAP_DIR:-/private/tmp/mp-product-shots}"
@@ -27,8 +29,6 @@ shot() {    # shot <name> <file> [app args...]
 
 shot hero      "$FIX/paper-marked.pdf" --sidebar outline --theme normal --app-appearance dark
 shot pages     "$FIX/paper-marked.pdf" --sidebar pages --theme normal --app-appearance dark --layout twoPage
-shot read      "$FIX/paper.pdf" --read --theme sepia --app-appearance dark
-shot overview  "$FIX/paper.pdf" --overview --overview-size large --app-appearance dark
 shot midnight  "$FIX/paper.pdf" --theme midnight --app-appearance dark --layout twoPage
 shot before    "$FIX/interview.pdf" --theme normal --app-appearance dark
 bash "$CAP" redact "$FIX/interview.pdf" "$FIX/interview-redacted" \

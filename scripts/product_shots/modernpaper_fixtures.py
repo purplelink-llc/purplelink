@@ -4,13 +4,13 @@
     python3 scripts/product_shots/modernpaper_fixtures.py <out-dir>
 
 Writes:
-  paper.pdf          a six-page, two-column research paper (made up: authors, data and findings) with an outline
-  paper-marked.pdf   the same paper with highlights and margin notes on page 1, authored "Reviewer 2"
+  paper.pdf          a three-page, two-column research paper (made up: authors, data and findings) with an outline
+  paper-marked.pdf   the same paper with highlights and margin notes in section 2, authored "Reviewer 2"
   interview.pdf      one page of interview notes with made-up names, emails and phone numbers, for redaction
   draft.docx         a short Word draft, to show a .docx opening as a PDF
 
 Every person, place, email and number in these files is invented. Metadata is set explicitly, so the files carry no
-Mac user name. Needs reportlab, pypdf, matplotlib and python-docx is NOT needed (the .docx is written by hand).
+Mac user name. Needs reportlab, pypdf and matplotlib. The .docx is written by hand, so python-docx is not needed.
 """
 import io
 import os

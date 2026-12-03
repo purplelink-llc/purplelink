@@ -124,7 +124,7 @@
       </div>
       <figure class="app-hero-window">
         <div class="frame-soft">
-          <img src="/assets/modernpaper-screens/hero-1360.webp" srcset="/assets/modernpaper-screens/hero-800.webp 800w, /assets/modernpaper-screens/hero-1360.webp 1360w, /assets/modernpaper-screens/hero-1920.webp 1920w" sizes="(min-width: 1100px) 52vw, 92vw" alt="ModernPaper 1.1.0 in dark mode with a sample paper open: the paper's contents in a sidebar on the left, and the first page with its title, abstract and two columns of text" width="1360" height="860" fetchpriority="high" decoding="async">
+          <img src="/assets/modernpaper-screens/hero-1360.webp" srcset="/assets/modernpaper-screens/hero-800.webp 800w, /assets/modernpaper-screens/hero-1360.webp 1360w, /assets/modernpaper-screens/hero-1920.webp 1920w" sizes="(min-width: 1100px) 42vw, 92vw" alt="ModernPaper 1.1.0 in dark mode with a sample paper open: the paper's contents in a sidebar on the left, and the first page with its title, abstract and two columns of text" width="1360" height="860" fetchpriority="high" decoding="async">
         </div>
         <figcaption>ModernPaper 1.1.0 on an invented sample paper, with its contents in the sidebar.</figcaption>
       </figure>
@@ -163,7 +163,7 @@
               <li data-step>
                 <div class="flair-step-text">
                   <h3>Mark it up</h3>
-                  <p>Highlights and notes are saved into the PDF. The Pages sidebar shows every page with its marks, so you can see where you stopped.</p>
+                  <p>When you save, highlights and notes go into the PDF itself. The Pages sidebar shows every page with its marks, so you can see where you stopped.</p>
                 </div>
                 <figure class="flair-step-shot">
                   <img src="/assets/modernpaper-screens/pages-1360.webp" srcset="/assets/modernpaper-screens/pages-800.webp 800w, /assets/modernpaper-screens/pages-1360.webp 1360w, /assets/modernpaper-screens/pages-1920.webp 1920w" sizes="(min-width: 900px) 60vw, 92vw" alt="ModernPaper with the Pages sidebar open: three page thumbnails on the left, and the first page of the sample paper with two passages highlighted in yellow and a note icon beside each" width="1360" height="860" loading="lazy" decoding="async">
@@ -202,16 +202,16 @@
       <figure class="flair-compare" data-flair="compare">
         <div class="flair-compare-frame">
           <div class="flair-compare-pane">
-            <img src="/assets/modernpaper-screens/before-1360.webp" srcset="/assets/modernpaper-screens/before-800.webp 800w, /assets/modernpaper-screens/before-1360.webp 1360w, /assets/modernpaper-screens/before-1920.webp 1920w" sizes="(min-width: 1000px) 960px, 94vw" alt="Before: invented interview notes showing a participant's name, email address and phone number, and an advisor's name, as ordinary text" width="1360" height="860" loading="lazy" decoding="async">
+            <img src="/assets/modernpaper-screens/before-1360.webp" srcset="/assets/modernpaper-screens/before-800.webp 800w, /assets/modernpaper-screens/before-1360.webp 1360w, /assets/modernpaper-screens/before-1920.webp 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw" alt="Before: invented interview notes showing a participant's name, email address and phone number, and an advisor's name, as ordinary text" width="1360" height="860" loading="lazy" decoding="async">
             <span class="flair-compare-tag" aria-hidden="true">Before</span>
           </div>
           <div class="flair-compare-pane">
-            <img src="/assets/modernpaper-screens/after-1360.webp" srcset="/assets/modernpaper-screens/after-800.webp 800w, /assets/modernpaper-screens/after-1360.webp 1360w, /assets/modernpaper-screens/after-1920.webp 1920w" sizes="(min-width: 1000px) 960px, 94vw" alt="After: the redacted copy, with solid black bars where the name, email address, phone number and the advisor's name were" width="1360" height="860" loading="lazy" decoding="async">
+            <img src="/assets/modernpaper-screens/after-1360.webp" srcset="/assets/modernpaper-screens/after-800.webp 800w, /assets/modernpaper-screens/after-1360.webp 1360w, /assets/modernpaper-screens/after-1920.webp 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw" alt="After: the redacted copy, with solid black bars where the name, email address, phone number and the advisor's name were" width="1360" height="860" loading="lazy" decoding="async">
             <span class="flair-compare-tag" aria-hidden="true">After</span>
           </div>
         </div>
         <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-        <figcaption>Captures of an invented document. A separate PDF text tool finds none of the redacted words in the saved copy.</figcaption>
+        <figcaption>Captures of an invented document. Text extraction with pypdf, a separate PDF library, finds none of the redacted words in the saved copy.</figcaption>
       </figure>
     </section>
 
