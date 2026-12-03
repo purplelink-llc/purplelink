@@ -27,6 +27,8 @@ import {
 export const BATCH_SIZE = 50;
 const SENT_STORE = "rf-broadcast-sent";
 const BATCH_URL = "https://api.resend.com/emails/batch";
+// A hung Resend call ends as the existing failure path (logged, an error answer) instead of holding the function.
+const RESEND_TIMEOUT_MS = 8000;
 const ID_PATTERN = /^[a-z0-9-]{8,64}$/;
 
 const reply = (status, body) =>
@@ -61,6 +63,7 @@ async function sendBatch(mails) {
   try {
     const resp = await fetch(BATCH_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${Netlify.env.get("RESEND_API_KEY")}` },
       body: JSON.stringify(mails),
     });
