@@ -18,7 +18,7 @@ import re
 from dataclasses import dataclass, field
 from urllib.parse import quote
 
-from latextools.papercheck import crossref_get
+from latextools.papercheck import crossref_get, s2_api_key, s2_keyed_get
 from latextools.bibcheck import (
     THRESHOLD_OK,
     THRESHOLD_WARN,
@@ -41,6 +41,10 @@ S2_SEARCH = "https://api.semanticscholar.org/graph/v1/paper/search"
 
 CROSSREF_CONCURRENCY = 3   # Crossref's polite pool allows about 3 at once
 S2_CONCURRENCY = 1
+# With the key, S2 search still answers 429 to about 4 in 10 requests whatever the spacing (probed 2026-12-02 at
+# 1.1-3 s). Each retry waits out a backoff, and with 3 a 100-entry list took 32-40 s against the 40 s deadline;
+# one retry (about 84% success) keeps the run inside it.
+S2_KEYED_RETRIES = 1
 # Whole-call budget; unfinished entries come back as lookup_incomplete. 24 s was too tight once Crossref was paced
 # (2026-12-02: 100 entries took 23.8-24.1 s). The Modal function stops at 60 s; check_retractions shares one
 # budget across its two stages so a call stays under that.
@@ -449,6 +453,21 @@ async def _get_json(client, url: str, params: dict | None, headers: dict | None 
     return 0, None
 
 
+async def _s2_keyed_json(client, params: dict, key: str) -> tuple[int, dict | None]:
+    """(status, json) for an S2 search sent with the API key, paced and retried by s2_keyed_get."""
+    try:
+        r = await s2_keyed_get(client, S2_SEARCH, key=key, params=params, retries=S2_KEYED_RETRIES,
+                               headers={"User-Agent": USER_AGENT}, follow_redirects=False)
+    except Exception:
+        return 0, None
+    if r.status_code != 200:
+        return r.status_code, None
+    try:
+        return 200, r.json()
+    except Exception:
+        return 0, None
+
+
 def _unavailable(status: int) -> bool:
     """No answer, throttled, or a server error: the service, not the reference, is the problem."""
     return status == 0 or status == 429 or status >= 500
@@ -493,10 +512,16 @@ class Lookups:
     async def s2_search(self, ref: Reference) -> list[Candidate] | None:
         q = ref.title or guess_title(ref.raw) or ref.raw
         params = {"query": q[:200], "fields": "title,authors,year,venue,externalIds", "limit": "3"}
+        key = s2_api_key()
         async with self.s2:
-            status, data = await _get_json(self.client, S2_SEARCH, params, {"User-Agent": USER_AGENT}, retries=0)
+            if key:
+                status, data = await _s2_keyed_json(self.client, params, key)
+            else:
+                status, data = await _get_json(self.client, S2_SEARCH, params, {"User-Agent": USER_AGENT}, retries=0)
         if status != 200 or data is None:
-            self.s2_down = self.s2_down or status in (0, 429) or status >= 500
+            # Keyless, a 429 means the shared public pool is spent, so S2 is skipped for the rest of the run.
+            # With the key, a 429 that outlasted the retries is a one-off: only no answer or a 5xx switches S2 off.
+            self.s2_down = self.s2_down or status == 0 or status >= 500 or (status == 429 and not key)
             return None
         return [candidate_from_s2(p) for p in (data.get("data") or []) if isinstance(p, dict)]
 
@@ -553,17 +578,15 @@ async def check_reference(lk: Lookups, ref: Reference) -> dict:
             doi_missing = True
             notes.append("The DOI is not registered with Crossref (it may belong to another agency such as DataCite, or be invalid).")
 
-    searched_ok = False   # at least one index answered the title search
     cr_answered = s2_answered = False   # each index's title search answered (both needed to call a ref invented)
     if not _settled(ref, best):
         cands = await lk.crossref_search(ref) if not lk.crossref_down else None
-        searched_ok = cr_answered = cands is not None
+        cr_answered = cands is not None
         b = _best(ref, cands or [])
         if b and (best is None or _rank(ref, b) > _rank(ref, best)):
             best = b
         if not _settled(ref, best):
             s2c = await lk.s2_search(ref) if not lk.s2_down else None
-            searched_ok = searched_ok or s2c is not None
             s2_answered = s2c is not None
             b2 = _best(ref, s2c or [])
             if b2 and (best is None or _rank(ref, b2) > _rank(ref, best)):
@@ -572,11 +595,14 @@ async def check_reference(lk: Lookups, ref: Reference) -> dict:
                     st, cc = await lk.crossref_work(b2.doi)
                     if st == "ok" and cc:
                         b2.retraction = cc.retraction
-    else:
-        searched_ok = True
 
-    if best is None and not searched_ok and not doi_missing:
-        return _result(ref, "lookup_failed", None, [], notes + ["Crossref and Semantic Scholar could not be reached for this entry. Try again."])
+    if best is None and not cr_answered and not doi_missing:
+        # Crossref is the main index: "not found" needs its answer. Semantic Scholar alone finding nothing is not
+        # enough (2026-12-02, keyed: Crossref throttled for "Zhao (2021) ... twitch.tv", S2 searched the guessed
+        # title with the journal tail still on it, got 0 hits, and a real JAIS paper read as not_found).
+        why = ("Crossref could not be reached for this entry and Semantic Scholar found nothing." if s2_answered
+               else "Crossref and Semantic Scholar could not be reached for this entry.")
+        return _result(ref, "lookup_failed", None, [], notes + [why + " Try again."])
     status = classify(best.score if best else 0.0, best is not None)
     both_answered = cr_answered and s2_answered
     if status == "not_found" and doi_missing and both_answered:

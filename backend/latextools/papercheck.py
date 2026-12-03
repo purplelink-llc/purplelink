@@ -2081,6 +2081,26 @@ async def paced_get(client, url: str, *, pool: str, interval: float, max_in_flig
     return resp
 
 
+# Semantic Scholar grants 1 request per second per API key, on all endpoints (introductory plan, 2026-12-02).
+# Use it for search only. Measured 2026-12-02: keyless search answered 0 of 6 (429) even 3 s apart, keyed about 6 in
+# 10 at 1.1 s; but keyless /paper/{id} answered 20 of 20 in 5.7 s, while keyed it drew 23 429s and took 44.7 s for
+# the same abstracts, so the paid audit's abstract fetch stays keyless. With the key every caller in a process
+# shares one pacer, one request at a time, 1.1 s apart; the remaining 429s look the same at any spacing, and
+# paced_get retries them.
+S2_KEYED_INTERVAL = 1.1
+
+
+def s2_api_key() -> str:
+    """The S2_API_KEY from the scholarly-apis Modal secret, or "" (local runs and tests stay keyless)."""
+    return os.environ.get("S2_API_KEY", "").strip()
+
+
+async def s2_keyed_get(client, url: str, *, key: str, headers: Optional[dict] = None, **kwargs):
+    """client.get for api.semanticscholar.org with the API key, paced to the key's limit. Raises what client.get raises."""
+    return await paced_get(client, url, pool="semantic-scholar-key", interval=S2_KEYED_INTERVAL, max_in_flight=1,
+                           headers={**(headers or {}), "x-api-key": key}, **kwargs)
+
+
 async def crossref_get(client, url: str, **kwargs):
     """client.get for api.crossref.org, paced and retried on 429/503. Raises what client.get raises."""
     search = url.rstrip("/").endswith("/works")
