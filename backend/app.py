@@ -410,6 +410,8 @@ coherence_flags_secret = modal.Secret.from_name("coherence-flags")
 # own Console workspace limit and can never use the paid tools' key:
 #   modal secret create buddy-secret BUDDY_ANTHROPIC_API_KEY="sk-ant-..." BUDDY_FREE_SECRET="<random>"
 buddy_secret = modal.Secret.from_name("buddy-secret")
+# OPENALEX_API_KEY (and S2_API_KEY once Semantic Scholar issues it); set with ~/.purplelink/bin/scholarly-keys.
+scholarly_apis_secret = modal.Secret.from_name("scholarly-apis")
 
 # Product catalog — single source of truth shared between the webhook
 # (which maps Stripe price_id → product), the register-token endpoint
@@ -786,7 +788,7 @@ def _upgrade_offers_for(entry: dict, journal_used: bool) -> dict:
     cpu=2.0,
     memory=4096,
     max_containers=4,
-    secrets=[anthropic_secret, resend_secret, coherence_flags_secret],
+    secrets=[anthropic_secret, resend_secret, coherence_flags_secret, scholarly_apis_secret],
 )
 def paper_review_pipeline(
     token: str,

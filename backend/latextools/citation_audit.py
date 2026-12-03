@@ -195,6 +195,16 @@ S2_MIN_INTERVAL = 0.2
 S2_MAX_IN_FLIGHT = 3
 
 
+def _openalex_params(params: dict) -> dict:
+    """Add the OpenAlex API key when the scholarly-apis Modal secret provides one.
+
+    Keyless OpenAlex is capped at a $0.10 daily budget (about 1,000 requests) per IP; the key lifts that cap.
+    Without the env var the request is exactly what it was before (local runs and tests stay keyless).
+    """
+    key = os.environ.get("OPENALEX_API_KEY", "").strip()
+    return {**params, "api_key": key} if key else params
+
+
 def _openalex_get(client, url: str, **kwargs):
     return paced_get(client, url, pool="openalex", interval=OPENALEX_MIN_INTERVAL,
                      max_in_flight=OPENALEX_MAX_IN_FLIGHT, **kwargs)
@@ -210,12 +220,12 @@ async def _openalex(client, ref) -> Optional[SourceAbstract]:
         if getattr(ref, "doi", ""):
             resp = await _openalex_get(
                 client, f"https://api.openalex.org/works/https://doi.org/{ref.doi}",
-                params={"mailto": _MAILTO}, timeout=10.0,
+                params=_openalex_params({"mailto": _MAILTO}), timeout=10.0,
             )
         elif getattr(ref, "title", ""):
             resp = await _openalex_get(
                 client, "https://api.openalex.org/works",
-                params={"search": ref.title[:200], "per-page": "1", "mailto": _MAILTO},
+                params=_openalex_params({"search": ref.title[:200], "per-page": "1", "mailto": _MAILTO}),
                 timeout=10.0,
             )
         else:
