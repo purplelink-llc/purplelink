@@ -21,6 +21,7 @@ import io
 import logging
 import re
 import time
+import unicodedata
 from typing import Optional
 from urllib.parse import quote
 
@@ -250,16 +251,169 @@ async def check_references(client, references: list[PaperReference]) -> list[dic
     tasks = [asyncio.ensure_future(_one(r)) for r in references]
     if not tasks:
         return []
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + LOOKUP_BUDGET_SECONDS
     done, pending = await asyncio.wait(tasks, timeout=LOOKUP_BUDGET_SECONDS)
     for t in pending:
         t.cancel()
-    out = []
-    for t, ref in zip(tasks, references):
+    results = []
+    for t in tasks:
         res = OUT_OF_TIME
         if t in done and not t.cancelled() and t.exception() is None:
             res = t.result()
-        out.append({**res, "raw": ref.raw})
-    return out
+        results.append(res)
+    await _openalex_fallback(client, references, results, deadline)
+    return [{**res, "raw": ref.raw} for res, ref in zip(results, references)]
+
+
+# ---------------------------------------------------------------------------
+# OpenAlex fallback for references CrossRef left unanswered
+# ---------------------------------------------------------------------------
+
+# A reference CrossRef gave no answer for (429, 5xx, timeout) gets one more try at OpenAlex, with whatever is left
+# of LOOKUP_BUDGET_SECONDS once the CrossRef pass is over. The fallback only ever confirms: a title match at the
+# same thresholds CrossRef uses turns the reference "verified"; a miss, a weak score or an OpenAlex error leaves it
+# NO_ANSWER exactly as before. OpenAlex never produces reference_not_found, dead_doi or doi_mismatch, because a
+# different index with a different search must not tell a user their citation does not exist. CrossRef
+# "not found" answers are never retried here. OpenAlex search is sensitive to noise (author lists, venue tails such
+# as ". Sci" or ". AC"), and the reference parser leaves PaperReference.title empty for many styles (0 of 48 in an
+# IEEE/ACM capitals list, 1 of 34 in an ICML natbib list), so the query is a title guessed from the raw entry; a
+# reference with no DOI and no guessable title is skipped.
+OPENALEX_MIN_SECONDS_LEFT = 1.0
+_OPENALEX_SELECT = "id,title,display_name,doi"
+_QUOTED_TITLE_RE = re.compile(r"[“\"]([^”\"]{12,300})[”\"]")
+_APA_YEAR_RE = re.compile(r"\((?:19|20)\d{2}[a-z]?\)\.\s+")
+_AUTHORISH_END_RE = re.compile(r"(?:^|[\s,.\-])(?:[A-Z]|et al|ET AL|Jr|JR)$")
+_LINE_HYPHEN_RE = re.compile(r"(\w)- (\w)")
+
+
+def _first_sentence(text: str) -> str:
+    """Up to the first full stop that ends a word (keeps "?" and ":" inside titles)."""
+    m = re.search(r"(?<=[a-z0-9)\]])\.(?:\s|$)", text)
+    return (text[:m.start()] if m else text).strip(" ,.;")
+
+
+def _title_guess(raw: str) -> str:
+    """A best guess at a reference's title from its raw text, for the OpenAlex query only."""
+    raw = _LINE_HYPHEN_RE.sub(r"\1\2", " ".join(raw.split()))
+    m = _QUOTED_TITLE_RE.search(raw)
+    if m:
+        return m.group(1).strip(" ,.;")
+    m = _APA_YEAR_RE.search(raw)
+    if m:
+        return _first_sentence(raw[m.end():])
+    # Author-first styles ("SURNAME, I. J., AND OTHER, C. Title. Venue"): skip the segments that end in an
+    # initial or "et al", and take the first segment after them.
+    parts = raw.split(". ")
+    for i, part in enumerate(parts):
+        if not _AUTHORISH_END_RE.search(part.strip()):
+            return part.strip(" ,.;") if i > 0 else ""
+    return ""
+
+
+def _openalex_title(work: dict) -> str:
+    return (work.get("title") or work.get("display_name") or "").strip()
+
+
+def _letters(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", s or "").lower() if c.isalpha())
+
+
+def _first_author_surname(raw: str) -> str:
+    """The reference's first word, which is the first author's surname in every author-first style."""
+    m = re.match(r"\s*([^\W\d_][^\s,.]*)", raw or "")
+    return _letters(m.group(1)) if m else ""
+
+
+def _author_matches(work: dict, surname: str) -> bool:
+    """True when one of the work's authors has the reference's first-author surname as a name part."""
+    if len(surname) < 2:
+        return False
+    for authorship in work.get("authorships") or []:
+        name = ((authorship or {}).get("author") or {}).get("display_name") or ""
+        if surname in {_letters(part) for part in re.split(r"[\s]+", name)}:
+            return True
+    return False
+
+
+# _openalex_verify outcomes besides a result dict: OpenAlex answered without a match, or gave no usable answer.
+_OA_MISS = "miss"
+_OA_FAILED = "failed"
+
+
+async def _openalex_verify(client, ref: PaperReference):
+    """{"status": "verified"} when OpenAlex holds a work whose title matches the
+    reference; _OA_MISS when it answered without one; _OA_FAILED on a non-200
+    answer or any error."""
+    from .citation_audit import _MAILTO, _openalex_get, _openalex_params
+    try:
+        if ref.doi:
+            resp = await _openalex_get(
+                client, "https://api.openalex.org/works/https://doi.org/" + quote(ref.doi, safe="/"),
+                params=_openalex_params({"select": _OPENALEX_SELECT, "mailto": _MAILTO}),
+                headers=_UA, timeout=REQUEST_TIMEOUT_SECONDS,
+            )
+            if resp.status_code == 404:
+                return _OA_MISS
+            if resp.status_code != 200:
+                return _OA_FAILED
+            found = _openalex_title(resp.json() or {})
+            if found and title_in_reference(found, ref.raw) >= 0.6:
+                return {"status": "verified"}
+            return _OA_MISS
+        title = _title_guess(ref.raw) or _first_sentence(ref.title)
+        if len(_tokens(title)) < 3:
+            return _OA_MISS
+        resp = await _openalex_get(
+            client, "https://api.openalex.org/works",
+            params=_openalex_params({"search": title[:200], "per-page": "3",
+                                     "select": _OPENALEX_SELECT + ",authorships", "mailto": _MAILTO}),
+            headers=_UA, timeout=REQUEST_TIMEOUT_SECONDS,
+        )
+        if resp.status_code != 200:
+            return _OA_FAILED
+        surname = _first_author_surname(ref.raw)
+        for work in (resp.json() or {}).get("results") or []:
+            found = _openalex_title(work)
+            # Both ways: a short generic OpenAlex title ("Another study") is fully inside most long references,
+            # so the guessed title must also be inside the OpenAlex title. A title search can still land on a
+            # different work whose title the reference only quotes, so the first author must be one of its authors.
+            if (found and title_in_reference(found, ref.raw) >= 0.8 and title_in_reference(title, found) >= 0.8
+                    and _author_matches(work, surname)):
+                return {"status": "verified"}
+        return _OA_MISS
+    except Exception:
+        return _OA_FAILED
+
+
+async def _openalex_fallback(client, references: list[PaperReference], results: list[dict],
+                             deadline: float) -> int:
+    """Replace NO_ANSWER entries of results in place where OpenAlex verifies the
+    reference before deadline (loop time). Returns how many were rescued."""
+    todo = [i for i, res in enumerate(results)
+            if res.get("reason") == "no_answer" and (references[i].doi or _title_guess(references[i].raw))]
+    if not todo:
+        return 0
+    left = deadline - asyncio.get_running_loop().time()
+    if left < OPENALEX_MIN_SECONDS_LEFT:
+        logger.warning("paper preview: openalex fallback skipped, %.1f s left for %d references", left, len(todo))
+        return 0
+    tasks = {i: asyncio.ensure_future(_openalex_verify(client, references[i])) for i in todo}
+    done, pending = await asyncio.wait(tasks.values(), timeout=left)
+    for t in pending:
+        t.cancel()
+    rescued = failed = 0
+    for i, t in tasks.items():
+        out = t.result() if t in done and not t.cancelled() and t.exception() is None else _OA_FAILED
+        if isinstance(out, dict):
+            results[i] = out
+            rescued += 1
+        elif out == _OA_FAILED:
+            failed += 1
+    # failed counts non-200 answers, errors and lookups cut at the deadline: a missing or refused key shows here.
+    logger.warning("paper preview: openalex fallback rescued %d of %d no-answer references, %d failed (%.1f s left)",
+                   rescued, len(todo), failed, left)
+    return rescued
 
 
 # ---------------------------------------------------------------------------
