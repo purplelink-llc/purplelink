@@ -42,3 +42,6 @@
 /* Comparison table on the product page: even columns inside a scroll container. */
 .compare-table.u-table-wide tbody th { min-width: 7.5rem; }
 .compare-table.u-table-wide td { min-width: 10rem; }
+
+/* Before/after of the codes: on a phone keep the transcript column, where the codes are. */
+.tf-compare { --compare-focus: 75% 50%; }
