@@ -2383,9 +2383,13 @@ async def _crossref_work_retraction(client, doi: str) -> Optional[dict]:
             follow_redirects=False,
         )
         if resp.status_code != 200:
+            # A 404 is an unknown DOI; a 429 or 5xx means the retraction check did not run for this reference.
+            if resp.status_code == 429 or resp.status_code >= 500:
+                logger.warning("retraction check: CrossRef answered %s; reference left unchecked", resp.status_code)
             return None
         return crossref_retraction((resp.json() or {}).get("message") or {})
-    except Exception:
+    except Exception as e:
+        logger.warning("retraction check: CrossRef lookup failed (%s); reference left unchecked", type(e).__name__)
         return None
 
 
