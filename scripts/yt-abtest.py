@@ -190,21 +190,37 @@ def status_of(vid):
         tab.close()
 
 
+# Studio's words for a finished test. "Results ready" is how the thumbnail panel has said it since late 2026; with
+# only the first three, finished tests were reported "open" every week and never raised a result.
+DONE_WORDS = ("Winner", "Preferred", "None", "Results ready")
+
+
 def status(vids):
-    """Read open tests from Studio. Prints RESULT lines for tests that reached Winner, Preferred or None."""
+    """Read open tests from Studio. Prints RESULT lines for finished tests (see DONE_WORDS).
+
+    One video whose Studio page does not load is reported as an ERROR line and the rest are still read and saved;
+    the run then exits 1 so the weekly job's failure notice still fires."""
     log = json.load(open(LOG)) if os.path.exists(LOG) else []
-    todo = vids or [x["video"] for x in log if not any(w in x.get("status", "") for w in ("Winner", "Preferred", "None", "ended"))]
+    todo = vids or [x["video"] for x in log if not any(w in x.get("status", "") for w in DONE_WORDS + ("ended",))]
     today = dt.date.today().isoformat()
+    failed = 0
     for vid in todo:
-        state = status_of(vid)
+        try:
+            state = status_of(vid)
+        except Exception as e:  # a Studio timeout on one video must not drop the others
+            failed += 1
+            print(f"ERROR {vid}: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr)
+            continue
         for x in log:
             if x["video"] == vid:
                 x["status"], x["checked"] = state, today
-        done = next((w for w in ("Winner", "Preferred", "None") if w in state), None)
+        done = next((w for w in DONE_WORDS if w in state), None)
         print(f"{'RESULT' if done else 'open'} {vid}: {' '.join(state.split())[:200]}")
     with open(LOG, "w") as f:
         json.dump(log, f, indent=1)
         f.write("\n")
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

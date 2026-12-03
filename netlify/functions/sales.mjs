@@ -67,10 +67,14 @@ function json(status, body) {
 const bump = (o, k, n = 1) => { if (k) o[k] = (o[k] || 0) + n; };
 const isoDay = (ts) => new Date(ts * 1000).toISOString().slice(0, 10);
 
+const STRIPE_TIMEOUT_MS = 15000;
+
 async function stripeGet(path, params, key) {
   const qs = new URLSearchParams(params).toString();
+  // A hung Stripe page ends as an error the handler already reports, instead of holding the function until it is killed.
   const resp = await fetch(`${STRIPE_API}${path}${qs ? `?${qs}` : ""}`, {
     headers: { Authorization: `Bearer ${key}`, "Stripe-Version": STRIPE_VERSION },
+    signal: AbortSignal.timeout(STRIPE_TIMEOUT_MS),
   });
   if (!resp.ok) throw new Error(`stripe ${path} ${resp.status}: ${(await resp.text()).slice(0, 200)}`);
   return resp.json();
@@ -359,8 +363,9 @@ export default async function handler(request) {
       available: books.reduce((n, b) => n + sum(b.available), 0),
       pending: books.reduce((n, b) => n + sum(b.pending), 0),
     };
-  } catch {
-    /* balance is a nicety; sales still render without it */
+  } catch (err) {
+    // Balance is a nicety; sales still render without it (null). Logged, so a null is not read as "nothing there".
+    console.error("sales: balance read failed:", String(err).slice(0, 200));
   }
 
   // Follow-up email counts from the backend (trial sign-ups and how many
@@ -374,8 +379,10 @@ export default async function handler(request) {
         signal: AbortSignal.timeout(5000),
       });
       if (r.ok) lifecycle = await r.json();
-    } catch {
-      /* the sales figures stand on their own */
+      else console.error(`sales: lifecycle stats answered ${r.status}`);
+    } catch (err) {
+      // The sales figures stand on their own (lifecycle stays null), but the log says why it is missing.
+      console.error("sales: lifecycle stats unreachable:", String(err).slice(0, 200));
     }
   }
 
