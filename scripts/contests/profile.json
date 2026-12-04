@@ -197,6 +197,16 @@
    "licence_not_found": 0.5,
    "winners_only_factor": 0.1
   },
-  "multiplier_cap": 3
+  "multiplier_cap": 3,
+  "max_fee_brief_usd": 100,
+  "briefs_per_week": 2,
+  "_max_fee_brief_usd": "Ben, 2026-12-04: a brief (lane brief) may carry an entry fee up to this amount; the fee is filed as a separate kind: spend item that only Ben approves. Picks stay free-only (max_fee_usd). Webby is excluded by its lane (watch) and its fee.",
+  "_briefs_per_week": "At most this many brief items enter the approval queue per ISO week; the rest wait in the digest (the queue cap is 15 pending)."
+ },
+ "stop_rule": {
+  "clock_start": "2026-12-04",
+  "weeks": 12,
+  "min_entries": 1,
+  "_doc": "Ben, 2026-12-04: the 12-week clock restarts when the extension lands. The digest counts entries and minutes spent since clock_start. At the end with fewer than min_entries the digest says to turn the weekly job off; it never turns it off itself."
  }
 }

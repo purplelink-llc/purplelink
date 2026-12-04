@@ -252,7 +252,7 @@ class ScoreAndPicks(unittest.TestCase):
         self.assertEqual(cf.pickable(paid, uncapped, TODAY), "")
 
     def test_digest_states_the_bar(self):
-        self.assertEqual(cf.bar_line(PROFILE), "Bar: free contests only; a pick must score above 0.")
+        self.assertEqual(cf.bar_line(PROFILE), "Bar: free contests only; a pick must score above 0; a brief may cost up to $100 (a separate spend item).")
         self.assertIn("no fee cap", cf.bar_line({"score": {"min_score": -40, "max_fee_usd": None}}))
 
     def test_free_but_costly_rights_is_not_picked(self):
@@ -413,7 +413,7 @@ def tiny_jpeg(seed: str) -> bytes:
     return b"\xff\xd8\xff\xe0" + hashlib.sha256(seed.encode()).digest() * 8 + b"\xff\xd9"
 
 
-class EndToEnd(unittest.TestCase):
+class E2EBase(unittest.TestCase):
     """weekly(): scan with a fake fetcher, pick, prefill (photo copies), queue through approval_queue.py, digest."""
 
     def setUp(self):
@@ -464,6 +464,8 @@ class EndToEnd(unittest.TestCase):
             return {"status": "ok", "text": self.pages[url], "code": 200}
         return {"status": "blocked", "text": "", "code": 403, "why": "http 403"}
 
+
+class EndToEnd(E2EBase):
     def test_weekly(self):
         p = cf.paths()
         out = cf.weekly(p, TODAY, offline=True, fetcher=self.fetcher)
@@ -547,6 +549,107 @@ class QueueLint(unittest.TestCase):
         checks, problems = aq.lint(fm, body, offline=True, others=[], today=TODAY)
         self.assertEqual(problems, [])
         self.assertEqual((fm["kind"], fm["executor"], fm["job"]), ("submission", "ben", "contest-finder"))
+
+
+class Lanes(unittest.TestCase):
+    """Step 2: term flags, needs_ben, the brief cap, spend items, watch items and the stop rule."""
+
+    def test_new_term_flags(self):
+        f = flags_of("Winners give us equity in the company. We take a right of first refusal on sequels. "
+                     "Entries must not have been publicly released. The game must be released under an open-source licence. "
+                     "Entrants grant a licence to the source code. AI-generated art must be disclosed. "
+                     "Finalists must attend in person, sign a model release, appear on camera and provide a W-9.")
+        for name in ("equity", "first_refusal", "premiere", "open_source_required", "code_licence", "ai_art",
+                     "travel", "release", "filming", "identity_form"):
+            self.assertIn(name, f, name)
+
+    def test_new_term_flags_stay_quiet(self):
+        f = flags_of("There is no equity taken. Prizes are paid in cash. Games may be of any genre. Entry is by form.")
+        for name in ("equity", "first_refusal", "ai_art", "open_source_required", "code_licence", "travel", "filming"):
+            self.assertNotIn(name, f, name)
+
+    def test_needs_ben(self):
+        self.assertEqual(cf.ben_reasons({"lane": "prefill", "fee_usd": 0, "flags": []}), [])
+        self.assertIn("entry fee", cf.ben_reasons({"lane": "prefill", "fee_usd": 5, "flags": []}))
+        self.assertTrue(any("brief" in w for w in cf.ben_reasons({"lane": "brief", "fee_usd": 0, "flags": []})))
+        self.assertIn("identity form", cf.ben_reasons({"fee_usd": 0, "flags": [{"flag": "identity_form"}]}))
+        self.assertIn("filming", cf.ben_reasons({"group": "casting", "fee_usd": 0, "flags": []}))
+
+    def test_brief_blocker(self):
+        rec = {"lane": "brief", "status": "open", "source": "registry", "deadline": "2026-12-20", "deadline_status": "verified",
+               "fee_usd": 80, "us_eligible": True, "flags": []}
+        self.assertEqual(cf.brief_blocker(rec, PROFILE, TODAY), "")
+        self.assertIn("cap", cf.brief_blocker({**rec, "fee_usd": 595}, PROFILE, TODAY))
+        self.assertIn("unknown", cf.brief_blocker({**rec, "fee_usd": None}, PROFILE, TODAY))
+        self.assertIn("deadline", cf.brief_blocker({**rec, "deadline_status": "expected"}, PROFILE, TODAY))
+        self.assertIn("not a brief", cf.brief_blocker({**rec, "lane": "watch"}, PROFILE, TODAY))
+        self.assertIn("not a brief", cf.brief_blocker({**rec, "lane": "prefill"}, PROFILE, TODAY))
+
+    def test_brief_and_spend_items_pass_the_queue_lint(self):
+        aq = load("approval_queue", "scripts/queue/approval_queue.py")
+        rec = {"id": "x", "name": "X Festival", "edition": "2027", "url": "https://x.example/rules", "group": "game-festival",
+               "lane": "brief", "deadline": "2026-12-20", "fee_usd": 80, "fee_text": "$80", "flags": [], "terms_source": "registry",
+               "read": "2026-12-03", "statement": "Brief only, nothing drafted.", "entry_dir": "/tmp/x", "queue_id": "AQ-1",
+               "score_inputs": {"ev": 1.0, "score": 1}}
+        for text, kind in ((cf.queue_item(rec, TODAY), "submission"), (cf.spend_item(rec, TODAY), "spend")):
+            fm, body = aq.split_item(text)
+            self.assertEqual(fm["kind"], kind)
+            self.assertEqual(str(fm["needs_ben"]).lower(), "true")
+            fm.update(id="AQ-TEST", created="2026-12-04T09:00:00-05:00", status="pending")
+            checks, problems = aq.lint(fm, body, offline=True, others=[], today=TODAY)
+            self.assertEqual(problems, [], kind)
+
+    def test_stop_rule_counts_entries_and_minutes(self):
+        led = {"contests": {"a": {"id": "a", "status": "entered", "entered": "2026-12-10", "history": [
+                   {"at": "2026-12-10T09:00:00+00:00", "event": "minutes", "minutes": 25}]},
+                            "b": {"id": "b", "status": "entered", "entered": "2026-11-20", "history": [
+                   {"at": "2026-11-20T09:00:00+00:00", "event": "minutes", "minutes": 99}]}}}
+        r = cf.stop_rule(PROFILE, led, dt.date(2026, 12, 20))
+        self.assertEqual((r["entries"], r["minutes"], r["over"]), (["a"], 25, False))
+        self.assertEqual(str(r["end"]), "2027-02-26")
+        late = "\n".join(cf.stop_lines(PROFILE, {"contests": {}}, dt.date(2027, 3, 1)))
+        self.assertIn("Turn the weekly job off", late)
+
+
+class BriefsEndToEnd(E2EBase):
+    """weekly() queues at most two briefs a week, files the fee as a spend item and never queues a watch item."""
+
+    def setUp(self):
+        super().setUp()
+        base = {"group": "game-festival", "lane": "brief", "edition": "2027", "deadline_status": "verified", "us_eligible": True,
+                "read": "2026-12-03", "themes": ["game"]}
+        reg = [{**base, "id": f"b{i}", "name": f"Brief Fest {c}", "url": f"https://b{i}.example/", "deadline": f"2099-01-0{i + 1}",
+                "fee_usd": 80 if i == 0 else 0} for i, c in enumerate("ABC")]
+        reg.append({**base, "id": "w", "name": "Watch Show", "lane": "watch", "url": "https://w.example/", "deadline": "2099-01-01", "fee_usd": 0})
+        reg.append({**base, "id": "dear", "name": "Dear Awards", "url": "https://d.example/", "deadline": "2099-01-01", "fee_usd": 595})
+        (self.tmp / "sources.json").write_text(json.dumps({"schema": 1, "contests": reg}))
+
+    def test_cap_spend_and_watch(self):
+        p = cf.paths()
+        out = cf.weekly(p, TODAY, offline=True, fetcher=self.fetcher)
+        self.assertEqual(out["briefs"], ["b0", "b1"], "two a week, soonest deadline first, then name")
+        led = cf.load_ledger(p)
+        b0 = led["contests"]["b0"]
+        self.assertEqual((b0["status"], b0["queue_folder"]), ("queued", "pending"), b0.get("queue_problems"))
+        self.assertTrue(b0["spend_queue_id"], "an $80 fee is its own item")
+        self.assertNotIn("spend_queue_id", led["contests"]["b1"], "a free brief has no spend item")
+        for rid in ("b2", "w", "dear"):
+            self.assertNotIn("queue_id", led["contests"][rid], rid)
+        for f in (self.tmp / "queue" / "pending").glob("*.md"):
+            text = f.read_text()
+            self.assertIn("needs_ben: true", text, f.name)
+        kinds = sorted(f.read_text().split("kind: ")[1].split("\n")[0] for f in (self.tmp / "queue" / "pending").glob("*.md"))
+        self.assertEqual(kinds, ["spend", "submission", "submission"])
+        self.assertTrue(Path(b0["entry_dir"], "brief.md").exists())
+        out = cf.weekly(p, TODAY, offline=True, fetcher=self.fetcher)
+        self.assertEqual(out["briefs"], [], "the cap counts this week's briefs; a rerun adds none")
+        out = cf.weekly(p, TODAY + dt.timedelta(days=7), offline=True, fetcher=self.fetcher)
+        self.assertEqual(out["briefs"], ["b2"], "next week the third brief goes in")
+        with self.assertRaises(SystemExit):
+            cf.queue(p, led, "w", TODAY, offline=True)
+        digest = Path(out["digest"]).read_text()
+        self.assertIn("## Stop rule", digest)
+        self.assertIn("Dear Awards", digest)
 
 
 if __name__ == "__main__":
