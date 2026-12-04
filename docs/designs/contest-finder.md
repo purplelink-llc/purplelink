@@ -28,6 +28,10 @@ accounts, accept terms, pay fees or solve CAPTCHAs. So the finder does everythin
 **Success measure.** After 12 weekly runs (2027-01-25): Ben has entered at least 4 contests from the digest, no entry
 went in with an unflagged all-entries or perpetual licence, and each entry has a result recorded. Stop rule: if Ben
 enters none of the picks in those 12 weeks, the weekly job is turned off and the code stays for manual use.
+Restarted 2026-12-04 (Ben) when lanes and the fee lane landed: the clock now runs 12 weeks from `stop_rule.clock_start` in
+`profile.json` (ends 2027-02-26), and the digest's "Stop rule" section counts entries and minutes logged with
+`contests.py minutes ID N` or `mark ... --minutes N`. When the clock ends with fewer than `min_entries` entered, the digest
+says to turn the job off; it never does so itself.
 
 **Boundaries.** Nothing outward. The finder fetches public pages with plain GET requests and writes private files and
 local queue items. It never signs in, submits, pays, accepts terms, uploads or contacts an organiser. It never
@@ -393,6 +397,24 @@ no-licence fixtures, the score formula and pick rule, status transitions, photo 
 the free-only fee cap and bar, the AI-denoise photo rule, an end-to-end `weekly` with a fake fetcher (originals byte-identical afterwards, no second queue item on a re-run),
 the product entry and its tag, the hub source and the queue lint. First real run, 2026-11-02: 27 registry entries,
 24 pages read (3 refused), one pick, two prefilled entries, two pending queue items, three hub placements.
+
+### Lanes and the fee lane (2026-12-04)
+
+Each registry entry has a `lane`: `prefill` (default; free picks are prefilled and queued as before), `brief`
+or `watch`. Decisions by Ben on 2026-12-04: paid entries up to `max_fee_brief_usd` ($100) are allowed as briefs; Webby stays out
+(lane watch, fee far above the cap); casting is watch only.
+
+- **Brief.** At most `briefs_per_week` (2) a week enter the queue, soonest verified deadline first, only with a verified
+  deadline, a known fee at or under the cap, no rights gate and US eligibility not ruled out. The finder writes `brief.md` (fit, cost,
+  flags, what Ben would have to write) and one `kind: submission` item with `needs_ben: true`. Nothing is drafted until he says go.
+  The rest wait in the digest's briefs section with the reason.
+- **Spend.** A fee is a separate `kind: spend` item (`contest: <id>`, `needs_ben: true`, `n_conversions: 0`, `amount_usd`),
+  filed after the brief. The auto-approve task never approves spend or `needs_ben`; Ben pays himself.
+- **needs_ben.** Set on briefs and on any item with a fee or a flag for a release, filming, travel or an identity form
+  (casting counts as filming). `cmd_approve` then needs `--by-ben`.
+- **Watch.** Digest only. `queue()` refuses a watch item.
+- **New term flags.** `equity`, `first_refusal`, `premiere`, `open_source_required`, `code_licence`, `ai_art` (cost or
+  rights terms) and `release`, `filming`, `travel`, `identity_form` (steps only Ben can take). Checklists name them.
 
 ### Free contests only (2026-11-02)
 
