@@ -7,7 +7,7 @@ Lockerlink published on Purplelink (purplelink.llc/games/data, still served for 
 
 Lockerlink moved to Circled Hoops on 2026-12-04 and is NBA only there. NBA videos end on circledhoops.com/lockerlink (the
 closing URL, the Lockerlink card, the narration and the caption). NFL, MLB and NHL chains still render but carry no game
-call to action and close on purplelink.llc. `--daily` only covers Purplelink's puzzle days, through 2026-12-03.
+call to action, open with the Purplelink mark in place of the Lockerlink logo, and close on purplelink.llc. `--daily` only covers Purplelink's puzzle days, through 2026-12-03.
 
 ```
 node build-chain.mjs --of-the-day [--sport nba] [--date 2026-10-05]   a featured star and a far-era star (the sport rotates by day)
