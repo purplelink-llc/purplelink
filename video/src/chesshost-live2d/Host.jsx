@@ -41,7 +41,7 @@ function engine() {
 
 // framing: where the model sits in the canvas. "bust" fills a corner panel with head and shoulders,
 // "waist" is the host alone on a key colour.
-const FRAMING = { bust: { scale: 2.5, cx: 0.5, top: -0.01 }, waist: { scale: 2.0, cx: 0.5, top: 0.01 } };
+const FRAMING = { face: { scale: 3.4, cx: 0.5, top: -0.07 }, bust: { scale: 2.5, cx: 0.5, top: -0.01 }, waist: { scale: 2.0, cx: 0.5, top: 0.01 } };
 
 export function Host({ width, height, track, framing = "waist", lipMode = "vowel", dpr = 1 }) {
   const frame = useCurrentFrame();

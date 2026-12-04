@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import { pathToFileURL } from "node:url";
 import { lipsync } from "./chess-host-live2d/lipsync.mjs";
 import { blinkSchedule } from "./src/chesshost-live2d/motion.js";
 
@@ -40,7 +41,13 @@ if (!ignored(path.join(pub, "chess-host-live2d", "live2dcubismcore.min.js")) || 
 // 1. narration (Kokoro, ElevenLabs off)
 const sbPath = path.join(ROOT, "chess-host-live2d", "storyboard.json");
 const sb = JSON.parse(fs.readFileSync(sbPath, "utf8"));
-if (!flag("skip-narrate")) execFileSync(PY, [path.join(ROOT, "narrate.py"), sbPath], { stdio: "inherit", env: { ...process.env, ELEVENLABS_DISABLE: "1" } });
+// ElevenLabs when a key is on this Mac (narrate.py reads ~/.config/purplelink/elevenlabs-api-key and never prints it); --kokoro forces local Kokoro.
+const narrEnv = flag("kokoro") ? { ...process.env, ELEVENLABS_DISABLE: "1" } : process.env;
+if (!flag("skip-narrate")) execFileSync(PY, [path.join(ROOT, "narrate.py"), sbPath], { stdio: "inherit", env: narrEnv });
+const analysisPath = path.join(ROOT, ".cache", "chess-host-live2d", "analysis.json");
+if (!fs.existsSync(analysisPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "analyze.mjs"), "0hLsm", "18"], { stdio: "inherit" });
+const analysis = JSON.parse(fs.readFileSync(analysisPath, "utf8"));
+const { Chess } = await import(pathToFileURL(path.join(ROOT, "..", "site/assets/vendor/chessjs/chess-1.4.0.js")).href);
 const timing = JSON.parse(fs.readFileSync(path.join(ROOT, ".cache", sb.id, "timing.json"), "utf8"));
 say(`narration engines: ${[...new Set(timing.scenes.map((s) => s.engine))].join(", ")}`);
 
@@ -51,13 +58,14 @@ const decode = (file, sr) => {
 };
 const join = (parts) => { const all = new Int16Array(parts.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of parts) { all.set(c, o); o += c.length; } return all; };
 const sil = (s, sr) => new Int16Array(Math.round(s * sr));
-const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], cues = [];
+const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], cues = [], boardEv = [];
 let at = LEAD;
 for (const sc of timing.scenes) {
   const mp3 = path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`);
   const pcm = decode(mp3, SR);
   for (const w of sc.words) words.push({ word: w.word, start: w.start + at, end: w.end + at });
   for (const c of sb.scenes[sc.index].cues || []) cues.push({ t: c.at + at, expr: c.expr, dur: c.dur });
+  for (const e of sb.scenes[sc.index].board || []) boardEv.push({ ...e, t: e.at + at });
   chunks.push(pcm, sil(GAP, SR));
   const full = new Int16Array(Math.round((pcm.length / SR) * OUT_SR));
   full.set(decode(mp3, OUT_SR).subarray(0, full.length));
@@ -80,7 +88,15 @@ let cur = 0;
 const mouthLoud = open.map((o) => { cur += (o - cur) * (o > cur ? 0.65 : 0.4); return [Math.round(cur * 1000) / 1000, 0]; });
 const frames = rows.length;
 say(`lip-sync: ${frames} frames from ${seconds.toFixed(1)}s of audio in ${secs(t).toFixed(2)}s`);
-const track = { lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
+// board events -> position, last move, marks and arrows, resolved here so the renderer only reads data
+const board = boardEv.sort((a, b) => a.t - b.t).map((e) => {
+  const base = analysis.plies[e.ply], g = new Chess(base.fen);
+  let last = base.move ? [base.move.from, base.move.to] : [], sans = [];
+  for (const u of e.play || []) { const mv = g.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); last = [mv.from, mv.to]; sans.push(mv); }
+  const varSan = sans.length ? sans.map((m) => `${m.color === "w" ? "28." : "27..."}${m.san}`).join(" ") : null;
+  return { t: Math.round(e.t * 1000) / 1000, ply: e.ply, evalPly: e.ply, fen: g.fen(), last, note: e.note || "", marks: e.marks || [], arrows: e.arrows || [], varSan };
+});
+const track = { board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
 
 // 4. stage public files (ignored cache) and bundle the spike's own entry
 fs.rmSync(pub, { recursive: true, force: true });
@@ -88,6 +104,7 @@ const stage = path.join(pub, "chess-host-live2d");
 fs.mkdirSync(path.join(stage, "haru"), { recursive: true });
 fs.copyFileSync(core, path.join(stage, "live2dcubismcore.min.js"));
 fs.cpSync(modelDir, path.join(stage, "haru"), { recursive: true });
+fs.cpSync(path.join(ROOT, "..", "site/games/chess/pieces/purplelink"), path.join(stage, "pieces"), { recursive: true }); // our own piece set (repo files)
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration.wav")], { input: Buffer.from(track44.buffer) });
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "track.json"), JSON.stringify(track));
@@ -104,7 +121,7 @@ const onBrowserLog = (l) => {
   if (l.text.startsWith("CHESSHOST_META") && !metaSeen) { metaSeen = true; say(l.text); }
   else if (l.type === "error" || l.text.startsWith("CHESSHOST")) console.error(l.text);
 };
-for (const id of opt("only", "L2dBoardWide,L2dBoardTall,L2dAloneWide,L2dAloneTall").split(",")) {
+for (const id of opt("only", "L2dDashWide,L2dDashTall,L2dBoardWide,L2dBoardTall,L2dAloneWide,L2dAloneTall").split(",")) {
   const comp = await selectComposition({ serveUrl, id, inputProps, chromiumOptions: GL });
   const stills = opt("stills", "");
   if (stills) {

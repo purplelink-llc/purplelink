@@ -3,13 +3,169 @@
   "voice": "en-GB-SoniaNeural",
   "rate": "-4%",
   "scenes": [
-    { "narration": "Good evening. White to move, and there is one quiet idea here that wins a piece.",
-      "cues": [{ "at": 0.1, "expr": "smile", "dur": 1.6 }] },
-    { "narration": "Most people look at the check first. I did too. It goes nowhere.",
-      "cues": [{ "at": 0.0, "expr": "thinking", "dur": 3.4 }] },
-    { "narration": "Look at the knight on e five instead. It has two jobs, and it cannot do both. Rook to e one, and the position falls apart.",
-      "cues": [] },
-    { "narration": "That is the whole puzzle. Try it yourself on the board, link below. See you tomorrow.",
-      "cues": [{ "at": 0.2, "expr": "smile", "dur": 2.0 }, { "at": 4.6, "expr": "smile", "dur": 2.5 }] }
+    {
+      "narration": "Good evening. Black has just stepped out of check, and it is White to move. There is a mate in two on this board, so let us go and find it.",
+      "cues": [
+        {
+          "at": 0.1,
+          "expr": "smile",
+          "dur": 2.0
+        }
+      ],
+      "board": [
+        {
+          "at": 0,
+          "ply": 0,
+          "note": "Black to move, in check from the knight"
+        },
+        {
+          "at": 2.6,
+          "ply": 1,
+          "note": "Black steps out of check with Kg7"
+        }
+      ]
+    },
+    {
+      "narration": "Start with what the knight on e five is already doing. It guards f seven, and it guards g six. Neither of those is an accident.",
+      "cues": [
+        {
+          "at": 0.2,
+          "expr": "thinking",
+          "dur": 4.2
+        }
+      ],
+      "board": [
+        {
+          "at": 0.8,
+          "ply": 1,
+          "marks": [
+            "e5"
+          ],
+          "note": "Look at the knight on e5"
+        },
+        {
+          "at": 3.2,
+          "ply": 1,
+          "marks": [
+            "e5",
+            "f7"
+          ],
+          "arrows": [
+            [
+              "e5",
+              "f7"
+            ]
+          ],
+          "note": "The knight guards f7"
+        },
+        {
+          "at": 4.9,
+          "ply": 1,
+          "marks": [
+            "e5",
+            "f7",
+            "g6"
+          ],
+          "arrows": [
+            [
+              "e5",
+              "f7"
+            ],
+            [
+              "e5",
+              "g6"
+            ]
+          ],
+          "note": "The knight also guards g6"
+        }
+      ]
+    },
+    {
+      "narration": "Queen to f seven, check. The knight protects her, so the king cannot take. He can go to h six or h eight, and neither square saves him.",
+      "cues": [],
+      "board": [
+        {
+          "at": 1.0,
+          "ply": 2,
+          "note": "Qf7+ is protected by the knight"
+        },
+        {
+          "at": 5.8,
+          "ply": 2,
+          "arrows": [
+            [
+              "g7",
+              "h6"
+            ]
+          ],
+          "note": "King can go to h6"
+        },
+        {
+          "at": 6.8,
+          "ply": 2,
+          "arrows": [
+            [
+              "g7",
+              "h6"
+            ],
+            [
+              "g7",
+              "h8"
+            ]
+          ],
+          "note": "or to h8"
+        }
+      ]
+    },
+    {
+      "narration": "On h six, the queen takes on g six, and it is mate. On h eight, the knight takes on g six instead. Different piece, same finish.",
+      "cues": [],
+      "board": [
+        {
+          "at": 0.0,
+          "ply": 3,
+          "note": "Kh6 allows Qxg6#"
+        },
+        {
+          "at": 2.1,
+          "ply": 4,
+          "note": "Qxg6# is mate"
+        },
+        {
+          "at": 5.2,
+          "ply": 2,
+          "play": [
+            "g7h8"
+          ],
+          "note": "Kh8 allows Nxg6#"
+        },
+        {
+          "at": 6.5,
+          "ply": 2,
+          "play": [
+            "g7h8",
+            "e5g6"
+          ],
+          "note": "Nxg6# is mate"
+        }
+      ]
+    },
+    {
+      "narration": "That is the whole puzzle. It is rated about eleven hundred, and all it asks is that you notice what a knight is already doing. See you tomorrow.",
+      "cues": [
+        {
+          "at": 3.4,
+          "expr": "smile",
+          "dur": 3.4
+        }
+      ],
+      "board": [
+        {
+          "at": 0.0,
+          "ply": 4,
+          "note": "Mate in two"
+        }
+      ]
+    }
   ]
 }

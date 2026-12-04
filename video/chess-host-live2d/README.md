@@ -9,7 +9,13 @@ Run (from `video/`):
     node build-chess-host-live2d.mjs --lip loud --suffix -loud --only L2dAloneWide   # loudness-only comparison
     node build-chess-host-live2d.mjs --skip-narrate --only L2dBoardWide --stills 4.6
 
-Output goes to `video/out/chess-host-live2d-spike/` (git-ignored). Narration is Kokoro (ElevenLabs switched off).
+Output goes to `video/out/chess-host-live2d-spike/` (git-ignored). Narration is ElevenLabs when a key is on the machine
+(`narrate.py` reads `~/.config/purplelink/elevenlabs-api-key`); `--kokoro` forces local Kokoro.
+
+Compositions: `L2dDashWide` / `L2dDashTall` (stream-dashboard template: board with our own pieces, eval bar, engine lines,
+distance-to-mate chart, move list, key idea, sample channel goals, zoomed host, captions), `L2dBoardWide` / `L2dBoardTall`,
+`L2dAloneWide` / `L2dAloneTall` (green key). Chess data comes from `analyze.mjs`: a Lichess puzzle (CC0) walked with the
+repo's own Stockfish 19 lite under Node, so every number on screen is real. Goal numbers are labelled sample values.
 
 ## What is not in the repo, on purpose
 
