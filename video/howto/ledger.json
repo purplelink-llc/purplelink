@@ -1209,5 +1209,36 @@
    "ok": true,
    "utm_content": "howto-pdf-black-box-text-still-there-reel"
   }
+ },
+ {
+  "slug": "howto-google-scholar-m-index-not-shown",
+  "app": "scholar-utility-belt",
+  "date": "2026-12-04",
+  "title": "No m-index on your Google Scholar profile on Mac (work it out in Terminal)",
+  "long_id": "xJ290OKZfJo",
+  "short_id": "gd-V9iqV578",
+  "link_arm": "A",
+  "link_utm_content": "howto-google-scholar-m-index-not-shown",
+  "short_utm_content": "howto-google-scholar-m-index-not-shown-short",
+  "affiliate": null,
+  "sources": [
+   "https://beckerguides.wustl.edu/authors/hindex",
+   "https://libguides.massgeneral.org/scholarly/metrics",
+   "https://guides.library.txstate.edu/impact/author-metrics"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "xJ290OKZfJo",
+    "caption_id": "AUieDab--t4SUzIK9mZAi5wKvEZbVgUFOQO_bGHpC4AZ5eJ62RbxnIy3"
+   },
+   "short": {
+    "video_id": "gd-V9iqV578",
+    "caption_id": "AUieDabNVWDLI8enQQhsxTyNn9KSPgOymxCQmVT7hePKa1HPrM-WAiwF"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-google-scholar-m-index-not-shown-reel"
+  }
  }
 ]

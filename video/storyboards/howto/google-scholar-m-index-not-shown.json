@@ -1,0 +1,116 @@
+{
+ "id": "howto-google-scholar-m-index-not-shown",
+ "app": "scholar-utility-belt",
+ "title": "No m-index on your Google Scholar profile on Mac (work it out in Terminal)",
+ "short_title": "Google Scholar shows no m-index. Work yours out in two commands",
+ "url": "purplelink.llc/scholar-utility-belt",
+ "page": "https://purplelink.llc/scholar-utility-belt/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://beckerguides.wustl.edu/authors/hindex",
+  "https://libguides.massgeneral.org/scholarly/metrics",
+  "https://guides.library.txstate.edu/impact/author-metrics"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '%s\\n' 2021 2019 2024 2016 2023 2018 2025 2020 2022 2019 2025 2023 > years.txt && sort -n years.txt | head -1",
+    "output": "2016"
+   },
+   {
+    "cmd": "awk 'BEGIN {print \"m-index:\", 6 / (2026 - 2016)}'",
+    "output": "m-index: 0.6"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '%s\\n' 2021 2019 2024 2016 2023 2018 2025 2020 2022 2019 2025 2023 > years.txt && grep -c . years.txt",
+    "output": "12"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '%s\\n' 2021 2019 2024 2016 2023 2018 2025 2020 2022 2019 2025 2023 > years.txt && grep -c 2016 years.txt",
+    "output": "1"
+   }
+  ],
+  "docs": [
+   "https://scholar.google.com/intl/en/scholar/citations.html",
+   "https://beckerguides.wustl.edu/authors/hindex"
+  ],
+  "notes": "Run 2026-12-04 on the Mac mini under /bin/zsh with /usr/bin/sort, /usr/bin/head and /usr/bin/awk. years.txt holds the publication years of a sample 12-paper profile, one per line, in the order a profile lists them (not sorted). Google Scholar's Citations help page states a profile computes three metrics, h-index, i10-index and total citations; the m-index is not one of them. The WashU Becker guide gives Hirsch's m value as the h-index divided by the number of years since the first paper; the Mass General guide gives the same, and the Texas State guide notes a Google profile includes the h-index and i10-index. The first run sorts the years low to high and prints the earliest, 2016. The second divides the profile's h-index (6, read from the profile) by the years since then, 2026 minus 2016 = 10, and prints m-index: 0.6. The current year is written as 2026 rather than taken from date so the gate's re-run gives the same output; the narration says to use the current year. No +1 is added to the denominator, as in the cited guides. The check counts the lines with grep -c . (12) to compare with the number of papers on the profile, so no paper was left out of years.txt (a missed earliest paper would change the result). The narration also says that a paper on the profile that is not yours can set the first year too early; that is a reading of the definition, not a claim about any tool. The Scholar Utility Belt page states it adds the g-index, m-index and L-index to Scholar profiles, and that author summary metrics are part of the free core; the app scene claims only that. Nothing is deleted; years.txt is a new file in the user's own folder. The check's second command, grep -c 2016 years.txt, counts the papers from the first year (1 here): that one paper sets the whole result, so the narration asks the viewer to make sure it is theirs."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Google Scholar profile",
+   "title": "Where is my m-index?",
+   "sub": "Citations, h-index and i10-index only.",
+   "narration": "Your Google Scholar profile shows citations, an h-index and an i10-index. If a form or a promotion file asks for your m-index, it is not there. Here is how to work it out in Terminal on a Mac."
+  },
+  {
+   "type": "cause",
+   "text": "The m-index is your h-index divided by the years since your first paper. Scholar does not compute it.",
+   "narration": "The m-index, also called Hirsch's m quotient, is your h-index divided by the number of years since your first paper. It lets you compare people at different career stages. Scholar does not work it out for you."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ sort -n years.txt | head -1",
+    "2016",
+    "$ awk 'BEGIN {print \"m-index:\", 6 / (2026 - 2016)}'",
+    "m-index: 0.6"
+   ],
+   "ui": "Copy the year of every paper on your profile into years.txt, one per line.",
+   "narration": "Put each paper's year in a text file, one per line. Sort it, and the top line is your first year. Divide your h-index by the years since then. Six over ten. An m-index of zero point six."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Remove papers that are not yours",
+   "lines": [
+    "$ grep -c . years.txt",
+    "12",
+    "$ grep -c 2016 years.txt",
+    "1"
+   ],
+   "narration": "Check the file has one line for each paper on your profile. Here, twelve. Then look at the papers from your first year. Just one here. If it is not yours, remove it, or your first year will be wrong."
+  },
+  {
+   "type": "app",
+   "name": "Scholar Utility Belt",
+   "line": "Adds the g-index, m-index and L-index to Google Scholar profiles.",
+   "url": "purplelink.llc/scholar-utility-belt",
+   "img": "site/assets/scholar-utility-belt-profile.webp",
+   "icon": "site/assets/scholar-utility-belt-icon.webp",
+   "narration": "If you use Google Scholar in Chrome, Scholar Utility Belt adds the g-index, m-index and L-index to Scholar profiles. Those author metrics are part of its free core."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No m-index?",
+   "before": "2016",
+   "after": "m-index: 0.6"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Where is my\nm-index?",
+   "lines": [
+    "$ sort -n years.txt | head -1",
+    "m-index: 0.6"
+   ],
+   "hl": "m-index: 0.6"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Scholar Utility Belt",
+   "line": "m-index on every Scholar profile",
+   "img": "site/assets/scholar-utility-belt-profile.webp",
+   "icon": "site/assets/scholar-utility-belt-icon.webp",
+   "zoom": 1.3,
+   "pos": "30% 30%"
+  }
+ }
+}
