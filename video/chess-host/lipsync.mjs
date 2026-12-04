@@ -61,7 +61,7 @@ export function wordShapes(word) {
   return out;
 }
 
-export function lipsync(pcm, sr, fps, words = [], mode = "words") {
+export function lipsync(pcm, sr, fps, words = [], mode = "words", jaw = 0.35) {
   const nFrames = Math.ceil((pcm.length / sr) * fps), N = 1024, hz = sr / N;
   const rms = new Float64Array(nFrames), vow = new Int8Array(nFrames);
   for (let f = 0; f < nFrames; f++) {
@@ -98,6 +98,8 @@ export function lipsync(pcm, sr, fps, words = [], mode = "words") {
       const target = vow[f] === v ? open[f] * scale[f] : 0;
       return (cur[v] = c + (target - c) * (target > c ? 0.65 : 0.4));
     });
+    // jaw floor: ih and ee barely part the lips on a VRoid face, so every vowel carries some aa (jaw drop) with it
+    row[0] = Math.min(1, row[0] + jaw * (row[1] + row[3]) + jaw * 0.5 * (row[2] + row[4]));
     frames.push(row.map((x) => Math.round(x * 1000) / 1000));
   }
   return { frames, open: open.map((x) => Math.round(x * 1000) / 1000) };

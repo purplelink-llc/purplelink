@@ -1,5 +1,5 @@
 // node build-chess-host.mjs [--vrm <file.vrm>] [--only ChessHostWide,ChessHostTall] [--stills 1,4.2] [--lip words|audio]
-//                           [--spring 20] [--concurrency 4] [--out <dir>] [--skip-narrate]
+//                           [--spring 20] [--jaw 0.35] [--concurrency 4] [--out <dir>] [--skip-narrate]
 // Chess host spike: a VRM character (three-vrm) lip-synced to local narration and composited in Remotion.
 // The model is read from outside the repo and staged into video/.cache (git-ignored). Never commit a .vrm or .vroid.
 // Narration: narrate.py with ElevenLabs switched off, so it is Kokoro (or edge-tts if Kokoro is missing).
@@ -40,33 +40,42 @@ const timing = JSON.parse(fs.readFileSync(path.join(ROOT, ".cache", sb.id, "timi
 say(`narration engines: ${[...new Set(timing.scenes.map((s) => s.engine))].join(", ")}`);
 
 // 2. one PCM track: lead-in, scenes with a gap between, tail; word and cue times shifted to match
-const chunks = [new Int16Array(Math.round(LEAD * SR))], words = [], cues = [];
+// (analysis runs at 16 kHz; the audio track itself is written at 44.1 kHz so the voice is not dulled)
+const OUT_SR = 44100, decode = (file, sr) => {
+  const raw = execFileSync("ffmpeg", ["-loglevel", "error", "-i", file, "-ac", "1", "-ar", String(sr), "-f", "s16le", "-"], { maxBuffer: 1 << 28 });
+  return new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+};
+const join = (parts) => { const all = new Int16Array(parts.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of parts) { all.set(c, o); o += c.length; } return all; };
+const sil = (s, sr) => new Int16Array(Math.round(s * sr));
+const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], cues = [];
 let at = LEAD;
 for (const sc of timing.scenes) {
-  const raw = execFileSync("ffmpeg", ["-loglevel", "error", "-i", path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`), "-ac", "1", "-ar", String(SR), "-f", "s16le", "-"], { maxBuffer: 1 << 28 });
-  const pcm = new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength >> 1);
+  const mp3 = path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`);
+  const pcm = decode(mp3, SR);
   for (const w of sc.words) words.push({ word: w.word, start: w.start + at, end: w.end + at });
   for (const c of sb.scenes[sc.index].cues || []) cues.push({ t: c.at + at, expr: c.expr, dur: c.dur });
-  chunks.push(pcm, new Int16Array(Math.round(GAP * SR)));
+  chunks.push(pcm, sil(GAP, SR));
+  const full = new Int16Array(Math.round((pcm.length / SR) * OUT_SR)); // same length as the analysis copy, to the sample
+  full.set(decode(mp3, OUT_SR).subarray(0, full.length));
+  hi.push(full, sil(GAP, OUT_SR));
   at += pcm.length / SR + GAP;
 }
-chunks.push(new Int16Array(Math.round(TAIL * SR)));
-const pcm = new Int16Array(chunks.reduce((n, c) => n + c.length, 0));
-let o = 0; for (const c of chunks) { pcm.set(c, o); o += c.length; }
+chunks.push(sil(TAIL, SR)); hi.push(sil(TAIL, OUT_SR));
+const pcm = join(chunks), track44 = join(hi);
 const seconds = pcm.length / SR;
 
 // 3. lip-sync track
 const mode = opt("lip", "words");
 let t = Date.now();
-const { frames: lip, open } = lipsync(pcm, SR, FPS, words, mode);
-say(`lip-sync (${mode}): ${lip.length} frames from ${seconds.toFixed(1)}s of audio in ${secs(t).toFixed(2)}s`);
+const { frames: lip, open } = lipsync(pcm, SR, FPS, words, mode, Number(opt("jaw", 0.35)));
+say(`lip-sync (${mode}): ${lip.length} frames from ${seconds.toFixed(1)}s of audio in ${secs(t).toFixed(2)}s; audio track ${(track44.length / OUT_SR).toFixed(2)}s at ${OUT_SR} Hz`);
 const track = { lip, open, cues, words, frames: lip.length };
 
 // 4. stage public files (ignored cache), bundle the spike's own entry
 fs.rmSync(path.join(ROOT, ".cache", "public-chess-host"), { recursive: true, force: true });
 fs.mkdirSync(path.join(pub, "chess-host"), { recursive: true });
 fs.copyFileSync(VRM, path.join(pub, "chess-host", "host.vrm"));
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(SR), "-ac", "1", "-i", "-", path.join(pub, "chess-host", "narration.wav")], { input: Buffer.from(pcm.buffer) });
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(pub, "chess-host", "narration.wav")], { input: Buffer.from(track44.buffer) });
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "track.json"), JSON.stringify(track));
 t = Date.now();
