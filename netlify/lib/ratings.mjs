@@ -84,17 +84,12 @@ function replaySeason(pool, sport, idx, roster) {
   return replay(d, sport, idx, roster);
 }
 
-// ---- the daily sports games: Lockerlink, Gridlink and Under the Cap. One rated result per game per day. ----
-export const SPORTS_GAMES = ["lockerlink", "gridlink", "under-the-cap"];
+// ---- the daily sports games: Gridlink and Under the Cap. One rated result per game per day. ----
+export const SPORTS_GAMES = ["gridlink", "under-the-cap"];
+// Lockerlink moved to Circled Hoops on 2026-12-04: no new ratings are accepted; stored records and boards stay readable.
+export const RETIRED_RATED = ["lockerlink"];
 const GRID_PUZZLE = 1000, UNBEATEN_PUZZLE = 1100;
 
-/** A chain of par links is harder the longer par is. */
-export function lockerlinkPuzzleRating(par) { return 900 + 150 * par; }
-/** 1 for a clean par chain, less for each extra link, miss and hint; 0 when the player gave up. */
-export function lockerlinkScore({ won, par, links, misses, hints }) {
-  if (!won) return 0;
-  return Math.max(0.15, 1 - 0.15 * Math.max(0, links - par) - 0.05 * Math.min(misses, 10) - 0.08 * Math.min(hints, 5));
-}
 export function gridlinkScore({ filled }) { return filled / 9; }
 /** Win share above .450 counts, and the title is worth the last 15%. */
 export function unbeatenScore({ wins, games, champion }) {
@@ -111,13 +106,6 @@ export function checkSportsReport(game, b, days, nowIdx, pool = null) {
   const rot = days.rotation, sport = rot[((idx % rot.length) + rot.length) % rot.length];
   if (b.sport !== sport || String(b.id) !== `d${idx}`) return { ok: false, error: "unknown_puzzle" };
   const ms = Number(b.ms);
-  if (game === "lockerlink") {
-    const par = days[sport].par[Math.floor(idx / rot.length) % days[sport].par.length];
-    const won = b.won === true, links = intIn(b.links, 1, 60), misses = intIn(b.misses, 0, 500), hints = intIn(b.hints, 0, 500);
-    if (links === null || misses === null || hints === null) return { ok: false, error: "bad_result" };
-    if (won && (links < par || ms < 2000 * Math.max(1, links - 1))) return { ok: false, error: links < par ? "bad_result" : "too_fast" };
-    return { ok: true, id: `d${idx}`, puzzleRating: lockerlinkPuzzleRating(par), score: lockerlinkScore({ won, par, links, misses, hints }), solved: won };
-  }
   if (game === "gridlink") {
     const filled = intIn(b.filled, 0, 9);
     if (filled === null) return { ok: false, error: "bad_result" };
@@ -165,6 +153,7 @@ export function applyResult(rec, { puzzleRating, score, solved, dayIdx, dayKey, 
 export function checkReport(game, b, chessIndex, sports = null, nowIdx = 0, pool = null) {
   const ms = Number(b.ms);
   if (!Number.isFinite(ms) || ms < 0 || ms > 6 * 3600 * 1000) return { ok: false, error: "bad_time" };
+  if (RETIRED_RATED.includes(game)) return { ok: false, error: "retired" };
   if (SPORTS_GAMES.includes(game)) return sports ? checkSportsReport(game, b, sports, nowIdx, pool) : { ok: false, error: "unknown_game" };
   if (game === "chess") {
     const id = String(b.id || "");

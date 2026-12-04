@@ -262,28 +262,28 @@ function gamesOn(ymd) {
 test("the crossword leaves the daily run after its last puzzle (2026-11-14)", () => {
   const before = gamesOn("2026-11-14"), after = gamesOn("2026-11-15");
   const ids = (c) => JSON.parse(JSON.stringify(c.PLGoals.summary().games.map((g) => g.id)));
-  assert.deepEqual(ids(before), ["linkle", "quadlink", "crossword", "peaklink", "lockerlink"]);
-  assert.deepEqual(ids(after), ["linkle", "quadlink", "peaklink", "lockerlink"]);
-  assert.equal(before.PLGoals.TIERS[2].n, 5);
-  assert.equal(after.PLGoals.TIERS[2].n, 4);
+  assert.deepEqual(ids(before), ["linkle", "quadlink", "crossword", "peaklink"]);
+  assert.deepEqual(ids(after), ["linkle", "quadlink", "peaklink"]);
+  assert.equal(before.PLGoals.TIERS[2].n, 4);
+  assert.equal(after.PLGoals.TIERS[2].n, 3);
   const P = after.PLGoals, idx = P.todayIdx();
   for (let d = idx; d < idx + 60; d++) {
     assert.notEqual(P.spotFor(d), "crossword");
     assert.ok(!P.questsFor(d).includes("long"));
   }
   assert.notEqual(P.summary().next.id, "crossword");
-  assert.equal(P.QUESTS.five.text, "Finish all four games");
+  assert.equal(P.QUESTS.five.text, "Finish all three games");
   // before the cutoff the quest pool and its order are what they were, so recorded quest bits keep their meaning
   assert.ok(Array.from({ length: 30 }, (_, k) => before.PLGoals.questsFor(k)).flat().includes("long"));
 });
 
 test("after the crossword stops, the daily set and full set can be finished without it", () => {
   const c = gamesOn("2026-11-15"), G = c.PLGames, A = c.PLAch, idx = c.PLGoals.todayIdx();
-  for (const g of ["linkle", "quadlink", "peaklink", "lockerlink"]) G.setGame(g, { today: { idx, done: true } });
-  const got = JSON.parse(JSON.stringify(A.check({ game: "lockerlink", idx }).map((d) => d.id)));
+  for (const g of ["linkle", "quadlink", "peaklink"]) G.setGame(g, { today: { idx, done: true } });
+  const got = JSON.parse(JSON.stringify(A.check({ game: "peaklink", idx }).map((d) => d.id)));
   assert.ok(got.includes("daily-set") && got.includes("full-set"));
   // on or before the 14th the daily set still needs the crossword
   const b = gamesOn("2026-11-14"), bi = b.PLGoals.todayIdx();
-  for (const g of ["linkle", "quadlink", "peaklink", "lockerlink"]) b.PLGames.setGame(g, { today: { idx: bi, done: true } });
-  assert.ok(!b.PLAch.check({ game: "lockerlink", idx: bi }).some((d) => d.id === "daily-set"));
+  for (const g of ["linkle", "quadlink", "peaklink"]) b.PLGames.setGame(g, { today: { idx: bi, done: true } });
+  assert.ok(!b.PLAch.check({ game: "peaklink", idx: bi }).some((d) => d.id === "daily-set"));
 });

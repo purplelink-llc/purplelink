@@ -14,11 +14,10 @@
     { id: "linkle", name: "Linkle", path: "/games/linkle/", min: 3, kind: "word" },
     { id: "quadlink", name: "Quadlink", path: "/games/quadlink/", min: 5, kind: "word" },
     { id: "crossword", name: "Daily Crossword", path: "/games/crossword/", min: 10, kind: "word" },
-    { id: "peaklink", name: "Peaklink", path: "/games/peaklink/", min: 3, kind: "guess" },
-    { id: "lockerlink", name: "Lockerlink", path: "/games/lockerlink/", min: 4, kind: "sports" }
+    { id: "peaklink", name: "Peaklink", path: "/games/peaklink/", min: 3, kind: "guess" }
   ];
   // New crosswords stopped with the 2026-11-14 puzzle (games freeze, 2026-11-12). Through that day the crossword is
-  // part of the daily run; from the next day the run is the other four games and the crossword page only replays.
+  // part of the daily run; from the next day the run is the other three games and the crossword page only replays.
   var CW_LAST = G.dayIndex(new Date("2026-11-14T12:00:00"), EPOCH);
   var CW_RUN = todayIdx() <= CW_LAST;
   var GAMES = CW_RUN ? ALL : ALL.filter(function (g) { return g.id !== "crossword"; });
@@ -26,7 +25,7 @@
   // Daily puzzles outside the run (none since the 2026-11-12 games freeze; kept so callers can still read it).
   var MORE = [];
   var BY = {}; ALL.concat(MORE).forEach(function (g) { BY[g.id] = g; });
-  var QUICK_FIRST = ["linkle", "peaklink", "lockerlink", "quadlink", "crossword"].filter(function (id) { return GAMES.some(function (g) { return g.id === id; }); });
+  var QUICK_FIRST = ["linkle", "peaklink", "quadlink", "crossword"].filter(function (id) { return GAMES.some(function (g) { return g.id === id; }); });
   var TIERS = [
     { n: 2, name: "Warm-up", xp: 20 },
     { n: 3, name: "Steady", xp: 20 },     // 40 in total
@@ -55,9 +54,9 @@
   var QUESTS = {
     three: { text: "Finish any three games", count: true, f: function (S) { return [S.count, 3]; } },
     five: { text: "Finish all " + NUM[GAMES.length] + " games", count: true, f: function (S) { return [S.count, GAMES.length]; } },
-    mix: { text: "Finish one word game and one of Peaklink or Lockerlink", f: function (S) { return [(anyOf(S, kindIds("word")) ? 1 : 0) + (anyOf(S, ["peaklink", "lockerlink"]) ? 1 : 0), 2]; } },
+    mix: { text: "Finish one word game and Peaklink", f: function (S) { return [(anyOf(S, kindIds("word")) ? 1 : 0) + (anyOf(S, ["peaklink"]) ? 1 : 0), 2]; } },
     pair: { text: "Finish Linkle and Quadlink", f: function (S) { return [countOf(S, ["linkle", "quadlink"]), 2]; } },
-    guess: { text: "Finish Peaklink and Lockerlink", f: function (S) { return [countOf(S, ["peaklink", "lockerlink"]), 2]; } },
+    guess: { text: "Finish Peaklink and Linkle", f: function (S) { return [countOf(S, ["peaklink", "linkle"]), 2]; } },
     long: { text: "Finish the crossword", f: function (S) { return [anyOf(S, ["crossword"]) ? 1 : 0, 1]; } },
     fresh: { text: "Finish a game you have played fewer than five times", f: function (S) {
       return [GAMES.some(function (g) { return S.done[g.id] && S.played[g.id] < 5; }) ? 1 : 0, 1]; } }

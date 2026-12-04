@@ -8,11 +8,11 @@
 
   function stats(all, g) { return (all[g] && all[g].stats) || {}; }
   function wins(all, g) { return stats(all, g).wins || []; }
-  // PLAYED counts toward streak and total achievements; it keeps the games retired on 2026-11-12 so earned
+  // PLAYED counts toward streak and total achievements; it keeps the games retired on 2026-11-12 (and Lockerlink, which moved to Circled Hoops on 2026-12-04) so earned
   // history still counts. RUN is today's daily lineup.
   var PLAYED = ["linkle", "quadlink", "crossword", "peaklink", "lockerlink", "daily-five", "daily-photo", "daily-chess", "sudoku"];
-  var RUN = ["linkle", "quadlink", "crossword", "peaklink", "lockerlink"];
-  // New crosswords stopped with the 2026-11-14 puzzle; after that day the daily set is the other four games.
+  var RUN = ["linkle", "quadlink", "crossword", "peaklink"];
+  // New crosswords stopped with the 2026-11-14 puzzle; after that day the daily set is the other three games.
   var CW_LAST = G.dayIndex(new Date("2026-11-14T12:00:00"), EPOCH);
   function runFor(idx) { return idx > CW_LAST ? RUN.filter(function (g) { return g !== "crossword"; }) : RUN; }
   function best(all) { return PLAYED.reduce(function (n, g) { return Math.max(n, stats(all, g).max || 0); }, 0); }

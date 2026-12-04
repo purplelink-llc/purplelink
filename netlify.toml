@@ -756,15 +756,31 @@
   to = "/games/"
   status = 301
 
+# Lockerlink moved to Circled Hoops 2026-12-04 (NBA only). Teamlink was its first name, so it goes straight there too.
+# force = true: a file left at /games/lockerlink/ would otherwise shadow the redirect.
 [[redirects]]
   from = "/games/teamlink/*"
-  to = "/games/lockerlink/:splat"
+  to = "https://circledhoops.com/games/lockerlink"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/games/teamlink"
-  to = "/games/lockerlink/"
+  to = "https://circledhoops.com/games/lockerlink"
   status = 301
+  force = true
+
+[[redirects]]
+  from = "/games/lockerlink/*"
+  to = "https://circledhoops.com/games/lockerlink"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/games/lockerlink"
+  to = "https://circledhoops.com/games/lockerlink"
+  status = 301
+  force = true
 
 # Games freeze (2026-11-12): low-traffic games were retired; their addresses go to the hub.
 [[redirects]]
