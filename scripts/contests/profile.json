@@ -208,5 +208,40 @@
   "weeks": 12,
   "min_entries": 1,
   "_doc": "Ben, 2026-12-04: the 12-week clock restarts when the extension lands. The digest counts entries and minutes spent since clock_start. At the end with fewer than min_entries the digest says to turn the weekly job off; it never turns it off itself."
+ },
+ "feed_keywords": {
+  "grants": [
+   "small business",
+   "sbir",
+   "sttr",
+   "software",
+   "cybersecurity",
+   "privacy",
+   "phishing",
+   "fraud",
+   "open source",
+   "artificial intelligence",
+   "trustworthy",
+   "education technology",
+   "research infrastructure",
+   "digital"
+  ],
+  "papers": [
+   "information systems",
+   "phishing",
+   "fraud",
+   "cybersecurity",
+   "deception",
+   "social engineering",
+   "decision support",
+   "design science",
+   "trust",
+   "privacy",
+   "large language",
+   "generative ai",
+   "misinformation",
+   "security"
+  ],
+  "_doc": "Words a feed item must contain (whole-word prefix, case-insensitive) to become a lead. Tuned by hand; leads are only shown in the digest."
  }
 }

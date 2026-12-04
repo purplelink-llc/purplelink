@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "_doc": "The contest registry (docs/designs/contest-finder.md, Discovery). One entry per contest, read by a person from the organiser's own page on the date in `read`. Field meanings: group photo|app-award|pitch|grant|academic-award; size large|small (odds prior); deadline_status verified|expected|rolling|unknown (only verified deadlines are picked); fee_usd is the total for the planned entry (`images` photos), null when unknown; prize_usd is the top cash prize, category_prize_usd one category win, prize_goods_usd non-cash; licence_text, eligibility_text, ai_text, automation_text are short paraphrases of the rules (trigger words kept) used when the page cannot be read; taken_from/taken_to bound capture dates; allow_rights true lifts the rights gate for one contest (Ben's call). Entries and refusals are Ben's private record: they live in the ledger (contests.py mark), never here. Added 2026-12-04: groups game-festival|showcase|casting|research-grant; lane prefill|brief|watch (no lane means prefill; brief = Ben decides first and the finder never picks it; watch = digest only, never queued or drafted, and every casting entry is watch); ai_art allowed|banned|unknown = what the rules say about AI-generated art (RubbleFront's capsule art is AI-made and always disclosed). A date is confirmed only when deadline_status is verified; the digest prints every other date as expected. deadline_note holds an event date or a window that is not a deadline.",
+ "_doc": "The contest registry (docs/designs/contest-finder.md, Discovery). One entry per contest, read by a person from the organiser's own page on the date in `read`. Field meanings: group photo|app-award|pitch|grant|academic-award; size large|small (odds prior); deadline_status verified|expected|rolling|unknown (only verified deadlines are picked); fee_usd is the total for the planned entry (`images` photos), null when unknown; prize_usd is the top cash prize, category_prize_usd one category win, prize_goods_usd non-cash; licence_text, eligibility_text, ai_text, automation_text are short paraphrases of the rules (trigger words kept) used when the page cannot be read; taken_from/taken_to bound capture dates; allow_rights true lifts the rights gate for one contest (Ben's call). Entries and refusals are Ben's private record: they live in the ledger (contests.py mark), never here. Added 2026-12-04: groups game-festival|showcase|casting|research-grant; lane prefill|brief|watch (no lane means prefill; brief = Ben decides first and the finder never picks it; watch = digest only, never queued or drafted, and every casting entry is watch); ai_art allowed|banned|unknown = what the rules say about AI-generated art (RubbleFront's capsule art is AI-made and always disclosed). A date is confirmed only when deadline_status is verified; the digest prints every other date as expected. deadline_note holds an event date or a window that is not a deadline. Feeds (added 2026-12-04): each entry in `feeds` is read by scripts/contests/feeds.py once a week and writes leads to proposals/feed-<id>.json only; a lead is never picked until a person adds a registry entry. adapter grants_gov|nsf|wikicfp (RSS) or festival_list (howtomarketagame page); keywords names a list in profile.json feed_keywords; link_hosts limits where a lead's link may point; http_hosts names the one host allowed over HTTP; skip says why a feed is not read.",
  "contests": [
   {
    "id": "sony-wpa-single-image",
@@ -912,5 +912,49 @@
    "read": "2026-12-03"
   }
  ],
- "feeds": []
+ "feeds": [
+  {
+   "id": "grants-gov-new",
+   "adapter": "grants_gov",
+   "url": "https://www.grants.gov/rss/GG_NewOppByCategory.xml",
+   "keywords": "grants",
+   "link_hosts": [
+    "grants.gov"
+   ],
+   "note": "Read 2026-12-04: this address serves the grants.gov web app (HTML), not RSS, so the feed reports why and writes nothing. If grants.gov restores RSS it starts working with no change."
+  },
+  {
+   "id": "nsf-funding",
+   "adapter": "nsf",
+   "url": "https://www.nsf.gov/rss/rss_www_funding_pgm_annc_inf.xml",
+   "keywords": "grants",
+   "link_hosts": [
+    "nsf.gov"
+   ]
+  },
+  {
+   "id": "wikicfp",
+   "adapter": "wikicfp",
+   "url": "http://wikicfp.com/cfp/rss",
+   "http_hosts": [
+    "wikicfp.com"
+   ],
+   "keywords": "papers",
+   "link_hosts": [
+    "wikicfp.com"
+   ],
+   "note": "HTTP only (HTTPS refused); robots Crawl-delay 5, one request a week. The one HTTP exception in the finder."
+  },
+  {
+   "id": "howtomarketagame",
+   "adapter": "festival_list",
+   "url": "https://howtomarketagame.com/festivals/",
+   "note": "Community lead list of game festivals. Each entry is confirmed on the organiser's own page before a registry entry is made."
+  },
+  {
+   "id": "simpler-grants",
+   "adapter": "simpler_grants",
+   "skip": "needs Ben's API key (Login.gov account); not read until he makes one"
+  }
+ ]
 }

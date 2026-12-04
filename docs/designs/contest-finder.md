@@ -429,6 +429,25 @@ Essay fields: `contests.py draft ID` writes a drafting brief (facts, questions, 
 rules (em dash, emoji, banned phrases), a per-answer word cap (150), that every number appears in the answers file or the registry
 entry, and a `Voice pass: benampel, <date>` line. The finder calls no model and submits nothing; Ben edits and enters by hand.
 
+### Feeds and leads (2026-12-04)
+
+`feeds` in `sources.json` lists the machine sources, read once a week by `scripts/contests/feeds.py` (`contests.py feeds` runs
+them alone; `weekly` runs them after the scan; `--offline` reads none). Each writes `proposals/feed-<id>.json`, the same
+holding area the research pass uses, and nothing else: a lead is never picked, queued or prefilled until a person reads the
+rules and adds a registry entry. Leads already in the registry, and anything the Georgia State filter drops, are left out.
+
+| Feed | Adapter | Status on 2026-12-04 |
+|---|---|---|
+| NSF funding RSS | `nsf` | reads; keyword filter on the grants list |
+| WikiCFP RSS | `wikicfp` | reads; HTTP only, so it is the one named HTTP exception (`http_hosts`), one request a week |
+| howtomarketagame.com/festivals | `festival_list` | reads the event cards (name, deadline, price, organiser page); a community lead list, confirmed on the organiser's page |
+| Grants.gov RSS | `grants_gov` | the documented address now serves the grants.gov web app (HTML), not RSS; the feed reports that and writes nothing |
+| Simpler.Grants API | skipped | needs Ben's API key (Login.gov account) |
+
+Titles and descriptions are outside data: control characters removed, length cut, a link outside the feed's own sites dropped,
+a feed with a DOCTYPE or ENTITY declaration refused, only the organiser's page kept (never an apply form). A feed that fails
+keeps its previous file and the digest's "Feeds" section says why. Devpost, Product Hunt, F6S and GrantWatch are never read.
+
 ### Free contests only (2026-11-02)
 
 Ben chose free contests only, so `profile.json` now has `max_fee_usd: 0` and `min_score: 0` (it was -40).
