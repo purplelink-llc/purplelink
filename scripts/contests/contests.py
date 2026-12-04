@@ -14,6 +14,9 @@ Photo originals are opened for reading only: picks are copied into the entry fol
   contests.py queue ID [--offline]           write and lint an approval-queue item for a prefilled entry
   contests.py mark ID STATUS [--note T] [--url U] [--terms-matched yes|no]
                                              entered, skipped, rejected, shortlisted, won, lost (Ben's record); --minutes N logs time too
+  contests.py research-due                   exit 0 only on the first Monday of a month when the pass has not run yet
+  contests.py research-brief                 the monthly Sonnet task's prompt (research-pass.md plus the deadline-read list)
+  contests.py research-check [FILES]         validate proposals/research-*.json; record the pass when clean
   contests.py feeds [--offline]              read the feeds (Grants.gov, NSF, WikiCFP RSS; howtomarketagame festivals) into proposals/
   contests.py draft ID                       write a drafting brief for a model session (facts, questions, rules)
   contests.py lint-draft ID                  check <entry>/draft.md: queue lint, invented numbers, voice-pass line
@@ -1501,6 +1504,110 @@ def mark(led: dict, rid: str, status: str, note: str = "", url: str = "", terms_
     return rec
 
 
+# ---------------------------------------------------------------- deadline reads and the research pass
+RESEARCH_GROUPS = {"photo", "app-award", "pitch", "grant", "academic-award", "game-festival", "showcase", "casting", "research-grant"}
+AVOID_HOSTS = ("devpost.com", "producthunt.com", "f6s.com", "grantwatch.com", "candid.org", "filmfreeway.com")
+DEADLINE_STATUSES = {"verified", "expected", "rolling", "unknown"}
+
+
+def track_deadline_reads(led: dict, today: dt.date) -> None:
+    """Counts the weekly runs in which an open, non-watch registry item still has no verified deadline. Run once a week
+    (a second run in the same ISO week adds nothing). A verified deadline, or a rolling one, resets the count."""
+    week = "%d-W%02d" % today.isocalendar()[:2]
+    for r in led["contests"].values():
+        if r.get("source") != "registry" or r.get("status") != "open" or lane_of(r) == "watch" or r.get("deadline_status") == "rolling" \
+                or (r.get("deadline_status") == "verified" and r.get("deadline")):
+            for k in ("deadline_unverified_runs", "deadline_unverified_week"):
+                r.pop(k, None)
+            continue
+        if r.get("deadline_unverified_week") != week:
+            r["deadline_unverified_runs"] = int(r.get("deadline_unverified_runs") or 0) + 1
+            r["deadline_unverified_week"] = week
+
+
+def deadline_reads(led: dict, min_runs: int = 2) -> list:
+    """Items whose deadline has been unknown or only expected for `min_runs` digests running: the list the monthly research
+    pass reads first, and the one a person can clear by verifying a date and updating the registry entry."""
+    out = [r for r in led["contests"].values() if int(r.get("deadline_unverified_runs") or 0) >= min_runs and r.get("status") == "open"]
+    return sorted(out, key=lambda r: (-int(r.get("deadline_unverified_runs") or 0), r["name"]))
+
+
+def research_due(today: dt.date, led: dict) -> str:
+    """'' when the monthly pass is due: today is the first Monday of the month and the pass has not been checked this month.
+    Otherwise why not."""
+    if today.weekday() != 0 or today.day > 7:
+        return "not the first Monday of the month"
+    last = (led.get("research_pass") or {}).get("checked") or ""
+    if last[:7] == today.isoformat()[:7]:
+        return f"already checked on {last}"
+    return ""
+
+
+def research_brief(p: dict, led: dict, today: dt.date) -> str:
+    """The task prompt: research-pass.md plus today's date and the 'Needs a deadline read' list."""
+    reads = [f"- {r['id']}: {r['name']}, {r['url']} (deadline {r.get('deadline') or 'none'} is {r.get('deadline_status') or 'unknown'}; "
+             f"{r.get('deadline_unverified_runs')} digests running)" for r in deadline_reads(led)]
+    return (HERE / "research-pass.md").read_text() + f"\n## Today\n\nToday is {today.isoformat()}.\n\n## Needs a deadline read\n\n" \
+        + ("\n".join(reads) or "- none") + "\n"
+
+
+def check_proposal_item(item, profile: dict) -> list:
+    """Problems with one research item; [] when it can sit in proposals/."""
+    if not isinstance(item, dict):
+        return ["not an object"]
+    bad = []
+    for k in ("name", "url", "group", "deadline_status", "read", "why"):
+        if not item.get(k):
+            bad.append(f"missing {k}")
+    url = str(item.get("url") or "")
+    if url and not url.startswith("https://"):
+        bad.append("url must be https")
+    if url and any(host_of(url).endswith(h) for h in AVOID_HOSTS):
+        bad.append(f"never read or listed from {host_of(url)}")
+    if item.get("group") and item["group"] not in RESEARCH_GROUPS:
+        bad.append(f"group {item['group']!r} is not one of {sorted(RESEARCH_GROUPS)}")
+    if item.get("deadline_status") and item["deadline_status"] not in DEADLINE_STATUSES:
+        bad.append("deadline_status must be verified, expected, rolling or unknown")
+    dl = item.get("deadline")
+    if dl is not None:
+        try:
+            dt.date.fromisoformat(str(dl))
+        except ValueError:
+            bad.append("deadline must be YYYY-MM-DD or null")
+    if item.get("deadline_status") == "verified" and not dl:
+        bad.append("a verified deadline needs a date")
+    if "fee" in item and item["fee"] is not None and not isinstance(item["fee"], (int, float)):
+        bad.append("fee must be a number or null")
+    try:
+        dt.date.fromisoformat(str(item.get("read") or ""))
+    except ValueError:
+        bad.append("read must be YYYY-MM-DD")
+    if item.get("name") and blocked(item, profile):
+        bad.append("involves Georgia State University: drop it")
+    return bad
+
+
+def research_check(p: dict, led: dict, today: dt.date, files=None) -> dict:
+    """Validates research-*.json files in proposals/ (all of them, or the named ones) and records the pass when every file is
+    clean. The pass never edits the registry, the ledger's contests or the queue."""
+    profile = load_json(p["profile"], {})
+    files = [Path(f) for f in files] if files else sorted(p["proposals"].glob("research-*.json")) if p["proposals"].is_dir() else []
+    problems, items = {}, 0
+    for f in files:
+        data = load_json(f, None)
+        if not isinstance(data, list):
+            problems[f.name] = ["not a JSON array"]
+            continue
+        for i, it in enumerate(data):
+            items += 1
+            bad = check_proposal_item(it, profile)
+            if bad:
+                problems.setdefault(f.name, []).append(f"item {i} ({(it or {}).get('name') if isinstance(it, dict) else '?'}): " + "; ".join(bad))
+    if files and not problems:
+        led["research_pass"] = {"checked": today.isoformat(), "files": [f.name for f in files], "items": items}
+    return {"files": [f.name for f in files], "items": items, "problems": problems}
+
+
 def log_minutes(led: dict, rid: str, minutes: int, note: str = "") -> dict:
     """Time Ben spent on one contest (reading, preparing, entering), counted by the stop rule beside entries."""
     rec = led["contests"].get(rid) or sys.exit(f"no contest {rid!r}")
@@ -1656,6 +1763,7 @@ def weekly(p: dict, today: dt.date, offline: bool = False, fetcher=fetch) -> dic
             briefed.append(rec["id"])
         except SystemExit as e:
             rec["prefill_error"] = str(e)
+    track_deadline_reads(led, today)
     save_json(p["ledger"], led)
     try:
         feed_status = read_feeds(p, today, offline=offline)
@@ -1740,6 +1848,15 @@ def digest_text(p: dict, led: dict, today: dt.date, st=None) -> str:
     lines += [lane_line(r, today) + (f" Queued as {r['queue_id']}" + (f", fee as {r['spend_queue_id']}" if r.get("spend_queue_id") else "") + "."
                                       if r.get("queue_id") else (f" Not queued: {brief_blocker(r, profile, today) or 'waiting for the weekly cap'}."))
               for r in briefs] or ["- none"]
+    reads = deadline_reads(led)
+    lines += ["", "## Needs a deadline read", "",
+              "Open items whose deadline has been unknown or only expected for two digests running. Verify the date on the organiser's page and",
+              "update the registry entry; until then a brief is never queued and a pick is never made. The monthly research pass reads these first.", ""]
+    lines += [f"- [{r['name']}]({r['url']}): {r.get('deadline_status') or 'unknown'}"
+              + (f" ({r['deadline']})" if r.get("deadline") else "") + f", {r['deadline_unverified_runs']} digests running" for r in reads] or ["- none"]
+    rp = led.get("research_pass") or {}
+    lines += ["", f"Research pass: " + (f"last checked {rp['checked']}, {rp.get('items')} leads in {len(rp.get('files', []))} files."
+                                       if rp else "never run. It is not scheduled until Ben switches it on (docs/designs/contest-finder.md)."), ""]
     lines += ["", "## Watching, no action", "", "Casting calls, pitch events, showcases and anything Ben has ruled out. Digest only: never queued, never drafted.", ""]
     lines += [lane_line(r, today) for r in watching] or ["- none"]
     lines += ["", "## Prefilled entries", ""]
@@ -1815,6 +1932,9 @@ def main(argv=None) -> int:
     s = sub.add_parser("mark"); s.add_argument("id"); s.add_argument("status"); s.add_argument("--note", default="")
     s.add_argument("--url", default=""); s.add_argument("--terms-matched", default="", choices=["", "yes", "no"])
     s.add_argument("--minutes", type=int, default=0)
+    sub.add_parser("research-due")
+    sub.add_parser("research-brief")
+    s = sub.add_parser("research-check"); s.add_argument("files", nargs="*")
     s = sub.add_parser("feeds"); s.add_argument("--offline", action="store_true")
     s = sub.add_parser("draft"); s.add_argument("id")
     s = sub.add_parser("lint-draft"); s.add_argument("id")
@@ -1850,6 +1970,17 @@ def main(argv=None) -> int:
     elif a.cmd == "queue":
         print(queue(p, led, a.id, today, offline=a.offline))
         save_json(p["ledger"], led)
+    elif a.cmd == "research-due":
+        why = research_due(today, led)
+        print(why or "due")
+        return 1 if why else 0
+    elif a.cmd == "research-brief":
+        print(research_brief(p, led, today))
+    elif a.cmd == "research-check":
+        res = research_check(p, led, today, a.files)
+        save_json(p["ledger"], led)
+        print(json.dumps(res, indent=1))
+        return 1 if res["problems"] or not res["files"] else 0
     elif a.cmd == "draft":
         print(draft_brief(p, led["contests"].get(a.id) or sys.exit(f"no contest {a.id!r}"), today))
     elif a.cmd == "lint-draft":

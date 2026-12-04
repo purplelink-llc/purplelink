@@ -872,5 +872,87 @@ class FeedsToProposals(E2EBase):
         self.assertEqual((p["proposals"] / "feed-nsf.json").read_text(), before)
 
 
+class ResearchPass(E2EBase):
+    """Step 5: the deadline-read list, the first-Monday check and the validator for the monthly research pass. The pass itself
+    is not scheduled by anything in the repo."""
+
+    def test_first_monday(self):
+        led = {}
+        self.assertEqual(cf.research_due(dt.date(2027, 1, 4), led), "")
+        self.assertIn("first Monday", cf.research_due(dt.date(2027, 1, 11), led))
+        self.assertIn("first Monday", cf.research_due(dt.date(2027, 1, 5), led))
+        led["research_pass"] = {"checked": "2027-01-04"}
+        self.assertIn("already checked", cf.research_due(dt.date(2027, 1, 4), led))
+        self.assertEqual(cf.research_due(dt.date(2027, 2, 1), led), "")
+
+    def test_two_digests_running(self):
+        led = {"contests": {
+            "a": {"id": "a", "name": "A", "source": "registry", "status": "open", "deadline_status": "expected", "deadline": "2027-02-01"},
+            "b": {"id": "b", "name": "B", "source": "registry", "status": "open", "deadline_status": "verified", "deadline": "2027-02-01"},
+            "w": {"id": "w", "name": "W", "source": "registry", "status": "open", "lane": "watch", "deadline_status": "unknown"},
+            "r": {"id": "r", "name": "R", "source": "registry", "status": "open", "deadline_status": "rolling"},
+            "u": {"id": "u", "name": "U", "source": "registry", "status": "open", "lane": "brief"}}}
+        cf.track_deadline_reads(led, dt.date(2026, 12, 7))
+        self.assertEqual(cf.deadline_reads(led), [], "one digest is not enough")
+        cf.track_deadline_reads(led, dt.date(2026, 12, 9))
+        self.assertEqual(cf.deadline_reads(led), [], "a second run in the same week adds nothing")
+        cf.track_deadline_reads(led, dt.date(2026, 12, 14))
+        self.assertEqual([r["id"] for r in cf.deadline_reads(led)], ["a", "u"], "verified, rolling and watch items never appear")
+        led["contests"]["a"].update(deadline_status="verified")
+        cf.track_deadline_reads(led, dt.date(2026, 12, 21))
+        self.assertEqual([r["id"] for r in cf.deadline_reads(led)], ["u"], "verifying the date clears it")
+
+    def test_item_validation(self):
+        ok = {"name": "X Fest", "url": "https://x.example/", "group": "showcase", "deadline": "2027-02-01", "deadline_status": "verified",
+              "fee": 0, "read": "2027-01-04", "why": "Free showcase."}
+        self.assertEqual(cf.check_proposal_item(ok, PROFILE), [])
+        for patch, want in (({"url": "http://x.example/"}, "https"), ({"url": "https://devpost.com/x"}, "never read"),
+                            ({"group": "hackathon"}, "group"), ({"deadline": "soon"}, "YYYY-MM-DD"), ({"deadline": None}, "verified deadline needs a date"),
+                            ({"fee": "free"}, "fee"), ({"read": "yesterday"}, "read"), ({"deadline_status": "sure"}, "deadline_status"),
+                            ({"name": "Georgia State pitch night"}, "Georgia State"), ({"why": ""}, "missing why")):
+            self.assertIn(want, " ".join(cf.check_proposal_item({**ok, **patch}, PROFILE)), patch)
+
+    def test_check_and_brief_and_digest(self):
+        p = cf.paths()
+        p["proposals"].mkdir(parents=True)
+        good = [{"name": "X Fest", "url": "https://x.example/", "group": "showcase", "deadline": None, "deadline_status": "unknown",
+                 "fee": None, "read": "2027-01-04", "why": "No date yet."}]
+        (p["proposals"] / "research-2027-01-games.json").write_text(json.dumps(good))
+        (p["proposals"] / "research-2027-01-casting.json").write_text(json.dumps([{"name": "n"}]))
+        led = {"contests": {}}
+        res = cf.research_check(p, led, dt.date(2027, 1, 4))
+        self.assertEqual(list(res["problems"]), ["research-2027-01-casting.json"])
+        self.assertNotIn("research_pass", led, "a pass with problems is not recorded")
+        (p["proposals"] / "research-2027-01-casting.json").write_text("[]")
+        res = cf.research_check(p, led, dt.date(2027, 1, 4))
+        self.assertEqual((res["problems"], led["research_pass"]["items"]), ({}, 1))
+        led = {"contests": {"a": {"id": "a", "name": "A Fest", "url": "https://a.example/", "source": "registry", "status": "open",
+                                  "deadline_status": "expected", "deadline": "2027-02-01", "deadline_unverified_runs": 3}}}
+        brief = cf.research_brief(p, led, dt.date(2027, 1, 4))
+        self.assertIn("Today is 2027-01-04.", brief)
+        self.assertIn("- a: A Fest, https://a.example/", brief)
+        self.assertIn("Sonnet", brief)
+        self.assertIn("Do not edit `sources.json`", brief)
+
+    def test_digest_lists_the_reads_and_the_pass_state(self):
+        (self.tmp / "sources.json").write_text(json.dumps({"schema": 1, "feeds": [], "contests": [
+            {"id": "a", "name": "A Fest", "url": "https://a.example/", "group": "game-festival", "lane": "brief", "deadline": "2099-02-01",
+             "deadline_status": "expected", "fee_usd": 0}]}))
+        p = cf.paths()
+        for d in (dt.date(2026, 11, 2), dt.date(2026, 11, 9)):
+            out = cf.weekly(p, d, offline=True, fetcher=self.fetcher)
+        text = Path(out["digest"]).read_text()
+        self.assertIn("## Needs a deadline read", text)
+        self.assertIn("[A Fest](https://a.example/): expected (2099-02-01), 2 digests running", text)
+        self.assertIn("never run. It is not scheduled", text)
+        self.assertEqual(out["briefs"], [], "an unverified deadline keeps a brief out of the queue")
+
+    def test_the_brief_file_names_the_rules(self):
+        text = (ROOT / "scripts" / "contests" / "research-pass.md").read_text()
+        for must in ("Sonnet", "first Monday", "Georgia State", "Devpost", "plain reads", "not scheduled"):
+            self.assertIn(must, text)
+        self.assertNotIn("\u2014", text, "no em dashes in text that ships")
+
+
 if __name__ == "__main__":
     unittest.main()
