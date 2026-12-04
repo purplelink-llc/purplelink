@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "_doc": "The contest registry (docs/designs/contest-finder.md, Discovery). One entry per contest, read by a person from the organiser's own page on the date in `read`. Field meanings: group photo|app-award|pitch|grant|academic-award; size large|small (odds prior); deadline_status verified|expected|rolling|unknown (only verified deadlines are picked); fee_usd is the total for the planned entry (`images` photos), null when unknown; prize_usd is the top cash prize, category_prize_usd one category win, prize_goods_usd non-cash; licence_text, eligibility_text, ai_text, automation_text are short paraphrases of the rules (trigger words kept) used when the page cannot be read; taken_from/taken_to bound capture dates; allow_rights true lifts the rights gate for one contest (Ben's call). Entries and refusals are Ben's private record: they live in the ledger (contests.py mark), never here.",
+ "_doc": "The contest registry (docs/designs/contest-finder.md, Discovery). One entry per contest, read by a person from the organiser's own page on the date in `read`. Field meanings: group photo|app-award|pitch|grant|academic-award; size large|small (odds prior); deadline_status verified|expected|rolling|unknown (only verified deadlines are picked); fee_usd is the total for the planned entry (`images` photos), null when unknown; prize_usd is the top cash prize, category_prize_usd one category win, prize_goods_usd non-cash; licence_text, eligibility_text, ai_text, automation_text are short paraphrases of the rules (trigger words kept) used when the page cannot be read; taken_from/taken_to bound capture dates; allow_rights true lifts the rights gate for one contest (Ben's call). Entries and refusals are Ben's private record: they live in the ledger (contests.py mark), never here. Added 2026-12-04: groups game-festival|showcase|casting|research-grant; lane prefill|brief|watch (no lane means prefill; brief = Ben decides first and the finder never picks it; watch = digest only, never queued or drafted, and every casting entry is watch); ai_art allowed|banned|unknown = what the rules say about AI-generated art (RubbleFront's capsule art is AI-made and always disclosed). A date is confirmed only when deadline_status is verified; the digest prints every other date as expected. deadline_note holds an event date or a window that is not a deadline.",
  "contests": [
   {
    "id": "sony-wpa-single-image",
@@ -459,16 +459,17 @@
    "edition": "31",
    "opens": "2026-09-15",
    "deadline": "2026-12-18",
-   "deadline_status": "expected",
+   "deadline_status": "verified",
    "fee_usd": 595,
-   "fee_text": "about $525 to $715 per entry at the final deadline",
+   "fee_text": "$595 (General) to $715 (Software) at the final deadline",
    "prize_usd": 0,
    "exposure_usd": 60,
    "us_eligible": true,
    "llc_eligible": true,
    "licence_text": "Submitting an entry grants the Webbys the right to use it for exhibition, promotion and publication in any medium. Fees are non-refundable.",
-   "read": "2026-11-02",
-   "notes": "Final deadline inferred from the 29th and 30th cycles; an extended deadline usually follows in early February."
+   "read": "2026-12-03",
+   "notes": "Excluded by Ben 2026-12-04: over the $100 fee cap, pay-to-enter with weak buyer value. Shown so the date is not a surprise.",
+   "lane": "watch"
   },
   {
    "id": "american-business-awards",
@@ -514,8 +515,10 @@
    "exposure_usd": 500,
    "us_eligible": true,
    "llc_eligible": true,
-   "read": "2026-11-02",
-   "notes": "No entry or nomination process published for 2027; watch Apple Developer news from February."
+   "read": "2026-12-03",
+   "notes": "No public entry or nomination route found by two searches; editorial. Watch Apple Developer news from February.",
+   "lane": "watch",
+   "deadline_note": "2026 winners were announced in June 2026 (36 finalists, six categories)"
   },
   {
    "id": "product-hunt-orbit-awards",
@@ -535,8 +538,9 @@
    "fee_usd": 0,
    "prize_usd": 0,
    "exposure_usd": 40,
-   "read": "2026-11-02",
-   "notes": "Replaces the Golden Kitty Awards. Quarterly, review-driven; no entry form."
+   "read": "2026-12-03",
+   "notes": "A launch (ModernPaper 1.1 shipped 2026-12-03) plus the quarterly review-based Orbit Awards; Golden Kitty is discontinued. Never use the Product Hunt API (non-commercial clause).",
+   "lane": "brief"
   },
   {
    "id": "sxsw-pitch",
@@ -576,9 +580,11 @@
    "fee_usd": 0,
    "prize_usd": 100000,
    "us_eligible": true,
-   "read": "2026-11-02",
-   "notes": "Favours venture-backed pre-Series A startups; weak fit.",
-   "size": "large"
+   "read": "2026-12-03",
+   "notes": "Favours venture-backed startups; weak fit for a solo LLC. $100K equity-free prize.",
+   "size": "large",
+   "lane": "watch",
+   "deadline_note": "Nominations run about February to June"
   },
   {
    "id": "nase-growth-grants",
@@ -599,8 +605,9 @@
    "prize_usd": 4000,
    "us_eligible": true,
    "llc_eligible": true,
-   "read": "2026-11-02",
-   "notes": "Quarterly review; Oct to Dec applications reviewed in January 2027. Needs a business plan, a P&L and a photo."
+   "read": "2026-12-03",
+   "notes": "Reviews in January, April, July and October; Oct to Dec applications are reviewed in January 2027. Up to $4,000; net it against the membership. Needs a business plan, a P&L and a photo.",
+   "lane": "brief"
   },
   {
    "id": "bssw-fellowship",
@@ -667,6 +674,242 @@
    "edition": "2027",
    "read": "2026-11-02",
    "notes": "Suspended pending review; nominations not accepted."
+  },
+  {
+   "id": "big-festival-2027",
+   "name": "BIG Festival 2027 (gamescom latam)",
+   "organizer": "gamescom latam",
+   "url": "https://latam.gamescom.global/",
+   "group": "game-festival",
+   "lane": "brief",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "ai_art": "allowed",
+   "cadence": "annual",
+   "edition": "2027",
+   "deadline": "2027-01-15",
+   "deadline_status": "verified",
+   "deadline_note": "21:59 ET; festival in Sao Paulo, 2027-04-22 to 25",
+   "fee_usd": 0,
+   "fee_text": "free",
+   "ai_text": "AI use is allowed with disclosure.",
+   "notes": "Ben enters by hand (decision 2026-12-04). About 25 minutes: trailer, press kit, 15 Steam keys (20 more if selected). Read the footage-licence clause and the Early Access wording before entering; AI art is disclosed in the first paragraph.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "indiecade-2027",
+   "name": "IndieCade 2027",
+   "organizer": "IndieCade",
+   "url": "https://www.indiecade.com/submissions-help-section/submissions-essentials",
+   "group": "game-festival",
+   "lane": "brief",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "ai_art": "unknown",
+   "cadence": "annual",
+   "edition": "2027",
+   "deadline_status": "expected",
+   "deadline_note": "opens about February; the 2026 regular deadline was 2026-04-27 and the late one 2026-06-15; 2027 dates not announced",
+   "fee_usd": 80,
+   "fee_text": "about $80 at the 2026 regular deadline (2027 fee unconfirmed); needs-based help exists",
+   "notes": "Juried; released games welcome. Fee would be a separate spend item. Snooze until the call opens.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "day-of-the-devs-2027",
+   "name": "Day of the Devs (Summer Game Fest edition)",
+   "organizer": "Day of the Devs",
+   "url": "https://www.dayofthedevs.com/",
+   "group": "game-festival",
+   "lane": "prefill",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "ai_art": "unknown",
+   "cadence": "annual",
+   "edition": "2027",
+   "deadline_status": "expected",
+   "deadline_note": "spring 2027 call, not announced",
+   "fee_usd": 0,
+   "fee_text": "free",
+   "notes": "Large audience, long odds (about 1,700 entries last time). Release-status rule not stated. Not picked until a verified deadline is added and the game prefill step exists.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "atlanta-startup-village-2027",
+   "name": "Atlanta Startup Village 2027",
+   "organizer": "Atlanta Tech Village",
+   "url": "https://atlantatechvillage.com/events/atlanta-startup-village-2027-20270329",
+   "group": "showcase",
+   "lane": "watch",
+   "themes": [
+    "startup"
+   ],
+   "cadence": "annual",
+   "edition": "2027",
+   "deadline_status": "unknown",
+   "deadline_note": "event 2027-03-29, date verified on the organiser page; how pitchers are selected is not stated",
+   "notes": "Four-minute pitch, judge feedback, local exposure. No filming or travel.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "nlnet-ngi-2027-01",
+   "name": "NLnet NGI open call (2027-01)",
+   "organizer": "NLnet Foundation",
+   "url": "https://nlnet.nl/propose/",
+   "group": "research-grant",
+   "lane": "brief",
+   "themes": [
+    "startup"
+   ],
+   "cadence": "rolling",
+   "edition": "2027-01",
+   "deadline": "2027-01-03",
+   "deadline_status": "expected",
+   "deadline_note": "12:00 CET; read by a research agent, not spot-checked",
+   "fee_usd": 0,
+   "fee_text": "free",
+   "prize_text": "EUR 5,000 to 50,000",
+   "notes": "Weak fit: the open repos (purplelink-zotero, moderntex-check) have no outside adoption and need a European angle. Funder asks for AI-use disclosure. Whether the LLC can apply is not confirmed.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "awwwards",
+   "name": "Awwwards",
+   "organizer": "Awwwards",
+   "url": "https://www.awwwards.com/",
+   "group": "showcase",
+   "lane": "brief",
+   "product": "purplelink.llc",
+   "themes": [
+    "web"
+   ],
+   "cadence": "rolling",
+   "deadline_status": "rolling",
+   "fee_usd": 65,
+   "fee_text": "about $65 (unverified)",
+   "notes": "Gallery listing and backlink. Only if a page clears DESIGN.md. Fee would be a separate spend item.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "css-design-awards",
+   "name": "CSS Design Awards",
+   "organizer": "CSS Design Awards",
+   "url": "https://www.cssdesignawards.com/",
+   "group": "showcase",
+   "lane": "brief",
+   "product": "purplelink.llc",
+   "themes": [
+    "web"
+   ],
+   "cadence": "rolling",
+   "deadline_status": "rolling",
+   "fee_usd": 50,
+   "fee_text": "about $50 (unverified)",
+   "notes": "Gallery listing and backlink. Only if a page clears DESIGN.md. Fee would be a separate spend item.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "shark-tank-ces-open-call-2027",
+   "name": "Shark Tank open casting call at CES",
+   "organizer": "ABC (Shark Tank)",
+   "url": "https://www.ces.tech/schedule/shark-tank-open-casting-call/",
+   "group": "casting",
+   "lane": "watch",
+   "themes": [
+    "startup"
+   ],
+   "cadence": "annual",
+   "edition": "2027",
+   "deadline": "2027-01-08",
+   "deadline_status": "verified",
+   "deadline_note": "08:00 to 19:00, Venetian Expo, Las Vegas; ABC's own page still shows the 2026 call",
+   "fee_usd": 0,
+   "fee_text": "free; travel at own cost",
+   "notes": "Watch only (Ben 2026-12-04). Filming would conflict with the outside-activity approval and software is a weak TV fit. Official mail comes only from sharktanktv.com.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "venture-atlanta-2027",
+   "name": "Venture Atlanta 2027 Showcase",
+   "organizer": "Venture Atlanta",
+   "url": "https://ventureatlanta.org/apply-to-pitch-at-venture-atlanta/",
+   "group": "pitch",
+   "lane": "watch",
+   "themes": [
+    "startup"
+   ],
+   "cadence": "annual",
+   "edition": "2027",
+   "deadline_status": "expected",
+   "deadline_note": "window about May to August",
+   "fee_usd": 0,
+   "fee_text": "free",
+   "notes": "Southeast, $475K investment prize, built for companies raising capital.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "nsf-sbir-phase-1",
+   "name": "NSF SBIR Phase I (America's Seed Fund)",
+   "organizer": "National Science Foundation",
+   "url": "https://www.nsf.gov/funding/opportunities/small-business-innovation-research-small-business-technology/nsf26-510/solicitation",
+   "group": "research-grant",
+   "lane": "brief",
+   "themes": [
+    "startup",
+    "academic"
+   ],
+   "cadence": "rolling",
+   "edition": "2027-03",
+   "deadline": "2027-03-04",
+   "deadline_status": "verified",
+   "deadline_note": "full proposals 2027-03-04 and 2027-07-07 (solicitation 26-510); Project Pitch comes first",
+   "fee_usd": 0,
+   "fee_text": "free",
+   "prize_usd": 305000,
+   "notes": "The principal investigator must be mostly employed by the company, which Ben's faculty post likely fails; weeks of writing; SAM.gov first. Academic routes go through the university, Ben's decision.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "godot-showcase",
+   "name": "Godot showcase",
+   "organizer": "Godot Engine",
+   "url": "https://godotengine.org/showcase/",
+   "group": "showcase",
+   "lane": "watch",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "cadence": "rolling",
+   "deadline_status": "rolling",
+   "fee_usd": 0,
+   "fee_text": "free",
+   "notes": "Apply after Early Access reviews build up; the review threshold is stated as 25 in one place and 100 in another.",
+   "read": "2026-12-03"
+  },
+  {
+   "id": "github-secure-open-source-fund",
+   "name": "GitHub Secure Open Source Fund",
+   "organizer": "GitHub",
+   "url": "https://github.com/open-source/github-secure-open-source-fund",
+   "group": "research-grant",
+   "lane": "watch",
+   "themes": [
+    "open-source"
+   ],
+   "cadence": "rolling",
+   "deadline_status": "rolling",
+   "fee_usd": 0,
+   "fee_text": "free",
+   "prize_usd": 10000,
+   "notes": "About 20 hours of required sessions. Only fits a tool with real adoption.",
+   "read": "2026-12-03"
   }
  ],
  "feeds": []

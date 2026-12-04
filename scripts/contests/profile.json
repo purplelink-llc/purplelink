@@ -24,7 +24,10 @@
   "video",
   "small-business",
   "startup",
-  "creator"
+  "creator",
+  "game",
+  "maker",
+  "open-source"
  ],
  "theme_keywords": {
   "travel": [
@@ -174,7 +177,11 @@
    "pitch-large": 0.0005,
    "pitch-small": 0.01,
    "grant": 0.0005,
-   "academic-award": 0.005
+   "academic-award": 0.005,
+   "game-festival": 0.01,
+   "showcase": 0.05,
+   "casting": 0.0005,
+   "research-grant": 0.005
   },
   "value_per_image": {
    "photo": 40,
