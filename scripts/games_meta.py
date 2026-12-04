@@ -74,9 +74,9 @@ GAMES = {
     "games/leaderboard/": dict(
         slug="leaderboard", name="Leaderboards", genre="Ratings", minutes=1,
         title="Game leaderboards: all-time wins, streaks and puzzle ratings",
-        desc="Who did best today on every daily game, plus all-time boards by wins, best streak and average percentile, plus rating boards for Chess Puzzles and Lockerlink. Players join by choice.",
-        answer="The Purplelink leaderboards rank every daily game by wins, best streak and average percentile, and list the highest ratings in Chess Puzzles and Lockerlink. Only signed-in players who choose to appear are listed, under their display name.",
-        features=["Today and yesterday boards for every daily game", "All-time wins, best streak and average percentile for every daily game", "Top 100 by rating for Chess Puzzles and Lockerlink", "Your rank even when you are outside the top 100", "Opt-in, with a display name only"],
+        desc="Who did best today on every daily game, plus all-time boards by wins, best streak and average percentile, plus a rating board for Chess Puzzles. Players join by choice.",
+        answer="The Purplelink leaderboards rank every daily game by wins, best streak and average percentile, and list the highest ratings in Chess Puzzles. Only signed-in players who choose to appear are listed, under their display name.",
+        features=["Today and yesterday boards for every daily game", "All-time wins, best streak and average percentile for every daily game", "Top 100 by rating for Chess Puzzles", "Your rank even when you are outside the top 100", "Opt-in, with a display name only"],
         steps=[("Play", "Finish daily puzzles, or rated puzzles in Chess Puzzles."),
                ("Sign in", "Use the email link on your account page so your results are kept on the server."),
                ("Pick a display name", "Choose a name on the account page. It is the only thing shown."),
@@ -99,25 +99,11 @@ GAMES = {
               "Peaks on a border list two countries, and sharing one counts as close.",
               "Volcanoes cluster along a few belts, so a yes narrows the map fast."],
         related=["linkle", "quadlink", "crossword"], og_photo="dsc-8610"),
-    "games/lockerlink/": dict(
-        slug="lockerlink", name="Lockerlink", genre="Sports game", minutes=4,
-        title="Lockerlink: a free daily sports teammate-chain game",
-        desc="Link two players from any era through a chain of real teammates, such as LeBron James to Anthony Davis to Cooper Flagg. NBA, NFL, MLB and NHL. Free, new every day.",
-        answer="Lockerlink is a free daily sports puzzle. You are given two well-known players, often from different eras, and you build the shortest chain of real teammates between them, for example LeBron James to Anthony Davis to Cooper Flagg. Add a player at either end of the chain. Each new player can be anyone who ever played in the league, but must have shared a team and a season with the player next to him. The sport changes each day across the NBA, NFL, MLB and NHL.",
-        features=["A running rating and leaderboards", "Rival mode: challenge a friend to the same pair", "A new pair of players every day", "Every player who ever played, from stars to bench players", "Add players at either end of the chain", "Hints, undo and unlimited practice", "NBA, NFL, MLB and NHL"],
-        steps=[("Read the two players", "Each card shows the position, the years played and the teams."),
-               ("Name a teammate", "Type a player who shared a team and a season with either end of your chain."),
-               ("Close the gap", "The chain is solved when its two ends are teammates."),
-               ("Match par", "Par is the shortest possible chain. Fewer misses and no hints earn three stars.")],
-        tips=["Work from both ends. A player who spent many years with one team is the easiest bridge.",
-              "Players who changed teams often are the best connectors between eras.",
-              "Teammates need overlapping seasons, not just the same team, so check the years on each card."],
-        related=["linkle", "quadlink", "crossword"], og_photo="dsc-3940"),
 }
 
 HUB = dict(
     title="Free daily games: Linkle, Quadlink, crossword and more",
-    desc="Free daily puzzles from Purplelink: a word game, a four-board word game, a mountain guessing game and a sports teammate puzzle, new every midnight, plus a crossword and unlimited chess puzzles.",
-    answer="Purplelink's daily games are a set of free puzzles that change every day at midnight: Linkle, Quadlink, Peaklink (guess the mountain) and Lockerlink (link two athletes from the NBA, NFL, MLB or NHL through their teammates). There is also a themeless crossword; new crosswords stop after November 14, 2026, and the last one stays to play again. You can play without an account. The daily games have no third-party ads. Chess Puzzles adds unlimited rated puzzles and leaderboards, and shows Google ads.",
+    desc="Free daily puzzles from Purplelink: a word game, a four-board word game and a mountain guessing game, new every midnight, plus a crossword and unlimited chess puzzles.",
+    answer="Purplelink's daily games are a set of free puzzles that change every day at midnight: Linkle, Quadlink and Peaklink (guess the mountain). Lockerlink, which links two NBA players through their teammates, now lives on Circled Hoops. There is also a themeless crossword; new crosswords stop after November 14, 2026, and the last one stays to play again. You can play without an account. The daily games have no third-party ads. Chess Puzzles adds unlimited rated puzzles and leaderboards, and shows Google ads.",
     og_photo="dsc-3940",
 )

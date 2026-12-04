@@ -262,28 +262,48 @@ function gamesOn(ymd) {
 test("the crossword leaves the daily run after its last puzzle (2026-11-14)", () => {
   const before = gamesOn("2026-11-14"), after = gamesOn("2026-11-15");
   const ids = (c) => JSON.parse(JSON.stringify(c.PLGoals.summary().games.map((g) => g.id)));
-  assert.deepEqual(ids(before), ["linkle", "quadlink", "crossword", "peaklink", "lockerlink"]);
-  assert.deepEqual(ids(after), ["linkle", "quadlink", "peaklink", "lockerlink"]);
-  assert.equal(before.PLGoals.TIERS[2].n, 5);
-  assert.equal(after.PLGoals.TIERS[2].n, 4);
+  assert.deepEqual(ids(before), ["linkle", "quadlink", "crossword", "peaklink"]);
+  assert.deepEqual(ids(after), ["linkle", "quadlink", "peaklink"]);
+  assert.equal(before.PLGoals.TIERS.at(-1).n, 4);
+  assert.equal(after.PLGoals.TIERS.at(-1).n, 3);
   const P = after.PLGoals, idx = P.todayIdx();
   for (let d = idx; d < idx + 60; d++) {
     assert.notEqual(P.spotFor(d), "crossword");
     assert.ok(!P.questsFor(d).includes("long"));
   }
   assert.notEqual(P.summary().next.id, "crossword");
-  assert.equal(P.QUESTS.five.text, "Finish all four games");
+  assert.equal(P.QUESTS.five.text, "Finish all three games");
   // before the cutoff the quest pool and its order are what they were, so recorded quest bits keep their meaning
   assert.ok(Array.from({ length: 30 }, (_, k) => before.PLGoals.questsFor(k)).flat().includes("long"));
 });
 
+// Lockerlink moved to Circled Hoops (2026-12-04): the run is three games, so Steady (three puzzles) would land on the
+// same puzzle as the Full run, and "any three" would be the same quest as "all three".
+test("a three-game run has two milestones and no duplicate quest", () => {
+  const c = gamesOn("2026-12-06"), P = c.PLGoals, G = c.PLGames, idx = P.todayIdx();
+  const tiers = JSON.parse(JSON.stringify(P.TIERS));
+  assert.deepEqual(tiers.map((t) => [t.name, t.n, t.t]), [["Warm-up", 2, 1], ["Full run", 3, 3]]);
+  assert.equal(tiers.reduce((a, t) => a + t.xp, 0), G.TIER_XP[3]);   // the same 100 XP as a four-game run
+  for (let d = P.LL_GONE; d < P.LL_GONE + 60; d++) assert.ok(!P.questsFor(d).includes("three"));
+  // days before the cutoff keep their pool, so recorded quest bits keep their meaning
+  assert.deepEqual(JSON.parse(JSON.stringify(Array.from({ length: 40 }, (_, k) => P.questsFor(P.LL_GONE - 40 + k)))), JSON.parse(JSON.stringify(Array.from({ length: 40 }, (_, k) => gamesOn("2026-11-20").PLGoals.questsFor(P.LL_GONE - 40 + k)))));
+  assert.equal(P.summary().toNextTier.name, "Warm-up");
+  G.setGame("linkle", { today: { idx, done: true } }); G.setGame("quadlink", { today: { idx, done: true } });
+  P.refresh();
+  assert.deepEqual(JSON.parse(JSON.stringify(P.summary().toNextTier)), { name: "Full run", need: 1, xp: 80 });
+  G.setGame("peaklink", { today: { idx, done: true } });
+  P.refresh();
+  assert.equal(P.summary().tier, 3);
+  assert.equal(P.summary().toNextTier, null);
+});
+
 test("after the crossword stops, the daily set and full set can be finished without it", () => {
   const c = gamesOn("2026-11-15"), G = c.PLGames, A = c.PLAch, idx = c.PLGoals.todayIdx();
-  for (const g of ["linkle", "quadlink", "peaklink", "lockerlink"]) G.setGame(g, { today: { idx, done: true } });
-  const got = JSON.parse(JSON.stringify(A.check({ game: "lockerlink", idx }).map((d) => d.id)));
+  for (const g of ["linkle", "quadlink", "peaklink"]) G.setGame(g, { today: { idx, done: true } });
+  const got = JSON.parse(JSON.stringify(A.check({ game: "peaklink", idx }).map((d) => d.id)));
   assert.ok(got.includes("daily-set") && got.includes("full-set"));
   // on or before the 14th the daily set still needs the crossword
   const b = gamesOn("2026-11-14"), bi = b.PLGoals.todayIdx();
-  for (const g of ["linkle", "quadlink", "peaklink", "lockerlink"]) b.PLGames.setGame(g, { today: { idx: bi, done: true } });
-  assert.ok(!b.PLAch.check({ game: "lockerlink", idx: bi }).some((d) => d.id === "daily-set"));
+  for (const g of ["linkle", "quadlink", "peaklink"]) b.PLGames.setGame(g, { today: { idx: bi, done: true } });
+  assert.ok(!b.PLAch.check({ game: "peaklink", idx: bi }).some((d) => d.id === "daily-set"));
 });

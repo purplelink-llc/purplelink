@@ -149,7 +149,7 @@ def page(path, title, desc, body, jsonld, scripts, og_title=None, robots="index,
 
 EXTRA = [("chess-puzzles", "Chess Puzzles"), ("leaderboard", "Leaderboards")]
 MORE_DAILY = ["peaklink"]
-SPORTS_GAMES = ["lockerlink"]
+SPORTS_GAMES = []
 STRATEGY_GAMES = []
 ORDER = ["linkle", "quadlink", "crossword"]
 BYSLUG = {m["slug"]: m for m in META.values()}
@@ -158,11 +158,10 @@ TAGLINE = {
     "quadlink": "Four hidden words at once, with a new twist every weekday.",
     "crossword": "A themeless crossword. New puzzles stop after November 14.",
     "peaklink": "Guess the mountain from height, place and volcano clues.",
-    "lockerlink": "Link two players from any era through real teammates.",
     "chess-puzzles": "Unlimited rated tactics, plus a three-minute Rush mode.",
-    "leaderboard": "The top ratings in Chess Puzzles and Lockerlink, and this week's climbers.",
+    "leaderboard": "The top ratings in Chess Puzzles, and this week's climbers.",
 }
-MINUTES = {"lockerlink": 4, "peaklink": 3, "chess-puzzles": 2, "leaderboard": 1, "linkle": 3, "quadlink": 5, "crossword": 10}
+MINUTES = {"peaklink": 3, "chess-puzzles": 2, "leaderboard": 1, "linkle": 3, "quadlink": 5, "crossword": 10}
 USE = '<svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#{}"/></svg>'
 
 
@@ -656,11 +655,11 @@ LB_FAQ = [
     ("Who appears on the leaderboards?", "Only signed-in players who turn the leaderboard on, under the display name they chose, on every board. Nothing else about them is shown. You can leave at any time and your row is removed."),
     ("What is the weekly board?", "It ranks players by how much their rating rose since Monday. A player needs at least three rated puzzles that week to appear, and the board starts fresh each Monday."),
     ("Can the daily boards be faked?", "The daily boards use the results your browser saves and reports, and the service only checks that they are possible: nobody can have more wins or a longer streak than the number of days a game has existed. That is weaker than the rating boards, so treat them as friendly competition. Percentiles are counted once per person per puzzle."),
-    ("Can the ratings be faked?", "The rating service only accepts reports for real puzzles, in a plausible time, and works out each rating itself. However, a determined person could still use a chess engine. The daily Lockerlink results are checked for plausibility rather than replayed. Treat the boards as friendly competition."),
+    ("Can the ratings be faked?", "The rating service only accepts reports for real puzzles, in a plausible time, and works out each rating itself. However, a determined person could still use a chess engine. Treat the boards as friendly competition."),
     ("How do I join?", "Play any daily game or a few rated puzzles, sign in with an email link on your account page, choose a display name, and turn on the leaderboard there or on this page."),
 ]
-LB_RATED = [("chess", "Chess Puzzles"), ("lockerlink", "Lockerlink")]
-LB_DAILY = [("linkle", "Linkle"), ("quadlink", "Quadlink"), ("crossword", "Crossword"), ("peaklink", "Peaklink"), ("lockerlink", "Lockerlink")]
+LB_RATED = [("chess", "Chess Puzzles")]
+LB_DAILY = [("linkle", "Linkle"), ("quadlink", "Quadlink"), ("crossword", "Crossword"), ("peaklink", "Peaklink")]
 LB_OPTIONS = ('<optgroup label="Daily games, all time">' + "".join(f'<option value="daily:{k}">{n}</option>' for k, n in LB_DAILY) + '</optgroup>'
               + '<optgroup label="Rated puzzles">' + "".join(f'<option value="rated:{k}">{n}</option>' for k, n in LB_RATED) + '</optgroup>')
 LB_BODY = """      <div class="games-wrap">
@@ -668,7 +667,7 @@ LB_BODY = """      <div class="games-wrap">
           <h1>Leaderboards</h1>
           <span class="game-num" id="lb-week"></span>
         </div>
-        <p class="game-lede">Who did best today on every daily game, plus all-time boards by wins, best streak and average percentile, and the rating boards for Chess Puzzles and Lockerlink.</p>
+        <p class="game-lede">Who did best today on every daily game, plus all-time boards by wins, best streak and average percentile, and the rating board for Chess Puzzles.</p>
         <div class="lb-controls">
           <label class="lb-label" for="lb-game">Game</label>
           <select id="lb-game" class="lb-select">""" + LB_OPTIONS + """</select>
@@ -686,7 +685,7 @@ LB_BODY = """      <div class="games-wrap">
         <div class="games-prose">
           <h2>How the boards work</h2>
           <p>Every daily game has a Today board, listing the best results on today\'s puzzle (and Yesterday\'s), plus three all-time boards. Wins counts the days you solved the puzzle. Best streak is your longest run of days in a row. Average percentile is how you ranked against everyone who played each day, and it counts after 20 days with a real crowd. Rank is worked out against every signed-in player, so you can see where you stand even when you are outside the top 100. Only players who opt in, under a display name, are listed.</p>
-          <p>The rating boards are Elo ratings worked out by the rating service from the puzzles you finish. Chess Puzzles updates with every puzzle. Lockerlink updates once a day, from your first result on that day\'s puzzle, and a harder chain counts for more. Everyone starts at 1000.</p>
+          <p>The rating board is an Elo rating worked out by the rating service from the puzzles you finish. Chess Puzzles updates with every puzzle. Everyone starts at 1000.</p>
           <h2>Questions</h2>
 """ + faq_html(LB_FAQ) + """
         </div>
@@ -834,124 +833,6 @@ page("games/account/",
      {"@context": "https://schema.org", "@graph": [
          crumbs(("Home", "https://purplelink.llc/"), ("Games", "https://purplelink.llc/games/"), ("Your games", "https://purplelink.llc/games/account/"))]},
      ["/games/core.js", "/games/sync.js", "/games/ratings.js", "/games/achievements.js", "/games/account.js"], robots="noindex, follow")
-
-# ---------------- Sports games ----------------
-SP_FORM = """          <form class="ag-form sp-form" id="sp-form" autocomplete="off">
-            <label for="sp-input" class="visually-hidden">Player name</label>
-            <div class="ag-combo">
-              <input id="sp-input" type="text" role="combobox" aria-expanded="false" aria-controls="sp-list" aria-autocomplete="list" placeholder="Type a player's name" autocapitalize="off" spellcheck="false">
-              <ul id="sp-list" role="listbox" aria-label="Matches" hidden></ul>
-            </div>
-            <button type="submit" class="gbtn">Add</button>
-          </form>
-          <p class="sp-msg" id="sp-msg" role="status" aria-live="polite"></p>"""
-
-def sports_page(slug, title, lede, board, result_extra, prose, faq_items, scripts, diff=False, extra_modes="", under_lede="", extra_links=""):
-    d = ('            <label class="sp-field">Difficulty <select id="sp-diff"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>\n' if diff else "")
-    body = f"""      <div class="games-wrap sp" id="sp-root" data-ds="{slug}" data-url="https://purplelink.llc/games/{slug}/">
-        <div class="game-head">
-          <h1><img class="game-logo" src="/assets/games/{slug}.svg" alt="" width="44" height="44">{title}</h1>
-          <span class="game-num" id="sp-number"></span>
-        </div>
-        <p class="game-lede">{lede}</p>
-        <div class="sp-modes" role="group" aria-label="Mode">
-          <button type="button" class="sp-mode" id="sp-mode-daily" aria-pressed="true">Daily</button>
-          <button type="button" class="sp-mode" id="sp-mode-practice" aria-pressed="false">Practice</button>
-{extra_modes}        </div>
-{under_lede}
-        <div class="sp-practice" id="sp-practice-opts" hidden>
-            <label class="sp-field">Sport <select id="sp-sport"></select></label>
-{d}            <button type="button" class="gbtn gbtn--ghost" id="sp-new">New puzzle</button>
-        </div>
-        <p id="sp-loading" class="games-note">Loading today's puzzle.</p>
-        <div id="sp-game" hidden>
-{board}
-          <section class="game-result" id="sp-result" hidden aria-labelledby="sp-result-head">
-            <h2 id="sp-result-head"></h2>
-            <p class="game-reveal" id="sp-reveal"></p>
-{result_extra}
-            <div class="game-statline" id="sp-statline">
-              <div><b id="sp-played">0</b><span>Played</span></div>
-              <div><b id="sp-winpct">0%</b><span>Win rate</span></div>
-              <div><b id="sp-streak">0</b><span>Streak</span></div>
-              <div><b id="sp-max">0</b><span>Best streak</span></div>
-            </div>
-            <p class="game-pct" id="sp-pct"></p>
-            <p class="game-pct" id="sp-rating"></p>
-            <p class="game-pct"><a id="sp-lb" href="/games/leaderboard/" hidden>See the leaderboard and join it</a></p>
-            <p class="game-pct" id="sp-saver"></p>
-            <div class="game-actions">
-              <button type="button" class="btn btn-primary" id="sp-share">Copy result</button>
-              <button type="button" class="gbtn gbtn--ghost" id="sp-practice-again" hidden>Another puzzle</button>
-              <span class="game-note" id="sp-share-note"></span>
-            </div>
-            <textarea class="wg-share-text" id="sp-share-text" hidden readonly aria-label="Result text"></textarea>
-            <p class="game-next" id="sp-next-line">Next puzzle in <span id="sp-next-in"></span>.</p>
-          </section>
-        </div>
-        <div class="games-prose">
-{prose}
-        </div>
-        <p class="games-note">{extra_links}<a href="/games/">All daily games</a></p>
-      </div>"""
-    page(f"games/{slug}/", "", "", body, {"@context": "https://schema.org", "@graph": [faq(faq_items)]}, scripts)
-
-SP_NOTE = ("Players come from lists we curated of well-known stars in each league, with team histories checked against Wikipedia and Wikidata. "
-           "A player counts as a teammate when the two were on the same franchise in the same season; a team that moved or changed its name is one franchise. "
-           'Baseball data comes from the <a href="https://sabr.org/lahman-database/" rel="noopener">Lahman Baseball Database</a>, copyright 1996-2025 SABR, via Sean Lahman, used under <a href="https://creativecommons.org/licenses/by-sa/3.0/" rel="noopener">CC BY-SA 3.0</a>. '
-           "We matched it to our own player list and combined it with other sources, so it is changed from the original.")
-
-TL_FAQ = [
-    ("What counts as teammates?", "Two players are teammates if they were on the same franchise in at least one common season. A franchise that moved or changed its name counts as one team, so the Seattle SuperSonics and the Oklahoma City Thunder are the same club."),
-    ("Which players can I use?", "Any player who ever appeared for a team in that league, from the first seasons to 2025: about 5,000 in the NBA, 27,000 in the NFL, 20,000 in MLB and 9,000 in the NHL. The two players you are asked to link are always well-known stars, but the players in between can be anyone. Coverage is not perfect: NBA and NHL rosters come from Wikipedia and miss some players, clubs that no longer exist are left out, and NFL rosters include some players who were on a roster without playing."),
-    ("What is par?", "Par is the fewest links needed to connect the two players, measured over every player in our database. The chain is solved when its two ends are teammates."),
-    ("What is the Rival mode?", "Finish a puzzle and press Challenge a friend. It makes a link to the same two players with your result in it, and sends or copies it. When your friend opens the link they get that pair in Rival mode and see who linked it better: fewer links wins, and misses and hints break a tie. Rival games do not touch your streak, rating or stats. The section This week's rivals lists the challenges you answered this week and how many you sent. Everything stays on your device, and nothing is stored on our side."),
-    ("Where can I see the shortest chain?", "On the result card right after you finish, and in the section under the puzzle called This week's shortest chains. It lists every puzzle so far this week with its shortest possible chain, the team and seasons that link each pair of players, and how you did. Last week is kept in a drop-down. Today's chain appears once you finish today's puzzle, or tomorrow."),
-    ("How do the two ends work?", "You can add a player next to the first player or next to the last player. If a player is a teammate of both ends, the chain closes."),
-    ("How are stars awarded?", "Three stars for matching par with no hints and at most two misses, two stars for par plus one, one star for anything longer."),
-    ("Which sport is it today?", "The daily puzzle rotates through the NBA, NFL, MLB and NHL. Practice mode lets you pick any sport and a difficulty."),
-    ("Is there a rating or a leaderboard?", "Yes. Each day you finish counts once toward a running Elo rating for this game, starting at 1000, and it is worked out by the rating service from your result and the difficulty of that day's puzzle. Without an account the rating stays on this device. Signed-in players can opt in to the all-time and weekly leaderboards under a display name."),
-]
-TL_PROSE = f"""        <h2>How to play</h2>
-        <p>You are given two players, often from different eras. Build a chain of teammates between them. Type a player who shared a team and a season with either end of your chain and pick the name from the list.</p>
-        <p>A wrong name counts as a miss. Undo removes the last player you added, and a hint names the team of a good next link, then the player's initials. Par is the shortest chain possible.</p>
-        <p class="quiz-credit">{SP_NOTE} Football rosters come from <a href="https://github.com/nflverse/nflverse-data" rel="noopener">nflverse</a> (<a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>). Basketball and hockey rosters come from Wikipedia and its players' pages (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>). All of it was matched and merged by us.</p>
-        <h2>Questions</h2>
-""" + faq_html(TL_FAQ)
-TL_BOARD = """          <div class="tl-ends" aria-label="The two players to link">
-            <p><span class="tl-end-label">From</span> <strong id="tl-from"></strong></p>
-            <p><span class="tl-end-label">To</span> <strong id="tl-to"></strong></p>
-          </div>
-          <ol class="tl-chain" id="sp-chain" aria-label="Your chain"></ol>
-""" + SP_FORM + """
-          <div class="sp-tools">
-            <button type="button" class="gbtn gbtn--ghost" id="tl-undo">Undo</button>
-            <button type="button" class="gbtn gbtn--ghost" id="tl-hint">Hint</button>
-            <button type="button" class="gbtn gbtn--ghost" id="tl-giveup">Give up</button>
-          </div>
-          <p class="sp-count"><span>Links <b id="sp-links">1</b></span> <span>Par <b id="sp-par">?</b></span> <span>Misses <b id="sp-misses">0</b></span> <span>Hints <b id="sp-hints">0</b></span></p>
-          <section class="tl-week" id="tl-week" hidden aria-labelledby="tl-week-h">
-            <h2 id="tl-week-h">This week's shortest chains</h2>
-            <p class="games-note">The shortest possible chain for each day's puzzle so far this week, with the team and seasons of every link. Today's appears once you finish it.</p>
-            <ul class="tw-list" id="tl-week-list"></ul>
-            <details id="tl-week-prev-wrap" hidden><summary>Last week</summary><ul class="tw-list" id="tl-week-prev"></ul></details>
-          </section>
-          <section class="tl-week" id="tl-rivals" hidden aria-labelledby="tl-rivals-h">
-            <h2 id="tl-rivals-h">This week's rivals</h2>
-            <p class="games-note" id="tl-rivals-sum"></p>
-            <ul class="tw-list" id="tl-rivals-list"></ul>
-          </section>"""
-TL_RESULT = """            <p class="game-pct" id="sp-star"></p>
-            <p class="game-pct" id="tl-rival-result" hidden></p>
-            <div class="game-actions">
-              <button type="button" class="gbtn" id="tl-challenge" hidden>Challenge a friend</button>
-              <span class="game-note" id="tl-challenge-note"></span>
-            </div>"""
-sports_page("lockerlink", "Lockerlink", "Link two players from any era through the teammates they shared.", TL_BOARD,
-            TL_RESULT, TL_PROSE, TL_FAQ,
-            ["/games/core.js", "/games/ratings.js", "/games/sports.js", "/games/lockerlink.js"], diff=True,
-            extra_modes='          <button type="button" class="sp-mode" id="sp-mode-rival" aria-pressed="false" hidden>Rival</button>\n',
-            under_lede='        <p class="wg-twist" id="tl-rival-banner" hidden></p>')
 
 # ---------------- Hub ----------------
 # The /games/ hub page is maintained by hand since the 2026-11-12 games freeze; this script no longer writes it.

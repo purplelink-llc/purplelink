@@ -185,19 +185,19 @@ test("the browser copy of the formulas matches the service", async () => {
 // ---- daily sports games ----
 test("daily sports results: rated once a day, checked, and on the leaderboard", async () => {
   const days = (await import("../lib/sports-days.json", { with: { type: "json" } })).default;
-  const idx = 10, sport = days.rotation[idx % days.rotation.length], par = days[sport].par[Math.floor(idx / days.rotation.length)];
+  const idx = 10, sport = days.rotation[idx % days.rotation.length];
   const s = await signIn("sp@example.com");
-  const base = { action: "rating_report", game: "lockerlink", id: "d" + idx, idx, sport };
-  assert.equal((await call({ ...base, won: true, links: par, misses: 0, hints: 0, ms: 60000 }, s)).status, 200);
-  const again = await call({ ...base, won: true, links: par, misses: 0, hints: 0, ms: 60000 }, s);
-  assert.equal(again.body.repeat, true);                                            // one rated result per day
+  const base = { action: "rating_report", game: "gridlink", id: "d" + idx, idx, sport };
   const fresh = await signIn("sp2@example.com");
-  assert.equal((await call({ ...base, won: true, links: par, misses: 0, hints: 0, ms: 100 }, fresh)).body.error, "too_fast");
-  assert.equal((await call({ ...base, won: true, links: par - 1, misses: 0, hints: 0, ms: 60000 }, fresh)).body.error, "bad_result");   // shorter than the shortest chain
-  assert.equal((await call({ ...base, sport: "nope", won: true, links: par, misses: 0, hints: 0, ms: 60000 }, fresh)).body.error, "unknown_puzzle");
-  assert.equal((await call({ ...base, idx: 3, id: "d3", won: true, links: par, misses: 0, hints: 0, ms: 60000 }, fresh)).body.error, "not_today");
-  const ok = await call({ ...base, won: true, links: par, misses: 0, hints: 0, ms: 60000 }, s);
-  assert.equal(ok.body.repeat, true);
+  // Lockerlink moved to Circled Hoops on 2026-12-04: the service takes no new rating reports for it
+  const par = days[sport].par[Math.floor(idx / days.rotation.length)];
+  const lr = await call({ ...base, game: "lockerlink", won: true, links: par, misses: 0, hints: 0, ms: 60000 }, s);
+  assert.equal(lr.status, 400); assert.equal(lr.body.error, "retired");
+  assert.equal((await call({ ...base, filled: 7, ms: 120000 }, s)).status, 200);
+  const again = await call({ ...base, filled: 7, ms: 120000 }, s);
+  assert.equal(again.body.repeat, true);                                            // one rated result per day
+  assert.equal((await call({ ...base, sport: "nope", filled: 7, ms: 120000 }, fresh)).body.error, "unknown_puzzle");
+  assert.equal((await call({ ...base, idx: 3, id: "d3", filled: 7, ms: 120000 }, fresh)).body.error, "not_today");
   assert.equal((await call({ action: "rating_report", game: "gridlink", id: "d" + idx, idx, sport, filled: 9, ms: 5000 }, fresh)).body.error, "too_fast");
   const g = await call({ action: "rating_report", game: "gridlink", id: "d" + idx, idx, sport, filled: 7, ms: 120000 }, fresh);
   assert.equal(g.status, 200); assert.ok(g.body.delta > 0);
@@ -229,10 +229,6 @@ test("the browser copy of the sports formulas matches the service", async () => 
   const mod = { exports: {} };
   vm.runInThisContext("(function (module) {" + readFileSync("site/games/ratings.js", "utf8") + "\n})")(mod);
   const C = mod.exports, M = await import("../lib/ratings.mjs");
-  for (const par of [2, 3, 6]) for (const links of [par, par + 2]) for (const misses of [0, 4, 30]) for (const hints of [0, 2, 9]) for (const won of [true, false]) {
-    assert.equal(C.sportsRating("lockerlink", { par, links, misses, hints, won }).score, M.lockerlinkScore({ won, par, links, misses, hints }));
-    assert.equal(C.sportsRating("lockerlink", { par, links, misses, hints, won }).puzzleRating, M.lockerlinkPuzzleRating(par));
-  }
   for (const wins of [0, 40, 60, 82]) for (const champion of [true, false]) assert.equal(C.sportsRating("under-the-cap", { wins, games: 82, champion }).score, M.unbeatenScore({ wins, games: 82, champion }));
   for (const filled of [0, 5, 9]) assert.equal(C.sportsRating("gridlink", { filled }).score, M.gridlinkScore({ filled }));
   assert.equal(C.tierFor(1300, "gridlink"), "All-Star");

@@ -32,7 +32,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { safeEqual } from "../lib/auth.mjs";
 import { cleanData, cleanName, mergeData, percentile, dayIndexUTC, MAX_DATA_BYTES, SCORE_LIMITS, COMPLETION_GAMES, RANK_KEYS, BOARD_KEYS, boardKey, metricsOf, bucketMove, rankOf, upsertValueRow, upsertDayRow, histGet, DAY_BOARD_SIZE } from "../lib/games-logic.mjs";
-import { applyResult, boardRow, checkReport, DAILY_REPORT_CAP, SPORTS_GAMES, emptyRecord, publicNameOk, upsertRow, weekOf } from "../lib/ratings.mjs";
+import { applyResult, boardRow, checkReport, DAILY_REPORT_CAP, RETIRED_RATED, SPORTS_GAMES, emptyRecord, publicNameOk, upsertRow, weekOf } from "../lib/ratings.mjs";
 import CHESS_INDEX from "../lib/chess-index.json" with { type: "json" };
 import SPORTS_DAYS from "../lib/sports-days.json" with { type: "json" };
 import SPORTS_POOL from "../lib/sports-pool.json" with { type: "json" };
@@ -90,7 +90,7 @@ async function sendLoginEmail(to, link, env, fetchFn) {
   }
 }
 
-const RATED = ["chess", "sudoku", ...SPORTS_GAMES];
+const RATED = ["chess", "sudoku", ...SPORTS_GAMES, ...RETIRED_RATED];      // retired boards stay readable; checkReport refuses new reports
 
 export function createHandler({ getStore: rawGetStore, env, fetchFn = (...a) => fetch(...a), now = () => Date.now(), chessIndex = CHESS_INDEX, sportsDays = SPORTS_DAYS, sportsPool = SPORTS_POOL }) {
   // Strong consistency everywhere: Netlify Blobs reads are otherwise allowed to be stale for up to a minute, and a session

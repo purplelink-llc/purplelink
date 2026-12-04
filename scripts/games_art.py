@@ -258,10 +258,6 @@ def _logo_art(slug, extra=""):
     return OPEN + logos.art_mark(slug, 100, 70, 1.2) + extra + "</svg>"
 
 
-def lockerlink():
-    return _logo_art("lockerlink", '<g class="mv2"><circle class="a5" cx="26" cy="30" r="4"/><circle class="a2" cx="176" cy="112" r="5"/></g>')
-
-
 def gridlink():
     return _logo_art("gridlink", '<g class="mv2"><circle class="a5" cx="24" cy="112" r="4"/><circle class="a2" cx="178" cy="28" r="5"/></g>')
 
@@ -275,7 +271,7 @@ def tanklink():
 
 
 
-ART = {"tanklink": tanklink, "lockerlink": lockerlink, "gridlink": gridlink, "under-the-cap": under_the_cap, "thinkerlink": thinkerlink, "riverlink": riverlink, "wildlink": wildlink, "citylink": citylink, "peaklink": peaklink, "codelink": codelink, "landlink": landlink, "atomlink": atomlink, "prizelink": prizelink, "chess-puzzles": chess_puzzles, "sudoku-unlimited": sudoku_unlimited, "leaderboard": leaderboard, "linkle": linkle, "quadlink": quadlink, "daily-five": daily_five, "daily-photo": daily_photo,
+ART = {"tanklink": tanklink, "gridlink": gridlink, "under-the-cap": under_the_cap, "thinkerlink": thinkerlink, "riverlink": riverlink, "wildlink": wildlink, "citylink": citylink, "peaklink": peaklink, "codelink": codelink, "landlink": landlink, "atomlink": atomlink, "prizelink": prizelink, "chess-puzzles": chess_puzzles, "sudoku-unlimited": sudoku_unlimited, "leaderboard": leaderboard, "linkle": linkle, "quadlink": quadlink, "daily-five": daily_five, "daily-photo": daily_photo,
        "daily-chess": daily_chess, "sudoku": sudoku, "crossword": crossword, "daily-stars": daily_stars}
 
 

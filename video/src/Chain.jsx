@@ -73,12 +73,17 @@ function Hook({ chain, L, f, t, plan }) {
   const a = chain.players[0], b = chain.players[chain.players.length - 1];
   const small = f.v ? 44 : 42;
   const nm = (n) => ({ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: Math.min(L.hook, (f.v ? 940 : 1500) / (n.length * 0.5)), letterSpacing: "-0.025em", color: INK, lineHeight: 1.04, whiteSpace: "nowrap" });
+  // Lockerlink is NBA only since it moved to Circled Hoops (2026-12-04); other sports show the Purplelink mark, except a
+  // --daily video, which replays a Purplelink puzzle day from when Lockerlink still had all four sports.
+  const lockerlink = chain.sport === "nba" || chain.kind === "daily";
   const label = chain.kind === "daily" ? "Yesterday's Lockerlink" : chain.kind === "of-the-day" ? "Chain of the day" : "How are they connected?";
   return (
     <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", opacity: 1 - out, transform: `translateY(${-out * 50}px)`, filter: out > 0 ? `blur(${out * 10}px)` : undefined }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: f.v ? 26 : 22, transform: `translateY(${f.v ? -90 : -10}px)` }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18, opacity: rv(0.05), transform: `translateY(${(1 - rv(0.05)) * 24}px)` }}>
-          <Img src={staticFile("brand/lockerlink.png")} style={{ width: 84, height: 84, borderRadius: 20 }} />
+          {lockerlink
+            ? <Img src={staticFile("brand/lockerlink.png")} style={{ width: 84, height: 84, borderRadius: 20 }} />
+            : <Img src={staticFile("brand/purplelink-logo.png")} style={{ width: 84, height: 84 }} />}
           <div style={{ fontFamily: FONT_BODY, fontWeight: 700, fontSize: small * 0.82, letterSpacing: "0.16em", color: PURPLE, textTransform: "uppercase" }}>{label}  ·  {chain.league}</div>
         </div>
         <div style={{ fontFamily: FONT_BODY, fontWeight: 500, fontSize: small, color: MUTED, opacity: rv(0.2), transform: `translateY(${(1 - rv(0.2)) * 24}px)` }}>{chain.kind === "daily" ? "Link" : "How is"}</div>
@@ -122,13 +127,13 @@ function End({ chain, L, f, t, plan }) {
           );
         })}
       </div>
-      <div style={{ position: "absolute", bottom: f.v ? 575 : 200, display: "flex", alignItems: "center", gap: 26, padding: "22px 44px 22px 26px", borderRadius: 40, background: CARD, border: `2.5px solid oklch(62% 0.2 310)`, boxShadow: "0 30px 70px oklch(40% 0.16 310 / 0.28)", opacity: rv(1.2), transform: `translateY(${(1 - rv(1.2)) * 50}px)` }}>
+      {chain.sport === "nba" && <div style={{ position: "absolute", bottom: f.v ? 575 : 200, display: "flex", alignItems: "center", gap: 26, padding: "22px 44px 22px 26px", borderRadius: 40, background: CARD, border: `2.5px solid oklch(62% 0.2 310)`, boxShadow: "0 30px 70px oklch(40% 0.16 310 / 0.28)", opacity: rv(1.2), transform: `translateY(${(1 - rv(1.2)) * 50}px)` }}>
         <Img src={staticFile("brand/lockerlink.png")} style={{ width: f.v ? 112 : 100, height: f.v ? 112 : 100, borderRadius: 26 }} />
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: f.v ? 60 : 54, color: INK, letterSpacing: "-0.02em", lineHeight: 1.05 }}>Lockerlink</div>
           <div style={{ fontFamily: FONT_BODY, fontWeight: 600, fontSize: f.v ? 34 : 30, color: MUTED }}>Link two players. New puzzle daily.</div>
         </div>
-      </div>
+      </div>}
     </AbsoluteFill>
   );
 }
@@ -207,7 +212,7 @@ export function ChainDay({ chain, format, timing, bumper = BUMPER }) {
   useFonts();
   const plan = build(chain, timing);
   return (
-    <Bumpered format={format} total={plan.total} url="purplelink.llc/games/lockerlink" bumper={bumper}>
+    <Bumpered format={format} total={plan.total} url={chain.sport === "nba" ? "circledhoops.com/lockerlink" : "purplelink.llc"} bumper={bumper}>
       <Cut chain={chain} format={format} timing={timing} />
     </Bumpered>
   );

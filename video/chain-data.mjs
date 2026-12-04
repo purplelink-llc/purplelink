@@ -9,6 +9,12 @@ const BASE = process.env.PURPLELINK_BASE || "https://purplelink.llc";
 const CACHE = path.join(ROOT, ".cache", "chain-data");
 export const EPOCH = Date.UTC(2026, 9, 4);
 export const SPORTS = ["nba", "nfl", "mlb", "nhl"];
+// Lockerlink moved to Circled Hoops on 2026-12-04 and is NBA only there. NBA videos point at it; NFL, MLB and NHL chains
+// have no game to point at any more, so they end without one. --daily covers Purplelink's puzzle days, the last of
+// which was 2026-12-03 (its data stays published for these videos).
+export const LOCKERLINK_URL = "circledhoops.com/lockerlink";
+export const LAST_DAILY = Date.UTC(2026, 11, 3);
+export const hasGame = (chain) => chain.sport === "nba";
 const TWO = ["Trail Blazers", "Red Sox", "White Sox", "Blue Jays", "Maple Leafs", "Golden Knights", "Blue Jackets", "Red Wings"];
 
 async function getJson(p, maxAgeH = 6) {
@@ -104,6 +110,8 @@ export async function ofTheDay(date, sport) {
 
 /** Yesterday's puzzle: the pair everyone was given, and its shortest chain. */
 export async function daily(date) {
+  if (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) > LAST_DAILY)
+    throw new Error("--daily covers Purplelink's Lockerlink days through 2026-12-03; the puzzle now lives on Circled Hoops (circledhoops.com/lockerlink).");
   const idx = dayIdx(date);
   const rot = (await getJson("/games/data/sports-index.json")).rotation;
   const sp = rot[((idx % rot.length) + rot.length) % rot.length];
@@ -148,14 +156,14 @@ export function narration(chain) {
     const line = v[(k - 1) % v.length];
     return k === n - 1 ? line.replace(/^Then /, "And finally ") : line;
   });
-  const end = `${NUM[n][0].toUpperCase() + NUM[n].slice(1)} links. Can you beat it? Make your own chain in Lockerlink, free every day.`;
+  const end = `${NUM[n][0].toUpperCase() + NUM[n].slice(1)} links. Can you beat it?` + (hasGame(chain) ? " Make your own chain in Lockerlink, free every day on Circled Hoops." : "");
   return [hook, ...hops, end];
 }
 
 export function captionFor(chain) {
   const A = chain.players[0].name, B = chain.players.at(-1).name, n = chain.hops.length;
-  const tags = { nba: ["nba", "basketball"], nfl: ["nfl", "football"], mlb: ["mlb", "baseball"], nhl: ["nhl", "hockey"] }[chain.sport].concat(["sportstrivia", "lockerlink"]);
+  const tags = { nba: ["nba", "basketball"], nfl: ["nfl", "football"], mlb: ["mlb", "baseball"], nhl: ["nhl", "hockey"] }[chain.sport].concat(hasGame(chain) ? ["sportstrivia", "lockerlink"] : ["sportstrivia"]);
   const title = chain.kind === "daily" ? `${A} to ${B} in ${n} links: yesterday's Lockerlink` : `How ${A} connects to ${B} in ${n} teammate links`;
-  const body = `${A} to ${B}: ${chain.players.map((p) => p.name).join(", ")}. ${n} links, each a pair of real teammates. Make your own chain, free every day: purplelink.llc/games/lockerlink`;
+  const body = `${A} to ${B}: ${chain.players.map((p) => p.name).join(", ")}. ${n} links, each a pair of real teammates.` + (hasGame(chain) ? ` Make your own chain in Lockerlink, free every day: ${LOCKERLINK_URL}` : "");
   return { title: title.slice(0, 100), description: body, hashtags: tags, text: `${body}\n\n${tags.map((t) => "#" + t).join(" ")}` };
 }
