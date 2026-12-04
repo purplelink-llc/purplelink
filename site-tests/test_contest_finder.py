@@ -281,6 +281,77 @@ class ScoreAndPicks(unittest.TestCase):
         self.assertLess(self.rec(exposure_usd=500)["score_inputs"]["score"], 500)
 
 
+class LanesAndRegistry(unittest.TestCase):
+    """Registry groups and lanes (opportunity scanner step 1): the real sources.json, offline."""
+    SOURCES = json.loads((ROOT / "scripts" / "contests" / "sources.json").read_text())["contests"]
+    GROUPS = {"photo", "app-award", "pitch", "grant", "academic-award", "game-festival", "showcase", "casting", "research-grant"}
+
+    def test_every_entry_has_a_known_group_lane_and_ai_flag(self):
+        for c in self.SOURCES:
+            self.assertIn(c["group"], self.GROUPS, c["id"])
+            self.assertIn(cf.lane_of(c), cf.LANES, c["id"])
+            self.assertIn(c.get("ai_art", "unknown"), ("allowed", "banned", "unknown"), c["id"])
+
+    def test_new_groups_have_odds(self):
+        for g in ("game-festival", "showcase", "casting", "research-grant"):
+            self.assertIn(g, PROFILE["score"]["odds"])
+
+    def test_casting_is_watch_only(self):
+        casting = [c for c in self.SOURCES if c["group"] == "casting"]
+        self.assertTrue(casting)
+        for c in casting:
+            self.assertEqual(c["lane"], "watch", c["id"])
+
+    def test_unverified_dates_are_never_confirmed(self):
+        for c in self.SOURCES:
+            if c.get("deadline") and c.get("deadline_status") != "verified":
+                self.assertIn(c.get("deadline_status"), ("expected", "rolling", "page"), c["id"])
+
+    def test_brief_and_watch_are_never_picked(self):
+        for lane in ("brief", "watch"):
+            r = {"id": "x", "name": "X", "url": "https://x.org/", "group": "game-festival", "lane": lane, "fee_usd": 0,
+                 "prize_usd": 100000, "deadline": "2099-01-01", "deadline_status": "verified", "status": "open",
+                 "source": "registry", "us_eligible": True, "themes": ["game"],
+                 "licence_text": "Winning entries may be shown for promotion of the festival."}
+            cf.evaluate(r, None, PROFILE, 1, TODAY)
+            self.assertIn(f"lane {lane}", cf.pickable(r, PROFILE, TODAY))
+            r["lane"] = "prefill"
+            self.assertEqual(cf.pickable(r, PROFILE, TODAY), "")
+
+    def test_big_festival_is_a_brief_in_the_digest(self):
+        tmp = Path(tempfile.mkdtemp())
+        src = tmp / "sources.json"
+        src.write_text(json.dumps({"schema": 1, "contests": self.SOURCES}))
+        p = {"profile": ROOT / "scripts" / "contests" / "profile.json", "sources": src, "ledger": tmp / "ledger.json",
+             "pages": tmp / "pages", "proposals": tmp / "proposals", "briefs": tmp / "briefs",
+             "photo_lib": tmp / "lib", "photo_ws": tmp / "ws"}
+        for k in ("photo_ws",):
+            p[k].mkdir()
+        orig = cf.load_photos
+        cf.load_photos = lambda _p: []
+        try:
+            cf.scan(p, dt.date(2026, 12, 7), offline=True)
+        finally:
+            cf.load_photos = orig
+        led = cf.load_ledger(p)
+        big = led["contests"]["big-festival-2027"]
+        self.assertEqual((big["lane"], big["group"], big["ai_art"], big["fee_usd"]), ("brief", "game-festival", "allowed", 0))
+        self.assertEqual(big["status"], "open")
+        text = cf.digest_text(p, led, dt.date(2026, 12, 7))
+        brief_part = text.split("## Needs your decision (briefs)")[1].split("## Watching, no action")[0]
+        watch_part = text.split("## Watching, no action")[1].split("## Prefilled entries")[0]
+        self.assertIn("BIG Festival 2027", brief_part)
+        self.assertIn("closes 2027-01-15 (39 days; verified)", brief_part)
+        self.assertIn("Shark Tank open casting call", watch_part)
+        self.assertNotIn("Shark Tank", brief_part)
+        self.assertIn("IndieCade 2027", brief_part)
+        self.assertIn("expected 2027-01-03 (not confirmed)", brief_part)
+        self.assertNotIn("closes 2027-01-03", brief_part)
+        self.assertEqual(sorted(led["last_scan"]["possible_duplicates"]), [])
+        self.assertTrue(all(cf.pickable(r, PROFILE, dt.date(2026, 12, 7)) for r in led["contests"].values()
+                            if cf.lane_of(r) != "prefill"))
+
+
 class PhotoRules(unittest.TestCase):
     def ph(self, **kw):
         base = {"file": "a.jpeg", "caption": "A heron by a pond.", "title": "Heron", "tags": {"heron", "bird"},

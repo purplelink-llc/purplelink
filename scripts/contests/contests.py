@@ -592,7 +592,15 @@ def history(rec: dict, event: str, **extra) -> None:
                                           "event": event, **{k: v for k, v in extra.items() if v not in ("", None)}})
 
 
-REGISTRY_FIELDS = ["name", "organizer", "url", "rules_urls", "entry_url", "group", "size", "themes", "photo_themes",
+LANES = ("prefill", "brief", "watch")
+
+
+def lane_of(rec: dict) -> str:
+    """prefill (the original behaviour, and the default), brief (Ben decides first) or watch (digest only)."""
+    return rec.get("lane") or "prefill"
+
+
+REGISTRY_FIELDS = ["name", "organizer", "url", "rules_urls", "entry_url", "group", "lane", "ai_art", "size", "themes", "photo_themes",
                    "cadence", "edition", "opens", "deadline", "deadline_note", "deadline_status", "fee_usd", "fee_text",
                    "prize_usd", "category_prize_usd", "prize_goods_usd", "prize_text", "us_eligible", "llc_eligible",
                    "eligibility_text", "ai_text", "licence_text", "automation_text", "images", "entry_limit",
@@ -737,6 +745,10 @@ def pickable(rec: dict, profile: dict, today: dt.date) -> str:
         return rec.get("status", "")
     if rec.get("source") != "registry":
         return "not in the registry"
+    if lane_of(rec) == "brief":
+        return "lane brief: Ben decides, never picked"
+    if lane_of(rec) == "watch":
+        return "lane watch: digest only, never picked"
     if rec.get("deadline_status") in (None, "expected", "unknown", "rolling") or not rec.get("deadline"):
         return "deadline unknown or expected"
     left = days_left(rec, today)
@@ -1275,12 +1287,36 @@ def bar_line(profile: dict) -> str:
     return f"Bar: {fee}; a pick must score above {s.get('min_score')}."
 
 
+def when_s(rec: dict, today: dt.date) -> str:
+    """A date is called confirmed only when the registry says verified; every other date reads as expected."""
+    dl, st, left = rec.get("deadline"), rec.get("deadline_status"), days_left(rec, today)
+    if dl and st == "verified":
+        return f"closes {dl} ({left} days; verified)"
+    if dl and st != "rolling":
+        return f"expected {dl} (not confirmed)"
+    if st == "rolling":
+        return "rolling" + (f"; {rec['deadline_note']}" if rec.get("deadline_note") else "")
+    return "no deadline known" + (f": {rec['deadline_note']}" if rec.get("deadline_note") else "")
+
+
+def lane_line(rec: dict, today: dt.date) -> str:
+    bits = [when_s(rec, today), money_s(rec.get("fee_usd")) if rec.get("fee_usd") is not None else "fee not confirmed"]
+    if rec.get("ai_art"):
+        bits.append(f"AI art: {rec['ai_art']}")
+    return f"- [{rec['name']}]({rec['url']}), {rec.get('product') or rec.get('organizer', '')}: " + "; ".join(bits) \
+        + (f". {rec['notes']}" if rec.get("notes") else "")
+
+
 def digest_text(p: dict, led: dict, today: dt.date, st=None) -> str:
     profile = load_json(p["profile"], {})
     recs = ranked(led)
     st = st or led.get("last_scan") or {}
-    active = [r for r in recs if r.get("status") in WORKFLOW or (r.get("status") == "open" and not pickable(r, profile, today))]
-    watch = [r for r in recs if r.get("status") == "open" and pickable(r, profile, today)]
+    own = lambda r: lane_of(r) != "prefill"       # brief and watch items have their own digest sections
+    active = [r for r in recs if not own(r) and (r.get("status") in WORKFLOW or (r.get("status") == "open" and not pickable(r, profile, today)))]
+    watch = [r for r in recs if not own(r) and r.get("status") == "open" and pickable(r, profile, today)]
+    by_date = lambda r: (r.get("deadline_status") != "verified", r.get("deadline") or "9999", r["name"])
+    briefs = sorted((r for r in recs if lane_of(r) == "brief" and r.get("status") == "open"), key=by_date)
+    watching = sorted((r for r in recs if lane_of(r) == "watch" and r.get("status") == "open"), key=by_date)
     top = (active + watch)[:5]
     lines = [f"# Contest digest, {today.isoformat()}", "",
              f"{len(led['contests'])} contests in the registry; {len(active)} picked or eligible. Nothing was submitted, paid or",
@@ -1295,6 +1331,11 @@ def digest_text(p: dict, led: dict, today: dt.date, st=None) -> str:
         left = days_left(r, today)
         lines.append(f"| {i} | [{r['name']}]({r['url']}) | {r.get('deadline') or 'unknown'} | {'-' if left is None else left} | {money_s(r.get('fee_usd'))} | "
                      f"{money_s(si.get('prize_usd'))} | {si.get('score')} | {red_flags(r)} | {status} |")
+    lines += ["", "## Needs your decision (briefs)", "",
+              "Nothing here is drafted or queued. A fee over the cap or a new account makes a brief; you decide, then enter by hand.", ""]
+    lines += [lane_line(r, today) for r in briefs] or ["- none"]
+    lines += ["", "## Watching, no action", "", "Casting calls, pitch events, showcases and anything Ben has ruled out. Digest only: never queued, never drafted.", ""]
+    lines += [lane_line(r, today) for r in watching] or ["- none"]
     lines += ["", "## Prefilled entries", ""]
     lines += [f"- {r['name']}: `{r['entry_dir']}/entry.md`" + (f" (queue {r['queue_id']}, {r['queue_folder']})" if r.get("queue_id") else "")
               for r in recs if r.get("entry_dir") and r.get("status") in WORKFLOW] or ["- none"]
@@ -1330,7 +1371,7 @@ def digest_text(p: dict, led: dict, today: dt.date, st=None) -> str:
         lines += ["", "## Found by research, not in the registry yet", "",
                   "Never picked until someone reads the rules and adds a registry entry.", ""]
         lines += [f"- {x['name']}: {x['url']} (deadline {x.get('deadline')}, fee {x.get('fee')})" for x in props[:15]]
-    rest = [r for r in recs if r not in top and r.get("status") not in DONE]
+    rest = [r for r in recs if r not in top and not own(r) and r.get("status") not in DONE]
     lines += ["", "## Not picked, and why", ""]
     lines += [f"- {r['name']}: {pickable(r, profile, today) or r.get('status')}" + (f" ({r['excluded_why']})" if r.get("excluded_why") else "")
               for r in rest][:40] or ["- none"]
