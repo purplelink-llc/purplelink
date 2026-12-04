@@ -652,5 +652,77 @@ class BriefsEndToEnd(E2EBase):
         self.assertIn("Dear Awards", digest)
 
 
+class GameEntries(E2EBase):
+    """Step 3: RubbleFront prefill from the private answers file, and the draft checks. Nothing is submitted."""
+
+    def setUp(self):
+        super().setUp()
+        site = self.tmp / "site"
+        site.mkdir()
+        (site / "llms.txt").write_text("- RubbleFront (a turn-based isometric tactics game; every shot shows its real hit chance): https://rubblefront.com/\n")
+        self.answers = self.tmp / "private" / "answers.json"
+        self.answers.parent.mkdir()
+        os.environ.update({"PURPLELINK_SITE": str(site), "PURPLELINK_CONTEST_ANSWERS": str(self.answers)})
+        self.led = {"contests": {"big": {
+            "id": "big", "name": "BIG Festival 2027", "url": "https://big.example/", "group": "game-festival", "lane": "brief",
+            "product": "rubblefront", "edition": "2027", "deadline": "2027-01-15", "deadline_status": "verified", "fee_usd": 0,
+            "ai_art": "allowed", "ai_text": "AI use is allowed with disclosure.", "status": "queued", "flags": []}}}
+
+    def test_prefill_copies_answers_and_marks_the_gaps(self):
+        self.answers.write_text(json.dumps({"rubblefront": {
+            "trailer_url": "https://youtu.be/abc", "steam_url": "https://store.steampowered.com/app/1", "key_count": 15,
+            "ai_art_disclosure": "Some concept art was made with an image model and then repainted by hand."}}))
+        p = cf.paths()
+        out = cf.prefill(p, self.led, "big", None, TODAY)
+        text = (out / "entry.md").read_text()
+        self.assertIn("Trailer link: https://youtu.be/abc", text)
+        self.assertIn("Steam keys offered: 15", text)
+        self.assertIn("Press kit: **Ben fills**", text)
+        self.assertIn("Build link: **Ben fills**", text)
+        self.assertIn("from site/llms.txt; not in the answers file", text, "the public line stands in for a missing pitch, and says so")
+        self.assertIn("AI use is allowed with disclosure.", text)
+        rec = self.led["contests"]["big"]
+        self.assertIn("Press kit", rec["answers_missing"])
+        self.assertEqual(rec["status"], "queued", "prefill does not change a queued brief's status")
+
+    def test_no_invented_numbers_without_a_file(self):
+        p = cf.paths()
+        out = cf.prefill(p, self.led, "big", None, TODAY)
+        text = (out / "entry.md").read_text()
+        self.assertIn("Steam keys offered: **Ben fills**", text)
+        self.assertNotRegex(text.split("## Game answers")[1].split("The contest's AI rule")[0], r"keys offered: \d")
+
+    def test_answers_file_inside_the_repo_is_refused(self):
+        os.environ["PURPLELINK_CONTEST_ANSWERS"] = str(ROOT / "scripts" / "contests" / "answers.json")
+        with self.assertRaises(SystemExit):
+            cf.load_answers(cf.paths(), "rubblefront")
+
+    def test_the_template_is_empty(self):
+        tpl = json.loads((ROOT / "scripts" / "contests" / "answers.example.json").read_text())["rubblefront"]
+        self.assertTrue(all(v in ("", None) for v in tpl.values()), "the template ships no real values")
+
+    def test_draft_brief_and_lint(self):
+        self.answers.write_text(json.dumps({"rubblefront": {"key_count": 15, "stage": "Early Access in Spring 2027",
+                                                            "ai_art_disclosure": "Concept art used an image model."}}))
+        p = cf.paths()
+        cf.prefill(p, self.led, "big", None, TODAY)
+        rec = self.led["contests"]["big"]
+        brief = cf.draft_brief(p, rec, TODAY).read_text()
+        self.assertIn("run the `benampel` skill", brief)
+        self.assertIn("Do not invent a number", brief)
+        self.assertIn("Concept art used an image model.", brief)
+        draft = Path(rec["entry_dir"]) / "draft.md"
+        draft.write_text("## Pitch\nRubbleFront is a tactics game. Concept art used an image model.\n\n## Keys\nWe offer 15 keys.\n\nVoice pass: benampel, 2026-12-04\n")
+        self.assertEqual(cf.lint_draft(p, rec), [])
+        draft.write_text("## Pitch\nA game-changer \u2014 with 40 levels \U0001F600.\n")
+        probs = " | ".join(cf.lint_draft(p, rec))
+        for want in ("em dash", "emoji", "phrase: game-changer", "number 40", "voice-pass"):
+            self.assertIn(want, probs)
+        draft.write_text("## Pitch\n" + "word " * 200 + "\nVoice pass: benampel, 2026-12-04\n")
+        self.assertIn("over 150", " ".join(cf.lint_draft(p, rec)))
+        draft.unlink()
+        self.assertIn("no draft", cf.lint_draft(p, rec)[0])
+
+
 if __name__ == "__main__":
     unittest.main()

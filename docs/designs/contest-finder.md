@@ -416,6 +416,19 @@ or `watch`. Decisions by Ben on 2026-12-04: paid entries up to `max_fee_brief_us
 - **New term flags.** `equity`, `first_refusal`, `premiere`, `open_source_required`, `code_licence`, `ai_art` (cost or
   rights terms) and `release`, `filming`, `travel`, `identity_form` (steps only Ben can take). Checklists name them.
 
+### Game prefill and drafted answers (2026-12-04)
+
+A `game-festival` entry is prefilled from one private answers file, `~/.purplelink/contests/answers.json`
+(`PURPLELINK_CONTEST_ANSWERS`; template `scripts/contests/answers.example.json`, no real values). The finder refuses a path inside
+the repo. Per product it holds the trailer link, press kit, Steam page, build link, key counts, pitch, team, stage, what makes it
+different and the AI-art disclosure. `entry.md` copies them; a missing field reads "Ben fills", and the pitch alone may fall back to
+the public `site/llms.txt` line, labelled as such. A number is never invented.
+
+Essay fields: `contests.py draft ID` writes a drafting brief (facts, questions, rules) for a model session, which writes
+`draft.md` in the entry folder and runs the `benampel` skill. `contests.py lint-draft ID` then checks it with the queue's copy
+rules (em dash, emoji, banned phrases), a per-answer word cap (150), that every number appears in the answers file or the registry
+entry, and a `Voice pass: benampel, <date>` line. The finder calls no model and submits nothing; Ben edits and enters by hand.
+
 ### Free contests only (2026-11-02)
 
 Ben chose free contests only, so `profile.json` now has `max_fee_usd: 0` and `min_score: 0` (it was -40).

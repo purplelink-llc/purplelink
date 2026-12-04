@@ -14,10 +14,13 @@ Photo originals are opened for reading only: picks are copied into the entry fol
   contests.py queue ID [--offline]           write and lint an approval-queue item for a prefilled entry
   contests.py mark ID STATUS [--note T] [--url U] [--terms-matched yes|no]
                                              entered, skipped, rejected, shortlisted, won, lost (Ben's record); --minutes N logs time too
+  contests.py draft ID                       write a drafting brief for a model session (facts, questions, rules)
+  contests.py lint-draft ID                  check <entry>/draft.md: queue lint, invented numbers, voice-pass line
   contests.py minutes ID N [--note T]        log minutes spent on one contest (the stop rule counts them with entries)
   contests.py weekly [--offline]             scan, pick, prefill and queue the picks, write the digest (launchd job)
 
-State lives in ~/.purplelink/contests/ (PURPLELINK_CONTESTS): ledger.json, pages/<id>.txt and proposals/*.json
+State lives in ~/.purplelink/contests/ (PURPLELINK_CONTESTS): ledger.json, answers.json (private approved answers per product,
+never in the repo; template: scripts/contests/answers.example.json), pages/<id>.txt and proposals/*.json
 (research finds that are not in the registry yet; shown in the digest, never picked).
 """
 from __future__ import annotations
@@ -56,6 +59,7 @@ def paths() -> dict:
     state = env_path("PURPLELINK_CONTESTS", HOME / ".purplelink" / "contests")
     return {
         "state": state, "ledger": state / "ledger.json", "pages": state / "pages", "proposals": state / "proposals",
+        "answers": env_path("PURPLELINK_CONTEST_ANSWERS", state / "answers.json"),
         "sources": env_path("PURPLELINK_CONTEST_SOURCES", HERE / "sources.json"),
         "profile": env_path("PURPLELINK_CONTEST_PROFILE", HERE / "profile.json"),
         "briefs": env_path("PURPLELINK_CONTEST_BRIEFS", SHARED / "docs" / "growth-briefs" / "contests"),
@@ -1055,6 +1059,121 @@ def product_images(site: Path, product: str) -> list:
     return sorted(set(found))[:10]
 
 
+# ---------------------------------------------------------------- game answers
+GAME_FIELDS = [("one_line_pitch", "One-line pitch"), ("stage", "Stage"), ("team", "Team"), ("differentiator", "What makes it different"),
+               ("trailer_url", "Trailer link"), ("press_kit_url", "Press kit"), ("steam_url", "Steam page"), ("build_url", "Build link"),
+               ("key_count", "Steam keys offered"), ("key_count_if_selected", "Keys offered if selected"),
+               ("ai_art_disclosure", "AI-art disclosure")]
+DEFAULT_QUESTIONS = ["One-line pitch", "Describe the game in a short paragraph", "Team and roles", "Current stage and release plan",
+                     "What makes it different", "Is any AI-generated or AI-assisted material used? Describe it",
+                     "Links: trailer, press kit, Steam page, build"]
+
+
+def load_answers(p: dict, product: str) -> dict:
+    """The private approved answers for one product. The file lives outside the repo; a path inside the repo is refused
+    so the answers can never be committed by accident. Missing file or product gives an empty dict."""
+    path = Path(p["answers"])
+    try:
+        path.resolve().relative_to(REPO)
+        raise SystemExit(f"answers file {path} is inside the repo; keep it in ~/.purplelink/contests/")
+    except ValueError:
+        pass
+    data = load_json(path, {}) or {}
+    ans = data.get(product) if isinstance(data, dict) else None
+    return {k: v for k, v in (ans or {}).items() if not k.startswith("_") and v not in ("", None)}
+
+
+def llms_line(site: Path, name: str) -> str:
+    """The public one-line description of a product from site/llms.txt (a bullet like '- Name (text): url')."""
+    txt = (site / "llms.txt").read_text() if (site / "llms.txt").exists() else ""
+    m = re.search(rf"^- {re.escape(name)} \((.+?)\):", txt, re.M | re.I)
+    return plain(m.group(1)) if m else ""
+
+
+def game_section(p: dict, rec: dict) -> tuple:
+    """(markdown lines, statement, missing field labels). Every value comes from the answers file; the one exception is
+    the pitch, which falls back to the public llms.txt line and says so. A missing value reads 'Ben fills', never a guess."""
+    ans = load_answers(p, rec.get("product", ""))
+    missing = []
+    lines = ["## Game answers", "", f"From the private answers file ({p['answers']}); copied, never invented. Missing fields are yours to fill.", ""]
+    pitch_src = ""
+    if "one_line_pitch" not in ans:
+        fb = llms_line(p["site"], (rec.get("product") or "").replace("-", " ").title().replace(" ", ""))
+        if fb:
+            ans["one_line_pitch"], pitch_src = fb, " (from site/llms.txt; not in the answers file)"
+    for key, label in GAME_FIELDS:
+        if key in ans:
+            lines.append(f"- {label}: {ans[key]}" + (pitch_src if key == "one_line_pitch" else ""))
+        else:
+            lines.append(f"- {label}: **Ben fills**")
+            missing.append(label)
+    rule = rec.get("ai_text") or (f"AI-art rule: {rec['ai_art']}" if rec.get("ai_art") else "")
+    lines += ["", f"The contest's AI rule: {rule or 'not recorded; read the rules'}. Disclose in the first paragraph where the form allows it."]
+    lines += ["", "Essay and long-answer fields are drafted by a model on request (`contests.py draft`), checked by `lint-draft`, and",
+              "edited by you. Until then they read 'Ben writes'. Nothing is submitted by the finder.", ""]
+    statement = ans.get("one_line_pitch", "") + (" " + ans["ai_art_disclosure"] if ans.get("ai_art_disclosure") else "")
+    return lines, statement.strip() or "Game entry: answers are in entry.md. Ben fills the missing fields.", missing
+
+
+def draft_brief(p: dict, rec: dict, today: dt.date) -> Path:
+    """The brief a model session works from to draft form answers. The finder itself calls no model."""
+    if not rec.get("entry_dir"):
+        raise SystemExit(f"prefill {rec['id']} first")
+    ans = load_answers(p, rec.get("product", ""))
+    qs = rec.get("form_questions") or DEFAULT_QUESTIONS
+    out = Path(rec["entry_dir"]) / "draft-brief.md"
+    lines = [f"# Drafting brief: {rec['name']}", "",
+             "For a model session. Draft the answers below into `draft.md` in this folder. Nothing is submitted, and no answer",
+             "leaves this folder until Ben has edited it and entered it himself.", "", "## Rules", "",
+             "- Use only the facts below. Do not invent a number, date, award, quote or feature; write 'Ben fills' instead.",
+             "- Write in Ben's voice: run the `benampel` skill over the draft from the first pass.",
+             "- No em dashes, no emoji, no marketing buzzwords. Calm, plain, specific.",
+             "- If the contest asks about AI use, state it plainly in the first paragraph: " + (ans.get("ai_art_disclosure") or "Ben fills"),
+             f"- Keep each answer under {int(rec.get('answer_word_cap') or ANSWER_WORD_CAP)} words.",
+             "- End draft.md with the line `Voice pass: benampel, <date>` once the skill has run. `contests.py lint-draft` refuses a draft without it.",
+             "", "## Facts (from the private answers file)", ""] + [f"- {l}: {ans[k]}" for k, l in GAME_FIELDS if k in ans] \
+        + ["", "## Questions", ""] + [f"- {q}" for q in qs] + ["", f"Rules page: {rec['url']}", f"Deadline: {rec.get('deadline')}", ""]
+    out.write_text("\n".join(lines))
+    return out
+
+
+ANSWER_WORD_CAP = 150
+
+
+def lint_draft(p: dict, rec: dict) -> list:
+    """Problems with <entry>/draft.md, [] when clean. Uses the queue's own copy rules (em dash, emoji, banned phrases),
+    a per-answer word cap, a check that every number in the draft comes from the answers file or the registry, and the
+    voice-pass line. The draft is never submitted by anything here."""
+    path = Path(rec.get("entry_dir") or "") / "draft.md"
+    if not path.is_file():
+        return [f"no draft at {path}"]
+    text = path.read_text()
+    spec = importlib.util.spec_from_file_location("approval_queue", p["queue_script"])
+    aq = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aq)
+    problems = []
+    if "—" in text:
+        problems.append("em dash in draft")
+    if aq.EMOJI.search(text):
+        problems.append("emoji in draft")
+    low = text.lower()
+    problems += [f"phrase: {ph}" for ph in aq.BANNED_PHRASES if ph in low]
+    cap = int(rec.get("answer_word_cap") or ANSWER_WORD_CAP)
+    for block in re.split(r"\n(?=#+ )", text):
+        n = len(aq.words(block))
+        if n > cap:
+            problems.append(f"an answer is {n} words, over {cap}: {block.strip().splitlines()[0][:40]}")
+    ans = load_answers(p, rec.get("product", ""))
+    known = " ".join([" ".join(map(str, ans.values())), " ".join(str(v) for v in rec.values() if isinstance(v, (str, int, float)))])
+    known_nums = set(re.findall(r"\d+(?:[.,]\d+)?", known))
+    body = re.sub(r"Voice pass:.*", "", text)
+    for num in sorted(set(re.findall(r"\d+(?:[.,]\d+)?", body)) - known_nums):
+        problems.append(f"number {num} is not in the answers file or the registry entry")
+    if not re.search(r"^Voice pass: benampel, \d{4}-\d\d-\d\d\s*$", text, re.M):
+        problems.append("no voice-pass line: run the benampel skill, then end the draft with 'Voice pass: benampel, YYYY-MM-DD'")
+    return problems
+
+
 def hub_module(p: dict):
     spec = importlib.util.spec_from_file_location("hub", p["hub_script"])
     mod = importlib.util.module_from_spec(spec)
@@ -1173,6 +1292,11 @@ def prefill(p: dict, led: dict, rid: str, n, today: dt.date, photos=None) -> Pat
                       f"- Why it fits: {', '.join(ph['why'])}", f"- Title for the form: {ph['title']}",
                       f"- Description for the form: {photo_statement(ph)}", ""]
         statement = f"{len(picks)} photos for {rec['name']}: " + "; ".join(ph["title"] for ph in picks) + "."
+    elif rec.get("group") == "game-festival":
+        out.mkdir(parents=True, exist_ok=True)
+        glines, statement, missing = game_section(p, rec)
+        lines += glines
+        rec["answers_missing"] = missing
     else:
         out.mkdir(parents=True, exist_ok=True)
         heading, para = product_section(p["site"], rec["product"])
@@ -1638,6 +1762,8 @@ def main(argv=None) -> int:
     s = sub.add_parser("mark"); s.add_argument("id"); s.add_argument("status"); s.add_argument("--note", default="")
     s.add_argument("--url", default=""); s.add_argument("--terms-matched", default="", choices=["", "yes", "no"])
     s.add_argument("--minutes", type=int, default=0)
+    s = sub.add_parser("draft"); s.add_argument("id")
+    s = sub.add_parser("lint-draft"); s.add_argument("id")
     s = sub.add_parser("minutes"); s.add_argument("id"); s.add_argument("minutes", type=int); s.add_argument("--note", default="")
     s = sub.add_parser("weekly"); s.add_argument("--offline", action="store_true")
     a = ap.parse_args(argv)
@@ -1667,6 +1793,15 @@ def main(argv=None) -> int:
     elif a.cmd == "queue":
         print(queue(p, led, a.id, today, offline=a.offline))
         save_json(p["ledger"], led)
+    elif a.cmd == "draft":
+        print(draft_brief(p, led["contests"].get(a.id) or sys.exit(f"no contest {a.id!r}"), today))
+    elif a.cmd == "lint-draft":
+        rec = led["contests"].get(a.id) or sys.exit(f"no contest {a.id!r}")
+        probs = lint_draft(p, rec)
+        rec["draft_lint"] = {"date": today.isoformat(), "problems": probs}
+        save_json(p["ledger"], led)
+        print("\n".join(["draft is clean; edit it, then enter it yourself"] if not probs else ["draft problems:"] + [f"- {x}" for x in probs]))
+        return 1 if probs else 0
     elif a.cmd == "minutes":
         rec = log_minutes(led, a.id, a.minutes, a.note)
         save_json(p["ledger"], led)
