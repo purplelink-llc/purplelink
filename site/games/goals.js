@@ -26,11 +26,18 @@
   var MORE = [];
   var BY = {}; ALL.concat(MORE).forEach(function (g) { BY[g.id] = g; });
   var QUICK_FIRST = ["linkle", "peaklink", "quadlink", "crossword"].filter(function (id) { return GAMES.some(function (g) { return g.id === id; }); });
-  var TIERS = [
-    { n: 2, name: "Warm-up", xp: 20 },
-    { n: 3, name: "Steady", xp: 20 },     // 40 in total
-    { n: GAMES.length, name: "Full run", xp: 60 }    // 100 in total
+  // Milestones of the run. `t` is what a day's record stores (1 Warm-up, 2 Steady, 3 Full run; core.js TIER_XP gives
+  // 20, 40, 100 XP in total). With three games in the run (Lockerlink moved to Circled Hoops, 2026-12-04) Steady and
+  // the Full run would land on the same puzzle, so Steady drops out and the Full run is worth the 80 XP after Warm-up.
+  var TIERS = GAMES.length > 3 ? [
+    { n: 2, name: "Warm-up", xp: 20, t: 1 },
+    { n: 3, name: "Steady", xp: 20, t: 2 },     // 40 in total
+    { n: GAMES.length, name: "Full run", xp: 60, t: 3 }    // 100 in total
+  ] : [
+    { n: 2, name: "Warm-up", xp: 20, t: 1 },
+    { n: GAMES.length, name: "Full run", xp: 80, t: 3 }    // 100 in total
   ];
+  function tierByT(t) { return TIERS.filter(function (x) { return x.t === t; })[0] || null; }
 
   function isDone(all, id, idx) {
     var s = all[id] || {};
@@ -63,13 +70,20 @@
   };
   // The crossword quest leaves the pool once the crossword leaves the run.
   var QUEST_IDS = Object.keys(QUESTS).filter(function (id) { return id !== "long" || CW_RUN; });
+  // From 2026-12-05, the first whole day after Lockerlink left, the run has three games and "any three" is the same
+  // quest as "all three", so it leaves the pool. Earlier days keep their pool, so a day's recorded quest bits keep
+  // their meaning and nobody's quests change in the middle of a day.
+  var LL_GONE = G.dayIndex(new Date("2026-12-05T12:00:00"), EPOCH);
+  function poolFor(idx) {
+    return idx >= LL_GONE && GAMES.length <= 3 ? QUEST_IDS.filter(function (id) { return id !== "three"; }) : QUEST_IDS.slice();
+  }
 
   function rng(seed) {   // mulberry32
     var a = (seed * 2654435761 + 12345) >>> 0;
     return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
   function questsFor(idx) {
-    var r = rng(idx + 7), pool = QUEST_IDS.slice(), i, j, t;
+    var r = rng(idx + 7), pool = poolFor(idx), i, j, t;
     for (i = pool.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
     var out = [], haveCount = false;
     pool.forEach(function (id) {
@@ -89,7 +103,7 @@
     var g = all.goals && typeof all.goals === "object" ? all.goals : {};
     return { d: g.d || {}, w: g.w || {}, banked: g.banked || 0 };
   }
-  function tierFor(count) { return count >= TIERS[2].n ? 3 : count >= 3 ? 2 : count >= 2 ? 1 : 0; }
+  function tierFor(count) { return count >= GAMES.length ? 3 : count >= 3 ? 2 : count >= 2 ? 1 : 0; }
 
   // Monday-to-Sunday stamps for the week containing `idx`: a day is stamped once two puzzles were finished.
   function weekStamps(g, idx) {
@@ -159,7 +173,7 @@
       return { id: id, text: QUESTS[id].text, have: Math.min(f[0], f[1]), need: f[1], done: f[0] >= f[1] || !!(rec.q & (1 << i)), xp: G.QUEST_XP };
     });
     var tier = Math.max(rec.t, tierFor(S.count));
-    var nextTier = TIERS[tier] || null;
+    var nextTier = TIERS.filter(function (x) { return x.t > tier; })[0] || null;
     var done = Object.assign({}, S.done);
     MORE.forEach(function (g) { done[g.id] = isDone(all, g.id, idx); });
     return {
@@ -192,7 +206,7 @@
     var leveled = !!before && after.level > before.level;
     var info = {
       game: ctx.game, ok: ok, gain: gain, level: after, levelUp: leveled, titleUp: leveled ? after.title : "",
-      before: before, newTier: r.newTier ? TIERS[r.newTier - 1] : null, newQuests: r.newQuests, spotlight: r.spotlight, week: r.week,
+      before: before, newTier: r.newTier ? tierByT(r.newTier) : null, newQuests: r.newQuests, spotlight: r.spotlight, week: r.week,
       next: nextFor(all, ctx.idx, ctx.game), summary: summary()
     };
     if (FX) {
@@ -206,5 +220,5 @@
     document.dispatchEvent(new CustomEvent("pl-reward", { detail: info }));
   }
 
-  window.PLGoals = { GAMES: GAMES, CW_LAST: CW_LAST, MORE: MORE, BY: BY, TIERS: TIERS, QUESTS: QUESTS, todayIdx: todayIdx, refresh: refresh, summary: summary, afterResult: afterResult, nextFor: nextFor, spotFor: spotFor, isDone: isDone, questsFor: questsFor };
+  window.PLGoals = { LL_GONE: LL_GONE, GAMES: GAMES, CW_LAST: CW_LAST, MORE: MORE, BY: BY, TIERS: TIERS, QUESTS: QUESTS, todayIdx: todayIdx, refresh: refresh, summary: summary, afterResult: afterResult, nextFor: nextFor, spotFor: spotFor, isDone: isDone, questsFor: questsFor };
 })();

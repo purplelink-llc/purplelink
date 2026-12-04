@@ -130,18 +130,38 @@
     if (line) line.textContent = Object.keys(have).length + " of " + A.defs.filter(function (d) { return !d.retired || have[d.id] !== undefined; }).length + " achievements unlocked. ";
   }
 
+  var WORDS = ["zero", "one", "two", "three", "four", "five", "six"];
+  // "Finish two puzzles for a Warm-up, three for Steady, all four for a Full run.", or without Steady when the run is three.
+  function startLine(sum) {
+    var parts = sum.tiers.map(function (t, i) {
+      var n = t.n === sum.total ? "all " + WORDS[t.n] : WORDS[t.n] + (i === 0 ? " puzzles" : "");
+      return n + " for " + (t.name === "Steady" ? "Steady" : "a " + t.name);
+    });
+    var last = parts.pop();
+    return "Finish " + (parts.length ? parts.join(", ") + (parts.length > 1 ? "," : "") + " and " : "") + last + ".";
+  }
+
   function paint(first) {
     var all = G.all(), sum = P.summary();
     drawRing(sum);
-    // The run has five games through 2026-11-14 and four after it (the crossword stops); the markup says five.
+    // The run's size changes over time (the crossword stopped after 2026-11-14, Lockerlink moved to Circled Hoops on
+    // 2026-12-04), so the count and the milestones are drawn from the summary; the markup holds the three-game run.
     var tot = document.querySelector(".run-count small"); if (tot) tot.textContent = "/" + sum.total;
-    var full = document.querySelector(".run-tier:last-of-type");
-    if (full) { full.setAttribute("data-n", String(sum.total)); var fs = full.querySelector("span"); if (fs) fs.textContent = "All " + sum.total + ", +60 XP"; }
+    var tiersEl = $("run-tiers");
+    if (tiersEl && tiersEl.children.length !== sum.tiers.length) {
+      tiersEl.textContent = "";
+      sum.tiers.forEach(function (t) {
+        var li = el("li", "run-tier"); li.setAttribute("data-n", String(t.n));
+        li.appendChild(el("b", null, t.name));
+        li.appendChild(el("span", null, (t.n === sum.total ? "All " + t.n : t.n + " puzzles") + ", +" + t.xp + " XP"));
+        tiersEl.appendChild(li);
+      });
+    }
     var n = $("run-n"); if (n) { if (first && FX) { n.textContent = "0"; FX.count(n, sum.count, 900); } else n.textContent = String(sum.count); }
     var line = $("run-line");
     if (line) {
       if (sum.count === sum.total) line.textContent = "A full run. New puzzles arrive at midnight.";
-      else if (sum.toNextTier) line.textContent = sum.count === 0 ? "Finish two puzzles for a Warm-up, three for Steady, all " + (sum.total === 4 ? "four" : "five") + " for a Full run." : sum.toNextTier.need + " more for " + sum.toNextTier.name + " (+" + sum.toNextTier.xp + " XP).";
+      else if (sum.toNextTier) line.textContent = sum.count === 0 ? startLine(sum) : sum.toNextTier.need + " more for " + sum.toNextTier.name + " (+" + sum.toNextTier.xp + " XP).";
     }
     Array.prototype.forEach.call(document.querySelectorAll(".run-tier"), function (li) { li.toggleAttribute("data-got", sum.count >= Number(li.getAttribute("data-n"))); });
     var btn = $("hub-next");
