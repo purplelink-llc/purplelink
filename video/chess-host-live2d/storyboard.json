@@ -1,0 +1,15 @@
+{
+  "id": "chess-host-live2d-spike",
+  "voice": "en-GB-SoniaNeural",
+  "rate": "-4%",
+  "scenes": [
+    { "narration": "Good evening. White to move, and there is one quiet idea here that wins a piece.",
+      "cues": [{ "at": 0.1, "expr": "smile", "dur": 1.6 }] },
+    { "narration": "Most people look at the check first. I did too. It goes nowhere.",
+      "cues": [{ "at": 0.0, "expr": "thinking", "dur": 3.4 }] },
+    { "narration": "Look at the knight on e five instead. It has two jobs, and it cannot do both. Rook to e one, and the position falls apart.",
+      "cues": [] },
+    { "narration": "That is the whole puzzle. Try it yourself on the board, link below. See you tomorrow.",
+      "cues": [{ "at": 0.2, "expr": "smile", "dur": 2.0 }, { "at": 4.6, "expr": "smile", "dur": 2.5 }] }
+  ]
+}
