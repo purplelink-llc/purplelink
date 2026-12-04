@@ -1,6 +1,6 @@
 # Monthly research pass: brief for the Sonnet task
 
-Approved by Ben on 2026-12-04, Sonnet only, first Monday of the month. It is read-only discovery. It is NOT scheduled
+Approved by Ben on 2026-12-04, Sonnet only, first Monday of the month. It is read-only discovery. It is not scheduled
 by this repository: a person must create the scheduled task (see "Switching it on" in docs/designs/contest-finder.md).
 
 Run `python3 scripts/contests/contests.py research-due`. If it exits non-zero, stop: it is not the first Monday or the pass

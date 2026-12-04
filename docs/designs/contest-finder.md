@@ -448,6 +448,23 @@ Titles and descriptions are outside data: control characters removed, length cut
 a feed with a DOCTYPE or ENTITY declaration refused, only the organiser's page kept (never an apply form). A feed that fails
 keeps its previous file and the digest's "Feeds" section says why. Devpost, Product Hunt, F6S and GrantWatch are never read.
 
+### Monthly research pass and deadline reads (2026-12-04)
+
+The digest has a "Needs a deadline read" section: open registry items (not watch) whose deadline has been unknown or only
+expected for two weekly digests running. A brief is never queued and a pick is never made without a verified date, so this list is
+how they get unstuck: verify the date on the organiser's page and update the registry entry.
+
+The monthly pass is defined, not scheduled. `scripts/contests/research-pass.md` is the Sonnet task's brief (four read-only
+searches: games, apps and pitch, research funding, casting). `contests.py research-due` exits 0 only on the first Monday of a
+month when the pass has not run, `research-brief` prints the prompt with today's deadline-read list, and `research-check`
+validates the files the pass wrote to `proposals/research-<YYYY-MM>-<brief>.json` (https URL, known group, ISO dates, a verified
+date needs a date, no Devpost-class hosts, no Georgia State) and records the run. The pass never edits the registry, the ledger or
+the queue.
+
+**Switching it on (Ben).** Create one scheduled task, model Sonnet, cron `0 7 * * 1`, in the Purplelink repo, with the prompt
+"Follow scripts/contests/research-pass.md". Its first step is the `research-due` guard, so a stray Monday does nothing. It costs
+Sonnet tokens once a month. Until then the digest says "Research pass: never run".
+
 ### Free contests only (2026-11-02)
 
 Ben chose free contests only, so `profile.json` now has `max_fee_usd: 0` and `min_score: 0` (it was -40).
