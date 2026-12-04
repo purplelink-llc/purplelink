@@ -122,13 +122,13 @@ function End({ chain, L, f, t, plan }) {
           );
         })}
       </div>
-      <div style={{ position: "absolute", bottom: f.v ? 575 : 200, display: "flex", alignItems: "center", gap: 26, padding: "22px 44px 22px 26px", borderRadius: 40, background: CARD, border: `2.5px solid oklch(62% 0.2 310)`, boxShadow: "0 30px 70px oklch(40% 0.16 310 / 0.28)", opacity: rv(1.2), transform: `translateY(${(1 - rv(1.2)) * 50}px)` }}>
+      {chain.sport === "nba" && <div style={{ position: "absolute", bottom: f.v ? 575 : 200, display: "flex", alignItems: "center", gap: 26, padding: "22px 44px 22px 26px", borderRadius: 40, background: CARD, border: `2.5px solid oklch(62% 0.2 310)`, boxShadow: "0 30px 70px oklch(40% 0.16 310 / 0.28)", opacity: rv(1.2), transform: `translateY(${(1 - rv(1.2)) * 50}px)` }}>
         <Img src={staticFile("brand/lockerlink.png")} style={{ width: f.v ? 112 : 100, height: f.v ? 112 : 100, borderRadius: 26 }} />
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: f.v ? 60 : 54, color: INK, letterSpacing: "-0.02em", lineHeight: 1.05 }}>Lockerlink</div>
           <div style={{ fontFamily: FONT_BODY, fontWeight: 600, fontSize: f.v ? 34 : 30, color: MUTED }}>Link two players. New puzzle daily.</div>
         </div>
-      </div>
+      </div>}
     </AbsoluteFill>
   );
 }
@@ -207,7 +207,7 @@ export function ChainDay({ chain, format, timing, bumper = BUMPER }) {
   useFonts();
   const plan = build(chain, timing);
   return (
-    <Bumpered format={format} total={plan.total} url="purplelink.llc/games/lockerlink" bumper={bumper}>
+    <Bumpered format={format} total={plan.total} url={chain.sport === "nba" ? "circledhoops.com/lockerlink" : "purplelink.llc"} bumper={bumper}>
       <Cut chain={chain} format={format} timing={timing} />
     </Bumpered>
   );

@@ -3,7 +3,11 @@
 Short animated videos of the shortest teammate chain between two players, in the same style as the product videos (brand
 backdrop, Fraunces names, expo-out motion, narration with word-synced captions, the Purplelink bumpers and sting) plus a
 Lockerlink call to action. Everything is drawn in `src/Chain.jsx`; there are no photographs. The chains come from the data
-Lockerlink publishes (purplelink.llc/games/data), so the video and the game never disagree. Nothing is uploaded or posted.
+Lockerlink published on Purplelink (purplelink.llc/games/data, still served for these videos). Nothing is uploaded or posted.
+
+Lockerlink moved to Circled Hoops on 2026-12-04 and is NBA only there. NBA videos end on circledhoops.com/lockerlink (the
+closing URL, the Lockerlink card, the narration and the caption). NFL, MLB and NHL chains still render but carry no game
+call to action and close on purplelink.llc. `--daily` only covers Purplelink's puzzle days, through 2026-12-03.
 
 ```
 node build-chain.mjs --of-the-day [--sport nba] [--date 2026-10-05]   a featured star and a far-era star (the sport rotates by day)
