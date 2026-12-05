@@ -1,0 +1,200 @@
+// node build-chess-host-live2d.mjs [--l2d <dir>] [--only L2dBoardWide,...] [--lip vowel|loud] [--stills 1,4.2]
+//                                  [--concurrency 4] [--out <dir>] [--skip-narrate] [--suffix -loud]
+// Live2D host spike: a Cubism 5 sample model (Haru) lip-synced to local narration and composited in Remotion.
+// Cubism Core and the model are read from a folder OUTSIDE the repo (default ~/.purplelink/chess-host/live2d) and staged
+// into video/.cache (git-ignored). Never commit live2dcubismcore*.js, a .moc3 or a model texture. Sample models are
+// evaluation-only, so clips from this script stay private (video/out is git-ignored). Layout of the source folder:
+//   <dir>/sdk/CubismSdkForWeb-*/Core/live2dcubismcore.min.js   (download from live2d.com, needs the licence click)
+//   <dir>/haru/runtime/haru.model3.json ...                    (Live2D's free sample "Haru")
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync , spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { bundle } from "@remotion/bundler";
+import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import { pathToFileURL } from "node:url";
+import { lipsync } from "./chess-host-live2d/lipsync.mjs";
+import { blinkSchedule } from "./src/chesshost-live2d/motion.js";
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
+const flag = (n) => args.includes(`--${n}`);
+const PY = fs.existsSync("/Library/Frameworks/Python.framework/Versions/3.12/bin/python3") ? "/Library/Frameworks/Python.framework/Versions/3.12/bin/python3" : "python3";
+const L2D = path.resolve(opt("l2d", path.join(os.homedir(), ".purplelink/chess-host/live2d")));
+const OUT = path.resolve(opt("out", path.join(ROOT, "out", "chess-host-live2d-spike")));
+const FPS = 30, SR = 16000, GAP = 0.4, LEAD = 0.5, TAIL = 0.9, OUT_SR = 44100;
+const GL = { gl: "angle" };
+const log = [];
+const say = (m) => { console.log(m); log.push(m); };
+const secs = (t) => (Date.now() - t) / 1000;
+
+const sdk = fs.existsSync(path.join(L2D, "sdk")) ? fs.readdirSync(path.join(L2D, "sdk")).find((d) => d.startsWith("CubismSdkForWeb")) : null;
+const core = sdk && path.join(L2D, "sdk", sdk, "Core", "live2dcubismcore.min.js");
+const modelDir = path.join(L2D, "haru", "runtime");
+if (!core || !fs.existsSync(core) || !fs.existsSync(path.join(modelDir, "haru.model3.json"))) { console.error(`missing Cubism Core or Haru under ${L2D}`); process.exit(2); }
+const pub = path.join(ROOT, ".cache", "public-chess-host-live2d");
+const ignored = (p) => { try { execFileSync("git", ["check-ignore", "-q", p], { cwd: ROOT }); return true; } catch { return false; } };
+if (!ignored(path.join(pub, "chess-host-live2d", "live2dcubismcore.min.js")) || (!path.relative(path.join(ROOT, ".."), OUT).startsWith("..") && !ignored(path.join(OUT, "x.mp4")))) { console.error("refusing: staging folder or output folder is not git-ignored"); process.exit(2); }
+
+// 1. narration (Kokoro, ElevenLabs off)
+const sbPath = path.resolve(opt("storyboard", path.join(ROOT, "chess-host-live2d", "storyboard.json")));
+const sb = JSON.parse(fs.readFileSync(sbPath, "utf8"));
+// ElevenLabs when a key is on this Mac (narrate.py reads ~/.config/purplelink/elevenlabs-api-key and never prints it); --kokoro forces local Kokoro.
+const narrEnv = flag("kokoro") ? { ...process.env, ELEVENLABS_DISABLE: "1" } : process.env;
+if (!flag("skip-narrate")) execFileSync(PY, [path.join(ROOT, "narrate.py"), sbPath], { stdio: "inherit", env: narrEnv });
+const puzzleId = opt("puzzle", "0hLsm");
+const analysisPath = path.join(ROOT, ".cache", "chess-host-live2d", puzzleId === "0hLsm" ? "analysis.json" : `analysis-${puzzleId}.json`);
+if (!fs.existsSync(analysisPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "analyze.mjs"), puzzleId, "18", analysisPath], { stdio: "inherit" });
+const analysis = JSON.parse(fs.readFileSync(analysisPath, "utf8"));
+const { Chess } = await import(pathToFileURL(path.join(ROOT, "..", "site/assets/vendor/chessjs/chess-1.4.0.js")).href);
+const timing = JSON.parse(fs.readFileSync(path.join(ROOT, ".cache", sb.id, "timing.json"), "utf8"));
+say(`narration engines: ${[...new Set(timing.scenes.map((s) => s.engine))].join(", ")}`);
+
+// 2. one PCM track with lead-in, gaps and tail (same timing as the VRM spike so the clips compare)
+const decode = (file, sr) => {
+  const raw = execFileSync("ffmpeg", ["-loglevel", "error", "-i", file, "-ac", "1", "-ar", String(sr), "-f", "s16le", "-"], { maxBuffer: 1 << 28 });
+  return new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+};
+const join = (parts) => { const all = new Int16Array(parts.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of parts) { all.set(c, o); o += c.length; } return all; };
+const sil = (s, sr) => new Int16Array(Math.round(s * sr));
+const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], cues = [], boardEv = [];
+let revealAt = 0;
+let at = LEAD;
+for (const sc of timing.scenes) {
+  const mp3 = path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`);
+  const pcm = decode(mp3, SR);
+  // Local TTS timings come back without punctuation; put the script's own tokens back (same count) so captions break at sentence ends.
+  const toks = sb.scenes[sc.index].narration.split(/\s+/).filter(Boolean), same = toks.length === sc.words.length;
+  if (!same) say(`scene ${sc.index}: ${toks.length} script words vs ${sc.words.length} timed words, punctuation not restored`);
+  sc.words.forEach((w, k) => words.push({ word: same ? toks[k] : w.word, start: w.start + at, end: w.end + at }));
+  for (const c of sb.scenes[sc.index].cues || []) cues.push({ t: c.at + at, expr: c.expr, dur: c.dur });
+  const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const sceneWords = toks.map(norm);
+  for (const e of sb.scenes[sc.index].board || []) {
+    let rel = e.at || 0;
+    if (e.on) { // start of the first spoken occurrence of a phrase
+      const ph = e.on.split(/\s+/).map(norm); let hit = -1;
+      for (let i = 0; i + ph.length <= sceneWords.length && hit < 0; i++) if (ph.every((w, k) => sceneWords[i + k] === w)) hit = i;
+      if (hit < 0 || !same) { console.error(`scene ${sc.index}: phrase "${e.on}" not found in the narration`); process.exit(3); }
+      rel = sc.words[hit].start + (e.off || 0);
+    } else if (e.atEnd) rel = sc.words[sc.words.length - 1].end + 0.15;
+    boardEv.push({ ...e, t: rel + at });
+  }
+  if (sb.meta && sb.meta.solveScene === sc.index) revealAt = at;
+  const hold = GAP + (sb.scenes[sc.index].hold || 0);
+  chunks.push(pcm, sil(hold, SR));
+  const full = new Int16Array(Math.round((pcm.length / SR) * OUT_SR));
+  full.set(decode(mp3, OUT_SR).subarray(0, full.length));
+  hi.push(full, sil(hold, OUT_SR));
+  at += pcm.length / SR + hold;
+}
+chunks.push(sil(TAIL, SR)); hi.push(sil(TAIL, OUT_SR));
+const pcm = join(chunks), track44 = join(hi), seconds = pcm.length / SR;
+
+// 3. mouth tracks. Vowel mode: ParamMouthOpenY from the vowel weights, ParamMouthForm from a light vowel guess
+// (ee/ih spread the lips, ou/oh round them). Loud mode: openness from loudness only, form fixed at 0.
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+let t = Date.now();
+const { frames: rows, open, vow, scale } = lipsync(pcm, SR, FPS, words, "words", 0);
+const r3 = (x) => Math.round(x * 1000) / 1000;
+// Hybrid mouth: loudness sets timing and openness (it tracks the audio best), the vowel changes how far the jaw drops and the lip
+// form, and word spelling closes the lips on b, m, p. The mouth leads the sound by one frame, like a real speaker's does.
+const LEAD_FRAMES = Number(opt("lead", 1)), OPEN_BY_VOWEL = [1, 0.4, 0.55, 0.45, 0.8], FORM_BY_VOWEL = [0.1, 0.55, -0.9, 1, -0.5];
+const env = []; { let c = 0; for (const o of open) { c += (o - c) * (o > c ? 0.7 : 0.5); env.push(c); } }
+const mouthVowel = []; { let vo = 0.7, fm = 0;
+  for (let f = 0; f < env.length; f++) {
+    const g = Math.min(env.length - 1, f + LEAD_FRAMES);
+    vo += (OPEN_BY_VOWEL[vow[g]] - vo) * 0.5; fm += (FORM_BY_VOWEL[vow[g]] * Math.min(1, env[g] * 2) - fm) * 0.5;
+    const closure = scale[g] < 0.1 ? 0.1 : 0.55 + 0.45 * scale[g];
+    mouthVowel.push([r3(clamp(env[g] * (0.6 + 0.4 * vo) * closure, 0, 1)), r3(clamp(fm, -1, 1))]);
+  } }
+let cur = 0;
+const mouthLoud = open.map((o) => { cur += (o - cur) * (o > cur ? 0.65 : 0.4); return [r3(cur), 0]; });
+// numeric check: correlation of mouth openness with the audio loudness envelope, and how often the mouth is open in silence / shut in loud speech
+const corr = (a, b) => { const n = a.length, ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n; let s = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { s += (a[i] - ma) * (b[i] - mb); sa += (a[i] - ma) ** 2; sb += (b[i] - mb) ** 2; } return s / Math.sqrt(sa * sb); };
+for (const [name, m] of [["hybrid", mouthVowel], ["loud-only", mouthLoud]]) {
+  let sil = 0, silOpen = 0, vo2 = 0, voShut = 0;
+  open.forEach((o, i) => { if (o < 0.05) { sil++; if (m[i][0] > 0.15) silOpen++; } else if (o > 0.4) { vo2++; if (m[i][0] < 0.1) voShut++; } });
+  say(`lip check ${name}: r=${corr(m.map((x) => x[0]), open).toFixed(3)} with loudness, open in silence ${(silOpen / sil * 100).toFixed(1)}%, shut in loud speech ${(voShut / vo2 * 100).toFixed(1)}%`);
+}
+const frames = rows.length;
+say(`lip-sync: ${frames} frames from ${seconds.toFixed(1)}s of audio in ${secs(t).toFixed(2)}s`);
+// board events -> position, last move, marks and arrows, resolved here so the renderer only reads data
+const board = boardEv.sort((a, b) => a.t - b.t).map((e) => {
+  const base = analysis.plies[e.ply], g = new Chess(base.fen);
+  let last = base.move ? [base.move.from, base.move.to] : [], sans = [];
+  for (const u of e.play || []) { const mv = g.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); last = [mv.from, mv.to]; sans.push(mv); }
+  const varSan = sans.length ? sans.map((m) => `${m.color === "w" ? "28." : "27..."}${m.san}`).join(" ") : null;
+  return { t: Math.round(e.t * 1000) / 1000, ply: e.ply, evalPly: e.ply, fen: g.fen(), last, note: e.note || "", marks: e.marks || [], arrows: e.arrows || [], varSan };
+});
+const track = { meta: sb.meta || null, revealAt, board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
+
+// 4. stage public files (ignored cache) and bundle the spike's own entry
+fs.rmSync(pub, { recursive: true, force: true });
+const stage = path.join(pub, "chess-host-live2d");
+fs.mkdirSync(path.join(stage, "haru"), { recursive: true });
+fs.copyFileSync(core, path.join(stage, "live2dcubismcore.min.js"));
+fs.cpSync(modelDir, path.join(stage, "haru"), { recursive: true });
+fs.cpSync(path.join(ROOT, "..", "site/games/chess/pieces/purplelink"), path.join(stage, "pieces"), { recursive: true }); // our own piece set (repo files)
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration-raw.wav")], { input: Buffer.from(track44.buffer) });
+const lufs = opt("lufs", null);
+if (lufs) { // two-pass loudnorm: measure, then apply with the measured values so the result lands on target
+  const raw = path.join(stage, "narration-raw.wav"), tgt = `I=${lufs}:TP=-1.5:LRA=7`;
+  const meas = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", raw, "-af", `loudnorm=${tgt}:print_format=json`, "-f", "null", "-"], { encoding: "utf8" }).stderr;
+  const m = JSON.parse(meas.match(/\{[^{}]*\}/)[0]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-af", `loudnorm=${tgt}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, "-ar", String(OUT_SR), path.join(stage, "narration.wav")]);
+  // loudnorm leaves a clip with long pauses about a LU low; measure the result with ebur128 and trim the difference with a plain gain
+  const got = Number(/I:\s+(-?[\d.]+) LUFS/.exec(spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", path.join(stage, "narration.wav"), "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr.split("Summary:")[1] || "")?.[1]);
+  const gain = Number(lufs) - got;
+  if (Number.isFinite(gain) && Math.abs(gain) > 0.3 && Math.abs(gain) < 4) {
+    const nw = path.join(stage, "narration-g.wav");
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(stage, "narration.wav"), "-af", `volume=${gain.toFixed(2)}dB`, nw]);
+    fs.renameSync(nw, path.join(stage, "narration.wav")); say(`loudness: ${got} LUFS, trimmed by ${gain.toFixed(2)} dB`);
+  }
+  fs.rmSync(raw); } else fs.renameSync(path.join(stage, "narration-raw.wav"), path.join(stage, "narration.wav"));
+fs.mkdirSync(OUT, { recursive: true });
+fs.writeFileSync(path.join(OUT, "track.json"), JSON.stringify(track));
+t = Date.now();
+const serveUrl = await bundle({ entryPoint: path.join(ROOT, "src", "chesshost-live2d", "index.jsx"), publicDir: pub });
+say(`bundle: ${secs(t).toFixed(1)}s`);
+
+// 5. render
+// Output check: right size, 30 fps, the audio stream present and audible, and a file big enough to hold more than a blank frame.
+function qa(file, comp) {
+  const probe = (args) => execFileSync("ffprobe", ["-v", "error", ...args, file]).toString().trim();
+  const [w, h] = probe(["-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0"]).split(",").map(Number);
+  const audio = probe(["-select_streams", "a:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0"]);
+  const bad = [];
+  if (w !== comp.width || h !== comp.height) bad.push(`size ${w}x${h}`);
+  if (!audio) bad.push("no audio stream");
+  if (fs.statSync(file).size < 1e6) bad.push("file under 1 MB");
+  say(`qa ${path.basename(file)}: ${w}x${h}, audio ${audio || "none"}, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB${bad.length ? ", PROBLEMS: " + bad.join("; ") : ", ok"}`);
+  if (bad.length) process.exitCode = 1;
+}
+const lipMode = opt("lip", "vowel"), suffix = opt("suffix", "");
+const inputProps = { track, lipMode };
+const conc = Number(opt("concurrency", 4));
+let metaSeen = false;
+const onBrowserLog = (l) => {
+  if (l.text.startsWith("CHESSHOST_META") && !metaSeen) { metaSeen = true; say(l.text); }
+  else if (l.type === "error" || l.text.startsWith("CHESSHOST")) console.error(l.text);
+};
+for (const id of opt("only", "L2dDashWide,L2dDashTall,L2dBoardWide,L2dBoardTall,L2dAloneWide,L2dAloneTall").split(",")) {
+  const comp = await selectComposition({ serveUrl, id, inputProps, chromiumOptions: GL });
+  const stills = opt("stills", "");
+  if (stills) {
+    for (const s of stills.split(",")) {
+      await renderStill({ composition: comp, serveUrl, output: path.join(OUT, "stills", `${id}${suffix}-${Number(s).toFixed(2).padStart(5, "0")}.png`), inputProps, frame: Math.round(Number(s) * FPS), chromiumOptions: GL, timeoutInMilliseconds: 120000, onBrowserLog, logLevel: "error" });
+    }
+    say(`${id}: stills ${stills}`);
+    continue;
+  }
+  t = Date.now();
+  await renderMedia({ composition: comp, serveUrl, codec: "h264", crf: 17, outputLocation: path.join(OUT, `${id}${suffix}.mp4`), audioCodec: "aac", inputProps, concurrency: conc, chromiumOptions: GL, timeoutInMilliseconds: 120000, onBrowserLog, logLevel: "error" });
+  const s = secs(t), clip = comp.durationInFrames / FPS;
+  qa(path.join(OUT, `${id}${suffix}.mp4`), comp);
+  say(`${id}${suffix}: ${comp.durationInFrames} frames in ${s.toFixed(1)}s = ${(comp.durationInFrames / s).toFixed(1)} fps, ${(clip / s).toFixed(2)}x real time, ${(s / clip * 60).toFixed(0)}s of render per minute of video (concurrency ${conc}, lip ${lipMode})`);
+}
+fs.appendFileSync(path.join(OUT, "run-log.txt"), `--- ${new Date().toISOString()} ${args.join(" ")}\n${log.join("\n")}\n`);

@@ -11,6 +11,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@naari3/pixi-live2d-display": "1.2.5",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
     "@react-three/postprocessing": "3.2.2",
@@ -19,6 +20,7 @@
     "@remotion/cli": "^4.0.530",
     "@remotion/renderer": "^4.0.530",
     "@remotion/three": "4.0.530",
+    "pixi.js": "8.14.0",
     "postprocessing": "6.39.6",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
