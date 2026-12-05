@@ -810,7 +810,7 @@ class Feeds(unittest.TestCase):
     def test_registry_feeds_are_the_permitted_ones(self):
         src = json.loads((ROOT / "scripts" / "contests" / "sources.json").read_text())
         ids = {x["id"] for x in src["feeds"]}
-        self.assertEqual(ids, {"grants-gov-new", "nsf-funding", "wikicfp", "howtomarketagame", "simpler-grants"})
+        self.assertEqual(ids, {"grants-gov-new", "nsf-funding", "wikicfp", "howtomarketagame", "simpler-grants", "apple-developer-news"})
         self.assertIn("key", next(x for x in src["feeds"] if x["id"] == "simpler-grants")["skip"])
         for x in src["feeds"]:
             for bad in ("devpost", "producthunt", "f6s", "grantwatch"):
@@ -952,6 +952,90 @@ class ResearchPass(E2EBase):
         for must in ("Sonnet", "first Monday", "Georgia State", "Devpost", "plain reads", "not scheduled"):
             self.assertIn(must, text)
         self.assertNotIn("\u2014", text, "no em dashes in text that ships")
+
+FIX = ROOT / "site-tests" / "fixtures" / "contests"
+
+
+class FeedQualityTests(unittest.TestCase):
+    """Round 2 (2026-12-04): the WikiCFP noise is dropped, NSF's empty result is genuine, Grants.gov reads its JSON API."""
+
+    def sources(self):
+        return json.loads((ROOT / "scripts" / "contests" / "sources.json").read_text())
+
+    def feed(self, fid):
+        return next(x for x in self.sources()["feeds"] if x["id"] == fid)
+
+    def test_wikicfp_noise_is_dropped_and_an_in_lane_call_is_kept(self):
+        kw = PROFILE["feed_keywords"]["papers"]
+        feed = {**self.feed("wikicfp")}
+        noise = [
+            ("CSIS-WS 2027 : International Workshop on Enterprise Threat Intelligence and Managed Security",
+             "International Workshop on Enterprise Threat Intelligence and Managed Security [Hyderabad, India]"),
+            ("MDPI_Applied Sciences -SI 2027 : Next-Generation Information Systems: Architectures, Methods, and Applications Regarding the Utilization of ",
+             "Next-Generation Information Systems: Architectures, Methods, and Applications Regarding the Utilization of AI"),
+            ("TSMT 2027 : 1st IEEE International Workshop on Trusted Semiconductor Manufacturing and Testing",
+             "1st IEEE International Workshop on Trusted Semiconductor Manufacturing and Testing [Tokyo, Japan]"),
+            ("emisa 2027 : 17th International Workshop on Enterprise Modeling and Information Systems Architectures",
+             "17th International Workshop on Enterprise Modeling and Information Systems Architectures [Aachen, Germany]"),
+        ]
+        items = [{"title": t, "link": "http://www.wikicfp.com/cfp/servlet/event.showcfp?eventid=%d" % i, "description": d, "pubdate": ""}
+                 for i, (t, d) in enumerate(noise)]
+        items.append({"title": "PhishDef 2027 : Workshop on Phishing and Social Engineering Defences",
+                      "link": "http://www.wikicfp.com/cfp/servlet/event.showcfp?eventid=99", "description": "Phishing defences", "pubdate": ""})
+        c = fd.rss_candidates(feed, items, kw, TODAY)
+        self.assertEqual([x["name"] for x in c], ["PhishDef 2027 : Workshop on Phishing and Social Engineering Defences"])
+
+    def test_nsf_feed_is_read_fine_and_the_window_is_genuinely_empty(self):
+        body = (FIX / "nsf-funding-2026-12-04.xml").read_text()
+        items, why = fd.parse_rss(body)
+        self.assertEqual((len(items), why), (15, ""), "the adapter parses the real feed")
+        r = fd.read_feed(self.feed("nsf-funding"), PROFILE["feed_keywords"]["grants"], dt.date(2026, 12, 4),
+                         fetch=lambda u, h: {"status": "ok", "body": body, "why": ""})
+        self.assertEqual((r["status"], r["candidates"]), ("ok", []), "no program in the feed matches the grants keywords")
+
+    def test_grants_gov_reads_the_search_api(self):
+        body = (FIX / "grants-gov-search2.json").read_text()
+        calls = []
+
+        def fake(url, hosts, timeout=20, opener=None, post=None):
+            calls.append(post)
+            return {"status": "ok", "body": body, "why": ""}
+
+        r = fd.read_feed(self.feed("grants-gov-new"), PROFILE["feed_keywords"]["grants"], TODAY, fetch=fake)
+        self.assertEqual(r["status"], "ok")
+        self.assertEqual(len(calls), 4, "one request per query")
+        self.assertTrue(all(c["oppStatuses"] == "posted" and c["eligibilities"] == "23" for c in calls))
+        names = [c["name"] for c in r["candidates"]]
+        self.assertNotIn("Past call", names, "a past close date is dropped")
+        self.assertNotIn("Forecast only", names, "a forecast with no date is not a lead")
+        self.assertEqual(len(names), len(set(names)), "the same opportunity from four queries is kept once")
+        self.assertTrue(all(fd.keyword_hit(c["name"], PROFILE["feed_keywords"]["grants"]) for c in r["candidates"]), "off-topic titles are dropped")
+        self.assertTrue(r["candidates"] and all(c["url"].startswith("https://www.grants.gov/search-results-detail/") for c in r["candidates"]))
+
+    def test_grants_gov_failure_is_reported_not_raised(self):
+        r = fd.read_feed(self.feed("grants-gov-new"), None, TODAY,
+                         fetch=lambda *a, **k: {"status": "blocked", "body": "", "why": "http 429"})
+        self.assertEqual((r["status"], r["why"], r["candidates"]), ("blocked", "http 429", []))
+
+    def test_apple_news_surfaces_a_design_award_call_not_winners(self):
+        rss = ("<?xml version='1.0'?><rss version='2.0'><channel><title>t</title>"
+               "<item><title>Introducing the 2026 Apple Design Award winners</title><link>https://developer.apple.com/news/?id=a</link><description>winners</description></item>"
+               "<item><title>Swift Student Challenge submissions are now open</title><link>https://developer.apple.com/news/?id=b</link><description>student</description></item>"
+               "<item><title>Nominations open for the 2027 Apple Design Awards</title><link>https://developer.apple.com/news/?id=c</link><description>Submit by March 1, 2027</description></item>"
+               "</channel></rss>")
+        r = fd.read_feed(self.feed("apple-developer-news"), PROFILE["feed_keywords"]["apple"], dt.date(2027, 1, 5),
+                         fetch=lambda u, h: {"status": "ok", "body": rss, "why": ""})
+        self.assertEqual([c["name"] for c in r["candidates"]], ["Nominations open for the 2027 Apple Design Awards"])
+
+    def test_post_body_is_sent_as_json(self):
+        class Op:
+            def open(self, req, timeout=0):
+                self.req = req
+                return _FakeResp("{}")
+        op = Op()
+        fd.fetch_raw("https://api.grants.gov/v1/api/search2", opener=op, post={"keyword": "x"})
+        self.assertEqual(json.loads(op.req.data), {"keyword": "x"})
+        self.assertEqual(op.req.get_header("Content-type"), "application/json")
 
 
 if __name__ == "__main__":

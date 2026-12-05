@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import datetime as dt
 import html
+import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -37,7 +39,7 @@ def host_ok(url: str, hosts) -> bool:
     return u.scheme in ("http", "https") and (not hosts or any(h == x or h.endswith("." + x) for x in hosts))
 
 
-def fetch_raw(url: str, http_hosts=(), timeout: int = 20, opener=None) -> dict:
+def fetch_raw(url: str, http_hosts=(), timeout: int = 20, opener=None, post=None) -> dict:
     """{status: ok|error|blocked|skipped, body, why}. https only, except a host the feed entry names in `http_hosts`
     (WikiCFP serves its RSS over HTTP only). Redirects must stay on the same host."""
     u = urllib.parse.urlparse(url)
@@ -51,8 +53,13 @@ def fetch_raw(url: str, http_hosts=(), timeout: int = 20, opener=None) -> dict:
             return super().redirect_request(req, fp, code, msg, headers, newurl)
 
     opener = opener or urllib.request.build_opener(Same)
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) PurplelinkContestFinder/1.0 (+https://purplelink.llc; reads public feeds weekly)",
-                                               "Accept": "application/rss+xml, application/xml, text/xml, text/html"})
+    hdrs = {"User-Agent": "Mozilla/5.0 (Macintosh) PurplelinkContestFinder/1.0 (+https://purplelink.llc; reads public feeds weekly)",
+            "Accept": "application/rss+xml, application/xml, text/xml, text/html, application/json"}
+    data = None
+    if post is not None:  # a public search API that takes a JSON body (Grants.gov); no sign-in, no key
+        data = json.dumps(post).encode()
+        hdrs["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=data, headers=hdrs)
     try:
         with opener.open(req, timeout=timeout) as r:
             body = r.read(MAX_BYTES + 1)
@@ -114,8 +121,10 @@ def rss_candidates(feed: dict, items: list, keywords, today: dt.date) -> list:
     out = []
     for it in items:
         name, link = clean(it["title"], 140), it["link"]
-        text = name + " " + clean(it["description"], 600)
+        text = name if feed.get("title_only") else name + " " + clean(it["description"], 600)
         if not name or not host_ok(link, feed.get("link_hosts")) or not keyword_hit(text, keywords):
+            continue
+        if any(re.search(x, text, re.I) for x in feed.get("exclude") or ()):
             continue
         dl = iso_date(re.sub(r"^.*?(?:close|closing|due|deadline)[^:]{0,12}:", "", clean(it["description"], 600), flags=re.I)) \
             if re.search(r"\b(close|closing|due|deadline)", it["description"], re.I) else None
@@ -155,10 +164,47 @@ def festival_candidates(feed: dict, text: str, today: dt.date) -> list:
     return out
 
 
+def grants_gov_candidates(feed: dict, bodies: list, today: dt.date, keywords=None) -> list:
+    """Leads from the Grants.gov search API (search2). Posted opportunities with a close date today or later; the same
+    opportunity found by two queries is kept once. The link is the grants.gov detail page, never an apply form."""
+    seen, out = set(), []
+    for body in bodies:
+        try:
+            hits = (json.loads(body).get("data") or {}).get("oppHits") or []
+        except (ValueError, AttributeError):
+            continue
+        for h in hits:
+            if not isinstance(h, dict) or h.get("oppStatus") != "posted" or not re.fullmatch(r"\d{1,9}", str(h.get("id", ""))):
+                continue
+            m = re.fullmatch(r"(\d\d)/(\d\d)/(\d{4})", str(h.get("closeDate") or ""))
+            dl = f"{m.group(3)}-{m.group(1)}-{m.group(2)}" if m else None
+            if (dl and dl < today.isoformat()) or str(h["id"]) in seen:
+                continue
+            seen.add(str(h["id"]))
+            name = clean(h.get("title"), 140)
+            if name and keyword_hit(name, keywords):
+                out.append({"name": name, "url": f"https://www.grants.gov/search-results-detail/{h['id']}", "deadline": dl,
+                            "fee": None, "summary": clean(f"{h.get('agency', '')}; {h.get('number', '')}", 240)})
+    return out
+
+
 def read_feed(feed: dict, keywords, today: dt.date, fetch=fetch_raw) -> dict:
     """One feed: {status, why, candidates}. Never raises; a feed that cannot be read says why."""
     if feed.get("skip"):
         return {"status": "skipped", "why": feed["skip"], "candidates": []}
+    if feed.get("queries"):
+        bodies = []
+        for q in feed["queries"]:
+            r = fetch(feed["url"], (), 20, None, {"keyword": q, "oppStatuses": "posted", "rows": 15,
+                                                  "eligibilities": feed.get("eligibilities", "")})
+            if r["status"] != "ok":
+                return {"status": r["status"], "why": r["why"], "candidates": []}
+            bodies.append(r["body"])
+            if fetch is fetch_raw:
+                time.sleep(1)  # one request a second per host
+        cands = grants_gov_candidates(feed, bodies, today, keywords)
+        cands.sort(key=lambda c: (c["deadline"] or "9999", c["name"]))
+        return {"status": "ok", "why": "", "candidates": cands[:feed.get("max") or MAX_PER_FEED], "seen": len(cands)}
     r = fetch(feed["url"], tuple(feed.get("http_hosts") or ()))
     if r["status"] != "ok":
         return {"status": r["status"], "why": r["why"], "candidates": []}
