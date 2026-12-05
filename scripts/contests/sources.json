@@ -695,8 +695,8 @@
    "fee_usd": 0,
    "fee_text": "free",
    "ai_text": "AI use is allowed with disclosure.",
-   "notes": "Ben enters by hand (decision 2026-12-04). About 25 minutes: trailer, press kit, 15 Steam keys (20 more if selected). Read the footage-licence clause and the Early Access wording before entering; AI art is disclosed in the first paragraph.",
-   "read": "2026-12-03"
+   "notes": "Ben enters by hand (decision 2026-12-04). About 25 minutes: trailer, press kit, 15 Steam keys (20 more if selected). Read the footage-licence clause and the Early Access wording before entering; AI art is disclosed in the first paragraph. Rules read 2026-12-04: Early Access is eligible; footage and promotional material licence is free and worldwide (clause 9.1); AI use must be disclosed (clause 11.2(e)); trailer on YouTube or Vimeo. Confirm exact wording on the live rules page.",
+   "read": "2026-12-04"
   },
   {
    "id": "indiecade-2027",
@@ -910,6 +910,52 @@
    "prize_usd": 10000,
    "notes": "About 20 hours of required sessions. Only fits a tool with real adoption.",
    "read": "2026-12-03"
+  },
+  {
+   "group": "game-festival",
+   "lane": "brief",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "cadence": "annual",
+   "edition": "2027",
+   "read": "2026-12-04",
+   "id": "plan-b-festival-2027",
+   "name": "Plan B Festival (first edition)",
+   "organizer": "Plan B Festival",
+   "url": "https://planbfestival.github.io/",
+   "ai_art": "unknown",
+   "deadline": "2027-01-17",
+   "deadline_status": "verified",
+   "deadline_note": "sign-ups close 2027-01-17; demo build to Steam review by 2027-01-25; festival 2027-02-22 to 2027-03-01; capped at 100 games",
+   "fee_usd": 0,
+   "fee_text": "free; site says no fee, no discount, no exclusivity",
+   "ai_text": "not stated",
+   "notes": "Needs a Steam Coming Soon page and a public demo by 2027-02-22. Early Access is not addressed: ask planbfestival2027@gmail.com before applying (Ben's call). Google Form: Steam link, 140-character pitch, email."
+  },
+  {
+   "group": "game-festival",
+   "lane": "brief",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "cadence": "annual",
+   "edition": "2027",
+   "read": "2026-12-04",
+   "id": "london-games-festival-2027",
+   "name": "London Games Festival 2027 Official Selection",
+   "organizer": "London Games Festival",
+   "url": "https://festival.games.london/official-selection",
+   "ai_art": "unknown",
+   "deadline": "2027-01-11",
+   "deadline_status": "verified",
+   "deadline_note": "applications close 23:59 GMT 2027-01-11; festival 2027-04-12 to 19; selected titles need a playable demo by February 2027",
+   "fee_usd": 0,
+   "fee_text": "free to apply; selected titles pay GBP 499 plus VAT",
+   "ai_text": "not stated",
+   "notes": "Open to all sizes and genres. Early Access not addressed. The GBP 499 fee falls only on selection, so it would be a separate spend item for Ben's yes. Demo timing is the risk."
   }
  ],
  "feeds": [
