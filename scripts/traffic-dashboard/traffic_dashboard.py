@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Daily traffic dashboard for purplelink.llc and getmuscleonglp.com.
+Daily traffic dashboard for purplelink.llc and liftwhileyoulose.com (formerly getmuscleonglp.com).
 
 Reads each site's own first-party analytics endpoint (the cookieless beacon +
 Netlify Blobs store, not a third-party vendor), merges every daily figure into a
@@ -227,8 +227,9 @@ SITES = [
     {
         "key": "muscleonglp",
         "label": "MuscleOnGLP",
-        "domain": "getmuscleonglp.com",
-        "url": "https://getmuscleonglp.com/.netlify/functions/stats",
+        # Renamed Lift While You Lose on 2026-12-05; getmuscleonglp.com still serves the same site.
+        "domain": "liftwhileyoulose.com",
+        "url": "https://liftwhileyoulose.com/.netlify/functions/stats",
         "token_env": "MUSCLEONGLP_STATS_TOKEN",
         "secondaries": [("subscribes", "subscribes"), ("calcRuns", "calculator runs"),
                         ("checkoutClicks", "checkout clicks")],
@@ -243,6 +244,8 @@ SITES = [
             "/guides/off-ramp/", "/guides/protein-playbook/",
             "/guides/tracker/", "/guides/workbook/",
         ),
+        # Stays on the old domain until sc-domain:liftwhileyoulose.com is added in Search Console and
+        # shared with the service account (on 2026-12-05 it could read only the old property).
         "gsc_property": "sc-domain:getmuscleonglp.com",
     },
     {
