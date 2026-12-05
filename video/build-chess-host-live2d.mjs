@@ -120,7 +120,6 @@ fs.mkdirSync(path.join(stage, "haru"), { recursive: true });
 fs.copyFileSync(core, path.join(stage, "live2dcubismcore.min.js"));
 fs.cpSync(modelDir, path.join(stage, "haru"), { recursive: true });
 fs.cpSync(path.join(ROOT, "..", "site/games/chess/pieces/purplelink"), path.join(stage, "pieces"), { recursive: true }); // our own piece set (repo files)
-fs.cpSync(path.join(ROOT, "..", "site/games/chess/pieces/bold"), path.join(stage, "pieces-bold"), { recursive: true }); // high-visibility set for the stream layout
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration.wav")], { input: Buffer.from(track44.buffer) });
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "track.json"), JSON.stringify(track));
@@ -149,7 +148,7 @@ const onBrowserLog = (l) => {
   if (l.text.startsWith("CHESSHOST_META") && !metaSeen) { metaSeen = true; say(l.text); }
   else if (l.type === "error" || l.text.startsWith("CHESSHOST")) console.error(l.text);
 };
-for (const id of opt("only", "L2dStream,L2dDashWide,L2dDashTall,L2dBoardWide,L2dBoardTall,L2dAloneWide,L2dAloneTall").split(",")) {
+for (const id of opt("only", "L2dDashWide,L2dDashTall,L2dBoardWide,L2dBoardTall,L2dAloneWide,L2dAloneTall").split(",")) {
   const comp = await selectComposition({ serveUrl, id, inputProps, chromiumOptions: GL });
   const stills = opt("stills", "");
   if (stills) {

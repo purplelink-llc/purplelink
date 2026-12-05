@@ -12,7 +12,7 @@ Run (from `video/`):
 Output goes to `video/out/chess-host-live2d-spike/` (git-ignored). Narration is ElevenLabs when a key is on the machine
 (`narrate.py` reads `~/.config/purplelink/elevenlabs-api-key`); `--kokoro` forces local Kokoro.
 
-Compositions: `L2dStream` (1920x1080, modelled on the owner's old Twitch overlay: board left, tagline and stats top right, game widget, captions where chat sat, goals and wordmark beside a neon-framed host camera, ticker along the bottom), `L2dDashWide` / `L2dDashTall` (stream-dashboard template: board with our own pieces, eval bar, engine lines,
+Compositions: `L2dDashWide` / `L2dDashTall` (stream-dashboard template: board as the hero, host on the face with large captions, one engine card with the best line, the puzzle line with its key idea, a slim goals strip; the tall one is laid out for Shorts safe areas), `L2dBoardWide` / `L2dBoardTall` (host in a corner panel over a placeholder board), `L2dAloneWide` / `L2dAloneTall` (host alone on a green key).
 distance-to-mate chart, move list, key idea, sample channel goals, zoomed host, captions), `L2dBoardWide` / `L2dBoardTall`,
 `L2dAloneWide` / `L2dAloneTall` (green key). Chess data comes from `analyze.mjs`: a Lichess puzzle (CC0) walked with the
 repo's own Stockfish 19 lite under Node, so every number on screen is real. Goal numbers are labelled sample values.

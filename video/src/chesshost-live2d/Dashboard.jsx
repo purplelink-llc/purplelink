@@ -1,11 +1,11 @@
-// Stream-dashboard template: board with our own pieces, eval bar, engine lines, eval history, move list, goals, the host
-// zoomed on the face, and word-by-word captions. Everything chess-related is read from the track (analysis.json from the
+// Stream-dashboard template: board with our own pieces as the hero, the host zoomed on the face, large word-by-word captions,
+// one engine card, the puzzle line and key idea, and a slim goals strip. Everything chess-related is read from the track (analysis.json from the
 // repo's Stockfish plus board events from the storyboard); goal numbers are sample values and say so on screen.
 import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Host } from "./Host.jsx";
 
-export const C = { bg: "#12141a", panel: "#1b1e26", edge: "#2a2f3b", ink: "#e9e6df", mute: "#9aa0ac", dim: "#6c7280", light: "#c9c2b1", dark: "#6f7f73",
+export const C = { bg: "#12141a", panel: "#1b1e26", edge: "#2a2f3b", ink: "#e9e6df", mute: "#9aa0ac", dim: "#8c93a1", light: "#c9c2b1", dark: "#6f7f73",
   mark: "#d9a441", good: "#7fb88a", warn: "#d9a441", last: "rgba(217,164,65,0.38)" };
 export const SANS = "-apple-system, 'Helvetica Neue', Arial, sans-serif";
 export const MONO = "ui-monospace, 'SF Mono', Menlo, monospace";
@@ -27,13 +27,13 @@ export const scoreText = (s, turn) => {
 export function Panel({ title, style, children, right }) {
   return (
     <div style={{ background: C.panel, border: `1px solid ${C.edge}`, borderRadius: 18, padding: "18px 22px", display: "flex", flexDirection: "column", boxSizing: "border-box", ...style }}>
-      {title && <div style={{ display: "flex", justifyContent: "space-between", font: `600 15px ${SANS}`, letterSpacing: "0.09em", textTransform: "uppercase", color: C.dim, marginBottom: 12 }}><span>{title}</span><span>{right}</span></div>}
+      {title && <div style={{ display: "flex", justifyContent: "space-between", font: `600 19px ${SANS}`, color: C.mute, marginBottom: 12 }}><span>{title}</span><span>{right}</span></div>}
       {children}
     </div>
   );
 }
 
-export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16 }) {
+export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1 }) {
   const sq = size / 8, rows = fen.split(" ")[0].split("/");
   const at = (name) => ({ x: FILES.indexOf(name[0]) * sq + sq / 2, y: (8 - Number(name[1])) * sq + sq / 2 });
   const cells = [];
@@ -54,21 +54,11 @@ export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pi
         {arrows.map(([a, b], i) => {
           const p = at(a), q = at(b), d = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
           const head = sq * 0.3, wid = sq * 0.2, bx = q.x - ux * sq * 0.12 - ux * head, by = q.y - uy * sq * 0.12 - uy * head, tipx = q.x - ux * sq * 0.12, tipy = q.y - uy * sq * 0.12;
-          return <g key={i} opacity="0.92"><line x1={p.x + ux * sq * 0.3} y1={p.y + uy * sq * 0.3} x2={bx} y2={by} stroke={C.mark} strokeWidth={sq * 0.09} strokeLinecap="round" />
+          return <g key={i} opacity={0.92 * appear}><line x1={p.x + ux * sq * 0.3} y1={p.y + uy * sq * 0.3} x2={bx} y2={by} stroke={C.mark} strokeWidth={sq * 0.09} strokeLinecap="round" />
             <polygon points={`${tipx},${tipy} ${bx - uy * wid},${by + ux * wid} ${bx + uy * wid},${by - ux * wid}`} fill={C.mark} /></g>; })}
       </svg>
     </div>
   );
-}
-
-function EvalBar({ pct, vertical, size, thick }) {
-  const w = Math.round(pct * 10) / 10;
-  return vertical ? (
-    <div style={{ width: thick, height: size, borderRadius: 10, overflow: "hidden", background: "#0c0d11", position: "relative", border: `1px solid ${C.edge}`, boxSizing: "border-box" }}>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${w}%`, background: "#ece8df" }} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: "50%", height: 2, background: C.mark, opacity: 0.7 }} />
-    </div>
-  ) : null;
 }
 
 export const mateDist = (p) => (p.over ? 0 : p.lines[0].score.mate !== undefined ? Math.abs(p.lines[0].score.mate) : null);
@@ -102,8 +92,8 @@ export function Captions({ words, size, t }) {
   const chunks = React.useMemo(() => chunk(words), [words]);
   const c = chunks.find((ch) => t < ch[ch.length - 1].end + 0.35);
   if (!c || t < c[0].start - 0.15) return null;
-  return <div style={{ font: `600 ${size}px ${SANS}`, color: C.ink, lineHeight: 1.28 }}>
-    {c.map((w, k) => <span key={k} style={{ opacity: t >= w.start ? 1 : 0.3 }}>{w.word} </span>)}</div>;
+  return <div style={{ font: `650 ${size}px ${SANS}`, color: C.ink, lineHeight: 1.22, letterSpacing: "-0.012em", textWrap: "pretty" }}>
+    {c.map((w, k) => <span key={k} style={{ color: t >= w.start ? C.ink : C.mute }}>{w.word} </span>)}</div>;
 }
 
 export const Pill = ({ children, strong }) => <span style={{ font: `600 16px ${SANS}`, color: strong ? C.bg : C.mute, background: strong ? C.ink : "transparent", border: `1px solid ${strong ? C.ink : C.edge}`, borderRadius: 999, padding: "5px 14px", whiteSpace: "nowrap" }}>{children}</span>;
@@ -130,81 +120,69 @@ export function Moves({ an, cur, size, wrap }) {
 export function Dashboard({ track, lipMode }) {
   const { width, height, fps } = useVideoConfig();
   const t = useCurrentFrame() / fps, tall = height > width;
-  const { cur, pct, an } = useState_(track, t);
-  const A = track.analysis, p = an[cur.evalPly], hist = an.map(winPct);
-  const top = p.lines || [], dists = an.map(mateDist), distMode = dists.every((d) => d !== null);
-  const sparkVals = distMode ? dists.map((d) => (d / Math.max(...dists)) * 78 + 8) : hist, sparkLabels = distMode ? dists.map((d) => (d ? `M${d}` : "#")) : null;
-  const engine = (
-    <Panel title="Engine" right={`Stockfish 19 lite  depth ${p.depth}`} style={{ flex: tall ? 1 : "none", height: tall ? undefined : 332 }}>
-      {p.over ? <div style={{ font: `600 30px ${SANS}`, color: C.ink, margin: "auto 0" }}>Checkmate</div> : top.map((l, i) => (
-        <div key={i} style={{ display: "flex", gap: 14, alignItems: "baseline", padding: "13px 0", borderTop: i ? `1px solid ${C.edge}` : "none" }}>
-          <span style={{ fontFamily: MONO, font: `700 ${tall ? 24 : 26}px ${MONO}`, color: i === 0 ? C.good : C.mute, minWidth: 74 }}>{scoreText(l.score, p.turn)}</span>
-          <span style={{ font: `600 ${tall ? 24 : 25}px ${MONO}`, color: i === 0 ? C.ink : C.mute }}>{l.san.slice(0, 4).join(" ")}</span>
-        </div>))}
-      <div style={{ marginTop: "auto", font: `500 15px ${MONO}`, color: C.dim }}>{p.nodes ? `${p.nodes.toLocaleString()} nodes  ${Math.round(p.nps / 1000)}k n/s` : "game over"}</div>
-    </Panel>);
-  const history = (
-    <Panel title={distMode ? "Distance to mate" : "Evaluation"} right={distMode ? "moves" : "white's chances"} style={{ height: tall ? 170 : 168 }}>
-      <Sparkline vals={sparkVals} labels={sparkLabels} cur={cur.evalPly} w={tall ? 450 : 356} h={tall ? 104 : 100} />
-    </Panel>);
-  const info = (
-    <Panel title="Puzzle" style={{ flex: tall ? "none" : 1, height: tall ? 190 : undefined }}>
-      <div style={{ font: `600 28px ${SANS}`, color: C.ink }}>Mate in two</div>
-      <div style={{ font: `500 19px ${SANS}`, color: C.mute, marginTop: 8, lineHeight: 1.45 }}>Rated {A.rating}. White to move.<br />Lichess puzzle {A.id}, CC0.</div>
-    </Panel>);
-  const goals = (
-    <Panel title="Channel goals" right="sample numbers" style={{ height: tall ? 150 : 190 }}>
-      <div style={{ display: "flex", gap: 36, margin: "auto 0" }}>
-        <Goal label="Subscribers" value={412} goal={1000} /><Goal label="Watch hours" value={1380} goal={4000} />{!tall && <Goal label="Daily Shorts streak" value={9} goal={30} unit=" d" />}
-      </div>
-    </Panel>);
-  const moves = <Panel title="Puzzle line" right={cur.varSan ? "variation" : ""} style={{ height: tall ? 170 : 190, justifyContent: "flex-start" }}><Moves an={an} cur={cur} size={tall ? 22 : 24} wrap />
-    <div style={{ marginTop: "auto", font: `500 ${tall ? 22 : 23}px ${SANS}`, color: C.ink }}><span style={{ color: C.dim, font: `600 14px ${SANS}`, letterSpacing: "0.09em", textTransform: "uppercase", marginRight: 12 }}>Key idea</span>{cur.note}</div></Panel>;
-  const hostW = tall ? 500 : 588, hostH = tall ? 560 : 560;
+  const { cur, an } = useState_(track, t);
+  const A = track.analysis, p = an[cur.evalPly], top = p.lines || [];
+  const appear = smooth((t - cur.t) / 0.4); // arrows ease in after each move lands
+  const bs = tall ? 984 : 880;
+  const hs = tall ? 288 : 400;
   const host = (
-    <div style={{ width: hostW, height: hostH, borderRadius: 22, overflow: "hidden", position: "relative", background: `linear-gradient(180deg, #232733, #2c3140)`, border: `1px solid ${C.edge}`, flex: "none" }}>
-      <Host width={hostW} height={hostH} track={track} lipMode={lipMode} framing="face" dpr={2} />
-      <div style={{ position: "absolute", left: 16, top: 16 }}><Pill>AI voice</Pill></div>
+    <div style={{ width: hs, height: hs, borderRadius: 22, overflow: "hidden", position: "relative", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}`, flex: "none" }}>
+      <Host width={hs} height={hs} track={track} lipMode={lipMode} framing="face" dpr={2} />
+      <div style={{ position: "absolute", left: 14, top: 14 }}><Pill>AI voice</Pill></div>
     </div>);
-  const cap = <div style={{ minHeight: tall ? 110 : 150 }}><Captions words={track.words} size={tall ? 40 : 40} t={t} /></div>;
-  const topbar = (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, height: 56 }}>
-      <span style={{ font: `700 28px ${SANS}`, color: C.ink, letterSpacing: "-0.01em", marginRight: 8 }}>Puzzle of the day</span>
-      <Pill strong>Mate in 2</Pill><Pill>Rated {A.rating}</Pill><Pill>{A.id}</Pill>
-      <span style={{ marginLeft: "auto", font: `500 15px ${SANS}`, color: C.dim }}>Working title, template check</span>
+  const engine = (
+    <div style={{ flex: 1, minWidth: 0, height: hs, background: C.panel, border: `1px solid ${C.edge}`, borderRadius: 22, padding: tall ? "22px 26px" : "28px 32px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
+      <div style={{ font: `700 ${tall ? 38 : 44}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", lineHeight: 1.1 }}>Mate in two</div>
+      <div style={{ font: `500 ${tall ? 20 : 22}px ${SANS}`, color: C.mute, marginTop: 6 }}>White to move, rated {A.rating}</div>
+      {p.over ? <div style={{ font: `650 34px ${SANS}`, color: C.ink, marginTop: "auto" }}>Checkmate</div> : (
+        <div style={{ marginTop: "auto" }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
+            <span style={{ font: `700 ${tall ? 44 : 56}px ${MONO}`, color: C.good, letterSpacing: "-0.02em" }}>{scoreText(top[0].score, p.turn)}</span>
+            <span style={{ font: `650 ${tall ? 24 : 28}px ${MONO}`, color: C.ink }}>{top[0].san.slice(0, 3).join(" ")}</span>
+          </div>
+          {!tall && top.slice(1, 3).map((l, i) => (
+            <div key={i} style={{ font: `500 20px ${MONO}`, color: C.mute, marginTop: 8 }}>{scoreText(l.score, p.turn)}  {l.san.slice(0, 3).join(" ")}</div>))}
+          <div style={{ font: `500 ${tall ? 15 : 16}px ${MONO}`, color: C.dim, marginTop: 12 }}>Stockfish 19 lite, depth {p.depth}</div>
+        </div>)}
     </div>);
+  const cap = <div style={{ minHeight: tall ? 210 : 190 }}><Captions words={track.words} size={tall ? 58 : 54} t={t} /></div>;
+  const moves = (
+    <div style={{ background: C.panel, border: `1px solid ${C.edge}`, borderRadius: 22, padding: "20px 26px", boxSizing: "border-box", height: 188, display: "flex", flexDirection: "column", gap: 12 }}>
+      <Moves an={an} cur={cur} size={23} wrap />
+      <div style={{ marginTop: "auto", font: `500 26px ${SANS}`, color: C.ink, lineHeight: 1.25 }}><span style={{ color: C.mark, fontWeight: 650 }}>Key idea </span>{cur.note}</div>
+    </div>);
+  const goals = (
+    <div style={{ display: "flex", alignItems: "center", gap: 28, height: 40 }}>
+      <span style={{ font: `600 16px ${SANS}`, color: C.dim, whiteSpace: "nowrap" }}>Channel goals, sample numbers</span>
+      <Goal label="Subscribers" value={412} goal={1000} /><Goal label="Watch hours" value={1380} goal={4000} /><Goal label="Shorts streak" value={9} goal={30} unit=" d" />
+    </div>);
+  const board = <Board size={bs} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} />;
 
   if (tall) {
-    const bs = 900;
     return (
       <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
-        <div style={{ position: "absolute", left: 36, top: 28, right: 36 }}>{topbar}</div>
-        <div style={{ position: "absolute", left: 70, top: 100, display: "flex", gap: 12 }}>
-          <EvalBar pct={pct} vertical size={bs} thick={28} />
-          <Board size={bs} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} />
+        <div style={{ position: "absolute", left: 48, top: 130, width: 984 }}>
+          <div style={{ font: `700 66px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05 }}>White to move.<br />Mate in two.</div>
         </div>
-        <div style={{ position: "absolute", left: 36, top: 1024, width: 500, height: 560, display: "flex", flexDirection: "column", gap: 14 }}>{engine}{history}</div>
-        <div style={{ position: "absolute", left: 556, top: 1024 }}>{host}</div>
-        <div style={{ position: "absolute", left: 36, top: 1604, width: 1008, display: "flex", flexDirection: "column", gap: 10 }}>
-          {moves}
-          <div>{cap}</div>
-        </div>
+        <div style={{ position: "absolute", left: 48, top: 340 }}>{board}</div>
+        <div style={{ position: "absolute", left: 48, top: 1352, width: 984 }}>{cap}</div>
+        <div style={{ position: "absolute", left: 48, top: 1584, width: 984, display: "flex", gap: 20 }}>{host}{engine}</div>
         <Audio src={staticFile("chess-host-live2d/narration.wav")} />
       </AbsoluteFill>);
   }
-  const bs = 744;
   return (
     <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
-      <div style={{ position: "absolute", left: 36, top: 24, right: 36 }}>{topbar}</div>
-      <div style={{ position: "absolute", left: 36, top: 100, display: "flex", gap: 14 }}>
-        <EvalBar pct={pct} vertical size={bs} thick={34} />
-        <Board size={bs} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} />
+      <div style={{ position: "absolute", left: 48, top: 26, right: 48, height: 56, display: "flex", alignItems: "center", gap: 18 }}>
+        <span style={{ font: `700 30px ${SANS}`, color: C.ink, letterSpacing: "-0.015em" }}>Puzzle of the day</span>
+        <span style={{ font: `500 20px ${SANS}`, color: C.mute }}>Lichess puzzle {A.id}, CC0</span>
       </div>
-      <div style={{ position: "absolute", left: 842, top: 100, width: 400, display: "flex", flexDirection: "column", gap: 14, height: bs }}>{engine}{history}{info}</div>
-      <div style={{ position: "absolute", left: 1266, top: 100, width: hostW, display: "flex", flexDirection: "column", gap: 18 }}>{host}{cap}</div>
-      <div style={{ position: "absolute", left: 36, top: 868, width: 1806, display: "flex", gap: 14, height: 190 }}>
-        <div style={{ width: 792 }}>{moves}</div><div style={{ flex: 1 }}>{goals}</div>
+      <div style={{ position: "absolute", left: 48, top: 100 }}>{board}</div>
+      <div style={{ position: "absolute", left: 968, top: 100, width: 904, display: "flex", flexDirection: "column", gap: 22 }}>
+        <div style={{ display: "flex", gap: 20 }}>{host}{engine}</div>
+        {cap}
+        {moves}
       </div>
+      <div style={{ position: "absolute", left: 48, right: 48, top: 1004 }}>{goals}</div>
       <Audio src={staticFile("chess-host-live2d/narration.wav")} />
     </AbsoluteFill>);
 }
