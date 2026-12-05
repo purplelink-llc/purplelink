@@ -39,6 +39,7 @@
       "url": "https://purplelink.llc/modernpaper/",
       "description": "ModernPaper is a Mac PDF reader and editor for people who read papers for a living. It annotates, searches across a library of PDFs, reads scans with OCR, reads pages aloud, fills forms, rearranges pages and redacts text, and it runs on the Mac with no account.",
       "softwareRequirements": "macOS 14 or later.",
+      "softwareVersion": "1.1.0",
       "offers": {
         "@type": "Offer",
         "price": "49.00",
@@ -60,6 +61,59 @@
       "publisher": {
         "@id": "https://purplelink.llc/#organization"
       }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is ModernPaper a subscription?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is $49 once, in US dollars, and every future version is included, major versions too. The trial runs seven days from the first time you open the app, and you can ask for a refund within 14 days of purchase."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What still works after the trial without a license key?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Reading, searching and read-aloud keep working. Saving annotations, forms, page tools, redaction and the Claude panel need a license key."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does ModernPaper upload my PDFs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not unless you use the optional Claude panel. The app runs on your Mac with no account, and the only routine network use is a once-a-day update check that asks before installing. If you add your own Anthropic API key, what you ask about goes from your Mac to Anthropic, not through Purplelink. Without a key the panel is off and nothing is sent."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does redaction remove the text or only cover it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It removes the words from the saved file. A black box drawn over a name leaves the name in the file, and Redact does not."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can ModernPaper open Word files?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Version 1.1 opens Word, Excel, PowerPoint, Markdown, web pages, CSV, RTF, text and pictures as a PDF. The conversion happens on your Mac, offline."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which Macs does it run on?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS 14.0 or later."
+          }
+        }
+      ]
     },
     {
       "@type": "BreadcrumbList",
@@ -299,6 +353,36 @@
           <tr><th scope="row">Internet</th><td>Not needed to read, search or annotate. Used for the once-a-day update check, which asks before installing, and by the optional Claude panel.</td></tr>
         </tbody>
       </table>
+    </section>
+
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Frequently asked questions</h2>
+      <div class="faq-list" data-motion="stagger">
+        <details class="faq-item">
+          <summary>Is ModernPaper a subscription?</summary>
+          <div class="faq-body">No. It is $49 once, in US dollars, and every future version is included, major versions too. The trial runs seven days from the first time you open the app, and you can ask for a refund within 14 days of purchase.</div>
+        </details>
+        <details class="faq-item">
+          <summary>What still works after the trial without a license key?</summary>
+          <div class="faq-body">Reading, searching and read-aloud keep working. Saving annotations, forms, page tools, redaction and the Claude panel need a license key.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does ModernPaper upload my PDFs?</summary>
+          <div class="faq-body">Not unless you use the optional Claude panel. The app runs on your Mac with no account, and the only routine network use is a once-a-day update check that asks before installing. If you add your own Anthropic API key, what you ask about goes from your Mac to Anthropic, not through Purplelink. Without a key the panel is off and nothing is sent.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does redaction remove the text or only cover it?</summary>
+          <div class="faq-body">It removes the words from the saved file. A black box drawn over a name leaves the name in the file, and Redact does not.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Can ModernPaper open Word files?</summary>
+          <div class="faq-body">Yes. Version 1.1 opens Word, Excel, PowerPoint, Markdown, web pages, CSV, RTF, text and pictures as a PDF. The conversion happens on your Mac, offline.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Which Macs does it run on?</summary>
+          <div class="faq-body">macOS 14.0 or later.</div>
+        </details>
+      </div>
     </section>
 
     </main>
