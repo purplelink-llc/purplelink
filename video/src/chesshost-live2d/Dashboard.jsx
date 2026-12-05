@@ -78,7 +78,7 @@ function Sparkline({ vals, cur, w, h, labels }) {
   return <svg width={w} height={h}><line x1="8" x2={w - 8} y1={h / 2} y2={h / 2} stroke={C.edge} strokeDasharray="4 5" />
     <path d={d} fill="none" stroke={C.good} strokeWidth="3" strokeLinejoin="round" />
     {vals.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r={i === cur ? 7 : 4} fill={i === cur ? C.mark : C.panel} stroke={i === cur ? C.mark : C.good} strokeWidth="2.5" />)}
-    {labels && labels.map((l, i) => <text key={i} x={Math.max(22, x(i))} y={y(vals[i]) - 13} textAnchor="middle" fill={i === cur ? C.mark : C.dim} style={{ font: `600 15px ${MONO}` }}>{l}</text>)}</svg>;
+    {labels && labels.map((l, i) => <text key={i} x={Math.max(22, x(i))} y={y(vals[i]) < 26 ? y(vals[i]) + 24 : y(vals[i]) - 13} textAnchor="middle" fill={i === cur ? C.mark : C.dim} style={{ font: `600 15px ${MONO}` }}>{l}</text>)}</svg>;
 }
 
 function Goal({ label, value, goal, unit = "" }) {
@@ -91,12 +91,19 @@ function Goal({ label, value, goal, unit = "" }) {
   );
 }
 
+// Captions break at sentence ends (or after 8 words), so a line never straddles two sentences and never jumps mid-phrase.
+function chunk(words) {
+  const out = []; let cur = [];
+  for (const w of words) { cur.push(w); if (/[.!?]$/.test(w.word) || cur.length >= 8) { out.push(cur); cur = []; } }
+  if (cur.length) out.push(cur);
+  return out;
+}
 function Captions({ words, size, t }) {
-  const i = words.findIndex((w) => t < w.end + 0.3);
-  if (i < 0) return null;
-  const a = Math.floor(i / 9) * 9;
+  const chunks = React.useMemo(() => chunk(words), [words]);
+  const c = chunks.find((ch) => t < ch[ch.length - 1].end + 0.35);
+  if (!c || t < c[0].start - 0.15) return null;
   return <div style={{ font: `600 ${size}px ${SANS}`, color: C.ink, lineHeight: 1.28 }}>
-    {words.slice(a, a + 9).map((w, k) => <span key={k} style={{ opacity: t >= w.start ? 1 : 0.3 }}>{w.word} </span>)}</div>;
+    {c.map((w, k) => <span key={k} style={{ opacity: t >= w.start ? 1 : 0.3 }}>{w.word} </span>)}</div>;
 }
 
 const Pill = ({ children, strong }) => <span style={{ font: `600 16px ${SANS}`, color: strong ? C.bg : C.mute, background: strong ? C.ink : "transparent", border: `1px solid ${strong ? C.ink : C.edge}`, borderRadius: 999, padding: "5px 14px", whiteSpace: "nowrap" }}>{children}</span>;

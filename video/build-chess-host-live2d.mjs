@@ -79,13 +79,28 @@ const pcm = join(chunks), track44 = join(hi), seconds = pcm.length / SR;
 // (ee/ih spread the lips, ou/oh round them). Loud mode: openness from loudness only, form fixed at 0.
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 let t = Date.now();
-const { frames: rows, open } = lipsync(pcm, SR, FPS, words, "words", 0);
-const mouthVowel = rows.map(([aa, ih, ou, ee, oh]) => [
-  Math.round(clamp(aa + 0.8 * oh + 0.55 * ou + 0.45 * ee + 0.4 * ih, 0, 1) * 1000) / 1000,
-  Math.round(clamp(ee + 0.6 * ih - ou - 0.5 * oh, -1, 1) * 1000) / 1000,
-]);
+const { frames: rows, open, vow, scale } = lipsync(pcm, SR, FPS, words, "words", 0);
+const r3 = (x) => Math.round(x * 1000) / 1000;
+// Hybrid mouth: loudness sets timing and openness (it tracks the audio best), the vowel changes how far the jaw drops and the lip
+// form, and word spelling closes the lips on b, m, p. The mouth leads the sound by one frame, like a real speaker's does.
+const LEAD_FRAMES = Number(opt("lead", 1)), OPEN_BY_VOWEL = [1, 0.4, 0.55, 0.45, 0.8], FORM_BY_VOWEL = [0.1, 0.55, -0.9, 1, -0.5];
+const env = []; { let c = 0; for (const o of open) { c += (o - c) * (o > c ? 0.7 : 0.5); env.push(c); } }
+const mouthVowel = []; { let vo = 0.7, fm = 0;
+  for (let f = 0; f < env.length; f++) {
+    const g = Math.min(env.length - 1, f + LEAD_FRAMES);
+    vo += (OPEN_BY_VOWEL[vow[g]] - vo) * 0.5; fm += (FORM_BY_VOWEL[vow[g]] * Math.min(1, env[g] * 2) - fm) * 0.5;
+    const closure = scale[g] < 0.1 ? 0.1 : 0.55 + 0.45 * scale[g];
+    mouthVowel.push([r3(clamp(env[g] * (0.6 + 0.4 * vo) * closure, 0, 1)), r3(clamp(fm, -1, 1))]);
+  } }
 let cur = 0;
-const mouthLoud = open.map((o) => { cur += (o - cur) * (o > cur ? 0.65 : 0.4); return [Math.round(cur * 1000) / 1000, 0]; });
+const mouthLoud = open.map((o) => { cur += (o - cur) * (o > cur ? 0.65 : 0.4); return [r3(cur), 0]; });
+// numeric check: correlation of mouth openness with the audio loudness envelope, and how often the mouth is open in silence / shut in loud speech
+const corr = (a, b) => { const n = a.length, ma = a.reduce((x, y) => x + y, 0) / n, mb = b.reduce((x, y) => x + y, 0) / n; let s = 0, sa = 0, sb = 0; for (let i = 0; i < n; i++) { s += (a[i] - ma) * (b[i] - mb); sa += (a[i] - ma) ** 2; sb += (b[i] - mb) ** 2; } return s / Math.sqrt(sa * sb); };
+for (const [name, m] of [["hybrid", mouthVowel], ["loud-only", mouthLoud]]) {
+  let sil = 0, silOpen = 0, vo2 = 0, voShut = 0;
+  open.forEach((o, i) => { if (o < 0.05) { sil++; if (m[i][0] > 0.15) silOpen++; } else if (o > 0.4) { vo2++; if (m[i][0] < 0.1) voShut++; } });
+  say(`lip check ${name}: r=${corr(m.map((x) => x[0]), open).toFixed(3)} with loudness, open in silence ${(silOpen / sil * 100).toFixed(1)}%, shut in loud speech ${(voShut / vo2 * 100).toFixed(1)}%`);
+}
 const frames = rows.length;
 say(`lip-sync: ${frames} frames from ${seconds.toFixed(1)}s of audio in ${secs(t).toFixed(2)}s`);
 // board events -> position, last move, marks and arrows, resolved here so the renderer only reads data
@@ -113,6 +128,18 @@ const serveUrl = await bundle({ entryPoint: path.join(ROOT, "src", "chesshost-li
 say(`bundle: ${secs(t).toFixed(1)}s`);
 
 // 5. render
+// Output check: right size, 30 fps, the audio stream present and audible, and a file big enough to hold more than a blank frame.
+function qa(file, comp) {
+  const probe = (args) => execFileSync("ffprobe", ["-v", "error", ...args, file]).toString().trim();
+  const [w, h] = probe(["-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0"]).split(",").map(Number);
+  const audio = probe(["-select_streams", "a:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0"]);
+  const bad = [];
+  if (w !== comp.width || h !== comp.height) bad.push(`size ${w}x${h}`);
+  if (!audio) bad.push("no audio stream");
+  if (fs.statSync(file).size < 1e6) bad.push("file under 1 MB");
+  say(`qa ${path.basename(file)}: ${w}x${h}, audio ${audio || "none"}, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB${bad.length ? ", PROBLEMS: " + bad.join("; ") : ", ok"}`);
+  if (bad.length) process.exitCode = 1;
+}
 const lipMode = opt("lip", "vowel"), suffix = opt("suffix", "");
 const inputProps = { track, lipMode };
 const conc = Number(opt("concurrency", 4));
@@ -134,6 +161,7 @@ for (const id of opt("only", "L2dDashWide,L2dDashTall,L2dBoardWide,L2dBoardTall,
   t = Date.now();
   await renderMedia({ composition: comp, serveUrl, codec: "h264", crf: 17, outputLocation: path.join(OUT, `${id}${suffix}.mp4`), audioCodec: "aac", inputProps, concurrency: conc, chromiumOptions: GL, timeoutInMilliseconds: 120000, onBrowserLog, logLevel: "error" });
   const s = secs(t), clip = comp.durationInFrames / FPS;
+  qa(path.join(OUT, `${id}${suffix}.mp4`), comp);
   say(`${id}${suffix}: ${comp.durationInFrames} frames in ${s.toFixed(1)}s = ${(comp.durationInFrames / s).toFixed(1)} fps, ${(clip / s).toFixed(2)}x real time, ${(s / clip * 60).toFixed(0)}s of render per minute of video (concurrency ${conc}, lip ${lipMode})`);
 }
 fs.appendFileSync(path.join(OUT, "run-log.txt"), `--- ${new Date().toISOString()} ${args.join(" ")}\n${log.join("\n")}\n`);

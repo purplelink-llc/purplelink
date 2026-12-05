@@ -102,5 +102,5 @@ export function lipsync(pcm, sr, fps, words = [], mode = "words", jaw = 0.35) {
     row[0] = Math.min(1, row[0] + jaw * (row[1] + row[3]) + jaw * 0.5 * (row[2] + row[4]));
     frames.push(row.map((x) => Math.round(x * 1000) / 1000));
   }
-  return { frames, open: open.map((x) => Math.round(x * 1000) / 1000) };
+  return { frames, open: open.map((x) => Math.round(x * 1000) / 1000), vow: Array.from(vow), scale: Array.from(scale) };
 }
