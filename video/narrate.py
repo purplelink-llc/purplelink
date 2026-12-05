@@ -170,6 +170,8 @@ def kokoro_on() -> bool:
 
 
 def kokoro_voice(edge_voice: str) -> str:
+    if os.environ.get("KOKORO_VOICE"):  # explicit Kokoro voice id (for voice comparisons); the default mapping is unchanged
+        return os.environ["KOKORO_VOICE"]
     v = (edge_voice or "").lower()
     accent = "GB" if v.startswith("en-gb") else "US"
     return KOKORO_VOICES[f"{accent}_{'M' if any(n in v for n in KOKORO_MALE) else 'F'}"]

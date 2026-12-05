@@ -132,6 +132,14 @@ if (lufs) { // two-pass loudnorm: measure, then apply with the measured values s
   const meas = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", raw, "-af", `loudnorm=${tgt}:print_format=json`, "-f", "null", "-"], { encoding: "utf8" }).stderr;
   const m = JSON.parse(meas.match(/\{[^{}]*\}/)[0]);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-af", `loudnorm=${tgt}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, "-ar", String(OUT_SR), path.join(stage, "narration.wav")]);
+  // loudnorm leaves a clip with long pauses about a LU low; measure the result with ebur128 and trim the difference with a plain gain
+  const got = Number(/I:\s+(-?[\d.]+) LUFS/.exec(spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", path.join(stage, "narration.wav"), "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr.split("Summary:")[1] || "")?.[1]);
+  const gain = Number(lufs) - got;
+  if (Number.isFinite(gain) && Math.abs(gain) > 0.3 && Math.abs(gain) < 4) {
+    const nw = path.join(stage, "narration-g.wav");
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(stage, "narration.wav"), "-af", `volume=${gain.toFixed(2)}dB`, nw]);
+    fs.renameSync(nw, path.join(stage, "narration.wav")); say(`loudness: ${got} LUFS, trimmed by ${gain.toFixed(2)} dB`);
+  }
   fs.rmSync(raw); } else fs.renameSync(path.join(stage, "narration-raw.wav"), path.join(stage, "narration.wav"));
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "track.json"), JSON.stringify(track));

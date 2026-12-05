@@ -117,11 +117,13 @@ export function Moves({ an, cur, size, wrap }) {
   </div>;
 }
 
+const meta_ = (tr) => tr.meta || null;
 export function Dashboard({ track, lipMode }) {
   const { width, height, fps } = useVideoConfig();
   const t = useCurrentFrame() / fps, tall = height > width;
   const { cur, an } = useState_(track, t);
   const A = track.analysis, p = an[cur.evalPly], top = p.lines || [];
+  const reveal = !meta_(track) || cur.ply >= 2; // Shorts hold the engine line back until the answer is spoken
   const appear = smooth((t - cur.t) / 0.4); // arrows ease in after each move lands
   const bs = tall ? 984 : 880;
   const hs = tall ? 288 : 400, meta = track.meta || null;
@@ -134,7 +136,7 @@ export function Dashboard({ track, lipMode }) {
     <div style={{ flex: 1, minWidth: 0, height: hs, background: C.panel, border: `1px solid ${C.edge}`, borderRadius: 22, padding: tall ? "22px 26px" : "28px 32px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
       <div style={{ font: `700 ${tall ? 38 : 44}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{meta?.title || "Mate in two"}</div>
       <div style={{ font: `500 ${tall ? 20 : 22}px ${SANS}`, color: C.mute, marginTop: 6 }}>{meta?.sub || `White to move, rated ${A.rating}`}</div>
-      {p.over ? <div style={{ font: `650 34px ${SANS}`, color: C.ink, marginTop: "auto" }}>Checkmate</div> : (
+      {p.over ? <div style={{ font: `650 34px ${SANS}`, color: C.ink, marginTop: "auto" }}>Checkmate</div> : !reveal ? null : (
         <div style={{ marginTop: "auto" }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
             <span style={{ font: `700 ${tall ? 44 : 56}px ${MONO}`, color: C.good, letterSpacing: "-0.02em" }}>{scoreText(top[0].score, p.turn)}</span>
@@ -158,6 +160,26 @@ export function Dashboard({ track, lipMode }) {
     </div>);
   const board = <Board size={bs} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} />;
 
+  if (tall && meta?.layout === "hosttop") { // host takes the top of the frame; board below; captions between, all clear of the Shorts bottom UI
+    const hw = 984, hh = 530, b2 = 640;
+    return (
+      <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
+        <div style={{ position: "absolute", left: 48, top: 126, width: 984 }}>
+          <div style={{ font: `700 58px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05 }}>{(meta.headline || []).join(" ")}</div>
+          {meta.disclosure && <div style={{ font: `500 27px ${SANS}`, color: C.mute, marginTop: 10 }}>{meta.disclosure}</div>}
+        </div>
+        <div style={{ position: "absolute", left: 48, top: 262, width: hw, height: hh, borderRadius: 26, overflow: "hidden", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}` }}>
+          <Host width={hw} height={hh} track={track} lipMode={lipMode} framing="bust" dpr={2} />
+          <div style={{ position: "absolute", left: 18, top: 18 }}><Pill>AI voice</Pill></div>
+          {!p.over && reveal && <div style={{ position: "absolute", left: 22, bottom: 20, display: "flex", alignItems: "baseline", gap: 14, background: "rgba(18,20,26,0.82)", borderRadius: 14, padding: "10px 18px" }}>
+            <span style={{ font: `700 36px ${MONO}`, color: C.good }}>{scoreText(top[0].score, p.turn)}</span>
+            <span style={{ font: `650 24px ${MONO}`, color: C.ink }}>{top[0].san.slice(0, 3).join(" ")}</span></div>}
+        </div>
+        <div style={{ position: "absolute", left: 48, top: 818, width: 984 }}><div style={{ minHeight: 150 }}><Captions words={track.words} size={52} t={t} /></div></div>
+        <div style={{ position: "absolute", left: 220, top: 990 }}><Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} /></div>
+        <Audio src={staticFile("chess-host-live2d/narration.wav")} />
+      </AbsoluteFill>);
+  }
   if (tall) {
     return (
       <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
