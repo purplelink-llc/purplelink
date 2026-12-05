@@ -60,6 +60,7 @@ const decode = (file, sr) => {
 const join = (parts) => { const all = new Int16Array(parts.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of parts) { all.set(c, o); o += c.length; } return all; };
 const sil = (s, sr) => new Int16Array(Math.round(s * sr));
 const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], cues = [], boardEv = [];
+let revealAt = 0;
 let at = LEAD;
 for (const sc of timing.scenes) {
   const mp3 = path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`);
@@ -69,7 +70,19 @@ for (const sc of timing.scenes) {
   if (!same) say(`scene ${sc.index}: ${toks.length} script words vs ${sc.words.length} timed words, punctuation not restored`);
   sc.words.forEach((w, k) => words.push({ word: same ? toks[k] : w.word, start: w.start + at, end: w.end + at }));
   for (const c of sb.scenes[sc.index].cues || []) cues.push({ t: c.at + at, expr: c.expr, dur: c.dur });
-  for (const e of sb.scenes[sc.index].board || []) boardEv.push({ ...e, t: e.at + at });
+  const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const sceneWords = toks.map(norm);
+  for (const e of sb.scenes[sc.index].board || []) {
+    let rel = e.at || 0;
+    if (e.on) { // start of the first spoken occurrence of a phrase
+      const ph = e.on.split(/\s+/).map(norm); let hit = -1;
+      for (let i = 0; i + ph.length <= sceneWords.length && hit < 0; i++) if (ph.every((w, k) => sceneWords[i + k] === w)) hit = i;
+      if (hit < 0 || !same) { console.error(`scene ${sc.index}: phrase "${e.on}" not found in the narration`); process.exit(3); }
+      rel = sc.words[hit].start + (e.off || 0);
+    } else if (e.atEnd) rel = sc.words[sc.words.length - 1].end + 0.15;
+    boardEv.push({ ...e, t: rel + at });
+  }
+  if (sb.meta && sb.meta.solveScene === sc.index) revealAt = at;
   const hold = GAP + (sb.scenes[sc.index].hold || 0);
   chunks.push(pcm, sil(hold, SR));
   const full = new Int16Array(Math.round((pcm.length / SR) * OUT_SR));
@@ -116,7 +129,7 @@ const board = boardEv.sort((a, b) => a.t - b.t).map((e) => {
   const varSan = sans.length ? sans.map((m) => `${m.color === "w" ? "28." : "27..."}${m.san}`).join(" ") : null;
   return { t: Math.round(e.t * 1000) / 1000, ply: e.ply, evalPly: e.ply, fen: g.fen(), last, note: e.note || "", marks: e.marks || [], arrows: e.arrows || [], varSan };
 });
-const track = { meta: sb.meta || null, board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
+const track = { meta: sb.meta || null, revealAt, board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
 
 // 4. stage public files (ignored cache) and bundle the spike's own entry
 fs.rmSync(pub, { recursive: true, force: true });

@@ -118,12 +118,13 @@ export function Moves({ an, cur, size, wrap }) {
 }
 
 const meta_ = (tr) => tr.meta || null;
+const headSize = (h) => { const n = (h || []).join(" ").length; return n <= 34 ? 58 : Math.max(40, Math.floor(980 / (n * 0.5))); }; // one line, always
 export function Dashboard({ track, lipMode }) {
   const { width, height, fps } = useVideoConfig();
   const t = useCurrentFrame() / fps, tall = height > width;
   const { cur, an } = useState_(track, t);
   const A = track.analysis, p = an[cur.evalPly], top = p.lines || [];
-  const reveal = !meta_(track) || cur.ply >= 2; // Shorts hold the engine line back until the answer is spoken
+  const reveal = !meta_(track) || (t >= (track.revealAt || 0) && cur.ply >= 2 && meta_(track).chip !== false); // Shorts hold the engine line back until the answer is spoken
   const appear = smooth((t - cur.t) / 0.4); // arrows ease in after each move lands
   const bs = tall ? 984 : 880;
   const hs = tall ? 288 : 400, meta = track.meta || null;
@@ -165,7 +166,7 @@ export function Dashboard({ track, lipMode }) {
     return (
       <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
         <div style={{ position: "absolute", left: 48, top: 126, width: 984 }}>
-          <div style={{ font: `700 58px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05 }}>{(meta.headline || []).join(" ")}</div>
+          <div style={{ font: `700 ${headSize(meta.headline)}px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05, whiteSpace: "nowrap" }}>{(meta.headline || []).join(" ")}</div>
           {meta.disclosure && <div style={{ font: `500 27px ${SANS}`, color: C.mute, marginTop: 10 }}>{meta.disclosure}</div>}
         </div>
         <div style={{ position: "absolute", left: 48, top: 262, width: hw, height: hh, borderRadius: 26, overflow: "hidden", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}` }}>
