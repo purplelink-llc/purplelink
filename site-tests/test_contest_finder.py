@@ -1027,6 +1027,33 @@ class FeedQualityTests(unittest.TestCase):
                          fetch=lambda u, h: {"status": "ok", "body": rss, "why": ""})
         self.assertEqual([c["name"] for c in r["candidates"]], ["Nominations open for the 2027 Apple Design Awards"])
 
+    def test_standing_grants_gov_announcement_has_no_fake_deadline(self):
+        body = json.dumps({"data": {"oppHits": [{"id": "9", "number": "PAR-1", "title": "Small Business software grant (Parent R43)", "agency": "NIH",
+                                                 "closeDate": "09/05/2029", "oppStatus": "posted"}]}})
+        c = fd.grants_gov_candidates({}, [body], dt.date(2026, 12, 4), ["software"])
+        self.assertEqual(len(c), 1)
+        self.assertIsNone(c[0]["deadline"])
+        self.assertIn("standing announcement", c[0]["summary"])
+
+    def test_a_feed_lead_on_a_registry_organiser_host_is_the_same_contest(self):
+        tmp = Path(tempfile.mkdtemp())
+        p = {"state": tmp, "ledger": tmp / "ledger.json", "pages": tmp / "pages", "proposals": tmp / "proposals",
+             "profile": tmp / "profile.json", "sources": tmp / "sources.json"}
+        (tmp / "profile.json").write_text(json.dumps({"feed_keywords": {}, "blocked": []}))
+        (tmp / "sources.json").write_text(json.dumps({"schema": 1, "contests": [
+            {"id": "lgf", "name": "London Games Festival 2027 Official Selection", "url": "https://festival.games.london/official-selection",
+             "group": "game-festival", "lane": "brief"}],
+            "feeds": [{"id": "htm", "adapter": "festival_list", "url": "https://f.example/x"}]}))
+        html_ = ('<div class="htmag-event-card" data-category="upcoming"><h3 class="htmag-event-name">London Games Festival</h3>'
+                 '<p class="htmag-event-deadline">Deadline: December 20, 2099</p><span class="htmag-pill htmag-pill-price">Free</span>'
+                 '<a href="https://festival.games.london/" class="htmag-event-page-link">x</a></div>'
+                 '<div class="htmag-event-card" data-category="upcoming"><h3 class="htmag-event-name">Other Showcase</h3>'
+                 '<p class="htmag-event-deadline">Deadline: December 21, 2099</p><span class="htmag-pill htmag-pill-price">Free</span>'
+                 '<a href="https://other.example/" class="htmag-event-page-link">x</a></div>')
+        st = cf.read_feeds(p, TODAY, fetch=lambda u, h, *a: {"status": "ok", "body": html_, "why": ""})
+        self.assertEqual(st["htm"]["count"], 1)
+        self.assertEqual([x["name"] for x in json.loads((p["proposals"] / "feed-htm.json").read_text())], ["Other Showcase"])
+
     def test_post_body_is_sent_as_json(self):
         class Op:
             def open(self, req, timeout=0):

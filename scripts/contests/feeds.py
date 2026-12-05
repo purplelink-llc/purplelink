@@ -180,11 +180,15 @@ def grants_gov_candidates(feed: dict, bodies: list, today: dt.date, keywords=Non
             dl = f"{m.group(3)}-{m.group(1)}-{m.group(2)}" if m else None
             if (dl and dl < today.isoformat()) or str(h["id"]) in seen:
                 continue
+            standing = bool(dl and dl > (today + dt.timedelta(days=548)).isoformat())
+            if standing:  # a parent announcement that stays open for years: no real deadline to show
+                dl = None
             seen.add(str(h["id"]))
             name = clean(h.get("title"), 140)
             if name and keyword_hit(name, keywords):
                 out.append({"name": name, "url": f"https://www.grants.gov/search-results-detail/{h['id']}", "deadline": dl,
-                            "fee": None, "summary": clean(f"{h.get('agency', '')}; {h.get('number', '')}", 240)})
+                            "fee": None,
+                            "summary": clean(f"{h.get('agency', '')}; {h.get('number', '')}" + ("; standing announcement, no single deadline" if standing else ""), 240)})
     return out
 
 
