@@ -450,5 +450,16 @@
   "started": "2026-12-04",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-04"
+ },
+ {
+  "video": "Krxr8t6pjME",
+  "variants": {
+   "A": "video/out/howto/invalid-utf8-byte-sequence-windows-1252/invalid-utf8-byte-sequence-windows-1252-thumb-A.jpg",
+   "B": "video/out/howto/invalid-utf8-byte-sequence-windows-1252/invalid-utf8-byte-sequence-windows-1252-thumb-B.jpg",
+   "C": "video/out/howto/invalid-utf8-byte-sequence-windows-1252/invalid-utf8-byte-sequence-windows-1252-thumb-C.jpg"
+  },
+  "started": "2026-12-05",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-05"
  }
 ]
