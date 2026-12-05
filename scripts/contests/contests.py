@@ -1699,6 +1699,11 @@ def feeds_module():
     return mod
 
 
+SHARED_HOSTS = {"store.steampowered.com", "steamcommunity.com", "partner.steamgames.com", "docs.google.com", "github.com", "itch.io",
+                "forms.gle", "youtube.com", "youtu.be", "x.com", "twitter.com", "linkedin.com", "facebook.com", "instagram.com",
+                "grants.gov", "nsf.gov", "wikicfp.com", "developer.apple.com", "bssw.io"}
+
+
 def read_feeds(p: dict, today: dt.date, offline: bool = False, fetch=None) -> dict:
     """Read each feed in sources.json (adapters in feeds.py) and write its candidates to proposals/feed-<id>.json. Never
     touches the registry or the picks: a candidate waits there until a person reads the rules and adds a registry
@@ -1711,6 +1716,9 @@ def read_feeds(p: dict, today: dt.date, offline: bool = False, fetch=None) -> di
     known = list(led["contests"].values()) + list(sources.get("contests", []))
     keys = {norm_key(r.get("name", "")) for r in known}
     urls = {canon_url(r["url"]) for r in known if r.get("url")}
+    # A lead on an organiser's own host that the registry already covers is the same contest (a feed lists
+    # "London Games Festival", the registry holds ".../official-selection"). Shared platforms are not organisers.
+    own_hosts = {canon_url(r["url"]).split("/")[0] for r in known if r.get("url")} - SHARED_HOSTS
     status = {}
     for feed in sources.get("feeds", []):
         if offline and not feed.get("skip"):
@@ -1718,7 +1726,8 @@ def read_feeds(p: dict, today: dt.date, offline: bool = False, fetch=None) -> di
             continue
         res = mod.read_feed(feed, (profile.get("feed_keywords") or {}).get(feed.get("keywords", "")), today, fetch or mod.fetch_raw)
         found = [c for c in res["candidates"]
-                 if norm_key(c["name"]) not in keys and canon_url(c["url"]) not in urls and not blocked(c, profile)]
+                 if norm_key(c["name"]) not in keys and canon_url(c["url"]) not in urls
+                 and canon_url(c["url"]).split("/")[0] not in own_hosts and not blocked(c, profile)]
         if res["status"] == "ok":
             p["proposals"].mkdir(parents=True, exist_ok=True)
             save_json(p["proposals"] / f"feed-{feed['id']}.json",
