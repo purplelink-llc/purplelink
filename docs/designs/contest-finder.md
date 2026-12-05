@@ -438,10 +438,11 @@ rules and adds a registry entry. Leads already in the registry, and anything the
 
 | Feed | Adapter | Status on 2026-12-04 |
 |---|---|---|
-| NSF funding RSS | `nsf` | reads; keyword filter on the grants list |
-| WikiCFP RSS | `wikicfp` | reads; HTTP only, so it is the one named HTTP exception (`http_hosts`), one request a week |
+| NSF funding RSS | `nsf` | reads; keyword filter on the grants list. 0 leads on 2026-12-04 is genuine: the feed lists 15 programs, none about software, security or small business |
+| WikiCFP RSS | `wikicfp` | reads, with specific topic keywords and an `exclude` list (special issues, MDPI, unrelated engineering workshops); HTTP only, so it is the one named HTTP exception (`http_hosts`), one request a week |
 | howtomarketagame.com/festivals | `festival_list` | reads the event cards (name, deadline, price, organiser page); a community lead list, confirmed on the organiser's page |
-| Grants.gov RSS | `grants_gov` | the documented address now serves the grants.gov web app (HTML), not RSS; the feed reports that and writes nothing |
+| Grants.gov search API | `grants_gov` | the old RSS address serves HTML, so since 2026-12-04 it reads the public search API (no key, no sign-in): four keyword queries, posted opportunities open to small businesses, close date today or later |
+| Apple Developer news RSS | `rss` | surfaces the call for the Apple Design Awards or App Store Awards when Apple posts it; winners and the student challenge are dropped |
 | Simpler.Grants API | skipped | needs Ben's API key (Login.gov account) |
 
 Titles and descriptions are outside data: control characters removed, length cut, a link outside the feed's own sites dropped,

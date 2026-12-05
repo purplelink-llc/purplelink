@@ -962,12 +962,19 @@
   {
    "id": "grants-gov-new",
    "adapter": "grants_gov",
-   "url": "https://www.grants.gov/rss/GG_NewOppByCategory.xml",
-   "keywords": "grants",
+   "url": "https://api.grants.gov/v1/api/search2",
+   "queries": [
+    "small business software",
+    "cybersecurity",
+    "phishing fraud",
+    "artificial intelligence security"
+   ],
+   "eligibilities": "23",
    "link_hosts": [
     "grants.gov"
    ],
-   "note": "Read 2026-12-04: this address serves the grants.gov web app (HTML), not RSS, so the feed reports why and writes nothing. If grants.gov restores RSS it starts working with no change."
+   "note": "The old RSS address now serves HTML, so since 2026-12-04 this reads the public Grants.gov search API (no key, no sign-in): four keyword queries a week, posted opportunities open to small businesses, close date today or later, and the title must contain one of the grants keywords in profile.json.",
+   "keywords": "grants"
   },
   {
    "id": "nsf-funding",
@@ -989,7 +996,15 @@
    "link_hosts": [
     "wikicfp.com"
    ],
-   "note": "HTTP only (HTTPS refused); robots Crawl-delay 5, one request a week. The one HTTP exception in the finder."
+   "note": "HTTP only (HTTPS refused); robots Crawl-delay 5, one request a week. The one HTTP exception in the finder. Narrowed 2026-12-04: keywords are specific topics, and special issues, MDPI and unrelated engineering workshops are dropped.",
+   "exclude": [
+    "special issue",
+    "\\bmdpi\\b",
+    "semiconductor",
+    "enterprise modeling",
+    "manufacturing",
+    "\\bworkshop on enterprise\\b"
+   ]
   },
   {
    "id": "howtomarketagame",
@@ -1001,6 +1016,22 @@
    "id": "simpler-grants",
    "adapter": "simpler_grants",
    "skip": "needs Ben's API key (Login.gov account); not read until he makes one"
+  },
+  {
+   "id": "apple-developer-news",
+   "adapter": "rss",
+   "url": "https://developer.apple.com/news/rss/news.rss",
+   "keywords": "apple",
+   "exclude": [
+    "winner",
+    "finalist",
+    "swift student"
+   ],
+   "link_hosts": [
+    "developer.apple.com"
+   ],
+   "note": "Apple Developer news. Surfaces the call for the Apple Design Awards or App Store Awards when Apple posts it (usually early in the year); announcements of winners and the student challenge are dropped.",
+   "title_only": true
   }
  ]
 }
