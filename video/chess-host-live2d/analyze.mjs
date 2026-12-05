@@ -46,5 +46,5 @@ for (const u of pz.m.split(" ")) {
   plies.push({ move: { san: mv.san, uci: u, color: mv.color, from: mv.from, to: mv.to }, ...(game.isGameOver() ? { fen: game.fen(), turn: game.turn(), depth, nodes: 0, nps: 0, lines: [], over: game.isCheckmate() ? "checkmate" : "draw" } : await analyse(game.fen())) });
 }
 sf.stdin.end(); sf.kill();
-fs.writeFileSync(path.join(dir, "analysis.json"), JSON.stringify({ id: pz.id, rating: pz.r, themes: pz.t, source: "Lichess puzzle database, CC0", startFen: pz.f, plies }, null, 1));
+fs.writeFileSync(process.argv[4] || path.join(dir, "analysis.json"), JSON.stringify({ id: pz.id, rating: pz.r, themes: pz.t, source: "Lichess puzzle database, CC0", startFen: pz.f, plies }, null, 1));
 for (const p of plies) console.log(p.move ? `${p.move.color === "w" ? "" : "..."}${p.move.san}` : "start", "|", p.lines.map((l) => `${l.san.slice(0, 3).join(" ")} ${l.score.mate ? "#" + l.score.mate : (l.score.cp / 100).toFixed(2)}`).join(" ; "), p.over || "");

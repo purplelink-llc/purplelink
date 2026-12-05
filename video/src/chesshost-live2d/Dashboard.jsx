@@ -84,7 +84,7 @@ function Goal({ label, value, goal, unit = "" }) {
 // Captions break at sentence ends (or after 8 words), so a line never straddles two sentences and never jumps mid-phrase.
 function chunk(words) {
   const out = []; let cur = [];
-  for (const w of words) { cur.push(w); if (/[.!?]$/.test(w.word) || cur.length >= 8) { out.push(cur); cur = []; } }
+  for (const w of words) { cur.push(w); if (/[.!?]$/.test(w.word) || cur.length >= 11) { out.push(cur); cur = []; } }
   if (cur.length) out.push(cur);
   return out;
 }
@@ -124,7 +124,7 @@ export function Dashboard({ track, lipMode }) {
   const A = track.analysis, p = an[cur.evalPly], top = p.lines || [];
   const appear = smooth((t - cur.t) / 0.4); // arrows ease in after each move lands
   const bs = tall ? 984 : 880;
-  const hs = tall ? 288 : 400;
+  const hs = tall ? 288 : 400, meta = track.meta || null;
   const host = (
     <div style={{ width: hs, height: hs, borderRadius: 22, overflow: "hidden", position: "relative", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}`, flex: "none" }}>
       <Host width={hs} height={hs} track={track} lipMode={lipMode} framing="face" dpr={2} />
@@ -132,8 +132,8 @@ export function Dashboard({ track, lipMode }) {
     </div>);
   const engine = (
     <div style={{ flex: 1, minWidth: 0, height: hs, background: C.panel, border: `1px solid ${C.edge}`, borderRadius: 22, padding: tall ? "22px 26px" : "28px 32px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
-      <div style={{ font: `700 ${tall ? 38 : 44}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", lineHeight: 1.1 }}>Mate in two</div>
-      <div style={{ font: `500 ${tall ? 20 : 22}px ${SANS}`, color: C.mute, marginTop: 6 }}>White to move, rated {A.rating}</div>
+      <div style={{ font: `700 ${tall ? 38 : 44}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{meta?.title || "Mate in two"}</div>
+      <div style={{ font: `500 ${tall ? 20 : 22}px ${SANS}`, color: C.mute, marginTop: 6 }}>{meta?.sub || `White to move, rated ${A.rating}`}</div>
       {p.over ? <div style={{ font: `650 34px ${SANS}`, color: C.ink, marginTop: "auto" }}>Checkmate</div> : (
         <div style={{ marginTop: "auto" }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
@@ -162,7 +162,8 @@ export function Dashboard({ track, lipMode }) {
     return (
       <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
         <div style={{ position: "absolute", left: 48, top: 130, width: 984 }}>
-          <div style={{ font: `700 66px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05 }}>White to move.<br />Mate in two.</div>
+          <div style={{ font: `700 66px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05 }}>{(meta?.headline || ["White to move.", "Mate in two."]).map((l, i) => <div key={i}>{l}</div>)}</div>
+          {meta?.disclosure && <div style={{ font: `500 27px ${SANS}`, color: C.mute, marginTop: 14 }}>{meta.disclosure}</div>}
         </div>
         <div style={{ position: "absolute", left: 48, top: 340 }}>{board}</div>
         <div style={{ position: "absolute", left: 48, top: 1352, width: 984 }}>{cap}</div>

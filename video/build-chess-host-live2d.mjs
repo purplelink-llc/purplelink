@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync , spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
@@ -36,16 +36,17 @@ const modelDir = path.join(L2D, "haru", "runtime");
 if (!core || !fs.existsSync(core) || !fs.existsSync(path.join(modelDir, "haru.model3.json"))) { console.error(`missing Cubism Core or Haru under ${L2D}`); process.exit(2); }
 const pub = path.join(ROOT, ".cache", "public-chess-host-live2d");
 const ignored = (p) => { try { execFileSync("git", ["check-ignore", "-q", p], { cwd: ROOT }); return true; } catch { return false; } };
-if (!ignored(path.join(pub, "chess-host-live2d", "live2dcubismcore.min.js")) || !ignored(path.join(OUT, "x.mp4"))) { console.error("refusing: staging folder or output folder is not git-ignored"); process.exit(2); }
+if (!ignored(path.join(pub, "chess-host-live2d", "live2dcubismcore.min.js")) || (!path.relative(path.join(ROOT, ".."), OUT).startsWith("..") && !ignored(path.join(OUT, "x.mp4")))) { console.error("refusing: staging folder or output folder is not git-ignored"); process.exit(2); }
 
 // 1. narration (Kokoro, ElevenLabs off)
-const sbPath = path.join(ROOT, "chess-host-live2d", "storyboard.json");
+const sbPath = path.resolve(opt("storyboard", path.join(ROOT, "chess-host-live2d", "storyboard.json")));
 const sb = JSON.parse(fs.readFileSync(sbPath, "utf8"));
 // ElevenLabs when a key is on this Mac (narrate.py reads ~/.config/purplelink/elevenlabs-api-key and never prints it); --kokoro forces local Kokoro.
 const narrEnv = flag("kokoro") ? { ...process.env, ELEVENLABS_DISABLE: "1" } : process.env;
 if (!flag("skip-narrate")) execFileSync(PY, [path.join(ROOT, "narrate.py"), sbPath], { stdio: "inherit", env: narrEnv });
-const analysisPath = path.join(ROOT, ".cache", "chess-host-live2d", "analysis.json");
-if (!fs.existsSync(analysisPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "analyze.mjs"), "0hLsm", "18"], { stdio: "inherit" });
+const puzzleId = opt("puzzle", "0hLsm");
+const analysisPath = path.join(ROOT, ".cache", "chess-host-live2d", puzzleId === "0hLsm" ? "analysis.json" : `analysis-${puzzleId}.json`);
+if (!fs.existsSync(analysisPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "analyze.mjs"), puzzleId, "18", analysisPath], { stdio: "inherit" });
 const analysis = JSON.parse(fs.readFileSync(analysisPath, "utf8"));
 const { Chess } = await import(pathToFileURL(path.join(ROOT, "..", "site/assets/vendor/chessjs/chess-1.4.0.js")).href);
 const timing = JSON.parse(fs.readFileSync(path.join(ROOT, ".cache", sb.id, "timing.json"), "utf8"));
@@ -63,14 +64,18 @@ let at = LEAD;
 for (const sc of timing.scenes) {
   const mp3 = path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`);
   const pcm = decode(mp3, SR);
-  for (const w of sc.words) words.push({ word: w.word, start: w.start + at, end: w.end + at });
+  // Local TTS timings come back without punctuation; put the script's own tokens back (same count) so captions break at sentence ends.
+  const toks = sb.scenes[sc.index].narration.split(/\s+/).filter(Boolean), same = toks.length === sc.words.length;
+  if (!same) say(`scene ${sc.index}: ${toks.length} script words vs ${sc.words.length} timed words, punctuation not restored`);
+  sc.words.forEach((w, k) => words.push({ word: same ? toks[k] : w.word, start: w.start + at, end: w.end + at }));
   for (const c of sb.scenes[sc.index].cues || []) cues.push({ t: c.at + at, expr: c.expr, dur: c.dur });
   for (const e of sb.scenes[sc.index].board || []) boardEv.push({ ...e, t: e.at + at });
-  chunks.push(pcm, sil(GAP, SR));
+  const hold = GAP + (sb.scenes[sc.index].hold || 0);
+  chunks.push(pcm, sil(hold, SR));
   const full = new Int16Array(Math.round((pcm.length / SR) * OUT_SR));
   full.set(decode(mp3, OUT_SR).subarray(0, full.length));
-  hi.push(full, sil(GAP, OUT_SR));
-  at += pcm.length / SR + GAP;
+  hi.push(full, sil(hold, OUT_SR));
+  at += pcm.length / SR + hold;
 }
 chunks.push(sil(TAIL, SR)); hi.push(sil(TAIL, OUT_SR));
 const pcm = join(chunks), track44 = join(hi), seconds = pcm.length / SR;
@@ -111,7 +116,7 @@ const board = boardEv.sort((a, b) => a.t - b.t).map((e) => {
   const varSan = sans.length ? sans.map((m) => `${m.color === "w" ? "28." : "27..."}${m.san}`).join(" ") : null;
   return { t: Math.round(e.t * 1000) / 1000, ply: e.ply, evalPly: e.ply, fen: g.fen(), last, note: e.note || "", marks: e.marks || [], arrows: e.arrows || [], varSan };
 });
-const track = { board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
+const track = { meta: sb.meta || null, board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
 
 // 4. stage public files (ignored cache) and bundle the spike's own entry
 fs.rmSync(pub, { recursive: true, force: true });
@@ -120,7 +125,14 @@ fs.mkdirSync(path.join(stage, "haru"), { recursive: true });
 fs.copyFileSync(core, path.join(stage, "live2dcubismcore.min.js"));
 fs.cpSync(modelDir, path.join(stage, "haru"), { recursive: true });
 fs.cpSync(path.join(ROOT, "..", "site/games/chess/pieces/purplelink"), path.join(stage, "pieces"), { recursive: true }); // our own piece set (repo files)
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration.wav")], { input: Buffer.from(track44.buffer) });
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration-raw.wav")], { input: Buffer.from(track44.buffer) });
+const lufs = opt("lufs", null);
+if (lufs) { // two-pass loudnorm: measure, then apply with the measured values so the result lands on target
+  const raw = path.join(stage, "narration-raw.wav"), tgt = `I=${lufs}:TP=-1.5:LRA=7`;
+  const meas = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", raw, "-af", `loudnorm=${tgt}:print_format=json`, "-f", "null", "-"], { encoding: "utf8" }).stderr;
+  const m = JSON.parse(meas.match(/\{[^{}]*\}/)[0]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-af", `loudnorm=${tgt}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, "-ar", String(OUT_SR), path.join(stage, "narration.wav")]);
+  fs.rmSync(raw); } else fs.renameSync(path.join(stage, "narration-raw.wav"), path.join(stage, "narration.wav"));
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "track.json"), JSON.stringify(track));
 t = Date.now();
