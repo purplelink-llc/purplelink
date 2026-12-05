@@ -956,6 +956,120 @@
    "fee_text": "free to apply; selected titles pay GBP 499 plus VAT",
    "ai_text": "not stated",
    "notes": "Open to all sizes and genres. Early Access not addressed. The GBP 499 fee falls only on selection, so it would be a separate spend item for Ben's yes. Demo timing is the risk."
+  },
+  {
+   "lane": "watch",
+   "cadence": "annual",
+   "edition": "2027",
+   "read": "2026-12-05",
+   "id": "mgn-indie-game-carnival-2027",
+   "name": "MGN Indie Game Carnival (May 2027)",
+   "organizer": "MGN (Steam curator group; organiser not otherwise named)",
+   "url": "https://steamcommunity.com/groups/MGNgames",
+   "group": "game-festival",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "ai_art": "unknown",
+   "deadline": "2027-02-28",
+   "deadline_status": "verified",
+   "deadline_note": "registration form open to 2027-02-28; event online in May 2027, date to be set",
+   "fee_usd": null,
+   "fee_text": "none stated",
+   "ai_text": "Low-quality AI-generated games will be rejected.",
+   "notes": "Form only, organiser reachable only through a webmail address: check who runs it before sending any Steam key. Publisher must not be publicly listed; a playable demo is needed. Rights not stated. Watch only until Ben says to look further."
+  },
+  {
+   "lane": "watch",
+   "cadence": "annual",
+   "edition": "2027",
+   "read": "2026-12-05",
+   "id": "steam-next-fest-june-2027",
+   "name": "Steam Next Fest, June 2027",
+   "organizer": "Valve",
+   "url": "https://partner.steamgames.com/doc/marketing/upcoming_events/nextfest/june_2027",
+   "group": "showcase",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "ai_art": "unknown",
+   "deadline_status": "unknown",
+   "deadline_note": "festival 2027-06-14 to 21; the agent read two different submission dates (April 25 and May 24): confirm on the Steamworks page",
+   "fee_usd": 0,
+   "fee_text": "none",
+   "ai_text": "not addressed",
+   "notes": "Needs a public store page and a public demo live by 2027-06-14; the demo cannot be content already sold. RubbleFront enters Early Access on 2027-01-12, so a demo may not qualify (not confirmed). Valve cancelled the February 2027 fest and June is reported as provisional. The Steam RTS Fest 2027 page could not be read: worth a manual look."
+  },
+  {
+   "lane": "watch",
+   "cadence": "annual",
+   "edition": "2027",
+   "read": "2026-12-05",
+   "id": "computing-ai-software-awards-2027",
+   "name": "Computing AI and Software Development Awards 2027",
+   "organizer": "Computing (UK)",
+   "url": "https://event.computing.co.uk/aiandsoftwaredevelopmentawards/en/page/about-the-awards",
+   "group": "app-award",
+   "product": "moderntex",
+   "themes": [
+    "software"
+   ],
+   "ai_art": "unknown",
+   "deadline": "2027-01-15",
+   "deadline_status": "expected",
+   "deadline_note": "'Friday 15 January'; the year comes from a Computing article; shortlist 2027-02-03, ceremony May 2027 in London",
+   "fee_usd": 0,
+   "fee_text": "free to enter",
+   "ai_text": "not addressed",
+   "notes": "UK-centric; best case the Developer Productivity Tool category for ModernTex. Terms and rights not read; UK presence not confirmed."
+  },
+  {
+   "lane": "watch",
+   "cadence": "annual",
+   "edition": "2027",
+   "read": "2026-12-05",
+   "id": "alpha-omega-seasonal-grants",
+   "name": "Alpha-Omega seasonal grants",
+   "organizer": "Alpha-Omega (Linux Foundation project)",
+   "url": "https://alpha-omega.dev/blog/announcing-the-new-alpha-omega-seasonal-grant-program/",
+   "group": "research-grant",
+   "product": "research tools",
+   "themes": [
+    "open-source",
+    "security"
+   ],
+   "ai_art": "unknown",
+   "deadline": "2027-01-31",
+   "deadline_status": "expected",
+   "deadline_note": "windows listed as Jan 1-31, Apr 1-30, Jul 1-31, Oct 1-31; years not stated",
+   "fee_usd": 0,
+   "fee_text": "free",
+   "ai_text": "not stated",
+   "notes": "Security funder; OSI-approved licence required; amounts not stated. moderntex-check or purplelink-zotero would need a real security angle and outside users. Weak fit."
+  },
+  {
+   "lane": "watch",
+   "cadence": "annual",
+   "edition": "2027",
+   "read": "2026-12-05",
+   "id": "a-maze-berlin-2027",
+   "name": "A MAZE. / Berlin 2027",
+   "organizer": "A MAZE.",
+   "url": "https://2026.award.amaze-berlin.de/",
+   "group": "game-festival",
+   "product": "rubblefront",
+   "themes": [
+    "game"
+   ],
+   "ai_art": "unknown",
+   "deadline_status": "unknown",
+   "deadline_note": "2027 call not published; the 2026 call ran Dec 16 to about Feb 1",
+   "fee_usd": 50,
+   "fee_text": "about 50 EUR at the 2026 call (2027 unconfirmed)",
+   "ai_text": "not stated",
+   "notes": "Watch for the 2027 call; a fee would be a separate spend item."
   }
  ],
  "feeds": [
