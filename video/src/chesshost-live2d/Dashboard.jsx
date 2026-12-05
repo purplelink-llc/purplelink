@@ -5,10 +5,10 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Host } from "./Host.jsx";
 
-const C = { bg: "#12141a", panel: "#1b1e26", edge: "#2a2f3b", ink: "#e9e6df", mute: "#9aa0ac", dim: "#6c7280", light: "#c9c2b1", dark: "#6f7f73",
+export const C = { bg: "#12141a", panel: "#1b1e26", edge: "#2a2f3b", ink: "#e9e6df", mute: "#9aa0ac", dim: "#6c7280", light: "#c9c2b1", dark: "#6f7f73",
   mark: "#d9a441", good: "#7fb88a", warn: "#d9a441", last: "rgba(217,164,65,0.38)" };
-const SANS = "-apple-system, 'Helvetica Neue', Arial, sans-serif";
-const MONO = "ui-monospace, 'SF Mono', Menlo, monospace";
+export const SANS = "-apple-system, 'Helvetica Neue', Arial, sans-serif";
+export const MONO = "ui-monospace, 'SF Mono', Menlo, monospace";
 const smooth = (x) => { const c = Math.min(1, Math.max(0, x)); return c * c * (3 - 2 * c); };
 const FILES = "abcdefgh";
 
@@ -18,13 +18,13 @@ const winPct = (p) => { // white's share, 0..100, from the first engine line (or
   if (s.mate !== undefined) return s.mate * white > 0 ? 100 : 0;
   return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * s.cp * white)) - 1);
 };
-const scoreText = (s, turn) => {
+export const scoreText = (s, turn) => {
   const w = turn === "w" ? 1 : -1;
   if (s.mate !== undefined) return `${s.mate * w > 0 ? "" : "-"}M${Math.abs(s.mate)}`;
   const v = (s.cp * w) / 100; return `${v > 0 ? "+" : ""}${v.toFixed(2)}`;
 };
 
-function Panel({ title, style, children, right }) {
+export function Panel({ title, style, children, right }) {
   return (
     <div style={{ background: C.panel, border: `1px solid ${C.edge}`, borderRadius: 18, padding: "18px 22px", display: "flex", flexDirection: "column", boxSizing: "border-box", ...style }}>
       {title && <div style={{ display: "flex", justifyContent: "space-between", font: `600 15px ${SANS}`, letterSpacing: "0.09em", textTransform: "uppercase", color: C.dim, marginBottom: 12 }}><span>{title}</span><span>{right}</span></div>}
@@ -33,7 +33,7 @@ function Panel({ title, style, children, right }) {
   );
 }
 
-function Board({ size, fen, last = [], marks = [], arrows = [] }) {
+export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16 }) {
   const sq = size / 8, rows = fen.split(" ")[0].split("/");
   const at = (name) => ({ x: FILES.indexOf(name[0]) * sq + sq / 2, y: (8 - Number(name[1])) * sq + sq / 2 });
   const cells = [];
@@ -42,14 +42,14 @@ function Board({ size, fen, last = [], marks = [], arrows = [] }) {
     <div style={{ width: size, height: size, position: "relative", borderRadius: 12, overflow: "hidden", boxShadow: "0 18px 50px rgba(0,0,0,0.5)" }}>
       {Array.from({ length: 64 }, (_, i) => {
         const r = Math.floor(i / 8), c = i % 8, name = FILES[c] + (8 - r), hot = last.includes(name), mk = marks.includes(name);
-        return <div key={i} style={{ position: "absolute", left: c * sq, top: r * sq, width: sq, height: sq, background: (r + c) % 2 ? C.dark : C.light,
+        return <div key={i} style={{ position: "absolute", left: c * sq, top: r * sq, width: sq, height: sq, background: (r + c) % 2 ? dark : light,
           boxShadow: mk ? `inset 0 0 0 ${Math.round(sq * 0.07)}px ${C.mark}` : "none" }}>
           {hot && <div style={{ position: "absolute", inset: 0, background: C.last }} />}
-          {c === 0 && <span style={{ position: "absolute", left: 5, top: 3, font: `700 ${Math.round(sq * 0.16)}px ${SANS}`, color: (r + c) % 2 ? C.light : C.dark }}>{8 - r}</span>}
-          {r === 7 && <span style={{ position: "absolute", right: 5, bottom: 3, font: `700 ${Math.round(sq * 0.16)}px ${SANS}`, color: (r + c) % 2 ? C.light : C.dark }}>{FILES[c]}</span>}
+          {c === 0 && <span style={{ position: "absolute", left: 5, top: 3, font: `700 ${Math.round(sq * 0.16)}px ${SANS}`, color: (r + c) % 2 ? light : dark }}>{8 - r}</span>}
+          {r === 7 && <span style={{ position: "absolute", right: 5, bottom: 3, font: `700 ${Math.round(sq * 0.16)}px ${SANS}`, color: (r + c) % 2 ? light : dark }}>{FILES[c]}</span>}
         </div>;
       })}
-      {cells.map((k) => <img key={`${k.r}${k.c}${k.p}`} src={staticFile(`chess-host-live2d/pieces/${k.p}.svg`)} style={{ position: "absolute", left: k.c * sq, top: k.r * sq, width: sq, height: sq }} />)}
+      {cells.map((k) => <img key={`${k.r}${k.c}${k.p}`} src={staticFile(`chess-host-live2d/${set}/${k.p}.svg`)} style={{ position: "absolute", left: k.c * sq, top: k.r * sq, width: sq, height: sq }} />)}
       <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0 }}>
         {arrows.map(([a, b], i) => {
           const p = at(a), q = at(b), d = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
@@ -71,8 +71,8 @@ function EvalBar({ pct, vertical, size, thick }) {
   ) : null;
 }
 
-const mateDist = (p) => (p.over ? 0 : p.lines[0].score.mate !== undefined ? Math.abs(p.lines[0].score.mate) : null);
-function Sparkline({ vals, cur, w, h, labels }) {
+export const mateDist = (p) => (p.over ? 0 : p.lines[0].score.mate !== undefined ? Math.abs(p.lines[0].score.mate) : null);
+export function Sparkline({ vals, cur, w, h, labels }) {
   const x = (i) => 8 + (i * (w - 16)) / (vals.length - 1), y = (v) => h - 8 - (v / 100) * (h - 16);
   const d = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   return <svg width={w} height={h}><line x1="8" x2={w - 8} y1={h / 2} y2={h / 2} stroke={C.edge} strokeDasharray="4 5" />
@@ -98,7 +98,7 @@ function chunk(words) {
   if (cur.length) out.push(cur);
   return out;
 }
-function Captions({ words, size, t }) {
+export function Captions({ words, size, t }) {
   const chunks = React.useMemo(() => chunk(words), [words]);
   const c = chunks.find((ch) => t < ch[ch.length - 1].end + 0.35);
   if (!c || t < c[0].start - 0.15) return null;
@@ -106,9 +106,9 @@ function Captions({ words, size, t }) {
     {c.map((w, k) => <span key={k} style={{ opacity: t >= w.start ? 1 : 0.3 }}>{w.word} </span>)}</div>;
 }
 
-const Pill = ({ children, strong }) => <span style={{ font: `600 16px ${SANS}`, color: strong ? C.bg : C.mute, background: strong ? C.ink : "transparent", border: `1px solid ${strong ? C.ink : C.edge}`, borderRadius: 999, padding: "5px 14px", whiteSpace: "nowrap" }}>{children}</span>;
+export const Pill = ({ children, strong }) => <span style={{ font: `600 16px ${SANS}`, color: strong ? C.bg : C.mute, background: strong ? C.ink : "transparent", border: `1px solid ${strong ? C.ink : C.edge}`, borderRadius: 999, padding: "5px 14px", whiteSpace: "nowrap" }}>{children}</span>;
 
-function useState_(track, t) {
+export function useState_(track, t) {
   const ev = track.board, an = track.analysis.plies;
   let k = -1; for (let i = 0; i < ev.length; i++) if (ev[i].t <= t) k = i;
   const cur = ev[Math.max(0, k)], prev = ev[Math.max(0, k - 1)];
@@ -117,7 +117,7 @@ function useState_(track, t) {
   return { cur, pct, an };
 }
 
-function Moves({ an, cur, size, wrap }) {
+export function Moves({ an, cur, size, wrap }) {
   const items = an.slice(1).map((p, i) => ({ n: i + 1, p }));
   return <div style={{ display: "flex", flexWrap: wrap ? "wrap" : "nowrap", gap: "8px 10px", font: `600 ${size}px ${MONO}` }}>
     {items.map(({ n, p }) => { const on = cur.ply === n && !cur.varSan, done = cur.ply > n || (cur.ply === n && cur.varSan);
