@@ -38,11 +38,18 @@ const ignored = (p) => { try { execFileSync("git", ["check-ignore", "-q", p], { 
 if (!ignored(path.join(pub, "chess-host-live2d", "x.js")) || (!path.relative(path.join(ROOT, ".."), OUT).startsWith("..") && !ignored(path.join(OUT, "x.mp4")))) { console.error("refusing: staging folder or output folder is not git-ignored"); process.exit(2); }
 
 // 1. storyboard: title, then one scene per paragraph, then the standing outro. Charlotte only; narrate.py stops rather than switch voice.
-const clean = (s) => s.replace(/^\s*AITA\s*[-:]\s*/i, "AITA ").replace(/\s+/g, " ").trim();
-const paras = story.body.split(/\n\s*\n/).map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean);
+// Always "Am I the jerk?" in the host Shorts (Ben 2026-12-06): the spoken title, the outro and the end card never say AITA or a-hole.
+const jerk = (t) => t.replace(/\bAITA\b/gi, "am I the jerk").replace(/\b(a-?holes?|assholes?)\b/gi, "jerk");
+const clean = (s) => {
+  const t = s.replace(/\s+/g, " ").trim(), m = /^(AITA|WIBTA)\s*[-:,]?\s*(for\s+)?/i.exec(t);
+  if (!m) return jerk(t);
+  const rest = t.slice(m[0].length);
+  return m[2] ? `Am I the jerk for ${rest}` : `Am I the jerk? ${rest.charAt(0).toUpperCase()}${rest.slice(1)}`;
+};
+const paras = story.body.split(/\n\s*\n/).map((p) => jerk(p.replace(/\s+/g, " ").trim())).filter(Boolean);
 const last = paras[paras.length - 1];
-if (/^so,?\s+aita\b/i.test(last)) paras.pop(); // the closing question is replaced by the outro
-const outro = "So, am I the a-hole? Vote Y or N in the comments.";
+if (/^so,?\s+(aita|am i the jerk)\b/i.test(last)) paras.pop(); // the closing question is replaced by the outro
+const outro = "So, am I the jerk? Tell me in the comments.";
 const scenes = [clean(story.title), ...paras, outro].map((narration) => ({ narration }));
 const chars = scenes.reduce((n, s) => n + s.narration.length, 0);
 const cap = Number(opt("max-chars", 1100));
