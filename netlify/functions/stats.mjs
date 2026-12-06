@@ -252,7 +252,13 @@ const FUNNEL_MAPS = ["pageviewsByPath", "sendToMac", "trial", "trialSuspect", "f
  * count map, funnel and ?host= breakdown. The loop is the one that used to run inline in the handler, with the day's
  * own state in `p` instead of the shared `s`. A plain JSON object, so a finished day can be cached (see readDay).
  */
-export function dayPartial(day, records, hostFilter) {
+/** The US Eastern calendar date (YYYY-MM-DD) of an event time in ms, daylight saving included. */
+const ET_FORMAT = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+export function etDate(ts) {
+  return ET_FORMAT.format(new Date(ts));
+}
+
+export function dayPartial(day, records, hostFilter, opts = {}) {
   const p = {
     day, row: newDayRow(hostFilter), totals: newTotals(hostFilter), journeys: null,
     ...Object.fromEntries(COUNT_MAPS.map((m) => [m, {}])),
@@ -430,7 +436,26 @@ export function dayPartial(day, records, hostFilter) {
     }
   }
   p.row.uniques = uniques.size;
+  if (opts.part) { p.vids = [...uniques]; return p; }
   if (!hostFilter) p.journeys = journeysOf(visits);
+  // The same day split by US Eastern date (2026-12-06): this UTC day's events fall on two ET dates, and the handler adds
+  // the matching pieces of neighbouring UTC days. Each piece keeps its visitor ids so ET uniques are a union, not a sum.
+  // Records without a time (none since track.mjs stamped ts) are counted in etNoTime instead of guessed.
+  const byEt = new Map();
+  let noTime = 0;
+  for (const rec of records) {
+    if (!rec) continue;
+    const ts = Number(rec.ts);
+    if (!ts) { noTime++; continue; }
+    const d = etDate(ts);
+    (byEt.get(d) || byEt.set(d, []).get(d)).push(rec);
+  }
+  p.et = {};
+  for (const [d, recs] of byEt) {
+    const q = dayPartial(day, recs, hostFilter, { part: true });
+    p.et[d] = { row: q.row, vids: q.vids };
+  }
+  p.etNoTime = noTime;
   return p;
 }
 
@@ -440,6 +465,12 @@ const newFunnel = (extra) => ({ ...extra, pageviews: 0, pageviewsByPath: {}, sen
 /** Adds one day's partial into the running stats. Days are merged newest first, the order the old loop read them in. */
 function mergePartial(s, p, hostFilter) {
   s.byDay[p.day] = p.row;
+  for (const [d, e] of Object.entries(p.et || {})) {
+    const acc = s.etAcc[d] || (s.etAcc[d] = { row: newDayRow(hostFilter), vids: new Set() });
+    for (const [k, v] of Object.entries(e.row)) if (k !== "uniques") acc.row[k] = (acc.row[k] || 0) + v;
+    for (const v of e.vids || []) acc.vids.add(v);
+  }
+  s.etNoTime += p.etNoTime || 0;
   if (!hostFilter) s.journeysByDay[p.day] = p.journeys;
   for (const [k, v] of Object.entries(p.totals)) s.totals[k] += v;
   for (const m of COUNT_MAPS) addCounts(s[m], p[m]);
@@ -469,7 +500,7 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 // Every function dayPartial reaches and every constant it reads. tests/stats-day-cache.test.mjs checks that each
 // top-level function or constant named in dayPartial's source is listed here.
 export const FINGERPRINT_PARTS = () => [
-  dayPartial, newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, normalizeHost,
+  dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, normalizeHost,
   foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed,
   JSON.stringify({ COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
   ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source,
@@ -560,6 +591,8 @@ export default async function handler(request) {
     funnelByChannel: {},
     funnelByContent: {},
     journeysByDay: {},
+    etAcc: {},
+    etNoTime: 0,
     geo: { countries: {}, unknown: 0 },
     device: zeroed(DEVICE_CLASSES), scrollDepth: zeroed(SCROLL_BUCKETS), engagedTime: zeroed(ENGAGED_BUCKETS),
   };
@@ -615,6 +648,12 @@ export default async function handler(request) {
     otherEvents: topN(s.otherEvents, 50),
     otherEventDetail: topN(s.otherEventDetail, 60),
     byDay: Object.fromEntries(Object.entries(s.byDay).sort()),
+    // The same rows by US Eastern date. An ET date is whole only when both UTC days it spans were read, so dates before
+    // the oldest UTC day are left out (the newest one is today so far, as in byDay). uniques is the union of each
+    // piece's daily visitor ids; ids reset at 00:00 UTC, so one person on both sides of that hour counts twice.
+    byDayET: Object.fromEntries(Object.keys(s.etAcc).filter((d) => d >= dayKeys[dayKeys.length - 1]).sort()
+      .map((d) => [d, { ...s.etAcc[d].row, uniques: s.etAcc[d].vids.size }])),
+    ...(s.etNoTime ? { byDayETNoTime: s.etNoTime } : {}),
     ...(hostFilter ? {} : { journeysByDay: Object.fromEntries(Object.entries(s.journeysByDay).sort()) }),
     funnelByChannel: Object.fromEntries(Object.entries(s.funnelByChannel).map(([ch, v]) => [ch, {
       pageviews: v.pageviews, pageviewsByPath: Object.fromEntries(topN(v.pageviewsByPath, 40).map((x) => [x.key, x.count])),
