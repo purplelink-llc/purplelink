@@ -156,6 +156,7 @@
 ### ModernPaper (macOS)
 - **Platform:** macOS 14 or later
 - **Category:** PDF reader and editor for academics
+- **Status:** Shipping, version 1.1.0 (December 3, 2026). Version 1.1 added opening Word, Excel, PowerPoint, Markdown, web pages, CSV, RTF, text and pictures as a PDF, page tools (text box, stamps, signature, crop, page and Bates numbers, watermarks, split), export to Word and images, a clean copy without hidden properties, and a word-by-word comparison with an earlier version.
 - **Description:** A PDF reader and editor. Reading, searching and read-aloud stay free. Saving annotations, filling forms, page tools, redaction and an optional Claude panel (you supply your own API key) need a license key. No account.
 - **Pricing:** $49 once, with a free 7-day trial in the same download and then a license key (emailed and shown on the page after you pay; every future version included, major versions too). Also in the Mac Suite ($99.99). 14-day refund.
 - **Purchase:** https://purplelink.llc/modernpaper/

@@ -1,4 +1,5 @@
 """ModernPaper is public: its page is indexable and listed in the sitemap, llms.txt and the products page."""
+import json
 import re
 import unittest
 from pathlib import Path
@@ -30,6 +31,33 @@ class ModernPaperListed(unittest.TestCase):
         self.assertIn("$49", html)
         self.assertNotIn("$79", html)
         self.assertIn("$99.99", html)
+
+    def _graph(self):
+        html = (SITE / "modernpaper/index.html").read_text(encoding="utf-8")
+        blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        nodes = []
+        for b in blocks:
+            nodes += json.loads(b)["@graph"]
+        return html, {n["@type"]: n for n in nodes}
+
+    def test_software_version_matches_page(self):
+        html, g = self._graph()
+        self.assertEqual(g["SoftwareApplication"]["softwareVersion"], "1.1.0")
+        self.assertIn("ModernPaper 1.1.0", html)
+
+    def test_faq_json_ld_mirrors_visible_faq(self):
+        html, g = self._graph()
+        questions = g["FAQPage"]["mainEntity"]
+        self.assertGreaterEqual(len(questions), 6)
+        visible = re.findall(r"<summary>(.*?)</summary>", html)
+        self.assertEqual([q["name"] for q in questions], visible)
+        for q in questions:
+            self.assertIn(q["acceptedAnswer"]["text"].replace("&", "&amp;"), html)
+
+    def test_llms_status_line(self):
+        txt = (SITE / "llms.txt").read_text(encoding="utf-8")
+        section = txt.split("### ModernPaper (macOS)")[1].split("###")[0]
+        self.assertIn("**Status:** Shipping, version 1.1.0", section)
 
 
 if __name__ == "__main__":
