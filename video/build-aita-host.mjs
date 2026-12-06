@@ -44,7 +44,7 @@ if (!ignored(path.join(pub, "chess-host-live2d", "x.js")) || (!path.relative(pat
 
 // 1. storyboard: title, then one scene per paragraph, then the standing outro. Charlotte only; narrate.py stops rather than switch voice.
 // Always "Am I the jerk?" in the host Shorts (Ben 2026-12-06): the spoken title, the outro and the end card never say AITA or a-hole.
-const jerk = (t) => t.replace(/\bAITA\b/gi, "am I the jerk").replace(/\b(a-?holes?|assholes?)\b/gi, "jerk");
+const jerk = (t) => t.replace(/\bAITA\b/gi, "am I the jerk").replace(/\ban (a-?hole|asshole)\b/gi, "a jerk").replace(/\b(a-?hole|asshole)(s?)\b/gi, "jerk$2");
 const clean = (s) => {
   const t = s.replace(/\s+/g, " ").trim(), m = /^(AITA|WIBTA)\s*[-:,]?\s*(for\s+)?/i.exec(t);
   if (!m) return jerk(t);
