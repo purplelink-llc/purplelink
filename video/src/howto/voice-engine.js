@@ -1,6 +1,7 @@
-// The how-to narration engine. Since 2026-11-12 (Ben): every how-to is narrated with VibeVoice (the stored narrator
-// voice, cloned with VibeVoice-1.5B) and nothing else; narrate.py never falls back to another voice. For one manual
-// run, HOWTO_TTS_ENGINE=kokoro (or "kokoro" in ~/.config/purplelink/howto-voice-engine) narrates with Kokoro instead.
+// The how-to narration engine. Since 2026-12-06 (Ben: every female voice is Charlotte on ElevenLabs eleven_v4) how-tos
+// use narrate.py's default engine, which is ElevenLabs when the key is present; the storyboards' en-GB-SoniaNeural maps
+// to Charlotte. 2026-11-12 to 2026-12-06 they used VibeVoice; HOWTO_TTS_ENGINE=vibevoice (or "vibevoice" in
+// ~/.config/purplelink/howto-voice-engine) still selects it for one manual run.
 // Only the how-tos read this; every other video calls narrate.py without it.
 import fs from "node:fs";
 import os from "node:os";
@@ -13,7 +14,7 @@ export function howtoVoiceEngine(env = process.env, file = SWITCH_FILE) {
   if (!v) {
     try { v = fs.readFileSync(file, "utf8").trim().toLowerCase(); } catch { v = ""; }
   }
-  return v === "kokoro" ? "default" : "vibevoice";
+  return v === "vibevoice" ? "vibevoice" : "default";
 }
 
 // env for narrate.py: unchanged unless the switch is on

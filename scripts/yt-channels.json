@@ -60,6 +60,22 @@
       "kinds": ["gameplay-short", "trailer"],
       "default_category": "20",
       "confirmed": true
+    },
+    "liftwhileyoulose": {
+      "id": "UCJIwl5hplW_ujB7yvlQH6tg",
+      "title": "Lift While You Lose",
+      "token": "~/.config/purplelink/yt_token_liftwhileyoulose.json",
+      "kinds": ["lwyl-short", "lwyl-long"],
+      "default_category": "27",
+      "confirmed": true
+    },
+    "longdiagonal": {
+      "id": "UCZr4C0JFJYMAGZn9LgjKK0A",
+      "title": "The Long Diagonal",
+      "token": "~/.config/purplelink/yt_token_longdiagonal.json",
+      "kinds": ["chess-short", "chess-long"],
+      "default_category": "27",
+      "confirmed": true
     }
   }
 }

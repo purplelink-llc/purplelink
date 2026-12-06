@@ -200,6 +200,11 @@ def mask(text: str) -> str:
     return EMAIL_RE.sub("[email]", text or "").strip()
 
 
+# Lift While You Lose (liftwhileyoulose.com) links get utm tags from make_utm, sharing the same utm_content ledger
+# so a tag is never used twice across brands. They are not purplelink.llc pages, so site_path() stays strict.
+TAG_ONLY_HOST = re.compile(r"https?://(?:www\.)?liftwhileyoulose\.com(?:[/?#]|$)", re.I)
+
+
 def site_path(url: str) -> str | None:
     m = re.match(r"https?://(?:www\.)?purplelink\.llc(/[^?#]*)?", url or "")
     if not m:
@@ -1084,8 +1089,8 @@ def make_utm(p: dict, url: str, asset: str, channel: str, source: str = "", camp
     """The link with utm_source, utm_medium, utm_campaign and a utm_content no other placement uses:
     <asset>-<channel>-<yymmdd> (or `content` when the caller has a naming scheme, such as the how-to link test's
     <slug> and <slug>-short), with -2, -3 ... when that is taken."""
-    if not site_path(url):
-        raise SystemExit("only links to purplelink.llc are tagged")
+    if not (site_path(url) or TAG_ONLY_HOST.match(url or "")):
+        raise SystemExit("only links to purplelink.llc and liftwhileyoulose.com are tagged")
     today = today or dt.date.today()
     base = slug(content, 80) if content else f"{slug(asset.split(':')[-1], 28)}-{slug(channel, 16)}-{today.strftime('%y%m%d')}"
     taken = used_contents(p)
