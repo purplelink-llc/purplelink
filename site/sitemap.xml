@@ -1011,6 +1011,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/guides/overleaf-offline/</loc>
+    <lastmod>2026-12-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/guides/overleaf-version-history-free-plan/</loc>
     <lastmod>2026-11-27</lastmod>
     <changefreq>monthly</changefreq>
