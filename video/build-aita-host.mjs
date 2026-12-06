@@ -63,8 +63,8 @@ if (chars > cap) { console.error(`story is ${chars} characters, over the ${cap} 
 const id = story.id || "aita-sample";
 const sbPath = path.join(ROOT, ".cache", `${id}-storyboard.json`);
 fs.mkdirSync(path.dirname(sbPath), { recursive: true });
-// Charlotte on Eleven v4 (Ben 2026-12-06); --eleven-model overrides
-fs.writeFileSync(sbPath, JSON.stringify({ id, voice: "ines-charlotte", eleven_model: opt("eleven-model", "eleven_v4"), rate: "0%", eleven_only: true, scenes }));
+// Charlotte; narrate.py speaks every Charlotte line with eleven_v4 (Ben 2026-12-06)
+fs.writeFileSync(sbPath, JSON.stringify({ id, voice: "ines-charlotte", rate: "0%", eleven_only: true, scenes }));
 say(`story ${id}: ${scenes.length} scenes, ${chars} characters to narrate`);
 if (!flag("skip-narrate")) execFileSync(PY, [path.join(ROOT, "narrate.py"), sbPath], { stdio: "inherit" });
 const timing = JSON.parse(fs.readFileSync(path.join(ROOT, ".cache", id, "timing.json"), "utf8"));

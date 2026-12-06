@@ -421,7 +421,6 @@ def store_scene(sb: dict, i: int, h: str, mp3: Path) -> dict | None:
 
 
 def main() -> None:
-    global ELEVEN_MODEL
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     force = "--force" in sys.argv
     if not args:
@@ -429,8 +428,6 @@ def main() -> None:
     sb_path = Path(args[0]).resolve()
     sb = json.loads(sb_path.read_text())
     voice = sb.get("voice") or DEFAULT_VOICE
-    if sb.get("eleven_model"):  # a storyboard may pin its model (AITA host: eleven_v4, Ben 2026-12-06); it is part of the cache hash
-        ELEVEN_MODEL = sb["eleven_model"]
     rate = sb.get("rate") or DEFAULT_RATE
     out_dir = HERE / ".cache" / sb["id"]
     (out_dir / "audio").mkdir(parents=True, exist_ok=True)
@@ -479,7 +476,8 @@ def main() -> None:
             continue
         engine = "elevenlabs" if key else ("kokoro" if use_kokoro else "edge")
         # edge keeps its original hash so existing caches stay valid; ElevenLabs and Kokoro audio are cached separately
-        h = hashlib.sha1((f"el|{eleven_voice(voice)}|{ELEVEN_MODEL}|" if key else kk).encode() + f"{voice}|{rate}|{text}".encode()).hexdigest()[:12]
+        # the model that will actually speak (eleven_v4 for Charlotte), so v2 and v4 audio never share a cache or voice-store entry
+        h = hashlib.sha1((f"el|{eleven_voice(voice)}|{eleven_model(voice)}|" if key else kk).encode() + f"{voice}|{rate}|{text}".encode()).hexdigest()[:12]
         mp3 = out_dir / "audio" / f"scene-{i}.mp3"
         prev = old.get(i)
         if not force and prev and prev.get("hash") == h and mp3.exists():
