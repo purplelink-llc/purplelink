@@ -194,25 +194,26 @@ export function Dashboard({ track, lipMode }) {
     </div>);
   const board = <Board size={bs} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} />;
 
-  if (tall && meta?.layout === "hosttop") { // host takes the top of the frame; board below; captions between, all clear of the Shorts bottom UI
-    const hw = 984, hh = 530, b2 = 640;
+  if (tall && meta?.layout === "hosttop") { // host takes the top of the frame; board below; captions between, all clear of the Shorts UI:
+    // everything ends above y 1536 (the bottom 20%: title, channel, music) and left of x 900 below y 900 (the like/comment/share rail).
+    const hw = 984, hh = 500, b2 = 560, bx = 230, by = 952, card = !!hookCardOn(track, t);
     return (
       <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
         <div style={{ position: "absolute", left: 48, top: 126, width: 984 }}>
           <div style={{ font: `700 ${headSize(meta.headline)}px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05, whiteSpace: "nowrap" }}>{(meta.headline || []).join(" ")}</div>
           {meta.disclosure && <div style={{ font: `500 27px ${SANS}`, color: C.mute, marginTop: 10 }}>{meta.disclosure}</div>}
         </div>
-        <div style={{ position: "absolute", left: 48, top: 262, width: hw, height: hh, borderRadius: 26, overflow: "hidden", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}` }}>
+        <div style={{ position: "absolute", left: 48, top: 250, width: hw, height: hh, borderRadius: 26, overflow: "hidden", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}` }}>
           <Host width={hw} height={hh} track={track} lipMode={lipMode} framing="bust" dpr={2} />
-          {!p.over && reveal && <div style={{ position: "absolute", left: 22, bottom: 20, display: "flex", alignItems: "baseline", gap: 14, background: "rgba(18,20,26,0.82)", borderRadius: 14, padding: "10px 18px" }}>
+          {!p.over && reveal && !card && <div style={{ position: "absolute", left: 22, bottom: 20, display: "flex", alignItems: "baseline", gap: 14, background: "rgba(18,20,26,0.82)", borderRadius: 14, padding: "10px 18px" }}>
             <span style={{ font: `700 36px ${MONO}`, color: C.good }}>{scoreText(top[0].score, p.turn)}</span>
             <span style={{ font: `650 24px ${MONO}`, color: C.ink }}>{top[0].san.slice(0, 3).join(" ")}</span></div>}
         </div>
-        <div style={{ position: "absolute", left: 48, top: 818, width: 984 }}><div style={{ minHeight: 150 }}><Captions words={track.words} size={52} t={t} /></div></div>
-        <div style={{ position: "absolute", left: 220, top: 990 }}><Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} /></div>
-        {hookCardOn(track, t) && <div style={{ position: "absolute", left: 220, top: 990 + b2 / 2 - 90, width: b2, height: 180, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.86)", borderTop: `1px solid ${C.edge}`, borderBottom: `1px solid ${C.edge}` }}>
-          <div style={{ font: `700 ${meta.hookCard.text.length > 24 ? 50 : 58}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", textAlign: "center", padding: "0 28px" }}>{meta.hookCard.text}</div></div>}
-        {countdownAt(track, t) > 0 && <div style={{ position: "absolute", left: 220 + b2 / 2 - 110, top: 990 + b2 / 2 - 110, width: 220, height: 220, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.86)", border: `6px solid ${C.mark}` }}>
+        <div style={{ position: "absolute", left: 48, top: 772, width: 852 }}><div style={{ minHeight: 150 }}><Captions words={track.words} size={52} t={t} /></div></div>
+        <div style={{ position: "absolute", left: bx, top: by }}><Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} /></div>
+        {card && <div style={{ position: "absolute", left: 60, top: by + b2 / 2 - 80, width: 840, height: 160, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.95)", border: `1px solid ${C.edge}`, borderRadius: 18 }}>
+          <div style={{ font: `700 ${meta.hookCard.text.length > 24 ? 52 : 60}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", textAlign: "center", padding: "0 24px", whiteSpace: "nowrap" }}>{meta.hookCard.text}</div></div>}
+        {countdownAt(track, t) > 0 && <div style={{ position: "absolute", left: bx + b2 / 2 - 110, top: by + b2 / 2 - 110, width: 220, height: 220, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.86)", border: `6px solid ${C.mark}` }}>
           <span style={{ font: `700 120px ${MONO}`, color: C.ink }}>{countdownAt(track, t)}</span></div>}
         <Audio src={staticFile("chess-host-live2d/narration.wav")} />
       </AbsoluteFill>);
