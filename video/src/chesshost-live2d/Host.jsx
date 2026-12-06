@@ -20,6 +20,9 @@ const IDS = { // Haru ships the older upper-case ids; newer models use ParamAngl
   breath: ["ParamBreath", "PARAM_BREATH"], tere: ["ParamCheek", "PARAM_TERE"],
 };
 
+// The Cubism mask pass sets the GL clear colour to opaque white and Pixi does not set it again, so a model with masks turned every later frame white. Put it back before each render.
+const clearTransparent = (app) => { const gl = app.renderer.gl; if (gl) gl.clearColor(0, 0, 0, 0); };
+
 let enginePromise;
 function engine() {
   if (!enginePromise) {
@@ -43,7 +46,10 @@ function engine() {
 // "waist" is the host alone on a key colour.
 const FRAMING = { face: { scale: 3.4, cx: 0.5, top: -0.07 }, bust: { scale: 2.5, cx: 0.5, top: -0.01 }, waist: { scale: 2.0, cx: 0.5, top: 0.01 } };
 
-export function Host({ width, height, track, framing = "waist", lipMode = "vowel", dpr = 1 }) {
+export function Host({ width: outW, height: outH, track, framing = "waist", lipMode = "vowel", dpr: outDpr = 1 }) {
+  // Models with clipping masks are drawn wrongly when the canvas has a device pixel ratio above 1 (the mask pass uses the wrong viewport), so they are drawn at
+  // ratio 1 on a canvas k times larger and shrunk with a transform; --model-super k in the build sets k.
+  const k = track.hostSuper || 1, width = outW * k, height = outH * k, dpr = k > 1 ? 1 : outDpr;
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const host = useRef(null);
@@ -56,7 +62,7 @@ export function Host({ width, height, track, framing = "waist", lipMode = "vowel
       const app = new pixi.Application();
       await app.init({ width, height, resolution: dpr, autoDensity: true, backgroundAlpha: 0, antialias: true, autoStart: false, preference: "webgl", preserveDrawingBuffer: true });
       window.app = app; // the plugin looks the renderer up here when it is not given one
-      const model = await Live2DModel.from(staticFile(`${DIR}/haru/haru.model3.json`), { autoUpdate: false, autoInteract: false, autoFocus: false, autoHitTest: false });
+      const model = await Live2DModel.from(staticFile(`${DIR}/${track.hostModel || "haru/haru.model3.json"}`), { autoUpdate: false, autoInteract: false, autoFocus: false, autoHitTest: false });
       model.setRenderer?.(app.renderer);
       const core = model.internalModel.coreModel;
       // The plugin's updateWebGLContext assumes a clipping manager exists; a model without masks has none, so give it an inert one.
@@ -75,18 +81,32 @@ export function Host({ width, height, track, framing = "waist", lipMode = "vowel
       const handles = new Map(); // parameter name -> the model's own id handle (the framework wants handles, not strings)
       for (let i = 0; i < core.getParameterCount(); i++) { const h = core.getParameterId(i); handles.set(h.getString().s, h); }
       for (const [k, list] of Object.entries(IDS)) { const n = list.find((id) => handles.has(id)); ids[k] = n ? handles.get(n) : null; }
-      console.log("CHESSHOST_META params " + Object.entries(ids).filter(([, v]) => !v).map(([k]) => k).join(",") + " missing");
+      { const miss = Object.entries(ids).filter(([, v]) => !v).map(([k]) => k); console.log("CHESSHOST_META params missing: " + (miss.length ? miss.join(",") : "none")); }
       const fr = FRAMING[framing];
       const natH = model.height / model.scale.y;
       const s = (Math.min(height, width * 1.05) * fr.scale) / natH; // tall frames size by width so the host is not cropped
-      model.scale.set(s);
+      const HP = track.hostProfile; // models whose head is not near the top of the canvas: size and place by the head instead
+      const HEAD = { face: { box: 0.66, at: 0.06 }, bust: { box: 0.46, at: 0.07 }, waist: { box: 0.24, at: 0.08 } }[framing];
+      const sc = HP ? (Math.min(height, width * 1.05) * HEAD.box) / (HP.size * natH) : s;
+      model.scale.set(sc);
       model.anchor.set(0.5, 0);
       model.x = width * fr.cx;
-      model.y = height * fr.top;
+      model.y = HP ? height * HEAD.at - HP.top * natH * sc : height * fr.top;
+      const hideIdx = [];
+      for (let i = 0; i < core.getPartCount(); i++) { if ((track.hostHide || []).includes(core.getPartId(i).getString().s)) hideIdx.push(i); }
+      if (track.hostNoPhysics) { model.internalModel.physics = undefined; }
       const st = { app, model, ids, cur: null };
+      // Physics writes its outputs onto parameters that nothing resets while no motion plays, so chained outputs (jenny's rig feeds one pendulum into another) added up from
+      // frame to frame and the head shook. Restore the saved base values before every step; track.hostLoadParams switches this on (Haru does not need it).
+      if (track.hostLoadParams) model.internalModel.on("beforeMotionUpdate", () => core.loadParameters());
+      // Parameters pinned after physics runs (id=value list): used to stop a rig's own body-sway pendulums from moving the whole figure.
+      const pins = (track.hostPin || []).map((kv) => { const [id, v] = kv.split("="); return [id, Number(v)]; });
+      const pinHandles = pins.map(([id, v]) => [handles.get(id), v]).filter(([h]) => h);
+      if (pinHandles.length) model.internalModel.on("beforeModelUpdate", () => { for (const [h, v] of pinHandles) core.setParameterValueById(h, v); });
       model.internalModel.on("afterMotionUpdate", () => {
         const p = st.cur;
         if (!p) return;
+        for (const i of hideIdx) core.setPartOpacityByIndex(i, 0);
         const set = (k, v) => { if (ids[k]) core.setParameterValueById(ids[k], v); };
         set("angleX", p.head[1] * DEG * 1.6); set("angleY", -p.head[0] * DEG * 1.6); set("angleZ", -p.head[2] * DEG * 1.4);
         set("bodyX", p.chest[1] * DEG * 2); set("bodyZ", -p.head[2] * DEG * 0.6);
@@ -100,7 +120,7 @@ export function Host({ width, height, track, framing = "waist", lipMode = "vowel
       });
       // The plugin's first draw in a page only uploads the textures and sets up the GL context, so it comes out blank. Do it now, off the clock.
       app.stage.addChild(model);
-      for (let i = 0; i < 3; i++) { model.update(1); app.renderer.render(app.stage); }
+      for (let i = 0; i < 3; i++) { model.update(1); clearTransparent(app), app.renderer.render(app.stage); }
       return st;
     })();
   }
@@ -110,7 +130,8 @@ export function Host({ width, height, track, framing = "waist", lipMode = "vowel
     ready.current.then((st) => {
       const { app, model } = st;
       const dt = 1000 / fps, blinks = track.blinks;
-      const start = Math.max(0, frame - RUN_IN);
+      const start = Math.max(0, frame - (track.hostRunIn || RUN_IN));
+      if (track.hostPhysicsReset) model.internalModel.physics?.initialize(); // every frame replays its own run-in from rest, so no state leaks from the previous frame (a lively rig otherwise builds up a shake)
       for (let f = start; f <= frame; f++) {
         const p = poseAt(f, fps, { lip: track.lip, open: track.open, cues: track.cues, blinks });
         const m = track[lipMode === "loud" ? "mouthLoud" : "mouthVowel"][Math.min(track.frames - 1, f)] || [0, 0];
@@ -118,12 +139,14 @@ export function Host({ width, height, track, framing = "waist", lipMode = "vowel
         p.breath01 = 0.5 + 0.5 * Math.sin((2 * Math.PI * f) / fps / 3.8);
         st.cur = p;
         model.elapsedTime = (f * dt);
-        if (f < frame) { model.internalModel.update(dt, f * dt); } else { model.update(dt); app.renderer.render(app.stage); }
+        const n = track.hostSubSteps || 1; // a stiff physics rig is unstable at 30 steps a second (it shakes); n smaller steps per frame keep it calm
+        for (let q = 0; q < n - 1; q++) model.internalModel.update(dt / n, f * dt);
+        if (f < frame) { model.internalModel.update(dt / n, f * dt); } else { model.update(dt / n); clearTransparent(app), app.renderer.render(app.stage); }
       }
       if (!app.canvas.isConnected) host.current.appendChild(app.canvas); // before continueRender, so the screenshot always sees it
       continueRender(handle);
     }).catch((e) => { console.error("CHESSHOST_LIVE2D", e && e.stack || e); cancelRender(e); });
   }, [frame]);
 
-  return <div ref={host} style={{ width, height, position: "relative" }} />;
+  return <div style={{ width: outW, height: outH, position: "relative", overflow: "hidden" }}><div ref={host} style={{ width, height, position: "absolute", left: 0, top: 0, transform: `scale(${1 / k})`, transformOrigin: "0 0" }} /></div>;
 }

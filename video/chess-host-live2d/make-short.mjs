@@ -1,7 +1,7 @@
 // One command: puzzle id + script in, a checked 1080x1920 Short out. Any failed check makes the command exit 1.
 //   node chess-host-live2d/make-short.mjs --puzzle QsWIr --script ~/.purplelink/chess-host/shorts/short-01/script.json [--voice af_sarah] [--max-load 8]
 // The script (private, outside the repo) is plain JSON:
-//   { "hook": "Can you find mate in two?", "setup": "...", "hold": 2, "headline": ["optional", "lines"], "chip": true,
+//   { "hook": "Can you find mate in two?", "setup": "...", "hold": 2, "teaser": false (optional: no final-position teaser during the hook), "headline": ["optional", "lines"], "chip": true,
 //     "solve": [ { "text": "...", "events": [ { "on": "words spoken", "ply": 2, "arrows": [["h6","g7"]], "marks": ["g7"] } ] } ],
 //     "close": "..." }
 // ply 1 is the puzzle position; ply 2 the first move of the solver. An event fires when its phrase starts in the narration.
@@ -32,14 +32,14 @@ const lastPly = entry.uci.split(" ").length;
 const headline = script.headline || [`${entry.side} to move.`, ...(mate ? [`Mate in ${words[nOwn]}.`] : [])];
 if (!script.hook || !script.setup || !script.solve?.length || !script.close) fail("script needs hook, setup, solve[] and close");
 const scenes = [
-  { narration: script.hook, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: [{ at: 0, ply: lastPly }, { atEnd: true, ply: 1 }] },
+  { narration: script.hook, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: script.teaser === false ? [{ at: 0, ply: 1 }] : [{ at: 0, ply: lastPly }, { atEnd: true, ply: 1 }] }, // "teaser": false keeps the hook on the puzzle position, so no answer shows before its beat
   { narration: script.setup, hold: script.hold ?? 2.0, cues: [], board: [{ at: 0, ply: 1 }] },
   ...script.solve.map((s) => ({ narration: s.text, cues: s.cues || [], board: (s.events || []).map((e) => ({ note: "", ...e })) })),
   { narration: script.close, cues: [], board: [{ at: 0, ply: lastPly }] },
 ];
 const sbId = `chess-short-${id}`;
 const storyboard = { id: sbId, voice: "en-GB-SoniaNeural", rate: "-4%",
-  meta: { layout: "hosttop", headline, title: headline.join(" "), sub: `${entry.side} to move, rated ${entry.rating}`, disclosure: "AI host, synthetic voice, engine-checked.", solveScene: 2, chip: script.chip !== false }, scenes };
+  meta: { layout: "hosttop", headline, title: headline.join(" "), sub: entry.rating ? `${entry.side} to move, rated ${entry.rating}` : `${entry.side} to move`, disclosure: "", solveScene: 2, chip: script.chip !== false }, scenes };
 const sbPath = path.join(dir, "storyboard.json");
 fs.writeFileSync(sbPath, JSON.stringify(storyboard, null, 1));
 fs.mkdirSync(outDir, { recursive: true });

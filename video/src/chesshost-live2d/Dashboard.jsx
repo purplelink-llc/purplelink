@@ -88,8 +88,35 @@ function chunk(words) {
   if (cur.length) out.push(cur);
   return out;
 }
+// Narration spells moves out for the voice ("knight takes e five"); captions show them in notation ("Nxe5", "e4", "Bc4+").
+// A bare "a" plus a number is left alone unless a piece word or "takes" comes first, so "a five minute game" stays prose.
+const PIECE = { king: "K", queen: "Q", rook: "R", bishop: "B", knight: "N" };
+const RANK = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
+export function notate(words) {
+  const bare = (w) => w.word.toLowerCase().replace(/[^a-z]/g, "");
+  const tail = (w) => (w.word.match(/[^A-Za-z]+$/) || [""])[0];
+  const out = [];
+  for (let i = 0; i < words.length; ) {
+    let j = i, pc = "", file = "", takes = false;
+    if (PIECE[bare(words[j])] && !tail(words[j])) { pc = PIECE[bare(words[j])]; j++; }
+    if (!pc && /^[a-h]$/.test(bare(words[j] || { word: "" })) && bare(words[j + 1] || { word: "" }) === "takes" && !tail(words[j])) { file = bare(words[j]); j++; }
+    if (words[j] && bare(words[j]) === "takes" && !tail(words[j])) { takes = true; j++; }
+    const f = words[j] && bare(words[j]), r = words[j + 1] && RANK[bare(words[j + 1])];
+    const fileOk = f && /^[a-h]$/.test(f) && !tail(words[j]) && (f !== "a" || pc || takes);
+    if (fileOk && r) {
+      let end = j + 1, mark = "";
+      const nx = words[end + 1] && bare(words[end + 1]);
+      if (!tail(words[end]) && (nx === "check" || nx === "checkmate")) { mark = nx === "check" ? "+" : "#"; end++; }
+      out.push({ word: `${pc}${file}${takes ? "x" : ""}${f}${r}${mark}${tail(words[end])}`, start: words[i].start, end: words[end].end });
+      i = end + 1; continue;
+    }
+    out.push(words[i]); i++;
+  }
+  return out;
+}
+
 export function Captions({ words, size, t }) {
-  const chunks = React.useMemo(() => chunk(words), [words]);
+  const chunks = React.useMemo(() => chunk(notate(words)), [words]);
   const c = chunks.find((ch) => t < ch[ch.length - 1].end + 0.35);
   if (!c || t < c[0].start - 0.15) return null;
   return <div style={{ font: `650 ${size}px ${SANS}`, color: C.ink, lineHeight: 1.22, letterSpacing: "-0.012em", textWrap: "pretty" }}>
@@ -131,7 +158,6 @@ export function Dashboard({ track, lipMode }) {
   const host = (
     <div style={{ width: hs, height: hs, borderRadius: 22, overflow: "hidden", position: "relative", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}`, flex: "none" }}>
       <Host width={hs} height={hs} track={track} lipMode={lipMode} framing="face" dpr={2} />
-      <div style={{ position: "absolute", left: 14, top: 14 }}><Pill>AI voice</Pill></div>
     </div>);
   const engine = (
     <div style={{ flex: 1, minWidth: 0, height: hs, background: C.panel, border: `1px solid ${C.edge}`, borderRadius: 22, padding: tall ? "22px 26px" : "28px 32px", boxSizing: "border-box", display: "flex", flexDirection: "column" }}>
@@ -171,7 +197,6 @@ export function Dashboard({ track, lipMode }) {
         </div>
         <div style={{ position: "absolute", left: 48, top: 262, width: hw, height: hh, borderRadius: 26, overflow: "hidden", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}` }}>
           <Host width={hw} height={hh} track={track} lipMode={lipMode} framing="bust" dpr={2} />
-          <div style={{ position: "absolute", left: 18, top: 18 }}><Pill>AI voice</Pill></div>
           {!p.over && reveal && <div style={{ position: "absolute", left: 22, bottom: 20, display: "flex", alignItems: "baseline", gap: 14, background: "rgba(18,20,26,0.82)", borderRadius: 14, padding: "10px 18px" }}>
             <span style={{ font: `700 36px ${MONO}`, color: C.good }}>{scoreText(top[0].score, p.turn)}</span>
             <span style={{ font: `650 24px ${MONO}`, color: C.ink }}>{top[0].san.slice(0, 3).join(" ")}</span></div>}

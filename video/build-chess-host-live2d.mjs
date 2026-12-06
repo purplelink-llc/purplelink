@@ -32,8 +32,10 @@ const secs = (t) => (Date.now() - t) / 1000;
 
 const sdk = fs.existsSync(path.join(L2D, "sdk")) ? fs.readdirSync(path.join(L2D, "sdk")).find((d) => d.startsWith("CubismSdkForWeb")) : null;
 const core = sdk && path.join(L2D, "sdk", sdk, "Core", "live2dcubismcore.min.js");
-const modelDir = path.join(L2D, "haru", "runtime");
-if (!core || !fs.existsSync(core) || !fs.existsSync(path.join(modelDir, "haru.model3.json"))) { console.error(`missing Cubism Core or Haru under ${L2D}`); process.exit(2); }
+// Host model: Haru by default; --model-dir <folder holding the .model3.json> --model-file <name>.model3.json --model <short name> stages a bought model instead (never committed).
+const hostName = opt("model", "haru"), hostFile = opt("model-file", "haru.model3.json");
+const modelDir = opt("model-dir", null) ? path.resolve(opt("model-dir")) : path.join(L2D, "haru", "runtime");
+if (!core || !fs.existsSync(core) || !fs.existsSync(path.join(modelDir, hostFile))) { console.error(`missing Cubism Core or the host model (${hostFile}) under ${modelDir}`); process.exit(2); }
 const pub = path.join(ROOT, ".cache", "public-chess-host-live2d");
 const ignored = (p) => { try { execFileSync("git", ["check-ignore", "-q", p], { cwd: ROOT }); return true; } catch { return false; } };
 if (!ignored(path.join(pub, "chess-host-live2d", "live2dcubismcore.min.js")) || (!path.relative(path.join(ROOT, ".."), OUT).startsWith("..") && !ignored(path.join(OUT, "x.mp4")))) { console.error("refusing: staging folder or output folder is not git-ignored"); process.exit(2); }
@@ -44,10 +46,11 @@ const sb = JSON.parse(fs.readFileSync(sbPath, "utf8"));
 // ElevenLabs when a key is on this Mac (narrate.py reads ~/.config/purplelink/elevenlabs-api-key and never prints it); --kokoro forces local Kokoro.
 const narrEnv = flag("kokoro") ? { ...process.env, ELEVENLABS_DISABLE: "1" } : process.env;
 if (!flag("skip-narrate")) execFileSync(PY, [path.join(ROOT, "narrate.py"), sbPath], { stdio: "inherit", env: narrEnv });
+const episode = !!sb.lines; // an episode: boards come from named SAN lines, not from one puzzle
 const puzzleId = opt("puzzle", "0hLsm");
 const analysisPath = path.join(ROOT, ".cache", "chess-host-live2d", puzzleId === "0hLsm" ? "analysis.json" : `analysis-${puzzleId}.json`);
-if (!fs.existsSync(analysisPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "analyze.mjs"), puzzleId, "18", analysisPath], { stdio: "inherit" });
-const analysis = JSON.parse(fs.readFileSync(analysisPath, "utf8"));
+if (!episode && !fs.existsSync(analysisPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "analyze.mjs"), puzzleId, "18", analysisPath], { stdio: "inherit" });
+const analysis = episode ? { id: sb.id, rating: 0, plies: [{ turn: "w", depth: 0, nodes: 0, nps: 0, lines: [{ score: { cp: 0 }, san: [] }] }] } : JSON.parse(fs.readFileSync(analysisPath, "utf8"));
 const { Chess } = await import(pathToFileURL(path.join(ROOT, "..", "site/assets/vendor/chessjs/chess-1.4.0.js")).href);
 const timing = JSON.parse(fs.readFileSync(path.join(ROOT, ".cache", sb.id, "timing.json"), "utf8"));
 say(`narration engines: ${[...new Set(timing.scenes.map((s) => s.engine))].join(", ")}`);
@@ -62,7 +65,9 @@ const sil = (s, sr) => new Int16Array(Math.round(s * sr));
 const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], cues = [], boardEv = [];
 let revealAt = 0;
 let at = LEAD;
+const sceneStarts = [];
 for (const sc of timing.scenes) {
+  sceneStarts[sc.index] = at;
   const mp3 = path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`);
   const pcm = decode(mp3, SR);
   // Local TTS timings come back without punctuation; put the script's own tokens back (same count) so captions break at sentence ends.
@@ -122,40 +127,57 @@ for (const [name, m] of [["hybrid", mouthVowel], ["loud-only", mouthLoud]]) {
 const frames = rows.length;
 say(`lip-sync: ${frames} frames from ${seconds.toFixed(1)}s of audio in ${secs(t).toFixed(2)}s`);
 // board events -> position, last move, marks and arrows, resolved here so the renderer only reads data
+const resolveLine = (e) => { // named SAN line + ply -> position, last move, moves played so far
+  const g = new Chess(), played = [], sans = (sb.lines[e.line] || "").split(/\s+/).filter(Boolean); let last = [];
+  for (let i = 0; i < e.ply; i++) { const mv = g.move(sans[i]); if (!mv) { console.error(`line ${e.line}: illegal ${sans[i]}`); process.exit(3); } played.push(mv.san); last = [mv.from, mv.to]; }
+  return { fen: g.fen(), last, sans: played };
+};
+let stickyCard = null;
 const board = boardEv.sort((a, b) => a.t - b.t).map((e) => {
+  if (episode) {
+    if (e.card !== undefined) stickyCard = e.card;
+    const r = resolveLine(e);
+    return { t: Math.round(e.t * 1000) / 1000, line: e.line, ply: e.ply, evalPly: 0, fen: r.fen, last: r.last, sans: r.sans, marks: e.marks || [], arrows: e.arrows || [], card: stickyCard, note: "", varSan: null, on: e.on || null };
+  }
   const base = analysis.plies[e.ply], g = new Chess(base.fen);
   let last = base.move ? [base.move.from, base.move.to] : [], sans = [];
   for (const u of e.play || []) { const mv = g.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); last = [mv.from, mv.to]; sans.push(mv); }
   const varSan = sans.length ? sans.map((m) => `${m.color === "w" ? "28." : "27..."}${m.san}`).join(" ") : null;
   return { t: Math.round(e.t * 1000) / 1000, ply: e.ply, evalPly: e.ply, fen: g.fen(), last, note: e.note || "", marks: e.marks || [], arrows: e.arrows || [], varSan };
 });
-const track = { meta: sb.meta || null, revealAt, board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
+const chapters = (sb.chapters || []).map((c) => ({ title: c.title, scene: c.scene, t: Math.round(sceneStarts[c.scene] * 1000) / 1000 }));
+const hostProfile = opt("model-profile", null) ? (([top, size]) => ({ top, size }))(opt("model-profile").split(",").map(Number)) : null; // head top and head height as fractions of the model canvas height
+const hostHide = opt("hide-parts", "") ? opt("hide-parts").split(",") : []; // part ids drawn by default that must stay hidden (sample art, watermarks)
+const track = { hostModel: `${hostName}/${hostFile}`, hostProfile, hostHide, hostSuper: Number(opt("model-super", 1)), hostRunIn: Number(opt("run-in", 0)) || undefined, hostPhysicsReset: flag("physics-reset"), hostPin: opt("pin", "") ? opt("pin").split(",") : [], hostLoadParams: flag("load-params"), hostNoPhysics: flag("no-physics"), hostSubSteps: Number(opt("substeps", 1)), meta: sb.meta || null, revealAt, chapters, sceneStarts, board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
 
 // 4. stage public files (ignored cache) and bundle the spike's own entry
 fs.rmSync(pub, { recursive: true, force: true });
 const stage = path.join(pub, "chess-host-live2d");
-fs.mkdirSync(path.join(stage, "haru"), { recursive: true });
+fs.mkdirSync(path.join(stage, hostName), { recursive: true });
 fs.copyFileSync(core, path.join(stage, "live2dcubismcore.min.js"));
-fs.cpSync(modelDir, path.join(stage, "haru"), { recursive: true });
+fs.cpSync(modelDir, path.join(stage, hostName), { recursive: true });
 fs.cpSync(path.join(ROOT, "..", "site/games/chess/pieces/purplelink"), path.join(stage, "pieces"), { recursive: true }); // our own piece set (repo files)
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration-raw.wav")], { input: Buffer.from(track44.buffer) });
 const lufs = opt("lufs", null);
 if (lufs) { // two-pass loudnorm: measure, then apply with the measured values so the result lands on target
-  const raw = path.join(stage, "narration-raw.wav"), tgt = `I=${lufs}:TP=-1.5:LRA=7`;
+  const raw = path.join(stage, "narration-raw.wav"), tgt = `I=${lufs}:TP=-2.5:LRA=7`;
   const meas = spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", raw, "-af", `loudnorm=${tgt}:print_format=json`, "-f", "null", "-"], { encoding: "utf8" }).stderr;
   const m = JSON.parse(meas.match(/\{[^{}]*\}/)[0]);
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-af", `loudnorm=${tgt}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true`, "-ar", String(OUT_SR), path.join(stage, "narration.wav")]);
-  // loudnorm leaves a clip with long pauses about a LU low; measure the result with ebur128 and trim the difference with a plain gain
-  const got = Number(/I:\s+(-?[\d.]+) LUFS/.exec(spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", path.join(stage, "narration.wav"), "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr.split("Summary:")[1] || "")?.[1]);
-  const gain = Number(lufs) - got;
-  if (Number.isFinite(gain) && Math.abs(gain) > 0.3 && Math.abs(gain) < 4) {
-    const nw = path.join(stage, "narration-g.wav");
-    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", path.join(stage, "narration.wav"), "-af", `volume=${gain.toFixed(2)}dB`, nw]);
-    fs.renameSync(nw, path.join(stage, "narration.wav")); say(`loudness: ${got} LUFS, trimmed by ${gain.toFixed(2)} dB`);
+  // loudnorm leaves a clip with long pauses about a LU low, and AAC overshoots by about a dB. So: trim by a plain gain, then a gentle limiter (ceiling 0.77, about -2.3 dBFS) that keeps the
+  // encoded peak under -1 dBFS; the limiter takes a little loudness off, so measure again and repeat (at most 3 passes) until within 0.2 LU of the target.
+  const lufsOf = (f) => Number(/I:\s+(-?[\d.]+) LUFS/.exec(spawnSync("ffmpeg", ["-hide_banner", "-nostats", "-i", f, "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr.split("Summary:")[1] || "")?.[1]);
+  const nw = path.join(stage, "narration.wav"), tmpw = path.join(stage, "narration-g.wav");
+  for (let pass = 0; pass < 3; pass++) {
+    const got = lufsOf(nw), gain = Number(lufs) - got;
+    if (!Number.isFinite(gain) || Math.abs(gain) > 4 || (pass > 0 && Math.abs(gain) <= 0.2)) break;
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", nw, "-af", `volume=${gain.toFixed(2)}dB,alimiter=limit=0.77:attack=3:release=60:level=false`, tmpw]);
+    fs.renameSync(tmpw, nw); say(`loudness pass ${pass + 1}: ${got} LUFS, gain ${gain.toFixed(2)} dB, then limiter`);
   }
   fs.rmSync(raw); } else fs.renameSync(path.join(stage, "narration-raw.wav"), path.join(stage, "narration.wav"));
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, "track.json"), JSON.stringify(track));
+if (episode) fs.writeFileSync(path.join(stage, "track.json"), JSON.stringify(track));
 t = Date.now();
 const serveUrl = await bundle({ entryPoint: path.join(ROOT, "src", "chesshost-live2d", "index.jsx"), publicDir: pub });
 say(`bundle: ${secs(t).toFixed(1)}s`);
@@ -174,7 +196,7 @@ function qa(file, comp) {
   if (bad.length) process.exitCode = 1;
 }
 const lipMode = opt("lip", "vowel"), suffix = opt("suffix", "");
-const inputProps = { track, lipMode };
+const inputProps = episode ? { lipMode, variant: opt("variant", "A") } : { track, lipMode };
 const conc = Number(opt("concurrency", 4));
 let metaSeen = false;
 const onBrowserLog = (l) => {
@@ -189,6 +211,32 @@ for (const id of opt("only", "L2dDashWide,L2dDashTall,L2dBoardWide,L2dBoardTall,
       await renderStill({ composition: comp, serveUrl, output: path.join(OUT, "stills", `${id}${suffix}-${Number(s).toFixed(2).padStart(5, "0")}.png`), inputProps, frame: Math.round(Number(s) * FPS), chromiumOptions: GL, timeoutInMilliseconds: 120000, onBrowserLog, logLevel: "error" });
     }
     say(`${id}: stills ${stills}`);
+    continue;
+  }
+  if (episode && id === "L2dLong") { // chunks of N seconds, muted; each chunk starts only when the machine is quiet; then concat and mux the narration once
+    if (opt("clip", null)) { // test aid: render only frames a-b of the long episode, muted, to <out>/clip<suffix>.mp4
+      const [ca, cb] = opt("clip").split("-").map(Number);
+      await renderMedia({ composition: comp, serveUrl, codec: "h264", crf: 17, outputLocation: path.join(OUT, `clip${suffix}.mp4`), muted: true, frameRange: [ca, cb], inputProps, concurrency: conc, chromiumOptions: GL, timeoutInMilliseconds: 180000, onBrowserLog });
+      say(`clip frames ${ca}-${cb} done`); continue;
+    }
+    const chunkS = Number(opt("chunk-seconds", 90)), per = Math.round(chunkS * FPS), parts = [];
+    // busy = a real worker process (Blender, python, node, ffmpeg) is running a cugeo job; shells are ignored, so an idle wait loop whose command line merely names the job cannot block this build
+  const busy = () => spawnSync("ps", ["-axo", "comm=,args="], { encoding: "utf8" }).stdout.split("\n").some((l) => /^(Blender|[Pp]ython[\d.]*|node|ffmpeg)$/.test(l.trim().split(/\s+/)[0].split("/").pop()) && /earthchange|terrain\.py|cugeo-proto/.test(l) && !l.includes("build-chess-host-live2d"));
+    const startMax = Number(opt("start-load", 6)), pauseAt = Number(opt("pause-load", 8));
+    let renderS = 0, waited = 0;
+    for (let a = 0, i = 0; a < comp.durationInFrames; a += per, i++) {
+      const b = Math.min(comp.durationInFrames - 1, a + per - 1), out = path.join(OUT, `chunk-${String(i).padStart(2, "0")}.mp4`);
+      while (os.loadavg()[0] > (i === 0 ? startMax : pauseAt) || busy()) { waited += 20; spawnSync("sleep", ["20"]); }
+      const c0 = Date.now();
+      await renderMedia({ composition: comp, serveUrl, codec: "h264", crf: 17, outputLocation: out, muted: true, frameRange: [a, b], inputProps, concurrency: conc, chromiumOptions: GL, timeoutInMilliseconds: 180000, onBrowserLog });
+      renderS += (Date.now() - c0) / 1000; parts.push(out); say(`chunk ${i}: frames ${a}-${b} in ${((Date.now() - c0) / 1000).toFixed(0)}s (load ${os.loadavg()[0].toFixed(1)})`);
+    }
+    fs.writeFileSync(path.join(OUT, "concat.txt"), parts.map((f) => `file '${f}'`).join("\n"));
+    execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", path.join(OUT, "concat.txt"), "-i", path.join(stage, "narration.wav"), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", path.join(OUT, `${id}${suffix}.mp4`)]);
+    for (const f of parts) fs.rmSync(f);
+    fs.rmSync(path.join(OUT, "concat.txt"));
+    qa(path.join(OUT, `${id}${suffix}.mp4`), comp);
+    say(`${id}${suffix}: ${comp.durationInFrames} frames, render ${renderS.toFixed(0)}s (+${waited}s waiting for a quiet machine) = ${(comp.durationInFrames / renderS).toFixed(1)} fps, ${((comp.durationInFrames / FPS) / renderS).toFixed(2)}x real time (concurrency ${conc})`);
     continue;
   }
   t = Date.now();

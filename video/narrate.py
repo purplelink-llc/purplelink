@@ -199,9 +199,11 @@ def synth_kokoro_batch(items: list[tuple[str, Path]], voice: str, rate: str) -> 
                    ESPEAK_DATA_PATH="/opt/homebrew/share/espeak-ng-data",
                    PHONEMIZER_ESPEAK_LIBRARY="/opt/homebrew/lib/libespeak-ng.dylib")
         try:
-            subprocess.run([str(KOKORO_PY), str(KOKORO_RUNNER), "--jobs", str(Path(d) / "jobs.json"),
+            run = subprocess.run([str(KOKORO_PY), str(KOKORO_RUNNER), "--jobs", str(Path(d) / "jobs.json"),
                             "--results", str(Path(d) / "results.json")], env=env, capture_output=True, text=True,
                            timeout=60 + 30 * len(items), stdin=subprocess.DEVNULL)
+            if run.returncode != 0:
+                print(f"Kokoro runner exited {run.returncode}: {(run.stderr or '')[-400:]}", file=sys.stderr)
         except subprocess.TimeoutExpired:
             print("Kokoro timed out; using edge-tts", file=sys.stderr)
             return out
@@ -361,6 +363,51 @@ def narrate_vibevoice(sb: dict, out_dir: Path, old: dict, force: bool) -> list[d
     return scenes
 
 
+# ---- shared voice store ------------------------------------------------------------------------------------------
+# Every narrated scene is also kept in .cache/voice-store/<hash>.mp3 + .json (git-ignored), under the same hash that
+# already names engine, voice id, model, rate and text. A scene any earlier storyboard voiced (a stock opener, "Now, the
+# board.", a sign-off) is copied from there instead of synthesised again: byte-identical audio, no ElevenLabs characters.
+# VOICE_STORE=0 turns it off. Edge-tts audio is never stored (it is only a fallback).
+STORE = HERE / ".cache" / "voice-store"
+STORE_STATS = {"hit": 0, "miss": 0, "put": 0}
+
+
+def store_on() -> bool:
+    return os.environ.get("VOICE_STORE", "1") != "0"
+
+
+def store_get(h: str, mp3: Path) -> dict | None:
+    src, meta = STORE / f"{h}.mp3", STORE / f"{h}.json"
+    if not (store_on() and h and src.exists() and meta.exists()):
+        return None
+    import shutil
+    shutil.copyfile(src, mp3)
+    STORE_STATS["hit"] += 1
+    return json.loads(meta.read_text())
+
+
+def store_put(h: str, mp3: Path, scene: dict) -> None:
+    if not (store_on() and h and mp3.exists() and scene.get("engine") in ("elevenlabs", "kokoro")):
+        return
+    import shutil
+    STORE.mkdir(parents=True, exist_ok=True)
+    if not (STORE / f"{h}.mp3").exists():
+        tmp = STORE / f".{h}.mp3.tmp"
+        shutil.copyfile(mp3, tmp)
+        os.replace(tmp, STORE / f"{h}.mp3")
+        STORE_STATS["put"] += 1
+    keep = {k: scene[k] for k in ("duration", "words", "engine", "match") if k in scene}
+    (STORE / f"{h}.json").write_text(json.dumps(keep))
+
+
+def store_scene(sb: dict, i: int, h: str, mp3: Path) -> dict | None:
+    """The scene dict for scene i from the store, or None on a miss."""
+    got = store_get(h, mp3)
+    if got is None:
+        return None
+    return {"index": i, "audio": f"audio/{sb['id']}/scene-{i}.mp3", "hash": h, **got}
+
+
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     force = "--force" in sys.argv
@@ -399,7 +446,8 @@ def main() -> None:
         h = hashlib.sha1(kk.encode() + f"{voice}|{rate}|{text}".encode()).hexdigest()[:12]
         prev = old.get(i)
         mp3 = out_dir / "audio" / f"scene-{i}.mp3"
-        if use_kokoro and text and (force or not (prev and prev.get("hash") == h and mp3.exists())):
+        in_store = store_on() and (STORE / f"{h}.mp3").exists() and (STORE / f"{h}.json").exists()
+        if use_kokoro and text and (force or not (prev and prev.get("hash") == h and mp3.exists()) and not in_store):
             pending.append((text, mp3))
     kokoro_words = synth_kokoro_batch(pending, voice, rate) if use_kokoro else {}
     scenes = []
@@ -415,8 +463,16 @@ def main() -> None:
         prev = old.get(i)
         if not force and prev and prev.get("hash") == h and mp3.exists():
             scenes.append(prev)
+            store_put(h, mp3, prev)
             print(f"scene {i}: cached ({prev['duration']:.2f}s)")
             continue
+        hit = None if force else store_scene(sb, i, h, mp3)
+        if hit:
+            scenes.append(hit)
+            print(f"scene {i}: voice store ({hit['duration']:.2f}s)")
+            continue
+        if key or use_kokoro:
+            STORE_STATS["miss"] += 1
         raw = None
         if key:
             try:
@@ -431,15 +487,19 @@ def main() -> None:
                 print(f"scene {i}: Kokoro failed; using edge-tts", file=sys.stderr)
                 engine = "edge"
                 h = hashlib.sha1(f"{voice}|{rate}|{text}".encode()).hexdigest()[:12]
+        if raw is None and os.environ.get("NO_CLOUD_TTS"):
+            sys.exit(f"scene {i}: no local audio and NO_CLOUD_TTS is set; refusing to use edge-tts (a cloud service)")
         if raw is None:
             raw = asyncio.run(synth(text, voice, rate, mp3))
         words = restore_punctuation(raw, text)
         dur = probe_duration(mp3)
         scenes.append({"index": i, "audio": f"audio/{sb['id']}/scene-{i}.mp3", "duration": dur,
                        "words": words, "hash": h, "engine": engine})
+        store_put(h, mp3, scenes[-1])
         print(f"scene {i}: {engine}, {len(words)} words, {dur:.2f}s")
     timing_path.write_text(json.dumps({"voice": voice, "rate": rate, "scenes": scenes}, indent=1))
     print(f"wrote {timing_path}")
+    print(f"voice store: {STORE_STATS['hit']} hit, {STORE_STATS['miss']} synthesised, {STORE_STATS['put']} added")
 
 
 if __name__ == "__main__":

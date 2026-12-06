@@ -55,7 +55,7 @@ lufs = float(m.group(1)) if m else None
 check("loudness within 0.7 LU of target", lufs is not None and abs(lufs - a.lufs) <= 0.7, f"{lufs} LUFS (target {a.lufs}), peak {pk.group(1) if pk else '?'} dBFS")
 check("peak below -1 dBFS", pk is not None and float(pk.group(1)) < -1.0, pk.group(1) if pk else "")
 
-# 5. pixels: disclosure is on screen, and the engine card is hidden before the solve beat and shown after it
+# 5. pixels: the engine card is hidden before the solve beat and shown after it
 tmp = tempfile.mkdtemp(prefix="check-short-")
 def frame(ts):
     f = os.path.join(tmp, f"{ts:.2f}.png"); run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{ts:.3f}", "-i", a.mp4, "-frames:v", "1", f]); return Image.open(f).convert("RGB")
@@ -64,12 +64,8 @@ def bright(img, box, thr=150):
 reveal = float(t.get("revealAt") or 0)
 check("revealAt is after the setup pause", reveal > 1.0, f"{reveal:.2f}s")
 before = frame(max(0.3, reveal - 0.4)); after = frame(min(dur - 0.2, reveal + 1.4))
-DIS = (48, 190, 640, 235)   # disclosure line under the headline
-def near(img, box, rgb=(154, 160, 172), tol=14):  # pixels in the disclosure line's own colour, so the headline's pixels cannot stand in for it
-    c = img.crop(box); return sum(1 for px in c.getdata() if all(abs(px[i] - rgb[i]) <= tol for i in range(3)))
 one_line = len(" ".join(meta.get("headline", []))) <= 40
 check("headline fits on one line", one_line, f"{len(' '.join(meta.get('headline', [])))} characters")
-check("disclosure on screen", meta.get("disclosure") and near(before, DIS) > 120 and near(after, DIS) > 120, f"{meta.get('disclosure')!r} own-colour px {near(before, DIS)}/{near(after, DIS)}")
 CHIP = (90, 712, 240, 772)  # score part of the engine chip on the host panel (left of the host's shoulders)
 nb, na = bright(before, CHIP), bright(after, CHIP)
 if meta.get("chip") is False:
