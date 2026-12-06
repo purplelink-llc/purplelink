@@ -47,10 +47,11 @@ const sb = JSON.parse(fs.readFileSync(sbPath, "utf8"));
 const narrEnv = flag("kokoro") ? { ...process.env, ELEVENLABS_DISABLE: "1" } : process.env;
 if (!flag("skip-narrate")) execFileSync(PY, [path.join(ROOT, "narrate.py"), sbPath], { stdio: "inherit", env: narrEnv });
 const episode = !!sb.lines; // an episode: boards come from named SAN lines, not from one puzzle
+const plain = !!sb.plain; // not a chess video at all (LWYL host Shorts): no puzzle, no board events, the composition reads meta only
 const puzzleId = opt("puzzle", "0hLsm");
 const analysisPath = path.join(ROOT, ".cache", "chess-host-live2d", puzzleId === "0hLsm" ? "analysis.json" : `analysis-${puzzleId}.json`);
-if (!episode && !fs.existsSync(analysisPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "analyze.mjs"), puzzleId, "18", analysisPath], { stdio: "inherit" });
-const analysis = episode ? { id: sb.id, rating: 0, plies: [{ turn: "w", depth: 0, nodes: 0, nps: 0, lines: [{ score: { cp: 0 }, san: [] }] }] } : JSON.parse(fs.readFileSync(analysisPath, "utf8"));
+if (!episode && !plain && !fs.existsSync(analysisPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "analyze.mjs"), puzzleId, "18", analysisPath], { stdio: "inherit" });
+const analysis = (episode || plain) ? { id: sb.id, rating: 0, plies: [{ turn: "w", depth: 0, nodes: 0, nps: 0, lines: [{ score: { cp: 0 }, san: [] }] }] } : JSON.parse(fs.readFileSync(analysisPath, "utf8"));
 const { Chess } = await import(pathToFileURL(path.join(ROOT, "..", "site/assets/vendor/chessjs/chess-1.4.0.js")).href);
 const timing = JSON.parse(fs.readFileSync(path.join(ROOT, ".cache", sb.id, "timing.json"), "utf8"));
 say(`narration engines: ${[...new Set(timing.scenes.map((s) => s.engine))].join(", ")}`);
@@ -221,7 +222,7 @@ function qa(file, comp) {
   if (bad.length) process.exitCode = 1;
 }
 const lipMode = opt("lip", "vowel"), suffix = opt("suffix", "");
-const inputProps = episode ? { lipMode, variant: opt("variant", "A") } : { track, lipMode };
+const inputProps = (episode && !plain) ? { lipMode, variant: opt("variant", "A") } : { track, lipMode };
 const conc = Number(opt("concurrency", 4));
 let metaSeen = false;
 const onBrowserLog = (l) => {
