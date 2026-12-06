@@ -40,7 +40,8 @@ const shout = (size, color) => ({ font: `900 ${size}px ${SANS}`, color, letterSp
 const STICKER = ["7px 0", "-7px 0", "0 7px", "0 -7px", "5px 5px", "-5px 5px", "5px -5px", "-5px -5px"].map((o) => `drop-shadow(${o} 0 #ffffff)`).join(" ") + " drop-shadow(0 18px 30px rgba(0,0,0,0.45))";
 
 export function ThumbHype({ track, variant = "L1" }) {
-  const v = HYPE[variant] || HYPE.L1;
+  // A storyboard can carry its own thumbnails: meta.hype = { "<variant>": { fen, rings, arrows, lines, face, bg } } (weekly long job)
+  const v = track?.meta?.hype?.[variant] || HYPE[variant] || HYPE.L1;
   const hostTrack = React.useMemo(() => track && { ...track, hostPin: [...(track.hostPin || []), ...FACE[v.face]] }, [track, v.face]);
   const longest = Math.max(...v.lines.map((l) => l.length)), size = longest > 9 ? 98 : 106; // two lines must end above the board (top 236 at -4 deg)
   return (
