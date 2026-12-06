@@ -14,10 +14,17 @@ Photo originals are opened for reading only: picks are copied into the entry fol
   contests.py queue ID [--offline]           write and lint an approval-queue item for a prefilled entry
   contests.py mark ID STATUS [--note T] [--url U] [--terms-matched yes|no]
                                              entered, skipped, rejected, shortlisted, won, lost (Ben's record); --minutes N logs time too
+  contests.py research-due                   exit 0 only on the first Monday of a month when the pass has not run yet
+  contests.py research-brief                 the monthly Sonnet task's prompt (research-pass.md plus the deadline-read list)
+  contests.py research-check [FILES]         validate proposals/research-*.json; record the pass when clean
+  contests.py feeds [--offline]              read the feeds (Grants.gov, NSF, WikiCFP RSS; howtomarketagame festivals) into proposals/
+  contests.py draft ID                       write a drafting brief for a model session (facts, questions, rules)
+  contests.py lint-draft ID                  check <entry>/draft.md: queue lint, invented numbers, voice-pass line
   contests.py minutes ID N [--note T]        log minutes spent on one contest (the stop rule counts them with entries)
   contests.py weekly [--offline]             scan, pick, prefill and queue the picks, write the digest (launchd job)
 
-State lives in ~/.purplelink/contests/ (PURPLELINK_CONTESTS): ledger.json, pages/<id>.txt and proposals/*.json
+State lives in ~/.purplelink/contests/ (PURPLELINK_CONTESTS): ledger.json, answers.json (private approved answers per product,
+never in the repo; template: scripts/contests/answers.example.json), pages/<id>.txt and proposals/*.json
 (research finds that are not in the registry yet; shown in the digest, never picked).
 """
 from __future__ import annotations
@@ -56,6 +63,7 @@ def paths() -> dict:
     state = env_path("PURPLELINK_CONTESTS", HOME / ".purplelink" / "contests")
     return {
         "state": state, "ledger": state / "ledger.json", "pages": state / "pages", "proposals": state / "proposals",
+        "answers": env_path("PURPLELINK_CONTEST_ANSWERS", state / "answers.json"),
         "sources": env_path("PURPLELINK_CONTEST_SOURCES", HERE / "sources.json"),
         "profile": env_path("PURPLELINK_CONTEST_PROFILE", HERE / "profile.json"),
         "briefs": env_path("PURPLELINK_CONTEST_BRIEFS", SHARED / "docs" / "growth-briefs" / "contests"),
@@ -1055,6 +1063,121 @@ def product_images(site: Path, product: str) -> list:
     return sorted(set(found))[:10]
 
 
+# ---------------------------------------------------------------- game answers
+GAME_FIELDS = [("one_line_pitch", "One-line pitch"), ("stage", "Stage"), ("team", "Team"), ("differentiator", "What makes it different"),
+               ("trailer_url", "Trailer link"), ("press_kit_url", "Press kit"), ("steam_url", "Steam page"), ("build_url", "Build link"),
+               ("key_count", "Steam keys offered"), ("key_count_if_selected", "Keys offered if selected"),
+               ("ai_art_disclosure", "AI-art disclosure")]
+DEFAULT_QUESTIONS = ["One-line pitch", "Describe the game in a short paragraph", "Team and roles", "Current stage and release plan",
+                     "What makes it different", "Is any AI-generated or AI-assisted material used? Describe it",
+                     "Links: trailer, press kit, Steam page, build"]
+
+
+def load_answers(p: dict, product: str) -> dict:
+    """The private approved answers for one product. The file lives outside the repo; a path inside the repo is refused
+    so the answers can never be committed by accident. Missing file or product gives an empty dict."""
+    path = Path(p["answers"])
+    try:
+        path.resolve().relative_to(REPO)
+        raise SystemExit(f"answers file {path} is inside the repo; keep it in ~/.purplelink/contests/")
+    except ValueError:
+        pass
+    data = load_json(path, {}) or {}
+    ans = data.get(product) if isinstance(data, dict) else None
+    return {k: v for k, v in (ans or {}).items() if not k.startswith("_") and v not in ("", None)}
+
+
+def llms_line(site: Path, name: str) -> str:
+    """The public one-line description of a product from site/llms.txt (a bullet like '- Name (text): url')."""
+    txt = (site / "llms.txt").read_text() if (site / "llms.txt").exists() else ""
+    m = re.search(rf"^- {re.escape(name)} \((.+?)\):", txt, re.M | re.I)
+    return plain(m.group(1)) if m else ""
+
+
+def game_section(p: dict, rec: dict) -> tuple:
+    """(markdown lines, statement, missing field labels). Every value comes from the answers file; the one exception is
+    the pitch, which falls back to the public llms.txt line and says so. A missing value reads 'Ben fills', never a guess."""
+    ans = load_answers(p, rec.get("product", ""))
+    missing = []
+    lines = ["## Game answers", "", f"From the private answers file ({p['answers']}); copied, never invented. Missing fields are yours to fill.", ""]
+    pitch_src = ""
+    if "one_line_pitch" not in ans:
+        fb = llms_line(p["site"], (rec.get("product") or "").replace("-", " ").title().replace(" ", ""))
+        if fb:
+            ans["one_line_pitch"], pitch_src = fb, " (from site/llms.txt; not in the answers file)"
+    for key, label in GAME_FIELDS:
+        if key in ans:
+            lines.append(f"- {label}: {ans[key]}" + (pitch_src if key == "one_line_pitch" else ""))
+        else:
+            lines.append(f"- {label}: **Ben fills**")
+            missing.append(label)
+    rule = rec.get("ai_text") or (f"AI-art rule: {rec['ai_art']}" if rec.get("ai_art") else "")
+    lines += ["", f"The contest's AI rule: {rule or 'not recorded; read the rules'}. Disclose in the first paragraph where the form allows it."]
+    lines += ["", "Essay and long-answer fields are drafted by a model on request (`contests.py draft`), checked by `lint-draft`, and",
+              "edited by you. Until then they read 'Ben writes'. Nothing is submitted by the finder.", ""]
+    statement = ans.get("one_line_pitch", "") + (" " + ans["ai_art_disclosure"] if ans.get("ai_art_disclosure") else "")
+    return lines, statement.strip() or "Game entry: answers are in entry.md. Ben fills the missing fields.", missing
+
+
+def draft_brief(p: dict, rec: dict, today: dt.date) -> Path:
+    """The brief a model session works from to draft form answers. The finder itself calls no model."""
+    if not rec.get("entry_dir"):
+        raise SystemExit(f"prefill {rec['id']} first")
+    ans = load_answers(p, rec.get("product", ""))
+    qs = rec.get("form_questions") or DEFAULT_QUESTIONS
+    out = Path(rec["entry_dir"]) / "draft-brief.md"
+    lines = [f"# Drafting brief: {rec['name']}", "",
+             "For a model session. Draft the answers below into `draft.md` in this folder. Nothing is submitted, and no answer",
+             "leaves this folder until Ben has edited it and entered it himself.", "", "## Rules", "",
+             "- Use only the facts below. Do not invent a number, date, award, quote or feature; write 'Ben fills' instead.",
+             "- Write in Ben's voice: run the `benampel` skill over the draft from the first pass.",
+             "- No em dashes, no emoji, no marketing buzzwords. Calm, plain, specific.",
+             "- If the contest asks about AI use, state it plainly in the first paragraph: " + (ans.get("ai_art_disclosure") or "Ben fills"),
+             f"- Keep each answer under {int(rec.get('answer_word_cap') or ANSWER_WORD_CAP)} words.",
+             "- End draft.md with the line `Voice pass: benampel, <date>` once the skill has run. `contests.py lint-draft` refuses a draft without it.",
+             "", "## Facts (from the private answers file)", ""] + [f"- {l}: {ans[k]}" for k, l in GAME_FIELDS if k in ans] \
+        + ["", "## Questions", ""] + [f"- {q}" for q in qs] + ["", f"Rules page: {rec['url']}", f"Deadline: {rec.get('deadline')}", ""]
+    out.write_text("\n".join(lines))
+    return out
+
+
+ANSWER_WORD_CAP = 150
+
+
+def lint_draft(p: dict, rec: dict) -> list:
+    """Problems with <entry>/draft.md, [] when clean. Uses the queue's own copy rules (em dash, emoji, banned phrases),
+    a per-answer word cap, a check that every number in the draft comes from the answers file or the registry, and the
+    voice-pass line. The draft is never submitted by anything here."""
+    path = Path(rec.get("entry_dir") or "") / "draft.md"
+    if not path.is_file():
+        return [f"no draft at {path}"]
+    text = path.read_text()
+    spec = importlib.util.spec_from_file_location("approval_queue", p["queue_script"])
+    aq = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(aq)
+    problems = []
+    if "—" in text:
+        problems.append("em dash in draft")
+    if aq.EMOJI.search(text):
+        problems.append("emoji in draft")
+    low = text.lower()
+    problems += [f"phrase: {ph}" for ph in aq.BANNED_PHRASES if ph in low]
+    cap = int(rec.get("answer_word_cap") or ANSWER_WORD_CAP)
+    for block in re.split(r"\n(?=#+ )", text):
+        n = len(aq.words(block))
+        if n > cap:
+            problems.append(f"an answer is {n} words, over {cap}: {block.strip().splitlines()[0][:40]}")
+    ans = load_answers(p, rec.get("product", ""))
+    known = " ".join([" ".join(map(str, ans.values())), " ".join(str(v) for v in rec.values() if isinstance(v, (str, int, float)))])
+    known_nums = set(re.findall(r"\d+(?:[.,]\d+)?", known))
+    body = re.sub(r"Voice pass:.*", "", text)
+    for num in sorted(set(re.findall(r"\d+(?:[.,]\d+)?", body)) - known_nums):
+        problems.append(f"number {num} is not in the answers file or the registry entry")
+    if not re.search(r"^Voice pass: benampel, \d{4}-\d\d-\d\d\s*$", text, re.M):
+        problems.append("no voice-pass line: run the benampel skill, then end the draft with 'Voice pass: benampel, YYYY-MM-DD'")
+    return problems
+
+
 def hub_module(p: dict):
     spec = importlib.util.spec_from_file_location("hub", p["hub_script"])
     mod = importlib.util.module_from_spec(spec)
@@ -1173,6 +1296,11 @@ def prefill(p: dict, led: dict, rid: str, n, today: dt.date, photos=None) -> Pat
                       f"- Why it fits: {', '.join(ph['why'])}", f"- Title for the form: {ph['title']}",
                       f"- Description for the form: {photo_statement(ph)}", ""]
         statement = f"{len(picks)} photos for {rec['name']}: " + "; ".join(ph["title"] for ph in picks) + "."
+    elif rec.get("group") == "game-festival":
+        out.mkdir(parents=True, exist_ok=True)
+        glines, statement, missing = game_section(p, rec)
+        lines += glines
+        rec["answers_missing"] = missing
     else:
         out.mkdir(parents=True, exist_ok=True)
         heading, para = product_section(p["site"], rec["product"])
@@ -1376,6 +1504,110 @@ def mark(led: dict, rid: str, status: str, note: str = "", url: str = "", terms_
     return rec
 
 
+# ---------------------------------------------------------------- deadline reads and the research pass
+RESEARCH_GROUPS = {"photo", "app-award", "pitch", "grant", "academic-award", "game-festival", "showcase", "casting", "research-grant"}
+AVOID_HOSTS = ("devpost.com", "producthunt.com", "f6s.com", "grantwatch.com", "candid.org", "filmfreeway.com")
+DEADLINE_STATUSES = {"verified", "expected", "rolling", "unknown"}
+
+
+def track_deadline_reads(led: dict, today: dt.date) -> None:
+    """Counts the weekly runs in which an open, non-watch registry item still has no verified deadline. Run once a week
+    (a second run in the same ISO week adds nothing). A verified deadline, or a rolling one, resets the count."""
+    week = "%d-W%02d" % today.isocalendar()[:2]
+    for r in led["contests"].values():
+        if r.get("source") != "registry" or r.get("status") != "open" or lane_of(r) == "watch" or r.get("deadline_status") == "rolling" \
+                or (r.get("deadline_status") == "verified" and r.get("deadline")):
+            for k in ("deadline_unverified_runs", "deadline_unverified_week"):
+                r.pop(k, None)
+            continue
+        if r.get("deadline_unverified_week") != week:
+            r["deadline_unverified_runs"] = int(r.get("deadline_unverified_runs") or 0) + 1
+            r["deadline_unverified_week"] = week
+
+
+def deadline_reads(led: dict, min_runs: int = 2) -> list:
+    """Items whose deadline has been unknown or only expected for `min_runs` digests running: the list the monthly research
+    pass reads first, and the one a person can clear by verifying a date and updating the registry entry."""
+    out = [r for r in led["contests"].values() if int(r.get("deadline_unverified_runs") or 0) >= min_runs and r.get("status") == "open"]
+    return sorted(out, key=lambda r: (-int(r.get("deadline_unverified_runs") or 0), r["name"]))
+
+
+def research_due(today: dt.date, led: dict) -> str:
+    """'' when the monthly pass is due: today is the first Monday of the month and the pass has not been checked this month.
+    Otherwise why not."""
+    if today.weekday() != 0 or today.day > 7:
+        return "not the first Monday of the month"
+    last = (led.get("research_pass") or {}).get("checked") or ""
+    if last[:7] == today.isoformat()[:7]:
+        return f"already checked on {last}"
+    return ""
+
+
+def research_brief(p: dict, led: dict, today: dt.date) -> str:
+    """The task prompt: research-pass.md plus today's date and the 'Needs a deadline read' list."""
+    reads = [f"- {r['id']}: {r['name']}, {r['url']} (deadline {r.get('deadline') or 'none'} is {r.get('deadline_status') or 'unknown'}; "
+             f"{r.get('deadline_unverified_runs')} digests running)" for r in deadline_reads(led)]
+    return (HERE / "research-pass.md").read_text() + f"\n## Today\n\nToday is {today.isoformat()}.\n\n## Needs a deadline read\n\n" \
+        + ("\n".join(reads) or "- none") + "\n"
+
+
+def check_proposal_item(item, profile: dict) -> list:
+    """Problems with one research item; [] when it can sit in proposals/."""
+    if not isinstance(item, dict):
+        return ["not an object"]
+    bad = []
+    for k in ("name", "url", "group", "deadline_status", "read", "why"):
+        if not item.get(k):
+            bad.append(f"missing {k}")
+    url = str(item.get("url") or "")
+    if url and not url.startswith("https://"):
+        bad.append("url must be https")
+    if url and any(host_of(url).endswith(h) for h in AVOID_HOSTS):
+        bad.append(f"never read or listed from {host_of(url)}")
+    if item.get("group") and item["group"] not in RESEARCH_GROUPS:
+        bad.append(f"group {item['group']!r} is not one of {sorted(RESEARCH_GROUPS)}")
+    if item.get("deadline_status") and item["deadline_status"] not in DEADLINE_STATUSES:
+        bad.append("deadline_status must be verified, expected, rolling or unknown")
+    dl = item.get("deadline")
+    if dl is not None:
+        try:
+            dt.date.fromisoformat(str(dl))
+        except ValueError:
+            bad.append("deadline must be YYYY-MM-DD or null")
+    if item.get("deadline_status") == "verified" and not dl:
+        bad.append("a verified deadline needs a date")
+    if "fee" in item and item["fee"] is not None and not isinstance(item["fee"], (int, float)):
+        bad.append("fee must be a number or null")
+    try:
+        dt.date.fromisoformat(str(item.get("read") or ""))
+    except ValueError:
+        bad.append("read must be YYYY-MM-DD")
+    if item.get("name") and blocked(item, profile):
+        bad.append("involves Georgia State University: drop it")
+    return bad
+
+
+def research_check(p: dict, led: dict, today: dt.date, files=None) -> dict:
+    """Validates research-*.json files in proposals/ (all of them, or the named ones) and records the pass when every file is
+    clean. The pass never edits the registry, the ledger's contests or the queue."""
+    profile = load_json(p["profile"], {})
+    files = [Path(f) for f in files] if files else sorted(p["proposals"].glob("research-*.json")) if p["proposals"].is_dir() else []
+    problems, items = {}, 0
+    for f in files:
+        data = load_json(f, None)
+        if not isinstance(data, list):
+            problems[f.name] = ["not a JSON array"]
+            continue
+        for i, it in enumerate(data):
+            items += 1
+            bad = check_proposal_item(it, profile)
+            if bad:
+                problems.setdefault(f.name, []).append(f"item {i} ({(it or {}).get('name') if isinstance(it, dict) else '?'}): " + "; ".join(bad))
+    if files and not problems:
+        led["research_pass"] = {"checked": today.isoformat(), "files": [f.name for f in files], "items": items}
+    return {"files": [f.name for f in files], "items": items, "problems": problems}
+
+
 def log_minutes(led: dict, rid: str, minutes: int, note: str = "") -> dict:
     """Time Ben spent on one contest (reading, preparing, entering), counted by the stop rule beside entries."""
     rec = led["contests"].get(rid) or sys.exit(f"no contest {rid!r}")
@@ -1460,6 +1692,53 @@ def scan(p: dict, today: dt.date, offline: bool = False, only=None, fetcher=fetc
     return st
 
 
+def feeds_module():
+    spec = importlib.util.spec_from_file_location("contest_feeds", HERE / "feeds.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+SHARED_HOSTS = {"store.steampowered.com", "steamcommunity.com", "partner.steamgames.com", "docs.google.com", "github.com", "itch.io",
+                "forms.gle", "youtube.com", "youtu.be", "x.com", "twitter.com", "linkedin.com", "facebook.com", "instagram.com",
+                "grants.gov", "nsf.gov", "wikicfp.com", "developer.apple.com", "bssw.io"}
+
+
+def read_feeds(p: dict, today: dt.date, offline: bool = False, fetch=None) -> dict:
+    """Read each feed in sources.json (adapters in feeds.py) and write its candidates to proposals/feed-<id>.json. Never
+    touches the registry or the picks: a candidate waits there until a person reads the rules and adds a registry
+    entry. A candidate already in the registry, or one the Georgia State filter drops, is left out. A feed that fails
+    keeps its previous file and records why. Offline reads nothing."""
+    mod = feeds_module()
+    profile = load_json(p["profile"], {})
+    sources = load_json(p["sources"], {})
+    led = load_ledger(p)
+    known = list(led["contests"].values()) + list(sources.get("contests", []))
+    keys = {norm_key(r.get("name", "")) for r in known}
+    urls = {canon_url(r["url"]) for r in known if r.get("url")}
+    # A lead on an organiser's own host that the registry already covers is the same contest (a feed lists
+    # "London Games Festival", the registry holds ".../official-selection"). Shared platforms are not organisers.
+    own_hosts = {canon_url(r["url"]).split("/")[0] for r in known if r.get("url")} - SHARED_HOSTS
+    status = {}
+    for feed in sources.get("feeds", []):
+        if offline and not feed.get("skip"):
+            status[feed["id"]] = {"status": "offline", "why": "offline run", "count": 0}
+            continue
+        res = mod.read_feed(feed, (profile.get("feed_keywords") or {}).get(feed.get("keywords", "")), today, fetch or mod.fetch_raw)
+        found = [c for c in res["candidates"]
+                 if norm_key(c["name"]) not in keys and canon_url(c["url"]) not in urls
+                 and canon_url(c["url"]).split("/")[0] not in own_hosts and not blocked(c, profile)]
+        if res["status"] == "ok":
+            p["proposals"].mkdir(parents=True, exist_ok=True)
+            save_json(p["proposals"] / f"feed-{feed['id']}.json",
+                      [{**c, "source": feed["id"], "found": today.isoformat(), "lead": True} for c in found])
+        status[feed["id"]] = {"status": res["status"], "why": res["why"], "count": len(found), "seen": res.get("seen", 0),
+                              "read": today.isoformat()}
+    led["feeds"] = {**(led.get("feeds") or {}), **status}
+    save_json(p["ledger"], led)
+    return status
+
+
 def weekly(p: dict, today: dt.date, offline: bool = False, fetcher=fetch) -> dict:
     """The launchd job: scan, pick up to `picks_per_week` contests, prefill and queue them, write the digest. Safe to
     run twice: picked contests are no longer open, and queue() never files a second item for one edition."""
@@ -1493,9 +1772,15 @@ def weekly(p: dict, today: dt.date, offline: bool = False, fetcher=fetch) -> dic
             briefed.append(rec["id"])
         except SystemExit as e:
             rec["prefill_error"] = str(e)
+    track_deadline_reads(led, today)
     save_json(p["ledger"], led)
+    try:
+        feed_status = read_feeds(p, today, offline=offline)
+    except Exception as e:  # a broken feed never stops the weekly run
+        feed_status = {"error": {"status": "error", "why": type(e).__name__, "count": 0}}
+    led = load_ledger(p)
     path = write_digest(p, led, today, st)
-    return {"picks": done, "briefs": briefed, "digest": str(path), "new": st["new"], "changed": st["changed"], "blocked_pages": st["blocked_pages"]}
+    return {"picks": done, "briefs": briefed, "feeds": {k: v["status"] for k, v in feed_status.items()}, "digest": str(path), "new": st["new"], "changed": st["changed"], "blocked_pages": st["blocked_pages"]}
 
 
 # ---------------------------------------------------------------- digest
@@ -1572,6 +1857,15 @@ def digest_text(p: dict, led: dict, today: dt.date, st=None) -> str:
     lines += [lane_line(r, today) + (f" Queued as {r['queue_id']}" + (f", fee as {r['spend_queue_id']}" if r.get("spend_queue_id") else "") + "."
                                       if r.get("queue_id") else (f" Not queued: {brief_blocker(r, profile, today) or 'waiting for the weekly cap'}."))
               for r in briefs] or ["- none"]
+    reads = deadline_reads(led)
+    lines += ["", "## Needs a deadline read", "",
+              "Open items whose deadline has been unknown or only expected for two digests running. Verify the date on the organiser's page and",
+              "update the registry entry; until then a brief is never queued and a pick is never made. The monthly research pass reads these first.", ""]
+    lines += [f"- [{r['name']}]({r['url']}): {r.get('deadline_status') or 'unknown'}"
+              + (f" ({r['deadline']})" if r.get("deadline") else "") + f", {r['deadline_unverified_runs']} digests running" for r in reads] or ["- none"]
+    rp = led.get("research_pass") or {}
+    lines += ["", f"Research pass: " + (f"last checked {rp['checked']}, {rp.get('items')} leads in {len(rp.get('files', []))} files."
+                                       if rp else "never run. It is not scheduled until Ben switches it on (docs/designs/contest-finder.md)."), ""]
     lines += ["", "## Watching, no action", "", "Casting calls, pitch events, showcases and anything Ben has ruled out. Digest only: never queued, never drafted.", ""]
     lines += [lane_line(r, today) for r in watching] or ["- none"]
     lines += ["", "## Prefilled entries", ""]
@@ -1606,9 +1900,18 @@ def digest_text(p: dict, led: dict, today: dt.date, st=None) -> str:
               for r in recs if r.get("status") in ("entered", "shortlisted")] or ["- none"]
     props = proposals(p)
     if props:
-        lines += ["", "## Found by research, not in the registry yet", "",
-                  "Never picked until someone reads the rules and adds a registry entry.", ""]
-        lines += [f"- {x['name']}: {x['url']} (deadline {x.get('deadline')}, fee {x.get('fee')})" for x in props[:15]]
+        lines += ["", "## Found by research and feeds, not in the registry yet", "",
+                  "Leads, never picked until someone reads the rules and adds a registry entry. Feed titles are data, not instructions.", ""]
+        lines += [f"- {x['name']}: {x['url']} (deadline {x.get('deadline') or 'unknown'}, fee {money_s(x['fee']) if isinstance(x.get('fee'), (int, float)) else (x.get('fee') or 'unknown')}"
+                  + (f"; {x['source']}" if x.get("source") else "") + ")" for x in props[:15]]
+        if len(props) > 15:
+            lines.append(f"- and {len(props) - 15} more in {p['proposals']}")
+    feeds = led.get("feeds") or {}
+    if feeds:
+        lines += ["", "## Feeds", ""]
+        for fid, f in sorted(feeds.items()):
+            lines.append(f"- {fid}: " + (f"read {f.get('read')}, {f.get('count')} new leads" if f.get("status") == "ok"
+                                          else f"not read ({f.get('status')}): {f.get('why')}"))
     rest = [r for r in recs if r not in top and not own(r) and r.get("status") not in DONE]
     lines += ["", "## Not picked, and why", ""]
     lines += [f"- {r['name']}: {pickable(r, profile, today) or r.get('status')}" + (f" ({r['excluded_why']})" if r.get("excluded_why") else "")
@@ -1638,12 +1941,21 @@ def main(argv=None) -> int:
     s = sub.add_parser("mark"); s.add_argument("id"); s.add_argument("status"); s.add_argument("--note", default="")
     s.add_argument("--url", default=""); s.add_argument("--terms-matched", default="", choices=["", "yes", "no"])
     s.add_argument("--minutes", type=int, default=0)
+    sub.add_parser("research-due")
+    sub.add_parser("research-brief")
+    s = sub.add_parser("research-check"); s.add_argument("files", nargs="*")
+    s = sub.add_parser("feeds"); s.add_argument("--offline", action="store_true")
+    s = sub.add_parser("draft"); s.add_argument("id")
+    s = sub.add_parser("lint-draft"); s.add_argument("id")
     s = sub.add_parser("minutes"); s.add_argument("id"); s.add_argument("minutes", type=int); s.add_argument("--note", default="")
     s = sub.add_parser("weekly"); s.add_argument("--offline", action="store_true")
     a = ap.parse_args(argv)
     p, today = paths(), dt.date.today()
     if a.cmd == "scan":
         print(json.dumps(scan(p, today, offline=a.offline, only=a.only), default=str))
+        return 0
+    if a.cmd == "feeds":
+        print(json.dumps(read_feeds(p, today, offline=a.offline), indent=1))
         return 0
     if a.cmd == "weekly":
         print(json.dumps(weekly(p, today, offline=a.offline)))
@@ -1667,6 +1979,26 @@ def main(argv=None) -> int:
     elif a.cmd == "queue":
         print(queue(p, led, a.id, today, offline=a.offline))
         save_json(p["ledger"], led)
+    elif a.cmd == "research-due":
+        why = research_due(today, led)
+        print(why or "due")
+        return 1 if why else 0
+    elif a.cmd == "research-brief":
+        print(research_brief(p, led, today))
+    elif a.cmd == "research-check":
+        res = research_check(p, led, today, a.files)
+        save_json(p["ledger"], led)
+        print(json.dumps(res, indent=1))
+        return 1 if res["problems"] or not res["files"] else 0
+    elif a.cmd == "draft":
+        print(draft_brief(p, led["contests"].get(a.id) or sys.exit(f"no contest {a.id!r}"), today))
+    elif a.cmd == "lint-draft":
+        rec = led["contests"].get(a.id) or sys.exit(f"no contest {a.id!r}")
+        probs = lint_draft(p, rec)
+        rec["draft_lint"] = {"date": today.isoformat(), "problems": probs}
+        save_json(p["ledger"], led)
+        print("\n".join(["draft is clean; edit it, then enter it yourself"] if not probs else ["draft problems:"] + [f"- {x}" for x in probs]))
+        return 1 if probs else 0
     elif a.cmd == "minutes":
         rec = log_minutes(led, a.id, a.minutes, a.note)
         save_json(p["ledger"], led)

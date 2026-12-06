@@ -74,9 +74,15 @@ async def synth(text: str, voice: str, rate: str, mp3: Path) -> list[dict]:
 ELEVEN_KEY_FILE = Path.home() / ".config" / "purplelink" / "elevenlabs-api-key"
 ELEVEN_VOICE_FILE = Path.home() / ".config" / "purplelink" / "elevenlabs-voices.json"
 ELEVEN_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
-# ElevenLabs premade voices closest to the edge voices the storyboards name (calm, plain reads)
+# Every female voice is Charlotte on eleven_v4 (Ben 2026-12-06, after an A/B of the same line: "Charlotte v4 sounds way
+# better! apply that everywhere that currently uses a female voice"). Male voices keep ELEVEN_MODEL.
+CHARLOTTE = "aRlmTYIQo6Tlg5SlulGC"
+ELEVEN_FEMALE_MODEL = os.environ.get("ELEVENLABS_FEMALE_MODEL", "eleven_v4")
+# ElevenLabs voices for the edge voices the storyboards name
 ELEVEN_VOICES = {
-    "en-GB-SoniaNeural": "Xb7hH8MSUJpSbSDYk0k2",   # Alice, British female
+    "en-GB-SoniaNeural": CHARLOTTE,    # British female in the storyboards; Charlotte since 2026-12-06 (was Alice)
+    "en-US-AriaNeural": CHARLOTTE,     # US female; fell through to Brian (male) before 2026-12-06
+    "en-AU-NatashaNeural": CHARLOTTE,  # the chess host
     "en-US-AndrewNeural": "nPczCjzI2devNBz1zQrb",  # Brian, American male
     "default": "nPczCjzI2devNBz1zQrb",
 }
@@ -98,6 +104,11 @@ def eleven_voice(edge_voice: str) -> str:
     return table.get(edge_voice) or table["default"]
 
 
+def eleven_model(edge_voice: str) -> str:
+    """eleven_v4 for Charlotte (every female voice), ELEVEN_MODEL for the rest."""
+    return ELEVEN_FEMALE_MODEL if eleven_voice(edge_voice) == CHARLOTTE else ELEVEN_MODEL
+
+
 def _ssl():
     try:
         import certifi
@@ -110,7 +121,7 @@ def synth_eleven(text: str, voice: str, rate: str, mp3: Path, key: str) -> list[
     """POST text-to-speech/<voice>/with-timestamps; turn the per-character alignment into word timings."""
     pct = float(rate.strip().rstrip("%") or 0)
     speed = max(0.7, min(1.2, 1 + pct / 100))
-    body = json.dumps({"text": text, "model_id": ELEVEN_MODEL,
+    body = json.dumps({"text": text, "model_id": eleven_model(voice),
                        "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "speed": speed}}).encode()
     req = urllib.request.Request(
         f"https://api.elevenlabs.io/v1/text-to-speech/{eleven_voice(voice)}/with-timestamps?output_format=mp3_44100_128",
@@ -440,6 +451,10 @@ def main() -> None:
     # Kokoro audio is cached under its own hash (voice and speed included), so a storyboard narrated before the switch
     # is re-narrated whole instead of mixing cached edge scenes with new Kokoro ones
     kk = f"kk|{kokoro_voice(voice)}|{kokoro_speed(rate)}|" if use_kokoro else ""
+    # ElevenLabs audio is cached under the voice id and model too, so a voice or model change re-narrates the scene
+    # instead of reusing audio made with the old one
+    if key:
+        kk = f"el|{eleven_voice(voice)}|{eleven_model(voice)}|"
     pending = []
     for i, sc in enumerate(sb["scenes"]):
         text = (sc.get("narration") or "").strip()

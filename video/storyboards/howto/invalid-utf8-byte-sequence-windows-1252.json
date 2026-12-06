@@ -1,0 +1,115 @@
+{
+ "id": "howto-invalid-utf8-byte-sequence-windows-1252",
+ "app": "moderntex",
+ "title": "Invalid UTF-8 byte sequence in LaTeX on Mac (convert the file to UTF-8 with iconv)",
+ "short_title": "LaTeX says Invalid UTF-8 byte sequence? Convert the file with iconv",
+ "url": "purplelink.llc/moderntex",
+ "page": "https://purplelink.llc/moderntex/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://tug.org/pipermail/texhax/2021-May/025174.html",
+  "https://github.com/klatexformula/klatexformula/issues/61"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && { print -r -- '\\documentclass{article}'; print -r -- '\\begin{document}'; printf 'Caf\\xe9 \\x93menu\\x94\\n'; print -r -- '\\end{document}'; } > main.tex; pdflatex -interaction=nonstopmode main.tex > out.txt; grep -a -o -m1 '! LaTeX Error: Invalid UTF-8 byte sequence' out.txt; file -I main.tex",
+    "output": "! LaTeX Error: Invalid UTF-8 byte sequence\nmain.tex: text/x-tex; charset=unknown-8bit"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && { print -r -- '\\documentclass{article}'; print -r -- '\\begin{document}'; printf 'Caf\\xe9 \\x93menu\\x94\\n'; print -r -- '\\end{document}'; } > main.tex; iconv -f WINDOWS-1252 -t UTF-8 main.tex > main-utf8.tex && pdflatex -interaction=nonstopmode main-utf8.tex > out.txt; file -I main-utf8.tex; grep -a -c '^!' out.txt; grep -a -o 'Output written on main-utf8.pdf (1 page' out.txt",
+    "output": "main-utf8.tex: text/x-tex; charset=utf-8\n0\nOutput written on main-utf8.pdf (1 page"
+   }
+  ],
+  "docs": [
+   "https://www.latex-project.org/news/latex2e-news/ltnews28.pdf",
+   "https://www.ctan.org/pkg/inputenc"
+  ],
+  "notes": "Each run writes a four-line article in a fresh temporary folder whose text line holds three Windows-1252 bytes: E9 (e acute), 93 and 94 (curly double quotes). pdfLaTeX (TinyTeX, TeX Live 2026) stops with LaTeX Error: Invalid UTF-8 byte sequence, and file -I reports charset=unknown-8bit. The full error line ends with the raw offending bytes in brackets, so the recorded line keeps only the readable start. After iconv -f WINDOWS-1252 -t UTF-8 the copy is reported as utf-8 and builds with no errors. Also tried on 2026-12-05: iconv -f ISO-8859-1 on the same file leaves two new errors (Unicode character U+0093 and U+0094), because Latin-1 has control codes where Windows-1252 has curly quotes; that is why the video names WINDOWS-1252. LaTeX News 28 (April 2018) records the change to UTF-8 as the default input encoding."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "LaTeX on a Mac",
+   "title": "Invalid UTF-8 byte sequence",
+   "sub": "The file is not saved as UTF-8.",
+   "narration": "If LaTeX stops with Invalid UTF-8 byte sequence, the file was saved in an older text encoding. You can convert it with one command."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ pdflatex main.tex",
+    "! LaTeX Error: Invalid UTF-8 byte sequence",
+    "$ file -I main.tex",
+    "main.tex: text/x-tex; charset=unknown-8bit"
+   ],
+   "narration": "Here is the error. Ask the file command about the document, and it reports an unknown eight bit character set, so the file is not UTF-8."
+  },
+  {
+   "type": "cause",
+   "text": "LaTeX has read every file as UTF-8 since 2018. A file from an older Windows editor is often Windows-1252, where accented letters and curly quotes are single bytes that UTF-8 does not allow.",
+   "narration": "LaTeX has read every file as UTF-8 since twenty eighteen. A file from an older Windows editor is often saved as Windows twelve fifty two. There, accented letters and curly quotes are single bytes that UTF-8 does not allow."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ iconv -f WINDOWS-1252 -t UTF-8 main.tex > main-utf8.tex",
+    "$ pdflatex main-utf8.tex"
+   ],
+   "narration": "Convert a copy with I conv, from Windows twelve fifty two to UTF-8. It writes a new file and leaves the original alone. Then build the copy."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Built without errors",
+   "lines": [
+    "$ file -I main-utf8.tex",
+    "main-utf8.tex: text/x-tex; charset=utf-8",
+    "$ grep -c '^!' out.txt",
+    "0",
+    "Output written on main-utf8.pdf (1 page"
+   ],
+   "narration": "The copy is now UTF-8, the build log has no errors, and the PDF is written."
+  },
+  {
+   "type": "app",
+   "name": "ModernTex",
+   "line": "Translates LaTeX build errors into plain explanations with a suggested fix, and marks them in the editor.",
+   "url": "purplelink.llc/moderntex",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png",
+   "narration": "If you write LaTeX on a Mac, ModernTex translates build errors into plain explanations with a suggested fix, and marks them in the editor."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Not UTF-8?",
+   "before": "charset=unknown-8bit",
+   "after": "charset=utf-8"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Invalid\nUTF-8?",
+   "lines": [
+    "Invalid UTF-8",
+    "byte sequence"
+   ],
+   "hl": "Invalid UTF-8"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernTex",
+   "line": "Encoding error? Explained",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png"
+  }
+ }
+}

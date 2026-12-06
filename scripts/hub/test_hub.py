@@ -424,6 +424,16 @@ https://purplelink.llc/widget/?utm_source=otherdir&utm_content=widget-directory-
         hub.make_utm(P, "https://example.com/", "widget", "directory"); assert False
     except SystemExit:
         pass
+    # Lift While You Lose links are tagged from the same ledger; look-alike hosts are not
+    lw = hub.make_utm(P, "https://liftwhileyoulose.com/protein-calculator/", "lwyl:protein", "youtube", today=dt.date(2026, 10, 25))
+    assert lw.startswith("https://liftwhileyoulose.com/protein-calculator/?utm_source=youtube&utm_medium=video")
+    assert lw.endswith("utm_content=protein-youtube-261025")
+    assert hub.site_path("https://liftwhileyoulose.com/") is None
+    for bad in ("https://liftwhileyoulose.com.example.net/", "https://notliftwhileyoulose.com/"):
+        try:
+            hub.make_utm(P, bad, "lwyl:x", "youtube"); assert False, bad
+        except SystemExit:
+            pass
     # the queue item's own fields win, and its link tag is read exactly from funnelByContent
     saved = (tmp / "hub" / "funnel.json").read_text()
     f = json.loads(saved)

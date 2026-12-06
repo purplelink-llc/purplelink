@@ -48,7 +48,7 @@ VERIFY_WAIT_SECONDS = 5
 LOCK_TIMEOUT_SECONDS = 3 * 3600
 # Kinds disclosed to YouTube as altered or synthetic content by default. Ambient videos are generated scenes; the photo
 # quiz shows Ben's real photographs, so labelling it synthetic would be wrong (2026-10-18).
-SYNTHETIC_KINDS = {"ambient"}
+SYNTHETIC_KINDS = {"ambient", "lwyl-short", "lwyl-long"}  # AI avatar and AI voice: always "altered or synthetic content"
 PRIVACY = ("public", "unlisted", "private")
 
 
