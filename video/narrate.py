@@ -79,6 +79,7 @@ ELEVEN_VOICES = {
     "en-GB-SoniaNeural": "Xb7hH8MSUJpSbSDYk0k2",   # Alice, British female
     "en-US-AndrewNeural": "nPczCjzI2devNBz1zQrb",  # Brian, American male
     "default": "nPczCjzI2devNBz1zQrb",
+    "ines-charlotte": "aRlmTYIQo6Tlg5SlulGC",  # Charlotte: the chess host Ines' voice; Ben 2026-12-06 reused it for AITA
 }
 
 
@@ -436,6 +437,8 @@ def main() -> None:
         print(f"wrote {timing_path}")
         return
     key = eleven_key()
+    if sb.get("eleven_only") and not key:
+        sys.exit("eleven_only is set but there is no ElevenLabs key (or ELEVENLABS_DISABLE is set); not narrating with another voice")
     use_kokoro = not key and kokoro_on()
     # Kokoro audio is cached under its own hash (voice and speed included), so a storyboard narrated before the switch
     # is re-narrated whole instead of mixing cached edge scenes with new Kokoro ones
@@ -478,6 +481,8 @@ def main() -> None:
             try:
                 raw = synth_eleven(text, voice, rate, mp3, key)
             except Exception as e:  # quota, network, bad key: fall back to edge-tts for this scene
+                if sb.get("eleven_only"):  # a storyboard that must keep its voice (Ines) stops rather than switch to another one
+                    sys.exit(f"scene {i}: ElevenLabs failed ({type(e).__name__}: {str(e)[:120]}); eleven_only is set, not using another voice")
                 print(f"scene {i}: ElevenLabs failed ({type(e).__name__}: {str(e)[:120]}); using edge-tts", file=sys.stderr)
                 engine = "edge"
                 h = hashlib.sha1(f"{voice}|{rate}|{text}".encode()).hexdigest()[:12]
