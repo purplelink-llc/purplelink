@@ -212,10 +212,11 @@ export function Dashboard({ track, lipMode }) {
 
   if (tall && meta?.layout === "hosttop") { // host takes the top of the frame; board below; captions between, all clear of the Shorts UI:
     // everything ends above y 1536 (the bottom 20%: title, channel, music) and left of x 900 below y 900 (the like/comment/share rail).
-    // Slot under the host panel (y 562-702) holds the captions, or the hook card while it shows (the captions would only repeat it).
-    // Board 780 px (x 110-890, y 712-1492) with large coordinates outside it: ranks at x 62-102, files at y 1498-1528.
+    // Host (face framing, no panel: she sits on the page and fades out at the bottom) y 196-600. Slot under her (y 606-746) holds the captions, or the hook card while it shows (the captions would only repeat it).
+    // Board 780 px centred (x 150-930, y 752-1532) with large coordinates outside it: ranks at x 102-142, files at y 1538-1568.
+    // Owner call 2026-12-06 (centred, lower): the board edge passes the conservative rail line (x 900) by 30 px and the file row sits 32 px into the bottom 20%.
     // The board is drawn from the solver's side: flipped when Black is to move in the puzzle position (meta.flip overrides).
-    const hw = 984, hh = 300, slot = 562, b2 = 780, bx = 110, by = 712, card = !!hookCardOn(track, t), sq2 = b2 / 8;
+    const hw = 984, hh = 404, slot = 606, b2 = 780, bx = 150, by = 752, card = !!hookCardOn(track, t), sq2 = b2 / 8;
     const flip = meta.flip ?? (track.board[0]?.fen.split(" ")[1] === "b");
     const glow = glowAt(track.words, t);
     const coord = { position: "absolute", font: `700 30px ${SANS}`, color: C.mute, textAlign: "center", lineHeight: 1 };
@@ -225,19 +226,19 @@ export function Dashboard({ track, lipMode }) {
           <div style={{ font: `700 ${headSize(meta.headline)}px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05, whiteSpace: "nowrap" }}>{(meta.headline || []).join(" ")}</div>
           {meta.disclosure && <div style={{ font: `500 27px ${SANS}`, color: C.mute, marginTop: 10 }}>{meta.disclosure}</div>}
         </div>
-        <div style={{ position: "absolute", left: 48, top: 250, width: hw, height: hh, borderRadius: 26, overflow: "hidden", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}` }}>
-          <Host width={hw} height={hh} track={track} lipMode={lipMode} framing="bust" dpr={2} />
-          {!p.over && reveal && !card && <div style={{ position: "absolute", left: 22, bottom: 20, display: "flex", alignItems: "baseline", gap: 14, background: "rgba(18,20,26,0.82)", borderRadius: 14, padding: "10px 18px" }}>
+        <div style={{ position: "absolute", left: 48, top: 196, width: hw, height: hh, overflow: "hidden", WebkitMaskImage: "linear-gradient(to bottom, #000 78%, transparent 100%)", maskImage: "linear-gradient(to bottom, #000 78%, transparent 100%)" }}>
+          <Host width={hw} height={hh} track={track} lipMode={lipMode} framing="face" dpr={2} />
+          {!p.over && reveal && !card && <div style={{ position: "absolute", left: 22, bottom: 96, display: "flex", alignItems: "baseline", gap: 14, background: "rgba(18,20,26,0.82)", borderRadius: 14, padding: "10px 18px" }}>
             <span style={{ font: `700 36px ${MONO}`, color: C.good }}>{scoreText(top[0].score, p.turn)}</span>
             <span style={{ font: `650 24px ${MONO}`, color: C.ink }}>{top[0].san.slice(0, 3).join(" ")}</span></div>}
         </div>
-        {!card && <div style={{ position: "absolute", left: 48, top: slot, width: 852 }}><div style={{ minHeight: 140 }}><Captions words={track.words} size={52} t={t} /></div></div>}
+        {!card && <div style={{ position: "absolute", left: bx, top: slot, width: 800 }}><div style={{ minHeight: 140 }}><Captions words={track.words} size={52} t={t} /></div></div>}
         <div style={{ position: "absolute", left: bx, top: by }}><Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} flip={flip} inCoords={false} glow={glow} /></div>
         {Array.from({ length: 8 }, (_, i) => { const rank = flip ? i + 1 : 8 - i, file = FILES[flip ? 7 - i : i], gr = Math.max(...[...FILES].map((f) => glow[f + rank] || 0)), gf = Math.max(...[1, 2, 3, 4, 5, 6, 7, 8].map((r) => glow[file + r] || 0));
           return <React.Fragment key={i}>
             <div style={{ ...coord, left: bx - 48, width: 40, top: by + i * sq2 + sq2 / 2 - 15, color: gr >= 0.9 ? C.ink : C.mute }}>{rank}</div>
             <div style={{ ...coord, left: bx + i * sq2, width: sq2, top: by + b2 + 6, color: gf >= 0.5 ? C.ink : C.mute }}>{file}</div></React.Fragment>; })}
-        {card && <div style={{ position: "absolute", left: 48, top: slot, width: 852, height: 140, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.95)", border: `1px solid ${C.edge}`, borderRadius: 18 }}>
+        {card && <div style={{ position: "absolute", left: 114, top: slot, width: 852, height: 140, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.95)", border: `1px solid ${C.edge}`, borderRadius: 18 }}>
           <div style={{ font: `700 ${meta.hookCard.text.length > 24 ? 52 : 60}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", textAlign: "center", padding: "0 24px", whiteSpace: "nowrap" }}>{meta.hookCard.text}</div></div>}
         {countdownAt(track, t) > 0 && <div style={{ position: "absolute", left: bx + b2 / 2 - 110, top: by + b2 / 2 - 110, width: 220, height: 220, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.86)", border: `6px solid ${C.mark}` }}>
           <span style={{ font: `700 120px ${MONO}`, color: C.ink }}>{countdownAt(track, t)}</span></div>}
