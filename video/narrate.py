@@ -473,7 +473,7 @@ def main() -> None:
             continue
         engine = "elevenlabs" if key else ("kokoro" if use_kokoro else "edge")
         # edge keeps its original hash so existing caches stay valid; ElevenLabs and Kokoro audio are cached separately
-        h = hashlib.sha1((f"el|{eleven_voice(voice)}|{ELEVEN_MODEL}|" if key else kk).encode() + f"{voice}|{rate}|{text}".encode()).hexdigest()[:12]
+        h = hashlib.sha1(kk.encode() + f"{voice}|{rate}|{text}".encode()).hexdigest()[:12]  # kk carries voice id + model
         mp3 = out_dir / "audio" / f"scene-{i}.mp3"
         prev = old.get(i)
         if not force and prev and prev.get("hash") == h and mp3.exists():
