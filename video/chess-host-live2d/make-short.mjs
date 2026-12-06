@@ -7,6 +7,7 @@
 //   Optional "boardLine": "Now, the board." adds that stock line as its own scene between hook and setup, so the shared
 //   voice store replays it every day (fixed wording: never edit it per Short). --charlotte narrates with ElevenLabs
 //   Charlotte (the storyboard voice en-AU-NatashaNeural, same hash as the episodes) instead of local Kokoro.
+//   Optional "intro": a stock greeting spoken first ("Welcome back to the daily puzzle."), its own scene, fixed wording.
 //   Optional "stakes": a line spoken before the hook question (what is at stake), its own scene. "countdown": seconds of
 //   visible countdown over the board right before the first solve scene (the setup hold becomes countdown - 0.4 s gap).
 //   The hook question is drawn over the board from frame 0 to the end of the hook, and again during the close, so the last
@@ -46,14 +47,15 @@ const teaser = script.teaser === true || (!loop && script.teaser !== false);
 const tease = teaser ? [{ at: 0, ply: lastPly }] : [{ at: 0, ply: 1 }];
 const countdown = Number(script.countdown || 0), GAP = 0.4;
 const scenes = [
-  ...(script.stakes ? [{ narration: script.stakes, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: tease }] : []),
+  ...(script.intro ? [{ narration: script.intro, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: tease }] : []),
+  ...(script.stakes ? [{ narration: script.stakes, hold: 0, cues: [], board: tease }] : []),
   { narration: script.hook, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: teaser ? [{ at: 0, ply: lastPly }, { atEnd: true, ply: 1 }] : [{ at: 0, ply: 1 }] },
   ...(script.boardLine ? [{ narration: script.boardLine, hold: 0, cues: [], board: [{ at: 0, ply: 1 }] }] : []),
   { narration: script.setup, hold: countdown ? Math.max(0, countdown - GAP) : (script.hold ?? 2.0), cues: [], board: [{ at: 0, ply: 1 }] },
   ...script.solve.map((s) => ({ narration: s.text, cues: s.cues || [], board: (s.events || []).map((e) => ({ note: "", ...e })) })),
   { narration: script.close, cues: [], board: [{ at: 0, ply: loop ? 1 : lastPly }] },
 ];
-const hookIdx = script.stakes ? 1 : 0, solveIdx = hookIdx + (script.boardLine ? 3 : 2);
+const hookIdx = (script.intro ? 1 : 0) + (script.stakes ? 1 : 0), solveIdx = hookIdx + (script.boardLine ? 3 : 2);
 const sbId = `chess-short-${id}`;
 const charlotte = args.includes("--charlotte");
 const storyboard = { id: sbId, voice: charlotte ? "en-AU-NatashaNeural" : "en-GB-SoniaNeural", rate: "-4%",
