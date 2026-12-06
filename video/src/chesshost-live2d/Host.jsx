@@ -44,7 +44,7 @@ function engine() {
 
 // framing: where the model sits in the canvas. "bust" fills a corner panel with head and shoulders,
 // "waist" is the host alone on a key colour.
-const FRAMING = { face: { scale: 3.4, cx: 0.5, top: -0.07 }, bust: { scale: 2.5, cx: 0.5, top: -0.01 }, waist: { scale: 2.0, cx: 0.5, top: 0.01 } };
+const FRAMING = { face: { scale: 3.4, cx: 0.5, top: -0.07 }, bust: { scale: 2.5, cx: 0.5, top: -0.01 }, upper: { scale: 2.25, cx: 0.5, top: 0 }, waist: { scale: 2.0, cx: 0.5, top: 0.01 } };
 
 export function Host({ width: outW, height: outH, track, framing = "waist", lipMode = "vowel", dpr: outDpr = 1 }) {
   // Models with clipping masks are drawn wrongly when the canvas has a device pixel ratio above 1 (the mask pass uses the wrong viewport), so they are drawn at
@@ -86,7 +86,7 @@ export function Host({ width: outW, height: outH, track, framing = "waist", lipM
       const natH = model.height / model.scale.y;
       const s = (Math.min(height, width * 1.05) * fr.scale) / natH; // tall frames size by width so the host is not cropped
       const HP = track.hostProfile; // models whose head is not near the top of the canvas: size and place by the head instead
-      const HEAD = { face: { box: 0.66, at: 0.06 }, bust: { box: 0.46, at: 0.07 }, waist: { box: 0.24, at: 0.08 } }[framing];
+      const HEAD = { face: { box: 0.66, at: 0.06 }, bust: { box: 0.46, at: 0.07 }, upper: { box: 0.36, at: 0.03 }, waist: { box: 0.24, at: 0.08 } }[framing];
       const sc = HP ? (Math.min(height, width * 1.05) * HEAD.box) / (HP.size * natH) : s;
       model.scale.set(sc);
       model.anchor.set(0.5, 0);
