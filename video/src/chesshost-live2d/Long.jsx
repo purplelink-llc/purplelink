@@ -65,6 +65,41 @@ export function Long({ track, lipMode }) {
     </AbsoluteFill>);
 }
 
+// Vertical clip of a long episode (1080x1920) for Shorts: one chapter (the trap, the three mistakes) with a stock intro and outro,
+// cut by weekly/longs/clips.py into its own storyboard. YouTube draws its buttons over the right edge (x > ~940) and its title over
+// the bottom (y > ~1650), so the card, host and captions stay left of 920 and above 1650; the board may run under the buttons' top.
+export function LongTall({ track, lipMode }) {
+  const { fps, durationInFrames } = useVideoConfig();
+  const t = useCurrentFrame() / fps, dur = durationInFrames / fps;
+  const ev = track.board[lastBefore(track.board, t)];
+  const appear = smooth((t - ev.t) / 0.4);
+  const card = ev.card || { title: track.meta.title, text: "" };
+  return (
+    <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
+      <div style={{ position: "absolute", left: 40, top: 56, width: 880, display: "flex", flexDirection: "column", gap: 6 }}>
+        <span style={{ font: `700 46px ${SANS}`, color: C.ink, letterSpacing: "-0.015em", whiteSpace: "nowrap" }}>{track.meta.title}</span>
+        <span style={{ font: `500 30px ${SANS}`, color: C.mute, whiteSpace: "nowrap" }}>{track.meta.clipTitle || ""}</span>
+      </div>
+      <div style={{ position: "absolute", left: 40, top: 190 }}>
+        <Board size={1000} fen={ev.fen} last={ev.last} marks={ev.marks} arrows={ev.arrows} appear={appear} />
+      </div>
+      <div style={{ position: "absolute", left: 40, top: 1222, width: 880, display: "flex", gap: 20 }}>
+        <div style={{ width: 280, height: 280, borderRadius: 22, overflow: "hidden", position: "relative", background: "linear-gradient(180deg, #232733, #2c3140)", border: `1px solid ${C.edge}`, flex: "none" }}>
+          <Host width={280} height={280} track={track} lipMode={lipMode} framing="face" dpr={2} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0, height: 280, background: C.panel, border: `1px solid ${C.edge}`, borderRadius: 22, padding: "24px 28px", boxSizing: "border-box", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+          <div style={{ font: `700 40px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{card.title}</div>
+          {card.text && <div style={{ font: `500 27px ${SANS}`, color: C.mute, marginTop: 12, lineHeight: 1.3 }}>{card.text}</div>}
+        </div>
+      </div>
+      <div style={{ position: "absolute", left: 40, top: 1530, width: 880, height: 120, overflow: "hidden" }}><Captions words={track.words} size={50} t={t} /></div>
+      <div style={{ position: "absolute", left: 40, top: 1206, width: 880, height: 6, borderRadius: 3, background: C.edge, overflow: "hidden" }}>
+        <div style={{ width: `${Math.min(1, t / dur) * 100}%`, height: "100%", background: C.mark }} />
+      </div>
+      <Audio src={staticFile("chess-host-live2d/narration.wav")} />
+    </AbsoluteFill>);
+}
+
 // Thumbnails for Test & Compare, 1280x720 stills. Host pose comes from the frame chosen when the still is rendered.
 const THUMB = {
   A: { fen: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3", last: ["f1", "c4"], arrows: [["c4", "f7"]], marks: [], words: ["3 IDEAS"], host: 280 },
