@@ -80,7 +80,7 @@ export function AitaShort({ track, lipMode }) {
       </div>
       <div style={{ position: "absolute", left: 48, top: 800, width: 840, textAlign: "center", minHeight: 120 }}>
         {t < endAt ? <PopCaptions words={track.words} t={t} /> : (
-          <div style={{ font: `800 74px ${SANS}`, color: "#ffe27a", textShadow: SHADOW, opacity: smooth((t - endAt) / 0.3) }}>Am I the jerk?<div style={{ font: `600 40px ${SANS}`, color: INK, marginTop: 10 }}>Tell me in the comments</div></div>
+          <div style={{ font: `800 74px ${SANS}`, color: "#ffe27a", textShadow: SHADOW, opacity: smooth((t - endAt) / 0.3) }}>{meta.endCard || "Am I the jerk?"}{!meta.endCard && <div style={{ font: `600 40px ${SANS}`, color: INK, marginTop: 10 }}>Tell me in the comments</div>}</div>
         )}
       </div>
       <PostCard title={meta.title} words={bodyWords} t={t} />

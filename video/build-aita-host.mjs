@@ -2,7 +2,10 @@
 // An AITA Short hosted by Ines (the chess channel's jenny Live2D model) with ElevenLabs Charlotte narrating. The renderer, model staging,
 // mouth model and loudness steps are the chess host's (build-chess-host-live2d.mjs); this script only turns one story into a storyboard
 // and picks the AITA composition. Nothing is uploaded or posted. The model and Cubism Core stay outside the repo (see chess-host-live2d/README.md).
-// story.json: { "id": "aita-...", "title": "...", "body": "paragraphs separated by blank lines" }
+// story.json: { "id": "aita-...", "title": "...", "body": "paragraphs separated by blank lines",
+//               optional for a multi-part story: "lead" (spoken first instead of the title, e.g. "Part 2."), "outro" (spoken last
+//               instead of the "Am I the jerk?" line, e.g. "Follow for part 3"), "endCard" (end card text instead of "Am I the jerk?") }
+// --words-out <file> writes the word timings of the finished video (for a caption track); --name <stem> names the mp4.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -33,7 +36,7 @@ const story = JSON.parse(fs.readFileSync(path.resolve(storyPath), "utf8"));
 const sdk = fs.existsSync(path.join(L2D, "sdk")) ? fs.readdirSync(path.join(L2D, "sdk")).find((d) => d.startsWith("CubismSdkForWeb")) : null;
 const core = sdk && path.join(L2D, "sdk", sdk, "Core", "live2dcubismcore.min.js");
 if (!core || !fs.existsSync(core) || !fs.existsSync(path.join(MODEL_DIR, MODEL_FILE))) { console.error("missing Cubism Core or the model"); process.exit(2); }
-const pub = path.join(ROOT, ".cache", "public-chess-host-live2d");
+const pub = path.join(ROOT, ".cache", "public-aita-host"); // own staging folder: the chess build clears public-chess-host-live2d
 const ignored = (p) => { try { execFileSync("git", ["check-ignore", "-q", p], { cwd: ROOT }); return true; } catch { return false; } };
 if (!ignored(path.join(pub, "chess-host-live2d", "x.js")) || (!path.relative(path.join(ROOT, ".."), OUT).startsWith("..") && !ignored(path.join(OUT, "x.mp4")))) { console.error("refusing: staging folder or output folder is not git-ignored"); process.exit(2); }
 
@@ -49,15 +52,17 @@ const clean = (s) => {
 const paras = story.body.split(/\n\s*\n/).map((p) => jerk(p.replace(/\s+/g, " ").trim())).filter(Boolean);
 const last = paras[paras.length - 1];
 if (/^so,?\s+(aita|am i the jerk)\b/i.test(last)) paras.pop(); // the closing question is replaced by the outro
-const outro = "So, am I the jerk? Tell me in the comments.";
-const scenes = [clean(story.title), ...paras, outro].map((narration) => ({ narration }));
+const outro = story.outro ? jerk(story.outro) : "So, am I the jerk? Tell me in the comments.";
+const lead = story.lead ? jerk(story.lead) : clean(story.title);
+const scenes = [lead, ...paras, outro].map((narration) => ({ narration }));
 const chars = scenes.reduce((n, s) => n + s.narration.length, 0);
 const cap = Number(opt("max-chars", 1100));
 if (chars > cap) { console.error(`story is ${chars} characters, over the ${cap} cap (--max-chars)`); process.exit(2); }
 const id = story.id || "aita-sample";
 const sbPath = path.join(ROOT, ".cache", `${id}-storyboard.json`);
 fs.mkdirSync(path.dirname(sbPath), { recursive: true });
-fs.writeFileSync(sbPath, JSON.stringify({ id, voice: "ines-charlotte", rate: "0%", eleven_only: true, scenes }));
+// Charlotte on Eleven v4 (Ben 2026-12-06); --eleven-model overrides
+fs.writeFileSync(sbPath, JSON.stringify({ id, voice: "ines-charlotte", eleven_model: opt("eleven-model", "eleven_v4"), rate: "0%", eleven_only: true, scenes }));
 say(`story ${id}: ${scenes.length} scenes, ${chars} characters to narrate`);
 if (!flag("skip-narrate")) execFileSync(PY, [path.join(ROOT, "narrate.py"), sbPath], { stdio: "inherit" });
 const timing = JSON.parse(fs.readFileSync(path.join(ROOT, ".cache", id, "timing.json"), "utf8"));
@@ -67,12 +72,13 @@ say(`narration engines: ${[...new Set(timing.scenes.map((s) => s.engine))].join(
 const decode = (file, sr) => { const raw = execFileSync("ffmpeg", ["-loglevel", "error", "-i", file, "-ac", "1", "-ar", String(sr), "-f", "s16le", "-"], { maxBuffer: 1 << 28 }); return new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)); };
 const join = (parts) => { const all = new Int16Array(parts.reduce((n, c) => n + c.length, 0)); let o = 0; for (const c of parts) { all.set(c, o); o += c.length; } return all; };
 const sil = (s, sr) => new Int16Array(Math.round(s * sr));
-const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [];
+const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], perScene = [];
 let at = LEAD;
 for (const sc of timing.scenes) {
   const mp3 = path.join(ROOT, ".cache", id, "audio", `scene-${sc.index}.mp3`), pcm = decode(mp3, SR);
   const toks = scenes[sc.index].narration.split(/\s+/).filter(Boolean), same = toks.length === sc.words.length;
   sc.words.forEach((w, k) => words.push({ word: same ? toks[k] : w.word, start: w.start + at, end: w.end + at }));
+  perScene[sc.index] = sc.words.length;
   chunks.push(pcm, sil(GAP, SR));
   const full = new Int16Array(Math.round((pcm.length / SR) * OUT_SR)); full.set(decode(mp3, OUT_SR).subarray(0, full.length));
   hi.push(full, sil(GAP, OUT_SR));
@@ -124,7 +130,8 @@ if (bg) fs.copyFileSync(path.resolve(bg), path.join(stage, "bg.mp4"));
 const pin = opt("pin", "ParamBodyAngleX=0,ParamBodyAngleY=0,ParamBodyAngleZ=0,YureJusin=0").split(",");
 const prof = opt("model-profile", "0.364,0.145").split(",").map(Number);
 const track = { hostModel: `${MODEL}/${MODEL_FILE}`, hostProfile: { top: prof[0], size: prof[1] }, hostHide: [], hostSuper: Number(opt("model-super", 2)), hostPin: pin,
-  meta: { bodyStart: scenes[0].narration.split(/\s+/).length, bodyEnd: words.length - outro.split(/\s+/).length, title: clean(story.title), bg: bg ? "bg.mp4" : null, bgFrames: bg ? Math.floor(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.resolve(bg)]).toString()) * FPS) : 0, disclosure: "AI host and voice" }, sceneStarts: [], board: [], chapters: [], cues: [{ t: 0.15, expr: "smile", dur: 1.8 }],
+  meta: { bodyStart: perScene[0] || 0, bodyEnd: words.length - (perScene[scenes.length - 1] || 0), // card slice from the timed words themselves
+    title: clean(story.title), endCard: story.endCard || null, bg: bg ? "bg.mp4" : null, bgFrames: bg ? Math.floor(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.resolve(bg)]).toString()) * FPS) : 0, disclosure: "AI host and voice" }, sceneStarts: [], board: [], chapters: [], cues: [{ t: 0.15, expr: "smile", dur: 1.8 }],
   lip: rows, open, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud: mouthVowel, frames };
 fs.mkdirSync(OUT, { recursive: true });
 let t = Date.now();
@@ -138,10 +145,11 @@ if (stills) {
   for (const s of stills.split(",")) await renderStill({ composition: comp, serveUrl, output: path.join(OUT, "stills", `${id}-${Number(s).toFixed(2).padStart(5, "0")}.png`), inputProps, frame: Math.round(Number(s) * FPS), chromiumOptions: GL, timeoutInMilliseconds: 120000, onBrowserLog, logLevel: "error" });
   say(`stills ${stills}`);
 } else {
-  const file = path.join(OUT, `${id}.mp4`); t = Date.now();
+  const file = path.join(OUT, `${opt("name", id)}.mp4`); t = Date.now();
   await renderMedia({ composition: comp, serveUrl, codec: "h264", crf: 17, outputLocation: file, audioCodec: "aac", inputProps, concurrency: Number(opt("concurrency", 4)), chromiumOptions: GL, timeoutInMilliseconds: 180000, onBrowserLog, logLevel: "error", ...(opt("clip", null) ? { frameRange: opt("clip").split("-").map(Number) } : {}) });
   const probe = (a) => execFileSync("ffprobe", ["-v", "error", ...a, file]).toString().trim();
   const [w, h] = probe(["-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0"]).split(",").map(Number);
   say(`qa: ${w}x${h}, audio ${probe(["-select_streams", "a:0", "-show_entries", "stream=codec_name", "-of", "csv=p=0"]) || "none"}, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB, ${(comp.durationInFrames / FPS).toFixed(1)} s, rendered in ${((Date.now() - t) / 1000).toFixed(0)} s`);
 }
+if (opt("words-out", null)) fs.writeFileSync(path.resolve(opt("words-out")), JSON.stringify({ duration: frames / FPS, words: words.map((w) => ({ word: w.word, start: Math.round(w.start * 1000) / 1000, end: Math.round(w.end * 1000) / 1000 })) }));
 fs.appendFileSync(path.join(OUT, "run-log.txt"), `--- ${new Date().toISOString()} ${args.join(" ")}\n${log.join("\n")}\n`);

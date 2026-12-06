@@ -410,6 +410,7 @@ def store_scene(sb: dict, i: int, h: str, mp3: Path) -> dict | None:
 
 
 def main() -> None:
+    global ELEVEN_MODEL
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     force = "--force" in sys.argv
     if not args:
@@ -417,6 +418,8 @@ def main() -> None:
     sb_path = Path(args[0]).resolve()
     sb = json.loads(sb_path.read_text())
     voice = sb.get("voice") or DEFAULT_VOICE
+    if sb.get("eleven_model"):  # a storyboard may pin its model (AITA host: eleven_v4, Ben 2026-12-06); it is part of the cache hash
+        ELEVEN_MODEL = sb["eleven_model"]
     rate = sb.get("rate") or DEFAULT_RATE
     out_dir = HERE / ".cache" / sb["id"]
     (out_dir / "audio").mkdir(parents=True, exist_ok=True)
