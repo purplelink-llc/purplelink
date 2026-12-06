@@ -5,7 +5,7 @@
  "plain": true,
  "meta": {
   "headline": "Lift While You Lose",
-  "disclosure": "Ines is an AI character with an AI-generated voice. Education, not medical advice.",
+  "disclosure": "Education, not medical advice.",
   "cards": [
    {"big": "About 2/3", "sub": "of lost weight regained within a year of stopping"},
    {"big": "17.3% to 5.6%", "sub": "average weight loss, week 68 to week 120 (STEP 1 extension)"},
@@ -15,7 +15,7 @@
   ]
  },
  "scenes": [
-  {"narration": "I am Ines, an AI character. Here is the number: about two thirds.", "hold": 0, "cues": [{"at": 0.1, "expr": "smile", "dur": 1.6}]},
+  {"narration": "Here is the number: about two thirds.", "hold": 0, "cues": [{"at": 0.1, "expr": "smile", "dur": 1.6}]},
   {"narration": "In a trial of semaglutide, people who stopped regained about two thirds of the weight they lost within a year. The average loss went from seventeen point three percent to five point six.", "hold": 0.2, "cues": []},
   {"narration": "The trial did not measure whether that was fat or muscle. Anyone who says it is all fat is guessing.", "hold": 0.2, "cues": []},
   {"narration": "At home, measure strength. Pick one test, do it the same way each week, and write the number down.", "hold": 0.2, "cues": []},
