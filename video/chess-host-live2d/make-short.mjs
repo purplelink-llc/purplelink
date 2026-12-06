@@ -61,7 +61,7 @@ const hookIdx = (script.intro ? 1 : 0) + (script.stakes ? 1 : 0), solveIdx = hoo
 const sbId = `chess-short-${id}`;
 const charlotte = args.includes("--charlotte");
 const storyboard = { id: sbId, voice: charlotte ? "en-AU-NatashaNeural" : "en-GB-SoniaNeural", rate: "-4%",
-  meta: { layout: "hosttop", headline, title: headline.join(" "), sub: entry.rating ? `${entry.side} to move, rated ${entry.rating}` : `${entry.side} to move`, disclosure: "", solveScene: solveIdx,
+  meta: { layout: "hosttop", flip: entry.side === "Black", headline, title: headline.join(" "), sub: entry.rating ? `${entry.side} to move, rated ${entry.rating}` : `${entry.side} to move`, disclosure: "", solveScene: solveIdx,
   ...(script.hookCard === false ? {} : { hookCard: { text: script.hook, until: hookIdx + 1, from: scenes.length - 1 } }), ...(countdown ? { countdown } : {}), chip: script.chip !== false }, scenes };
 const sbPath = path.join(dir, "storyboard.json");
 fs.writeFileSync(sbPath, JSON.stringify(storyboard, null, 1));

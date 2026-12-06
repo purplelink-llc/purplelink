@@ -33,23 +33,28 @@ export function Panel({ title, style, children, right }) {
   );
 }
 
-export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1 }) {
+// flip: Black at the bottom. inCoords: letters and numbers inside the edge squares (the default); outside: false hides them so the
+// layout can draw large ones around the board. glow: { square: 0..1 } soft highlight on squares the host is naming right now.
+export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1, inCoords = true, glow = {} }) {
   const sq = size / 8, rows = fen.split(" ")[0].split("/");
-  const at = (name) => ({ x: FILES.indexOf(name[0]) * sq + sq / 2, y: (8 - Number(name[1])) * sq + sq / 2 });
+  const dc = (fileIdx) => (flip ? 7 - fileIdx : fileIdx), dr = (rankNum) => (flip ? rankNum - 1 : 8 - rankNum); // board file/rank -> display column/row
+  const at = (name) => ({ x: dc(FILES.indexOf(name[0])) * sq + sq / 2, y: dr(Number(name[1])) * sq + sq / 2 });
   const cells = [];
-  rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) c += Number(ch); else { cells.push({ r, c, p: (ch === ch.toUpperCase() ? "w" : "b") + ch.toUpperCase() }); c++; } } });
+  rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) c += Number(ch); else { cells.push({ r: dr(8 - r), c: dc(c), p: (ch === ch.toUpperCase() ? "w" : "b") + ch.toUpperCase() }); c++; } } });
   return (
-    <div style={{ width: size, height: size, position: "relative", borderRadius: 12, overflow: "hidden", boxShadow: "0 18px 50px rgba(0,0,0,0.5)" }}>
+    <div style={{ width: size, height: size, position: "relative", borderRadius: 10, overflow: "hidden", boxShadow: "0 18px 50px rgba(0,0,0,0.5), 0 0 0 3px #0b0c10" }}>
       {Array.from({ length: 64 }, (_, i) => {
-        const r = Math.floor(i / 8), c = i % 8, name = FILES[c] + (8 - r), hot = last.includes(name), mk = marks.includes(name);
-        return <div key={i} style={{ position: "absolute", left: c * sq, top: r * sq, width: sq, height: sq, background: (r + c) % 2 ? dark : light,
+        const r = Math.floor(i / 8), c = i % 8, file = flip ? 7 - c : c, rank = flip ? r + 1 : 8 - r, name = FILES[file] + rank;
+        const hot = last.includes(name), mk = marks.includes(name), g = glow[name] || 0, isDark = (file + rank) % 2 === 1; // a1: file 0 + rank 1, dark
+        return <div key={i} style={{ position: "absolute", left: c * sq, top: r * sq, width: sq, height: sq, background: isDark ? dark : light,
           boxShadow: mk ? `inset 0 0 0 ${Math.round(sq * 0.07)}px ${C.mark}` : "none" }}>
           {hot && <div style={{ position: "absolute", inset: 0, background: C.last }} />}
-          {c === 0 && <span style={{ position: "absolute", left: 5, top: 3, font: `700 ${Math.round(sq * 0.16)}px ${SANS}`, color: (r + c) % 2 ? light : dark }}>{8 - r}</span>}
-          {r === 7 && <span style={{ position: "absolute", right: 5, bottom: 3, font: `700 ${Math.round(sq * 0.16)}px ${SANS}`, color: (r + c) % 2 ? light : dark }}>{FILES[c]}</span>}
+          {g > 0 && <div style={{ position: "absolute", inset: 0, background: `rgba(120,190,255,${(0.5 * g).toFixed(3)})`, boxShadow: `inset 0 0 0 ${Math.round(sq * 0.06)}px rgba(150,205,255,${(0.95 * g).toFixed(3)})` }} />}
+          {inCoords && c === 0 && <span style={{ position: "absolute", left: 5, top: 3, font: `700 ${Math.round(sq * coordSize)}px ${SANS}`, color: isDark ? light : dark }}>{rank}</span>}
+          {inCoords && r === 7 && <span style={{ position: "absolute", right: 5, bottom: 3, font: `700 ${Math.round(sq * coordSize)}px ${SANS}`, color: isDark ? light : dark }}>{FILES[file]}</span>}
         </div>;
       })}
-      {cells.map((k) => <img key={`${k.r}${k.c}${k.p}`} src={staticFile(`chess-host-live2d/${set}/${k.p}.svg`)} style={{ position: "absolute", left: k.c * sq, top: k.r * sq, width: sq, height: sq }} />)}
+      {cells.map((k) => <img key={`${k.r}${k.c}${k.p}`} src={staticFile(`chess-host-live2d/${set}/${k.p}.svg`)} style={{ position: "absolute", left: k.c * sq, top: k.r * sq, width: sq, height: sq, filter: "drop-shadow(0 3px 3px rgba(0,0,0,0.35))" }} />)}
       <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0 }}>
         {arrows.map(([a, b], i) => {
           const p = at(a), q = at(b), d = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
@@ -112,6 +117,17 @@ export function notate(words) {
     }
     out.push(words[i]); i++;
   }
+  return out;
+}
+
+// Squares the host is naming right now, for the board glow: "h seven" -> h7 (via notate, so "a five minute game" stays prose),
+// and "the c file" -> every square of the c file, fainter. Fades in over 0.15 s at the word, holds 0.5 s past it, fades out over 0.4 s.
+export function glowAt(words, t) {
+  const env = (s, e) => (t < s - 0.15 || t > e + 0.9 ? 0 : Math.min(1, (t - s + 0.15) / 0.15, t <= e + 0.5 ? 1 : (e + 0.9 - t) / 0.4));
+  const out = {}, put = (sqr, v) => { if (v > (out[sqr] || 0)) out[sqr] = v; };
+  for (const w of notate(words)) for (const m of w.word.matchAll(/([a-h][1-8])/g)) put(m[1], env(w.start, w.end));
+  const bare = (w) => w.word.toLowerCase().replace(/[^a-z]/g, "");
+  words.forEach((w, i) => { const f = bare(w); if (/^[a-h]$/.test(f) && words[i + 1] && bare(words[i + 1]) === "file") { const v = 0.55 * env(w.start, words[i + 1].end); if (v > 0) for (let r = 1; r <= 8; r++) put(f + r, v); } });
   return out;
 }
 
@@ -196,8 +212,13 @@ export function Dashboard({ track, lipMode }) {
 
   if (tall && meta?.layout === "hosttop") { // host takes the top of the frame; board below; captions between, all clear of the Shorts UI:
     // everything ends above y 1536 (the bottom 20%: title, channel, music) and left of x 900 below y 900 (the like/comment/share rail).
-    // Slot under the host panel (y 726-866) holds the captions, or the hook card while it shows (the captions would only repeat it).
-    const hw = 984, hh = 460, slot = 726, b2 = 640, bx = 220, by = 880, card = !!hookCardOn(track, t);
+    // Slot under the host panel (y 562-702) holds the captions, or the hook card while it shows (the captions would only repeat it).
+    // Board 780 px (x 110-890, y 712-1492) with large coordinates outside it: ranks at x 62-102, files at y 1498-1528.
+    // The board is drawn from the solver's side: flipped when Black is to move in the puzzle position (meta.flip overrides).
+    const hw = 984, hh = 300, slot = 562, b2 = 780, bx = 110, by = 712, card = !!hookCardOn(track, t), sq2 = b2 / 8;
+    const flip = meta.flip ?? (track.board[0]?.fen.split(" ")[1] === "b");
+    const glow = glowAt(track.words, t);
+    const coord = { position: "absolute", font: `700 30px ${SANS}`, color: C.mute, textAlign: "center", lineHeight: 1 };
     return (
       <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
         <div style={{ position: "absolute", left: 48, top: 126, width: 984 }}>
@@ -211,7 +232,11 @@ export function Dashboard({ track, lipMode }) {
             <span style={{ font: `650 24px ${MONO}`, color: C.ink }}>{top[0].san.slice(0, 3).join(" ")}</span></div>}
         </div>
         {!card && <div style={{ position: "absolute", left: 48, top: slot, width: 852 }}><div style={{ minHeight: 140 }}><Captions words={track.words} size={52} t={t} /></div></div>}
-        <div style={{ position: "absolute", left: bx, top: by }}><Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} /></div>
+        <div style={{ position: "absolute", left: bx, top: by }}><Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} flip={flip} inCoords={false} glow={glow} /></div>
+        {Array.from({ length: 8 }, (_, i) => { const rank = flip ? i + 1 : 8 - i, file = FILES[flip ? 7 - i : i], gr = Math.max(...[...FILES].map((f) => glow[f + rank] || 0)), gf = Math.max(...[1, 2, 3, 4, 5, 6, 7, 8].map((r) => glow[file + r] || 0));
+          return <React.Fragment key={i}>
+            <div style={{ ...coord, left: bx - 48, width: 40, top: by + i * sq2 + sq2 / 2 - 15, color: gr >= 0.9 ? C.ink : C.mute }}>{rank}</div>
+            <div style={{ ...coord, left: bx + i * sq2, width: sq2, top: by + b2 + 6, color: gf >= 0.5 ? C.ink : C.mute }}>{file}</div></React.Fragment>; })}
         {card && <div style={{ position: "absolute", left: 48, top: slot, width: 852, height: 140, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.95)", border: `1px solid ${C.edge}`, borderRadius: 18 }}>
           <div style={{ font: `700 ${meta.hookCard.text.length > 24 ? 52 : 60}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", textAlign: "center", padding: "0 24px", whiteSpace: "nowrap" }}>{meta.hookCard.text}</div></div>}
         {countdownAt(track, t) > 0 && <div style={{ position: "absolute", left: bx + b2 / 2 - 110, top: by + b2 / 2 - 110, width: 220, height: 220, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.86)", border: `6px solid ${C.mark}` }}>

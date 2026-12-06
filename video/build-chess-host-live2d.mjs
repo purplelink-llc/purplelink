@@ -161,6 +161,27 @@ fs.mkdirSync(path.join(stage, hostName), { recursive: true });
 fs.copyFileSync(core, path.join(stage, "live2dcubismcore.min.js"));
 fs.cpSync(modelDir, path.join(stage, hostName), { recursive: true });
 fs.cpSync(path.join(ROOT, "..", "site/games/chess/pieces/purplelink"), path.join(stage, "pieces"), { recursive: true }); // our own piece set (repo files)
+// Move sounds (off with --no-move-sound): a short wooden click each time the board moves forward, a heavier knock when a piece is
+// taken (the piece count drops). Synthesised here from damped sine partials plus a 3 ms noise tick, so there are no sound files to
+// license. Going back (the loop to the start position, a new line in an episode) is silent. Mixed under the voice before loudnorm.
+if (!flag("no-move-sound")) {
+  const knock = (cap) => { const n = Math.round(OUT_SR * (cap ? 0.16 : 0.09)), out = new Float32Array(n), parts = cap ? [[190, 0.05, 0.55], [520, 0.03, 0.35], [1400, 0.012, 0.2]] : [[330, 0.025, 0.4], [900, 0.016, 0.35], [2100, 0.008, 0.2]];
+    let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1;
+    for (let i = 0; i < n; i++) { const s = i / OUT_SR; let v = 0; for (const [f, tau, a] of parts) v += a * Math.exp(-s / tau) * Math.sin(2 * Math.PI * f * s); if (s < 0.003) v += 0.5 * rnd() * (1 - s / 0.003); out[i] = v; }
+    const pk = Math.max(...out.map(Math.abs)); return out.map((v) => v / pk); };
+  const CLICK = knock(false), CAPTURE = knock(true), pieces = (fen) => fen.split(" ")[0].replace(/[^a-zA-Z]/g, "").length;
+  let prev = null, nClick = 0, nCap = 0;
+  for (const e of board) {
+    const key = e.ply * 10 + (!episode && e.varSan ? e.varSan.split(" ").length : 0); // ply, then extra moves played on top of it
+    if (prev && e.fen !== prev.fen && (episode ? e.line === prev.line : true) && key > prev.key) {
+      const cap = pieces(e.fen) < pieces(prev.fen), snd = cap ? CAPTURE : CLICK, at0 = Math.round(e.t * OUT_SR), amp = (cap ? 0.3 : 0.22) * 32767;
+      for (let i = 0; i < snd.length && at0 + i < track44.length; i++) track44[at0 + i] = Math.max(-32768, Math.min(32767, track44[at0 + i] + Math.round(snd[i] * amp)));
+      cap ? nCap++ : nClick++;
+    }
+    prev = { fen: e.fen, line: e.line, key };
+  }
+  say(`move sounds: ${nClick} clicks, ${nCap} captures`);
+}
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration-raw.wav")], { input: Buffer.from(track44.buffer) });
 const lufs = opt("lufs", null);
 if (lufs) { // two-pass loudnorm: measure, then apply with the measured values so the result lands on target
