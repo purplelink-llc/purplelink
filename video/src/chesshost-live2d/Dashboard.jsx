@@ -35,14 +35,14 @@ export function Panel({ title, style, children, right }) {
 
 // flip: Black at the bottom. inCoords: letters and numbers inside the edge squares (the default); outside: false hides them so the
 // layout can draw large ones around the board. glow: { square: 0..1 } soft highlight on squares the host is naming right now.
-export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1, inCoords = true, glow = {} }) {
+export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1, inCoords = true, glow = {}, arrowColor = C.mark, rings = [], radius = 10 }) {
   const sq = size / 8, rows = fen.split(" ")[0].split("/");
   const dc = (fileIdx) => (flip ? 7 - fileIdx : fileIdx), dr = (rankNum) => (flip ? rankNum - 1 : 8 - rankNum); // board file/rank -> display column/row
   const at = (name) => ({ x: dc(FILES.indexOf(name[0])) * sq + sq / 2, y: dr(Number(name[1])) * sq + sq / 2 });
   const cells = [];
   rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) c += Number(ch); else { cells.push({ r: dr(8 - r), c: dc(c), p: (ch === ch.toUpperCase() ? "w" : "b") + ch.toUpperCase() }); c++; } } });
   return (
-    <div style={{ width: size, height: size, position: "relative", borderRadius: 10, overflow: "hidden", boxShadow: "0 18px 50px rgba(0,0,0,0.5), 0 0 0 3px #0b0c10" }}>
+    <div style={{ width: size, height: size, position: "relative", borderRadius: radius, overflow: "hidden", boxShadow: "0 18px 50px rgba(0,0,0,0.5), 0 0 0 3px #0b0c10" }}>
       {Array.from({ length: 64 }, (_, i) => {
         const r = Math.floor(i / 8), c = i % 8, file = flip ? 7 - c : c, rank = flip ? r + 1 : 8 - r, name = FILES[file] + rank;
         const hot = last.includes(name), mk = marks.includes(name), g = glow[name] || 0, isDark = (file + rank) % 2 === 1; // a1: file 0 + rank 1, dark
@@ -59,8 +59,9 @@ export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pi
         {arrows.map(([a, b], i) => {
           const p = at(a), q = at(b), d = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
           const head = sq * 0.3, wid = sq * 0.2, bx = q.x - ux * sq * 0.12 - ux * head, by = q.y - uy * sq * 0.12 - uy * head, tipx = q.x - ux * sq * 0.12, tipy = q.y - uy * sq * 0.12;
-          return <g key={i} opacity={0.92 * appear}><line x1={p.x + ux * sq * 0.3} y1={p.y + uy * sq * 0.3} x2={bx} y2={by} stroke={C.mark} strokeWidth={sq * 0.09} strokeLinecap="round" />
-            <polygon points={`${tipx},${tipy} ${bx - uy * wid},${by + ux * wid} ${bx + uy * wid},${by - ux * wid}`} fill={C.mark} /></g>; })}
+          return <g key={i} opacity={0.92 * appear}><line x1={p.x + ux * sq * 0.3} y1={p.y + uy * sq * 0.3} x2={bx} y2={by} stroke={arrowColor} strokeWidth={sq * 0.09} strokeLinecap="round" />
+            <polygon points={`${tipx},${tipy} ${bx - uy * wid},${by + ux * wid} ${bx + uy * wid},${by - ux * wid}`} fill={arrowColor} /></g>; })}
+        {rings.map((s, i) => { const p = at(s); return <circle key={`r${i}`} cx={p.x} cy={p.y} r={sq * 0.62} fill="none" stroke={arrowColor} strokeWidth={sq * 0.1} opacity={appear} />; })}
       </svg>
     </div>
   );
