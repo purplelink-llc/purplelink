@@ -108,12 +108,16 @@ const r3 = (x) => Math.round(x * 1000) / 1000;
 // form, and word spelling closes the lips on b, m, p. The mouth leads the sound by one frame, like a real speaker's does.
 const LEAD_FRAMES = Number(opt("lead", 1)), OPEN_BY_VOWEL = [1, 0.4, 0.55, 0.45, 0.8], FORM_BY_VOWEL = [0.1, 0.55, -0.9, 1, -0.5];
 const env = []; { let c = 0; for (const o of open) { c += (o - c) * (o > c ? 0.7 : 0.5); env.push(c); } }
+// --mouth-form lo,hi maps the lip form from -1..1 into lo..hi for models whose negative form is a frown (jenny: 0,0.7, so the
+// mouth runs neutral to soft smile and rests at a slight smile). Default: unchanged.
+const MF = opt("mouth-form", null) ? opt("mouth-form").split(",").map(Number) : null;
+const formMap = (f) => MF ? MF[0] + ((f + 1) / 2) * (MF[1] - MF[0]) : f;
 const mouthVowel = []; { let vo = 0.7, fm = 0;
   for (let f = 0; f < env.length; f++) {
     const g = Math.min(env.length - 1, f + LEAD_FRAMES);
     vo += (OPEN_BY_VOWEL[vow[g]] - vo) * 0.5; fm += (FORM_BY_VOWEL[vow[g]] * Math.min(1, env[g] * 2) - fm) * 0.5;
     const closure = scale[g] < 0.1 ? 0.1 : 0.55 + 0.45 * scale[g];
-    mouthVowel.push([r3(clamp(env[g] * (0.6 + 0.4 * vo) * closure, 0, 1)), r3(clamp(fm, -1, 1))]);
+    mouthVowel.push([r3(clamp(env[g] * (0.6 + 0.4 * vo) * closure, 0, 1)), r3(formMap(clamp(fm, -1, 1)))]);
   } }
 let cur = 0;
 const mouthLoud = open.map((o) => { cur += (o - cur) * (o > cur ? 0.65 : 0.4); return [r3(cur), 0]; });

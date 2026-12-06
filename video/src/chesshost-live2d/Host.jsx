@@ -95,6 +95,10 @@ export function Host({ width: outW, height: outH, track, framing = "waist", lipM
       const hideIdx = [];
       for (let i = 0; i < core.getPartCount(); i++) { if ((track.hostHide || []).includes(core.getPartId(i).getString().s)) hideIdx.push(i); }
       if (track.hostNoPhysics) { model.internalModel.physics = undefined; }
+      // The plugin's own breath effect (internalModel.breath) keeps a private clock that nothing resets, so with the run-in replay it advances
+      // about 46 steps per frame: in a video the breath sine runs ~46x fast and aliases into a whole-body bounce every few frames (a still starts
+      // it fresh, so stills never show it). Breathing is driven here instead (p.breath01 below), so the plugin's is switched off.
+      model.internalModel.breath = undefined;
       const st = { app, model, ids, cur: null };
       // Physics writes its outputs onto parameters that nothing resets while no motion plays, so chained outputs (jenny's rig feeds one pendulum into another) added up from
       // frame to frame and the head shook. Restore the saved base values before every step; track.hostLoadParams switches this on (Haru does not need it).
