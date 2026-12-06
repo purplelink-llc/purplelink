@@ -1,5 +1,5 @@
 {
- "id": "lwyl-short-01-after-the-shot",
+ "id": "lwyl-short-01-after-the-shot-v3",
  "voice": "en-AU-NatashaNeural",
  "rate": "-4%",
  "plain": true,
@@ -7,18 +7,65 @@
   "headline": "Lift While You Lose",
   "disclosure": "Education, not medical advice.",
   "cards": [
-   {"big": "About 2/3", "sub": "of lost weight regained within a year of stopping"},
-   {"big": "17.3% to 5.6%", "sub": "average weight loss, week 68 to week 120 (STEP 1 extension)"},
-   {"big": "Fat or muscle?", "sub": "The trial did not measure it"},
-   {"big": "Test your strength", "sub": "One test. Same way, every week. Write it down."},
-   {"big": "Ask your prescriber", "sub": "Education, not medical advice"}
+   {
+    "big": "2/3 came back",
+    "sub": "of lost weight, in one big trial"
+   },
+   {
+    "big": "17.3% to 5.6%",
+    "sub": "average weight loss, week 68 to week 120 (STEP 1 extension)"
+   },
+   {
+    "big": "Fat or muscle?",
+    "sub": "The trial did not measure it"
+   },
+   {
+    "big": "Test your strength",
+    "sub": "One test. Same way, every week. Write it down."
+   },
+   {
+    "big": "Ask your prescriber",
+    "sub": "Education, not medical advice"
+   }
   ]
  },
  "scenes": [
-  {"narration": "Here is the number: about two thirds.", "hold": 0, "cues": [{"at": 0.1, "expr": "smile", "dur": 1.6}]},
-  {"narration": "In a trial of semaglutide, people who stopped regained about two thirds of the weight they lost within a year. The average loss went from seventeen point three percent to five point six.", "hold": 0.2, "cues": []},
-  {"narration": "The trial did not measure whether that was fat or muscle. Anyone who says it is all fat is guessing.", "hold": 0.2, "cues": []},
-  {"narration": "At home, measure strength. Pick one test, do it the same way each week, and write the number down.", "hold": 0.2, "cues": []},
-  {"narration": "Questions about your medication are for your prescriber. This is education, not medical advice.", "hold": 0, "cues": [{"at": 0.1, "expr": "smile", "dur": 1.4}]}
+  {
+   "narration": "Stopped the shot? In one big trial, two thirds of the weight came back. But watch what they missed.",
+   "hold": 0,
+   "cues": [
+    {
+     "at": 0.1,
+     "expr": "smile",
+     "dur": 1.6
+    }
+   ]
+  },
+  {
+   "narration": "People lost seventeen percent of their weight. A year after stopping, they were down only five point six.",
+   "hold": 0.2,
+   "cues": []
+  },
+  {
+   "narration": "Here is the catch. Nobody measured if that weight was fat or muscle. So anyone who says it is all fat? Guessing.",
+   "hold": 0.2,
+   "cues": []
+  },
+  {
+   "narration": "So skip the guessing. Pick one strength test, like a chair stand. Do it every week. Write the number down.",
+   "hold": 0.2,
+   "cues": []
+  },
+  {
+   "narration": "Your shot, your plan. Ask your prescriber. This is education, not medical advice.",
+   "hold": 0,
+   "cues": [
+    {
+     "at": 0.1,
+     "expr": "smile",
+     "dur": 1.4
+    }
+   ]
+  }
  ]
 }
