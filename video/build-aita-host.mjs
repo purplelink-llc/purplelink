@@ -117,7 +117,7 @@ if (bg) fs.copyFileSync(path.resolve(bg), path.join(stage, "bg.mp4"));
 const pin = opt("pin", "ParamBodyAngleX=0,ParamBodyAngleY=0,ParamBodyAngleZ=0,YureJusin=0").split(",");
 const prof = opt("model-profile", "0.364,0.145").split(",").map(Number);
 const track = { hostModel: `${MODEL}/${MODEL_FILE}`, hostProfile: { top: prof[0], size: prof[1] }, hostHide: [], hostSuper: Number(opt("model-super", 2)), hostPin: pin,
-  meta: { title: clean(story.title), bg: bg ? "bg.mp4" : null, disclosure: "AI host and voice" }, sceneStarts: [], board: [], chapters: [], cues: [{ t: 0.15, expr: "smile", dur: 1.8 }],
+  meta: { bodyStart: scenes[0].narration.split(/\s+/).length, bodyEnd: words.length - outro.split(/\s+/).length, title: clean(story.title), bg: bg ? "bg.mp4" : null, bgFrames: bg ? Math.floor(Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.resolve(bg)]).toString()) * FPS) : 0, disclosure: "AI host and voice" }, sceneStarts: [], board: [], chapters: [], cues: [{ t: 0.15, expr: "smile", dur: 1.8 }],
   lip: rows, open, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud: mouthVowel, frames };
 fs.mkdirSync(OUT, { recursive: true });
 let t = Date.now();
