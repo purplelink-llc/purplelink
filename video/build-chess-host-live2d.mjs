@@ -161,6 +161,7 @@ fs.mkdirSync(path.join(stage, hostName), { recursive: true });
 fs.copyFileSync(core, path.join(stage, "live2dcubismcore.min.js"));
 fs.cpSync(modelDir, path.join(stage, hostName), { recursive: true });
 fs.cpSync(path.join(ROOT, "..", "site/games/chess/pieces/purplelink"), path.join(stage, "pieces"), { recursive: true }); // our own piece set (repo files)
+if (opt("logo", null)) fs.copyFileSync(opt("logo"), path.join(stage, "brand-logo.png")); // channel logo for the banner (private brand folder, never in git)
 // Move sounds (off with --no-move-sound): a short wooden click each time the board moves forward, a heavier knock when a piece is
 // taken (the piece count drops). Synthesised here from damped sine partials plus a 3 ms noise tick, so there are no sound files to
 // license. Going back (the loop to the start position, a new line in an episode) is silent. Mixed under the voice before loudnorm.

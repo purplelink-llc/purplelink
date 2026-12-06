@@ -3,7 +3,7 @@
 // arrow and ring, two short shouted lines in heavy outlined type. 1280x720 stills for Test & Compare; three variants per episode.
 // Words must stay true to the episode (each line below is checked against its storyboard), clickbait in tone only.
 import React from "react";
-import { AbsoluteFill } from "remotion";
+import { AbsoluteFill, staticFile } from "remotion";
 import { Host } from "./Host.jsx";
 import { Board, SANS } from "./Dashboard.jsx";
 
@@ -54,6 +54,26 @@ export function ThumbHype({ track, variant = "L1" }) {
       <div style={{ position: "absolute", left: 34, top: 18, transform: "rotate(-3deg)", transformOrigin: "0 0", display: "flex", flexDirection: "column", gap: 4 }}>
         <div style={shout(size, "#ffffff")}>{v.lines[0]}</div>
         <div style={shout(size, "#ffe14a")}>{v.lines[1]}</div>
+      </div>
+    </AbsoluteFill>);
+}
+
+// Channel banner, 2560x1440. Everything that matters sits inside YouTube's safe area (1546x423, centred: x 507-2053, y 508-931);
+// the rest is background that TVs show and phones crop. Logo left, name and line in the middle, Ines on the right.
+export function ChannelBanner({ track }) {
+  const hostTrack = React.useMemo(() => track && { ...track, hostPin: [...(track.hostPin || []), ...FACE.smug.filter((p) => !/Angle/.test(p)), "ParamAngleX=-8"] }, [track]);
+  return (
+    <AbsoluteFill style={{ background: "radial-gradient(ellipse at 60% 50%, #1d2b52 0%, #0f1a36 45%, #070c1c 100%)", fontFamily: SANS, overflow: "hidden" }}>
+      <div style={{ position: "absolute", left: 0, top: 0, width: 2560, height: 1440, backgroundImage: "repeating-linear-gradient(45deg, rgba(255,255,255,0.035) 0 80px, transparent 80px 160px)" }} />
+      <div style={{ position: "absolute", left: 530, top: 560, width: 320, height: 320, borderRadius: "50%", overflow: "hidden", boxShadow: "0 0 0 8px #f6efe2, 0 20px 50px rgba(0,0,0,0.5)" }}>
+        <img src={staticFile("chess-host-live2d/brand-logo.png")} style={{ width: 320, height: 320 }} />
+      </div>
+      <div style={{ position: "absolute", left: 890, top: 612, width: 720 }}>
+        <div style={{ font: `800 100px ${SANS}`, color: "#f6efe2", letterSpacing: "-0.03em", lineHeight: 1.0 }}>The Long Diagonal</div>
+        <div style={{ font: `600 40px ${SANS}`, color: "#e8b04a", marginTop: 22 }}>A chess puzzle every day, with Ines</div>
+      </div>
+      <div style={{ position: "absolute", left: 1590, top: 476, width: 470, height: 470, WebkitMaskImage: "linear-gradient(to bottom, #000 85%, transparent 100%)", maskImage: "linear-gradient(to bottom, #000 85%, transparent 100%)" }}>
+        {hostTrack && <Host width={470} height={470} track={hostTrack} lipMode="vowel" framing="bust" dpr={2} />}
       </div>
     </AbsoluteFill>);
 }
