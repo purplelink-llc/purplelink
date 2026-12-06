@@ -4,6 +4,13 @@
 //   { "hook": "Can you find mate in two?", "setup": "...", "hold": 2, "teaser": false (optional: no final-position teaser during the hook), "headline": ["optional", "lines"], "chip": true,
 //     "solve": [ { "text": "...", "events": [ { "on": "words spoken", "ply": 2, "arrows": [["h6","g7"]], "marks": ["g7"] } ] } ],
 //     "close": "..." }
+//   Optional "boardLine": "Now, the board." adds that stock line as its own scene between hook and setup, so the shared
+//   voice store replays it every day (fixed wording: never edit it per Short). --charlotte narrates with ElevenLabs
+//   Charlotte (the storyboard voice en-AU-NatashaNeural, same hash as the episodes) instead of local Kokoro.
+//   Optional "stakes": a line spoken before the hook question (what is at stake), its own scene. "countdown": seconds of
+//   visible countdown over the board right before the first solve scene (the setup hold becomes countdown - 0.4 s gap).
+//   The hook question is drawn over the board from frame 0 to the end of the hook, and again during the close, so the last
+//   frame matches the first and the Short loops ("hookCard": false turns that off).
 // ply 1 is the puzzle position; ply 2 the first move of the solver. An event fires when its phrase starts in the narration.
 // The engine card stays hidden until the first solve scene starts. Output goes next to the script (out/), never into the repo.
 import fs from "node:fs";
@@ -31,19 +38,27 @@ const mate = entry.ends_in_mate, nOwn = Math.ceil(entry.solution_san.length / 2)
 const lastPly = entry.uci.split(" ").length;
 const headline = script.headline || [`${entry.side} to move.`, ...(mate ? [`Mate in ${words[nOwn]}.`] : [])];
 if (!script.hook || !script.setup || !script.solve?.length || !script.close) fail("script needs hook, setup, solve[] and close");
+const tease = script.teaser === false ? [{ at: 0, ply: 1 }] : [{ at: 0, ply: lastPly }];
+const countdown = Number(script.countdown || 0), GAP = 0.4;
 const scenes = [
+  ...(script.stakes ? [{ narration: script.stakes, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: tease }] : []),
   { narration: script.hook, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: script.teaser === false ? [{ at: 0, ply: 1 }] : [{ at: 0, ply: lastPly }, { atEnd: true, ply: 1 }] }, // "teaser": false keeps the hook on the puzzle position, so no answer shows before its beat
-  { narration: script.setup, hold: script.hold ?? 2.0, cues: [], board: [{ at: 0, ply: 1 }] },
+  ...(script.boardLine ? [{ narration: script.boardLine, hold: 0, cues: [], board: [{ at: 0, ply: 1 }] }] : []),
+  { narration: script.setup, hold: countdown ? Math.max(0, countdown - GAP) : (script.hold ?? 2.0), cues: [], board: [{ at: 0, ply: 1 }] },
   ...script.solve.map((s) => ({ narration: s.text, cues: s.cues || [], board: (s.events || []).map((e) => ({ note: "", ...e })) })),
   { narration: script.close, cues: [], board: [{ at: 0, ply: lastPly }] },
 ];
+const hookIdx = script.stakes ? 1 : 0, solveIdx = hookIdx + (script.boardLine ? 3 : 2);
 const sbId = `chess-short-${id}`;
-const storyboard = { id: sbId, voice: "en-GB-SoniaNeural", rate: "-4%",
-  meta: { layout: "hosttop", headline, title: headline.join(" "), sub: entry.rating ? `${entry.side} to move, rated ${entry.rating}` : `${entry.side} to move`, disclosure: "", solveScene: 2, chip: script.chip !== false }, scenes };
+const charlotte = args.includes("--charlotte");
+const storyboard = { id: sbId, voice: charlotte ? "en-AU-NatashaNeural" : "en-GB-SoniaNeural", rate: "-4%",
+  meta: { layout: "hosttop", headline, title: headline.join(" "), sub: entry.rating ? `${entry.side} to move, rated ${entry.rating}` : `${entry.side} to move`, disclosure: "", solveScene: solveIdx,
+  ...(script.hookCard === false ? {} : { hookCard: { text: script.hook, until: hookIdx + 1, from: scenes.length - 1 } }), ...(countdown ? { countdown } : {}), chip: script.chip !== false }, scenes };
 const sbPath = path.join(dir, "storyboard.json");
 fs.writeFileSync(sbPath, JSON.stringify(storyboard, null, 1));
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, "entry.json"), JSON.stringify(entry));
+if (args.includes("--storyboard-only")) { console.log(`wrote ${sbPath} (storyboard only, nothing voiced or rendered)`); process.exit(0); }
 
 // 2. wait for the machine to be quiet enough, then build (one render at a time)
 const maxLoad = Number(opt("max-load", 8));
@@ -51,7 +66,7 @@ const load = () => Number(os.loadavg()[0]);
 while (load() > maxLoad) { console.log(`load ${load().toFixed(1)} > ${maxLoad}, waiting`); spawnSync("sleep", ["20"]); }
 const t0 = Date.now();
 const voice = opt("voice", "af_sarah");
-const b = spawnSync("node", [path.join(VIDEO, "build-chess-host-live2d.mjs"), "--storyboard", sbPath, "--puzzle", id, "--kokoro", "--lufs", "-14",
+const b = spawnSync("node", [path.join(VIDEO, "build-chess-host-live2d.mjs"), "--storyboard", sbPath, "--puzzle", id, ...(charlotte ? [] : ["--kokoro"]), "--lufs", "-14",
   "--concurrency", opt("concurrency", "2"), "--only", "L2dDashTall", "--out", outDir],
   { cwd: VIDEO, env: { ...process.env, KOKORO_VOICE: voice }, encoding: "utf8", maxBuffer: 1 << 28 });
 fs.writeFileSync(path.join(outDir, "run-log.txt"), (b.stdout || "") + (b.stderr || ""));

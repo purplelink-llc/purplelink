@@ -145,6 +145,13 @@ export function Moves({ an, cur, size, wrap }) {
 }
 
 const meta_ = (tr) => tr.meta || null;
+// Shorts: the hook question sits over the board from frame 0 until the hook scene ends, and again from the close scene to
+// the last frame, so the end matches the start and a replay flows back into the question (readable with the sound off).
+export const hookCardOn = (tr, t) => { const h = tr.meta?.hookCard, s = tr.sceneStarts || []; if (!h) return false;
+  return t < (s[h.until] ?? 0) || (s[h.from] != null && t >= s[h.from]); };
+// Seconds left (3, 2, 1) in the visible countdown right before the first solve scene; 0 outside it.
+export const countdownAt = (tr, t) => { const n = tr.meta?.countdown || 0, r = tr.revealAt || 0;
+  return n && t >= r - n && t < r ? Math.ceil(r - t) : 0; };
 const headSize = (h) => { const n = (h || []).join(" ").length; return n <= 34 ? 58 : Math.max(40, Math.floor(980 / (n * 0.5))); }; // one line, always
 export function Dashboard({ track, lipMode }) {
   const { width, height, fps } = useVideoConfig();
@@ -203,6 +210,10 @@ export function Dashboard({ track, lipMode }) {
         </div>
         <div style={{ position: "absolute", left: 48, top: 818, width: 984 }}><div style={{ minHeight: 150 }}><Captions words={track.words} size={52} t={t} /></div></div>
         <div style={{ position: "absolute", left: 220, top: 990 }}><Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} /></div>
+        {hookCardOn(track, t) && <div style={{ position: "absolute", left: 220, top: 990 + b2 / 2 - 90, width: b2, height: 180, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.86)", borderTop: `1px solid ${C.edge}`, borderBottom: `1px solid ${C.edge}` }}>
+          <div style={{ font: `700 ${meta.hookCard.text.length > 24 ? 50 : 58}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", textAlign: "center", padding: "0 28px" }}>{meta.hookCard.text}</div></div>}
+        {countdownAt(track, t) > 0 && <div style={{ position: "absolute", left: 220 + b2 / 2 - 110, top: 990 + b2 / 2 - 110, width: 220, height: 220, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.86)", border: `6px solid ${C.mark}` }}>
+          <span style={{ font: `700 120px ${MONO}`, color: C.ink }}>{countdownAt(track, t)}</span></div>}
         <Audio src={staticFile("chess-host-live2d/narration.wav")} />
       </AbsoluteFill>);
   }
