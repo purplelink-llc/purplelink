@@ -244,9 +244,9 @@ SITES = [
             "/guides/off-ramp/", "/guides/protein-playbook/",
             "/guides/tracker/", "/guides/workbook/",
         ),
-        # Stays on the old domain until sc-domain:liftwhileyoulose.com is added in Search Console and
-        # shared with the service account (on 2026-12-05 it could read only the old property).
-        "gsc_property": "sc-domain:getmuscleonglp.com",
+        # New domain property since 2026-12-05 (change of address from getmuscleonglp.com filed that day;
+        # the service account has Restricted access). History before the move stays on the old property.
+        "gsc_property": "sc-domain:liftwhileyoulose.com",
     },
     {
         # RubbleFront (rubblefront.com, the game's site; Frontlink is a retired name for RubbleFront). Its analytics.js beacons to Purplelink's collector with
