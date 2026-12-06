@@ -65,7 +65,7 @@
       "id": "UCJIwl5hplW_ujB7yvlQH6tg",
       "title": "Lift While You Lose",
       "token": "~/.config/purplelink/yt_token_liftwhileyoulose.json",
-      "kinds": ["nora-short", "nora-long"],
+      "kinds": ["lwyl-short", "lwyl-long"],
       "default_category": "27",
       "confirmed": true
     }
