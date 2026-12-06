@@ -16,7 +16,8 @@ from research_digest.models import DigestItem, WeeklyDigest
 from research_digest.mailer import (
     subscriber_email_html,
     notify_subscribers,
-    SUBSCRIBER_SEND_DELAY,
+    subscriber_email_text,
+    LIST_BROADCAST_URL,
 )
 
 
@@ -79,46 +80,44 @@ class _FakeClient:
         return _FakeResp(status_code=self.status_code)
 
 
-def test_notify_subscribers_skips_without_key():
+def test_notify_subscribers_skips_without_secret():
     client = _FakeClient()
     ok = asyncio.run(notify_subscribers(client, _digest(), ""))
     assert ok is False
     assert client.calls == []
 
 
-def test_notify_subscribers_broadcasts_to_whole_list_scheduled_24h_out():
-    client = _FakeClient(status_code=201)
-    # publish_date is serialized with second precision (no microseconds), so
-    # round the bounds the same way rather than let sub-second jitter make
-    # this test flaky.
-    before = datetime.now(timezone.utc).replace(microsecond=0)
-    ok = asyncio.run(notify_subscribers(client, _digest(), "fake-key"))
-    after = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(seconds=1)
+def test_notify_subscribers_queues_on_site_list_24h_out():
+    client = _FakeClient(status_code=200)
+    ok = asyncio.run(notify_subscribers(client, _digest(), "fake-secret"))
     assert ok is True
     assert len(client.calls) == 1
-
     call = client.calls[0]
-    assert call["url"] == "https://api.buttondown.email/v1/emails"
-    assert call["headers"]["Authorization"] == "Token fake-key"
-
+    assert call["url"] == LIST_BROADCAST_URL == "https://liftwhileyoulose.com/.netlify/functions/list-broadcast"
+    assert call["headers"]["Authorization"] == "Bearer fake-secret"
     body = call["json"]
-    # No "filters" key at all: Buttondown's own default is the empty filter
-    # group, which matches every subscriber -- this must stay a real
-    # broadcast, never accidentally scoped to a subset.
-    assert "filters" not in body
-    assert body["status"] == "scheduled"
+    assert body["action"] == "queue"
+    assert body["id"] == "roundup-2026-09-14"
     assert "September 14-20, 2026" in body["subject"]
+    # Regression guard: the review buffer the design depends on. If this became 0,
+    # subscribers would get the email before Ben's review copy lands.
+    assert body["delayHours"] == 24
+    assert "Resistance training preserves lean mass" in body["text"]
+    assert "Resistance training preserves lean mass" in body["html"]
+    for part in (body["html"], body["text"], body["subject"]):
+        assert "\u2014" not in part
+        assert "MuscleOnGLP" not in part
 
-    publish_date = datetime.strptime(body["publish_date"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    # Regression guard: this is the review buffer the whole design depends
-    # on. If this silently became "now", public sends would go out before
-    # Ben's own review email even lands.
-    assert before + SUBSCRIBER_SEND_DELAY <= publish_date <= after + SUBSCRIBER_SEND_DELAY
+
+def test_subscriber_email_text_lists_every_item():
+    text = subscriber_email_text(_digest())
+    assert "1. Resistance training preserves lean mass during GLP-1 therapy (Journal of Clinical Endocrinology)" in text
+    assert "https://pubmed.ncbi.nlm.nih.gov/example" in text
 
 
 def test_notify_subscribers_returns_false_on_http_error():
-    client = _FakeClient(status_code=422)
-    ok = asyncio.run(notify_subscribers(client, _digest(), "fake-key"))
+    client = _FakeClient(status_code=409)
+    ok = asyncio.run(notify_subscribers(client, _digest(), "fake-secret"))
     assert ok is False
 
 
@@ -127,5 +126,5 @@ def test_notify_subscribers_never_raises_on_transport_error():
         async def post(self, *a, **k):
             raise ConnectionError("boom")
 
-    ok = asyncio.run(notify_subscribers(_RaisingClient(), _digest(), "fake-key"))
+    ok = asyncio.run(notify_subscribers(_RaisingClient(), _digest(), "fake-secret"))
     assert ok is False
