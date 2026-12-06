@@ -1,7 +1,7 @@
 // One command: puzzle id + script in, a checked 1080x1920 Short out. Any failed check makes the command exit 1.
 //   node chess-host-live2d/make-short.mjs --puzzle QsWIr --script ~/.purplelink/chess-host/shorts/short-01/script.json [--voice af_sarah] [--max-load 8]
 // The script (private, outside the repo) is plain JSON:
-//   { "hook": "Can you find mate in two?", "setup": "...", "hold": 2, "teaser": false (optional: no final-position teaser during the hook), "headline": ["optional", "lines"], "chip": true,
+//   { "hook": "Can you find mate in two?", "setup": "...", "hold": 2, "teaser": true (optional, old format only: final position during the hook; refused with the hook card, it gives the answer away), "headline": ["optional", "lines"], "chip": true,
 //     "solve": [ { "text": "...", "events": [ { "on": "words spoken", "ply": 2, "arrows": [["h6","g7"]], "marks": ["g7"] } ] } ],
 //     "close": "..." }
 //   Optional "boardLine": "Now, the board." adds that stock line as its own scene between hook and setup, so the shared
@@ -38,15 +38,20 @@ const mate = entry.ends_in_mate, nOwn = Math.ceil(entry.solution_san.length / 2)
 const lastPly = entry.uci.split(" ").length;
 const headline = script.headline || [`${entry.side} to move.`, ...(mate ? [`Mate in ${words[nOwn]}.`] : [])];
 if (!script.hook || !script.setup || !script.solve?.length || !script.close) fail("script needs hook, setup, solve[] and close");
-const tease = script.teaser === false ? [{ at: 0, ply: 1 }] : [{ at: 0, ply: lastPly }];
+// Frame 0 and the last frame both show the puzzle's start position (ply 1): the loop matches and nothing is given away.
+// The old final-position teaser only with "teaser": true and "hookCard": false.
+const loop = script.hookCard !== false;
+if (loop && script.teaser === true) fail("teaser: true shows the answer under the hook card; drop it or set hookCard: false");
+const teaser = script.teaser === true || (!loop && script.teaser !== false);
+const tease = teaser ? [{ at: 0, ply: lastPly }] : [{ at: 0, ply: 1 }];
 const countdown = Number(script.countdown || 0), GAP = 0.4;
 const scenes = [
   ...(script.stakes ? [{ narration: script.stakes, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: tease }] : []),
-  { narration: script.hook, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: script.teaser === false ? [{ at: 0, ply: 1 }] : [{ at: 0, ply: lastPly }, { atEnd: true, ply: 1 }] }, // "teaser": false keeps the hook on the puzzle position, so no answer shows before its beat
+  { narration: script.hook, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: teaser ? [{ at: 0, ply: lastPly }, { atEnd: true, ply: 1 }] : [{ at: 0, ply: 1 }] },
   ...(script.boardLine ? [{ narration: script.boardLine, hold: 0, cues: [], board: [{ at: 0, ply: 1 }] }] : []),
   { narration: script.setup, hold: countdown ? Math.max(0, countdown - GAP) : (script.hold ?? 2.0), cues: [], board: [{ at: 0, ply: 1 }] },
   ...script.solve.map((s) => ({ narration: s.text, cues: s.cues || [], board: (s.events || []).map((e) => ({ note: "", ...e })) })),
-  { narration: script.close, cues: [], board: [{ at: 0, ply: lastPly }] },
+  { narration: script.close, cues: [], board: [{ at: 0, ply: loop ? 1 : lastPly }] },
 ];
 const hookIdx = script.stakes ? 1 : 0, solveIdx = hookIdx + (script.boardLine ? 3 : 2);
 const sbId = `chess-short-${id}`;
