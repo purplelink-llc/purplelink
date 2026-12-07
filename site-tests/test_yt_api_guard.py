@@ -440,14 +440,18 @@ class Login(GuardCase):
         def to_json(self):
             return '{"refresh_token": "r"}'
 
-    def run_login(self, found, registry=None):
+    def run_login(self, found, registry=None, extra=()):
         reg = registry or {"pixelhearth": dict(self.registry["pixelhearth"], token=str(self.dir / "tok" / "t.json"))}
         secret = self.dir / "secret.json"
         secret.write_text("{}")
         svc = FakeService(mine_items=found)
         out, err = io.StringIO(), io.StringIO()
+        self.scopes = None
+        def flow(s, scopes):
+            self.scopes = list(scopes)
+            return self.Creds()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = login.main(["--channel", "pixelhearth"], registry=reg, flow=lambda s, scopes: self.Creds(),
+            rc = login.main(["--channel", "pixelhearth", *extra], registry=reg, flow=flow,
                             build=lambda c: svc, secret=secret)
         return rc, out.getvalue(), err.getvalue(), Path(reg["pixelhearth"]["token"])
 
@@ -466,6 +470,14 @@ class Login(GuardCase):
         self.assertEqual(oct(tp.stat().st_mode & 0o777), "0o600")
         self.assertEqual([p.name for p in tp.parent.iterdir()], ["t.json"])   # no temp file left
         self.assertIn("success", out)
+
+    def test_scopes_default_and_with_analytics(self):
+        self.run_login([{"id": PH, "snippet": {"title": "Pixel Hearth"}}])
+        self.assertEqual(self.scopes, g.SCOPES)
+        rc, _, _, _ = self.run_login([{"id": PH, "snippet": {"title": "Pixel Hearth"}}], extra=["--analytics"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.scopes, g.SCOPES + [login.ANALYTICS_SCOPE])
+        self.assertTrue(login.ANALYTICS_SCOPE.endswith("yt-analytics.readonly"))
 
     def test_two_channels_write_nothing(self):
         rc, _, _, tp = self.run_login([{"id": PH, "snippet": {"title": "a"}}, {"id": PL, "snippet": {"title": "b"}}])
