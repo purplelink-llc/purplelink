@@ -1,0 +1,25 @@
+Thumbnail only
+A/B Test report
+Winner: Option 2
+2:48
+Sample title
+Purplelink
+42.1%
+Watch time share
+2:48
+Sample title
+Purplelink
+Now visible to all viewers
+Winner
+47.9%
+Watch time share
+Set this option
+2:48
+Sample title
+Purplelink
+10.0%
+Watch time share
+Set this option
+Test finished. Ran from December 1, 2026 at 3:08 PM to December 15, 2026 at 3:42 PM.
+New test
+Done

@@ -8,11 +8,12 @@ Test & Compare works on long-form public videos only (not Shorts). Studio splits
 share of watch time; results read Winner, Preferred, or None. Every start is recorded in video/thumbs/ab-tests.json
 and in the change log (~/.purplelink/insights/changelog/log_change.py). See video/README.md, "A/B testing".
 """
-import datetime as dt, importlib.util, json, os, subprocess, sys, time, urllib.request
+import atexit, datetime as dt, importlib.util, json, os, subprocess, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from cdp_tab import Tab  # noqa: E402
+import yt_abtest_lib as lib  # noqa: E402
 
 def _load(name, file):
     spec = importlib.util.spec_from_file_location(name, os.path.join(HERE, file))
@@ -26,31 +27,120 @@ CHANGELOG = os.path.expanduser("~/.purplelink/insights/changelog/log_change.py")
 WALK = "const all=[];(function w(r){for(const e of r.querySelectorAll('*')){all.push(e);if(e.shadowRoot)w(e.shadowRoot);}})(document);"
 
 
-def ensure_chrome():
-    """Start the automation Chrome (its own signed-in profile) when nothing answers on port 9340."""
+PROFILE = os.path.expanduser("~/.photo-automation-chrome")
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+PURPLELINK_CHANNEL = "UCUv28P5SUzT4RLQOmi3EK8w"  # scripts/yt-channels.json, "purplelink"
+# Studio refuses Chrome's headless user agent ("unsupported browser"), so every tab presents the normal one.
+_launched = False  # True when this run started the Chrome on 9340 (and so closes it at exit)
+_channel_ok = False
+
+
+def _debug_port_up():
     try:
         urllib.request.urlopen("http://127.0.0.1:9340/json/version", timeout=3).read()
-        return
+        return True
     except Exception:
-        pass
-    subprocess.Popen(["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--remote-debugging-port=9340",
-                      f"--user-data-dir={os.path.expanduser('~/.photo-automation-chrome')}", "--no-first-run",
-                      "--no-default-browser-check"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return False
+
+
+def _profile_in_use():
+    """True when any Chrome process runs with the automation profile (by its link or its real path)."""
+    names = {PROFILE, os.path.realpath(PROFILE)}
+    out = subprocess.run(["ps", "-axo", "args="], capture_output=True, text=True).stdout
+    return any("--user-data-dir=" + n in out for n in names)
+
+
+def clear_stale_profile_lock():
+    """See yt_abtest_lib.clear_stale_profile_lock: only the automation profile, only when no Chrome uses it."""
+    return lib.clear_stale_profile_lock(os.path.realpath(PROFILE), _profile_in_use)
+
+
+def ensure_chrome():
+    """Start the automation Chrome (its own signed-in profile) when nothing answers on port 9340.
+    Headless by default so it never takes focus; set YT_ABTEST_HEADFUL=1 to watch it."""
+    if _debug_port_up():
+        return
+    clear_stale_profile_lock()
+    args = [CHROME, "--remote-debugging-port=9340", f"--user-data-dir={PROFILE}", "--no-first-run",
+            "--no-default-browser-check"]
+    if not os.environ.get("YT_ABTEST_HEADFUL"):
+        args.append("--headless=new")
+    subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    global _launched
+    _launched = True
+    atexit.register(_close_launched_chrome)
     for _ in range(30):
         time.sleep(1)
-        try:
-            urllib.request.urlopen("http://127.0.0.1:9340/json/version", timeout=3).read()
+        if _debug_port_up():
             time.sleep(4)
             return
-        except Exception:
-            continue
     raise SystemExit("automation Chrome did not start on port 9340")
+
+
+def _close_launched_chrome():
+    """Close the headless Chrome this run started, so other jobs do not find a stray one on port 9340.
+    A Chrome that was already running (Ben's watched session, another job's) is left alone."""
+    if not _launched:
+        return
+    try:
+        import websocket
+        ws_url = json.load(urllib.request.urlopen("http://127.0.0.1:9340/json/version", timeout=3))["webSocketDebuggerUrl"]
+        ws = websocket.create_connection(ws_url, timeout=5, suppress_origin=True)
+        ws.send(json.dumps({"id": 1, "method": "Browser.close"}))
+        ws.close()
+    except Exception:
+        pass
+
+
+def _new_tab(url):
+    """A tab with the normal (non-headless) user agent, then navigated to url."""
+    tab = Tab.new("about:blank")
+    ua = (tab.eval("navigator.userAgent") or "").replace("HeadlessChrome", "Chrome")
+    tab.send("Network.setUserAgentOverride", userAgent=ua)
+    tab.send("Page.navigate", url=url)
+    return tab
+
+
+def ensure_channel():
+    """The automation profile's Google account manages many channels and Studio shows whichever was used last
+    (video pages of another channel say "Oops, something went wrong"). Switch to Purplelink once per run."""
+    global _channel_ok
+    if _channel_ok:
+        return
+    tab = _new_tab("https://studio.youtube.com/")
+    try:
+        tab.wait_idle(3)
+        try:
+            ytu.wait_for(tab, "location.href.includes('/channel/') || location.hostname==='accounts.google.com'", 30, 1)
+        except TimeoutError:
+            pass
+        if "accounts.google.com" in (tab.eval("location.href") or ""):
+            raise SystemExit("needs sign-in: the automation Chrome profile is signed out of Studio (Ben signs in; never automated)")
+        if PURPLELINK_CHANNEL not in (tab.eval("location.href") or ""):
+            tab.click("#avatar-btn")
+            time.sleep(2)
+            tab.click_text("Switch account")
+            time.sleep(3)
+            pos = tab.eval("(()=>{" + WALK + "const e=all.find(x=>x.tagName==='YTD-ACCOUNT-ITEM-RENDERER'&&/^Purplelink\\b/.test(x.innerText.trim()));"
+                           "if(!e) return null; const r=e.getBoundingClientRect(); return [r.x+r.width/2, r.y+r.height/2]})()")
+            if not pos:
+                raise SystemExit("Studio account list has no Purplelink channel; is the automation profile signed in?")
+            tab.tap(pos[0], pos[1], pause=8)
+            if PURPLELINK_CHANNEL not in (tab.eval("location.href") or ""):
+                raise SystemExit("could not switch Studio to the Purplelink channel")
+    finally:
+        tab.close()
+    _channel_ok = True
 
 
 def _open(vid):
     ensure_chrome()
-    tab = Tab.new(f"https://studio.youtube.com/video/{vid}/edit")
-    urllib.request.urlopen(f"http://127.0.0.1:9340/json/activate/{tab.info['id']}").read()
+    ensure_channel()
+    tab = _new_tab(f"https://studio.youtube.com/video/{vid}/edit")
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:9340/json/activate/{tab.info['id']}", timeout=5).read()
+    except Exception:
+        pass
     tab.wait_idle(10)
     ytu.wait_for(tab, "document.querySelectorAll('#textbox').length >= 2", 60)
     time.sleep(3)
@@ -182,6 +272,35 @@ def slot_match(vid, paths):
     return out
 
 
+REPORT_JS = ("(()=>{" + WALK + "return all.filter(x=>x.tagName==='TP-YT-PAPER-DIALOG'&&x.getBoundingClientRect().width>0)"
+             ".map(x=>x.innerText).join('\\n=====\\n')})()")
+SLOTS_JS = ("(()=>{" + WALK + "const d=all.find(x=>x.tagName==='TP-YT-PAPER-DIALOG'&&x.getBoundingClientRect().width>0);"
+            "if(!d) return [];const inner=[];(function w(r){for(const e of r.querySelectorAll('*')){inner.push(e);if(e.shadowRoot)w(e.shadowRoot);}})(d);"
+            "return inner.filter(e=>e.tagName==='IMG'&&/custom_\\d/.test(e.src)).map(e=>+e.src.match(/custom_(\\d)/)[1])})()")
+
+
+def read_studio(vid):
+    """(thumbnail panel text, A/B Test report text, thumbnail slot numbers) for one video. The report is the
+    dialog behind the panel's "A/B Testing" button; it holds the winner and the watch-time share per variant.
+    Only reads: the dialog's buttons (Set this option, New test, Done) are never pressed."""
+    tab = _open(vid)
+    try:
+        panel = _editor_text(tab)
+        report, slots = "", []
+        try:
+            _tap(tab, "const e=all.find(x=>x.tagName==='BUTTON'&&x.getAttribute('aria-label')==='A/B Testing'&&x.getBoundingClientRect().width>0);",
+                 "the A/B Testing button")
+            ytu.wait_for(tab, "(" + REPORT_JS + ").length > 20", 15, 0.5)
+            time.sleep(1.5)
+            report = tab.eval(REPORT_JS) or ""
+            slots = tab.eval(SLOTS_JS) or []
+        except (LookupError, TimeoutError):
+            pass
+        return panel, report, slots
+    finally:
+        tab.close()
+
+
 def status_of(vid):
     tab = _open(vid)
     try:
@@ -190,32 +309,54 @@ def status_of(vid):
         tab.close()
 
 
-# Studio's words for a finished test. "Results ready" is how the thumbnail panel has said it since late 2026; with
-# only the first three, finished tests were reported "open" every week and never raised a result.
-DONE_WORDS = ("Winner", "Preferred", "None", "Results ready")
+def _has_result(x):
+    return x.get("result_state") in ("finished", "stopped")
 
 
 def status(vids):
-    """Read open tests from Studio. Prints RESULT lines for finished tests (see DONE_WORDS).
+    """Read Studio's A/B Test report for every test that has no captured result yet.
 
-    One video whose Studio page does not load is reported as an ERROR line and the rest are still read and saved;
-    the run then exits 1 so the weekly job's failure notice still fires."""
+    Per entry this adds (additively) result_state (finished | running | stopped | unknown), result (winner |
+    inconclusive | stopped), winner (A/B/C or null), shares (watch-time share per variant, percent, null when Studio
+    shows a dash), result_headline, result_ran (start, end) and result_checked. A RESULT line is printed when a test
+    has just reached a result; "open" lines for tests still running. One video whose Studio page does not load is an
+    ERROR line; the rest are still read and saved and the run then exits 1 so the weekly job's failure notice fires."""
     log = json.load(open(LOG)) if os.path.exists(LOG) else []
-    todo = vids or [x["video"] for x in log if not any(w in x.get("status", "") for w in DONE_WORDS + ("ended",))]
+    todo = list(dict.fromkeys(vids or [x["video"] for x in log if not _has_result(x)]))
     today = dt.date.today().isoformat()
     failed = 0
     for vid in todo:
         try:
-            state = status_of(vid)
+            panel, report, slots = read_studio(vid)
+            if lib.parse_panel(panel) == "results" and not report:  # the dialog did not open once: try again
+                panel, report, slots = read_studio(vid)
         except Exception as e:  # a Studio timeout on one video must not drop the others
             failed += 1
             print(f"ERROR {vid}: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr)
             continue
-        for x in log:
-            if x["video"] == vid:
-                x["status"], x["checked"] = state, today
-        done = next((w for w in DONE_WORDS if w in state), None)
-        print(f"{'RESULT' if done else 'open'} {vid}: {' '.join(state.split())[:200]}")
+        parsed = lib.parse_report(report, slots)
+        mine = [x for x in log if x["video"] == vid]
+        target = lib.match_entry([x for x in mine if not _has_result(x)] or mine, parsed)
+        if target is None:  # a running test has no report date; it belongs to the newest open entry
+            open_ = [x for x in mine if not _has_result(x)]
+            target = open_[-1] if open_ else None
+        for x in mine:
+            x["status"], x["checked"] = panel, today
+        if target is None:
+            continue
+        state = parsed["state"]
+        if state == "unknown" and lib.parse_panel(panel) == "running":
+            state = "running"
+        target.update({"result_state": state, "result_checked": today})
+        if parsed["result"]:
+            target.update({"result": parsed["result"], "winner": parsed["winner"], "shares": parsed["shares"],
+                           "result_headline": parsed["headline"], "result_ran": [parsed["ran_from"], parsed["ran_to"]]})
+        shares = " ".join(f"{k}={'-' if v is None else str(v) + '%'}" for k, v in sorted(parsed["shares"].items()))
+        if _has_result(target):
+            print(f"RESULT {vid} {target['started']}: {parsed['result']} winner={parsed['winner'] or 'none'} | "
+                  f"watch-time share {shares} | {parsed['headline']}")
+        else:
+            print(f"open {vid} {target['started']}: {state}; panel: {' '.join(panel.split())[:120]}")
     with open(LOG, "w") as f:
         json.dump(log, f, indent=1)
         f.write("\n")
