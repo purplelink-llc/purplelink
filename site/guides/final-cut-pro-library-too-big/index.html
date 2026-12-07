@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Why is my Final Cut Pro library so big? What fills it and how to shrink it safely</title>
+    <meta name="description" content="What fills a Final Cut Pro library, how to see it, and how to shrink it with Final Cut's own Delete Generated Library Files command without touching your original media.">
+    <link rel="canonical" href="https://purplelink.llc/guides/final-cut-pro-library-too-big/">
+    <meta property="og:title" content="Why is my Final Cut Pro library so big? What fills it and how to shrink it safely">
+    <meta property="og:description" content="What fills a Final Cut Pro library, how to see it, and how to shrink it with Final Cut's own Delete Generated Library Files command without touching your original media.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/final-cut-pro-library-too-big/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-final-cut-pro-library-too-big.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Why is my Final Cut Pro library so big? What fills it and how to shrink it safely">
+    <meta name="twitter:description" content="What fills a Final Cut Pro library, how to see it, and how to shrink it with Final Cut's own Delete Generated Library Files command without touching your original media.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-final-cut-pro-library-too-big.jpg">
+    <meta name="twitter:image:alt" content="Why is my Final Cut Pro library so big? What fills it and how to shrink it safely">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Why is my Final Cut Pro library so big? What fills it and how to shrink it safely",
+      "description": "What fills a Final Cut Pro library, how to see it, and how to shrink it with Final Cut's own Delete Generated Library Files command without touching your original media.",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      },
+      "datePublished": "2026-12-07",
+      "dateModified": "2026-12-07",
+      "image": "https://purplelink.llc/assets/og/purplelink-card.png",
+      "mainEntityOfPage": "https://purplelink.llc/guides/final-cut-pro-library-too-big/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://purplelink.llc/"},
+        {"@type": "ListItem", "position": 2, "name": "Guides", "item": "https://purplelink.llc/guides/"},
+        {"@type": "ListItem", "position": 3, "name": "Why is my Final Cut Pro library so big?", "item": "https://purplelink.llc/guides/final-cut-pro-library-too-big/"}
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#7c3aed">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Does Delete Generated Library Files delete my footage?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Apple says the Delete Generated Files commands remove only render, optimized and proxy files, and that original media files are not deleted. Choosing File, Move to Trash on a clip is a different command, and it does move source media to the Trash."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will the deleted files come back?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Render files come back when Final Cut Pro renders again, which background rendering does on its own once you stop working. Optimized and proxy files stay gone until you regenerate them. Apple says you have to do that manually after you reopen the library."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I delete files inside the library in Finder?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "I would not. Every step Apple documents for shrinking a library goes through Final Cut Pro's own menus, and I have not tested what a hand deletion does to a library. Use the commands in this guide and leave the package alone."
+      }
+    }
+  ]
+}
+    </script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">Guide</p>
+        <h1 class="post-title">Why is my Final Cut Pro library so big? What fills it and how to shrink it safely</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-07">December 7, 2026</time></p>
+        <p class="post-lede">A Final Cut Pro library holds your imported media, your edits and several kinds of files Final Cut makes for itself. The generated files are the part you can shrink safely, and Final Cut has a command for it: File, Delete Generated Library Files. Apple says it leaves your original media alone.</p>
+      </div>
+
+      <article class="post-body">
+        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes one app mentioned near the end, <a href="/legroom/">Legroom</a>. I also mention a second app, Vacuum for Final Cut Pro, which is not ours. Every Final Cut Pro menu name below comes from Apple's Final Cut Pro User Guide pages, which I read on December 7, 2026 and link in each section. I did not run these commands on a library for this guide, so I give no sizes. Apple's menu wording changes between versions, so match the names to what your copy shows.</p>
+
+        <h2>The short answer</h2>
+        <p>A library can grow from two sources. Final Cut can build render, optimized and proxy files again, and it can delete them for you. It cannot rebuild imported media from anything. Check the generated files first, delete them with Final Cut's own commands, and leave the library bundle itself alone in Finder.</p>
+
+        <h2 id="inside">1. What is inside a library</h2>
+        <p>Apple's page on libraries says a library tracks your media files, your editing decisions and their metadata, and that clips represent your media without being the media files themselves (<a href="https://support.apple.com/guide/final-cut-pro/what-are-libraries-verfdd5c590e/mac" rel="noopener">What are libraries in Final Cut Pro</a>). The files that take up room fall into five groups.</p>
+        <ul>
+          <li><strong>Imported media.</strong> By default, Final Cut stores media you import inside the library. It can also leave media on a connected drive and link to it. If the only copy of a clip is inside the library, nothing else can rebuild it.</li>
+          <li><strong>Optimized media.</strong> Final Cut transcodes (converts to another format) video to Apple ProRes 422 when you ask for optimized files, for smoother editing.</li>
+          <li><strong>Proxy media.</strong> These are lower-data-rate copies, made in Apple ProRes 422 Proxy or HEVC. Apple says they take considerably less space than optimized files (<a href="https://support.apple.com/guide/final-cut-pro/create-optimized-and-proxy-files-verb8e5f6fd/mac" rel="noopener">Create optimized and proxy files</a>).</li>
+          <li><strong>Render files.</strong> Final Cut writes these for parts of a project it cannot play back in real time.</li>
+          <li><strong>Analysis, thumbnail and waveform files.</strong> Apple groups these with render files under the Cache setting.</li>
+        </ul>
+        <p>Library backups are separate. By default Final Cut keeps them in your Movies folder, and Apple says they hold only the library database, not media (<a href="https://support.apple.com/guide/final-cut-pro/set-storage-locations-ver7db6ffe77/mac" rel="noopener">Set storage locations</a>).</p>
+
+        <h2 id="find">2. See what is large before you delete anything</h2>
+        <p>Select the library in the Libraries sidebar and choose File, Library Properties (Control-Command-J). Apple's move guide says to scroll to Cache in that window to see how much space generated files use (<a href="https://support.apple.com/en-us/119610" rel="noopener">Move a Final Cut Pro library</a>). Apple's storage page puts render, analysis, thumbnail and waveform files under Cache, and imported, optimized and proxy files under Media, so the Cache figure does not include optimized or proxy media.</p>
+        <p>To see the size of the whole library, choose File, Reveal in Finder, then select the library in Finder and press Command-I. The library shows as one file. A whole library far larger than the Cache figure holds imported, optimized or proxy media, or all three. The delete commands in section 3 remove the optimized and proxy part. They do not touch imported media.</p>
+
+        <h2 id="shrink">3. Shrink it with Final Cut's own commands</h2>
+        <p>These steps follow Apple's pages on <a href="https://support.apple.com/guide/final-cut-pro/manage-render-files-ver68a8c250/mac" rel="noopener">managing render files</a> and on <a href="https://support.apple.com/guide/final-cut-pro/create-optimized-and-proxy-files-verb8e5f6fd/mac" rel="noopener">deleting optimized or proxy files</a>. Apple says original media files are not deleted by these commands, and that they remove only render, optimized and proxy files.</p>
+        <p><strong>Render files first.</strong></p>
+        <ol>
+          <li>In the Libraries sidebar, select the library.</li>
+          <li>Choose File, Delete Generated Library Files.</li>
+          <li>In the window, select Delete Render Files.</li>
+          <li>Choose whether to delete unused render files or all render files, then click OK.</li>
+        </ol>
+        <p>Choose all render files to free the most. Final Cut makes them again the next time you work on a project (Apple's move guide says so).</p>
+        <p><strong>Optimized and proxy files next.</strong> Repeat steps 1 and 2, then select Delete Optimized Media, Delete Proxy Media or both, and click OK. Apple says you have to regenerate these manually when you reopen the library, so delete them only for projects you are not editing now.</p>
+        <p><strong>A smaller scope.</strong> The same command exists for one item at a time. File, Delete Generated Clip Files works on clips selected in the browser. File, Delete Generated Project Files works on selected projects. File, Delete Generated Event Files works on events selected in the sidebar. Apple adds that deleting all render files for an event also deletes that event's project render files. It also says the Library and Clip commands affect external media as well as media stored inside the library.</p>
+
+        <h2 id="back">4. Why the space comes back, and what the Trash does</h2>
+        <p><strong>Background rendering.</strong> Apple says Final Cut renders in the background, and by default it starts 0.3 seconds after you stop working and moving the pointer (<a href="https://support.apple.com/guide/final-cut-pro/background-rendering-ver717f3ca3/mac" rel="noopener">Background rendering</a>). The Background render checkbox and its delay sit in the Playback settings of Final Cut Pro (<a href="https://support.apple.com/guide/final-cut-pro/playback-settings-verb8e60ab7/mac" rel="noopener">Playback settings</a>). A library you just cleaned grows again while you edit, because those files are rebuilt. Turning the checkbox off stops that, and Final Cut then renders only when you ask (Modify, Render All).</p>
+        <p><strong>Transcoding at import.</strong> Apple says transcoding and analysis run in the background after import, following your Import settings. If those settings create optimized or proxy media for every clip, the library fills with them again.</p>
+        <p><strong>The Trash.</strong> Deleting a clip is a different action from deleting generated files. File, Move to Trash on a clip or project moves its source media to the Trash. Apple says media that other projects in the library still use stays in the library, and that after you empty the Trash the clips and their source media cannot be restored (<a href="https://support.apple.com/guide/final-cut-pro/delete-items-from-libraries-ver30ccc048/mac" rel="noopener">Delete items from libraries</a>). Space returns only when you empty the Trash, and the deletion is final then. Do this only for footage you have a copy of or no longer need.</p>
+
+        <h2 id="external">5. Keep new files out of the library</h2>
+        <p>Select the library, open Library Properties and click Modify Settings. Apple lists four places you can set: Media (imported, proxy, optimized and consolidated files), Motion Content, Cache (render, analysis, thumbnail and waveform files) and Backups. Each can point outside the library. A new location applies to future imports and cache files, and existing source media and backups stay where they are. If you change the Cache location, Final Cut asks whether to move your active render files to it (<a href="https://support.apple.com/guide/final-cut-pro/set-storage-locations-ver7db6ffe77/mac" rel="noopener">Set storage locations</a>).</p>
+        <p>To move a whole library, Apple's guide says to delete generated files first, choose File, Reveal in Finder, quit Final Cut Pro and drag the library to the new drive. It also says to format the drive as APFS and warns that a library cannot live on a drive used for Time Machine backups. Check afterward that the library opens with all its media.</p>
+
+        <h2 id="not-delete">6. What not to delete by hand</h2>
+        <p>Every step above runs through a Final Cut Pro menu. I found no Apple page that asks you to open the library package in Finder and delete files inside it, and I have not tested what that does to a library. The library is where Final Cut records which media belongs to which edit, so the safe line is to use the commands. Do not delete the only copy of imported media to save space. Leave the library backups until you know the library opens cleanly.</p>
+
+        <h2 id="legroom">Where Legroom fits</h2>
+        <p>Legroom is a menu-bar app that shows free space on the startup disk and cleans the folders you choose. It is $9.99 once after a free 7-day trial, and I make it. It does not run Final Cut's commands, so it cannot shrink a library for you. It helps in two narrower ways.</p>
+        <ul>
+          <li><strong>Seeing it.</strong> The Space Map draws where space goes on the startup disk, and it measures a .fcpbundle there like any other folder. A library on an external drive is outside what it measures, so use Finder for that one.</li>
+          <li><strong>Leaving it alone.</strong> Legroom treats a .fcpbundle as one item. In the 1.15.1 source its rules and Move to Trash refuse a .fcpbundle, and it never cleans inside one.</li>
+        </ul>
+        <p>Legroom's page has <a href="/legroom/">the details</a>.</p>
+        <p>One other app targets this problem. Vacuum for Final Cut Pro, by Martin Temmink, is listed on the Mac App Store as a way to reclaim disk space by removing Final Cut Pro render files, and its listing says it shows every Final Cut Pro library on every drive. On December 7, 2026 the listing showed the app as free with a $12.99 in-app purchase named Vacuum Unlock, for macOS 14.4 or later. I have not used it, and this is not an endorsement. Final Cut's own command deletes render files too, at no charge.</p>
+
+        <h2>Frequently asked</h2>
+        <h3>Does Delete Generated Library Files delete my footage?</h3>
+        <p>No. Apple says the Delete Generated Files commands remove only render, optimized and proxy files, and that original media files are not deleted. Choosing File, Move to Trash on a clip is a different command, and it does move source media to the Trash.</p>
+        <h3>Will the deleted files come back?</h3>
+        <p>Render files come back when Final Cut Pro renders again, which background rendering does on its own once you stop working. Optimized and proxy files stay gone until you regenerate them. Apple says you have to do that manually after you reopen the library.</p>
+        <h3>Can I delete files inside the library in Finder?</h3>
+        <p>I would not. Every step Apple documents for shrinking a library goes through Final Cut Pro's own menus, and I have not tested what a hand deletion does to a library. Use the commands in this guide and leave the package alone.</p>
+
+        <h2>Sources</h2>
+        <p>All read on December 7, 2026.</p>
+        <ul>
+          <li><a href="https://support.apple.com/guide/final-cut-pro/what-are-libraries-verfdd5c590e/mac" rel="noopener">What are libraries in Final Cut Pro for Mac</a></li>
+          <li><a href="https://support.apple.com/guide/final-cut-pro/manage-render-files-ver68a8c250/mac" rel="noopener">Manage render files in Final Cut Pro for Mac</a></li>
+          <li><a href="https://support.apple.com/guide/final-cut-pro/create-optimized-and-proxy-files-verb8e5f6fd/mac" rel="noopener">Create optimized and proxy files in Final Cut Pro for Mac</a></li>
+          <li><a href="https://support.apple.com/guide/final-cut-pro/delete-items-from-libraries-ver30ccc048/mac" rel="noopener">Delete items from libraries in Final Cut Pro for Mac</a></li>
+          <li><a href="https://support.apple.com/guide/final-cut-pro/background-rendering-ver717f3ca3/mac" rel="noopener">Background rendering</a> and <a href="https://support.apple.com/guide/final-cut-pro/playback-settings-verb8e60ab7/mac" rel="noopener">Playback settings</a></li>
+          <li><a href="https://support.apple.com/guide/final-cut-pro/set-storage-locations-ver7db6ffe77/mac" rel="noopener">Set storage locations in Final Cut Pro for Mac</a></li>
+          <li><a href="https://support.apple.com/en-us/119610" rel="noopener">Move a Final Cut Pro library</a></li>
+        </ul>
+
+        <h2>Related guides</h2>
+        <ul>
+          <li><a href="/guides/mac-storage-full-after-deleting-files/">Mac storage still full after deleting files: five reasons and how to check each</a>: why emptying the Trash or deleting a file can free nothing.</li>
+          <li><a href="/guides/best-disk-space-analyzer-for-mac/">Best disk space analyzer and cleaner for Mac (2026): DaisyDisk alternatives compared</a>: tools that show which folder is large.</li>
+          <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac? What fills it and what is safe to remove</a>.</li>
+          <li><a href="/legroom/">Legroom</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
+        </ul>
+
+      </article>
+    </main>
+
+
+
+        <footer class="footer">
+          <div class="footer-grid">
+            <div class="footer-about">
+              <a class="footer-brand" href="/">
+                <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+                <span>Purplelink LLC</span>
+              </a>
+              <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+              <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+              <form class="footer-news" data-news-signup method="post" novalidate>
+                <label class="footer-head" for="footer-news-email">Newsletter</label>
+                <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+                <div class="footer-news-row">
+                  <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+                  <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+                  <button type="submit" class="footer-news-btn">Sign up</button>
+                </div>
+                <p class="footer-news-note" data-news-status aria-live="polite"></p>
+                <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+              </form>
+              <script src="/newsletter.js" defer></script>
+              <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+            </div>
+            <nav class="footer-col" aria-label="Products">
+              <p class="footer-head">Products</p>
+              <ul>
+                <li><a href="/moderntex/">ModernTex</a></li>
+                <li><a href="/outbound-veil/">Outbound Veil</a></li>
+                <li><a href="/vitae/">Vitae</a></li>
+                <li><a href="/legroom/">Legroom</a></li>
+                <li><a href="/keyfeel/">Keyfeel</a></li>
+                <li><a href="/tapefolio/">Tapefolio</a></li>
+                <li><a href="/panely/">Panely</a></li>
+                <li><a href="/summonly/">Summonly</a></li>
+                <li><a href="/nee/">Née</a></li>
+                <li><a href="/lenses/">Lenses</a></li>
+                <li><a href="/modernpaper/">ModernPaper</a></li>
+                <li><a href="/batterymeter/">BatteryMeter</a></li>
+                <li><a href="/publication-suite/">Publication suite</a></li>
+                <li><a href="/tools/paper-review/">Paper Review</a></li>
+                <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+                <li><a href="/suite/">Mac Suite</a></li>
+                <li><a href="/products/">All products</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Free tools">
+              <p class="footer-head">Free tools</p>
+              <ul>
+                <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+                <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+                <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+                <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+                <li><a href="/tools/word-counter/">Word Counter</a></li>
+                <li><a href="/games/">Daily games</a></li>
+                <li><a href="/tools/">All tools</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Learn">
+              <p class="footer-head">Learn</p>
+              <ul>
+                <li><a href="/guides/">Guides</a></li>
+                <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+                <li><a href="/templates/">LaTeX templates</a></li>
+                <li><a href="/latex-errors/">LaTeX errors</a></li>
+                <li><a href="/format/">Reference formats</a></li>
+                <li><a href="/blog/">Blog</a></li>
+                <li><a href="/changelog/">Changelog</a></li>
+                <li><a href="/search/">Search</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Company">
+              <p class="footer-head">Company</p>
+              <ul>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/pricing/">Pricing</a></li>
+                <li><a href="/press/">Press</a></li>
+                <li><a href="/photography/">Photography</a></li>
+                <li><a href="/support/">Support</a></li>
+                <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+                <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+                <li><a href="/privacy/">Privacy</a></li>
+                <li><a href="/terms/">Terms</a></li>
+                <li><a href="/recover/">Find a purchase</a></li>
+                <li><a href="/labs/">For labs</a></li>
+              </ul>
+            </nav>
+          </div>
+          <div class="footer-bottom">
+            <span>&copy; 2026 Purplelink LLC</span>
+            <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+            <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+          </div>
+        </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

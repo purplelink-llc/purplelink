@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "yt-abtest.py"
+FIX = Path(__file__).resolve().parent / "fixtures" / "yt-abtest"
 
 
 def _load(log_path):
@@ -30,38 +31,44 @@ class StatusCase(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_results_ready_is_a_result_and_one_failure_does_not_drop_the_rest(self):
-        self.log.write_text(json.dumps([{"video": v, "status": "Running…"} for v in ("vidDONE", "vidFAIL", "vidRUN")]))
+    def test_report_is_captured_and_one_failure_does_not_drop_the_rest(self):
+        self.log.write_text(json.dumps([{"video": v, "started": "2026-10-14", "status": "Running…"}
+                                        for v in ("vidDONE", "vidFAIL", "vidRUN")]))
         mod = _load(self.log)
-        studio = {"vidDONE": "Thumbnail Learn more Results ready Get suggestions",
-                  "vidRUN": "Thumbnail Learn more Running… Get suggestions"}
+        done = (FIX / "report-winner.txt").read_text().replace("December 1, 2026", "October 14, 2026")
+        studio = {"vidDONE": ("Thumbnail Results ready", done, [1, 2, 3]),
+                  "vidRUN": ("Thumbnail Running…", (FIX / "report-running.txt").read_text(), [1, 2, 3])}
 
-        def status_of(vid):
+        def read_studio(vid):
             if vid == "vidFAIL":
                 raise TimeoutError("document.querySelectorAll('#textbox').length >= 2")
             return studio[vid]
 
-        mod.status_of = status_of
+        mod.read_studio = read_studio
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as exit_:
             mod.status([])
         self.assertEqual(exit_.exception.code, 1)
         self.assertIn("RESULT vidDONE", out.getvalue())
+        self.assertIn("winner=B", out.getvalue())
         self.assertIn("open vidRUN", out.getvalue())
         self.assertIn("ERROR vidFAIL: TimeoutError", err.getvalue())
-        saved = {x["video"]: x["status"] for x in json.loads(self.log.read_text())}
-        self.assertIn("Results ready", saved["vidDONE"])
-        self.assertIn("Running", saved["vidRUN"])
-        self.assertEqual(saved["vidFAIL"], "Running…")    # unread, still checked next week
+        saved = {x["video"]: x for x in json.loads(self.log.read_text())}
+        self.assertEqual((saved["vidDONE"]["result"], saved["vidDONE"]["winner"]), ("winner", "B"))
+        self.assertEqual(saved["vidDONE"]["shares"], {"A": 42.1, "B": 47.9, "C": 10.0})
+        self.assertEqual(saved["vidRUN"]["result_state"], "running")
+        self.assertNotIn("result", saved["vidRUN"])
+        self.assertEqual(saved["vidFAIL"]["status"], "Running…")    # unread, still checked next week
 
-    def test_a_reported_result_is_not_checked_again(self):
-        self.log.write_text(json.dumps([{"video": "vidDONE", "status": "Results ready"}]))
+    def test_a_captured_result_is_not_checked_again(self):
+        self.log.write_text(json.dumps([{"video": "vidDONE", "started": "2026-10-14", "result_state": "finished",
+                                         "result": "inconclusive"}]))
         mod = _load(self.log)
 
-        def status_of(vid):
+        def read_studio(vid):
             raise AssertionError("a finished test was opened again")
 
-        mod.status_of = status_of
+        mod.read_studio = read_studio
         with contextlib.redirect_stdout(io.StringIO()):
             mod.status([])
 

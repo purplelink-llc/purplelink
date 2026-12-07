@@ -1,0 +1,100 @@
+{
+ "id": "howto-xcode-deriveddata-taking-up-space",
+ "app": "legroom",
+ "title": "Xcode DerivedData taking up space on Mac (clear it safely with Xcode closed)",
+ "short_title": "Xcode DerivedData using gigabytes? Clear it safely",
+ "url": "purplelink.llc/legroom",
+ "page": "https://purplelink.llc/legroom/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://developer.apple.com/forums/thread/812408",
+  "https://developer.apple.com/forums/thread/81265"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd ~/Library/Developer/Xcode && du -sh DerivedData",
+    "output": "2.1G\tDerivedData"
+   }
+  ],
+  "docs": [
+   "https://help.apple.com/xcode/mac/current/en.lproj/deva52afe8a4.html"
+  ],
+  "notes": "Run 2026-12-07 on the recording Mac, read-only du; nothing was moved or deleted. Apple, 'Manage the locations of project-generated files' (help.apple.com deva52afe8a4, read 2026-12-07): 'By default, Xcode stores derived data for all of your projects in ~/Library/Developer/Xcode/DerivedData. Derived data consists of project indexes, logs, and build products including intermediate build files.' and 'The derived data folder is often large and can be re-created at any time from your source files.' The steps are Finder steps (Go > Go to Folder, move to Trash), not run, because the rules forbid changing anything outside the scratch folder. Quitting Xcode first is advice from the Developer Forums thread 812408, kept as a plain precaution. Legroom claims come from its page: 'Caches Legroom knows, such as Xcode DerivedData, Homebrew downloads and the npm cache', rules show a preview and nothing is removed until approved, rules can run on a schedule or when free space drops below a line. Demand: Developer Forums 812408 (Xcode using 90 GB in ~/Library/Developer, what can be cleaned) and 81265 (deleting derived data safely)."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Mac disk space",
+   "title": "Xcode DerivedData is taking up space",
+   "sub": "Build files for every project you have opened.",
+   "narration": "If Xcode is using gigabytes of disk space on your Mac, a big part is usually the DerivedData folder. Here is what it is, and how to clear it safely."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ cd ~/Library/Developer/Xcode && du -sh DerivedData",
+    "2.1G\tDerivedData"
+   ],
+   "narration": "On this Mac, the DerivedData folder holds 2 point 1 gigabytes. On a Mac that builds large projects, it can reach tens of gigabytes."
+  },
+  {
+   "type": "cause",
+   "text": "Xcode keeps indexes, logs and build products for all your projects in one folder.",
+   "narration": "Xcode keeps the derived data for all of your projects in this one folder: indexes, logs and build products. Apple says it is often large, and can be re-created at any time from your source files."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Clear DerivedData",
+   "lines": [
+    "Quit Xcode",
+    "Finder > Go > Go to Folder",
+    "~/Library/Developer/Xcode/DerivedData",
+    "Move the folders inside to the Trash"
+   ],
+   "ui": "Your source code is not in this folder. The next build takes longer while Xcode rebuilds it.",
+   "narration": "Quit Xcode first. In Finder, choose Go, then Go to Folder, and paste the DerivedData path. Move the folders inside to the Trash, then empty it. Your source code is not stored here. The next build just takes longer."
+  },
+  {
+   "type": "app",
+   "name": "Legroom",
+   "line": "Knows caches such as Xcode DerivedData. Shows a preview, and cleans only what you approve.",
+   "url": "purplelink.llc/legroom",
+   "img": "site/legroom/img/what-grew.webp",
+   "icon": "site/assets/legroom-icon.webp",
+   "narration": "Legroom is a menu bar app for Mac disk space. It knows caches such as Xcode DerivedData, Homebrew downloads and the npm cache. A rule shows a preview of exactly what it would remove, and nothing goes until you approve it. There is a free seven day trial."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Xcode bloat?",
+   "before": "2.1G\tDerivedData",
+   "after": "Move the folders inside to the Trash",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Xcode using\ngigabytes?",
+   "lines": [
+    "~/Library/Developer/Xcode/DerivedData",
+    "Move the folders inside to the Trash"
+   ],
+   "hl": "~/Library/Developer/Xcode/DerivedData"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Legroom",
+   "line": "Clear Xcode DerivedData",
+   "img": "site/legroom/img/what-grew.webp",
+   "icon": "site/assets/legroom-icon.webp",
+   "zoom": 1.2,
+   "pos": "50% 30%"
+  }
+ }
+}

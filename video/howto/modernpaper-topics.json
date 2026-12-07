@@ -10,6 +10,7 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: at least six Apple threads, including 2025 ones, on exactly this; Preview is poor for multi-page and dpi.",
    "sources": [
+    "https://forums.macrumors.com/threads/can-i-convert-a-pdf-document-to-jpeg.312714/",
     "https://discussions.apple.com/thread/255260985",
     "https://discussions.apple.com/thread/255243132",
     "https://discussions.apple.com/thread/3311405",
@@ -21,8 +22,9 @@
    "free_mac_fix": false,
    "modernpaper": "File > Export Pages as Images (PNG, JPEG, TIFF at 72-600 dpi, page ranges)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "drafted",
+   "storyboard": "video/storyboards/howto/pdf-to-jpg-mac.json"
   },
   {
    "rank": 2,
@@ -139,7 +141,8 @@
    "modernpaper": "Fill the form fields and save (forms); Annotate > Text Box for a form with no fields",
    "since": "1.0.0",
    "page_states_it": true,
-   "status": "done", "episode_slug": "pdf-black-box-text-still-there"
+   "status": "done",
+   "episode_slug": "pdf-black-box-text-still-there"
   },
   {
    "rank": 8,
