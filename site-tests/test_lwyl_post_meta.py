@@ -1,9 +1,8 @@
 """video/lwyl-daily/post_meta.py: posts only to the pinned Lift While You Lose Page and Instagram account, always with
-Meta's AI label, and blocks (exit 2) without a config or on any identity mismatch. Meta is faked; nothing is sent."""
-import importlib.util, json, sys
+Meta's AI label, and blocks (exit 2) without a config or on any identity mismatch. Meta is faked; nothing is sent.
+Plain unittest: the site job runs `python -m unittest` without pytest."""
+import importlib.util, json, sys, tempfile, unittest
 from pathlib import Path
-
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("lwyl_post_meta", ROOT / "video" / "lwyl-daily" / "post_meta.py")
@@ -37,53 +36,56 @@ class FakeMeta:
         return {"error": f"unexpected {url}"}
 
 
-@pytest.fixture
-def setup(tmp_path, monkeypatch):
-    cfg = tmp_path / "meta-page.json"
-    cfg.write_text(json.dumps(PIN))
-    monkeypatch.setattr(pm, "CONFIG", cfg)
-    mp4 = tmp_path / "v.mp4"; mp4.write_bytes(b"0" * 100)
-    cap = tmp_path / "c.txt"; cap.write_text("Education, not medical advice.")
-    return cfg, mp4, cap
+class PostMeta(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        d = Path(self.tmp.name)
+        self.cfg = d / "meta-page.json"
+        self.cfg.write_text(json.dumps(PIN))
+        self.mp4 = d / "v.mp4"; self.mp4.write_bytes(b"0" * 100)
+        self.cap = d / "c.txt"; self.cap.write_text("Education, not medical advice.")
+        self._saved = (pm.CONFIG, pm._call)
+        pm.CONFIG = self.cfg
+
+    def tearDown(self):
+        pm.CONFIG, pm._call = self._saved
+        self.tmp.cleanup()
+
+    def run_with(self, fake, *extra):
+        pm._call = fake
+        return pm.main(["--mp4", str(self.mp4), "--caption-file", str(self.cap), *extra])
+
+    def test_posts_both_with_the_ai_label(self):
+        fake = FakeMeta()
+        self.assertEqual(self.run_with(fake), 0)
+        ig = [d for m, u, d in fake.calls if u.endswith("/222/media")][0]
+        fb = [d for m, u, d in fake.calls if u.endswith("/111/video_reels") and d.get("upload_phase") == "finish"][0]
+        self.assertEqual(ig["is_ai_generated"], "true")
+        self.assertEqual(ig["media_type"], "REELS")
+        self.assertEqual(fb["is_ai_generated"], "true")
+
+    def test_no_config_blocks(self):
+        self.cfg.unlink()
+        fake = FakeMeta()
+        self.assertEqual(self.run_with(fake), 2)
+        self.assertFalse(any(m == "POST" for m, _, _ in fake.calls))
+
+    def test_wrong_account_blocks_and_posts_nothing_there(self):
+        for page, user in [("RubbleFront", "liftwhileyoulose"), ("Lift While You Lose", "rubblefront_game")]:
+            with self.subTest(page=page, user=user):
+                fake = FakeMeta(page=page, user=user)
+                self.assertEqual(self.run_with(fake), 2)
+                self.assertFalse(any(m == "POST" for m, _, _ in fake.calls))
+
+    def test_dry_run_sends_nothing(self):
+        fake = FakeMeta()
+        self.assertEqual(self.run_with(fake, "--dry-run"), 0)
+        self.assertFalse(any(m == "POST" for m, _, _ in fake.calls))
+
+    def test_brand_and_config_are_lwyl_not_rubblefront(self):
+        self.assertEqual(pm.BRAND, "liftwhileyoulose")
+        self.assertEqual(self._saved[0], Path.home() / ".purplelink" / "lwyl" / "meta-page.json")
 
 
-def run(monkeypatch, fake, mp4, cap, *extra):
-    monkeypatch.setattr(pm, "_call", fake)
-    return pm.main(["--mp4", str(mp4), "--caption-file", str(cap), *extra])
-
-
-def test_posts_both_with_the_ai_label(setup, monkeypatch):
-    _, mp4, cap = setup
-    fake = FakeMeta()
-    assert run(monkeypatch, fake, mp4, cap) == 0
-    ig = [d for m, u, d in fake.calls if u.endswith("/222/media")][0]
-    fb = [d for m, u, d in fake.calls if u.endswith("/111/video_reels") and d.get("upload_phase") == "finish"][0]
-    assert ig["is_ai_generated"] == "true" and ig["media_type"] == "REELS"
-    assert fb["is_ai_generated"] == "true"
-
-
-def test_no_config_blocks(setup, monkeypatch, tmp_path):
-    cfg, mp4, cap = setup
-    cfg.unlink()
-    fake = FakeMeta()
-    assert run(monkeypatch, fake, mp4, cap) == 2
-    assert not any(m == "POST" for m, _, _ in fake.calls)
-
-
-@pytest.mark.parametrize("page,user", [("RubbleFront", "liftwhileyoulose"), ("Lift While You Lose", "rubblefront_game")])
-def test_wrong_account_blocks_and_posts_nothing_there(setup, monkeypatch, page, user):
-    _, mp4, cap = setup
-    fake = FakeMeta(page=page, user=user)
-    assert run(monkeypatch, fake, mp4, cap) == 2
-
-
-def test_dry_run_sends_nothing(setup, monkeypatch):
-    _, mp4, cap = setup
-    fake = FakeMeta()
-    assert run(monkeypatch, fake, mp4, cap, "--dry-run") == 0
-    assert not any(m == "POST" for m, _, _ in fake.calls)
-
-
-def test_brand_and_config_are_lwyl_not_rubblefront():
-    assert pm.BRAND == "liftwhileyoulose"
-    assert pm.CONFIG == Path.home() / ".purplelink" / "lwyl" / "meta-page.json"
+if __name__ == "__main__":
+    unittest.main()

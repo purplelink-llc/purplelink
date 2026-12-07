@@ -187,6 +187,15 @@ def main(argv=None) -> int:
         log(f"BLOCK: no video at {a.mp4}")
         return 2
     caption = a.caption_file.read_text().strip()
+    if a.platform == "both":  # fail closed: a wrong account on either side means the token is off, so post nowhere
+        c = load_config()
+        if c is None:  # load_config already logged why
+            return 2
+        for name in ("instagram", "facebook"):
+            why = check_identity(c, name)
+            if why:
+                log(f"BLOCK ({name}): {why}; nothing posted on either platform")
+                return 2
     rc = 0
     for name, fn in (("instagram", post_instagram), ("facebook", post_facebook)):
         if a.platform in (name, "both"):
