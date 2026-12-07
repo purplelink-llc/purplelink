@@ -8,7 +8,7 @@ Test & Compare works on long-form public videos only (not Shorts). Studio splits
 share of watch time; results read Winner, Preferred, or None. Every start is recorded in video/thumbs/ab-tests.json
 and in the change log (~/.purplelink/insights/changelog/log_change.py). See video/README.md, "A/B testing".
 """
-import atexit, datetime as dt, importlib.util, json, os, subprocess, sys, time, urllib.request
+import atexit, datetime as dt, importlib.util, json, os, subprocess, sys, time, urllib.request, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -114,7 +114,7 @@ def ensure_channel():
             ytu.wait_for(tab, "location.href.includes('/channel/') || location.hostname==='accounts.google.com'", 30, 1)
         except TimeoutError:
             pass
-        if "accounts.google.com" in (tab.eval("location.href") or ""):
+        if urllib.parse.urlparse(tab.eval("location.href") or "").hostname == "accounts.google.com":
             raise SystemExit("needs sign-in: the automation Chrome profile is signed out of Studio (Ben signs in; never automated)")
         if PURPLELINK_CHANNEL not in (tab.eval("location.href") or ""):
             tab.click("#avatar-btn")
