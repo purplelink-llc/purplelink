@@ -1270,5 +1270,35 @@
    "ok": true,
    "utm_content": "howto-invalid-utf8-byte-sequence-windows-1252-reel"
   }
+ },
+ {
+  "slug": "howto-xcode-deriveddata-taking-up-space",
+  "app": "legroom",
+  "date": "2026-12-07",
+  "title": "Xcode DerivedData taking up space on Mac (clear it safely with Xcode closed)",
+  "long_id": "lqIvMLwTNQ8",
+  "short_id": "q_Y3hz87k6A",
+  "link_arm": "A",
+  "link_utm_content": "howto-xcode-deriveddata-taking-up-space",
+  "short_utm_content": "howto-xcode-deriveddata-taking-up-space-short",
+  "affiliate": null,
+  "sources": [
+   "https://developer.apple.com/forums/thread/812408",
+   "https://developer.apple.com/forums/thread/81265"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "lqIvMLwTNQ8",
+    "caption_id": "AUieDaZH16Vglrl04XRONMcCZKURaSaAg0o8AXwJxwdm1cqp_5pMMhW4"
+   },
+   "short": {
+    "video_id": "q_Y3hz87k6A",
+    "caption_id": "AUieDaapHMLzowP4QJIqIuYq83XXr8Sd67I5TnbLAPjpF0j2cZ8sEWeA"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-xcode-deriveddata-taking-up-space-reel"
+  }
  }
 ]

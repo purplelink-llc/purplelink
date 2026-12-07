@@ -942,5 +942,16 @@
   "checked": "2026-12-05",
   "result_state": "running",
   "result_checked": "2026-12-06"
+ },
+ {
+  "video": "lqIvMLwTNQ8",
+  "variants": {
+   "A": "video/out/howto/xcode-deriveddata-taking-up-space/xcode-deriveddata-taking-up-space-thumb-A.jpg",
+   "B": "video/out/howto/xcode-deriveddata-taking-up-space/xcode-deriveddata-taking-up-space-thumb-B.jpg",
+   "C": "video/out/howto/xcode-deriveddata-taking-up-space/xcode-deriveddata-taking-up-space-thumb-C.jpg"
+  },
+  "started": "2026-12-07",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-07"
  }
 ]
