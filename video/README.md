@@ -175,7 +175,7 @@ Every long faceless video ships three variants and starts a test the day it is p
 3. Publish with `python3 ../scripts/yt-upload.py FILE --title ... --public --ab-thumbnails A.jpg B.jpg C.jpg`, or
    start a test on a published video with `python3 ../scripts/yt-abtest.py start VIDEO_ID A.jpg B.jpg C.jpg`.
    Each start is recorded in `thumbs/ab-tests.json` and in the change log.
-4. `python3 ../scripts/yt-abtest.py status` reads every open test's result from Studio into `thumbs/ab-tests.json`.
+4. `python3 ../scripts/yt-abtest.py status` reads the A/B Test report of every test without a result (winner, watch-time share per variant, or inconclusive) from Studio into `thumbs/ab-tests.json`; it runs headless and switches the automation profile to the Purplelink channel.
    A low-traffic video can take two weeks and still end in None; carry the lesson (which idea won) into the next spec.
    The launchd job `llc.purplelink.ytabtest` (Sundays 03:30, `scripts/yt-abtest-weekly.sh`) runs this from local copies
    in `~/.purplelink/yt-abtest/` with its own log, and posts a notification when a test reaches a result. `start`

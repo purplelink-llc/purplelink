@@ -1,0 +1,24 @@
+Thumbnail only
+A/B Test report
+Test running…
+1:09
+Can be used only in preamble on Mac (move \usepackage out of the \input file)
+Purplelink
+—
+Watch time share
+Set this option
+1:09
+Can be used only in preamble on Mac (move \usepackage out of the \input file)
+Purplelink
+—
+Watch time share
+Set this option
+1:09
+Can be used only in preamble on Mac (move \usepackage out of the \input file)
+Purplelink
+—
+Watch time share
+Set this option
+Estimated time remaining: 8 hours 17 minutes…
+New test
+Done
