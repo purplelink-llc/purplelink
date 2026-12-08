@@ -248,6 +248,7 @@ def test_follow_up_rules():
     assert hub.follow_up(mk(20), today) == ("live", "")                 # window closed, not nagged
     assert hub.follow_up(mk(30), today) == ("no-response", "")
     assert hub.follow_up(mk(6, notes="replied 10-20"), today) == ("live", "")
+    assert hub.follow_up(mk(6, notes="Superseded 2026-10-20: sent another way"), today) == ("live", "")  # nothing went out under this id
     assert hub.follow_up(mk(6, ch="photo-pitch"), today) == ("live", "")  # paused line: never prompted
     assert hub.follow_up(mk(6, ch="bluesky"), today) == ("live", "")
 

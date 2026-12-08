@@ -908,6 +908,8 @@ def follow_up(pl: dict, today: dt.date) -> tuple:
         return pl["status"], ""
     if re.search(r"follow-?up sent|followed up|replied|reply", (pl.get("notes") or "").lower()):
         return pl["status"], ""
+    if (pl.get("notes") or "").lower().startswith("superseded"):
+        return pl["status"], ""  # the item was replaced by another send path; nothing went out under this id
     if age > NO_RESPONSE_DAY:
         return "no-response", ""
     if age > FOLLOW_UP_LAST:
