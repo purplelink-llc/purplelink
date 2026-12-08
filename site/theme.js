@@ -20,6 +20,14 @@
   };
   apply(read());
 
+  // Tool rail (tools/shell.css): open or a strip of icons, decided before paint so the page does not shift.
+  // shell.js keeps it current on resize and when the visitor collapses or opens it.
+  if (/^\/tools\/[a-z0-9-]+\/$/.test(location.pathname)) {
+    let rail = null;
+    try { rail = localStorage.getItem('pl_tool_rail'); } catch (e) { /* ignore */ }
+    root.setAttribute('data-rail', rail === 'collapsed' || window.innerWidth < 1100 ? 'strip' : 'open');
+  }
+
   const sync = (btn) => {
     const light = root.getAttribute('data-theme') === 'light';
     btn.textContent = light ? 'Use dark theme' : 'Use light theme';
