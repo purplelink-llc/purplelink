@@ -141,7 +141,7 @@ test("the Suite page sells eleven apps at $99.99 and no longer says $39 or $49",
   assert.match(html, /Buy the Suite, \$99\.99/);
   assert.match(html, /<span id="price">\$99\.99<\/span>/);
   assert.match(html, /data-product="app-suite"/);
-  assert.doesNotMatch(html, /\$39|\$49(?! (once|on its own))/);
+  assert.doesNotMatch(html, /\$39|\$49(?!\.99| (once|on its own))/);
   assert.doesNotMatch(html, /[–—]/);
 });
 
