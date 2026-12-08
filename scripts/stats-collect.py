@@ -372,9 +372,12 @@ def collect_alamy_sales(page):
         out["sales_count"] = int(m.group(1))
         out["lifetime_sales_amount"] = num(m.group(2))
     else:
+        # The header is rounded to whole dollars, so it must never land in lifetime_sales_amount: on 2026-12-05 it
+        # read $16 against an exact $15.92 and moved net revenue up and back down by 8 cents. Keep it under its own
+        # name (no money lookup reads it); the dashboard then carries the last exact figure forward.
         m = re.search(r"Sales to date:\s*\$\s*([\d,]+\.?\d*)", t)
         if m:
-            out["lifetime_sales_amount"] = num(m.group(1))
+            out["sales_to_date_rounded"] = num(m.group(1))
     return out
 
 
