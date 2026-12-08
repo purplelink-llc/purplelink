@@ -29,6 +29,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tools_rail import with_tool_rail  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 
@@ -409,7 +412,7 @@ def render(rel: str, html: str) -> str:
 
     out = NAV_RE.sub(nav_sub, html, count=1)
     out = FOOTER_RE.sub(lambda m: footer_html(m.group(1), locale_of(rel)), out, count=1)
-    return with_chat(rel, with_theme(with_motion(out)))
+    return with_tool_rail(rel, with_chat(rel, with_theme(with_motion(out))))
 
 
 def pages():
