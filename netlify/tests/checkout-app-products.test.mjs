@@ -16,7 +16,7 @@ globalThis.Netlify = { env: { get: (k) => env[k] } };
 const appProducts = await import("../lib/app-products.mjs");
 const { default: checkout } = await import("../functions/checkout.mjs");
 
-const CENTS = { moderntex: 1999, keyfeel: 999, tapefolio: 2999, lenscrib: 1999, nee: 1499, panely: 999, summonly: 999 };
+const CENTS = { moderntex: 1999, keyfeel: 999, tapefolio: 2999, lenscrib: 1999, nee: 1499, panely: 999, summonly: 999, modernpaper: 4900, "app-suite": 9999 };
 let calls;
 let mode; // "ok" | "fail" | "wrong-amount" | "inactive"
 beforeEach(() => {
@@ -68,7 +68,7 @@ test("a single Mac app names its fixed product and keeps the catalog amount and 
 });
 
 test("every listed app with an inline price uses its fixed product", async () => {
-  for (const slug of ["keyfeel", "tapefolio", "nee", "panely", "summonly"]) {
+  for (const slug of ["keyfeel", "tapefolio", "nee", "panely", "summonly", "modernpaper", "app-suite"]) {
     calls = [];
     const r = await post({ product: slug });
     assert.equal(r.status, 200, slug);
@@ -119,4 +119,10 @@ test("appProductId: the cache is per secret key", async () => {
   assert.equal(await appProducts.appProductId("sk_a", "moderntex", 1999, { fetchFn }), "prod_1");
   assert.equal(await appProducts.appProductId("sk_a", "moderntex", 1999, { fetchFn }), "prod_1");
   assert.equal(await appProducts.appProductId("sk_b", "moderntex", 1999, { fetchFn }), "prod_2");
+});
+
+test("the Suite's fixed product is kept out of the single-app list (so single-app coupons never cover it)", () => {
+  assert.ok(!appProducts.APP_PRODUCT_SLUGS.includes("app-suite"));
+  assert.ok(appProducts.FIXED_PRODUCT_SLUGS.includes("app-suite"));
+  assert.ok(appProducts.APP_PRODUCT_SLUGS.includes("modernpaper"));
 });
