@@ -1132,6 +1132,16 @@
     box.appendChild(card);
     footer.parentNode.insertBefore(box, footer);
     window.setTimeout(() => { try { window.plTrack && window.plTrack('promo_view', app.id); } catch (_) { /* ignore */ } }, 1200);
+    // promo_view above fires on every page load, card on screen or not, so clicks / views understates the click rate.
+    // promo_seen fires once, when half the card has been on screen (kept apart so promo_view's history stays comparable).
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        try { window.plTrack && window.plTrack('promo_seen', app.id); } catch (_) { /* ignore */ }
+      }, { threshold: 0.5 });
+      io.observe(box);
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place); else place();

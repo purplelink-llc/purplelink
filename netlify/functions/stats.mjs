@@ -647,6 +647,9 @@ export default async function handler(request) {
     guidePageviewsByPath: Object.fromEntries(topN(s.guidePageviewsByPath, 400).map((x) => [x.key, x.count])),
     otherEvents: topN(s.otherEvents, 50),
     otherEventDetail: topN(s.otherEventDetail, 60),
+    // Buddy chat and house promo events by meta, not cut to the overall top 60 (the dashboard's Buddy funnel and promo
+    // click rate need every page and every app, including the small ones).
+    eventDetail: topN(Object.fromEntries(Object.entries(s.otherEventDetail).filter(([k]) => /^(chat_|promo_)/.test(k))), 300),
     byDay: Object.fromEntries(Object.entries(s.byDay).sort()),
     // The same rows by US Eastern date. An ET date is whole only when both UTC days it spans were read, so dates before
     // the oldest UTC day are left out (the newest one is today so far, as in byDay). uniques is the union of each

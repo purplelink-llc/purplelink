@@ -13,6 +13,17 @@
   var panel, log, input, sendBtn, soundBtn, avatar, launcher;
   var turns = [];
   var busy = false;
+  // How one opening of the panel ended, sent as chat_close when it closes or the page is left (counts only, no text):
+  // "sent" (typed a message), "chip" (used a button only), "typed-not-sent", or "nothing"; then how long it was open.
+  var visit = null;
+  function endVisit(how) {
+    if (!visit) return;
+    var secs = (Date.now() - visit.at) / 1000;
+    var out = visit.sent ? "sent" : visit.chip ? "chip" : visit.typed ? "typed-not-sent" : "nothing";
+    track("chat_close", out + " " + (secs < 5 ? "under 5s" : secs < 30 ? "5-30s" : "30s+") + (how ? " " + how : ""));
+    visit = null;
+  }
+  window.addEventListener("pagehide", function () { endVisit("left page"); });
   var formTs = "";
   var allowed = null;
 
@@ -152,9 +163,23 @@
     if (parts.length && LOCALES[parts[0]]) parts.shift();
     return parts.length && Object.prototype.hasOwnProperty.call(APPS, parts[0]) ? APPS[parts[0]] : "";
   }
+  // Pages for people writing papers: the LaTeX and paper tools, LaTeX errors, the Publication Suite and templates.
+  function paperPage() {
+    var parts = location.pathname.split("/").filter(Boolean);
+    if (parts.length && LOCALES[parts[0]]) parts.shift();
+    if (/^(latex-errors|publication-suite|templates)$/.test(parts[0] || "")) return true;
+    return parts[0] === "tools" && /latex|bib|citation|paper|word-to|diff|review|tex/.test(parts[1] || "");
+  }
+  function greeting() {
+    var app = appOfPage();
+    if (app) return "Hi, I'm Buddy. Ask me anything about " + app + ": the price, the free trial, or which Macs it runs on.";
+    if (paperPage()) return "Hi, I'm Buddy. Working on a paper? I can run a free Citation Gap check on a draft, or help with a LaTeX error.";
+    return "Hi, I'm Buddy. I answer questions about our Mac apps and paper tools from what's on this site. What are you working on?";
+  }
   function chipList() {
     var app = appOfPage();
-    if (!app) return [["free_check", "Free citation check"], ["app_fit", "Which app fits me?"], ["latex", "Help with a LaTeX error"]];
+    if (!app && paperPage()) return [["free_check", "Free citation check"], ["latex", "Help with a LaTeX error"], ["app_fit", "Which app fits me?"]];
+    if (!app) return [["app_fit", "Which app fits me?"], ["what", "What does Purplelink make?"], ["free_check", "Free citation check"]];
     return [["price", "What does " + app + " cost?"], ["trial", "How does the free trial work?"],
             ["macs", "Which Macs does it run on?"], ["free_check", "Free citation check"]];
   }
@@ -167,7 +192,7 @@
         b.addEventListener("click", function () {
           track("chat_offer", c[0]);
           if (c[0] === "free_check") freeCheckForm();
-          else send(c[1]);
+          else send(c[1], "chip");
         });
         row.appendChild(b);
       });
@@ -183,14 +208,15 @@
     }).then(function (r) { return r.json().catch(function () { return {}; }); });
   }
 
-  function send(text) {
+  function send(text, via) {
     text = (text || "").trim().slice(0, MAX_LEN);
     if (!text || busy) return;
+    if (via === "chip") visit.chip = true; else visit.sent = true;
     busy = true;
     sendBtn.disabled = true;
     say("you", text);
     turns.push({ text: text });
-    track("chat_message");
+    track("chat_message", via === "chip" ? "chip" : "typed");
     var wait = say("wait", "Buddy is thinking");
     wait.className = "bc-msg bc-msg--buddy bc-msg--wait";
     mood("thinking");
@@ -383,7 +409,8 @@
     credit.appendChild(document.createTextNode(", our Mac app."));
     compose.appendChild(row); compose.appendChild(credit);
 
-    compose.addEventListener("submit", function (e) { e.preventDefault(); var t = input.value; input.value = ""; send(t); });
+    compose.addEventListener("submit", function (e) { e.preventDefault(); var t = input.value; input.value = ""; send(t, "typed"); });
+    input.addEventListener("input", function () { if (input.value.trim()) visit.typed = true; });
     input.addEventListener("keydown", function (e) {
       Sound.load();
       if (!e.repeat) Sound.play(e.key === " " ? "space" : e.key === "Enter" ? "enter" : "down");
@@ -395,8 +422,7 @@
     panel.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
     document.body.appendChild(panel);
 
-    say("buddy", "I answer questions about our Mac apps and paper tools from what's on this site, and I can run a free " +
-      "Citation Gap check on a paper draft. I can't look up an order.");
+    say("buddy", greeting());
     chips();
     loadAllowed();
     fetchStatus();
@@ -468,6 +494,7 @@
     blinkLoop();
     input.focus();
     track("chat_open", location.pathname);
+    visit = { at: Date.now(), typed: false, sent: false, chip: false };
   }
   function hide() {
     var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -479,6 +506,7 @@
       closeTimer = setTimeout(finishClose, 160);
     }
     clearTimeout(blinkTimer);
+    endVisit("");
     launcher.setAttribute("aria-expanded", "false");
     launcher.focus();
   }
