@@ -45,6 +45,7 @@
 }
 .bc-launcher:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
 .bc-launcher[aria-expanded="true"] { display: none; }
+.bc-launcher.bc-tucked { opacity: 0; visibility: hidden; pointer-events: none; }
 @media (max-width: 760px) { .bc-launcher.bc-above-cta { bottom: 88px; } }
 /* The games' achievement toast shares the bottom-right corner; it sits above the launcher instead. */
 body:has(.bc-launcher) .pl-toast { bottom: 88px; }
@@ -199,7 +200,8 @@ a.bc-chip { display: inline-flex; align-items: center; text-decoration: none; co
   .bc-msg--buddy:not(.bc-msg--wait) { animation: bc-msg-in 0.15s var(--motion-ease, cubic-bezier(0.16, 1, 0.3, 1)) backwards; }
   .bc-blink .bc-eye-open { animation: bc-blink 0.17s ease-in-out; }
   .is-thinking .bc-eyes { animation: bc-glance 2.4s ease-in-out infinite; }
-  .bc-launcher { transition: transform 0.16s ease-out; }
+  .bc-launcher { transition: transform 0.16s ease-out, opacity 0.2s ease-out, visibility 0s linear 0s; }
+  .bc-launcher.bc-tucked { transform: translateY(8px); transition: transform 0.2s ease-out, opacity 0.2s ease-out, visibility 0s linear 0.2s; }
   .bc-launcher:hover { transform: translateY(-2px); }
   .is-happy .bc-face { animation: bc-hop 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 }
