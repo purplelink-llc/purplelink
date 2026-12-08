@@ -83,6 +83,23 @@ class OutputWatch(unittest.TestCase):
         rows = ow.check_launchd(c, NOW, listing=listing)
         self.assertEqual([r["key"] for r in rows], ["launchd:com.purplelink.rubblefront-daily"])
 
+    def test_launchd_failure_carries_the_jobs_block_reason(self):
+        import plistlib
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            log = d / "job.log"
+            log.write_text("=== run\n[rf-daily] youtube: exit 0\n"
+                           "[rf-daily] BLOCK: no meta-page.json; Ben runs video/rf-daily/meta_install.py once\n"
+                           "[rf-daily] facebook: exit 2\n")
+            (d / "com.purplelink.rubblefront-daily.plist").write_bytes(plistlib.dumps({"StandardOutPath": str(log)}))
+            (d / "com.purplelink.quiet.plist").write_bytes(plistlib.dumps({"StandardOutPath": str(d / "missing.log")}))
+            listing = "PID\tStatus\tLabel\n-\t2\tcom.purplelink.rubblefront-daily\n-\t1\tcom.purplelink.quiet\n"
+            c = {"key": "launchd", "kind": "launchd", "label": "Jobs", "prefixes": ["com.purplelink."]}
+            rows = {r["key"]: r["detail"] for r in ow.check_launchd(c, NOW, listing=listing, agents_dir=d)}
+        self.assertEqual(rows["launchd:com.purplelink.rubblefront-daily"],
+                         "last run exited 2; BLOCK: no meta-page.json; Ben runs video/rf-daily/meta_install.py once")
+        self.assertEqual(rows["launchd:com.purplelink.quiet"], "last run exited 1")
+
     def test_push_schedule_new_then_daily_then_fixed(self):
         stale = [ow.row(YT, "stale", "last upload 5 days ago")]
         alarms, fixed, st = ow.plan_pushes(stale, {}, NOW)

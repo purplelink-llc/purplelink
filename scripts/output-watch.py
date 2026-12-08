@@ -112,7 +112,33 @@ def launchctl_list() -> str:
     return subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=30).stdout
 
 
-def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None) -> list[dict]:
+def job_block_reason(label: str, agents_dir: Path | None = None, lines: int = 60) -> str:
+    """The job's own explanation for its last failure, if it printed one.
+
+    Jobs that stop on purpose print a line with "BLOCK:" (rf-daily: "BLOCK: no meta-page.json; Ben runs
+    video/rf-daily/meta_install.py once"). "last run exited 2" alone sent people to read the log; this puts the
+    reason in the row. Reads the last `lines` lines of the log named in the job's plist; empty when there is none.
+    """
+    import plistlib
+    plist = (agents_dir or HOME / "Library/LaunchAgents") / f"{label}.plist"
+    try:
+        info = plistlib.loads(plist.read_bytes())
+        log = Path(info.get("StandardErrorPath") or info.get("StandardOutPath") or "")
+        if not log.name or not log.exists():
+            return ""
+        with log.open("rb") as f:
+            f.seek(max(0, log.stat().st_size - 65536))
+            tail = f.read().decode("utf-8", "replace").splitlines()[-lines:]
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return ""
+    hits = [ln for ln in tail if "BLOCK:" in ln]
+    if not hits:
+        return ""
+    reason = hits[-1][hits[-1].index("BLOCK:"):].replace(str(HOME), "~")
+    return " ".join(reason.split())[:200]
+
+
+def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None, agents_dir: Path | None = None) -> list[dict]:
     text = launchctl_list() if listing is None else listing
     ok_codes = c.get("ok_codes", {})
     rows, n = [], 0
@@ -125,7 +151,8 @@ def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None) -> list[d
         if pid != "-" or code == "0" or int(code) in ok_codes.get(label, []):
             continue  # running now (a past exit is history) or clean
         sub = {"key": "launchd:" + label, "label": "Job " + label, "max_hours": None}
-        rows.append(row(sub, "stale", f"last run exited {code}"))
+        why = job_block_reason(label, agents_dir)
+        rows.append(row(sub, "stale", f"last run exited {code}" + (f"; {why}" if why else "")))
     if not n:
         rows.append(row(c, "unchecked", "launchctl listed no matching jobs"))
     return rows
