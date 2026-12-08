@@ -68,22 +68,37 @@ test("the page has every section the brief asks for", () => {
 
 // ---- the release gate ------------------------------------------------------------------
 
-test("PRE-LAUNCH GUARD: the page ships switched off, unlisted, and says so (delete this test when launching)", () => {
+test("LAUNCHED: launch.js ships live with valid facts, and the static page already says the live wording", () => {
   const src = read("lenscrib/launch.js");
-  assert.match(src, /live: false,/);
-  assert.match(src, /version: "",/);
-  assert.match(src, /sizeMb: "",/);
-  assert.match(src, /released: ""/);
+  assert.match(src, /live: true,/);
+  assert.match(src, /version: "1\.0\.0",/);
+  assert.match(src, /sizeMb: "17",/);
+  assert.match(src, /released: "2026-12-08"/);
+  const cfg = JSON.parse(src.match(/window\.LENSCRIB_LAUNCH = (\{[\s\S]*?\});/)[1].replace(/(\w+):/g, '"$1":'));
+  assert.equal(cfg.live, true);
+  assert.match(cfg.version, /^\d+\.\d+\.\d+$/);
+  assert.match(cfg.sizeMb, /^\d{1,4}$/);
+  assert.match(cfg.released, /^\d{4}-\d{2}-\d{2}$/);
   const html = read("lenscrib/index.html");
-  const trialTags = [...html.matchAll(/<a\b[^>]*data-lcb-gated[^>]*>/g)].map((m) => m[0]);
-  assert.ok(trialTags.length >= 2);
-  for (const tag of trialTags) {
-    assert.doesNotMatch(tag, /\shref=/, "no href until launch");
-    assert.match(tag, /aria-disabled="true"/);
+  const gated = [...html.matchAll(/<a\b[^>]*data-lcb-gated[^>]*>/g)].map((m) => m[0]);
+  assert.ok(gated.length >= 2);
+  for (const tag of gated) {
+    assert.match(tag, /\shref="\/\.netlify\/functions\/lenscrib-download\?download=1"/);
+    assert.doesNotMatch(tag, /aria-disabled/);
   }
-  assert.match(html, /<button\b[^>]*id="checkout-btn"[^>]*\sdisabled/);
-  assert.match(html, /Not released yet/);
-  assert.match(html, /<meta name="robots" content="noindex, follow">/, "unlisted until the launch change flips it");
+  assert.doesNotMatch(html, /<button\b[^>]*id="checkout-btn"[^>]*\sdisabled/);
+  assert.match(html, /id="checkout-btn" data-product="lenscrib"[^>]*>Buy Lenscrib<\/button>/);
+  assert.doesNotMatch(html, /Not released yet|opens at release|are listed here when|data-lcb-pre-only/);
+  assert.doesNotMatch(html, /data-lcb-live-only hidden/);
+  assert.match(html, /<span data-lcb-facts>Version 1\.0\.0, released December 8, 2026\. 17 MB disk image\.<\/span>/);
+  assert.equal([...html.matchAll(/>Try it free for 7 days<\/a>/g)].length, 2);
+  assert.equal(`Version ${cfg.version}, released December 8, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.0.0, released December 8, 2026. 17 MB disk image.");
+  // The size is the published DMG's: 1.0.0 (build 43) is 17,203,475 bytes, 17 MB to the nearest whole megabyte.
+  assert.equal(Math.round(17203475 / 1e6), Number(cfg.sizeMb));
+  assert.match(html, /<meta name="robots" content="index, follow">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/purplelink\.llc\/assets\/og\/lenscrib\.png">/);
+  const llms = read("llms.txt");
+  assert.match(llms.slice(llms.indexOf("### Lenscrib")), /\*\*Status:\*\* Shipping, version 1\.0\.0/);
 });
 
 class FakeEl {
@@ -177,11 +192,13 @@ test("the page says what it cannot do, in plain words", () => {
   assert.match(text, /the model can be wrong/);
   assert.match(text, /guesses species and places/);
   assert.match(text, /you review every field before saving/);
-  assert.match(text, /does not upload for you/);
+  assert.match(text, /does not sign in to an agency's website or submit photos for review/);
+  assert.match(text, /you finish each submission on the agency's site/);
   assert.match(text, /does not decide whether an agency accepts a photo/);
   assert.match(text, /macos 14/);
   assert.match(text, /apple silicon/);
-  assert.match(text, /about 3 gb/);
+  assert.match(text, /about 3\.1 gb/);
+  assert.match(text, /16 gb for the standard model/);
   assert.match(text, /14 days/);
   assert.match(text, /two of your macs/);
   assert.match(text, /\$19\.99/);
@@ -223,7 +240,12 @@ test("every image on the page exists, has a size and alt text, and none is an in
       assert.match(tag, /\salt="[^"]*"/);
     }
     assert.doesNotMatch(html, /\/lenscrib\/img\//, "no picture is referenced until it exists");
-    assert.doesNotMatch(html, /lenscrib-icon|og\/lenscrib\.png/, "no icon or share card is referenced until it exists");
+  }
+  // Launched: the page shows the real app icon and a share card, and both files exist.
+  const page = read("lenscrib/index.html");
+  assert.match(page, /<img class="app-hero-icon" src="\/assets\/lenscrib-icon\.webp"/);
+  for (const f of ["assets/lenscrib-icon.webp", "assets/lenscrib-icon-128.webp", "assets/dock/lenscrib-icon.webp", "assets/og/lenscrib.png"]) {
+    assert.ok(existsSync(join(SITE, f)), `${f} is missing`);
   }
 });
 
@@ -265,17 +287,17 @@ test("the Terms carry Lenscrib's own section: price, refund, two Macs, drafts, l
 test("the Privacy page says what Lenscrib sends and does not send, and names its trial emails and recovery", () => {
   const html = read("privacy/index.html");
   assert.match(html, /<strong>Lenscrib<\/strong> has no account and no analytics/);
-  assert.match(html, /does not upload your photos, their metadata or their locations/);
+  assert.match(html, /does not send your photos, their metadata or their locations to Purplelink or to any cloud service/);
+  assert.match(html, /The third is an upload you start to a stock agency/);
   assert.match(html, /Lenscrib trial emails<\/strong>/);
   assert.match(html, /Tapefolio, Lenscrib, Née, Panely, Summonly, ModernPaper, Mac Suite and kit purchases/);
 });
 
-test("nothing links to /lenscrib/ yet: no nav, footer, home, products, pricing, sitemap, search index or llms file", () => {
-  for (const p of ["index.html", "products/index.html", "pricing/index.html", "suite/index.html", "sitemap.xml", "llms.txt", "pricing.md", "tools/stock-keyword-cleaner/index.html"]) {
-    if (!existsSync(join(SITE, p))) continue;
-    assert.doesNotMatch(read(p), /\/lenscrib\//, `${p} links to the unreleased page`);
+test("Lenscrib is linked like the other apps: footer, products, pricing, sitemap and llms file", () => {
+  for (const p of ["products/index.html", "pricing/index.html", "sitemap.xml", "llms.txt"]) {
+    assert.match(read(p), /\/lenscrib\//, `${p} does not link /lenscrib/`);
   }
-  if (existsSync(join(SITE, "search-index.json"))) assert.doesNotMatch(read("search-index.json"), /\/lenscrib\//);
+  assert.match(read("index.html"), /href="\/lenscrib\/"/, "the home page footer links Lenscrib");
 });
 
 // ---- the success page's script, against a fake DOM ---------------------------------------

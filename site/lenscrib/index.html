@@ -3,17 +3,21 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex, follow">
+    <meta name="robots" content="index, follow">
     <title>Lenscrib - Titles, Descriptions and Keywords for Stock Photos, on Your Mac | Purplelink LLC</title>
     <meta name="description" content="Lenscrib drafts a title, description and keywords for each stock photo on your Mac, fits them to Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime, and writes them into your files. Photos stay on your Mac.">
     <link rel="canonical" href="https://purplelink.llc/lenscrib/">
     <meta property="og:title" content="Lenscrib - Titles, Descriptions and Keywords for Stock Photos, on Your Mac">
-    <meta property="og:description" content="Draft titles, descriptions and keywords for stock photos with a model that runs on your Mac, then fit them to each agency's rules. Your photos are not uploaded.">
+    <meta property="og:description" content="Draft titles, descriptions and keywords for stock photos with a model that runs on your Mac, then fit them to each agency's rules. Your photos stay on your Mac.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/lenscrib/">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/lenscrib.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Lenscrib - Titles, Descriptions and Keywords for Stock Photos, on Your Mac">
-    <meta name="twitter:description" content="Draft titles, descriptions and keywords for stock photos with a model that runs on your Mac, then fit them to each agency's rules. Your photos are not uploaded.">
+    <meta name="twitter:description" content="Draft titles, descriptions and keywords for stock photos with a model that runs on your Mac, then fit them to each agency's rules. Your photos stay on your Mac.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/lenscrib.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
     <link rel="manifest" href="/manifest.json">
@@ -42,7 +46,7 @@
       "applicationSubCategory": "Metadata for stock photo contributors",
       "operatingSystem": "macOS 14+",
       "url": "https://purplelink.llc/lenscrib/",
-      "description": "Lenscrib is a Mac app for stock photo contributors. A vision model that runs on the Mac drafts a title, description and keywords for each photo, the photo's GPS and date name the place and date, and the metadata is fitted to each agency's rules and written into the image files. Photos are not uploaded.",
+      "description": "Lenscrib is a Mac app for stock photo contributors. A vision model that runs on the Mac drafts a title, description and keywords for each photo, the photo's GPS and date name the place and date, and the metadata is fitted to each agency's rules and written into the image files. Photos stay on the Mac unless the user uploads them to an agency.",
       "softwareRequirements": "macOS 14 or later on a Mac with Apple silicon.",
       "processorRequirements": "Apple silicon",
       "featureList": [
@@ -52,7 +56,11 @@
         "Fits titles, descriptions and keywords to the rules of Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime",
         "Builds the editorial caption line from the place and date",
         "Writes the metadata into the image files (IPTC and XMP) and exports each agency's CSV",
-        "Photos are not uploaded; the vision model is downloaded once from Hugging Face, about 3 GB"
+        "Checks each photo before submission: focus, clipped areas, visible text, faces, size, color profile and near-duplicates",
+        "Uploads by FTP, FTPS or SFTP to agency upload servers with the user's own login",
+        "Lightroom Classic plugin, Finder Quick Action and an MCP server for AI apps",
+        "Local portfolio with earnings imported from agency CSV exports, and a shot list",
+        "The vision model is downloaded once from Hugging Face: about 3.1 GB, or 1.8 GB for the small model"
       ],
       "offers": {
         "@type": "Offer",
@@ -95,7 +103,7 @@
           "name": "Do my photos leave my Mac?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. The model that writes the descriptions runs on the Mac, and the place and date come from the photo's own GPS and date with an offline place list, so no photo and no location is sent anywhere. The internet is used to download the vision model from Hugging Face once, about 3 GB, the first time you use it, and for the app's check for a new version. There is no account."
+            "text": "Only when you upload them to an agency yourself. The model that writes the descriptions runs on the Mac, and the place and date come from the photo's own GPS and date with an offline place list, so no photo and no location is sent to Purplelink or to a cloud service. The internet is used to download the vision model from Hugging Face once, the first time you use it, for the app's check for a new version, and for uploads you start. There is no account."
           }
         },
         {
@@ -111,7 +119,7 @@
           "name": "Does it upload to the agencies?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Lenscrib writes the metadata into your image files and exports a CSV in the format each agency asks for. You upload on the agency's own site."
+            "text": "It can send them. Lenscrib uploads by FTP or FTPS to Shutterstock, Alamy, Dreamstime, 123RF, Depositphotos and Pond5, and by SFTP with an SSH key, using your own login, which it keeps in the Mac's Keychain. Each upload is checked by size on the server. It does not sign in to an agency's website or submit photos for review: you finish each submission on the agency's site. It also exports the CSV each agency asks for."
           }
         },
         {
@@ -193,17 +201,17 @@
     <a class="back-link" href="/products/">&larr; All products</a>
 
     <div class="app-hero lcb-hero">
+      <img class="app-hero-icon" src="/assets/lenscrib-icon.webp" width="120" height="120" fetchpriority="high" alt="Lenscrib app icon">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
           <span class="platform-tag platform-macos">macOS 14 &middot; Apple silicon</span>
-          <span class="product-status product-status-soon" data-lcb-pre-only>Not released yet</span>
-          <span class="product-status product-status-live" data-lcb-live-only hidden>Free 7-day trial &middot; <span id="price">$19.99</span> to keep</span>
+          <span class="product-status product-status-live" data-lcb-live-only>Free 7-day trial &middot; <span id="price">$19.99</span> to keep</span>
         </div>
         <h1 class="app-hero-name">Lenscrib</h1>
-        <p class="app-hero-tagline">Lenscrib is for stock photo contributors. It drafts a title, a description and keywords for each photo on your Mac, fits them to each agency's rules, and writes them into your image files. Your photos are not uploaded.</p>
+        <p class="app-hero-tagline">Lenscrib is for stock photo contributors. It drafts a title, a description and keywords for each photo on your Mac, fits them to each agency's rules, and writes them into your image files. Your photos stay on your Mac until you upload them to an agency.</p>
         <div class="app-hero-actions" id="buy">
-          <a class="btn btn-primary" id="trial-download" data-lcb-gated data-lcb-href="/.netlify/functions/lenscrib-download?download=1" data-lcb-live-text="Try it free for 7 days" aria-disabled="true">Free trial opens at release</a>
-          <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="lenscrib" data-lcb-gated data-lcb-live-text="Buy Lenscrib" disabled>Buying opens at release</button>
+          <a class="btn btn-primary" id="trial-download" data-lcb-gated data-lcb-href="/.netlify/functions/lenscrib-download?download=1" data-lcb-live-text="Try it free for 7 days" href="/.netlify/functions/lenscrib-download?download=1">Try it free for 7 days</a>
+          <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="lenscrib" data-lcb-gated data-lcb-live-text="Buy Lenscrib">Buy Lenscrib</button>
         </div>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <form class="trial-remind" data-reminder-signup data-reminder-api="/.netlify/functions/lenscrib-reminder" data-reminder-link="lenscrib-download" hidden novalidate>
@@ -216,7 +224,7 @@
           </div>
           <p class="trial-remind-note" data-reminder-status aria-live="polite">Optional. Two emails, then nothing, each with an unsubscribe link. Your address is deleted once the second is sent.</p>
         </form>
-        <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $19.99 payment, with every update included. You get a license key by email and on the page after you pay. Paste it into the same app and it stays valid, with no second download. One key works on two of your Macs. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). <span data-lcb-facts>Version, size and release date are listed here when Lenscrib is released.</span> Needs macOS 14 or later on a Mac with Apple silicon.</p>
+        <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $19.99 payment, with every update included. You get a license key by email and on the page after you pay. Paste it into the same app and it stays valid, with no second download. One key works on two of your Macs. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). <span data-lcb-facts>Version 1.0.0, released December 8, 2026. 17 MB disk image.</span> Needs macOS 14 or later on a Mac with Apple silicon.</p>
         <p class="waitlist-fine-print">Want to see the keyword step first? The free <a href="/tools/stock-keyword-cleaner/">Stock Photo Keyword Cleaner</a> runs in your browser on a keyword list you paste in.</p>
       </div>
     </div>
@@ -236,7 +244,7 @@
         </div>
         <div class="feature-item">
           <h3>It writes the files and the CSV</h3>
-          <p>Lenscrib writes the metadata into the image files and exports the CSV each agency asks for. Then you upload on the agency's site.</p>
+          <p>Lenscrib writes the metadata into the image files and exports the CSV each agency asks for. Then you upload on the agency's site, or from Lenscrib to the agencies that take FTP uploads.</p>
         </div>
       </div>
     </section>
@@ -245,12 +253,16 @@
       <h2 id="does-h">What it does</h2>
       <table class="compare-table specs-table" data-motion="rows">
         <tbody>
-          <tr><th scope="row">Title, description, keywords</th><td>A vision model that runs on your Mac looks at each photo and drafts all three. It is downloaded once from Hugging Face, about 3 GB, the first time you use it. After that it needs no connection.</td></tr>
+          <tr><th scope="row">Title, description, keywords</th><td>A vision model that runs on your Mac looks at each photo and drafts all three. It is downloaded once from Hugging Face the first time you use it: about 3.1 GB, or 1.8 GB for the small model on a Mac with 8 GB of memory. After that it needs no connection.</td></tr>
           <tr><th scope="row">Place and date</th><td>Reads the photo's GPS position and date, and names the place and the date from an offline place list. No network is used for this step, so a location is never sent anywhere.</td></tr>
           <tr><th scope="row">Keyword cleaning</th><td>Lowercases keywords, removes duplicates and drops generic words that do not help a buyer find the photo. The same cleaning is in the free <a href="/tools/stock-keyword-cleaner/">keyword cleaner</a>.</td></tr>
           <tr><th scope="row">Agency rules</th><td>Fits the metadata to the rules of Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime.</td></tr>
           <tr><th scope="row">Editorial captions</th><td>Builds the editorial caption line from the place and the date, for the agencies and photos that need one.</td></tr>
           <tr><th scope="row">Saving</th><td>Writes the title, description and keywords into the image files as IPTC and XMP, and exports each agency's CSV.</td></tr>
+          <tr><th scope="row">Submission check</th><td>Before you submit, checks each photo on the Mac for soft focus, large pure white or black areas, visible text such as signs and brands, faces that need a model release, the color profile and each agency's minimum size, and groups near-duplicates, which agencies refuse.</td></tr>
+          <tr><th scope="row">Uploads</th><td>Sends photos by FTP or FTPS to Shutterstock, Alamy, Dreamstime, 123RF, Depositphotos and Pond5, and by SFTP with an SSH key, with your login kept in the Keychain. Every upload is checked by size, and files an agency would refuse are stopped before sending.</td></tr>
+          <tr><th scope="row">Where you already work</th><td>A Lightroom Classic plugin that describes and checks the selected photos, a Finder Quick Action, and an MCP server so Claude Desktop and other AI apps can check, describe and write metadata, with writes only after you confirm.</td></tr>
+          <tr><th scope="row">Portfolio and earnings</th><td>A record on your Mac of what you submitted where and what sold, imported from each agency's own CSV exports, with earnings by photo, agency and month and a shot list of subjects that sell where you have few photos.</td></tr>
         </tbody>
       </table>
     </section>
@@ -260,10 +272,10 @@
       <table class="compare-table specs-table" data-motion="rows">
         <tbody>
           <tr><th scope="row">Get every field right</th><td>The model can be wrong. It guesses species and places, and it can misread what a photo shows. You review every field before saving. Check any species, place or event named in a title or an editorial caption before you submit it.</td></tr>
-          <tr><th scope="row">Upload to agencies</th><td>Lenscrib does not log in to Adobe Stock, Shutterstock, Alamy, Vecteezy or Dreamstime and does not upload for you. It prepares the files and the CSV.</td></tr>
+          <tr><th scope="row">Submit for you</th><td>Lenscrib does not sign in to an agency's website or submit photos for review. Uploads go to an agency's FTP or SFTP server with your own login, and you finish each submission on the agency's site.</td></tr>
           <tr><th scope="row">Pass an agency's review</th><td>Fitting to an agency's rules keeps the text within its limits. It does not decide whether an agency accepts a photo.</td></tr>
           <tr><th scope="row">Run on an Intel Mac or an older macOS</th><td>It needs macOS 14 or later and Apple silicon. There is no Windows, iPhone or iPad version.</td></tr>
-          <tr><th scope="row">Send your photos anywhere</th><td>There is no cloud description service and there are no accounts. Nothing you open in Lenscrib is uploaded.</td></tr>
+          <tr><th scope="row">Send your photos to Purplelink</th><td>There is no cloud description service and there are no accounts. Photos leave your Mac only when you upload them to an agency's server.</td></tr>
         </tbody>
       </table>
     </section>
@@ -278,8 +290,8 @@
           <p>The description model runs on your Mac and the place comes from the photo's own GPS with an offline list. There are no accounts.</p>
         </div>
         <div class="feature-item">
-          <h3>One model download</h3>
-          <p>The vision model, about 3 GB, downloads once from Hugging Face the first time you use it. The only other use of the internet is the app's check for a new version, which carries the app's name and version and nothing from your photos. Details are on the <a href="/privacy/">privacy page</a>.</p>
+          <h3>One model download, and uploads you start</h3>
+          <p>The vision model, about 3.1 GB (1.8 GB for the small one), downloads once from Hugging Face the first time you use it. The only other uses of the internet are the app's check for a new version, which carries the app's name and version and nothing from your photos, and the agency uploads you start. Details are on the <a href="/privacy/">privacy page</a>.</p>
         </div>
         <div class="feature-item">
           <h3>You decide what is saved</h3>
@@ -314,7 +326,8 @@
         <tbody>
           <tr><th scope="row">macOS</th><td>14 or later.</td></tr>
           <tr><th scope="row">Mac</th><td>Apple silicon. There is no Intel version.</td></tr>
-          <tr><th scope="row">Disk space</th><td>The app, plus about 3 GB for the vision model.</td></tr>
+          <tr><th scope="row">Memory</th><td>16 GB for the standard model. The small model works with 8 GB.</td></tr>
+          <tr><th scope="row">Disk space</th><td>The app, plus about 3.1 GB for the standard model or 1.8 GB for the small one.</td></tr>
         </tbody>
       </table>
     </section>
@@ -328,7 +341,7 @@
         </details>
         <details class="faq-item">
           <summary>Do my photos leave my Mac?</summary>
-          <div class="faq-body">No. The model that writes the descriptions runs on the Mac, and the place and date come from the photo's own GPS and date with an offline place list, so no photo and no location is sent anywhere. The internet is used to download the vision model from Hugging Face once, about 3 GB, the first time you use it, and for the app's check for a new version. There is no account.</div>
+          <div class="faq-body">Only when you upload them to an agency yourself. The model that writes the descriptions runs on the Mac, and the place and date come from the photo's own GPS and date with an offline place list, so no photo and no location is sent to Purplelink or to a cloud service. The internet is used to download the vision model from Hugging Face once, the first time you use it, for the app's check for a new version, and for uploads you start. There is no account.</div>
         </details>
         <details class="faq-item">
           <summary>Can the model be wrong?</summary>
@@ -336,7 +349,7 @@
         </details>
         <details class="faq-item">
           <summary>Does it upload to the agencies?</summary>
-          <div class="faq-body">No. Lenscrib writes the metadata into your image files and exports a CSV in the format each agency asks for. You upload on the agency's own site.</div>
+          <div class="faq-body">It can send them. Lenscrib uploads by FTP or FTPS to Shutterstock, Alamy, Dreamstime, 123RF, Depositphotos and Pond5, and by SFTP with an SSH key, using your own login, which it keeps in the Mac's Keychain. Each upload is checked by size on the server. It does not sign in to an agency's website or submit photos for review: you finish each submission on the agency's site. It also exports the CSV each agency asks for.</div>
         </details>
         <details class="faq-item">
           <summary>Which agencies does it fit keywords to?</summary>
@@ -361,6 +374,31 @@
       </div>
     </section>
 
+    <!-- support-box:start -->
+    <section class="support-box support-box--compact" data-support-box data-support-topic="lenscrib" aria-labelledby="sb-heading">
+      <h2 class="support-box-head" id="sb-heading">Write to Ben</h2>
+      <p class="support-box-lede">A question about Lenscrib that this page does not answer? Write to Ben here.</p>
+      <form class="support-box-form" novalidate hidden>
+      <div class="support-box-field">
+        <label for="sb-email">Your email</label>
+        <input type="email" id="sb-email" name="email" autocomplete="email" inputmode="email" spellcheck="false" maxlength="254" required aria-describedby="sb-email-hint sb-email-error">
+        <p class="support-box-hint" id="sb-email-hint">Used only to reply to this message.</p>
+        <p class="support-box-error" id="sb-email-error" hidden></p>
+      </div>
+      <div class="support-box-field">
+        <label for="sb-message">Message</label>
+        <textarea id="sb-message" name="message" rows="6" maxlength="5000" required aria-describedby="sb-message-hint sb-message-error"></textarea>
+        <p class="support-box-hint" id="sb-message-hint">What you did, what you expected and what you saw. For a purchase, include the email you paid with.</p>
+        <p class="support-box-error" id="sb-message-error" hidden></p>
+      </div>
+      <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="btn btn-primary">Send message</button>
+      </form>
+      <p class="support-box-status" data-sb-status role="status" aria-live="polite"></p>
+      <p class="support-box-fine">Prefer your own mail app? Write to <a href="mailto:ben@purplelink.llc?subject=Support%3A%20Lenscrib">ben@purplelink.llc</a>. The form delivers your message by email through Resend and does not store it on this site. <a href="/privacy/#support-form">Privacy</a>.</p>
+    </section>
+    <!-- support-box:end -->
+
     <section class="app-converters" aria-labelledby="converters-h">
       <h2 id="converters-h">Free file converters</h2>
       <p>Most stock agencies take JPEG uploads. These free pages convert other formats in your browser, and nothing is uploaded. The JPG has no camera EXIF data, so convert before you write titles and keywords.</p>
@@ -375,8 +413,8 @@
       <h2 id="closing-cta-heading">Try it on one folder of photos.</h2>
       <p>Seven days of the complete app, no account and nothing to enter. Then decide whether to keep it.</p>
       <div class="closing-cta-actions">
-        <a class="btn btn-primary" data-lcb-gated data-lcb-href="/.netlify/functions/lenscrib-download?download=1" data-lcb-live-text="Try it free for 7 days" aria-disabled="true">Free trial opens at release</a>
-        <a class="btn btn-ghost" href="#buy" data-lcb-live-only hidden>Buy Lenscrib</a>
+        <a class="btn btn-primary" data-lcb-gated data-lcb-href="/.netlify/functions/lenscrib-download?download=1" data-lcb-live-text="Try it free for 7 days" href="/.netlify/functions/lenscrib-download?download=1">Try it free for 7 days</a>
+        <a class="btn btn-ghost" href="#buy" data-lcb-live-only>Buy Lenscrib</a>
       </div>
       <form class="trial-remind" data-reminder-signup data-reminder-api="/.netlify/functions/lenscrib-reminder" data-reminder-link="lenscrib-download" hidden novalidate>
           <p class="trial-remind-head" id="lcb-remind-head-2">Your download has started. Want setup tips by email, and one reminder before the trial ends?</p>
@@ -432,6 +470,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

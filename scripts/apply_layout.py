@@ -73,6 +73,7 @@ FOOTER_COLUMNS = [
         ("Née", "/nee/"),
         ("Lenses", "/lenses/"),
         ("ModernPaper", "/modernpaper/"),
+        ("Lenscrib", "/lenscrib/"),
         ("BatteryMeter", "/batterymeter/"),
         ("Publication suite", "/publication-suite/"),
         ("Paper Review", "/tools/paper-review/"),

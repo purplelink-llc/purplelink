@@ -30,6 +30,7 @@ PAGES = [
     "legroom/",
     "keyfeel/",
     "tapefolio/",
+    "lenscrib/",
     "nee/",
     "lenses/",
     "vitae/",
