@@ -104,9 +104,9 @@ APPS = {
     "keyfeel": ("Keyfeel", "/keyfeel/", "/assets/keyfeel-icon-128.webp",
                 "Plays recorded keyboard-switch sounds as you type, plus click sounds and scroll ticks.",
                 "$9.99 once, after a free 7-day trial."),
-    "lenscrib": ("Lenscrib", "/lenscrib/", "/assets/purplelink-mark.svg",
+    "lenscrib": ("Lenscrib", "/lenscrib/", "/assets/lenscrib-icon-128.webp",
                  "Drafts a title, description and keywords for each stock photo, and writes them into your files.",
-                 "$19.99 once."),
+                 "$19.99 once, after a free 7-day trial."),
     "paper-review": ("Paper Review", "/tools/paper-review/", "/assets/purplelink-mark.svg",
                      "Seven AI reviewers read your manuscript before you submit, and every reference is checked.",
                      "$14, $24 or $39. Ready in 4 to 8 minutes."),
@@ -142,8 +142,7 @@ APP_FOR = {
     "pdf-to-text": "tapefolio", "vtt-to-srt": "tapefolio", "srt-to-vtt": "tapefolio",
     # Other
     "mac-keyboard-tester": "keyfeel",
-    # stock-keyword-cleaner -> "lenscrib" (approved 2026-12-08) waits for the Lenscrib release: nothing may link to
-    # /lenscrib/ before then (netlify/tests/lenscrib-site.test.mjs). Add it here on release day.
+    "stock-keyword-cleaner": "lenscrib",
     # paper-review, response-review (paid products themselves), retraction-check, photo-to-logo: no card.
 }
 
