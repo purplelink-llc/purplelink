@@ -59,6 +59,46 @@ def wait_for(tab, js, timeout=60, every=0.5):
     raise TimeoutError(js)
 
 
+# The "not made for kids" audience radio. Studio renders it a few seconds after the details form, sometimes later on a
+# slow upload; one fixed 1 s pause missed it on 2026-12-07 (LookupError, a private draft left behind). Find it by its
+# stable name attribute first and by its wording second, walking shadow roots; report whether it is already checked.
+AUDIENCE_JS = r"""(()=>{const all=[];(function walk(root){for(const e of root.querySelectorAll('*')){all.push(e);
+    if(e.shadowRoot)walk(e.shadowRoot);}})(document);
+  const vis=e=>{const b=e.getBoundingClientRect();return b.width>0&&b.height>0};
+  let e=all.find(x=>x.getAttribute&&x.getAttribute('name')==='VIDEO_MADE_FOR_KIDS_NOT_MFK'&&vis(x));
+  if(!e){const m=all.filter(x=>/^no,? it'?s not .?made for kids.?$/i.test((x.innerText||'').trim().replace(/\u2019/g,"'"))&&vis(x));
+    m.sort((a,b)=>a.innerText.length-b.innerText.length); e=m[0];
+    const r=e&&e.closest&&e.closest('tp-yt-paper-radio-button,[role=radio]'); if(r&&vis(r)) e=r;}
+  if(!e) return null;
+  const on=e.getAttribute('aria-checked')==='true'||e.hasAttribute('checked')||e.classList.contains('checked');
+  if(on) return 'checked';
+  e.scrollIntoView({block:'center'}); const b=e.getBoundingClientRect(); return [b.x+b.width/2,b.y+b.height/2]})()"""
+
+
+def set_not_for_kids(tab, timeout=60, every=1.0, sleep=time.sleep, clock=time.time):
+    """Select "No, it's not made for kids", waiting for Studio to render it. Raises LookupError if it never appears."""
+    end = clock() + timeout
+    clicked = ever = False
+    while clock() < end:
+        r = tab.eval(AUDIENCE_JS)
+        if r == "checked":
+            return True
+        if r and not clicked:
+            for t in ("mousePressed", "mouseReleased"):
+                tab.send("Input.dispatchMouseEvent", type=t, x=r[0], y=r[1], button="left", clickCount=1)
+            clicked = ever = True
+        elif r:
+            # Clicked, not yet checked: Polymer radios sometimes flip a beat later; click again next round if not.
+            clicked = False
+        sleep(every)
+    if ever:
+        # Clicked but Studio never reported it checked (the wording match has no radio state to read): carry on as the
+        # old single click did; Studio itself refuses Next without an audience, so a miss still fails closed.
+        print("warning: clicked 'not made for kids' but could not confirm it is selected", file=sys.stderr)
+        return True
+    raise LookupError("No, it's not made for kids")
+
+
 def type_into(tab, selector_js, text):
     """Focus a Studio textbox (contenteditable) through a real click, select
     everything, then insert text with Input.insertText so Polymer sees it."""
@@ -251,8 +291,7 @@ def main():
         # the text they show, walking shadow roots (click_text does that).
         # The audience radios sit in shadow DOM (body.innerText never sees
         # them); click_text walks shadow roots and scrolls the target itself.
-        time.sleep(1)
-        tab.click_text("No, it's not made for kids")
+        set_not_for_kids(tab)
 
         for _ in range(3):
             tab.click_text("Next")
