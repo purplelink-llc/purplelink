@@ -1,0 +1,246 @@
+/* Tool rail: the list of every free tool down the left of each /tools/<slug>/ page (scripts/tools_rail.py stamps
+   the markup, shell.js adds folding, the filter, collapse and the phone drawer).
+
+   States, set on <html data-rail> by theme.js before paint and kept current by shell.js:
+     no attribute (no script)  wide screens show the open rail; narrower ones show none (the back link stays).
+     open                      docked at full width, 1100px and wider.
+     strip                     a 60px column of group icons; narrower screens, or when the visitor collapsed it.
+   Under 760px the rail is a drawer (.is-drawer), opened from the "All tools" link. */
+
+:root {
+  --tool-rail-top: 60px;
+  --tool-rail-w: 264px;
+  --tool-rail-strip: 60px;
+}
+
+.tool-rail { display: none; }
+
+@media (min-width: 760px) {
+  .tool-rail {
+    position: fixed;
+    z-index: 90;
+    top: var(--tool-rail-top);
+    bottom: 0;
+    left: 0;
+    flex-direction: column;
+    width: var(--tool-rail-w);
+    border-right: 1px solid var(--line);
+    background: var(--bg);
+  }
+  :root:not([data-rail]) .tool-rail { display: none; }
+  :root[data-rail] .tool-rail { display: flex; }
+  :root[data-rail="open"] body:has(> .tool-rail) > main,
+  :root[data-rail="open"] body:has(> .tool-rail) > footer { padding-left: var(--tool-rail-w); }
+  :root[data-rail="strip"] body:has(> .tool-rail) > main,
+  :root[data-rail="strip"] body:has(> .tool-rail) > footer { padding-left: var(--tool-rail-strip); }
+}
+@media (min-width: 1100px) {
+  :root:not([data-rail]) .tool-rail { display: flex; }
+  :root:not([data-rail]) body:has(> .tool-rail) > main,
+  :root:not([data-rail]) body:has(> .tool-rail) > footer { padding-left: var(--tool-rail-w); }
+}
+
+/* Head: the "All tools" link and the collapse button. */
+.tool-rail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 10px 8px 18px;
+}
+.tool-rail-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+.tool-rail-title:hover { color: var(--purple); }
+.tool-rail-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tool-rail-btn:hover { background: var(--purple-xlight); color: var(--ink); }
+.tool-rail-btn svg { width: 20px; height: 20px; }
+
+/* Filter box. */
+.tool-rail-find { padding: 0 12px 10px; }
+.tool-rail-find input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.tool-rail-find input::placeholder { color: var(--muted); }
+.tool-rail-empty { margin: 4px 18px 12px; color: var(--muted); font-size: 0.88rem; }
+
+/* Groups. */
+.tool-rail-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 8px 12px;
+  scrollbar-width: thin;
+}
+.tool-rail-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: left;
+}
+button.tool-rail-group-head { cursor: pointer; }
+button.tool-rail-group-head:hover { background: var(--purple-xlight); }
+.tool-rail-icon { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.tool-rail-group[data-current] .tool-rail-icon { color: var(--purple); }
+.tool-rail-group-name { flex: 1; min-width: 0; }
+.tool-rail-count {
+  flex: none;
+  min-width: 1.6em;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.tool-rail-chev {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: transform 160ms var(--motion-ease, ease-out);
+}
+.tool-rail-group-head[aria-expanded="true"] .tool-rail-chev { transform: rotate(90deg); }
+.tool-rail-group ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.tool-rail-group ul[hidden] { display: none; }
+.tool-rail-group li a {
+  display: block;
+  padding: 6px 10px 6px 40px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.tool-rail-group li a:hover { background: var(--purple-xlight); color: var(--ink); }
+.tool-rail-group li a[aria-current="page"] {
+  background: var(--purple-light);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--purple);
+}
+.tool-rail-group[hidden], .tool-rail-group li[hidden] { display: none; }
+
+/* App card at the foot of the rail. */
+.tool-rail-app {
+  flex: none;
+  margin: 0;
+  padding: 14px 18px 18px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in oklch, var(--purple) 5%, var(--bg));
+}
+.tool-rail-app-by { margin: 0 0 8px; color: var(--muted); font-size: 0.78rem; }
+.tool-rail-app-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.tool-rail-app-link img { flex: none; width: 36px; height: 36px; border-radius: 9px; }
+.tool-rail-app-name { font-family: var(--font-display); font-size: 1.02rem; font-weight: 600; }
+.tool-rail-app-link:hover .tool-rail-app-name { color: var(--purple); text-decoration: underline; text-underline-offset: 3px; }
+.tool-rail-app-line { margin: 8px 0 4px; color: var(--ink); font-size: 0.86rem; line-height: 1.45; }
+.tool-rail-app-meta { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+
+/* Strip: icons only. A group icon opens the rail on that group. */
+:root[data-rail="strip"] .tool-rail:not(.is-overlay):not(.is-drawer) { width: var(--tool-rail-strip); }
+:root[data-rail="strip"] .tool-rail:not(.is-overlay):not(.is-drawer) :is(.tool-rail-title, .tool-rail-find, .tool-rail-empty,
+  .tool-rail-group-name, .tool-rail-count, .tool-rail-chev, .tool-rail-group ul, .tool-rail-app) { display: none; }
+:root[data-rail="strip"] .tool-rail:not(.is-overlay):not(.is-drawer) .tool-rail-head { justify-content: center; padding: 8px 0; }
+:root[data-rail="strip"] .tool-rail:not(.is-overlay):not(.is-drawer) .tool-rail-groups { padding: 0 6px 12px; }
+:root[data-rail="strip"] .tool-rail:not(.is-overlay):not(.is-drawer) .tool-rail-group-head { justify-content: center; padding: 10px 0; }
+:root[data-rail="strip"] .tool-rail:not(.is-overlay):not(.is-drawer) .tool-rail-group[data-current] .tool-rail-group-head { background: var(--purple-light); }
+:root[data-rail="strip"] .tool-rail:not(.is-overlay):not(.is-drawer) .tool-rail-group[hidden] { display: block; }
+
+/* Overlay: the full rail over the page, opened from the strip on a narrower screen. */
+.tool-rail.is-overlay {
+  width: var(--tool-rail-w);
+  box-shadow: 0 18px 48px color-mix(in oklch, var(--ink) 22%, transparent);
+}
+
+/* Drawer: phones. */
+.tool-rail.is-drawer {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  z-index: 210;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(320px, 86vw);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+  box-shadow: 0 18px 48px color-mix(in oklch, var(--ink) 30%, transparent);
+}
+.tool-rail-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: color-mix(in oklch, var(--ink) 40%, transparent);
+}
+.tool-rail-scrim[hidden] { display: none; }
+:root.tool-rail-locked, :root.tool-rail-locked body { overflow: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tool-rail.is-drawer { animation: tool-rail-in 220ms var(--motion-ease, cubic-bezier(0.22, 1, 0.36, 1)); }
+  .tool-rail.is-overlay { animation: tool-rail-fade 160ms ease-out; }
+  .tool-rail-scrim:not([hidden]) { animation: tool-rail-fade 200ms ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-rail-chev { transition: none; }
+}
+@keyframes tool-rail-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes tool-rail-fade { from { opacity: 0; } to { opacity: 1; } }
+:root[data-rail="strip"] .tool-rail:not(.is-overlay):not(.is-drawer) .tool-rail-group[data-group="recent"] { display: none; }
+.tool-rail-btn[hidden] { display: none; }
+/* The rail replaces the "All tools" back link wherever it shows; on a phone the link opens the drawer. */
+@media (min-width: 760px) {
+  :root[data-rail] body:has(> .tool-rail) main .back-link[href="/tools/"] { display: none; }
+}
+@media (min-width: 1100px) {
+  :root:not([data-rail]) body:has(> .tool-rail) main .back-link[href="/tools/"] { display: none; }
+}
+/* Short windows: keep room for the list by dropping the app card's description line. */
+@media (max-height: 760px) {
+  .tool-rail-app-line { display: none; }
+  .tool-rail-app { padding-block: 10px 12px; }
+}
