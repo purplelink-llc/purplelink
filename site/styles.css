@@ -4349,9 +4349,9 @@ html { scroll-padding-top: 96px; }
 .send-to-mac-head { margin: 0 0 10px; font-weight: 600; color: var(--ink); font-size: 0.95rem; }
 .send-to-mac-label { display: block; margin: 0 0 6px; color: var(--ink); font-size: 0.9rem; }
 .send-to-mac-hp { display: none; }
-.send-to-mac-news { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; color: var(--ink); font-size: 0.9rem; cursor: pointer; }
-.send-to-mac-news input { width: 20px; height: 20px; margin: 0; accent-color: var(--purple); flex: none; }
-.send-to-mac-news input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.send-to-mac-news, .student-check { display: flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 6px; color: var(--ink); font-size: 0.9rem; cursor: pointer; }
+.send-to-mac-news input, .student-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--purple); flex: none; }
+.send-to-mac-news input:focus-visible, .student-check input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 .send-to-mac-status { color: var(--ink); }
 .send-to-mac-status:empty { margin: 0; }
 .send-to-mac input[aria-invalid="true"] { border-color: var(--danger); }
