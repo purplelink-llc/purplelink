@@ -1300,5 +1300,34 @@
    "ok": true,
    "utm_content": "howto-xcode-deriveddata-taking-up-space-reel"
   }
+ },
+ {
+  "slug": "howto-database-password-in-log-paste-to-chatgpt",
+  "app": "outbound-veil",
+  "date": "2026-12-08",
+  "title": "Database password in a log you paste into ChatGPT on Mac (hide it with grep and sed)",
+  "long_id": "bxxIZKpol_Y",
+  "short_id": "1rG_46FuK3g",
+  "link_arm": "A",
+  "link_utm_content": "howto-database-password-in-log-paste-to-chatgpt",
+  "short_utm_content": "howto-database-password-in-log-paste-to-chatgpt-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/brianc/node-postgres/issues/3145"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "bxxIZKpol_Y",
+    "caption_id": "AUieDaZeG2buN8SsR_BbDeDI5hc97z0x2E1cxkk2P64MrVSRslyV9QNy"
+   },
+   "short": {
+    "video_id": "1rG_46FuK3g",
+    "caption_id": "AUieDaafxH5XwlcPzlAQoB0WbhF-wHU9bUYEgc3Hv4NW80aqtcyOoeO5"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-database-password-in-log-paste-to-chatgpt-reel"
+  }
  }
 ]
