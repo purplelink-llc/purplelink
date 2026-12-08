@@ -321,6 +321,25 @@ def _ssl_context() -> ssl.SSLContext:
         return ssl.create_default_context()
 
 
+ET_BACKFILL_STEP = 15     # extra days a run asks for while the ET history is short: cold days cost ~0.5 s each
+STATS_MAX_DAYS = 120      # stats.mjs caps days here
+
+
+def et_fetch_days(entry: dict, today: dt.date | None = None) -> int:
+    """How many days to ask for so the ET history (byDayET) grows back toward the start of counting, 15 days a run,
+    without one cold read long enough to time out. FETCH_DAYS until the stats function returns byDayET at all."""
+    et = entry.get("byDayET") or {}
+    if not et:
+        return FETCH_DAYS
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    active = [d for d, m in (entry.get("byDay") or {}).items() if (m.get("pageviews") or 0) > 0]
+    floor = max(min(active) if active else min(et), (today - dt.timedelta(days=STATS_MAX_DAYS - 1)).isoformat())
+    if min(et) <= floor:
+        return FETCH_DAYS
+    span = (today - dt.date.fromisoformat(min(et))).days + 1
+    return min(STATS_MAX_DAYS, max(FETCH_DAYS, span + ET_BACKFILL_STEP))
+
+
 def fetch_site(site: dict, token: str, days: int | None = None) -> dict:
     """Fetch one site's stats, retrying transient failures.
 
@@ -2136,15 +2155,21 @@ def merge_history(history: dict, key: str, payload: dict) -> None:
     Days the source no longer returns are preserved.
     """
     site_hist = history["sites"].setdefault(key, {"byDay": {}, "snapshots": {}})
-    for day, metrics in (payload.get("byDay") or {}).items():
-        prev = site_hist["byDay"].get(day, {})
-        # Never let a transient partial read shrink a day we already recorded.
-        merged = dict(prev)
-        for k, v in metrics.items():
-            if not isinstance(v, (int, float)):
-                continue
-            merged[k] = max(v, prev.get(k, 0)) if isinstance(prev.get(k), (int, float)) else v
-        site_hist["byDay"][day] = merged
+    # byDayET (stats.mjs, purplelink PR 991): the same rows by US Eastern date, kept beside the UTC byDay, which the
+    # scored predictions use and which stays as it was. Same rule for both: a later read never shrinks a day.
+    for field in ("byDay", "byDayET"):
+        if field not in payload:
+            continue
+        dest = site_hist.setdefault(field, {})
+        for day, metrics in (payload.get(field) or {}).items():
+            prev = dest.get(day, {})
+            # Never let a transient partial read shrink a day we already recorded.
+            merged = dict(prev)
+            for k, v in metrics.items():
+                if not isinstance(v, (int, float)):
+                    continue
+                merged[k] = max(v, prev.get(k, 0)) if isinstance(prev.get(k), (int, float)) else v
+            dest[day] = merged
     site_hist["snapshots"][payload.get("generatedAt", "")[:10] or _utc_today()] = {
         "topPaths": payload.get("topPaths", [])[:12],
         # 25, not 12 and 8: small AI sources (gemini 8, perplexity 3) fell off a top-12 list once
@@ -7333,7 +7358,13 @@ def main() -> int:
                       file=sys.stderr)
                 continue
             try:
-                payload = fetch_site(site, token)
+                want = et_fetch_days(entry)
+                try:
+                    payload = fetch_site(site, token, want)
+                except Exception:
+                    if want == FETCH_DAYS:
+                        raise
+                    payload = fetch_site(site, token)          # a longer ET backfill read failed: the usual window
                 if payload.get("error"):
                     raise RuntimeError(payload.get("detail") or payload["error"])
 
