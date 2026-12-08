@@ -20,6 +20,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -37,8 +38,10 @@ STATUS = T / "publish-status.json"
 PUBLISHED = X / "published.json"
 LAST = X / "last-published.html"
 DATASETS = X / "page/datasets.json"
-BUILD = X / "page/build_page.sh"
-SLOTS = (5, 11, 15, 19)          # desktop task dashboard-live-publish, US Eastern (cron 0 5,11,15,19 * * *)
+BUILD = X / "page-fused-work/build_fused.sh"   # fused company page since the 2026-12-07 cutover (runs page/build_page.sh inside)
+FUSED_SUMMARY = X / "export_fused_summary.py"
+BIBLE_FACTS = Path.home() / ".purplelink/bible/build_facts.py"
+SLOTS = (5, 11, 15, 19)        # desktop task dashboard-live-publish, US Eastern, cron 0 5,11,15,19 (hourly 2026-11-26 to 12-07)
 STALE_HOURS = 30
 
 
@@ -106,8 +109,18 @@ def rm_fixed(path):
 def verify_build(root):
     ids = list(json.loads(DATASETS.read_text()))
     idx = root / "index.html"
-    if not idx.is_file() or idx.stat().st_size < 10000:
+    # Thin shell since 2026-11-09: index.html is ~1 KB and the page lives in app.css and js/*.js (shellify.py).
+    if not idx.is_file() or idx.stat().st_size < 400:
         raise RuntimeError("index.html missing or too small")
+    if (root / "app.css").is_file():
+        markup = root / "js/00-markup.js"
+        if not markup.is_file() or markup.stat().st_size < 10000:
+            raise RuntimeError("js/00-markup.js missing or too small")
+        for src in re.findall(r'src="(js/[\w.\-]+)\?', idx.read_text()):
+            if not (root / src).is_file():
+                raise RuntimeError(f"index.html loads {src}, which was not built")
+    elif idx.stat().st_size < 10000:
+        raise RuntimeError("index.html too small and no app.css: shellify did not run")
     missing, bad = [], []
     for i in ids:
         f = root / "data" / f"{i}.json"
@@ -134,11 +147,17 @@ def cmd_stage(args):
     if held and not LOCK.exists():
         print("stage: --lock-held given but no lock exists", file=sys.stderr)
         return 1
+    # Inputs of the fused page, regenerated before every build (both are fast, read-only on their sources). A failure
+    # keeps the previous file, which the page shows with its own "as of" age, so it warns and does not stop the stage.
+    for script in (BIBLE_FACTS, FUSED_SUMMARY):
+        pr = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, timeout=120)
+        if pr.returncode != 0:
+            print(f"stage: {script.name} exited {pr.returncode}; keeping the previous file: {pr.stderr[-200:]}", file=sys.stderr)
     rm_fixed(NEW)
     NEW.mkdir(parents=True)
     r = subprocess.run(["bash", str(BUILD), str(NEW)], capture_output=True, text=True, timeout=600)
     if r.returncode != 0:
-        print(f"stage: build_page.sh exited {r.returncode}: {r.stderr[-300:]}", file=sys.stderr)
+        print(f"stage: build_fused.sh exited {r.returncode}: {r.stderr[-300:]}", file=sys.stderr)
         return 1
     try:
         missing = verify_build(NEW)
@@ -197,7 +216,14 @@ def cmd_prep(args):
     if got != (want or pend.get("sha256")):
         print("prep: copy does not match the staged build", file=sys.stderr)
         return 5
-    files = {f"data/{p.name}": f"data/{p.name}" for p in sorted((dest / "data").glob("*.json"))}
+    # Every file of the build, by walking the folder (the fused page adds fused.css, img/ and more data files).
+    # The page reads data/all.json plus its own summary files; the per-dataset copies are only a fallback and are not
+    # published (the approved preview did not carry them; keeps the publish at about 35 files).
+    ids = set(json.loads(DATASETS.read_text()))
+    files = {p.relative_to(dest).as_posix(): p.relative_to(dest).as_posix()
+             for p in sorted(dest.rglob("*"))
+             if p.is_file() and p.name != "index.html" and not p.name.startswith(".")
+             and not (p.parent.name == "data" and p.stem in ids)}
     print(json.dumps({"buildId": pend["buildId"], "builtAt": pend.get("builtAt"), "root": str(dest),
                       "file_path": str(dest / "index.html"), "files": files}))
     return 0
@@ -234,7 +260,7 @@ def last_slot(t_local):
         day = t_local.date() - dt.timedelta(days=back)
         for h in sorted(SLOTS, reverse=True):
             s = dt.datetime.combine(day, dt.time(h), t_local.tzinfo)
-            if s <= t_local:
+            if s + dt.timedelta(minutes=20) <= t_local:  # the task fires up to ~15 min late (jitter)
                 return s
     return None
 
