@@ -34,17 +34,18 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: five+ Apple/MacRumors threads across years (538125, 1680132 too), dedicated paid apps (Numberer, Paginate Pro) exist, so demand is persistent.",
    "sources": [
-    "https://discussions.apple.com/thread/256000249",
-    "https://discussions.apple.com/thread/8304546",
-    "https://discussions.apple.com/thread/8148749"
+    "https://forums.macrumors.com/threads/any-good-software-to-add-page-number-to-pdf.1681008/",
+    "https://forums.macrumors.com/threads/adding-page-numbers-to-a-pdf.1167439/",
+    "https://forums.macrumors.com/threads/adding-page-number-to-a-pdf-file.660811/"
    ],
    "manual_fix": "Preview has no page-number feature; only a manual text box per page",
    "fix_doc": null,
    "free_mac_fix": false,
    "modernpaper": "Pages > Add Page Numbers (six places, four styles, start number, skip first page)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done",
+   "storyboard": "video/storyboards/howto/add-page-numbers-pdf-mac.json"
   },
   {
    "rank": 3,

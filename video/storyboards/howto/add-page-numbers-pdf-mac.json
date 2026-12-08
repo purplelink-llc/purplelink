@@ -1,0 +1,117 @@
+{
+ "id": "howto-add-page-numbers-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Add page numbers to a PDF on Mac (Preview has no page number tool)",
+ "short_title": "Preview cannot add page numbers to a PDF",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/any-good-software-to-add-page-number-to-pdf.1681008/",
+  "https://forums.macrumors.com/threads/adding-page-numbers-to-a-pdf.1167439/",
+  "https://forums.macrumors.com/threads/adding-page-number-to-a-pdf-file.660811/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -o '\"[^\"]*Page Number[^\"]*\"' | sort -u",
+    "output": "\"Go to Page Number\""
+   },
+   {
+    "cmd": "mdimport -t -d3 \"$HOWTO_REPO/video/howto/fixtures/modernpaper/add-page-numbers-pdf-mac/roof proposal.pdf\" 2>&1 | grep -c 'Page [0-9] of'",
+    "output": "0"
+   },
+   {
+    "cmd": "mdimport -t -d3 \"$HOWTO_REPO/video/howto/fixtures/modernpaper/add-page-numbers-pdf-mac/roof proposal numbered.pdf\" 2>&1 | grep -o 'Page [0-9] of [0-9]'",
+    "output": "Page 1 of 5\nPage 2 of 5\nPage 3 of 5\nPage 4 of 5\nPage 5 of 5"
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-08 on the Mac mini under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. Run 1 reads Preview 11.0's own English strings (Localizable.loctable): the only string with 'Page Number' in it is 'Go to Page Number', a navigation command; no string in any of Preview's loctables mentions page numbering, headers, footers or Bates numbers (searched 2026-12-08). The video says Preview has no page-number tool, not that the Mac cannot do it. Run 2 reads the invented five-page fixture roof proposal.pdf (made with macOS cupsfilter from invented text; ModernPaper's Insert Pages call added the invented contents page as page 2 in the same check run, and this file is that exact pre-numbering state, numbers_undo_exact true): no 'Page N of' text. Run 3 reads roof proposal numbered.pdf, which ModernPaper 1.1.0 wrote from it through the call Add Page Numbers makes ('Page N of M' at the bottom right), run by the app's own --qpdf-check launch option on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy of /Applications/ModernPaper.app (CFBundleShortVersionString 1.1.0) via scripts/howto_mp_capture.sh prepare; the check log said 'numbers true pages true shows_last true'. Both pictures are background window captures (screencapture -l) of that copy in the two-page layout (--layout twoPage --page 2), with the copy's own window frame set to 900x506 points so the whole page fits the 1800x1012 crop; nothing was clicked. The app scene claims only what https://purplelink.llc/modernpaper/ states on 2026-12-08: it adds page numbers, runs on the Mac with no account, and has a seven-day trial. Neither the page nor the release notes name the menu path, so the steps scene uses the page's wording. Sources: the Apple Community threads in the topic bank redirect to support.apple.com (checked 2026-12-08), so three MacRumors threads where people ask how to add page numbers to a PDF (one says outright they cannot find a way in Preview) replace them."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF page numbers",
+   "title": "Preview cannot number pages",
+   "sub": "There is no tool for it.",
+   "narration": "You need page numbers on a PDF before you send it. Preview has no tool for that.",
+   "img": "video/assets/howto/modernpaper/add-page-numbers-pdf-mac/before.jpg"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ plutil -extract en json -o - Localizable.loctable | grep -o '\"[^\"]*Page Number[^\"]*\"'",
+    "\"Go to Page Number\""
+   ],
+   "narration": "Search Preview's own menu words for page number. The only match is Go to Page Number, which jumps to a page. Nothing adds numbers to one."
+  },
+  {
+   "type": "cause",
+   "text": "Preview can only add a text box by hand, one page at a time.",
+   "narration": "The usual workaround is a text box on every page, typed by hand. That is fine for three pages and slow for fifty, and the numbers are wrong as soon as a page moves."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "Work with pages: add page numbers",
+    "Save, then check the text"
+   ],
+   "ui": "Shown here: Page 1 of 5 at the bottom right of each page.",
+   "narration": "Open the PDF in ModernPaper and add page numbers from its page tools. Here each page gets Page 1 of 5, Page 2 of 5, and so on, at the bottom right. Then save."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Add page numbers, Bates numbers and watermarks. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/add-page-numbers-pdf-mac/after.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. It adds page numbers, Bates numbers and watermarks, and it runs on your Mac with no account."
+  },
+  {
+   "type": "check",
+   "short": false,
+   "label": "Terminal: ModernPaper's copy",
+   "ok": "Numbered",
+   "lines": [
+    "$ mdimport -t -d3 'roof proposal numbered.pdf' | grep -o 'Page [0-9] of [0-9]'",
+    "Page 1 of 5",
+    "Page 5 of 5"
+   ],
+   "narration": "Ask the Mac for the saved file's text, and every page carries its number, real text in the PDF, not a picture. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No numbers?",
+   "before": "\"Go to Page Number\"",
+   "after": "Page 1 of 5"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Page numbers\nin Preview?",
+   "lines": [
+    "\"Go to Page Number\""
+   ],
+   "hl": "Go to Page Number"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Add page numbers to a PDF",
+   "img": "video/assets/howto/modernpaper/add-page-numbers-pdf-mac/after.jpg",
+   "zoom": 1.4,
+   "pos": "90% 95%"
+  }
+ }
+}
