@@ -22,7 +22,7 @@ import { escapeHtml, page } from "../lib/fn-page.mjs";
 import { signConfirmToken, verifyConfirmToken } from "../lib/confirm-token.mjs";
 import { checkoutSecretKey } from "../lib/stripe-account.mjs";
 import { POSTAL_ADDRESS } from "../lib/trial-reminder.mjs";
-import { CONFIRM_KIND, COUPON_ID, PERCENT, STORE, codeForAddress, isAcademicEmail } from "../lib/student-discount.mjs";
+import { CONFIRM_KIND, COUPON_ID, PERCENT, STORE, SUITE_AMOUNT_OFF, codeForAddress, isAcademicEmail } from "../lib/student-discount.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -39,12 +39,15 @@ const FN_PATH = "/.netlify/functions/student-discount";
 // The apps the code works on, in the order /students/ lists them (the coupon's product list in
 // scripts/student_discount_coupon.mjs). Shown on the code page so the buyer goes straight to one.
 export const APPS = [
-  ["ModernTex", "/moderntex/", 1999], ["Outbound Veil", "/outbound-veil/", 2999], ["Tapefolio", "/tapefolio/", 2999],
+  ["ModernPaper", "/modernpaper/", 4900], ["ModernTex", "/moderntex/", 1999], ["Outbound Veil", "/outbound-veil/", 2999], ["Tapefolio", "/tapefolio/", 2999],
   ["Lenscrib", "/lenscrib/", 1999], ["Née", "/nee/", 1499], ["Legroom", "/legroom/", 999], ["Keyfeel", "/keyfeel/", 999],
   ["Panely", "/panely/", 999], ["Summonly", "/summonly/", 999], ["Lenses", "/lenses/", 499],
 ];
 const dollars = (c) => `$${(c / 100).toFixed(2)}`;
 const studentPrice = (c) => Math.round(c * (100 - PERCENT) / 100);
+// The Mac Suite (checkout.mjs "app-suite") and its student price with coupon STUDENT_SUITE_50.
+export const SUITE_CENTS = 9999;
+const OFFER = "30% off one Mac app, or half off the Mac Suite";
 
 function allowedOrigin(request) {
   const origin = request.headers.get("origin");
@@ -105,13 +108,13 @@ async function offerOn(now = Date.now()) {
 
 export function buildEmail(to, link) {
   const text =
-    `Here is the link for the Purplelink student discount, 30% off one Mac app. It works for 3 days:\n${link}\n\n` +
-    `Open it and press the button to see your code. The code is good for one purchase in the next 7 days; type it in the "Add promotion code" box on the payment page.\n\n` +
+    `Here is the link for the Purplelink student discount, ${OFFER}. It works for 3 days:\n${link}\n\n` +
+    `Open it and press the button to see your codes. Each code is good for one purchase in the next 7 days; type it in the "Add promotion code" box on the payment page.\n\n` +
     `Questions: reply to this email and I will answer.\n\nBenjamin Ampel`;
   const html =
-    `<p>Here is the link for the Purplelink student discount, 30% off one Mac app. It works for 3 days.</p>` +
-    `<p><a href="${escapeHtml(link)}">Get my student code</a></p>` +
-    `<p>Open it and press the button to see your code. The code is good for one purchase in the next 7 days; type it in the "Add promotion code" box on the payment page.</p>` +
+    `<p>Here is the link for the Purplelink student discount, ${OFFER}. It works for 3 days.</p>` +
+    `<p><a href="${escapeHtml(link)}">Get my student codes</a></p>` +
+    `<p>Open it and press the button to see your codes. Each code is good for one purchase in the next 7 days; type it in the "Add promotion code" box on the payment page.</p>` +
     `<p>Questions: reply to this email and I will answer.</p><p>Benjamin Ampel</p>`;
   const why = "Someone entered this address on purplelink.llc/students/ and asked for this link. If it was not you, ignore this email: the address was not kept.";
   return {
@@ -146,20 +149,37 @@ function expiredPage() {
 
 function confirmPage(token) {
   return page("Student discount", "Your student code",
-    `<p class="post-lede">Press the button to see your code for 30% off one Mac app.</p>` +
+    `<p class="post-lede">Press the button to see your codes: ${OFFER}.</p>` +
     `<form method="post" action="${FN_PATH}"><input type="hidden" name="t" value="${escapeHtml(token)}">` +
     `<button type="submit" class="btn btn-primary">Show my code</button></form>`);
 }
 
-export function codePage(code, expiresAt) {
-  const until = new Date(expiresAt * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-  const rows = APPS.map(([name, path, c]) =>
-    `<li><a href="${path}">${escapeHtml(name)}</a>: ${dollars(studentPrice(c))} instead of ${dollars(c)}</li>`).join("");
-  return page("Student discount", "Your student code",
-    `<p class="post-lede">Your code: <code class="student-code">${escapeHtml(code)}</code></p>` +
-    `<p>It takes 30% off one Mac app, once, until ${escapeHtml(until)}. On the payment page, choose "Add promotion code" and type it in.</p>` +
-    `<ul>${rows}</ul>` +
-    `<p>The code does not work on bundles, the Mac Suite, ModernPaper, Paper Review or subscriptions, which have their own prices.</p>` + help);
+const untilText = (t) => new Date(t * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+
+/**
+ * The page with the buyer's codes. `code`/`expiresAt` is the app code (STUDENT_30); `suite` is { code, expiresAt } for
+ * the Suite code (STUDENT_SUITE_50), or null when that offer is off or capped. Either part may be missing, not both.
+ */
+export function codePage(code, expiresAt, suite = null) {
+  const parts = [];
+  if (code) {
+    const rows = APPS.map(([name, path, c]) =>
+      `<li><a href="${path}">${escapeHtml(name)}</a>: ${dollars(studentPrice(c))} instead of ${dollars(c)}</li>`).join("");
+    parts.push(
+      `<h2>One Mac app, 30% off</h2>` +
+      `<p>Your code: <code class="student-code">${escapeHtml(code)}</code></p>` +
+      `<p>It takes 30% off one Mac app, once, until ${escapeHtml(untilText(expiresAt))}. On the payment page, choose "Add promotion code" and type it in.</p>` +
+      `<ul>${rows}</ul>`);
+  }
+  if (suite?.code) {
+    parts.push(
+      `<h2>The Mac Suite, half off</h2>` +
+      `<p>Your code: <code class="student-code">${escapeHtml(suite.code)}</code></p>` +
+      `<p>The <a href="/suite/">Mac Suite</a> (ten Mac apps plus Vitae Plus) for ${dollars(SUITE_CENTS - SUITE_AMOUNT_OFF)} instead of ${dollars(SUITE_CENTS)}, once, until ${escapeHtml(untilText(suite.expiresAt))}.</p>`);
+  }
+  return page("Student discount", code && suite?.code ? "Your student codes" : "Your student code",
+    parts.join("") +
+    `<p>The codes do not work on bundles, Paper Review or subscriptions, which have their own prices.</p>` + help);
 }
 
 async function showCode(request) {
@@ -170,10 +190,17 @@ async function showCode(request) {
   if (!claim || typeof claim.e !== "string" || !EMAIL_PATTERN.test(claim.e) || !isAcademicEmail(claim.e)) return expiredPage();
   let store;
   try { store = getStore(STORE); } catch (_) { store = null; }
+  // The app code first, then the Suite code; each kind has its own record list, so the two calls never clash.
   const result = store
-    ? await codeForAddress({ email: claim.e, secret, store, stripe: stripeCall })
+    ? await codeForAddress({ email: claim.e, secret, store, stripe: stripeCall, kind: "app" })
     : { status: "error", why: "store" };
-  if (result.status === "ok") return codePage(result.code, result.expiresAt);
+  const suite = store
+    ? await codeForAddress({ email: claim.e, secret, store, stripe: stripeCall, kind: "suite" })
+    : { status: "error", why: "store" };
+  if (suite.status === "error") console.error("student-discount: suite code not made", suite.why);
+  const suiteOk = suite.status === "ok" ? { code: suite.code, expiresAt: suite.expiresAt } : null;
+  if (result.status === "ok") return codePage(result.code, result.expiresAt, suiteOk);
+  if (suiteOk) return codePage(null, 0, suiteOk);
   if (result.status === "limit") {
     return page("Student discount", "No more codes this year",
       `<p class="post-lede">This address has had three student codes in the last twelve months, which is the limit.</p>` + help, 429);

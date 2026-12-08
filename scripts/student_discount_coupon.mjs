@@ -1,35 +1,46 @@
 #!/usr/bin/env node
-// Student discount: coupon STUDENT_30, 30% off one single Mac app, no end date (Ben, 2026-12-07). Run once.
-// Each confirmed student gets their own one-purchase promotion code on it from netlify/functions/student-discount.mjs;
-// this script makes no promotion code. Until the coupon exists, /students/ answers "paused" and sends no email.
+// Student discount coupons (Ben, 2026-12-07). Run from a Netlify-linked checkout in live mode.
+//   STUDENT_30        30% off one single Mac app, once, no end date
+//   STUDENT_SUITE_50  $50 off the $99.99 Mac Suite (so $49.99, half price), once, no end date
+// Each confirmed student gets their own one-purchase promotion code on each coupon from
+// netlify/functions/student-discount.mjs; this script makes no promotion code. Until STUDENT_30 exists, /students/
+// answers "paused" and sends no email.
 //
 //   node scripts/student_discount_coupon.mjs --dry-run           test mode, create nothing
 //   node scripts/student_discount_coupon.mjs                     test mode (keychain stripe-test-secret)
 //   node scripts/student_discount_coupon.mjs --live --dry-run    live mode, check only
-//   node scripts/student_discount_coupon.mjs --live              live mode, run from a Netlify-linked checkout
+//   node scripts/student_discount_coupon.mjs --live              live mode
+//   ... --replace                                                also delete and remake a coupon whose product list
+//                                                                is out of date, only while it has no redemptions
+//                                                                and no active promotion codes
 //
-// Live mode follows checkout (netlify/lib/stripe-account.mjs): while STRIPE_NEW_ACCOUNT is on, the coupon is made on
-// the new account, with the `_NEW` Price ids.
+// Live mode follows checkout (netlify/lib/stripe-account.mjs): while STRIPE_NEW_ACCOUNT is on, the coupons are made
+// on the new account, with the `_NEW` Price ids.
 //
-// It needs the fixed app products that scripts/black_friday_promo_code.mjs made (lookup keys app_<slug>) and creates
-// none: a missing one stops the script. The coupon applies_to those products plus the env-Price apps' products
-// (Outbound Veil, Legroom, Lenses). Bundles, the Suite, add-ons, ModernPaper and every non-app product are left out,
-// so the code is refused there. A coupon's product list cannot change later; a mismatch stops the script.
+// 1. Fixed products: one per single app in APP_PRODUCT_SLUGS plus the Suite (lookup keys app_<slug>, tax code
+//    txcd_10202000, as scripts/black_friday_promo_code.mjs made the first seven). Missing ones are created.
+// 2. STUDENT_30 applies_to those app products plus the env-Price apps' products (Outbound Veil, Legroom, Lenses).
+//    Bundles, the Suite, add-ons and every non-app product are left out, so the code is refused there.
+// 3. STUDENT_SUITE_50 applies_to the Suite product only.
+// A coupon's product list cannot change later: a mismatch stops the script unless --replace is given.
 // The key is never printed.
 import { execFileSync } from "node:child_process";
-import { APP_PRODUCT_SLUGS, appLookupKey } from "../netlify/lib/app-products.mjs";
-import { COUPON_ID, PERCENT } from "../netlify/lib/student-discount.mjs";
+import { APP_PRODUCT_SLUGS, SUITE_PRODUCT_SLUG, appLookupKey } from "../netlify/lib/app-products.mjs";
+import { COUPON_ID, PERCENT, SUITE_AMOUNT_OFF, SUITE_COUPON_ID } from "../netlify/lib/student-discount.mjs";
 
 const argv = process.argv.slice(2);
 const live = argv.includes("--live");
 const dry = argv.includes("--dry-run");
+const replace = argv.includes("--replace");
 
 const PURPOSE = "student-discount";
 // Catalog amounts and names (netlify/functions/checkout.mjs PRODUCT_CATALOG); checked against the catalog below.
 const APPS = {
   moderntex: ["ModernTex for macOS", 1999], keyfeel: ["Keyfeel for macOS", 999], tapefolio: ["Tapefolio for macOS", 2999],
   lenscrib: ["Lenscrib for macOS", 1999], nee: ["Née for macOS", 1499], panely: ["Panely for macOS", 999], summonly: ["Summonly for macOS", 999],
+  modernpaper: ["ModernPaper for macOS", 4900],
 };
+const TAX_CODE = "txcd_10202000";
 const ENV_PRICE_APPS = ["STRIPE_PRICE_OUTBOUND_VEIL", "STRIPE_PRICE_LEGROOM", "STRIPE_PRICE_LENSES"];
 
 function sh(cmd, args) {
@@ -81,8 +92,54 @@ async function api(method, path, form) {
 }
 const productOf = (price) => (typeof price.product === "string" ? price.product : price.product?.id);
 
+// The fixed product for one slug: the existing lookup Price's product, or a new product and Price (dry run: null).
+async function fixedProduct(slug, name, cents, existing) {
+  const have = existing[appLookupKey(slug)];
+  if (have) {
+    if (!have.active || have.unit_amount !== cents || have.currency !== "usd" || have.type !== "one_time") {
+      throw new Error(`Price ${have.id} (${appLookupKey(slug)}) does not match ${cents} USD one-time. Fix it in Stripe first.`);
+    }
+    console.log(`${slug}: product ${productOf(have)} (exists)`);
+    return productOf(have);
+  }
+  if (dry) { console.log(`${slug}: would create product "${name}" (${TAX_CODE}) and Price ${appLookupKey(slug)} at ${cents}`); return null; }
+  const product = await api("POST", "/products", {
+    name, tax_code: TAX_CODE, "metadata[app_slug]": slug, "metadata[purpose]": "fixed-app-product",
+  });
+  const price = await api("POST", "/prices", {
+    product: product.id, currency: "usd", unit_amount: String(cents), lookup_key: appLookupKey(slug), "metadata[app_slug]": slug,
+  });
+  console.log(`${slug}: created product ${product.id}, price ${price.id}`);
+  return product.id;
+}
+
+// Make the coupon `id` from `form` limited to `wanted`, or check the one that exists. --replace remakes an out-of-date
+// one only while nobody holds or has used a code on it (deleting a coupon voids its promotion codes).
+async function ensureCoupon(id, form, wanted, matches) {
+  let coupon = null;
+  try { coupon = await api("GET", `/coupons/${id}?expand[]=applies_to`); } catch (e) { if (e.status !== 404) throw e; }
+  if (coupon) {
+    const have = [...(coupon.applies_to?.products || [])].sort();
+    const same = have.length === wanted.length && have.every((p, i) => p === wanted[i]);
+    if (coupon.valid && matches(coupon) && same) { console.log(`coupon ${id}: exists and matches`); return; }
+    const why = `valid ${coupon.valid}, products ${have.join(",") || "none"}, want ${wanted.join(",")}`;
+    if (!replace) throw new Error(`Coupon ${id} exists but does not match (${why}). Run again with --replace.`);
+    const promos = (await api("GET", `/promotion_codes?coupon=${encodeURIComponent(id)}&active=true&limit=10`)).data || [];
+    if ((coupon.times_redeemed || 0) > 0 || promos.length) {
+      throw new Error(`Coupon ${id} has ${coupon.times_redeemed || 0} redemptions and ${promos.length} active codes; not replacing it.`);
+    }
+    if (dry) { console.log(`would delete coupon ${id} (${why}) and make it again`); }
+    else { await api("DELETE", `/coupons/${id}`); console.log(`deleted out-of-date coupon ${id} (no redemptions, no active codes)`); }
+  }
+  if (dry) { console.log(`would create coupon ${id}: ${JSON.stringify(form)}, ${wanted.length} products`); return; }
+  const body = { id, duration: "once", "metadata[purpose]": PURPOSE, ...form };
+  wanted.forEach((p, i) => { body[`applies_to[products][${i}]`] = p; });
+  await api("POST", "/coupons", body);
+  console.log(`created coupon ${id}`);
+}
+
 async function main() {
-  console.log(`mode: ${mode}${dry ? " (dry run)" : ""}`);
+  console.log(`mode: ${mode}${dry ? " (dry run)" : ""}${replace ? " (replace)" : ""}`);
 
   // The names and amounts here must match the checkout catalog, or checkout would refuse the fixed products.
   globalThis.Netlify ??= { env: { get: () => "" } };
@@ -93,28 +150,22 @@ async function main() {
       throw new Error(`${slug}: script says ${JSON.stringify(APPS[slug])}, catalog says ${e?.name} ${e?.amount}. Fix the script.`);
     }
   }
+  const suite = PRODUCT_CATALOG[SUITE_PRODUCT_SLUG];
+  // $50 off is half price only at $99.99; a new Suite price needs a new coupon amount.
+  if (!suite || suite.amount !== 9999) throw new Error(`The Suite is ${suite?.amount} cents, not 9999. Fix SUITE_AMOUNT_OFF first.`);
 
   // 1. Fixed products and their lookup Prices.
   const q = new URLSearchParams();
-  for (const slug of APP_PRODUCT_SLUGS) q.append("lookup_keys[]", appLookupKey(slug));
+  for (const slug of [...APP_PRODUCT_SLUGS, SUITE_PRODUCT_SLUG]) q.append("lookup_keys[]", appLookupKey(slug));
   q.set("limit", "20");
   const existing = {};
   for (const p of (await api("GET", `/prices?${q}`)).data || []) existing[p.lookup_key] = p;
   const products = [];
   for (const slug of APP_PRODUCT_SLUGS) {
-    const [name, cents] = APPS[slug];
-    const have = existing[appLookupKey(slug)];
-    if (have) {
-      if (!have.active || have.unit_amount !== cents || have.currency !== "usd" || have.type !== "one_time") {
-        throw new Error(`Price ${have.id} (${appLookupKey(slug)}) does not match ${cents} USD one-time. Fix it in Stripe first.`);
-      }
-      products.push(productOf(have));
-      console.log(`${slug}: product ${productOf(have)} (exists)`);
-      continue;
-    }
-    if (!dry) throw new Error(`${slug}: no Price ${appLookupKey(slug)} on this account. Run the product step of scripts/black_friday_promo_code.mjs first.`);
-    console.log(`${slug}: MISSING Price ${appLookupKey(slug)} (a live run would stop here)`);
+    const id = await fixedProduct(slug, APPS[slug][0], APPS[slug][1], existing);
+    if (id) products.push(id);
   }
+  const suiteProduct = await fixedProduct(SUITE_PRODUCT_SLUG, suite.name, suite.amount, existing);
 
   // Apps that already sell through an env Price keep that Price's product.
   for (const base of ENV_PRICE_APPS) {
@@ -132,30 +183,14 @@ async function main() {
   // A coupon with no product list applies to everything (bundles, Paper Review), so never make one.
   const expected = APP_PRODUCT_SLUGS.length + (live ? ENV_PRICE_APPS.length : 0);
   if (!dry && wanted.length !== expected) throw new Error(`Found ${wanted.length} app products, expected ${expected}. Nothing more was made.`);
-  if (!dry && wanted.length === 0) throw new Error("No products: a coupon with no product list would apply to everything.");
+  if (!dry && (wanted.length === 0 || !suiteProduct)) throw new Error("Missing products: a coupon with no product list would apply to everything.");
+  if (suiteProduct && wanted.includes(suiteProduct)) throw new Error("The Suite product is in the app list. Nothing more was made.");
 
-  // 2. The coupon.
-  let coupon = null;
-  try { coupon = await api("GET", `/coupons/${COUPON_ID}?expand[]=applies_to`); } catch (e) { if (e.status !== 404) throw e; }
-  if (coupon) {
-    const have = [...(coupon.applies_to?.products || [])].sort();
-    const same = have.length === wanted.length && have.every((p, i) => p === wanted[i]);
-    if (!coupon.valid || coupon.percent_off !== PERCENT || !same) {
-      throw new Error(`Coupon ${COUPON_ID} exists but does not match (valid ${coupon.valid}, ${coupon.percent_off}%, ` +
-        `products ${have.join(",") || "none"}, want ${wanted.join(",")}). Delete it in Stripe and run again.`);
-    }
-    console.log(`coupon ${COUPON_ID}: exists and matches`);
-  } else if (dry) {
-    console.log(`would create coupon ${COUPON_ID}: ${PERCENT}% off once, no end date, ${wanted.length} products`);
-  } else {
-    const form = {
-      id: COUPON_ID, name: "Student, 30% off", percent_off: String(PERCENT), duration: "once",
-      "metadata[purpose]": PURPOSE,
-    };
-    wanted.forEach((p, i) => { form[`applies_to[products][${i}]`] = p; });
-    coupon = await api("POST", "/coupons", form);
-    console.log(`created coupon ${COUPON_ID}`);
-  }
+  // 2. STUDENT_30, 3. STUDENT_SUITE_50.
+  await ensureCoupon(COUPON_ID, { name: "Student, 30% off", percent_off: String(PERCENT) }, wanted,
+    (c) => c.percent_off === PERCENT);
+  await ensureCoupon(SUITE_COUPON_ID, { name: "Student, Mac Suite half off", amount_off: String(SUITE_AMOUNT_OFF), currency: "usd" },
+    suiteProduct ? [suiteProduct] : [], (c) => c.amount_off === SUITE_AMOUNT_OFF && c.currency === "usd");
 }
 
 main().catch((e) => { console.error(e.message); process.exit(1); });

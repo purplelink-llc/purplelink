@@ -1,12 +1,13 @@
 // Student discount (netlify/functions/student-discount.mjs, netlify/lib/student-discount.mjs): the university-address
 // rule, the student box, no email while the coupon is missing, the fail-closed limits, a GET that changes nothing,
 // one code per address reused until used or near expiry, a race that finds the code Stripe already has, the yearly cap,
-// and no address kept. Blobs, Resend and Stripe are stubbed; nothing reaches a real service.
+// no address kept, and the second (Mac Suite) code with its own list and cap. Blobs, Resend and Stripe are stubbed; nothing reaches a real service.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/student-discount.test.mjs
 
 import { test, mock, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 
 const store = new Map();
 let storeDown = false;
@@ -27,12 +28,13 @@ const { isAcademicEmail, codeForAddress, recordKey, codeFor, MAX_CODES_PER_YEAR 
 const { signConfirmToken } = await import("../lib/confirm-token.mjs");
 
 // A small Stripe: one coupon, promotion codes by id and code.
-let calls, couponExists, promos, nextId;
+let calls, couponExists, suiteExists, promos, nextId;
 beforeEach(() => {
   store.clear();
   storeDown = false;
   calls = [];
   couponExists = true;
+  suiteExists = false; // the Suite coupon is off unless a test turns it on
   promos = new Map();
   nextId = 1;
   resetCouponCache();
@@ -43,6 +45,9 @@ beforeEach(() => {
     if (u.host === "api.resend.com") return new Response("{}", { status: 200 });
     const path = u.pathname.replace(/^\/v1/, "");
     const method = opts.method || "GET";
+    if (path === "/coupons/STUDENT_SUITE_50") {
+      return suiteExists ? Response.json({ id: "STUDENT_SUITE_50", valid: true, amount_off: 5000 }) : Response.json({ error: { message: "No such coupon" } }, { status: 404 });
+    }
     if (path === "/coupons/STUDENT_30") {
       return couponExists ? Response.json({ id: "STUDENT_30", valid: true, percent_off: 30 }) : Response.json({ error: { message: "No such coupon" } }, { status: 404 });
     }
@@ -79,6 +84,7 @@ const mails = () => calls.filter((c) => c.url.host === "api.resend.com").map((c)
 const promoPosts = () => calls.filter((c) => c.url.pathname === "/v1/promotion_codes" && c.opts.method === "POST");
 const tokenFor = (e) => signConfirmToken("student-discount", { e }, "test-secret");
 const codeIn = async (res) => /<code class="student-code">([^<]+)<\/code>/.exec(await res.text())?.[1];
+const codesIn = async (res) => [...(await res.text()).matchAll(/<code class="student-code">([^<]+)<\/code>/g)].map((m) => m[1]);
 
 test("university rule: .edu, .edu.<cc> and .ac.<cc> pass; look-alikes do not", () => {
   for (const ok of ["a@duke.edu", "a@g.harvard.edu", "a@unsw.edu.au", "a@ox.ac.uk", "a@u-tokyo.ac.jp", "A@WFU.EDU"]) assert.ok(isAcademicEmail(ok), ok);
@@ -190,4 +196,56 @@ test("the paused page when the coupon is gone, and an error page when Stripe fai
 test("codeForAddress reports a store failure instead of making a code", async () => {
   const r = await codeForAddress({ email: "a@duke.edu", secret: "s", store: { get: async () => { throw new Error("x"); } }, stripe: async () => ({ ok: true }) });
   assert.equal(r.status, "error");
+});
+
+test("with the Suite coupon on, one press shows an app code and a Suite code; each kind reuses its own", async () => {
+  suiteExists = true;
+  const t = tokenFor("a@duke.edu");
+  const res = await handler(press(t));
+  assert.equal(res.status, 200);
+  const [app, suite] = await codesIn(res);
+  assert.match(app, /^STUDENT-[A-Z2-9]{10}$/);
+  assert.match(suite, /^SUITE-[A-Z2-9]{10}$/);
+  const byCoupon = Object.fromEntries([...promos.values()].map((p) => [p.coupon, p]));
+  assert.equal(byCoupon.STUDENT_30.code, app);
+  assert.equal(byCoupon.STUDENT_SUITE_50.code, suite);
+  assert.equal(byCoupon.STUDENT_SUITE_50.max_redemptions, 1);
+  assert.deepEqual(await codesIn(await handler(press(t))), [app, suite]);
+  assert.equal(promos.size, 2);
+  const record = JSON.parse(store.get(`student-discount/${recordKey("a@duke.edu", "test-secret")}`));
+  assert.equal(record.codes.length, 1);
+  assert.equal(record.suite.length, 1);
+});
+
+test("app codes keep the namespace they had before the Suite code existed", () => {
+  const key = recordKey("a@duke.edu", "test-secret");
+  const bytes = createHmac("sha256", "test-secret").update(`student-code:${key}:0`).digest();
+  const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const old = "STUDENT-" + [...bytes.subarray(0, 10)].map((b) => ALPHABET[b % ALPHABET.length]).join("");
+  assert.equal(codeFor(key, 0, "test-secret"), old);
+  assert.notEqual(codeFor(key, 0, "test-secret", "suite").slice(6), old.slice(8));
+});
+
+test("the caps are per kind: three used app codes still leave the Suite code", async () => {
+  suiteExists = true;
+  const t = tokenFor("a@duke.edu");
+  for (let i = 0; i < MAX_CODES_PER_YEAR; i++) {
+    await handler(press(t));
+    for (const p of promos.values()) if (p.coupon === "STUDENT_30") { p.times_redeemed = 1; p.active = false; }
+  }
+  const res = await handler(press(t));
+  assert.equal(res.status, 200);
+  const codes = await codesIn(res);
+  assert.equal(codes.length, 1);
+  assert.match(codes[0], /^SUITE-/);
+  assert.equal([...promos.values()].filter((p) => p.coupon === "STUDENT_SUITE_50").length, 1);
+});
+
+test("the code page lists ModernPaper and the Suite at half price, and drops the old exclusions", async () => {
+  const html = await mod.codePage("STUDENT-AAAAAAAAAA", 2e9, { code: "SUITE-BBBBBBBBBB", expiresAt: 2e9 }).text();
+  assert.match(html, /ModernPaper<\/a>: \$34\.30 instead of \$49\.00/);
+  assert.match(html, /for \$49\.99 instead of \$99\.99/);
+  assert.doesNotMatch(html, /does not work on[^<]*(Suite|ModernPaper)/);
+  const appOnly = await mod.codePage("STUDENT-AAAAAAAAAA", 2e9, null).text();
+  assert.doesNotMatch(appOnly, /SUITE-|half off/);
 });
