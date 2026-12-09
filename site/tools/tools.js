@@ -189,3 +189,23 @@ async function postForPdf(path, formData, statusEl, resultEl, downloadName) {
     resultEl.innerHTML = '<div class="tool-error" role="alert">Network error. Please check your connection and try again.</div>';
   }
 }
+
+/** The files a .tex pulls in with \input, \include, \subfile or \import, outside comments, without the ones TeX
+    ships itself. Used to warn before a single-file upload that cannot compile alone. */
+function texIncludes(text) {
+  const builtIn = ["glyphtounicode", "glyphtounicode.tex"];
+  const found = [];
+  String(text).split("\n").forEach(function (line) {
+    const code = line.replace(/(^|[^\\])%.*$/, "$1");
+    const re = /\\(input|include|subfile|subimport|import)\s*(?:\{([^{}]*)\}\s*)?\{([^{}]+)\}/g;
+    let m;
+    while ((m = re.exec(code))) {
+      const dir = (m[1] === "import" || m[1] === "subimport") ? (m[2] || "") : "";
+      let name = (dir ? dir.replace(/\/?$/, "/") : "") + m[3].trim();
+      if (!name || builtIn.indexOf(name) !== -1) continue;
+      if (!/\.[a-z]{2,4}$/i.test(name)) name += ".tex";
+      if (found.indexOf(name) === -1) found.push(name);
+    }
+  });
+  return found;
+}
