@@ -968,3 +968,30 @@ test("a Display P3 HEIC decodes to the colours macOS gives in sRGB", async () =>
     assert.ok(got.every((v, k) => Math.abs(v - want[k]) <= 3), `bar ${i}: ${got} vs macOS ${want}`);
   });
 });
+
+// Excel to LaTeX writes numbers as Excel shows them (2026-12-09 audit): a formula's stored 0.43333333333333335 went
+// into the paper's table as is. CSV and JSON keep the stored value.
+test("displayedNumber matches Excel's display for the common formats", () => {
+  const cases = [
+    ["0.43333333333333335", "General", "0.433333333"], ["0.6666666666666666", "General", "0.666666667"],
+    ["123.456789012345", "General", "123.456789"], ["-0.43333333333333335", "General", "-0.43333333"],
+    ["12345678901234", "General", null], ["1.23456789e-7", "General", null],
+    ["0.43333333333333335", "0.00", "0.43"], ["1.005", "0.00", "1.01"], ["2.675", "0.00", "2.68"],
+    ["0.125", "0%", "13%"], ["0.125", "0.0%", "12.5%"], ["-0.125", "0.0%", "-12.5%"],
+    ["1234567.891", "#,##0.00", "1,234,567.89"], ["-1234.5", "#,##0.00;(#,##0.00)", "-1,234.50"], ["-0.4", "0", "0"],
+    ["1234.5", '"$"#,##0.00', "$1,234.50"], ["12.3", '0.0" kg"', "12.3 kg"], ["1500000", '#,##0,,"M"', "2M"],
+    ["1500000", '0.0,,"M"', "1.5M"], ["7", "[$€-x-euro2] #,##0.00", "€ 7.00"], ["0.5", ".00", ".50"],
+    ["1", "0.00_);(0.00)", "1.00"], ["0.0001234", "0.00E+00", null], ["3", "# ?/?", null], ["5", "@", null],
+    ["1500", '[>=1000]#,##0,"K";0', null],
+  ];
+  for (const [raw, code, want] of cases) assert.equal(C.displayedNumber(raw, code), want, raw + " " + code);
+});
+
+test("sheetRows applies number formats only when asked (Excel to LaTeX), not for CSV or JSON", () => {
+  const styles = C.parseStyles('<styleSheet><numFmts><numFmt numFmtId="164" formatCode="0.0%"/></numFmts>' +
+    '<cellXfs><xf numFmtId="0"/><xf numFmtId="2"/><xf numFmtId="164"/><xf numFmtId="14"/></cellXfs></styleSheet>');
+  const xml = '<worksheet><sheetData><row r="1"><c r="A1"><v>0.43333333333333335</v></c><c r="B1" s="1"><v>0.43333333333333335</v></c>' +
+    '<c r="C1" s="2"><v>0.125</v></c><c r="D1" s="3"><v>45658</v></c></row></sheetData></worksheet>';
+  assert.deepEqual([...C.sheetRows(xml, [], styles, false, 1e6, false, true, true).rows[0]], ["0.433333333", "0.43", "12.5%", "2025-01-01"]);
+  assert.deepEqual([...C.sheetRows(xml, [], styles, false, 1e6, false, true).rows[0]], ["0.43333333333333335", "0.43333333333333335", "0.125", "2025-01-01"]);
+});
