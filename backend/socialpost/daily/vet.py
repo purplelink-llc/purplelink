@@ -24,6 +24,7 @@ from . import lib219 as L
 from .compose import FILLER_PHRASES
 from .compose import MAX_SENTENCE_WORDS as _MAX
 from .compose import TEMPLATE_VOCAB
+from .compose import MASTODON_APP_TAGS, MASTODON_MAX_TAGS, MASTODON_TOPIC_TAGS
 from .candidates import source_text
 
 BANNED_PHRASES = [
@@ -223,6 +224,27 @@ def link_problems(http, url: str) -> list[str]:
     return []
 
 
+MASTODON_ALLOWED_TAGS = set(MASTODON_APP_TAGS.values()) | {t for _, t in MASTODON_TOPIC_TAGS}
+
+
+def split_tag_line(text: str) -> tuple[str, list[str]]:
+    """(text without a final line made only of #tags, those tags). Any other text is returned whole."""
+    lines = text.rstrip().split("\n")
+    last = lines[-1].strip() if lines else ""
+    if last and re.fullmatch(r"#\w+(?: #\w+)*", last):
+        return "\n".join(lines[:-1]).rstrip(), [t[1:] for t in last.split()]
+    return text, []
+
+
+def tag_problems(tags: list[str]) -> list[str]:
+    out = [f"hashtag #{t} is not on the fixed list" for t in tags if t not in MASTODON_ALLOWED_TAGS]
+    if len(tags) > MASTODON_MAX_TAGS:
+        out.append(f"{len(tags)} hashtags, limit {MASTODON_MAX_TAGS}")
+    if len(set(tags)) != len(tags):
+        out.append("a hashtag is repeated")
+    return out
+
+
 def vet(item, c, facts: dict, texts: dict[str, str], http, history: list[dict], today: dt.date, cfg: dict,
         main_cfg: dict, link_check: bool = True) -> Verdict:
     """Run every rule. `item` is the in-memory queue item built for this post."""
@@ -232,10 +254,15 @@ def vet(item, c, facts: dict, texts: dict[str, str], http, history: list[dict], 
         rendered = item.render(p)
         for why in voice_problems(rendered) + joined_word_problems(rendered):
             v.fail("voice", f"{p}: {why}")
+        raw = item.raw_text(p)
         if p == "mastodon":
+            rendered, tags = split_tag_line(rendered)
+            raw, _ = split_tag_line(raw)
+            for why in tag_problems(tags):
+                v.fail("voice", f"{p}: {why}")
             for why in ben_voice_problems(rendered) + filler_problems(rendered, source):
                 v.fail("voice", f"{p}: {why}")
-        for why in facts_problems(item.raw_text(p), source):
+        for why in facts_problems(raw, source):
             v.fail("facts", f"{p}: {why}")
     for why in utm_problems(item, c.kind):
         v.fail("utm", why)
