@@ -35,3 +35,20 @@ def test_html_table_with_a_header_is_unchanged_but_pipes_are_escaped(tmp_path):
     p = tmp_path / "t.html"
     p.write_text("<table><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1|2</td><td>3</td></tr></tbody></table>")
     assert _table(doc2md.convert_to_markdown(str(p))) == ["| A | B |", "| --- | --- |", "| 1\\|2 | 3 |"]
+
+
+def test_xlsx_blank_cells_and_headers_stay_blank_and_numbers_keep_their_digits(tmp_path):
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "S"
+    ws.append(["a", None, "c"])
+    ws.append([1, 2, None])
+    ws.append(["x|y", None, 1 / 3])
+    p = tmp_path / "t.xlsx"
+    wb.save(p)
+    md = doc2md.convert_to_markdown(str(p))
+    assert md.startswith("## S\n")
+    assert _table(md) == ["| a |  | c |", "| --- | --- | --- |", "| 1 | 2 |  |", "| x\\|y |  | 0.333333333333333 |"]
+    assert "NaN" not in md and "Unnamed" not in md
