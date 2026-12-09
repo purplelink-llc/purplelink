@@ -166,7 +166,14 @@ def run_diff(
     diff_tex = diff_out
     if add_legend:
         diff_tex = core.inject_diff_legend(diff_tex)
-    return run_compile(workdir, diff_tex, engine, timeout - diff_timeout, figure_placeholders)
+    res = run_compile(workdir, diff_tex, engine, timeout - diff_timeout, figure_placeholders)
+    if not res.ok:
+        # The compile runs on latexdiff's marked-up file, whose lines do not match either upload ("line 44" for a
+        # five-line main.tex). Line 0 tells the page to show the message without a line number.
+        for err in res.errors:
+            if isinstance(err, dict) and err.get("file", "").lstrip("./") == "main.tex":
+                err["line"] = 0
+    return res
 
 
 @dataclass
