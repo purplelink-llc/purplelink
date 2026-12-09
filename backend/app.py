@@ -6425,6 +6425,24 @@ def _deadline_entry(email: str, deadline_iso: str, venue: str, now: float, kind:
         "last_stage_sent": None,
         "last_sent_at": None,
     }, None
+def _deadline_days_left(entry: dict, now: float):
+    """Whole days from the sweep's UTC date to the deadline, or None if the entry has no date."""
+    import datetime as _dt
+    try:
+        day = _dt.date.fromisoformat(str(entry.get("deadline") or "")[:10])
+    except ValueError:
+        return None
+    return (day - _dt.datetime.fromtimestamp(now, _dt.timezone.utc).date()).days
+
+
+def _deadline_subject(subject: str, days_left) -> str:
+    """"A week before ..." only when a week is left; a closer deadline names its days."""
+    if days_left is None or days_left >= 7:
+        return subject
+    when = "One day" if days_left <= 1 else "%d days" % days_left
+    return subject.replace("A week", when, 1)
+
+
 LIFECYCLE_SUBJECTS = {
     "tips": "Getting the most out of your review",
     "review_request": "How did the review hold up?",
@@ -6748,6 +6766,7 @@ def lifecycle_email_sweep() -> dict:
                         deadline=entry.get("deadline_label", ""),
                         kind=entry.get("kind", "submission"),
                         unsubscribe_url=unsubscribe_url,
+                        days_left=_deadline_days_left(entry, now),
                     )
                 else:
                     html = template_fn(unsubscribe_url=unsubscribe_url)
@@ -6755,6 +6774,8 @@ def lifecycle_email_sweep() -> dict:
                 subject = LIFECYCLE_SUBJECTS[stage_name]
                 if stage_name == "deadline_week" and entry.get("kind") == "resubmission":
                     subject = LIFECYCLE_SUBJECTS["deadline_week_resubmission"]
+                if stage_name == "deadline_week":
+                    subject = _deadline_subject(subject, _deadline_days_left(entry, now))
 
                 result = await _delivery.send_email(
                     client,
