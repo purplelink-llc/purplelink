@@ -26,7 +26,8 @@
       comments: $("ac-opt-comments").checked,
       commentEnv: $("ac-opt-env").checked,
       iffalse: $("ac-opt-iffalse").checked,
-      commands: $("ac-opt-commands").value.split(/[\s,]+/).filter(Boolean)
+      commands: $("ac-opt-commands").value.split(/[\s,]+/).filter(Boolean),
+      verbatim: $("ac-opt-verbatim").value.split(/[\s,]+/).filter(Boolean)
     };
   }
 
@@ -64,6 +65,12 @@
 
   // ---------- a project zip, or several files ----------
 
+  // Strict UTF-8: a file that is not UTF-8 is not read or changed, so no character is ever replaced.
+  var UTF8 = typeof TextDecoder === "function" ? new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }) : null;
+  function decode(bytes, rec) {
+    try { rec.text = UTF8.decode(bytes); } catch (e) { rec.unreadable = true; }
+  }
+
   async function readZip(file) {
     var zip = await window.JSZip.loadAsync(file);
     var files = {}, entries = [];
@@ -72,8 +79,9 @@
       var p = entries[i][0], entry = entries[i][1];
       var rec = { size: entry._data && entry._data.uncompressedSize || 0, entry: entry };
       if (TEXT_EXT.indexOf(AC.ext(p)) >= 0 && rec.size <= MAX_TEXT && !/(^|\/)__MACOSX\//.test(p)) {
-        rec.text = await entry.async("string");
-        if (!rec.size) rec.size = rec.text.length;
+        var bytes = await entry.async("uint8array");
+        if (!rec.size) rec.size = bytes.length;
+        decode(bytes, rec);
       }
       files[p] = rec;
     }
@@ -84,7 +92,7 @@
     var files = {};
     for (var i = 0; i < list.length; i++) {
       var f = list[i], rec = { size: f.size, blob: f };
-      if (TEXT_EXT.indexOf(AC.ext(f.name)) >= 0 && f.size <= MAX_TEXT) rec.text = await f.text();
+      if (TEXT_EXT.indexOf(AC.ext(f.name)) >= 0 && f.size <= MAX_TEXT) decode(new Uint8Array(await f.arrayBuffer()), rec);
       files[f.name] = rec;
     }
     return files;
@@ -100,7 +108,7 @@
     try {
       var files, name;
       if (zipFile) {
-        if (!window.JSZip) { setStatus("The zip reader did not load. Reload the page and try again."); return; }
+        if (!window.JSZip || !UTF8) { setStatus("The zip reader did not load. Reload the page and try again."); return; }
         if (zipFile.size > MAX_ZIP) { setStatus("That zip is over 200 MB. arXiv projects are usually far smaller: check for a stray dataset or video."); track("tool_outcome", "limit"); return; }
         setStatus("Reading " + zipFile.name + "...", true);
         files = await readZip(zipFile);
@@ -201,6 +209,7 @@
         if (!r.include) continue;
         var rel = r.path.slice(plan.prefix.length), rec = current.files[r.path];
         if (r.cleaned) out.file(rel, r.cleaned.text);
+        else if (rec.unreadable && rec.entry) out.file(rel, await rec.entry.async("uint8array"));
         else if (rec.entry) out.file(rel, await rec.entry.async("uint8array"));
         else if (rec.blob) out.file(rel, rec.blob);
         else if (typeof rec.text === "string") out.file(rel, rec.text);
@@ -221,9 +230,13 @@
     if (!text.trim()) { setStatus("Paste some LaTeX first."); return; }
     countUse();
     results.hidden = true;
-    var r = AC.cleanTex(text, options());
+    var o = options();
+    var found = AC.detectVerbatim(text).filter(function (v) { return o.verbatim.indexOf(v) < 0; });
+    o.verbatim = o.verbatim.concat(found);
+    var r = AC.cleanTex(text, o);
     pasteOut.value = r.text;
-    var line = countLine(r.counts) + "." + (r.kept.length ? " " + r.kept.join(" ") : "");
+    var line = countLine(r.counts) + "." + (found.length ? " Treated as verbatim: " + found.join(", ") + "." : "") +
+      (r.kept.length ? " " + r.kept.join(" ") : "");
     $("ac-paste-summary").textContent = line;
     pasteBox.hidden = false;
     setStatus("");
@@ -255,7 +268,7 @@
     runPaste();
   });
   // Changing an option re-runs whatever was cleaned last.
-  ["ac-opt-comments", "ac-opt-env", "ac-opt-iffalse", "ac-opt-commands"].forEach(function (id) {
+  ["ac-opt-comments", "ac-opt-env", "ac-opt-iffalse", "ac-opt-commands", "ac-opt-verbatim"].forEach(function (id) {
     $(id).addEventListener("change", function () {
       if (current && !results.hidden) { current.plan = AC.plan(current.files, options()); render(); }
       else if (!pasteBox.hidden) runPaste();

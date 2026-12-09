@@ -61,22 +61,49 @@
   /* Protect inline verbatim spans on one line: \verb|..|, \lstinline|..|, \url{..}, \href{url}. One scan from left to
      right: each span is swapped for a sentinel as soon as it is found, so a % inside it can never be read as the start
      of a comment, and the scan stops at the first real comment. The original spans are pushed onto `store`. */
-  var INLINE = /\\(?:verb\*?|lstinline|mintinline\{[^}]*\}|url|href|path)(?![a-zA-Z@])/g;
+  var INLINE = /\\(?:verb\*?|lstinline|mintinline|url|href|path)(?![a-zA-Z@])/g;
+
+  // Index just past the [..] group that opens at s[i] === "[", or -1. Braces inside (as in width=\textwidth) are skipped.
+  function closeBracket(s, i) {
+    var depth = 0;
+    for (var j = i; j < s.length; j++) {
+      var c = s.charAt(j);
+      if (c === "\\") { j++; continue; }
+      if (c === "{") { var e = closeBrace(s, j); if (e < 0) return -1; j = e - 1; continue; }
+      if (c === "[") depth++;
+      else if (c === "]") { depth--; if (!depth) return j + 1; }
+    }
+    return -1;
+  }
+
   function protectInline(line, store) {
     var out = line, m;
     INLINE.lastIndex = 0;
     while ((m = INLINE.exec(out))) {
       var c = findComment(out);
       if (c >= 0 && c < m.index) break;
-      var at = m.index + m[0].length, end = -1;
-      var ws = at;
-      while (out.charAt(ws) === " " || out.charAt(ws) === "\t") ws++;
-      var d = out.charAt(at);
-      if (/^\\(?:url|href|path)/.test(m[0]) || (/^\\(?:lstinline|mintinline)/.test(m[0]) && out.charAt(ws) === "{")) {
-        if (out.charAt(ws) === "{") end = closeBrace(out, ws);
-      } else if (d && !/[a-zA-Z\s{*]/.test(d)) {
-        var close = out.indexOf(d, at + 1);
-        if (close >= 0) end = close + 1;
+      var cmd = m[0], at = m.index + cmd.length, end = -1;
+      var skipWs = function (i) { while (out.charAt(i) === " " || out.charAt(i) === "\t") i++; return i; };
+      if (/^\\(?:url|href|path)$/.test(cmd)) {
+        var o = skipWs(at);
+        if (out.charAt(o) === "{") end = closeBrace(out, o);
+      } else {
+        var i = at;
+        if (cmd !== "\\verb" && cmd !== "\\verb*") {
+          i = skipWs(i);
+          if (out.charAt(i) === "[") { i = closeBracket(out, i); if (i < 0) continue; i = skipWs(i); }
+          if (cmd === "\\mintinline") {
+            if (out.charAt(i) !== "{") continue;
+            i = closeBrace(out, i); if (i < 0) continue;
+            i = skipWs(i);
+          }
+        }
+        var d = out.charAt(i);
+        if (d === "{" && cmd !== "\\verb" && cmd !== "\\verb*") end = closeBrace(out, i);
+        else if (d && !/[a-zA-Z\s*{]/.test(d)) {
+          var close = out.indexOf(d, i + 1);
+          if (close >= 0) end = close + 1;
+        }
       }
       if (end < 0) continue;
       store.push(out.slice(m.index, end));
@@ -85,6 +112,26 @@
       INLINE.lastIndex = m.index + tok.length;
     }
     return out;
+  }
+
+  /* Environments a project defines as verbatim: \lstnewenvironment, \DefineVerbatimEnvironment, \newtcblisting,
+     \NewTCBListing, \newminted (which names its environment <lang>code unless given a name), and a \newenvironment
+     whose begin code starts \verbatim, \Verbatim or \lstlisting. */
+  function detectVerbatim(text) {
+    var found = [], add = function (n) { n = String(n).trim(); if (n && found.indexOf(n) < 0) found.push(n); }, m;
+    var t = String(text || "");
+    var res = [
+      /\\lstnewenvironment\s*\{([^{}]+)\}/g,
+      /\\(?:Define|Recustom|Custom)VerbatimEnvironment\s*\{([^{}]+)\}/g,
+      /\\(?:new|renew)tcblisting\s*(?:\[[^\]]*\]\s*)?\{([^{}]+)\}/g,
+      /\\(?:New|Renew|Declare|Provide)TCBListing\s*(?:\[[^\]]*\]\s*)?\{([^{}]+)\}/g,
+      /\\newminted\s*\[([^\]]+)\]/g,
+      /\\newenvironment\s*\{([^{}]+)\}\s*(?:\[[^\]]*\]\s*)*\{\s*\\(?:verbatim|Verbatim|lstlisting|minted)\b/g
+    ];
+    res.forEach(function (re) { while ((m = re.exec(t))) add(m[1]); });
+    var nm = /\\newminted\s*\{([^{}]+)\}/g;
+    while ((m = nm.exec(t))) add(m[1] + "code");
+    return found;
   }
 
   function restore(s, store) {
@@ -108,7 +155,20 @@
     return text.slice(0, start) + text.slice(end);
   }
 
-  /* Clean one .tex file. opts: { comments: true, commentEnv: true, iffalse: true, commands: ["todo"] }
+  /* Remove an \iffalse ... \fi block. TeX skips the spaces and the line end after \fi (it is a control word), so
+     those go too; when the block ends its line, a % takes its place, which keeps a following blank line a paragraph
+     break and joins the next line on as TeX would. A block that fills whole lines goes with its lines. */
+  function cutIf(text, start, end) {
+    var ls = text.lastIndexOf("\n", start - 1) + 1;
+    var j = end;
+    while (text.charAt(j) === " " || text.charAt(j) === "\t") j++;
+    var atEol = j >= text.length || text.charAt(j) === "\n" || text.slice(j, j + 2) === "\r\n";
+    if (!text.slice(ls, start).trim() && atEol) return cutSpan(text, start, end);
+    if (atEol) return text.slice(0, start) + (j >= text.length ? "" : "%") + text.slice(j);
+    return text.slice(0, start) + text.slice(j);
+  }
+
+  /* Clean one .tex file. opts: { comments: true, commentEnv: true, iffalse: true, commands: ["todo"], verbatim: [] }
      Returns { text, counts: { comments, commentEnvs, iffalse, commands }, kept: [string] } */
   function cleanTex(src, opts) {
     opts = opts || {};
@@ -120,6 +180,8 @@
     var src2 = String(src == null ? "" : src);
     var nl = /\r\n/.test(src2) ? "\r\n" : "\n";
     var lines = src2.split(/\r?\n/);
+    var envs = VERBATIM.concat((opts.verbatim || []).map(function (v) { return String(v).trim(); })
+      .filter(function (v) { return /^[a-zA-Z@*]+$/.test(v) && VERBATIM.indexOf(v) < 0; }));
     var out = [], inEnv = null, rawBuf = [];
     var token = function (s) { store.push(s); return "\u0000" + (store.length - 1) + "\u0000"; };
 
@@ -144,7 +206,7 @@
       }
       var p = protectInline(line, store);
       var cut = findComment(p), opened = null, at = -1;
-      VERBATIM.forEach(function (env) {
+      envs.forEach(function (env) {
         var k = p.indexOf("\\begin{" + env + "}");
         if (k >= 0 && (cut < 0 || k < cut) && (at < 0 || k < at)) { at = k; opened = env; }
       });
@@ -175,7 +237,7 @@
       var ifRe = /\\iffalse(?![a-zA-Z@])([\s\S]*?)\\fi(?![a-zA-Z@])/g, m, skipped = 0;
       while ((m = ifRe.exec(text))) {
         if (/\\(?:if[a-zA-Z@]*|else|or)(?![a-zA-Z@])/.test(m[1])) { skipped++; continue; }
-        text = cutSpan(text, m.index, m.index + m[0].length);
+        text = cutIf(text, m.index, m.index + m[0].length);
         counts.iffalse++;
         ifRe.lastIndex = Math.max(0, m.index - 1);
       }
@@ -224,115 +286,214 @@
     return parts.join("/");
   }
 
-  function args(text, cmd) {
-    // Every brace argument of \cmd (with optional [..] and *), as raw strings.
-    var re = new RegExp("\\\\" + cmd + "(?![a-zA-Z@])\\*?\\s*(?:\\[[^\\]]*\\]\\s*)*\\{([^{}]*)\\}", "g"), m, out = [];
-    while ((m = re.exec(text))) out.push(m[1].trim());
-    return out;
+  function dirOf(p) { var i = p.lastIndexOf("/"); return i < 0 ? "" : p.slice(0, i + 1); }
+
+  /* Every use of \cmd in text. Each is parsed as \cmd*[opts][opts]{arg} (or, when braceless is set, \cmd name as in
+     \input intro). Braces inside a file name, as in {plot.v2}.png, are dropped. Returns { args, failed }. */
+  function refs(text, cmd, braceless, count) {
+    var re = new RegExp("\\\\" + cmd + "(?![a-zA-Z@])", "g"), m, out = [], failed = 0;
+    count = count || 1;
+    while ((m = re.exec(text))) {
+      var i = m.index + m[0].length, got = [];
+      if (text.charAt(i) === "*") i++;
+      var ws = function () { while (/\s/.test(text.charAt(i))) i++; };
+      ws();
+      while (text.charAt(i) === "[") { var e = closeBracket(text, i); if (e < 0) break; i = e; ws(); }
+      for (var k = 0; k < count; k++) {
+        ws();
+        if (text.charAt(i) === "{") {
+          var end = closeBrace(text, i);
+          if (end < 0) break;
+          got.push(text.slice(i + 1, end - 1).replace(/[{}]/g, "").trim());
+          i = end;
+        } else if (braceless && k === 0) {
+          var bm = /^[^\s{}\\%]+/.exec(text.slice(i));
+          if (!bm) break;
+          got.push(bm[0]);
+          i += bm[0].length;
+        } else break;
+      }
+      if (got.length === count) out.push(count === 1 ? got[0] : got);
+      else failed++;
+    }
+    return { args: out, failed: failed };
   }
 
-  /* Plan the cleaned project. files: { path: { text?: string, size: number } } where text is given for .tex, .sty,
-     .cls and .bib files. Returns { roots, rows: [{ path, action: "keep"|"remove", reason, cleaned? }], notes } */
+  var INPUTS = ["input", "include", "subfile", "includestandalone", "InputIfFileExists", "loadglsentries", "subfileinclude"];
+  var GRAPHICS = ["includegraphics", "includesvg", "includepdf", "epsfig", "psfig", "epsfbox", "includemedia", "overpic"];
+  var STYLE_EXT = [".sty", ".cls", ".bst", ".bbx", ".cbx", ".def", ".cfg", ".clo"];
+
+  /* Plan the cleaned project. files: { path: { text?: string, size: number, unreadable?: bool } } where text is given
+     for .tex, .sty, .cls and .bib files, and unreadable marks one of those that is not UTF-8.
+     Returns { prefix, roots, rows: [{ path, action: "keep"|"remove", reason, cleaned? }], notes, verbatim }
+
+     The rule: a file is marked to leave out only when the cleaner is sure nothing uses it. Any \input or figure it
+     cannot parse, or a path that does not resolve while a file of that name is in the project, keeps every file of
+     that kind, with a note saying why. */
   function plan(files, opts) {
     opts = opts || {};
-    var paths = Object.keys(files);
+    var paths = Object.keys(files).filter(function (p) { return !/\/$/.test(p); });
     var notes = [];
-    // A zip of one folder: treat that folder as the project root.
+    var junk = function (p) { return /(^|\/)(__MACOSX|\.[^/]+)(\/|$)/.test(p); };
     var prefix = "";
-    var visible = paths.filter(function (p) { return !/(^|\/)(__MACOSX|\.[^/]+)(\/|$)/.test(p); });
+    var visible = paths.filter(function (p) { return !junk(p); });
     var tops = {};
     visible.forEach(function (p) { tops[p.split("/")[0]] = true; });
-    var topNames = Object.keys(tops);
-    if (topNames.length === 1 && visible.every(function (p) { return p.indexOf("/") > 0; })) prefix = topNames[0] + "/";
+    if (Object.keys(tops).length === 1 && visible.length && visible.every(function (p) { return p.indexOf("/") > 0; })) {
+      prefix = Object.keys(tops)[0] + "/";
+    }
     var rel = function (p) { return p.indexOf(prefix) === 0 ? p.slice(prefix.length) : p; };
-    var byRel = {};
-    paths.forEach(function (p) { byRel[rel(p)] = p; });
-    var lower = {};
-    Object.keys(byRel).forEach(function (r) { lower[r.toLowerCase()] = r; });
-
-    var cleaned = {};
+    var byRel = {}, lower = {}, byBase = {};
     paths.forEach(function (p) {
-      if (ext(p) === ".tex" && typeof files[p].text === "string") cleaned[p] = cleanTex(files[p].text, opts);
+      if (junk(p)) return;
+      var r = rel(p);
+      byRel[r] = p; lower[r.toLowerCase()] = p;
+      var base = r.split("/").pop().toLowerCase();
+      byBase[base] = true;
+      byBase[base.replace(/\.[^.]+$/, "")] = true;
     });
-    var texOf = function (p) { return cleaned[p] ? cleaned[p].text : (files[p] && files[p].text) || ""; };
 
-    var roots = paths.filter(function (p) {
-      return cleaned[p] && /\\documentclass/.test(texOf(p)) && !/(^|\/)(__MACOSX|\.[^/]+)\//.test(p);
+    // Text files that can be read, and those that could not be decoded.
+    var unreadable = paths.filter(function (p) { return files[p].unreadable && !junk(p); });
+    var textOf = {};
+    paths.forEach(function (p) { if (typeof files[p].text === "string" && !junk(p)) textOf[p] = files[p].text; });
+    var verbatim = (opts.verbatim || []).slice();
+    Object.keys(textOf).forEach(function (p) {
+      detectVerbatim(textOf[p]).forEach(function (v) { if (verbatim.indexOf(v) < 0) verbatim.push(v); });
     });
-    if (!roots.length) notes.push("No .tex file with \\documentclass was found, so no files were marked unused.");
+    var copts = {};
+    Object.keys(opts).forEach(function (k) { copts[k] = opts[k]; });
+    copts.verbatim = verbatim;
+    var cleaned = {};
+    Object.keys(textOf).forEach(function (p) { if (ext(p) === ".tex") cleaned[p] = cleanTex(textOf[p], copts); });
+    var texOf = function (p) { return cleaned[p] ? cleaned[p].text : textOf[p] || ""; };
 
-    var usedTex = {}, usedOther = {}, macroTex = false, macroImg = false, graphicspath = [""];
-    var find = function (name, tries, base) {
-      for (var b = 0; b < base.length; b++) for (var t = 0; t < tries.length; t++) {
-        var r = norm(base[b] + name + tries[t]);
+    var roots = Object.keys(cleaned).filter(function (p) { return /\\documentclass(?![a-zA-Z@])/.test(texOf(p)); }).sort();
+    var unsureTex = null, unsureImg = null;
+    if (!roots.length) notes.push("No .tex file with \\documentclass was found, so no .tex file or figure is marked unused.");
+    if (unreadable.length) {
+      unsureTex = unsureImg = rel(unreadable[0]) + " is not UTF-8 text, so it was not read or changed";
+      notes.push(plural(unreadable.length, "text file is", "text files are") + " not UTF-8 (" +
+        unreadable.slice(0, 3).map(rel).join(", ") + "). " + (unreadable.length === 1 ? "It goes" : "They go") +
+        " into the zip unchanged, and every .tex file and figure is kept.");
+    }
+
+    // \graphicspath from every readable text file, before any figure is resolved.
+    var gpaths = [""];
+    Object.keys(textOf).forEach(function (p) {
+      var t = cleaned[p] ? cleaned[p].text : textOf[p], gm, gp = /\\graphicspath\s*\{((?:\s*\{[^{}]*\})+)\s*\}/g;
+      while ((gm = gp.exec(t))) gm[1].replace(/\{([^{}]*)\}/g, function (_, d) {
+        d = d.trim(); if (d) { d = d.replace(/\/?$/, "/"); if (gpaths.indexOf(d) < 0) gpaths.push(d); } return _;
+      });
+    });
+
+    var find = function (name, tries, bases) {
+      for (var b = 0; b < bases.length; b++) for (var t = 0; t < tries.length; t++) {
+        var r = norm(bases[b] + name + tries[t]);
         if (byRel[r]) return byRel[r];
-        if (lower[r.toLowerCase()]) return byRel[lower[r.toLowerCase()]];
+        if (lower[r.toLowerCase()]) return lower[r.toLowerCase()];
       }
       return null;
     };
-    var queue = roots.slice();
-    roots.forEach(function (r) { usedTex[r] = true; });
-    while (queue.length) {
-      var cur = queue.shift(), t = texOf(cur);
-      var gp = /\\graphicspath\s*\{((?:\s*\{[^{}]*\})+)\s*\}/g, gm;
-      while ((gm = gp.exec(t))) gm[1].replace(/\{([^{}]*)\}/g, function (_, d) {
-        d = d.trim(); if (d && graphicspath.indexOf(d) < 0) graphicspath.push(d.replace(/\/?$/, "/")); return _;
-      });
-      ["input", "include", "subfile", "includestandalone", "InputIfFileExists", "loadglsentries"].forEach(function (c) {
-        args(t, c).forEach(function (a) {
-          if (/[\\#]/.test(a)) { macroTex = true; return; }
-          var hit = find(a, ["", ".tex"], [""]);
-          if (hit && !usedTex[hit]) {
-            if (cleaned[hit]) { usedTex[hit] = true; queue.push(hit); } else usedOther[hit] = true;
-          }
-        });
-      });
-      var im = /\\(?:sub)?import\*?\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, imm;
-      while ((imm = im.exec(t))) {
-        var hit2 = find(imm[1].trim().replace(/\/?$/, "/") + imm[2].trim(), ["", ".tex"], [""]);
-        if (hit2 && cleaned[hit2] && !usedTex[hit2]) { usedTex[hit2] = true; queue.push(hit2); }
-      }
-      ["includegraphics", "includesvg", "includepdf", "epsfig", "psfig", "epsfbox"].forEach(function (c) {
-        args(t, c).forEach(function (a) {
-          if (/[\\#]/.test(a)) { macroImg = true; return; }
-          a = a.replace(/^file=/, "").split(",")[0].trim();
-          var hit = find(a, GRAPHICS_TRY.concat([".svg"]), graphicspath);
-          if (hit) usedOther[hit] = true;
-        });
-      });
-    }
+    // An unresolved name only matters when a file with that name is somewhere in the project (else it comes from
+    // the TeX installation, like glyphtounicode, or is missing in the original too).
+    var inProject = function (name) {
+      var base = name.split("/").pop().toLowerCase();
+      return !!(byBase[base] || byBase[base.replace(/\.[^.]+$/, "")]);
+    };
 
-    var rootNames = roots.map(function (r) { return rel(r).replace(/\.tex$/i, ""); });
-    var rows = paths.filter(function (p) { return !/\/$/.test(p); }).sort().map(function (p) {
+    var usedTex = {}, usedOther = {};
+    var queue = roots.map(function (r) { return { p: r, base: dirOf(rel(r)) }; });
+    roots.forEach(function (r) { usedTex[r] = true; });
+    var figureScan = function (t, bases, from) {
+      GRAPHICS.forEach(function (c) {
+        var got = refs(t, c, false);
+        if (got.failed && !unsureImg) unsureImg = "a \\" + c + " in " + from + " could not be read";
+        got.args.forEach(function (a) {
+          if (/[\\#]/.test(a)) { if (!unsureImg) unsureImg = "the figure path " + a + " in " + from + " is built with a macro"; return; }
+          a = a.replace(/^file=/, "").split(",")[0].trim();
+          var all = [];
+          bases.forEach(function (b) { gpaths.forEach(function (g) { all.push(b + g); all.push(g); }); });
+          var hit = find(a, GRAPHICS_TRY.concat([".svg"]), all);
+          if (hit) usedOther[hit] = true;
+          else if (inProject(a) && !unsureImg) unsureImg = "the figure " + a + " in " + from + " did not resolve to one file";
+        });
+      });
+    };
+    while (queue.length) {
+      var cur = queue.shift(), t = texOf(cur.p), from = rel(cur.p);
+      var bases = [cur.base, dirOf(rel(cur.p)), ""];
+      INPUTS.forEach(function (c) {
+        var got = refs(t, c, c === "input" || c === "include");
+        if (got.failed && !unsureTex) unsureTex = "a \\" + c + " in " + from + " could not be read";
+        got.args.forEach(function (a) {
+          if (/[\\#]/.test(a)) { if (!unsureTex) unsureTex = "the path " + a + " in " + from + " is built with a macro"; return; }
+          var hit = find(a, ["", ".tex"], bases);
+          if (!hit) { if (inProject(a) && !unsureTex) unsureTex = a + " in " + from + " did not resolve to one file"; return; }
+          if (cleaned[hit]) { if (!usedTex[hit]) { usedTex[hit] = true; queue.push({ p: hit, base: cur.base }); } }
+          else usedOther[hit] = true;
+        });
+      });
+      ["import", "subimport", "inputfrom", "subinputfrom", "includefrom", "subincludefrom"].forEach(function (c) {
+        var got = refs(t, c, false, 2);
+        if (got.failed && !unsureTex) unsureTex = "a \\" + c + " in " + from + " could not be read";
+        got.args.forEach(function (pair) {
+          var d = pair[0].replace(/\/?$/, "/"), f = pair[1];
+          if (/[\\#]/.test(d + f)) { if (!unsureTex) unsureTex = "an \\" + c + " path in " + from + " is built with a macro"; return; }
+          var sub = /^sub/.test(c) ? norm(cur.base + d) + "/" : norm(d) + "/";
+          var hit = find(f, ["", ".tex"], [sub, cur.base + d, dirOf(rel(cur.p)) + d]);
+          if (!hit) { if (inProject(f) && !unsureTex) unsureTex = f + " in " + from + " did not resolve to one file"; return; }
+          if (cleaned[hit] && !usedTex[hit]) { usedTex[hit] = true; queue.push({ p: hit, base: sub }); }
+        });
+      });
+      figureScan(t, bases.concat(roots.map(function (r) { return dirOf(rel(r)); })), from);
+    }
+    // Figures used by a class or style file in the project, such as a template's logo.
+    Object.keys(textOf).forEach(function (p) {
+      if (STYLE_EXT.indexOf(ext(p)) >= 0) figureScan(textOf[p], [dirOf(rel(p)), ""].concat(roots.map(function (r) { return dirOf(rel(r)); })), rel(p));
+    });
+
+    var rootPdf = roots.map(function (r) { return rel(r).replace(/\.tex$/i, "").toLowerCase(); });
+    var rows = paths.slice().sort().map(function (p) {
       var r = rel(p), name = r.split("/").pop(), e = ext(p), row = { path: p, action: "keep", reason: "" };
       if (/(^|\/)__MACOSX\//.test(p)) { row.action = "remove"; row.reason = "Mac zip metadata"; }
       else if (/(^|\/)\.[^/]+/.test(r)) { row.action = "remove"; row.reason = "Hidden file"; }
+      else if (/^anc\//.test(r)) { row.reason = "Ancillary file: arXiv keeps the anc folder"; }
       else if (/~$|\.bak$|\.backup$|\.swp$/i.test(name)) { row.action = "remove"; row.reason = "Backup file"; }
       else if (AUX_EXT.indexOf(e) >= 0) { row.action = "remove"; row.reason = "Build file (" + e + ")"; }
-      else if ((e === ".pdf" || e === ".ps") && rootNames.indexOf(r.replace(/\.(pdf|ps)$/i, "")) >= 0) {
+      else if (files[p].unreadable) { row.reason = "Not UTF-8: goes in unchanged"; }
+      else if (usedOther[p]) { row.reason = IMAGE_EXT.indexOf(e) >= 0 ? "Used figure" : "Used by the paper"; }
+      else if ((e === ".pdf" || e === ".ps") && rootPdf.indexOf(r.replace(/\.(pdf|ps)$/i, "").toLowerCase()) >= 0) {
         row.action = "remove"; row.reason = "Compiled output of " + r.replace(/\.(pdf|ps)$/i, ".tex");
       } else if (e === ".bbl" || e === ".ind") { row.reason = "arXiv uses this file"; }
       else if (e === ".bib") { row.reason = "Bibliography source"; }
-      else if ([".sty", ".cls", ".bst", ".bbx", ".cbx", ".def", ".cfg", ".clo"].indexOf(e) >= 0) { row.reason = "Style file"; }
+      else if (STYLE_EXT.indexOf(e) >= 0) { row.reason = "Style file"; }
       else if (e === ".tex" && cleaned[p]) {
         row.cleaned = cleaned[p];
-        if (roots.length && !usedTex[p] && !macroTex) { row.action = "remove"; row.reason = "Not reached from the main .tex"; }
-        else row.reason = roots.indexOf(p) >= 0 ? "Main file" : "Included";
-      } else if (IMAGE_EXT.indexOf(e) >= 0 && roots.length) {
-        if (usedOther[p]) row.reason = "Used figure";
-        else if (macroImg) row.reason = "Kept: some figure paths use macros";
+        if (roots.indexOf(p) >= 0) row.reason = "Main file";
+        else if (usedTex[p]) row.reason = "Included";
+        else if (!roots.length || unsureTex) row.reason = "Kept: the cleaner could not trace every \\input";
+        else { row.action = "remove"; row.reason = "Not reached from the main .tex"; }
+      } else if (e === ".tex") { row.reason = "Not read: kept as it is"; }
+      else if (IMAGE_EXT.indexOf(e) >= 0) {
+        if (!roots.length || unsureImg) row.reason = "Kept: the cleaner could not trace every figure";
         else { row.action = "remove"; row.reason = "Figure not used by any \\includegraphics"; }
-      } else if (e !== ".tex") { row.reason = "Not used by LaTeX here: check that arXiv needs it"; }
+      } else { row.reason = "Not used by LaTeX here: check that arXiv needs it"; }
       return row;
     });
-    if (macroTex) notes.push("Some \\input paths are built with macros, so every .tex file was kept.");
-    if (macroImg) notes.push("Some figure paths are built with macros, so every image was kept.");
-    if (roots.length > 1) notes.push("Found " + roots.length + " files with \\documentclass. arXiv compiles each one, so check that only your paper has it.");
-    return { prefix: prefix, roots: roots, rows: rows, notes: notes };
+    if (!unreadable.length) {
+      if (unsureTex) notes.push("Every .tex file was kept, because " + unsureTex + ".");
+      if (unsureImg) notes.push("Every figure was kept, because " + unsureImg + ".");
+    }
+    if (roots.length > 1) notes.push("Found " + roots.length + " .tex files with \\documentclass (a standalone figure counts). Each was treated as a main file.");
+    if (verbatim.length) notes.push("Treated as verbatim, so their text was not changed: " + verbatim.join(", ") + ".");
+    return { prefix: prefix, roots: roots, rows: rows, notes: notes, verbatim: verbatim };
   }
+
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
   function total(counts) { return counts.comments + counts.commentEnvs + counts.iffalse + counts.commands; }
 
   return { VERBATIM: VERBATIM, AUX_EXT: AUX_EXT, findComment: findComment, cleanTex: cleanTex, plan: plan,
-    ext: ext, norm: norm, total: total };
+    detectVerbatim: detectVerbatim, ext: ext, norm: norm, total: total };
 });

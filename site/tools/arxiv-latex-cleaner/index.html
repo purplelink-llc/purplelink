@@ -77,7 +77,7 @@
           "name": "Will the cleaned paper compile the same?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It should. A % at the end of a line is kept, because removing it would add a space between two words. Text inside verbatim, lstlisting and minted environments, and inside \\verb and \\url, is never touched. I ran a test file with each of these cases through pdfLaTeX, and the PDF text was the same before and after cleaning. Compile the cleaned zip once before you upload it anyway."
+            "text": "It should. A % at the end of a line is kept, because removing it would add a space between two words. Text inside verbatim, lstlisting and minted environments, and inside \\verb and \\url, is never touched. I ran a test file with comment, \\iffalse, verbatim, lstlisting, \\verb and \\url cases through pdfLaTeX, and the PDF text was the same before and after cleaning. Compile the cleaned zip once before you upload it anyway."
           }
         },
         {
@@ -93,7 +93,15 @@
           "name": "Why were some unused figures kept?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "When a figure path is built with a macro, such as \\includegraphics{\\figdir/plot}, the cleaner cannot tell which files it uses, so it keeps every image and says so. The same goes for \\input paths built with macros."
+            "text": "A figure is marked to leave out only when the cleaner is sure nothing uses it. When it cannot trace a figure path, such as one built with a macro (\\includegraphics{\\figdir/plot}) or one that does not match a single file in the project, it keeps every image and says why. The same goes for .tex files and \\input."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What if a code listing loses its % signs?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The cleaner finds environments the project defines with \\lstnewenvironment, \\DefineVerbatimEnvironment, \\newminted or \\newtcblisting, and leaves their text alone. For any other environment that holds code, type its name under Treat as verbatim."
           }
         },
         {
@@ -311,6 +319,7 @@
           <label class="ac-check"><input type="checkbox" id="ac-opt-env" checked> <span>Comment environments, \begin{comment} to \end{comment}</span></label>
           <label class="ac-check"><input type="checkbox" id="ac-opt-iffalse" checked> <span>\iffalse to \fi blocks</span></label>
           <div class="ac-field"><label for="ac-opt-commands">Commands to remove, with their argument</label><input id="ac-opt-commands" type="text" value="todo" autocomplete="off" spellcheck="false" aria-describedby="ac-cmd-hint"><p class="ac-hint" id="ac-cmd-hint">Names without the backslash, separated by commas, such as todo, note, fixme. A \newcommand that defines one is kept.</p></div>
+          <div class="ac-field"><label for="ac-opt-verbatim">Treat as verbatim</label><input id="ac-opt-verbatim" type="text" value="" autocomplete="off" spellcheck="false" aria-describedby="ac-verb-hint"><p class="ac-hint" id="ac-verb-hint">Environments whose text must not change, such as a code listing. verbatim, lstlisting, minted and the ones your preamble defines are already covered.</p></div>
         </fieldset>
 
         <div class="ac-drop" id="ac-drop">
@@ -356,6 +365,8 @@
           <li><strong>Comments.</strong> arXiv&#x27;s FAQ asks what to do about embarrassing self-comments in the source, and answers that you should probably take them out. <span class="ac-src">Source: <a href="https://info.arxiv.org/help/faq/whytex.html" rel="noopener">arXiv, Why TeX?</a>. Checked 9 December 2026.</span></li>
           <li><strong>Build and output files.</strong> arXiv asks you not to include auxiliary or output files such as .aux, .log, .toc, .lof, .lot, .dvi, and the paper&#x27;s own .ps or .pdf. Processed bibliography (.bbl) and index (.ind) files are the exception, so the cleaner keeps them. <span class="ac-src">Source: <a href="https://info.arxiv.org/help/submit_tex.html" rel="noopener">arXiv, Considerations for TeX submissions</a>. Checked 9 December 2026.</span></li>
           <li><strong>Unused, backup and hidden files.</strong> The same page asks for no extraneous files, including unused figure files, leftover files and backup files, and says hidden files are deleted when the paper is announced. <span class="ac-src">Source: <a href="https://info.arxiv.org/help/submit_tex.html" rel="noopener">arXiv, Considerations for TeX submissions</a>. Checked 9 December 2026.</span></li>
+          <li><strong>Who can read the source.</strong> arXiv&#x27;s help page on viewing papers says the Other formats link includes a link to download the source files of TeX and LaTeX articles. <span class="ac-src">Source: <a href="https://info.arxiv.org/help/view.html" rel="noopener">arXiv, Viewing papers</a>. Checked 9 December 2026.</span></li>
+          <li><strong>Ancillary files.</strong> arXiv takes ancillary files, such as code or data, from a folder named anc at the top of the package, so the cleaner leaves that folder as it is. <span class="ac-src">Source: <a href="https://info.arxiv.org/help/ancillary_files.html" rel="noopener">arXiv, Ancillary files</a>. Checked 9 December 2026.</span></li>
           <li><strong>What counts as a comment.</strong> The comment, \iffalse and \todo handling follows the options of Google Research&#x27;s command-line cleaner, whose README notes that LaTeX comments are visible on arXiv. <span class="ac-src">Source: <a href="https://github.com/google-research/arxiv-latex-cleaner" rel="noopener">Google Research, arxiv-latex-cleaner</a>. Checked 9 December 2026.</span></li>
         </ul>
       </section>
@@ -364,9 +375,10 @@
         <h2>Questions</h2>
         <p>For packing the files a journal asks for, see <a href="/guides/submit-latex-source-to-journal-zip/">how to submit LaTeX source to a journal as a zip</a>.</p>
         <details><summary>Is my project uploaded?</summary><div class="faq-body">No. The zip is opened in your browser with a copy of JSZip hosted on this site, and the cleaned zip is built there too. The only thing the page sends is an anonymous count that the tool was used.</div></details>
-        <details><summary>Will the cleaned paper compile the same?</summary><div class="faq-body">It should. A % at the end of a line is kept, because removing it would add a space between two words. Text inside verbatim, lstlisting and minted environments, and inside \verb and \url, is never touched. I ran a test file with each of these cases through pdfLaTeX, and the PDF text was the same before and after cleaning. Compile the cleaned zip once before you upload it anyway.</div></details>
+        <details><summary>Will the cleaned paper compile the same?</summary><div class="faq-body">It should. A % at the end of a line is kept, because removing it would add a space between two words. Text inside verbatim, lstlisting and minted environments, and inside \verb and \url, is never touched. I ran a test file with comment, \iffalse, verbatim, lstlisting, \verb and \url cases through pdfLaTeX, and the PDF text was the same before and after cleaning. Compile the cleaned zip once before you upload it anyway.</div></details>
         <details><summary>Why was an \iffalse block left in?</summary><div class="faq-body">When the block holds another \if command or an \else, finding the \fi that closes it needs TeX itself. The cleaner leaves those blocks as they are and says how many it left.</div></details>
-        <details><summary>Why were some unused figures kept?</summary><div class="faq-body">When a figure path is built with a macro, such as \includegraphics{\figdir/plot}, the cleaner cannot tell which files it uses, so it keeps every image and says so. The same goes for \input paths built with macros.</div></details>
+        <details><summary>Why were some unused figures kept?</summary><div class="faq-body">A figure is marked to leave out only when the cleaner is sure nothing uses it. When it cannot trace a figure path, such as one built with a macro (\includegraphics{\figdir/plot}) or one that does not match a single file in the project, it keeps every image and says why. The same goes for .tex files and \input.</div></details>
+        <details><summary>What if a code listing loses its % signs?</summary><div class="faq-body">The cleaner finds environments the project defines with \lstnewenvironment, \DefineVerbatimEnvironment, \newminted or \newtcblisting, and leaves their text alone. For any other environment that holds code, type its name under Treat as verbatim.</div></details>
         <details><summary>Does it remove my .bib file?</summary><div class="faq-body">No. arXiv accepts a .bib or a .bbl file and uses the .bbl when both are there, so the cleaner keeps both. Google&#x27;s command-line cleaner deletes .bib files unless you pass --keep_bib.</div></details>
         <details><summary>How does it compare with arxiv-latex-cleaner?</summary><div class="faq-body">Google Research&#x27;s arxiv_latex_cleaner is a Python command-line tool with more options, such as resizing images and merging \input files into one. This page does the common part (comments, \todo notes, build files and unused figures) without installing Python, and lets you see and change each file&#x27;s fate before you download.</div></details>
       </section>

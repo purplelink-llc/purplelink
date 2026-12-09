@@ -59,6 +59,20 @@ test("\\verb, \\url, \\href and \\lstinline keep their % signs, in any order on 
   assert.equal(clean("% \\url{x}\nkeep"), "keep");
 });
 
+test("\\lstinline and \\mintinline with options keep their % signs", () => {
+  assert.equal(clean("\\lstinline[language=C]|a%b| % c"), "\\lstinline[language=C]|a%b| %");
+  assert.equal(clean("\\mintinline[fontsize=\\small]{c}{a%b} % c"), "\\mintinline[fontsize=\\small]{c}{a%b} %");
+  assert.equal(clean("\\mintinline{python}|x%y| % c"), "\\mintinline{python}|x%y| %");
+});
+
+test("environments a project defines as verbatim are found and left alone", () => {
+  const pre = "\\lstnewenvironment{code}{}{}\\DefineVerbatimEnvironment{Shell}{Verbatim}{}\\newminted{python}{}\\newminted[rcode]{r}{}\\newtcblisting{box}{}\\newenvironment{myverb}{\\verbatim}{\\endverbatim}";
+  assert.deepEqual(AC.detectVerbatim(pre).sort(), ["Shell", "box", "code", "myverb", "pythoncode", "rcode"]);
+  const body = "\\begin{code}\na = 1 % kept\n\n\n\nb\n\\end{code}";
+  assert.equal(clean(body, { verbatim: ["code"] }), body);
+  assert.equal(clean(body), "\\begin{code}\na = 1 %\n\nb\n\\end{code}");
+});
+
 test("comment environments go, and an unclosed one is left as it was", () => {
   assert.equal(clean("a\n\\begin{comment}\ngone\n\\end{comment}\nb"), "a\nb");
   assert.equal(clean("a \\begin{comment} x \\end{comment} b"), "a  b");
@@ -78,8 +92,15 @@ test("options turn each kind of removal off", () => {
 
 test("\\iffalse blocks go; a block that fills its lines takes them with it, so no paragraph break is added", () => {
   assert.equal(clean("a\n\\iffalse\nold\n\\fi\nb"), "a\nb");
-  assert.equal(clean("a \\iffalse old\\fi b"), "a  b");
-  assert.equal(clean("\\iffalse one\\fi x \\iffalse two\\fi"), " x ");
+  assert.equal(clean("a \\iffalse old\\fi b"), "a b");
+  assert.equal(clean("\\iffalse one\\fi x \\iffalse two\\fi"), "x ");
+});
+
+test("TeX skips spaces and the line end after \\fi, so the cleaner does too, and a blank line after stays a break", () => {
+  assert.equal(clean("word\\iffalse x\\fi next"), "wordnext");
+  assert.equal(clean("word\\iffalse x\\fi\nnext"), "word%\nnext");
+  assert.equal(clean("word\\iffalse x\\fi\n\nnext"), "word%\n\nnext");
+  assert.equal(clean("word \\iffalse x\\fi"), "word ");
 });
 
 test("an \\iffalse block holding another \\if or an \\else is left in place and reported", () => {
@@ -90,7 +111,7 @@ test("an \\iffalse block holding another \\if or an \\else is left in place and 
 });
 
 test("\\ifthenelse and \\fill do not count as \\if or \\fi", () => {
-  assert.equal(clean("\\iffalse x\\fill y \\fi z"), " z");
+  assert.equal(clean("\\iffalse x\\fill y \\fi z"), "z");
 });
 
 // ---------- commands ----------
@@ -237,4 +258,102 @@ test("listings: sitemap, llms.txt and the tools index link the page", () => {
   assert.match(read("sitemap.xml"), /<loc>https:\/\/purplelink\.llc\/tools\/arxiv-latex-cleaner\/<\/loc>/);
   assert.match(read("llms.txt"), /arXiv LaTeX Cleaner: https:\/\/purplelink\.llc\/tools\/arxiv-latex-cleaner\//);
   assert.match(read("tools/index.html"), /href="\/tools\/arxiv-latex-cleaner\/"/);
+});
+
+// ---------- the plan keeps what it cannot trace ----------
+
+const keepAll = (p) => p.rows.filter((r) => r.action === "remove").map((r) => r.path);
+
+test("plan: a standalone figure's PDF is used by the paper, not compiled output", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\begin{document}\\includegraphics{fig1}\\end{document}"),
+    "fig1.tex": f("\\documentclass{standalone}\\begin{document}x\\end{document}"), "fig1.pdf": bin(), "main.pdf": bin(),
+  });
+  assert.deepEqual(keepAll(p), ["main.pdf"]);
+});
+
+test("plan: braceless \\input and double-brace figure names resolve", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\begin{document}\n\\input intro\n\\input sections/two.tex\n\\includegraphics[width=\\textwidth]{{plot.v2}.png}\\end{document}"),
+    "intro.tex": f("i"), "sections/two.tex": f("t"), "plot.v2.png": bin(), "spare.png": bin(),
+  });
+  assert.deepEqual(keepAll(p), ["spare.png"]);
+});
+
+test("plan: a main file below a README resolves its inputs from its own folder", () => {
+  const p = AC.plan({
+    "README.md": bin(), "paper/main.tex": f("\\documentclass{article}\\begin{document}\\input{intro}\\includegraphics{figs/a}\\end{document}"),
+    "paper/intro.tex": f("i"), "paper/figs/a.pdf": bin(), "paper/figs/b.pdf": bin(),
+  });
+  assert.deepEqual(keepAll(p), ["paper/figs/b.pdf"]);
+});
+
+test("plan: \\graphicspath set in an included preamble applies to figures in the main file", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\input{preamble}\\begin{document}\\includegraphics{a}\\end{document}"),
+    "preamble.tex": f("\\graphicspath{{img/}}"), "img/a.png": bin(), "img/z.png": bin(),
+  });
+  assert.deepEqual(keepAll(p), ["img/z.png"]);
+});
+
+test("plan: figures inside a \\subimport resolve against that folder", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\begin{document}\\subimport{ch/}{one}\\end{document}"),
+    "ch/one.tex": f("\\includegraphics{pic}"), "ch/pic.png": bin(),
+  });
+  assert.deepEqual(keepAll(p), []);
+});
+
+test("plan: a figure used only by a class file, such as a logo, is kept", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{journal}\\begin{document}x\\end{document}"),
+    "journal.cls": f("\\newcommand\\logo{\\includegraphics{logo}}"), "logo.pdf": bin(), "old.pdf": bin(),
+  });
+  assert.deepEqual(keepAll(p), ["old.pdf"]);
+});
+
+test("plan: a path that does not resolve while a file of that name exists keeps every file of that kind", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\begin{document}\\input{../elsewhere/intro}\\includegraphics{../x/a}\\end{document}"),
+    "sub/intro.tex": f("i"), "sub/a.png": bin(), "other.tex": f("o"),
+  });
+  assert.deepEqual(keepAll(p), []);
+  assert.equal(p.notes.filter((n) => /^Every/.test(n)).length, 2);
+});
+
+test("plan: a name from the TeX installation, such as glyphtounicode, does not stop the cleanup", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\input{glyphtounicode}\\begin{document}\\includegraphics{example-image-a}\\end{document}"),
+    "unused.tex": f("u"), "unused.png": bin(),
+  });
+  assert.deepEqual(keepAll(p), ["unused.png", "unused.tex"]);
+});
+
+test("plan: a text file that is not UTF-8 keeps every .tex file and figure, and goes in unchanged", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\begin{document}\\input{latin}\\end{document}"),
+    "latin.tex": { size: 10, unreadable: true }, "fig.png": bin(), "spare.tex": f("s"),
+  });
+  assert.deepEqual(keepAll(p), []);
+  assert.equal(p.rows.find((r) => r.path === "latin.tex").cleaned, undefined);
+  assert.match(p.notes.join(" "), /not UTF-8/);
+  assert.equal(p.notes.length, 1, p.notes.join(" | "));
+  assert.equal(p.rows.find((r) => r.path === "latin.tex").reason, "Not UTF-8: goes in unchanged");
+});
+
+test("plan: the anc folder is ancillary and stays, build files and all", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\begin{document}x\\end{document}"),
+    "anc/data.csv": bin(), "anc/plot.png": bin(), "anc/run.log": bin(),
+  });
+  assert.deepEqual(keepAll(p), []);
+});
+
+test("plan: a verbatim environment defined in the preamble is protected in every file", () => {
+  const p = AC.plan({
+    "main.tex": f("\\documentclass{article}\\lstnewenvironment{code}{}{}\\begin{document}\\input{body}\\end{document}"),
+    "body.tex": f("\\begin{code}\nx % kept\n\\end{code}\n% gone"),
+  });
+  assert.equal(p.rows.find((r) => r.path === "body.tex").cleaned.text, "\\begin{code}\nx % kept\n\\end{code}");
+  assert.deepEqual(p.verbatim, ["code"]);
 });
