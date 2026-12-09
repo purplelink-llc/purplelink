@@ -143,6 +143,7 @@
   }
 
   function parseBibtexFields(body, e) {
+    e._tex = true; // values are LaTeX: a $ is math, not a dollar sign
     // tokenize key = value pairs, respecting brace/quote balance
     var i = 0, n = body.length;
     while (i < n) {
@@ -176,6 +177,9 @@
         while (i < n && body[i] !== "," ) { val += body[i]; i++; }
       }
       val = val.replace(/\s+/g, " ").trim();
+      // LaTeX escapes are read as plain text (\& is "&"), so RIS and EndNote output get the real character; serBibtex
+      // escapes them again. \$ stays as written (a bare $ in BibTeX is math). doi and url keep what was written.
+      if (key !== "doi" && key !== "url") val = val.replace(/\\([&%#_])/g, "$1");
       assignBibtexField(key, val, e);
       while (i < n && body[i] !== ",") i++;
       i++; // skip comma
@@ -321,7 +325,11 @@
   function serBibtex(e, idx) {
     var t = NEUTRAL_TO_BIBTEX[e.type] || "misc";
     var lines = ["@" + t + "{" + makeKey(e) + "," ];
-    function f(k, v) { if (v) lines.push("  " + k + " = {" + v + "},"); }
+    // Values from RIS and EndNote are plain text: a bare & stops LaTeX ("Computers & Security") and a bare % comments
+    // out the rest of the line, so & % # _ are escaped (2026-12-09). doi and url are written as given.
+    var special = e._tex ? /(^|[^\\])([&%#_])/g : /(^|[^\\])([&%#_$])/g;
+    function texEscape(v) { return String(v).replace(special, "$1\\$2").replace(special, "$1\\$2"); }
+    function f(k, v) { if (v) lines.push("  " + k + " = {" + (k === "doi" || k === "url" ? v : texEscape(v)) + "},"); }
     f("title", e.title);
     if (e.authors.length) f("author", e.authors.join(" and "));
     f("year", e.year);
