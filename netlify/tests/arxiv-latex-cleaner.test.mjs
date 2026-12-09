@@ -240,7 +240,8 @@ test("page: every HowTo step in the structured data is on the page", () => {
 
 test("page: scripts are self-hosted and there are no inline styles or handlers", () => {
   for (const m of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) assert.match(m[1], /^\//, m[1]);
-  assert.match(html, /<script src="\/assets\/vendor\/jszip\/jszip\.min\.js" defer><\/script>/);
+  // CI stamps asset URLs with ?v= before the tests run.
+  assert.match(html, /<script src="\/assets\/vendor\/jszip\/jszip\.min\.js(\?v=[^"]*)?" defer><\/script>/);
   assert.doesNotMatch(html, /\sstyle="/);
   assert.doesNotMatch(html, /\son[a-z]+="/);
   const js = read(DIR + "arxiv-cleaner.js");
