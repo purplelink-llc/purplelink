@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Fix LaTeX errors with AI: what to send and what to check</title>
+    <meta name="description" content="Get a useful AI answer for a LaTeX error: build so the log names the line, send the error, nearby lines and preamble, then check the fix compiles.">
+    <link rel="canonical" href="https://purplelink.llc/guides/fix-latex-errors-with-ai/">
+    <meta property="og:title" content="Fix LaTeX errors with AI: what to send and what to check">
+    <meta property="og:description" content="Three commands to give an AI model what it needs to fix a LaTeX error, three reproduced errors with fixes that compiled, and how to check the answer.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/fix-latex-errors-with-ai/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-fix-latex-errors-with-ai.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Fix LaTeX errors with AI: what to send and what to check">
+    <meta name="twitter:description" content="Three commands to give an AI model what it needs to fix a LaTeX error, three reproduced errors with fixes that compiled, and how to check the answer.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-fix-latex-errors-with-ai.jpg">
+    <meta name="twitter:image:alt" content="Fix LaTeX errors with AI, a how-to guide">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Fix LaTeX errors with AI: what to send and what to check",
+      "description": "Get a useful AI answer for a LaTeX error: build so the log names the line, send the error, nearby lines and preamble, then check the fix compiles.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      },
+      "datePublished": "2026-12-09",
+      "dateModified": "2026-12-09",
+      "image": "https://purplelink.llc/assets/og/cards/guides-fix-latex-errors-with-ai.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/fix-latex-errors-with-ai/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Fix LaTeX errors with AI",
+          "item": "https://purplelink.llc/guides/fix-latex-errors-with-ai/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Should I paste my whole log into ChatGPT or Claude?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Send the first error, the lines around it and your preamble. The full log is mostly package loading messages, and the first error is the one to fix."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why does my error point at the end of the file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Errors such as File ended while scanning mean TeX reached the end while still waiting for a closing brace. The cause is earlier, usually an unclosed brace in a command such as \\section."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I know a package an AI suggests is real?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Run kpsewhich with the file name, for example kpsewhich url.sty. It prints the path when the package is installed and nothing when it is not."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+    <script src="/mtx-trial-door.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">How-to</p>
+        <h1 class="post-title">Fix LaTeX errors with AI: what to send and what to check</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-09">December 9, 2026</time></p>
+        <p class="post-lede">An AI model fixes most LaTeX errors when it sees the error, the nearby lines and your preamble. These are the commands to collect them, and the checks to run on its answer.</p>
+      </div>
+
+      <article class="post-body">
+        <p>An AI model can fix most LaTeX errors if you send it the right three things: the error, the lines around it and your preamble. It also gets some wrong in ways that are easy to catch. These are the steps I use, tested on December 9, 2026 with TeX Live 2026 (TinyTeX), pdfTeX 1.40.29 and latexmk 4.88 on a Mac.</p>
+
+        <h2>1. Build so the log names the file and line</h2>
+        <p>Run the build from Terminal in the project folder:</p>
+        <pre><code>latexmk -pdf -interaction=nonstopmode -halt-on-error -file-line-error main.tex</code></pre>
+        <p>The -file-line-error option makes each error start with the file name and line number (for example <code>./main.tex:3: Undefined control sequence.</code>), and -halt-on-error stops at the first one.</p>
+
+        <h2>2. Take the first error only</h2>
+        <p>Later errors often follow from the first, so fix that one and rebuild. This prints the first error and the three log lines after it:</p>
+        <pre><code>grep -n -m1 -A3 -E &#x27;^\./?[A-Za-z0-9_-]+\.tex:[0-9]+: |^! &#x27; main.log</code></pre>
+        <p>For a missing package it printed:</p>
+        <pre><code>./main.tex:3: Undefined control sequence.
+l.3 Our data and code are at \url
+                                 {https://example.org/data}.</code></pre>
+
+        <h2>3. Send the error, the lines around it and the preamble</h2>
+        <p>The model cannot see your project. Without the preamble it guesses which packages you load. Set N to the line number from the error, and this prints five lines either side of it:</p>
+        <pre><code>N=3; sed -n &quot;$((N&gt;5?N-5:1)),$((N+5))p&quot; main.tex</code></pre>
+        <p>This prints the preamble (everything up to <code>\begin{document}</code>):</p>
+        <pre><code>sed -n &#x27;1,/\\begin{document}/p&#x27; main.tex</code></pre>
+        <p>Paste the error, those lines and the preamble, and ask for the smallest change that fixes the error. Leave out the full log (mostly package loading messages) and any unpublished text the model does not need.</p>
+
+        <h2>Three errors I reproduced, and the fixes that compiled</h2>
+        <ul>
+          <li><strong>Undefined control sequence at \url.</strong> The document used \url without loading a package that defines it. Adding <code>\usepackage{url}</code> to the preamble fixed it.</li>
+          <li><strong>Missing $ inserted.</strong> The text said model_v2. An underscore outside math mode starts a subscript, so TeX inserts math mode. Writing <code>model\_v2</code> fixed it.</li>
+          <li><strong>File ended while scanning use of \@xdblarg.</strong> A <code>\section{Results</code> had no closing brace. This error names no line, because TeX only notices at the end of the file. Look for the unclosed brace earlier in the file, here three lines before the end.</li>
+        </ul>
+        <p>After each fix, the same build command finished with exit status 0 and wrote the PDF.</p>
+
+        <h2>4. Check the answer before you keep it</h2>
+        <ul>
+          <li><strong>The package exists.</strong> Models sometimes name packages that do not exist. <code>kpsewhich url.sty</code> prints the file's path when it is installed and prints nothing (exit status 1) when it is not.</li>
+          <li><strong>Nothing else changed.</strong> Keep a copy before you apply a suggested edit, then compare: <code>cp main.tex main.tex.bak</code> before, <code>diff -u main.tex.bak main.tex</code> after. A fix for one error should not delete a paragraph.</li>
+          <li><strong>The build passes.</strong> Rerun the build command. If a new first error appears, go back to step 2.</li>
+        </ul>
+
+        <h2>Editors with AI fixes built in</h2>
+        <p>Two editors do these steps for you. Overleaf's Error Assist appears in the error logs, explains the error and suggests a fix. The free plan allows 5 AI uses per day, and paid plans allow more. Overleaf's documentation says to review suggestions before applying them. On a Mac, <a href="/moderntex/">ModernTex</a> (the LaTeX editor I make) has Fix with AI, which reads the file and log of the failed build and shows the proposed repair as a diff before anything changes. By default it runs on Apple Intelligence on your Mac and sends nothing. If you choose your own Claude or OpenAI account instead, it asks first.</p>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>December 9, 2026. The errors and fixes above were built on that date. Overleaf's plan limits are from its plans page on the same day.</p>
+        <ul>
+          <li>Overleaf: <a href="https://www.overleaf.com/about/ai-features" rel="noopener">AI features</a>, <a href="https://docs.overleaf.com/integrations-and-add-ons/ai-features" rel="noopener">AI features documentation</a> and <a href="https://www.overleaf.com/user/subscription/plans" rel="noopener">plans</a>.</li>
+          <li>For the meaning of each error, see <a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>, <a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a> and <a href="/latex-errors/runaway-argument/">Runaway argument</a>.</li>
+        </ul>
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Should I paste my whole log into ChatGPT or Claude?</summary><div class="faq-body">No. Send the first error, the lines around it and your preamble. The full log is mostly package loading messages, and the first error is the one to fix.</div></details>
+        <details><summary>Why does my error point at the end of the file?</summary><div class="faq-body">Errors such as File ended while scanning mean TeX reached the end while still waiting for a closing brace. The cause is earlier, usually an unclosed brace in a command such as \section.</div></details>
+        <details><summary>How do I know a package an AI suggests is real?</summary><div class="faq-body">Run kpsewhich with the file name, for example kpsewhich url.sty. It prints the path when the package is installed and nothing when it is not.</div></details>
+      </section>
+
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of this guide</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex explains build errors in plain language, and Fix with AI shows each proposed repair as a diff before it changes your file. $19.99 once, after a free 7-day trial.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="guides:fix-latex-errors-with-ai:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/" data-track="guide_mtx_click" data-track-meta="guides:fix-latex-errors-with-ai:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">No account, and the trial is the complete app.</p>
+      </section>
+
+      <nav class="tool-related" aria-label="Related tools and guides">
+        <h2>Related tools and guides</h2>
+        <ul>
+          <li><a href="/moderntex/">ModernTex, a LaTeX editor for the Mac</a></li>
+          <li><a href="/latex-errors/">LaTeX error messages explained</a></li>
+          <li><a href="/guides/vscode-latex-workshop-mac/">VS Code and LaTeX Workshop on a Mac</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

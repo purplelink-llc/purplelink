@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>How to track your paper&#x27;s views, downloads and citations</title>
+    <meta name="description" content="Where to see citations, reads and downloads for a published paper: Google Scholar alerts, OpenAlex and Crossref counts, publisher metrics and Altmetric.">
+    <link rel="canonical" href="https://purplelink.llc/guides/track-paper-views-downloads-citations/">
+    <meta property="og:title" content="How to track your paper&#x27;s views, downloads and citations">
+    <meta property="og:description" content="Citations, reads and downloads each come from a different place. Where to look for each, with tested commands and why the counts differ.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/track-paper-views-downloads-citations/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-track-paper-views-downloads-citations.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="How to track your paper&#x27;s views, downloads and citations">
+    <meta name="twitter:description" content="Citations, reads and downloads each come from a different place. Where to look for each, with tested commands and why the counts differ.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-track-paper-views-downloads-citations.jpg">
+    <meta name="twitter:image:alt" content="How to track your paper&#x27;s views, downloads and citations">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "How to track your paper's views, downloads and citations",
+      "description": "Where to see citations, reads and downloads for a published paper: Google Scholar alerts, OpenAlex and Crossref counts, publisher metrics and Altmetric.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      },
+      "datePublished": "2026-12-09",
+      "dateModified": "2026-12-09",
+      "image": "https://purplelink.llc/assets/og/cards/guides-track-paper-views-downloads-citations.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/track-paper-views-downloads-citations/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Track your paper's views, downloads and citations",
+          "item": "https://purplelink.llc/guides/track-paper-views-downloads-citations/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Why does Google Scholar show more citations than Crossref?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each source indexes different citing documents. Google Scholar includes theses, preprints and other documents it finds on the web. Crossref counts only citing works whose publishers send reference lists to Crossref. For the paper in this guide, OpenAlex showed 113,282 citations and Crossref 80,275 on the same day."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I see how many times my arXiv paper was downloaded?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. arXiv tracks overall downloads but does not give per-paper counts, because it cannot guarantee those numbers are accurate. Views on a journal version or on ResearchGate are counted by those hosts instead."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which number should I put on my CV?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Use one source for every paper and name it with the date, for example Google Scholar citations as of December 2026. Mixing sources makes the numbers incomparable."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">How-to</p>
+        <h1 class="post-title">How to track your paper&#x27;s views, downloads and citations</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-09">December 9, 2026</time></p>
+        <p class="post-lede">Citations, views and downloads each come from a different place, and the counts rarely agree. Here is where to look for each one and how far to trust it.</p>
+      </div>
+
+      <article class="post-body">
+        <p>No single service counts everything about a paper. Citations come from citation indexes, views and downloads come from wherever the paper is hosted, and each source counts in its own way. This guide says where to find each number and how far to trust it. I ran every command below on December 9, 2026.</p>
+
+        <h2>One paper, three citation counts</h2>
+        <p>On December 9, 2026, the paper "Deep learning" (LeCun, Bengio and Hinton, Nature, 2015, DOI 10.1038/nature14539) had 113,282 citations in OpenAlex, 80,275 in Crossref and 89k on its own Nature page. The same Nature page showed 1.28m accesses and an Altmetric score of 1674. The counts differ because each source indexes a different set of citing documents (Crossref, for example, counts only citing works whose publishers send their reference lists to Crossref). Pick one source, and report its name and the date next to the number.</p>
+
+        <h2>Citations: Google Scholar alerts</h2>
+        <p>Google Scholar is the easiest way to get told about new citations, and it needs a Scholar profile. Its help page gives two routes:</p>
+        <ol>
+          <li><strong>Every paper on your profile.</strong> Open your profile, click Follow next to your name, tick New citations to my articles, and click Done. Scholar emails you when a newly indexed article cites any of your papers.</li>
+          <li><strong>One paper.</strong> Click the paper's Cited by number, then click the envelope icon in the left sidebar.</li>
+        </ol>
+        <p>Click a paper's title on your profile to see its citation graph over time. Scholar also counts documents it finds on the web, such as theses and preprints, so expect its numbers to differ from the sources below.</p>
+
+        <h2>Citations without an account: OpenAlex and Crossref</h2>
+        <p>OpenAlex and Crossref are free and need no sign-in. On a Mac, Terminal already has curl and Python 3. This prints the title, the total citation count and the counts for the three most recent years from OpenAlex:</p>
+        <pre><code>curl -s &quot;https://api.openalex.org/works/doi:10.1038/nature14539&quot; | python3 -c &quot;import sys,json; d=json.load(sys.stdin); print(d[&#x27;title&#x27;], d[&#x27;cited_by_count&#x27;]); [print(y[&#x27;year&#x27;], y[&#x27;cited_by_count&#x27;]) for y in d[&#x27;counts_by_year&#x27;][:3]]&quot;</code></pre>
+        <p>It printed:</p>
+        <pre><code>Deep learning 113282
+2026 15965
+2025 16167
+2024 13871</code></pre>
+        <p>This asks Crossref for the same paper:</p>
+        <pre><code>curl -s &quot;https://api.crossref.org/works/10.1038/nature14539&quot; | python3 -c &quot;import sys,json; d=json.load(sys.stdin)[&#x27;message&#x27;]; print(d[&#x27;title&#x27;][0], d[&#x27;is-referenced-by-count&#x27;])&quot;</code></pre>
+        <p>It printed <code>Deep learning 80275</code>. Put your own DOI in place of 10.1038/nature14539 in either command. Check that the printed title is your paper. In my tests, Semantic Scholar's DOI lookup returned an unrelated paper for one DOI and nothing for another, so I left it out.</p>
+
+        <h2>Views and downloads: where the paper is hosted</h2>
+        <p>Views and downloads are counted by whoever serves the file, so you see them on each host separately.</p>
+        <ul>
+          <li><strong>The publisher's article page.</strong> Many show metrics near the title. Nature's page for the paper above shows accesses, citations and an Altmetric score, with a Metrics details link.</li>
+          <li><strong>ResearchGate.</strong> Open the Stats tab on your profile, then Reads. ResearchGate counts a read when someone views the summary (title, abstract and authors), clicks a figure, or views or downloads the full text. It tracks full-text reads separately and leaves out reads by you, your co-authors and bots.</li>
+          <li><strong>arXiv.</strong> arXiv does not give per-paper download counts. Its statistics page says it tracks overall downloads but not individual papers, because it cannot guarantee those numbers are accurate.</li>
+        </ul>
+
+        <h2>Attention: the Altmetric bookmarklet</h2>
+        <p>Altmetric counts mentions outside journals (news, blogs, policy documents and social media). Its bookmarklet is free for Chrome, Firefox and Safari. You sign up with an institutional email address (a Gmail address is refused). Then open your paper's page and click Altmetric it. It works on PubMed, arXiv and pages with a DOI and citation metadata.</p>
+
+        <h2>Watch the trend inside Google Scholar</h2>
+        <p>A total tells you little about whether a paper is still being cited this year. <a href="/scholar-utility-belt/">Scholar Utility Belt</a>, a free Chrome extension I make, adds citation velocity (citations per year) and journal rankings next to Google Scholar results, so you can compare your papers with others on the same page.</p>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>December 9, 2026. Counts change daily, so rerun the commands for current numbers.</p>
+        <ul>
+          <li>Google Scholar: <a href="https://scholar.google.com/intl/en/scholar/citations.html" rel="noopener">Google Scholar Citations help</a>.</li>
+          <li>OpenAlex: <a href="https://api.openalex.org/works/doi:10.1038/nature14539" rel="noopener">the API record for the example paper</a>. Crossref: <a href="https://api.crossref.org/works/10.1038/nature14539" rel="noopener">the API record</a>.</li>
+          <li>Nature: <a href="https://www.nature.com/articles/nature14539" rel="noopener">the article page</a>.</li>
+          <li>ResearchGate: <a href="https://help.researchgate.net/stats/reads.md" rel="noopener">what counts as a read</a>. arXiv: <a href="https://info.arxiv.org/help/faq/statfaq.html" rel="noopener">statistics FAQ</a>.</li>
+          <li>Altmetric: <a href="https://www.altmetric.com/solutions/free-tools/bookmarklet/" rel="noopener">bookmarklet page</a>.</li>
+        </ul>
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Why does Google Scholar show more citations than Crossref?</summary><div class="faq-body">Each source indexes different citing documents. Google Scholar includes theses, preprints and other documents it finds on the web. Crossref counts only citing works whose publishers send reference lists to Crossref. For the paper in this guide, OpenAlex showed 113,282 citations and Crossref 80,275 on the same day.</div></details>
+        <details><summary>Can I see how many times my arXiv paper was downloaded?</summary><div class="faq-body">No. arXiv tracks overall downloads but does not give per-paper counts, because it cannot guarantee those numbers are accurate. Views on a journal version or on ResearchGate are counted by those hosts instead.</div></details>
+        <details><summary>Which number should I put on my CV?</summary><div class="faq-body">Use one source for every paper and name it with the date, for example Google Scholar citations as of December 2026. Mixing sources makes the numbers incomparable.</div></details>
+      </section>
+
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of this guide</p>
+        <h2>Citation trends inside Google Scholar</h2>
+        <p>Scholar Utility Belt adds citation velocity, journal rankings and retraction alerts to Google Scholar. The core is free and needs no account.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/scholar-utility-belt/" data-track="guide_sub_click" data-track-meta="guides:track-paper-views-downloads-citations:end-page">See Scholar Utility Belt</a>
+        </div>
+      </section>
+
+      <nav class="tool-related" aria-label="Related tools and guides">
+        <h2>Related tools and guides</h2>
+        <ul>
+          <li><a href="/scholar-utility-belt/">Scholar Utility Belt, rankings and metrics in Google Scholar</a></li>
+          <li><a href="/guides/best-chrome-extensions-for-google-scholar/">Chrome extensions for Google Scholar compared</a></li>
+          <li><a href="/guides/best-academic-record-tracking-software/">Software for tracking your academic record</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
