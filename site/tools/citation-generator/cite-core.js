@@ -31,16 +31,19 @@
     do { prev = t; t = t.replace(/<\/?[A-Za-z][^<>]*>/g, ""); } while (t !== prev);
     return t.replace(/\s+/g, " ").trim();
   }
+  // The author list ends with one period: "King, M. L., Jr." already has it, "Smith, J., III" and an organization
+  // name ("World Health Organization") need it.
+  function endDot(s) { return /\.$/.test(s) ? s : s + "."; }
   function joinNonEmpty(parts, sep) {
     return parts.filter(function (p) { return clean(p) !== ""; }).join(sep);
   }
 
-  // Author objects: { family, given }
+  // Author objects: { family, given, suffix } (suffix: Jr., Sr., II, III, IV; optional).
   // Name fields are HTML-escaped here because every formatter renders
   // its output via innerHTML; initials() is already alpha-only.
   function lastFirst(a) {
-    var fam = esc(clean(a.family)), giv = esc(clean(a.given));
-    if (fam && giv) return fam + ", " + giv;
+    var fam = esc(clean(a.family)), giv = esc(clean(a.given)), suf = esc(clean(a.suffix));
+    if (fam && giv) return fam + ", " + giv + (suf ? ", " + suf : "");   // King, Martin Luther, Jr. (MLA, Chicago)
     return fam || giv || "";
   }
   function initials(given) {
@@ -53,15 +56,15 @@
   }
   function famInit(a) {
     var fam = esc(clean(a.family)), ini = initials(a.given);
-    return joinNonEmpty([fam, ini], ", ");
+    return joinNonEmpty([fam, ini, esc(clean(a.suffix))], ", ");   // King, M. L., Jr. (APA)
   }
   // First Last (for MLA after first author, and IEEE: F. Last)
   function givenFamily(a) {
-    return joinNonEmpty([esc(clean(a.given)), esc(clean(a.family))], " ");
+    return joinNonEmpty([esc(clean(a.given)), esc(clean(a.family)), esc(clean(a.suffix))], " ");
   }
   function ieeeName(a) {
     var ini = initials(a.given);
-    return joinNonEmpty([ini, esc(clean(a.family))], " ");
+    return joinNonEmpty([ini, esc(clean(a.family)), esc(clean(a.suffix))], " ");
   }
 
   // ---- formatters -------------------------------------------------
@@ -85,7 +88,7 @@
   function formatAPA(d) {
     var parts = [];
     var auth = apaAuthors(d.authors);
-    if (auth) parts.push(auth);
+    if (auth) parts.push(endDot(auth));
     if (d.year) parts.push("(" + esc(d.year) + ").");
     else parts.push("(n.d.).");
     if (d.title) {
@@ -151,7 +154,7 @@
   function formatMLA(d) {
     var parts = [];
     var auth = mlaAuthors(d.authors);
-    if (auth) parts.push(auth + ".");
+    if (auth) parts.push(endDot(auth));
     if (d.title) {
       if (d.type === "book") parts.push("<em>" + esc(titleCase(d.title)) + "</em>.");
       else parts.push("“" + esc(titleCase(d.title)) + ".”");
@@ -188,7 +191,7 @@
   function formatChicago(d) {
     var parts = [];
     var auth = chicagoAuthors(d.authors);
-    if (auth) parts.push(auth + ".");
+    if (auth) parts.push(endDot(auth));
     if (d.year) parts.push(esc(d.year) + ".");
     if (d.title) {
       if (d.type === "book") parts.push("<em>" + esc(titleCase(d.title)) + "</em>.");
@@ -264,7 +267,7 @@
   function formatACM(d) {
     var parts = [];
     var auth = acmAuthors(d.authors);
-    if (auth) parts.push(auth + ".");
+    if (auth) parts.push(endDot(auth));
     if (d.year) parts.push(esc(d.year) + ".");
     var pages = d.pages ? pageRange(d.pages) : "";
     if (d.type === "book") {
@@ -328,7 +331,7 @@
       var m = json.message;
       if (!m) throw { kind: "notfound" };
       var authors = (m.author || []).map(function (a) {
-        return { family: a.family || a.name || "", given: a.given || "" };
+        return { family: a.family || a.name || "", given: a.given || "", suffix: a.suffix || "" };
       });
       var isBook = /book/i.test(m.type || "");
       return {
@@ -356,18 +359,21 @@
       var rec = json["ISBN:" + isbn];
       if (!rec) throw { kind: "notfound" };
       var authors = (rec.authors || []).map(function (a) {
-        var name = clean(a.name);
+        var name = clean(a.name), suffix = "";
+        // A generational suffix ("Martin Luther King, Jr.") is not "family, given": take it off first.
+        var sm = /,?\s+(Jr\.?|Sr\.?|II|III|IV)$/.exec(name);
+        if (sm) { suffix = sm[1]; name = clean(name.slice(0, sm.index)); }
         // "Jane Smith" -> family Smith, given Jane (best-effort). "Smith, Jane" is taken as written. Lowercase particles
         // before the surname stay with it: "Bessel van der Kolk" -> family "van der Kolk" (APA: van der Kolk, B.).
         var comma = name.indexOf(",");
-        if (comma > 0) return { family: clean(name.slice(0, comma)), given: clean(name.slice(comma + 1)) };
+        if (comma > 0) return { family: clean(name.slice(0, comma)), given: clean(name.slice(comma + 1)), suffix: suffix };
         var parts = name.split(/\s+/);
         if (parts.length >= 2) {
           var k = parts.length - 1;
           while (k > 1 && /^(van|von|der|den|de|del|della|di|da|das|dos|du|la|le|ten|ter|bin|ibn|al)$/.test(parts[k - 1])) k--;
-          return { family: parts.slice(k).join(" "), given: parts.slice(0, k).join(" ") };
+          return { family: parts.slice(k).join(" "), given: parts.slice(0, k).join(" "), suffix: suffix };
         }
-        return { family: name, given: "" };
+        return { family: name, given: "", suffix: suffix };
       });
       var pub = rec.publishers && rec.publishers[0] && rec.publishers[0].name;
       var year = "";
