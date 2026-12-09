@@ -39,6 +39,11 @@ APPS = {
         "href": "/outbound-veil/",
         "meta": "Free for 7 days, then $29.99 once. Needs macOS 14 or later.",
     },
+    "modernpaper": {
+        "name": "ModernPaper",
+        "href": "/modernpaper/",
+        "meta": "Free for 7 days, then $49 once. Needs macOS 14 or later.",
+    },
     "vitae": {
         "name": "Vitae",
         "href": "/vitae/",
@@ -72,6 +77,11 @@ OFFERS = {
         "moderntex",
         "This gives you one formatted citation to copy and does not keep your reference list.",
         "ModernTex suggests citations from your .bib files as you type, searching by author, title or key.",
+    ),
+    "pdf-citation-generator": (
+        "modernpaper",
+        "This cites one PDF at a time and keeps nothing.",
+        "ModernPaper is a PDF reader for papers, with highlights and notes, a search index across your PDFs, and OCR so scanned articles search like any other file.",
     ),
     "reference-converter": (
         "moderntex",
