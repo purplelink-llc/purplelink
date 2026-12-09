@@ -106,6 +106,48 @@
     return words >= 10 && unseen / words > 0.5;
   }
 
+  /* A word whose box lies mostly outside the drawn page cannot be seen, but it is still in the file. This is how a
+     page cropped to hide part of it (the CropBox) leaks: the cropped-off text can be selected, copied and searched.
+     Text placed past the page edge is the same case. rect is in canvas pixels. */
+  function isOffPage(rect, width, height) {
+    var w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
+    if (!(w > 0) || !(h > 0)) return false;
+    var iw = Math.max(0, Math.min(width, rect.x1) - Math.max(0, rect.x0));
+    var ih = Math.max(0, Math.min(height, rect.y1) - Math.max(0, rect.y0));
+    return (iw * ih) / (w * h) < 0.5;
+  }
+
+  /* The text a page draws outside its visible area. pdf.js leaves such text out of getTextContent, but the operator
+     list still draws it (clipped), so a run of drawn text whose letters never appear in the page's visible text was
+     drawn off the page: cropped off, or placed past the edge. Letters only, lower case and NFKC, so spacing,
+     ligatures and line breaks do not matter. Runs of fewer than 6 letters are left out. runs: strings from the
+     operator list; visible: the getTextContent strings. Returns the runs, trimmed. */
+  function letterKey(s) {
+    return String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  }
+  /* A place made of fewer than 6 letters and digits is left out: journals and PDF tools put tiny markers such as
+     "10B" on their pages, and an SSN or a name is longer. */
+  function longEnough(text) {
+    return letterKey(text).length >= 6;
+  }
+  function outsideRuns(runs, visible) {
+    var seen = letterKey(visible.join(""));
+    var out = [];
+    runs.forEach(function (r) {
+      var k = letterKey(r);
+      if (k.length >= 6 && seen.indexOf(k) === -1) out.push(String(r).replace(/\s+/g, " ").trim());
+    });
+    return out;
+  }
+
+  /* Text under 2 points (about 0.7 mm) cannot be read on the page or in print but copies like any other text. Words
+     of three or more letters or digits only, as in isUnseen. sizePt is the font size in PDF points. */
+  var TINY_PT = 2;
+  function isTiny(sizePt, text) {
+    var letters = (String(text).match(/[\p{L}\p{N}]/gu) || []).length;
+    return sizePt > 0 && sizePt < TINY_PT && letters >= 3;
+  }
+
   /* words: in reading order, each { text, hidden, y, size }. Joins neighbouring hidden words on one line. */
   function groupPlaces(words) {
     var places = [];
@@ -148,6 +190,10 @@
     pageUnverified: pageUnverified,
     groupPlaces: groupPlaces,
     rectsOverlap: rectsOverlap,
+    isOffPage: isOffPage,
+    isTiny: isTiny,
+    outsideRuns: outsideRuns,
+    longEnough: longEnough,
     classifyPage: classifyPage
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
