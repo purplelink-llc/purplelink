@@ -40,15 +40,20 @@
   function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
 
   async function pageHasInvisibleText(pdfjs, page) {
-    var info = { images: false, invisible: false };
+    var info = { images: false, invisible: false, runs: [] };
     try {
-      var ops = await page.getOperatorList();
+      // Page content only: getTextContent leaves out annotation text (filled form fields, notes), so drawing their
+      // appearances here would report every filled field as text outside the page.
+      var ops = await page.getOperatorList({ annotationMode: pdfjs.AnnotationMode ? pdfjs.AnnotationMode.DISABLE : undefined });
       var OPS = pdfjs.OPS;
       var imageOps = [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat, OPS.paintJpegXObject].filter(function (v) { return v != null; });
       for (var i = 0; i < ops.fnArray.length; i++) {
         var fn = ops.fnArray[i];
         if (imageOps.indexOf(fn) !== -1) info.images = true;
         else if (fn === OPS.setTextRenderingMode && ops.argsArray[i] && ops.argsArray[i][0] === 3) info.invisible = true;
+        else if ((fn === OPS.showText || fn === OPS.showSpacedText) && ops.argsArray[i] && Array.isArray(ops.argsArray[i][0])) {
+          info.runs.push(ops.argsArray[i][0].map(function (g) { return g && typeof g === "object" ? g.unicode || "" : ""; }).join(""));
+        }
       }
     } catch (e) { /* operator scan is best effort */ }
     return info;
@@ -98,9 +103,11 @@
           x0: Math.min(pts[0][0], pts[1][0], pts[2][0], pts[3][0]), x1: Math.max(pts[0][0], pts[1][0], pts[2][0], pts[3][0]),
           y0: Math.min(pts[0][1], pts[1][1], pts[2][1], pts[3][1]), y1: Math.max(pts[0][1], pts[1][1], pts[2][1], pts[3][1])
         };
-        var hidden = core.isCovered(core.regionStats(pixels, canvas.width, canvas.height, rect));
-        var unseen = !hidden && core.isUnseen(core.inkStats(pixels, canvas.width, canvas.height, rect), wd.text);
-        words.push({ text: wd.text, hidden: hidden, unseen: unseen, y: tx[5], size: size, rect: rect });
+        // Cropped off, past the page edge, or too small to read: not drawn where anyone can see it, still in the file.
+        var off = core.isOffPage(rect, canvas.width, canvas.height) || core.isTiny(size / vp.scale, wd.text);
+        var hidden = !off && core.isCovered(core.regionStats(pixels, canvas.width, canvas.height, rect));
+        var unseen = !off && !hidden && core.isUnseen(core.inkStats(pixels, canvas.width, canvas.height, rect), wd.text);
+        words.push({ text: wd.text, hidden: hidden, unseen: unseen, off: off, y: tx[5], size: size, rect: rect });
       });
     });
 
@@ -109,6 +116,12 @@
     var unverified = core.pageUnverified(words.length, unseenCount);
     var unseenPlaces = unverified ? [] : core.groupPlaces(words.map(function (x) {
       return { text: x.text, hidden: x.unseen, y: x.y, size: x.size };
+    }));
+    var ops = await pageHasInvisibleText(pdfjs, page);
+    var offPlaces = core.groupPlaces(words.map(function (x) {
+      return { text: x.text, hidden: x.off, y: x.y, size: x.size };
+    })).filter(function (pl) { return core.longEnough(pl.text); }).concat(core.outsideRuns(ops.runs, tc.items.map(function (it) { return typeof it.str === "string" ? it.str : ""; })).map(function (t) {
+      return { text: t, words: core.splitWords(t).length || 1, masked: core.maskSnippet(t) };
     }));
     var hiddenRects = words.filter(function (x) { return x.hidden || (x.unseen && !unverified); }).map(function (x) { return x.rect; });
 
@@ -126,11 +139,10 @@
     }).length;
     var pendingRedact = annots.filter(function (a) { return a.subtype === "Redact"; }).length;
 
-    var ops = await pageHasInvisibleText(pdfjs, page);
     var kind = core.classifyPage({ images: ops.images, textItems: textItems, invisibleText: ops.invisible });
     canvas.width = 1; canvas.height = 1;
     page.cleanup();
-    return { n: n, places: places, unseenPlaces: unseenPlaces, unverified: unverified, kind: kind, overAnnot: overAnnot, pendingRedact: pendingRedact };
+    return { n: n, places: places, unseenPlaces: unseenPlaces, offPlaces: offPlaces, unverified: unverified, kind: kind, overAnnot: overAnnot, pendingRedact: pendingRedact };
   }
 
   function fieldRow(label, value) {
@@ -144,7 +156,8 @@
     results.textContent = "";
     var dark = pages.reduce(function (s, p) { return s + p.places.length; }, 0);
     var unseen = pages.reduce(function (s, p) { return s + p.unseenPlaces.length; }, 0);
-    var total = dark + unseen;
+    var off = pages.reduce(function (s, p) { return s + p.offPlaces.length; }, 0);
+    var total = dark + unseen + off;
     var h = el("h2", null, name);
     results.appendChild(h);
 
@@ -155,15 +168,16 @@
     verdict.appendChild(vh);
     if (dark) verdict.appendChild(el("p", null, "Text under a dark box can still be selected, copied and searched. Anyone who opens this file can read it."));
     if (unseen) verdict.appendChild(el("p", null, "Some text cannot be seen on the page but is still in the file: it sits under a white, grey or coloured box, or is drawn in the same colour as the page. It can be selected, copied and searched."));
+    if (off) verdict.appendChild(el("p", null, "Some text is outside the visible page or too small to read: cropped off, placed past the page edge, or set under 2 points. Cropping hides it from view but keeps it in the file, where it can be selected, copied and searched."));
     if (!total) verdict.appendChild(el("p", null, "This does not prove the file is safe. It only means this check found nothing. Check the limits above, and look at the metadata below."));
     if (truncated) verdict.appendChild(el("p", "rc-note", "Only the first " + MAX_PAGES + " pages were checked."));
     results.appendChild(verdict);
 
     pages.forEach(function (p) {
-      if (!p.places.length && !p.unseenPlaces.length && !p.unverified && p.kind === "text" && !p.overAnnot && !p.pendingRedact) return;
+      if (!p.places.length && !p.unseenPlaces.length && !p.offPlaces.length && !p.unverified && p.kind === "text" && !p.overAnnot && !p.pendingRedact) return;
       var card = el("div", "rc-card");
       var ch = el("h3");
-      ch.appendChild(el("span", "rc-tag", p.places.length || p.unseenPlaces.length ? "Found" : "Note"));
+      ch.appendChild(el("span", "rc-tag", p.places.length || p.unseenPlaces.length || p.offPlaces.length ? "Found" : "Note"));
       ch.appendChild(document.createTextNode("Page " + p.n));
       card.appendChild(ch);
       if (p.places.length) {
@@ -185,6 +199,16 @@
           ul2.appendChild(li);
         });
         card.appendChild(ul2);
+      }
+      if (p.offPlaces.length) {
+        card.appendChild(el("p", null, "Outside the visible page or too small to read: " + plural(p.offPlaces.length, "place", "places")));
+        var ul3 = el("ul", "rc-places");
+        p.offPlaces.forEach(function (pl) {
+          var li = el("li", null, pl.masked);
+          li.appendChild(el("span", "rc-words", " (" + plural(pl.words, "word", "words") + ")"));
+          ul3.appendChild(li);
+        });
+        card.appendChild(ul3);
       }
       if (p.unverified) card.appendChild(el("p", "rc-note", "Most of the text on this page did not show up when the page was drawn, often because a font could not be loaded. This page was not checked for text under light or coloured boxes."));
       if (p.overAnnot) card.appendChild(el("p", "rc-note", plural(p.overAnnot, "drawn shape or markup sits", "drawn shapes or markups sit") + " over this text. Shapes added in Preview or a PDF editor are separate objects and hide nothing."));
