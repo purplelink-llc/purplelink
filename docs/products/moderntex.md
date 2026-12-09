@@ -83,6 +83,20 @@ signs the appcast with the keychain EdDSA key, and uploads the DMG plus `appcast
 to the Blobs store via `netlify blobs:set`. Update the version text on
 `site/moderntex/index.html` and the changelog, then `bash scripts/deploy.sh`.
 
+## Trial counts (from the first release after 3.5.0)
+
+A trial copy sends two anonymous counts to `/.netlify/functions/track` (Ben's yes, 2026-12-08): `app_first_launch`
+once, in the launch that starts the trial, and `app_trial_screen` at most once a UTC day while the expired-trial
+screen is open. Body `{t, m: "moderntex:<version>", h: "app"}`, plain `ModernTex` user agent; the Setapp edition and
+any bundle id other than `com.moderntex.app` never send (`TrialPing`, `TrialPingSender` in the ModernTex repo).
+`stats.mjs` counts them per day as `appFirstLaunches` and `appTrialScreen`, apart from every site series.
+`appFirstLaunches` counts new installs that start a trial, buyers who download before entering a key included.
+
+- **Release rule:** the privacy page's "ModernTex trial counts" paragraph (`/privacy/#moderntex-trial-counts`) must be
+  live on purplelink.llc before any build carrying the counts is published, beta or public.
+- **Check after a deploy:** post `{"t":"app_first_launch","m":"moderntex:0.0.0","h":"app"}` once; version 0.0.0 is
+  stored but never counted.
+
 ## Rotating the update token
 
 ```
