@@ -88,6 +88,66 @@ MAX_MD_UPLOAD_BYTES = 2 * 1024 * 1024   # 2 MB cap for markdown files
 MAX_PDF_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB cap for PDFs to compress
 
 
+_MD_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+_MD_ITEM = re.compile(r"^\s*(?:[-*+]|\d{1,9}[.)])\s+\S")
+# A list may interrupt a paragraph only when it is a bullet or starts at 1, as in CommonMark; "2024. We found" on a
+# wrapped line stays text.
+_MD_ITEM_START = re.compile(r"^ {0,3}(?:[-*+]|1[.)])\s+\S")
+_MD_HEADING = re.compile(r"^ {0,3}#{1,6}\s+\S")
+
+
+def markdown_block_breaks(md: str) -> str:
+    """Insert the blank line Pandoc's Markdown needs before a heading or a list that follows a paragraph line.
+
+    Text from ChatGPT, GitHub and most editors writes "Steps:" and "1. First" on consecutive lines, and Pandoc's
+    reader then runs the list (or a heading) into the paragraph above. CommonMark and GitHub start the list there,
+    so this does the same, outside fenced code and $$ display math, and keeps every other line as it was. Lines
+    inside a list are left alone, so a tight list stays tight.
+    """
+    out: list[str] = []
+    fence = ""
+    in_math = False
+    prev = ""           # previous line, "" when blank
+    in_list = False
+    for line in md.split("\n"):
+        if fence:
+            if line.strip().startswith(fence):
+                fence = ""
+            out.append(line)
+            prev = line
+            continue
+        m = _MD_FENCE.match(line)
+        if m:
+            fence = m.group(1)[0] * 3
+            out.append(line)
+            prev, in_list = line, False
+            continue
+        if line.strip().count("$$") % 2 == 1:
+            in_math = not in_math
+            out.append(line)
+            prev = line
+            continue
+        if in_math:
+            out.append(line)
+            prev = line
+            continue
+        if not line.strip():
+            out.append(line)
+            prev, in_list = "", False
+            continue
+        is_item = bool(_MD_ITEM.match(line))
+        starts_block = bool(_MD_HEADING.match(line)) or (bool(_MD_ITEM_START.match(line)) and not in_list)
+        if starts_block and prev.strip() and not _MD_HEADING.match(prev):
+            out.append("")
+        out.append(line)
+        if is_item:
+            in_list = True
+        elif _MD_HEADING.match(line):
+            in_list = False
+        prev = line
+    return "\n".join(out)
+
+
 def validate_md_upload(filename: str, size_bytes: int) -> None:
     """Validate a markdown upload's name and size. Raises ValidationError."""
     if size_bytes <= 0:
