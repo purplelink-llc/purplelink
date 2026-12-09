@@ -1011,7 +1011,10 @@
   // ---------- JSON to CSV ----------
   /** JSON text with every integer literal of 16 digits or more turned into a marked string, outside strings only.
       JSON.parse rounds integers past 2^53 (tweet and order IDs); a string that starts with a NUL, which JSON text
-      cannot otherwise produce unescaped here, carries the digits through and is written back as the number. */
+      cannot otherwise produce unescaped here, carries the digits through and is written back as the number.
+      Object keys that look like array indexes ("2019", "0") get a leading U+0001 too: JS puts such keys before all
+      others, so a file with "country" then "2019", "2020" came out with the years first. The mark keeps them in file
+      order and unmark() takes it off again. */
   function protectBigInts(text) {
     const t = String(text);
     let out = null, last = 0, i = 0;
@@ -1019,8 +1022,14 @@
     while (i < n) {
       const ch = t.charCodeAt(i);
       if (ch === 34) { // a string: skip to its closing quote
+        const open = i;
         i++;
         while (i < n) { const c = t.charCodeAt(i); if (c === 92) i += 2; else if (c === 34) break; else i++; }
+        if (i - open <= 11 && INDEX_KEY.test(t.slice(open + 1, i))) {
+          let k = i + 1;
+          while (k < n && (t[k] === " " || t[k] === "\t" || t[k] === "\n" || t[k] === "\r")) k++;
+          if (t[k] === ":") { (out = out || []).push(t.slice(last, open + 1), "\\u0001"); last = open + 1; }
+        }
         i++;
         continue;
       }
@@ -1042,6 +1051,8 @@
     return out ? out.join("") + t.slice(last) : t;
   }
   function isBig(v) { return typeof v === "string" && v.charCodeAt(0) === 0; }
+  const INDEX_KEY = /^(?:0|[1-9]\d{0,9})$/;
+  function unmark(k) { return k.charCodeAt(0) === 1 ? k.slice(1) : k; }
 
   /** The rows in a JSON file: { records, from, others, lines }. from names the key an array was found under, others
       any other keys that held arrays of objects. */
@@ -1066,7 +1077,7 @@
         const v = data[k];
         return Array.isArray(v) && v.some(function (x) { return x && typeof x === "object" && !Array.isArray(x); });
       }).sort(function (a, b) { return data[b].length - data[a].length; });
-      if (keys.length) { from = keys[0]; others = keys.slice(1); data = data[from]; } else data = [data];
+      if (keys.length) { data = data[keys[0]]; from = unmark(keys[0]); others = keys.slice(1).map(unmark); } else data = [data];
     } else if (!Array.isArray(data)) data = [data];
     return { records: data, from: from, others: others, lines: lines };
   }
@@ -1078,10 +1089,10 @@
     const cols = [], index = Object.create(null);
     const cap = maxCells || MAX_CELLS;
     const flat = records.map(function (rec) {
-      const out = Object.create(null);
-      if (rec === null || typeof rec !== "object" || Array.isArray(rec)) out.value = cellValue(rec, safe);
+      const out = new Map(); // a Map keeps "2019" where it was; an object would list it first
+      if (rec === null || typeof rec !== "object" || Array.isArray(rec)) out.set("value", cellValue(rec, safe));
       else walk(rec, "", out, nested !== "json", safe);
-      for (const k in out) if (index[k] === undefined) { index[k] = cols.length; cols.push(k); }
+      for (const k of out.keys()) if (index[k] === undefined) { index[k] = cols.length; cols.push(k); }
       return out;
     });
     if (cols.length * flat.length > cap) {
@@ -1089,23 +1100,23 @@
         " rows by " + cols.length.toLocaleString("en-US") + " columns), more than this page builds in a browser tab (" + (cap / 1e6) + " million).");
     }
     const rows = [cols.slice()];
-    flat.forEach(function (o) { rows.push(cols.map(function (k) { return o[k] === undefined ? "" : o[k]; })); });
+    flat.forEach(function (o) { rows.push(cols.map(function (k) { const v = o.get(k); return v === undefined ? "" : v; })); });
     return { rows: rows, columns: cols.length };
   }
   function walk(obj, prefix, out, deep, safe) {
     Object.keys(obj).forEach(function (k) {
       const v = obj[k];
-      let key = prefix + k;
+      let key = prefix + unmark(k);
       if (deep && v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length) { walk(v, key + ".", out, deep, safe); return; }
-      if (out[key] !== undefined) { let n = 2; while (out[key + " (" + n + ")"] !== undefined) n++; key = key + " (" + n + ")"; }
-      out[key] = cellValue(v, safe);
+      if (out.has(key)) { let n = 2; while (out.has(key + " (" + n + ")")) n++; key = key + " (" + n + ")"; }
+      out.set(key, cellValue(v, safe));
     });
   }
   function cellValue(v, safe) {
     if (v === null || v === undefined) return "";
     if (isBig(v)) return v.slice(1);
     if (typeof v === "string") return safeText(v, safe);
-    if (typeof v === "object") return safeText(JSON.stringify(v).replace(/"\\u0000(-?\d+)"/g, "$1"), safe);
+    if (typeof v === "object") return safeText(JSON.stringify(v).replace(/"\\u0000(-?\d+)"/g, "$1").replace(/"\\u0001(\d+)":/g, '"$1":'), safe);
     return String(v);
   }
 
