@@ -42,7 +42,9 @@
   async function pageHasInvisibleText(pdfjs, page) {
     var info = { images: false, invisible: false, runs: [] };
     try {
-      var ops = await page.getOperatorList();
+      // Page content only: getTextContent leaves out annotation text (filled form fields, notes), so drawing their
+      // appearances here would report every filled field as text outside the page.
+      var ops = await page.getOperatorList({ annotationMode: pdfjs.AnnotationMode ? pdfjs.AnnotationMode.DISABLE : undefined });
       var OPS = pdfjs.OPS;
       var imageOps = [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintImageMaskXObject, OPS.paintImageXObjectRepeat, OPS.paintJpegXObject].filter(function (v) { return v != null; });
       for (var i = 0; i < ops.fnArray.length; i++) {
