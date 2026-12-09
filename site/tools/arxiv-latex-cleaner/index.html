@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>arXiv LaTeX Cleaner: Remove Comments and Unused Files | Purplelink</title>
+    <meta name="description" content="Clean a LaTeX project for arXiv in your browser: remove % comments, \todo notes, \iffalse blocks, build files and unused figures. Nothing is uploaded.">
+    <link rel="canonical" href="https://purplelink.llc/tools/arxiv-latex-cleaner/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="arXiv LaTeX Cleaner">
+    <meta property="og:description" content="Remove comments, \todo notes and unused files from a LaTeX project before arXiv. Free, in your browser.">
+    <meta property="og:url" content="https://purplelink.llc/tools/arxiv-latex-cleaner/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/tools-arxiv-latex-cleaner.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="arXiv LaTeX Cleaner">
+    <meta name="twitter:description" content="Remove comments, \todo notes and unused files from a LaTeX project before arXiv. Free, in your browser.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/tools-arxiv-latex-cleaner.jpg">
+    <meta name="twitter:image:alt" content="arXiv LaTeX Cleaner">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "dateModified": "2026-12-09",
+      "name": "arXiv LaTeX Cleaner",
+      "url": "https://purplelink.llc/tools/arxiv-latex-cleaner/",
+      "description": "Clean a LaTeX project for arXiv in your browser: remove % comments, \\todo notes, \\iffalse blocks, build files and unused figures. Nothing is uploaded.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to clean a LaTeX project before submitting to arXiv",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "name": "Add your project",
+          "text": "Choose the .zip you would upload to arXiv, or drop it on the box. You can also choose loose .tex files, or paste the text of one file."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Read the file list",
+          "text": "Each file shows whether it goes into the cleaned zip and why, with the number of comments and commands removed from each .tex file. Tick or untick a file to change that."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Download and compile",
+          "text": "Download the cleaned zip and compile it once on your computer before you upload it to arXiv."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is my project uploaded?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The zip is opened in your browser with a copy of JSZip hosted on this site, and the cleaned zip is built there too. The only thing the page sends is an anonymous count that the tool was used."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will the cleaned paper compile the same?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It should. A % at the end of a line is kept, because removing it would add a space between two words. Text inside verbatim, lstlisting and minted environments, and inside \\verb and \\url, is never touched. I ran a test file with each of these cases through pdfLaTeX, and the PDF text was the same before and after cleaning. Compile the cleaned zip once before you upload it anyway."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why was an \\iffalse block left in?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When the block holds another \\if command or an \\else, finding the \\fi that closes it needs TeX itself. The cleaner leaves those blocks as they are and says how many it left."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why were some unused figures kept?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When a figure path is built with a macro, such as \\includegraphics{\\figdir/plot}, the cleaner cannot tell which files it uses, so it keeps every image and says so. The same goes for \\input paths built with macros."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it remove my .bib file?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. arXiv accepts a .bib or a .bbl file and uses the .bbl when both are there, so the cleaner keeps both. Google's command-line cleaner deletes .bib files unless you pass --keep_bib."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does it compare with arxiv-latex-cleaner?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Google Research's arxiv_latex_cleaner is a Python command-line tool with more options, such as resizing images and merging \\input files into one. This page does the common part (comments, \\todo notes, build files and unused figures) without installing Python, and lets you see and change each file's fate before you download."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Tools",
+          "item": "https://purplelink.llc/tools/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "arXiv LaTeX Cleaner",
+          "item": "https://purplelink.llc/tools/arxiv-latex-cleaner/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/tools/shell.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <link rel="stylesheet" href="/tools/arxiv-latex-cleaner/arxiv-cleaner.css">
+    <script src="/assets/vendor/jszip/jszip.min.js" defer></script>
+    <script src="/tools/arxiv-latex-cleaner/arxiv-cleaner-core.js" defer></script>
+    <script src="/tools/arxiv-latex-cleaner/arxiv-cleaner.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+    <script src="/tools/shell.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/" aria-current="page">Tools</a>
+        <a href="/guides/">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <!-- tools-rail -->
+    <nav class="tool-rail" id="tool-rail" aria-label="Tools" data-tool-rail>
+      <div class="tool-rail-head">
+        <a class="tool-rail-title" href="/tools/">All tools</a>
+      </div>
+      <div class="tool-rail-groups">
+        <div class="tool-rail-group" data-group="latex">
+          <p class="tool-rail-group-head" id="rail-h-latex"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5l1-3.5 7.5-7.5 2.5 2.5-7.5 7.5z"/><path d="M11.5 6l2.5 2.5"/></svg><span class="tool-rail-group-name">Write in LaTeX</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-latex" aria-labelledby="rail-h-latex">
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/equation-renderer/">Equation Renderer</a></li>
+            <li><a href="/tools/latex-table-generator/">LaTeX Table Generator</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="convert">
+          <p class="tool-rail-group-head" id="rail-h-convert"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h11M12 4.5l3 3-3 3"/><path d="M16 12.5H5M8 9.5l-3 3 3 3"/></svg><span class="tool-rail-group-name">Convert between formats</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-convert" aria-labelledby="rail-h-convert">
+            <li><a href="/tools/latex-to-word/">LaTeX to Word</a></li>
+            <li><a href="/tools/word-to-latex/">Word to LaTeX</a></li>
+            <li><a href="/tools/markdown-to-pdf/">Markdown to PDF or Word</a></li>
+            <li><a href="/tools/file-to-markdown/">File to Markdown</a></li>
+            <li><a href="/tools/pdf-structure/">PDF to Structured Data</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="cites">
+          <p class="tool-rail-group-head" id="rail-h-cites"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg><span class="tool-rail-group-name">Citations and references</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-cites" aria-labelledby="rail-h-cites">
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/retraction-check/">Retraction Checker</a></li>
+            <li><a href="/tools/bib-builder/">BibTeX Builder</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/reference-converter/">Reference Converter</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="submit" data-current>
+          <p class="tool-rail-group-head" id="rail-h-submit"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M7.2 10.2l2 2 3.8-4"/></svg><span class="tool-rail-group-name">Before you submit</span><span class="tool-rail-count">7</span></p>
+          <ul id="rail-g-submit" aria-labelledby="rail-h-submit">
+            <li><a href="/tools/submission-checklist/">Submission Checklist</a></li>
+            <li><a href="/tools/abstract-checker/">Abstract Checker</a></li>
+            <li><a href="/tools/thesis-format-checker/">Thesis Format Checker</a></li>
+            <li><a href="/tools/camera-ready-checker/">Camera-Ready PDF Checker</a></li>
+            <li><a href="/tools/reproducibility-checker/">Replication Package Checker</a></li>
+            <li><a href="/tools/arxiv-latex-cleaner/" aria-current="page">arXiv LaTeX Cleaner</a></li>
+            <li><a href="/tools/response-letter-template/">Response Letter Template</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="review">
+          <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-review" aria-labelledby="rail-h-review">
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/response-review/">Response to Reviewers</a></li>
+            <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
+            <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
+            <li><a href="/tools/cover-letter/">Cover Letter</a></li>
+            <li><a href="/tools/resume-review/">Resume Review</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="files">
+          <p class="tool-rail-group-head" id="rail-h-files"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M4 14l4-4 3 3 2-2 3 3"/></svg><span class="tool-rail-group-name">Convert files</span><span class="tool-rail-count">22</span></p>
+          <ul id="rail-g-files" aria-labelledby="rail-h-files">
+            <li><a href="/tools/heic-to-jpg/">HEIC to JPG</a></li>
+            <li><a href="/tools/webp-to-png/">WebP to PNG</a></li>
+            <li><a href="/tools/png-to-jpg/">PNG to JPG</a></li>
+            <li><a href="/tools/avif-to-jpg/">AVIF to JPG</a></li>
+            <li><a href="/tools/tiff-to-jpg/">TIFF to JPG</a></li>
+            <li><a href="/tools/svg-to-png/">SVG to PNG</a></li>
+            <li><a href="/tools/png-to-icns/">PNG to ICNS</a></li>
+            <li><a href="/tools/icns-to-png/">ICNS to PNG</a></li>
+            <li><a href="/tools/png-to-ico/">PNG to ICO</a></li>
+            <li><a href="/tools/ico-to-png/">ICO to PNG</a></li>
+            <li><a href="/tools/image-to-base64/">Image to Base64</a></li>
+            <li><a href="/tools/jpg-to-pdf/">JPG to PDF</a></li>
+            <li><a href="/tools/pdf-to-jpg/">PDF to JPG</a></li>
+            <li><a href="/tools/pdf-to-text/">PDF to Text</a></li>
+            <li><a href="/tools/csv-to-xlsx/">CSV to XLSX</a></li>
+            <li><a href="/tools/xlsx-to-csv/">XLSX to CSV</a></li>
+            <li><a href="/tools/xlsx-to-json/">XLSX to JSON</a></li>
+            <li><a href="/tools/xlsx-to-latex/">Excel to LaTeX</a></li>
+            <li><a href="/tools/csv-to-json/">CSV to JSON</a></li>
+            <li><a href="/tools/json-to-csv/">JSON to CSV</a></li>
+            <li><a href="/tools/vtt-to-srt/">VTT to SRT</a></li>
+            <li><a href="/tools/srt-to-vtt/">SRT to VTT</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="design">
+          <p class="tool-rail-group-head" id="rail-h-design"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><rect x="9.5" y="9.5" width="7" height="7" rx="1"/></svg><span class="tool-rail-group-name">Make a logo</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-design" aria-labelledby="rail-h-design">
+            <li><a href="/tools/photo-to-logo/">Photo to Logo</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="privacy">
+          <p class="tool-rail-group-head" id="rail-h-privacy"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l5.5 2v4.5c0 3.5-2.5 5.5-5.5 6.5-3-1-5.5-3-5.5-6.5V5.5z"/></svg><span class="tool-rail-group-name">Files and privacy</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-privacy" aria-labelledby="rail-h-privacy">
+            <li><a href="/tools/pdf-tools/">PDF Tools</a></li>
+            <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a></li>
+            <li><a href="/tools/pdf-redaction-checker/">PDF Redaction Checker</a></li>
+            <li><a href="/tools/pii-checker/">PII Checker</a></li>
+            <li><a href="/tools/transcript-cleaner/">Transcript Cleaner</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="util">
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-util" aria-labelledby="rail-h-util">
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
+            <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="tool-rail-app" aria-label="ModernTex, from the same studio">
+        <p class="tool-rail-app-by">From the same studio</p>
+        <a class="tool-rail-app-link" href="/moderntex/?utm_source=tool-arxiv-latex-cleaner&amp;utm_medium=tool&amp;utm_campaign=moderntex&amp;utm_content=rail" data-track="offer_click" data-track-meta="rail:moderntex">
+          <img src="/assets/moderntex-icon-2.webp" alt="" width="36" height="36" loading="lazy" decoding="async">
+          <span class="tool-rail-app-name">ModernTex</span>
+        </a>
+        <p class="tool-rail-app-line">A native LaTeX editor for Mac, with a synced PDF preview and BibTeX autocomplete.</p>
+        <p class="tool-rail-app-meta">$19.99 once, after a free 7-day trial.</p>
+      </aside>
+    </nav>
+    <!-- /tools-rail -->
+
+    <main id="main-content">
+      <a class="back-link" href="/tools/">&#8592; All tools</a>
+      <div class="tools-hero">
+        <p class="eyebrow">Free web tool</p>
+        <h1>arXiv LaTeX Cleaner</h1>
+        <p>Add the .zip of your LaTeX project, or paste a .tex file. The cleaner removes the % comments, comment blocks, \iffalse blocks and \todo notes that readers can see once arXiv posts your source, and leaves out build files and figures the paper never uses. You get a cleaned zip to compile and upload. <strong>Nothing you add leaves your browser.</strong></p>
+        <p class="page-updated">Updated <time datetime="2026-12-09">December 9, 2026</time></p>
+      </div>
+
+      <div class="tool-app ac-app">
+        <fieldset class="ac-box ac-opts">
+          <legend>What to remove</legend>
+          <label class="ac-check"><input type="checkbox" id="ac-opt-comments" checked> <span>% comments (a % at the end of a line stays, so line breaks behave the same)</span></label>
+          <label class="ac-check"><input type="checkbox" id="ac-opt-env" checked> <span>Comment environments, \begin{comment} to \end{comment}</span></label>
+          <label class="ac-check"><input type="checkbox" id="ac-opt-iffalse" checked> <span>\iffalse to \fi blocks</span></label>
+          <div class="ac-field"><label for="ac-opt-commands">Commands to remove, with their argument</label><input id="ac-opt-commands" type="text" value="todo" autocomplete="off" spellcheck="false" aria-describedby="ac-cmd-hint"><p class="ac-hint" id="ac-cmd-hint">Names without the backslash, separated by commas, such as todo, note, fixme. A \newcommand that defines one is kept.</p></div>
+        </fieldset>
+
+        <div class="ac-drop" id="ac-drop">
+          <label for="ac-file" class="ac-drop-label"><strong>Choose a project .zip</strong> or drop it here</label>
+          <input id="ac-file" type="file" multiple accept=".zip,.tex,application/zip,application/x-zip-compressed">
+          <p class="ac-hint">A .zip up to 200 MB, or one or more .tex files.</p>
+        </div>
+
+        <div class="ac-box">
+          <label for="ac-paste">Or paste one .tex file</label>
+          <textarea id="ac-paste" class="ac-input" spellcheck="false" placeholder="\documentclass{article}"></textarea>
+          <div class="ac-actions">
+            <button type="button" class="btn btn-primary ac-small" id="ac-clean-paste">Clean pasted text</button>
+            <button type="button" class="btn btn-ghost ac-small" id="ac-sample">Try a sample</button>
+          </div>
+        </div>
+
+        <p class="ac-status" id="ac-status" role="status" aria-live="polite"></p>
+
+        <section class="ac-box" id="ac-paste-result" aria-labelledby="ac-paste-h" hidden>
+          <h2 id="ac-paste-h">Cleaned text</h2>
+          <p class="ac-summary" id="ac-paste-summary"></p>
+          <label class="sr-only" for="ac-paste-out">Cleaned LaTeX</label>
+          <textarea id="ac-paste-out" class="ac-input" readonly spellcheck="false"></textarea>
+          <div class="ac-actions" id="ac-paste-copy"></div>
+        </section>
+
+        <section class="ac-results" id="ac-results" tabindex="-1" aria-label="Cleaning results" hidden></section>
+      </div>
+
+      <section class="tool-howto">
+        <h2>How to clean a LaTeX project before submitting to arXiv</h2>
+        <ol>
+          <li><strong>Add your project.</strong> Choose the .zip you would upload to arXiv, or drop it on the box. You can also choose loose .tex files, or paste the text of one file.</li>
+          <li><strong>Read the file list.</strong> Each file shows whether it goes into the cleaned zip and why, with the number of comments and commands removed from each .tex file. Tick or untick a file to change that.</li>
+          <li><strong>Download and compile.</strong> Download the cleaned zip and compile it once on your computer before you upload it to arXiv.</li>
+        </ol>
+      </section>
+
+      <section class="ac-sources" aria-labelledby="ac-src-h">
+        <h2 id="ac-src-h">What it removes, and why</h2>
+        <ul class="ac-list-plain">
+          <li><strong>Comments.</strong> arXiv&#x27;s FAQ asks what to do about embarrassing self-comments in the source, and answers that you should probably take them out. <span class="ac-src">Source: <a href="https://info.arxiv.org/help/faq/whytex.html" rel="noopener">arXiv, Why TeX?</a>. Checked 9 December 2026.</span></li>
+          <li><strong>Build and output files.</strong> arXiv asks you not to include auxiliary or output files such as .aux, .log, .toc, .lof, .lot, .dvi, and the paper&#x27;s own .ps or .pdf. Processed bibliography (.bbl) and index (.ind) files are the exception, so the cleaner keeps them. <span class="ac-src">Source: <a href="https://info.arxiv.org/help/submit_tex.html" rel="noopener">arXiv, Considerations for TeX submissions</a>. Checked 9 December 2026.</span></li>
+          <li><strong>Unused, backup and hidden files.</strong> The same page asks for no extraneous files, including unused figure files, leftover files and backup files, and says hidden files are deleted when the paper is announced. <span class="ac-src">Source: <a href="https://info.arxiv.org/help/submit_tex.html" rel="noopener">arXiv, Considerations for TeX submissions</a>. Checked 9 December 2026.</span></li>
+          <li><strong>What counts as a comment.</strong> The comment, \iffalse and \todo handling follows the options of Google Research&#x27;s command-line cleaner, whose README notes that LaTeX comments are visible on arXiv. <span class="ac-src">Source: <a href="https://github.com/google-research/arxiv-latex-cleaner" rel="noopener">Google Research, arxiv-latex-cleaner</a>. Checked 9 December 2026.</span></li>
+        </ul>
+      </section>
+
+      <section class="tool-faq">
+        <h2>Questions</h2>
+        <p>For packing the files a journal asks for, see <a href="/guides/submit-latex-source-to-journal-zip/">how to submit LaTeX source to a journal as a zip</a>.</p>
+        <details><summary>Is my project uploaded?</summary><div class="faq-body">No. The zip is opened in your browser with a copy of JSZip hosted on this site, and the cleaned zip is built there too. The only thing the page sends is an anonymous count that the tool was used.</div></details>
+        <details><summary>Will the cleaned paper compile the same?</summary><div class="faq-body">It should. A % at the end of a line is kept, because removing it would add a space between two words. Text inside verbatim, lstlisting and minted environments, and inside \verb and \url, is never touched. I ran a test file with each of these cases through pdfLaTeX, and the PDF text was the same before and after cleaning. Compile the cleaned zip once before you upload it anyway.</div></details>
+        <details><summary>Why was an \iffalse block left in?</summary><div class="faq-body">When the block holds another \if command or an \else, finding the \fi that closes it needs TeX itself. The cleaner leaves those blocks as they are and says how many it left.</div></details>
+        <details><summary>Why were some unused figures kept?</summary><div class="faq-body">When a figure path is built with a macro, such as \includegraphics{\figdir/plot}, the cleaner cannot tell which files it uses, so it keeps every image and says so. The same goes for \input paths built with macros.</div></details>
+        <details><summary>Does it remove my .bib file?</summary><div class="faq-body">No. arXiv accepts a .bib or a .bbl file and uses the .bbl when both are there, so the cleaner keeps both. Google&#x27;s command-line cleaner deletes .bib files unless you pass --keep_bib.</div></details>
+        <details><summary>How does it compare with arxiv-latex-cleaner?</summary><div class="faq-body">Google Research&#x27;s arxiv_latex_cleaner is a Python command-line tool with more options, such as resizing images and merging \input files into one. This page does the common part (comments, \todo notes, build files and unused figures) without installing Python, and lets you see and change each file&#x27;s fate before you download.</div></details>
+      </section>
+      <!-- tool-offer -->
+      <aside class="tool-offer" aria-label="About ModernTex" data-offer="moderntex">
+        <p class="tool-offer-hook">This cleans a copy of the project you add here, one zip at a time.</p>
+        <p>ModernTex checks anonymization, page limits, required sections and submission packaging before you send a manuscript.</p>
+        <p class="tool-offer-meta">$19.99 once, after a free 7-day trial. Needs a Mac with macOS 14 or later.</p>
+        <a class="tool-offer-link" href="/moderntex/?utm_source=tool-arxiv-latex-cleaner&amp;utm_medium=tool&amp;utm_campaign=moderntex" data-track="offer_click" data-track-meta="moderntex">See ModernTex</a>
+      </aside>
+      <!-- /tool-offer -->
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+    <script src="/analytics.js" defer></script>
+  </body>
+</html>

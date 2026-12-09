@@ -54,7 +54,7 @@ GROUPS = [
     ("submit", "Before you submit", [
         ("submission-checklist", "Submission Checklist"), ("abstract-checker", "Abstract Checker"),
         ("thesis-format-checker", "Thesis Format Checker"), ("camera-ready-checker", "Camera-Ready PDF Checker"),
-        ("reproducibility-checker", "Replication Package Checker"),
+        ("reproducibility-checker", "Replication Package Checker"), ("arxiv-latex-cleaner", "arXiv LaTeX Cleaner"),
         ("response-letter-template", "Response Letter Template")]),
     ("review", "AI manuscript review", [
         ("paper-review", "Paper Review"), ("response-review", "Response to Reviewers"),
@@ -122,7 +122,7 @@ APP_FOR = {
     "reference-converter": "moderntex",
     # Before you submit
     "submission-checklist": "moderntex", "abstract-checker": "moderntex", "thesis-format-checker": "moderntex",
-    "camera-ready-checker": "moderntex", "word-counter": "moderntex",
+    "camera-ready-checker": "moderntex", "word-counter": "moderntex", "arxiv-latex-cleaner": "moderntex",
     "reproducibility-checker": "paper-review", "response-letter-template": "paper-review",
     "citation-gap": "paper-review", "cover-letter": "paper-review",
     # PDFs

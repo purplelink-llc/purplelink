@@ -100,6 +100,7 @@ class ToolOffers(unittest.TestCase):
             "latex-table-generator": ("moderntex", ["Table editor", "Paste a range from Excel or Google Sheets", "Resize columns by dragging", "booktabs-style LaTeX"]),
             "equation-renderer": ("moderntex", ["Live mode keeps the PDF in sync as you type", "plain explanations"]),
             "thesis-format-checker": ("moderntex", ["dissertation chapters", "Jump between chapters, sections, and bibliography files"]),
+            "arxiv-latex-cleaner": ("moderntex", ["anonymization, page limits, required sections, and submission packaging"]),
             "camera-ready-checker": ("moderntex", ["anonymization, page limits, required sections, and submission packaging"]),
             "submission-checklist": ("moderntex", ["anonymization, page limits, required sections, and submission packaging"]),
             "transcript-cleaner": ("tapefolio", ["transcribes interview and meeting recordings on your Mac", "labels the speakers", "replace names and other identifiers", "Your files are not uploaded", "It will mishear words"]),
