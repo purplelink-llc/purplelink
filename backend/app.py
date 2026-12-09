@@ -2383,7 +2383,7 @@ def web():
                 workdir = Path(d)
                 md_path = workdir / "input.md"
                 out_path = workdir / f"output.{target}"
-                md_path.write_text(md_source, encoding="utf-8")
+                md_path.write_text(core.markdown_block_breaks(md_source), encoding="utf-8")
                 # --sandbox: the Markdown may name images by path or URL; none
                 # of that may be read or fetched. It does not limit the PDF
                 # engine, which is confined separately as described below.
