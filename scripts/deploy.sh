@@ -149,9 +149,9 @@ python3 scripts/fingerprint_assets.py --check
 step "regenerate llms-full.txt"
 python3 scripts/gen_llms_full.py
 
-# 2b3. Blog feed
-# Atom feed of the blog posts, rebuilt from each post's JSON-LD.
-step "regenerate blog feed"
+# 2b3. Atom feeds
+# Atom feeds for the blog, guides, tools and changelog, rebuilt from each page's own data.
+step "regenerate Atom feeds"
 python3 scripts/gen_blog_feed.py
 
 # 2b4. Site search index
