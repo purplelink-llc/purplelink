@@ -732,3 +732,11 @@ def test_mastodon_post_with_tags_passes_the_gate(denv):
     bad = gate(dict(GOOD, mastodon=body.replace("#AcademicChatter", "#AcademicChatter #macOS #Trending")),
                facts=REL, platforms=("linkedin", "bluesky", "threads", "mastodon"))
     assert "#Trending is not on the fixed list" in reasons(bad) and "3 hashtags, limit 2" in reasons(bad)
+
+
+@pytest.mark.parametrize("tag", sorted(set(comp.MASTODON_APP_TAGS.values()) | {t for _, t in comp.MASTODON_TOPIC_TAGS}))
+def test_every_allowed_mastodon_tag_passes_the_whole_gate(denv, tag):
+    body = comp.compose(REL_C, REL, "plain", ["mastodon"], "daily-release")["mastodon"]
+    body = body.replace("#AcademicChatter", f"#{tag}")
+    v = gate(dict(GOOD, mastodon=body), facts=REL, platforms=("linkedin", "bluesky", "threads", "mastodon"))
+    assert not [r for r in v.reasons if "mastodon" in r], v.reasons
