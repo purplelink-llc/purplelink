@@ -94,6 +94,19 @@ class CompileErrorHints(unittest.TestCase):
         self.assertNotIn("evil.example", html)
         self.assertIn("Compilation failed:\nFatal Package fontspec Error", html)
 
+    def test_old_backend_shape_renders_as_before(self):
+        # Until PR 1043 is deployed the backend sends errors without "hint" or "learn_more".
+        html = self.render({"error": "compile", "log": "l.12 \\foo", "errors": [{"file": "main.tex", "line": 12,
+            "message": "Undefined control sequence."}]})
+        self.assertIn("Compilation failed:\nLine 12: Undefined control sequence.", html)
+        self.assertNotIn("What to change", html)
+        self.assertNotIn("More about this error", html)
+        self.assertIn("compile-log", html)
+
+    def test_backend_still_tags_compile_failures(self):
+        # The UI keys on error == "compile"; the one route that returns compile errors must keep sending it.
+        self.assertIn('{"error": "compile", "errors": res.errors', APP_PY)
+
     def test_empty_error_list_points_at_the_log_not_a_retry(self):
         html = self.render({"error": "compile", "errors": [], "log": "! File ended while scanning use of \\textbf ."})
         self.assertNotIn("Please try again", html)
