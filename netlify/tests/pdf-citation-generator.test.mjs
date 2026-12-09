@@ -224,3 +224,16 @@ test("counts: the tool is counted, and views and clicks on its ModernPaper offer
   assert.ok(tc.OFFER_APPS.includes("modernpaper"));
   assert.match(html, /data-offer="modernpaper"/);
 });
+
+test("ISBN lookup: name particles stay with the surname, and Open Library's catalogue URL is not printed", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ "ISBN:9780143127741": { title: "The Body Keeps the Score",
+    authors: [{ name: "Bessel van der Kolk" }, { name: "Smith, Jane" }], publishers: [{ name: "Penguin" }], publish_date: "2015",
+    url: "http://openlibrary.org/books/OL26631800M/The_Body_Keeps_the_Score" } }) });
+  try {
+    const b = await C.fetchISBN("9780143127741");
+    assert.deepEqual(b.authors, [{ family: "van der Kolk", given: "Bessel" }, { family: "Smith", given: "Jane" }]);
+    assert.equal(b.url, "");
+    assert.equal(C.formatAPA(b), "van der Kolk, B., & Smith, J. (2015). <em>The Body Keeps the Score</em>. Penguin.");
+  } finally { globalThis.fetch = realFetch; }
+});

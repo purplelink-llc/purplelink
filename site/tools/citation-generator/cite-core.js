@@ -357,10 +357,15 @@
       if (!rec) throw { kind: "notfound" };
       var authors = (rec.authors || []).map(function (a) {
         var name = clean(a.name);
-        // "Jane Smith" -> family Smith, given Jane (best-effort)
+        // "Jane Smith" -> family Smith, given Jane (best-effort). "Smith, Jane" is taken as written. Lowercase particles
+        // before the surname stay with it: "Bessel van der Kolk" -> family "van der Kolk" (APA: van der Kolk, B.).
+        var comma = name.indexOf(",");
+        if (comma > 0) return { family: clean(name.slice(0, comma)), given: clean(name.slice(comma + 1)) };
         var parts = name.split(/\s+/);
         if (parts.length >= 2) {
-          return { family: parts[parts.length - 1], given: parts.slice(0, -1).join(" ") };
+          var k = parts.length - 1;
+          while (k > 1 && /^(van|von|der|den|de|del|della|di|da|das|dos|du|la|le|ten|ter|bin|ibn|al)$/.test(parts[k - 1])) k--;
+          return { family: parts.slice(k).join(" "), given: parts.slice(0, k).join(" ") };
         }
         return { family: name, given: "" };
       });
@@ -379,7 +384,9 @@
         year: year,
         publisher: pub || "",
         doi: "",
-        url: rec.url || ""
+        // rec.url is Open Library's catalogue page, not where the book is published: APA 7, MLA and Chicago give a print
+        // book no URL, so it is left out. A user citing an ebook can still type its URL in the form.
+        url: ""
       };
     });
   }
