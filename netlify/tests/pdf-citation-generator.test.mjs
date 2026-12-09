@@ -232,8 +232,23 @@ test("ISBN lookup: name particles stay with the surname, and Open Library's cata
     url: "http://openlibrary.org/books/OL26631800M/The_Body_Keeps_the_Score" } }) });
   try {
     const b = await C.fetchISBN("9780143127741");
-    assert.deepEqual(b.authors, [{ family: "van der Kolk", given: "Bessel" }, { family: "Smith", given: "Jane" }]);
+    assert.deepEqual(b.authors, [{ family: "van der Kolk", given: "Bessel", suffix: "" }, { family: "Smith", given: "Jane", suffix: "" }]);
     assert.equal(b.url, "");
     assert.equal(C.formatAPA(b), "van der Kolk, B., & Smith, J. (2015). <em>The Body Keeps the Score</em>. Penguin.");
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("names with a suffix (Jr., III) are not read as family, given, and each style places the suffix", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ "ISBN:1": { title: "Why We Can't Wait",
+    authors: [{ name: "Martin Luther King, Jr." }, { name: "John Smith III" }], publishers: [{ name: "Harper" }], publish_date: "1964" } }) });
+  try {
+    const d = await C.fetchISBN("1");
+    assert.deepEqual(d.authors, [{ family: "King", given: "Martin Luther", suffix: "Jr." }, { family: "Smith", given: "John", suffix: "III" }]);
+    assert.match(C.formatAPA(d), /^King, M\. L\., Jr\., & Smith, J\., III\. \(1964\)\./);
+    assert.match(C.formatMLA(d), /^King, Martin Luther, Jr\., and John Smith III\. /);
+    assert.match(C.formatIEEE(d), /^M\. L\. King Jr\. and J\. Smith III, /);
+    assert.match(C.formatMLA({ ...d, authors: [d.authors[0]] }), /^King, Martin Luther, Jr\. <em>/);
+    assert.match(C.formatAPA({ ...d, authors: [{ family: "World Health Organization", given: "" }] }), /^World Health Organization\. \(1964\)/);
   } finally { globalThis.fetch = realFetch; }
 });
