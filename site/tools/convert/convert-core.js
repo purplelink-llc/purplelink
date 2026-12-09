@@ -303,6 +303,86 @@
     return { x: Math.floor((size - dw) / 2), y: Math.floor((size - dh) / 2), width: dw, height: dh };
   }
 
+  // ---------- HEIC colour ----------
+  // iPhones write HEIC photos in Display P3, and libheif hands back the P3 numbers unchanged. Drawn on a canvas as
+  // sRGB, saturated colours came out duller than in Photos (2026-12-09: P3 magenta 200,30,150 stayed 200,30,150, where
+  // macOS converts it to 217,0,153). The picture's colour space is read from its colr box, and P3 pixels are converted.
+
+  /** "display-p3", "srgb", or "" (unknown or none) for a HEIF file, from the first colr property in meta/iprp/ipco. */
+  function heifColorSpace(b) {
+    function u32(at) { return ((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0; }
+    function find(start, end, type) {
+      let at = start;
+      while (at + 8 <= end) {
+        let size = u32(at);
+        if (size === 1 || size < 8) return -1; // 64-bit or broken sizes: not in the small boxes we read
+        if (ascii(b, at + 4, at + 8) === type) return at;
+        at += size;
+      }
+      return -1;
+    }
+    function body(at) { return [at + 8, Math.min(b.length, at + u32(at))]; }
+    const meta = find(0, b.length, "meta");
+    if (meta < 0) return "";
+    const m = body(meta), iprp = find(m[0] + 4, m[1], "iprp"); // meta is a full box: 4 bytes of version and flags
+    if (iprp < 0) return "";
+    const ip = body(iprp), ipco = find(ip[0], ip[1], "ipco");
+    if (ipco < 0) return "";
+    const ic = body(ipco), colr = find(ic[0], ic[1], "colr");
+    if (colr < 0) return "";
+    const c = body(colr), kind = ascii(b, c[0], c[0] + 4);
+    if (kind === "nclx") {
+      const prim = (b[c[0] + 4] << 8) | b[c[0] + 5];
+      return prim === 12 ? "display-p3" : prim === 1 ? "srgb" : "";
+    }
+    if (kind === "prof" || kind === "rICC") return iccSpace(b.subarray(c[0] + 4, c[1]));
+    return "";
+  }
+
+  /** "display-p3" or "srgb" from an ICC profile's red colorant (rXYZ, D50), else "". */
+  function iccSpace(p) {
+    if (p.length < 132) return "";
+    function u32(at) { return ((p[at] << 24) | (p[at + 1] << 16) | (p[at + 2] << 8) | p[at + 3]) >>> 0; }
+    const n = u32(128);
+    for (let i = 0; i < n && 132 + 12 * i + 12 <= p.length; i++) {
+      const at = 132 + 12 * i;
+      if (ascii(p, at, at + 4) !== "rXYZ") continue;
+      const off = u32(at + 4);
+      if (off + 20 > p.length) return "";
+      const x = (u32(off + 8) | 0) / 65536, y = (u32(off + 12) | 0) / 65536;
+      if (Math.abs(x - 0.5151) < 0.01 && Math.abs(y - 0.2412) < 0.01) return "display-p3";
+      if (Math.abs(x - 0.4361) < 0.01 && Math.abs(y - 0.2225) < 0.01) return "srgb";
+      return "";
+    }
+    return "";
+  }
+
+  // Linear Display P3 to linear sRGB (both D65; the same transfer curve), as in CSS Color 4.
+  const P3_TO_SRGB = [1.2249401, -0.2249404, 0, -0.0420569, 1.0420571, 0, -0.0196376, -0.0786361, 1.0982735];
+  let srgbLut = null;
+
+  /** Convert RGBA pixels from Display P3 to sRGB in place, clipping colours sRGB cannot show. Alpha is unchanged. */
+  function p3ToSrgb(px) {
+    if (!srgbLut) {
+      const lin = new Float32Array(256), enc = new Uint8Array(4097);
+      for (let i = 0; i < 256; i++) { const v = i / 255; lin[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      for (let i = 0; i <= 4096; i++) {
+        const v = i / 4096;
+        enc[i] = Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+      }
+      srgbLut = { lin: lin, enc: enc };
+    }
+    const L = srgbLut.lin, E = srgbLut.enc, M = P3_TO_SRGB;
+    function out(v) { return E[v <= 0 ? 0 : v >= 1 ? 4096 : Math.round(v * 4096)]; }
+    for (let i = 0; i < px.length; i += 4) {
+      const r = L[px[i]], g = L[px[i + 1]], b2 = L[px[i + 2]];
+      px[i] = out(M[0] * r + M[1] * g + M[2] * b2);
+      px[i + 1] = out(M[3] * r + M[4] * g + M[5] * b2);
+      px[i + 2] = out(M[6] * r + M[7] * g + M[8] * b2);
+    }
+    return px;
+  }
+
   // ---------- ICO ----------
   // A 6-byte header, one 16-byte directory entry per size, then the images. Every entry is a PNG, which Windows Vista
   // and later, browsers and macOS read. Width and height are one byte each, so 256 is written as 0.
@@ -1985,6 +2065,7 @@
     sniff: sniff, refuse: refuse, tooManyPixels: tooManyPixels, outName: outName, uniqueNames: uniqueNames,
     formatBytes: formatBytes, buildIcns: buildIcns, parseIcns: parseIcns, pngSize: pngSize,
     downscaleSteps: downscaleSteps, fitSquare: fitSquare, options: options,
+    heifColorSpace: heifColorSpace, iccSpace: iccSpace, p3ToSrgb: p3ToSrgb,
     kindOf: kindOf, ICO_SETS: ICO_SETS, buildIco: buildIco, parseIco: parseIco,
     jpegInfo: jpegInfo, displaySize: displaySize, pdfMatrix: pdfMatrix, pageLayout: pageLayout, PAGES: PAGES,
     decodeText: decodeText, ENCODINGS: ENCODINGS, DELIMS: DELIMS, MAX_CELLS: MAX_CELLS, detectDelimiter: detectDelimiter, parseCsv: parseCsv, cellNumber: cellNumber,
