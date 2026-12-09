@@ -438,6 +438,48 @@ def _missing_file_message(name: str) -> str:
             "came with your template, include it in a .zip with main.tex.")
 
 
+_PACKAGE_LINE_ERROR = re.compile(r"^(?P<file>[^:\n]+\.(?:sty|cls|def|cfg|clo|ltx)):(?P<line>\d+):\s*(?P<msg>.+)$")
+_BANG = re.compile(r"^! (?P<msg>.+)$")
+_SOURCE_LINE = re.compile(r"^l\.(?P<line>\d+)\b")
+# TeX breaks log lines at max_print_line (79 characters in TeX Live), so a long error message is cut mid-word
+# ("...with the -shell-escap" / "e flag."). A line of exactly that length continues on the next line.
+_MAX_PRINT_LINE = 79
+
+
+def _unwrap(lines: list[str], i: int, msg: str) -> str:
+    """The message of the error on lines[i], with the continuation lines TeX wrapped off it joined back on."""
+    text = msg.rstrip()
+    j = i
+    while len(lines[j]) >= _MAX_PRINT_LINE and j + 1 < len(lines) and lines[j + 1].strip():
+        j += 1
+        text += lines[j].rstrip()   # TeX keeps a word's own leading space on the continuation line
+    return text.strip()
+
+
+def _bang_errors(lines: list[str]) -> list[dict]:
+    r"""Errors TeX printed only in "! message" form, with no file:line prefix.
+
+    Some errors never get the file:line form even with -file-line-error: a runaway argument at the end of the file
+    ("! File ended while scanning use of \textbf.") is one. Without this the tools received an empty error list and
+    showed "Something went wrong. Please try again.", which no retry can fix (reproduced 2026-12-09).
+    """
+    found: list[dict] = []
+    for i, raw in enumerate(lines):
+        m = _BANG.match(raw)
+        if not m or _NOISE.match(m.group("msg").strip()) or m.group("msg").startswith(" ==>"):
+            continue
+        line = 0
+        for nxt in lines[i + 1:i + 9]:
+            s = _SOURCE_LINE.match(nxt)
+            if s:
+                line = int(s.group("line"))
+                break
+        found.append({"file": "main.tex", "line": line, "message": _unwrap(lines, i, m.group("msg"))})
+        if len(found) >= MAX_REPORTED_ERRORS:
+            break
+    return found
+
+
 def parse_latex_log(log_text: str) -> list[dict]:
     """Extract structured errors from a latexmk/pdflatex log.
 
@@ -447,19 +489,31 @@ def parse_latex_log(log_text: str) -> list[dict]:
     is not written in file:line form.
     """
     errors: list[dict] = []
-    for raw in log_text.splitlines():
+    lines = log_text.splitlines()
+    for i, raw in enumerate(lines):
         m = _FILE_LINE_ERROR.match(raw.strip())
-        if not m:
-            continue
-        errors.append(
-            {
-                "file": m.group("file"),
-                "line": int(m.group("line")),
-                "message": m.group("msg").strip(),
-            }
-        )
+        if m:
+            errors.append(
+                {
+                    "file": m.group("file"),
+                    "line": int(m.group("line")),
+                    "message": _unwrap(lines, i, m.group("msg")),
+                }
+            )
+        else:
+            # An error raised inside a package or class file (fontspec on pdfLaTeX, 2026-12-09) is reported against
+            # that file, not main.tex. Its line number is in the package, so report line 0 (no line of the document).
+            p = _PACKAGE_LINE_ERROR.match(raw.strip())
+            if not p:
+                continue
+            msg = _unwrap(lines, i, p.group("msg"))
+            if _NOISE.match(msg):
+                continue
+            errors.append({"file": p.group("file").rsplit("/", 1)[-1], "line": 0, "message": msg})
         if len(errors) >= MAX_REPORTED_ERRORS:
             break
+    if not errors:
+        errors = _bang_errors(lines)
     missing = list(dict.fromkeys(_MISSING_FILE.findall(log_text)))[:5]
     if missing:
         anchor = next((e for e in errors if any(n in e["message"] for n in missing)), errors[0] if errors else None)
