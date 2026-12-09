@@ -71,7 +71,7 @@ test("the page has every section the brief asks for", () => {
 test("LAUNCHED: launch.js ships live with valid facts, and the static page already says the live wording", () => {
   const src = read("lenscrib/launch.js");
   assert.match(src, /live: true,/);
-  assert.match(src, /version: "1\.0\.0",/);
+  assert.match(src, /version: "1\.0\.1",/);
   assert.match(src, /sizeMb: "17",/);
   assert.match(src, /released: "2026-12-08"/);
   const cfg = JSON.parse(src.match(/window\.LENSCRIB_LAUNCH = (\{[\s\S]*?\});/)[1].replace(/(\w+):/g, '"$1":'));
@@ -90,15 +90,15 @@ test("LAUNCHED: launch.js ships live with valid facts, and the static page alrea
   assert.match(html, /id="checkout-btn" data-product="lenscrib"[^>]*>Buy Lenscrib<\/button>/);
   assert.doesNotMatch(html, /Not released yet|opens at release|are listed here when|data-lcb-pre-only/);
   assert.doesNotMatch(html, /data-lcb-live-only hidden/);
-  assert.match(html, /<span data-lcb-facts>Version 1\.0\.0, released December 8, 2026\. 17 MB disk image\.<\/span>/);
+  assert.match(html, /<span data-lcb-facts>Version 1\.0\.1, released December 8, 2026\. 17 MB disk image\.<\/span>/);
   assert.equal([...html.matchAll(/>Try it free for 7 days<\/a>/g)].length, 2);
-  assert.equal(`Version ${cfg.version}, released December 8, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.0.0, released December 8, 2026. 17 MB disk image.");
-  // The size is the published DMG's: 1.0.0 (build 43) is 17,203,475 bytes, 17 MB to the nearest whole megabyte.
-  assert.equal(Math.round(17203475 / 1e6), Number(cfg.sizeMb));
+  assert.equal(`Version ${cfg.version}, released December 8, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.0.1, released December 8, 2026. 17 MB disk image.");
+  // The size is the published DMG's: 1.0.1 (build 44) is 17,200,090 bytes, 17 MB to the nearest whole megabyte.
+  assert.equal(Math.round(17200090 / 1e6), Number(cfg.sizeMb));
   assert.match(html, /<meta name="robots" content="index, follow">/);
   assert.match(html, /<meta property="og:image" content="https:\/\/purplelink\.llc\/assets\/og\/lenscrib\.png">/);
   const llms = read("llms.txt");
-  assert.match(llms.slice(llms.indexOf("### Lenscrib")), /\*\*Status:\*\* Shipping, version 1\.0\.0/);
+  assert.match(llms.slice(llms.indexOf("### Lenscrib")), /\*\*Status:\*\* Shipping, version 1\.0\.1/);
 });
 
 class FakeEl {

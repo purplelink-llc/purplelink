@@ -166,7 +166,7 @@
 - **Category:** Metadata for stock photo contributors
 - **Description:** A vision model that runs on the Mac (Qwen3-VL, downloaded once from Hugging Face: about 3.1 GB, or 1.8 GB for the small model) drafts a title, a description and keywords for each photo. The photo's GPS and capture date name the place and date from an offline place list. Keywords are cleaned and fitted to Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime, written into the files as IPTC and XMP, and exported as each agency's CSV. Also a submission check (focus, clipped areas, visible text, faces, size, color profile, near-duplicates), FTP, FTPS and SFTP uploads to agency servers with the user's own login, a Lightroom Classic plugin, a Finder Quick Action, an MCP server, and a local portfolio with earnings import. The model can be wrong (species, places): the user reviews every field. Photos are not sent to Purplelink or any cloud service. No account, no analytics.
 - **Pricing:** $19.99 once, with a free 7-day trial in the same download and then a license key (emailed and shown on the page after you pay; every update included). One key works on two Macs. Sold on its own, not in the Mac Suite. 14-day refund.
-- **Status:** Shipping, version 1.0.0 (released 2026-12-08)
+- **Status:** Shipping, version 1.0.1 (released 2026-12-08)
 - **Trial and purchase:** https://purplelink.llc/lenscrib/
 
 ### BatteryMeter (macOS)

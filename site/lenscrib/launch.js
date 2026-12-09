@@ -17,7 +17,7 @@
 // and logs why to the console, so a half-filled launch cannot sell anything.
 window.LENSCRIB_LAUNCH = {
   live: true,
-  version: "1.0.0",
+  version: "1.0.1",
   sizeMb: "17",
   released: "2026-12-08"
 };
