@@ -18,7 +18,8 @@ const load = (p) => {
 };
 const PC = load(DIR + "pdf-citation-core.js");
 const C = load("tools/citation-generator/cite-core.js");
-const ids = (pages, xmp, info) => PC.findIds(pages, xmp, info).map((c) => `${c.type}:${c.value}`);
+// What the page lists: variants (an unjoined reading of a DOI broken across lines) are kept back as fallbacks.
+const ids = (pages, xmp, info) => PC.findIds(pages, xmp, info).filter((c) => !c.variant).map((c) => `${c.type}:${c.value}`);
 
 const decode = (s) =>
   s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&");
@@ -38,16 +39,27 @@ test("a DOI in the XMP metadata comes first, and the same DOI on the page counts
   assert.equal(found[1].where, "on page 2");
 });
 
-test("dc:identifier with doi: or a doi.org link, and a doi key in the Info dictionary, are read", () => {
+test("dc:identifier with doi: or a doi.org link, and a DOI in the Info Subject or Custom fields, are read", () => {
   assert.deepEqual(ids([], "<dc:identifier>doi:10.1145/3292500.3330701</dc:identifier>", {}), ["doi:10.1145/3292500.3330701"]);
   assert.deepEqual(ids([], "<rdf:li>https://doi.org/10.1000/abc</rdf:li>", {}), ["doi:10.1000/abc"]);
-  assert.deepEqual(ids([], "", { doi: "10.25300/MISQ/2022/15392" }), ["doi:10.25300/MISQ/2022/15392"]);
+  assert.deepEqual(ids([], "", { Subject: "Computers & Security, 92 (2020) 101234. doi:10.1016/j.cose.2020.101234" }), ["doi:10.1016/j.cose.2020.101234"]);
+  assert.deepEqual(ids([], "", { Custom: { doi: "10.25300/MISQ/2022/15392" } }), ["doi:10.25300/MISQ/2022/15392"]);
+  // pdf.js keeps the Info dictionary's standard keys at the top level and others, when it keeps them, under Custom.
+  assert.deepEqual(ids([], "", { doi: "10.25300/MISQ/2022/15392" }), []);
 });
 
 test("a DOI broken across two lines is joined, but a heading or page number after a DOI is not", () => {
   assert.deepEqual(ids(["https://doi.org/10.1016/j.\ncose.2020.101234\n"]), ["doi:10.1016/j.cose.2020.101234"]);
   assert.deepEqual(ids(["doi:10.1038/nature14539.\nDeep learning"]), ["doi:10.1038/nature14539"]);
   assert.deepEqual(ids(["(see also 10.1145/3292500.3330701).\n1"]), ["doi:10.1145/3292500.3330701"]);
+});
+
+test("a join that may have glued a year onto a DOI keeps the unjoined reading as the next candidate", () => {
+  const all = (p) => PC.findIds(p).map((c) => `${c.type}:${c.value}${c.variant ? " (variant)" : ""}`);
+  assert.deepEqual(all(["doi:10.1000/abc.\n2020 Elsevier Ltd."]), ["doi:10.1000/abc.2020", "doi:10.1000/abc (variant)"]);
+  assert.deepEqual(all(["https://doi.org/10.1016/j.\ncose.2020.101234"]), ["doi:10.1016/j.cose.2020.101234", "doi:10.1016/j (variant)"]);
+  // A DOI that is not at a line break is read the same both ways and is not a variant.
+  assert.deepEqual(all(["See doi:10.1000/xyz for details."]), ["doi:10.1000/xyz"]);
 });
 
 test("sentence punctuation after a DOI is dropped; a bracket that belongs to the DOI is kept", () => {

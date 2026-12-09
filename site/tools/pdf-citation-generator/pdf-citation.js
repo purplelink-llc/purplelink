@@ -79,7 +79,20 @@
     return "The lookup could not finish. Check your connection, or fill in the details below.";
   }
 
-  async function lookup(c) {
+  /* A DOI read across a line break and the same DOI read without the join are two candidates. When Crossref has
+     no record for one, try the other before asking for details. */
+  function variantOf(c, ids, tried) {
+    if (c.type !== "doi") return null;
+    var v = c.value.toLowerCase();
+    return ids.filter(function (o) {
+      var w = o.value.toLowerCase();
+      return o.type === "doi" && !tried[w] && w !== v && (v.indexOf(w) === 0 || w.indexOf(v) === 0);
+    })[0] || null;
+  }
+
+  async function lookup(c, ids, tried) {
+    ids = ids || []; tried = tried || {};
+    tried[c.value.toLowerCase()] = true;
     setStatus("Looking up " + (c.type === "doi" ? "DOI " : c.type === "arxiv" ? "arXiv " : "ISBN ") + c.value + "...", true);
     try {
       var d = c.type === "doi" ? await C.fetchDOI(c.value) : c.type === "arxiv" ? await C.fetchArxiv(c.value) : await C.fetchISBN(c.value);
@@ -87,6 +100,17 @@
       render(d, "From " + (c.type === "doi" ? "Crossref's record for DOI " : c.type === "arxiv" ? "arXiv's record for " : "Open Library's record for ISBN ") + c.value + ", found " + c.where + ".");
       track("tool_outcome", "ok");
     } catch (err) {
+      var next = err && err.kind === "notfound" ? variantOf(c, ids, tried) : null;
+      if (next) {
+        // The listed DOI becomes the reading that is tried next, so the list matches the citation shown.
+        [].forEach.call(found.querySelectorAll('input[name="pc-id"]'), function (r) {
+          if (r.value !== c.type + ":" + c.value) return;
+          r.value = next.type + ":" + next.value;
+          var label = r.parentNode.querySelector("strong");
+          if (label) label.textContent = "DOI " + next.value;
+        });
+        return lookup(next, ids, tried);
+      }
       setStatus(errorText(err, c));
       cites.hidden = true;
       showForm();
@@ -94,7 +118,8 @@
     }
   }
 
-  function showFound(ids) {
+  function showFound(all) {
+    var ids = all.filter(function (c) { return !c.variant; });
     found.textContent = "";
     if (!ids.length) {
       found.appendChild(el("p", "pc-summary", "No DOI, arXiv ID or ISBN was found on the first pages or in the PDF's metadata."));
@@ -106,8 +131,8 @@
     fs.appendChild(lg);
     ids.slice(0, 6).forEach(function (c, i) {
       var lab = el("label", "pc-check"), r = el("input");
-      r.type = "radio"; r.name = "pc-id"; r.value = String(i); r.checked = i === 0;
-      r.addEventListener("change", function () { if (r.checked) lookup(c); });
+      r.type = "radio"; r.name = "pc-id"; r.value = c.type + ":" + c.value; r.checked = i === 0;
+      r.addEventListener("change", function () { if (r.checked) lookup(c, all); });
       lab.appendChild(r);
       var span = el("span");
       span.appendChild(el("strong", null, (c.type === "doi" ? "DOI " : c.type === "arxiv" ? "arXiv " : "ISBN ") + c.value));
@@ -153,7 +178,8 @@
       var ids = PC.findIds(pages, xmp, info);
       prefill(PC.fromMetadata(info, xmp));
       showFound(ids);
-      if (ids.length) { await lookup(ids[0]); }
+      var first = ids.filter(function (c) { return !c.variant; })[0];
+      if (first) { await lookup(first, ids); }
       else { setStatus(""); showForm(); track("tool_outcome", "ok"); }
     } catch (err) {
       setStatus(err && err.name === "PasswordException" ? "That PDF is password-protected. Open it, save a copy without a password, and try again."

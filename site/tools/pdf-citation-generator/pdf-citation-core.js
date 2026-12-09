@@ -60,42 +60,50 @@
   }
 
   /* pages: text of the first pages, in order. xmp: the raw XMP packet string or "". info: the PDF Info dictionary.
-     Returns candidates, best first: [{ type: "doi"|"arxiv"|"isbn", value, where }] */
+     Returns candidates, best first: [{ type: "doi"|"arxiv"|"isbn", value, where, variant }] */
   function findIds(pages, xmp, info) {
     var out = [], seen = {};
-    var add = function (type, value, where, score) {
+    var add = function (type, value, where, score, variant) {
       var key = type + ":" + value.toLowerCase();
-      if (seen[key]) { seen[key].score += 1; return; }
-      seen[key] = { type: type, value: value, where: where, score: score };
+      if (seen[key]) { seen[key].score = Math.max(seen[key].score, score) + 1; if (!variant) seen[key].variant = false; return; }
+      seen[key] = { type: type, value: value, where: where, score: score, variant: !!variant };
       out.push(seen[key]);
     };
-    var addDoi = function (raw, where, score) {
+    var addDoi = function (raw, where, score, variant) {
       var d = trimDoi(raw);
       if (!/^10\.\d{4,9}\/.+/.test(d)) return;
       var ax = arxivFromDoi(d);
-      if (ax) add("arxiv", ax, where, score);
-      else add("doi", d, where, score);
+      if (ax) add("arxiv", ax, where, score, variant);
+      else add("doi", d, where, score, variant);
     };
     var x = String(xmp || ""), m;
     var xmpDoi = /<(?:prism:doi|pdfx:doi|crossmark:DOI|prism:DOI)>\s*(?:doi:)?\s*([^<\s]+)\s*</gi;
     while ((m = xmpDoi.exec(x))) addDoi(m[1], "in the PDF's metadata", 100);
     var dcId = /<(?:dc:identifier|rdf:li)[^>]*>\s*(?:doi:|https?:\/\/(?:dx\.)?doi\.org\/)(10\.[^<\s]+)\s*</gi;
     while ((m = dcId.exec(x))) addDoi(m[1], "in the PDF's metadata", 100);
-    var inf = info || {};
-    ["doi", "DOI", "Subject", "Keywords"].forEach(function (k) {
-      var v = String(inf[k] || ""), dm;
+    /* Elsevier and others also write the DOI into Subject ("... doi:10.1016/...") or Keywords. pdf.js 6.4 drops a
+       non-standard Info key such as /doi (checked 2026-12-09), so a custom key counts only if it shows up in Custom. */
+    var inf = info || {}, custom = inf.Custom || {};
+    [inf.Subject, inf.Keywords].concat(Object.keys(custom).map(function (k) { return custom[k]; })).forEach(function (v) {
+      var dm, t = typeof v === "string" ? v : "";
       DOI_RE.lastIndex = 0;
-      while ((dm = DOI_RE.exec(v))) addDoi(dm[1], "in the PDF's metadata", k === "doi" || k === "DOI" ? 100 : 60);
+      while ((dm = DOI_RE.exec(t))) addDoi(dm[1], "in the PDF's metadata", 60);
     });
     (pages || []).forEach(function (raw, i) {
       var t = joinBroken(raw), where = "on page " + (i + 1);
       var base = i === 0 ? 50 : 20;
-      DOI_RE.lastIndex = 0;
-      while ((m = DOI_RE.exec(t))) {
-        // A DOI right after "doi", "DOI:" or doi.org is the paper's own more often than one in running text.
-        var before = t.slice(Math.max(0, m.index - 20), m.index);
-        addDoi(m[1], where, base + (/(doi\.org\/|doi:?\s*)$/i.test(before) ? 10 : 0));
-      }
+      var scanDois = function (text, minus) {
+        DOI_RE.lastIndex = 0;
+        while ((m = DOI_RE.exec(text))) {
+          // A DOI right after "doi", "DOI:" or doi.org is the paper's own more often than one in running text.
+          var before = text.slice(Math.max(0, m.index - 20), m.index);
+          addDoi(m[1], where, base - minus + (/(doi\.org\/|doi:?\s*)$/i.test(before) ? 10 : 0), minus > 0);
+        }
+      };
+      scanDois(t, 0);
+      /* The lines as printed, unjoined, give variants: a join can glue a sentence-ending DOI to a year on the next
+         line. A variant is not shown in the list; the page tries it when Crossref has no record for the joined DOI. */
+      if (t !== String(raw || "")) scanDois(String(raw || ""), 15);
       ARXIV_NEW.lastIndex = 0;
       while ((m = ARXIV_NEW.exec(t))) add("arxiv", m[1], where, base + 5);
       ARXIV_OLD.lastIndex = 0;
@@ -104,7 +112,7 @@
       while ((m = ISBN_RE.exec(t))) { var ok = isbnOk(m[1]); if (ok) add("isbn", ok, where, base); }
     });
     out.sort(function (a, b) { return b.score - a.score; });
-    return out.map(function (c) { return { type: c.type, value: c.value, where: c.where }; });
+    return out.map(function (c) { return { type: c.type, value: c.value, where: c.where, variant: c.variant }; });
   }
 
   function xmpField(xmp, tag) {
