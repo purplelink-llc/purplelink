@@ -995,3 +995,17 @@ test("sheetRows applies number formats only when asked (Excel to LaTeX), not for
   assert.deepEqual([...C.sheetRows(xml, [], styles, false, 1e6, false, true, true).rows[0]], ["0.433333333", "0.43", "12.5%", "2025-01-01"]);
   assert.deepEqual([...C.sheetRows(xml, [], styles, false, 1e6, false, true).rows[0]], ["0.43333333333333335", "0.43333333333333335", "0.125", "2025-01-01"]);
 });
+
+test("JSON to CSV keeps year-like keys in file order (JS lists index-like keys first)", () => {
+  const recs = C.jsonRecords('[{"country": "US", "2019": 1, "2020": 2}, {"country": "FR", "2020": 4, "note": {"7": "x", "b": 1}}]').records;
+  const f = C.flattenRecords(recs, "columns", false);
+  assert.deepEqual([...f.rows[0]], ["country", "2019", "2020", "note.7", "note.b"]);
+  assert.deepEqual([...f.rows[2]], ["FR", "", "4", "x", "1"]);
+  const asJson = C.flattenRecords(recs, "json", false);
+  assert.equal(asJson.rows[2][3], '{"7":"x","b":1}', "nested JSON text has no mark");
+  const top = C.jsonRecords('{"2024": [{"a": 1}], "rows": [{"a": 1}, {"a": 2}]}');
+  assert.equal(top.from, "rows");
+  assert.deepEqual([...top.others], ["2024"]);
+  assert.deepEqual([...C.flattenRecords([{ v: "2019" }], "columns", false).rows[1]], ["2019"], "values are never marked");
+  assert.equal(C.protectBigInts('{"2019" :1, "x": "2019", "007": 1}'), '{"\\u00012019" :1, "x": "2019", "007": 1}');
+});
