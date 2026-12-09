@@ -32,6 +32,7 @@ PAGES = [
     "tapefolio/",
     "lenscrib/",
     "nee/",
+    "modernpaper/",
     "lenses/",
     "vitae/",
     "vitae/plus/",
