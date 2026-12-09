@@ -29,7 +29,8 @@ TOPIC_TAGS = [
 APP_TAGS = {"latex-errors": "latex", "paper-review": "academicwriting", "globepin": "travel",
             "scholar-utility-belt": "googlescholar", "moderntex": "latex", "legroom": "macstorage", "outbound-veil": "dataprivacy", "panely": "windowmanagement",
             "summonly": "spotlight", "tapefolio": "transcription", "keyfeel": "typingsounds", "batterymeter": "macbattery",
-            "vitae": "academiclife"}
+            "vitae": "academiclife", "modernpaper": "pdfreader", "nee": "fileconverter",
+            "lenscrib": "stockphotography"}
 
 
 def app_tags_for_link(link: str) -> list[str]:
