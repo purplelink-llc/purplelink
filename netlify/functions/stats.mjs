@@ -21,7 +21,7 @@
  * trial-download poll), per ISO week, newest first. No analytics records are read for it.
  *
  * GET ...stats?section=tools&weeks=8 returns, per ISO week (newest first) and per free tool, the counts tool-counts stores
- * (runs, ok, error, limit, offerViews, offerClicks; see lib/tool-counts.mjs), plus what visitors whose first touch was that
+ * (runs, ok, error, limit, offerViews, offerClicks, railClicks; see lib/tool-counts.mjs), plus what visitors whose first touch was that
  * tool's offer link went on to do (page views, daily visitors, trial downloads, buy clicks, read from the event records).
  *
  * GET ...stats?section=behaviour&days=7 returns, per purplelink.llc page (most viewed first), the behaviour counts
@@ -247,7 +247,7 @@ async function toolsSection(weeks) {
     tools: Object.fromEntries(weekLabels.filter((w) => out[w]).map((w) => [w, Object.fromEntries(Object.entries(out[w]).sort())])),
     notes: [
       "runs counts tool_use beacons; ok, error and limit count how a backend run ended and are only sent by tools that call the compile and convert API, so they can sum to less than runs.",
-      "The oldest week listed may be only partly covered. offerViews counts a page view once when half the offer card was on screen; offerClicks counts clicks on its link.",
+      "The oldest week listed may be only partly covered. offerViews counts a page view once when half the offer card was on screen; offerClicks counts clicks on its link. railClicks counts clicks on the app link in the tool rail (from 2026-12-09).",
       "attributed.* reads visitors whose first touch was utm_source=tool-<slug>. Orders are not included: read them from the Stripe checkout metadata (attr_first) in the dashboard ledger.",
     ],
   };

@@ -209,6 +209,18 @@ test("offer_view and offer_click are counted by tool, and only for the four apps
   assert.equal(counts("latex-diff").offerClicks, 1);
 });
 
+test("tool rail app clicks (rail:<app>) are counted apart from the offer card", async () => {
+  const before = counts("latex-to-pdf") || {};
+  await post({ t: "offer_click", p: "/tools/latex-to-pdf/", m: "rail:moderntex" });
+  await post({ t: "offer_click", p: "/tools/latex-to-pdf/", m: "rail:modernpaper" });
+  for (const m of ["rail:keyfeel", "rail:", "rail:MODERNTEX", "rail:moderntex:x", "rails:moderntex"]) {
+    await post({ t: "offer_click", p: "/tools/latex-to-pdf/", m });
+  }
+  const after = counts("latex-to-pdf");
+  assert.equal(after.railClicks - (before.railClicks || 0), 2);
+  assert.equal(after.offerClicks, before.offerClicks || 0);
+});
+
 test("allowlist rejection: bad slug, bad outcome, missing meta and wrong page drop the event and create no key", async () => {
   for (const p of ["/tools/evil/", "/tools/../x/", "/blog/", "/", "/tools/latex-diff/extra/", "/tools/%2e%2e/"]) {
     await post({ t: "tool_outcome", p, m: "ok" });
