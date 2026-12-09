@@ -574,3 +574,40 @@ def test_correct_bib_handles_repeated_keys_per_entry():
     out = bibcheck.correct_bib(bib, res)
     assert out.count("CORRECTED from CrossRef") == 1
     assert out.index("Alpha Paper") < out.index("CORRECTED") < out.index("Beta Paper")
+
+
+# --- CrossRef markup in the corrected .bib (2026-12-09) ---------------------------------------------------------------
+# CrossRef titles and journal names carry HTML/JATS tags, entities and line breaks. Written raw, the corrected .bib held
+# literal <i> tags, and a bare & stops LaTeX with "Misplaced alignment tab character".
+
+@pytest.mark.parametrize("raw, want", [
+    ("Biofilm initiation in\n                  <i>Escherichia coli</i>", r"Biofilm initiation in \textit{Escherichia coli}"),
+    ("Science &amp; Technology", r"Science \& Technology"),
+    ("&amp;amp; double", r"\& double"),
+    ("CO<sub>2</sub> uptake", r"CO\textsubscript{2} uptake"),
+    ("100% of #1 p_value $5", r"100\% of \#1 p\_value \$5"),
+    (r"already \& escaped", r"already \& escaped"),
+    ("<i>unclosed italic", "unclosed italic"),
+    ("unbalanced { brace", "unbalanced brace"),
+    ("x {a} <i>y</i>", r"x {a} \textit{y}"),
+    ("<mml:math><mml:mi>x</mml:mi></mml:math> model", "x model"),
+])
+def test_bib_field_value_cleans_crossref_strings(raw, want):
+    assert bibcheck.bib_field_value(raw) == want
+
+
+def test_corrected_entry_writes_clean_fields_and_keeps_the_doi():
+    r = bibcheck.EntryResult(key="k", entry_type="article")
+    r.crossref_title = "Biofilm initiation in\n   <i>Escherichia coli</i>"
+    r.crossref_journal = "Science &amp; Technology"
+    r.crossref_doi = "10.1000/a_b"
+    out = bibcheck._build_corrected_entry(r, "article", "k")
+    assert r"title    = {Biofilm initiation in \textit{Escherichia coli}}," in out
+    assert r"journal  = {Science \& Technology}," in out
+    assert "doi      = {10.1000/a_b}," in out
+    assert "<i>" not in out and "&amp;" not in out
+
+
+def test_title_similarity_ignores_html_markup():
+    assert bibcheck.title_similarity("Biofilm initiation in Escherichia coli",
+                                     "Biofilm initiation in <i>Escherichia coli</i>") == 1.0
