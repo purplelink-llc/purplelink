@@ -44,23 +44,36 @@ def run_compile(
     With *figure_placeholders* (single .tex uploads only: there is no folder the figures could be in), a run that
     stops only on missing figures is compiled once more with each figure drawn as a labelled box. If that second
     run does not give a clean PDF, the first run's errors are returned unchanged.
+
+    A run that stops because fontspec cannot find a Windows or macOS font (Times New Roman, Arial, Calibri...)
+    is compiled once more with an installed font of the same metrics (core.SYSTEM_FONT_SUBSTITUTES), under
+    the same rule: the first run's errors come back unless the repaired run gives a clean PDF.
     """
     started = time.monotonic()
     first = _compile_once(workdir, tex_source, engine, timeout)
-    if first.ok or first.timed_out or not figure_placeholders or not core.only_missing_images(first.log):
-        return first
-    tex = (Path(workdir) / "main.tex").read_text(encoding="utf-8", errors="replace")
-    patched = core.inject_figure_placeholders(tex)
-    remaining = int(timeout - (time.monotonic() - started))
-    if patched is None or remaining < _MIN_RETRY_SECONDS:
-        return first
-    for ext in _BUILD_FILES:
-        (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
-    second = _compile_once(workdir, patched, engine, remaining)
-    if second.ok:
-        logger.info("compile ok with %d figure placeholder(s)", len(core.missing_files(first.log)))
-        return second
-    return first
+    res = first
+    # Up to two repairs, in the order TeX meets the problems: a font fontspec cannot find (it stops in the
+    # preamble), then missing figures. Each runs only if the previous run failed on exactly that.
+    for step in ("fonts", "figures"):
+        if res.ok or res.timed_out:
+            break
+        main = Path(workdir) / "main.tex"
+        tex = main.read_text(encoding="utf-8", errors="replace")
+        if step == "fonts":
+            patched = core.substitute_system_fonts(tex, core.missing_system_fonts(res.log))
+        elif figure_placeholders and core.only_missing_images(res.log):
+            patched = core.inject_figure_placeholders(tex)
+        else:
+            patched = None
+        remaining = int(timeout - (time.monotonic() - started))
+        if patched is None or remaining < _MIN_RETRY_SECONDS:
+            continue
+        for ext in _BUILD_FILES:
+            (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
+        res = _compile_once(workdir, patched, engine, remaining)
+        if res.ok:
+            logger.info("compile ok after the %s repair", step)
+    return res if res.ok else first
 
 
 def _compile_once(

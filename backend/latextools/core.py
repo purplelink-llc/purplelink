@@ -596,6 +596,42 @@ def inject_figure_placeholders(tex: str) -> str | None:
     return tex[:at] + _FIGURE_PLACEHOLDER + "\n" + tex[at:]
 
 
+# Fonts that templates written on Windows or macOS name with fontspec, which the compile server (Linux, TeX Live)
+# does not have, mapped to an installed font with the same metrics where one exists, so line and page breaks stay
+# close. Each target was confirmed with a live XeLaTeX compile on 2026-12-09.
+SYSTEM_FONT_SUBSTITUTES = {
+    "times new roman": "TeX Gyre Termes",
+    "times": "TeX Gyre Termes",
+    "arial": "Arimo",
+    "helvetica": "TeX Gyre Heros",
+    "helvetica neue": "TeX Gyre Heros",
+    "courier new": "TeX Gyre Cursor",
+    "courier": "TeX Gyre Cursor",
+    "calibri": "Carlito",
+    "cambria": "Caladea",
+}
+_FONT_NOT_FOUND = re.compile(r'The font "([^"]{1,80})" cannot\s*be\s*found', re.IGNORECASE)
+
+
+def missing_system_fonts(log_text: str) -> list[str]:
+    """Font names fontspec reported as not found, as written in the document, without repeats. The log is read
+    with its line breaks removed, because TeX wraps log lines at 79 characters, also inside a font name."""
+    return list(dict.fromkeys(_FONT_NOT_FOUND.findall(log_text.replace("\n", ""))))
+
+
+def substitute_system_fonts(tex: str, missing: list[str]) -> str | None:
+    r"""Replace each missing font that has a known substitute, where the document gives it as a whole braced
+    argument ({Times New Roman}, as in \setmainfont{Times New Roman}). Returns None when any missing font has no
+    substitute (the run would fail on it anyway) or nothing changed."""
+    if not missing or any(name.strip().lower() not in SYSTEM_FONT_SUBSTITUTES for name in missing):
+        return None
+    out = tex
+    for name in missing:
+        target = SYSTEM_FONT_SUBSTITUTES[name.strip().lower()]
+        out = re.sub(r"\{\s*" + re.escape(name) + r"\s*\}", lambda _m: "{" + target + "}", out)
+    return None if out == tex else out
+
+
 def inject_diff_legend(diff_tex: str) -> str:
     r"""Insert a 'how to read this diff' box immediately after \maketitle.
 
