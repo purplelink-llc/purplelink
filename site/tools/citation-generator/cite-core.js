@@ -117,13 +117,41 @@
     return first + ", et al";
   }
 
+  // MLA and Chicago print titles in title case; Crossref often gives sentence case ("Deep learning"). Only words that are
+  // all lowercase letters change, so acronyms and mixed-case names (DNA, iPhone, mRNA, p53) stay as entered. Articles,
+  // prepositions and coordinating conjunctions stay lowercase unless they start or end the title or follow a colon.
+  var MINOR = {};
+  ("a an the and but or nor for so yet as at by in of on to up via per vs about above across after against along among " +
+   "around before behind below beneath beside between beyond despite down during except from inside into like near off " +
+   "onto out outside over past since through throughout toward towards under until upon with within without").split(" ")
+    .forEach(function (w) { MINOR[w] = true; });
+  function titleCase(title) {
+    var words = String(title).split(/(\s+)/);
+    var idx = [];
+    words.forEach(function (w, i) { if (/\S/.test(w)) idx.push(i); });
+    var afterBreak = true;
+    idx.forEach(function (i, k) {
+      var edge = afterBreak || k === idx.length - 1;
+      var segs = words[i].split("-");
+      words[i] = segs.map(function (seg, j) {
+        var m = /^([^A-Za-z0-9]*)([a-z][a-z']*)([^A-Za-z0-9]*)$/.exec(seg);
+        if (!m) return seg;
+        if (MINOR[m[2]] && !(edge && j === 0)) return seg;
+        if (j > 0 && /^[A-Za-z]$/.test(segs[0])) return seg;   // e-mail, x-ray: only the prefix letter is capitalized
+        return m[1] + m[2].charAt(0).toUpperCase() + m[2].slice(1) + m[3];
+      }).join("-");
+      afterBreak = /[:?!—]$/.test(words[i]);
+    });
+    return words.join("");
+  }
+
   function formatMLA(d) {
     var parts = [];
     var auth = mlaAuthors(d.authors);
     if (auth) parts.push(auth + ".");
     if (d.title) {
-      if (d.type === "book") parts.push("<em>" + esc(d.title) + "</em>.");
-      else parts.push("“" + esc(d.title) + ".”");
+      if (d.type === "book") parts.push("<em>" + esc(titleCase(d.title)) + "</em>.");
+      else parts.push("“" + esc(titleCase(d.title)) + ".”");
     }
     if (d.type === "book") {
       parts.push(joinNonEmpty([d.publisher ? esc(d.publisher) + "," : "", d.year ? esc(d.year) + "." : ""], " "));
@@ -160,8 +188,8 @@
     if (auth) parts.push(auth + ".");
     if (d.year) parts.push(esc(d.year) + ".");
     if (d.title) {
-      if (d.type === "book") parts.push("<em>" + esc(d.title) + "</em>.");
-      else parts.push("“" + esc(d.title) + ".”");
+      if (d.type === "book") parts.push("<em>" + esc(titleCase(d.title)) + "</em>.");
+      else parts.push("“" + esc(titleCase(d.title)) + ".”");
     }
     if (d.type === "book") {
       if (d.publisher) parts.push(esc(d.publisher) + ".");
@@ -398,7 +426,7 @@
 
   return {
     esc: esc, clean: clean, decodeEntities: decodeEntities, initials: initials,
-    formatAPA: formatAPA, formatMLA: formatMLA, formatChicago: formatChicago, formatIEEE: formatIEEE, formatACM: formatACM,
+    titleCase: titleCase, formatAPA: formatAPA, formatMLA: formatMLA, formatChicago: formatChicago, formatIEEE: formatIEEE, formatACM: formatACM,
     detectType: detectType, yearFromIssued: yearFromIssued, fetchDOI: fetchDOI, fetchISBN: fetchISBN, fetchArxiv: fetchArxiv
   };
 });

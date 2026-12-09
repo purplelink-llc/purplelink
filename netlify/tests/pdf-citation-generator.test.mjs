@@ -143,6 +143,16 @@ test("cite-core: formats the same record the Citation Generator always did", () 
   assert.match(C.formatMLA(d), /pp\. 436-444\./);
   assert.match(C.formatAPA({ ...d, pages: "A12 -- A15" }), /, A12–A15\. /);
   assert.match(C.formatAPA({ ...d, pages: "e0123" }), /, e0123\. /);
+  // MLA and Chicago title-case the title; APA and IEEE keep it as given. Only all-lowercase words change.
+  assert.match(C.formatMLA(d), /“Deep Learning\.”/);
+  assert.match(C.formatChicago(d), /“Deep Learning\.”/);
+  assert.match(C.formatAPA(d), /\. Deep learning\. /);
+  assert.equal(C.titleCase("the role of DNA in mRNA vaccines: a review"), "The Role of DNA in mRNA Vaccines: A Review");
+  assert.equal(C.titleCase("State-of-the-art methods for iPhone apps"), "State-of-the-Art Methods for iPhone Apps");
+  assert.equal(C.titleCase("learning to rank with p53 data via e-mail"), "Learning to Rank with p53 Data via E-mail");
+  assert.equal(C.titleCase("DEEP LEARNING"), "DEEP LEARNING");
+  assert.equal(C.titleCase("what is it good for?"), "What Is It Good For?");
+  assert.match(C.formatMLA({ type: "book", authors: [], title: "war & peace" }), /<em>War &amp; Peace<\/em>/);
   assert.equal(C.formatAPA({ type: "article", authors: [{ family: "O'Neil", given: "<b>" }], title: "A <i>", year: "" }), "O'Neil, B. (n.d.). A &lt;i&gt;.");
   assert.deepEqual(C.detectType("https://doi.org/10.1000/abc"), { type: "doi", value: "10.1000/abc" });
   assert.equal(C.decodeEntities("A &amp; B &#8211; C"), "A & B – C");
