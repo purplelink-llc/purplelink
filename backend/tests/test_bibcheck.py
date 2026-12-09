@@ -611,3 +611,18 @@ def test_corrected_entry_writes_clean_fields_and_keeps_the_doi():
 def test_title_similarity_ignores_html_markup():
     assert bibcheck.title_similarity("Biofilm initiation in Escherichia coli",
                                      "Biofilm initiation in <i>Escherichia coli</i>") == 1.0
+
+
+def test_bib_builder_cleans_crossref_bibtex():
+    from latextools.bibbuilder import clean_crossref_bibtex
+    acs = ("@article{Claeys_2007, title={Markers for Aerosol from α-Pinene}, ISSN={1520-5851}, "
+           "url={http://dx.doi.org/10.1021/es0620181}, DOI={10.1021/es0620181}, "
+           "journal={Environmental Science &amp; Technology}, year={2007}, month=Jan, pages={1628–1634} }")
+    out = clean_crossref_bibtex(acs)
+    assert r"journal={Environmental Science \& Technology}" in out
+    assert "DOI={10.1021/es0620181}" in out and "url={http://dx.doi.org/10.1021/es0620181}" in out
+    assert "month=Jan" in out and "pages={1628–1634}" in out
+    tagged = "@article{Y_2026, title={Patterning in\n   <i>Escherichia coli</i>}, DOI={10.64898/x_y}, year={2026} }"
+    out = clean_crossref_bibtex(tagged)
+    assert r"title={Patterning in \textit{Escherichia coli}}" in out and "DOI={10.64898/x_y}" in out
+    assert clean_crossref_bibtex("@article{x, title={unclosed") == "@article{x, title={unclosed"
