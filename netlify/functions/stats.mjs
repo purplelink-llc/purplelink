@@ -117,9 +117,11 @@ export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
 // "moderntex-app"; the trial bar, the day 5-6 note and Settings open /moderntex/?from=trial&d=N, recorded as utm
 // "from:trial". Unlike the first-touch channel (funnelByChannel["from:trial"]), this counts a trial user who first came
 // from Google too. Returns "expired", "bar" or "" (not an app landing; self-test metas "__" are not one either).
-// The two anonymous counts a trial copy of ModernTex sends itself (track.mjs appRecord, from the 3.6.0 betas): per day,
+// The two anonymous counts a trial copy of ModernTex sends itself (track.mjs appRecord, from the first beta after 3.5.0): per day,
 // apart from every site series (no pageview, unique, event or host count), keyed to the byDay / totals field they feed.
+// Version 0.0.0 is reserved for the end-to-end check after a deploy (a real post to /track): stored, never counted.
 export const APP_EVENT_FIELDS = { app_first_launch: "appFirstLaunches", app_trial_screen: "appTrialScreen" };
+export const APP_SELFTEST_META = "moderntex:0.0.0";
 export const APP_LANDING_RE = /^\/moderntex\/(?:buy\/)?$/;
 export function appTrialSource(rec) {
   if (!rec || !APP_LANDING_RE.test(rec.path || "") || String(rec.meta || "").startsWith("__")) return "";
@@ -285,7 +287,7 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
     if (!rec) continue;
     const appField = APP_EVENT_FIELDS[rec.type];
     if (appField) {
-      if (!hostFilter && rec.host === "app") { p.totals[appField]++; p.row[appField]++; }
+      if (!hostFilter && rec.host === "app" && !String(rec.meta || "").startsWith(APP_SELFTEST_META)) { p.totals[appField]++; p.row[appField]++; }
       continue;
     }
     const recHost = normalizeHost(rec.host);
@@ -531,7 +533,7 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 export const FINGERPRINT_PARTS = () => [
   dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
   foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed,
-  JSON.stringify({ COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  JSON.stringify({ COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
   ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
 ].map(String).join("\n");
 let fingerprint = "";

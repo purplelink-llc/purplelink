@@ -58,6 +58,7 @@ test("stats count launches and screen views per day and leave every site series 
   await post({ t: "app_first_launch", m: "moderntex:3.6.0" });
   await post({ t: "app_first_launch", m: "moderntex:3.6.0" });
   await post({ t: "app_trial_screen", m: "moderntex:3.6.0" });
+  await post({ t: "app_first_launch", m: "moderntex:0.0.0" });   // the post-deploy self-test: stored, not counted
   // A web beacon posing as the app (host "purplelink.llc") is not counted as an app event.
   stores.set(`analytics/ev/${TODAY}/zz-fake`, { type: "app_first_launch", meta: "moderntex:3.6.0", host: "purplelink.llc", path: "/", vid: "v", ts: Date.now() });
   const out = await read();
