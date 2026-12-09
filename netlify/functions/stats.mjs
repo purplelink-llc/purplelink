@@ -676,6 +676,18 @@ export default async function handler(request) {
   let days = parseInt(url.searchParams.get("days") || "30", 10);
   if (!Number.isFinite(days) || days < 1) days = 30;
   if (days > 120) days = 120;
+  // ?through=YYYY-MM-DD ends the window on that UTC day instead of today, so a caller can ask for full days only
+  // (the dashboard's 7-day figures end yesterday; 2026-12-09). Without it the window ends today, as before.
+  const throughRaw = url.searchParams.get("through");
+  let through = null;
+  if (throughRaw !== null) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(throughRaw) || Number.isNaN(Date.parse(throughRaw + "T00:00:00Z")))
+      return json(400, { error: "bad_through" });
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const lag = Math.round((Date.parse(todayKey + "T00:00:00Z") - Date.parse(throughRaw + "T00:00:00Z")) / 86400000);
+    if (lag < 0 || lag > 120) return json(400, { error: "bad_through" });
+    through = throughRaw;
+  }
 
   const store = getStore("analytics");
   let cache = null;
@@ -701,8 +713,9 @@ export default async function handler(request) {
   // returned 502 at the 30 s limit on two of three calls (2026-12-02). Now finished days come from the cache (readDay)
   // and the rest are read DAY_CONCURRENCY days at a time. Partials are merged newest day first, the order the old loop
   // read them in, so key order, first-seen values and the response are byte-identical.
+  const end = through ? Date.parse(through + "T12:00:00Z") : now;
   const dayKeys = Array.from({ length: days },
-    (_, i) => new Date(now - i * 86400000).toISOString().slice(0, 10));
+    (_, i) => new Date(end - i * 86400000).toISOString().slice(0, 10));
   const cutoff = new Date(now - CACHE_MIN_AGE_DAYS * 86400000).toISOString().slice(0, 10);
   const errs = { days: 0, records: 0 };
   const partials = await mapLimit(dayKeys, DAY_CONCURRENCY,
@@ -711,6 +724,7 @@ export default async function handler(request) {
   for (const p of partials) if (p) mergePartial(s, p, hostFilter);
 
   return json(200, {
+    ...(through ? { through } : {}),
     generatedAt: new Date().toISOString(),
     // Present only when a day or record could not be read: the totals below are then short by that much.
     ...(errs.days || errs.records ? { readErrors: errs } : {}),
