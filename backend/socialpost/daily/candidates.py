@@ -126,7 +126,8 @@ def gather(http, today: dt.date, cfg: dict, stats: dict | None = None, added: di
             notes.append(f"{app}: {e}")
             continue
         want = f"{facts['name']} {facts['version']}"
-        ent = next((e for e in entries if e["title"] == want), None)
+        title_re = L.events.release_title_re(facts["name"], facts["version"])
+        ent = next((e for e in entries if re.fullmatch(title_re, e["title"].strip(), re.I)), None)
         if not ent or not 0 <= (today - ent["date"]).days <= days:
             continue
         rel = _release(facts)

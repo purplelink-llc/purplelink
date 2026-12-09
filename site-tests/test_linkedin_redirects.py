@@ -18,6 +18,9 @@ EXPECTED = {
     "/li/panely": "/panely/",
     "/li/summonly": "/summonly/",
     "/li/batterymeter": "/batterymeter/",
+    "/li/modernpaper": "/modernpaper/",
+    "/li/nee": "/nee/",
+    "/li/lenscrib": "/lenscrib/",
 }
 # The one placeholder rule, /li/g/:slug -> /guides/:slug/, is checked with the other channels' rules in
 # test_social_redirects.py.
