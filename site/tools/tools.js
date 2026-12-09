@@ -99,9 +99,21 @@ function renderError(resultEl, status, payload) {
 function renderErrorText(resultEl, status, payload) {
   if (status === 429) { resultEl.innerHTML = '<div class="tool-error" role="alert">You\'ve reached the daily limit. Please try again tomorrow.</div>'; return; }
   if (payload && payload.error === "timeout") { resultEl.innerHTML = '<div class="tool-error" role="alert">Compilation reached the free tool\'s time limit (60 seconds for a .tex file, 120 for a .zip project or a diff). Your document may have an infinite loop or be too large for the free tool.</div>'; return; }
-  if (payload && payload.errors && payload.errors.length) {
-    const lines = payload.errors.map((e) => `Line ${e.line}: ${escapeHtml(e.message)}`).join("\n");
-    let html = `<div class="tool-error" role="alert">Compilation failed:\n${lines}</div>`;
+  // A compile failure. Each error may carry "hint" (what to change) and "learn_more" (a purplelink.llc guide) from the
+  // backend's compile_explain rules; line 0 means no line of the document (a package or latexdiff error). An empty
+  // error list still has a log, and "Something went wrong. Please try again." was wrong for it: a retry cannot help
+  // (replay of 38 documents, 2026-12-09).
+  if (payload && payload.error === "compile") {
+    const errs = Array.isArray(payload.errors) ? payload.errors : [];
+    const lines = errs.map(function (e) {
+      let s = (e.line > 0 ? `Line ${e.line}: ` : "") + escapeHtml(String(e.message || ""));
+      if (e.hint) s += `\n  What to change: ${escapeHtml(String(e.hint))}`;
+      if (typeof e.learn_more === "string" && e.learn_more.indexOf("https://purplelink.llc/") === 0) {
+        s += `\n  <a href="${escapeHtml(e.learn_more)}">More about this error</a>`;
+      }
+      return s;
+    }).join("\n");
+    let html = `<div class="tool-error" role="alert">Compilation failed:\n${lines || "LaTeX stopped without naming an error. The full log below shows the last thing it read."}</div>`;
     if (payload.log) {
       html += `<details class="compile-log"><summary>Full compile log</summary><pre tabindex="0">${escapeHtml(payload.log)}</pre></details>`;
     }

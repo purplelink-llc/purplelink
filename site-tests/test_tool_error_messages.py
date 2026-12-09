@@ -57,5 +57,49 @@ class ScriptsStillParse(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
 
 
+_RENDER = r"""
+const fs = require("fs");
+global.document = { createElement: () => { let t = ""; return { set textContent(v) { t = String(v); },
+  get innerHTML() { return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); } }; } };
+eval(fs.readFileSync(process.argv[1], "utf8") + "\n;global.renderErrorText = renderErrorText;");
+const el = {};
+renderErrorText(el, 422, JSON.parse(process.argv[2]));
+process.stdout.write(el.innerHTML);
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class CompileErrorHints(unittest.TestCase):
+    """Compile errors show the backend's hint and guide link, and an empty error list is not "try again" (2026-12-09)."""
+
+    def render(self, payload):
+        import json
+        r = subprocess.run(["node", "-e", _RENDER, str(ROOT / "site" / "tools" / "tools.js"), json.dumps(payload)],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def test_hint_and_guide_link_are_shown(self):
+        html = self.render({"error": "compile", "log": "", "errors": [{"file": "main.tex", "line": 12,
+            "message": "Undefined control sequence.", "hint": "Check the spelling <b>",
+            "learn_more": "https://purplelink.llc/latex-errors/undefined-control-sequence/?utm_source=tool-latex-to-pdf"}]})
+        self.assertIn("Line 12: Undefined control sequence.", html)
+        self.assertIn("What to change: Check the spelling &lt;b&gt;", html)
+        self.assertIn('<a href="https://purplelink.llc/latex-errors/undefined-control-sequence/', html)
+
+    def test_line_zero_and_foreign_links_are_left_out(self):
+        html = self.render({"error": "compile", "errors": [{"file": "fontspec.sty", "line": 0,
+            "message": "Fatal Package fontspec Error", "learn_more": "https://evil.example/"}]})
+        self.assertNotIn("Line 0", html)
+        self.assertNotIn("evil.example", html)
+        self.assertIn("Compilation failed:\nFatal Package fontspec Error", html)
+
+    def test_empty_error_list_points_at_the_log_not_a_retry(self):
+        html = self.render({"error": "compile", "errors": [], "log": "! File ended while scanning use of \\textbf ."})
+        self.assertNotIn("Please try again", html)
+        self.assertIn("full log below", html)
+        self.assertIn("compile-log", html)
+
+
 if __name__ == "__main__":
     unittest.main()
