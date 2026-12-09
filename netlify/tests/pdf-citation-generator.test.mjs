@@ -101,6 +101,21 @@ test("metadata: XMP title and creators win; a producer title such as Microsoft W
   assert.equal(PC.fromMetadata({ Title: "untitled" }, "").title, "");
 });
 
+test("metadata: a hostile XMP title (encoded or nested tags) comes out as plain text with no < or >", () => {
+  const title = (inner) => PC.fromMetadata({}, `<dc:title><rdf:Alt><rdf:li>${inner}</rdf:li></rdf:Alt></dc:title>`).title;
+  for (const inner of [
+    "Deep &lt;img src=x onerror=alert(1)&gt;learning",
+    "Deep <<b>img src=x onerror=alert(1)>learning",
+    "Deep &#60;script&#62;alert(1)&#60;/script&#62;learning",
+    "Deep &amp;lt;b&amp;gt;learning",
+  ]) {
+    const t = title(inner);
+    assert.doesNotMatch(t, /[<>]/, t);
+    assert.match(t, /^Deep /, t);
+  }
+  assert.equal(title("Q&amp;A: R&amp;D &#8211; a review"), "Q&A: R&D \u2013 a review");
+});
+
 test("metadata: the file's creation date is not taken as the publication year", () => {
   assert.equal(PC.fromMetadata({ CreationDate: "D:20261209093000Z" }, "<xmp:CreateDate>2026-12-09</xmp:CreateDate>").year, "");
 });

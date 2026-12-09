@@ -124,9 +124,16 @@
     return items.map(function (s) { return decodeXml(s).replace(/\s+/g, " ").trim(); }).filter(Boolean);
   }
 
+  /* XMP text to plain text. Entities are decoded first and markup is stripped after, repeating until nothing changes,
+     so "&lt;img&gt;" or a tag split around another tag cannot come back as a tag. A citation field never needs < or >,
+     so any left over are dropped. The page only ever puts these strings into textContent and input values. */
   function decodeXml(s) {
-    return String(s).replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
-      .replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(+d); }).replace(/&amp;/g, "&");
+    var t = String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+      .replace(/&#x([0-9a-f]+);/gi, function (_, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(+d); }).replace(/&amp;/g, "&");
+    var prev;
+    do { prev = t; t = t.replace(/<[^<>]*>/g, ""); } while (t !== prev);
+    return t.replace(/[<>]/g, "");
   }
 
   // "Ada Lovelace" or "Lovelace, Ada" -> { family, given }
