@@ -24,9 +24,12 @@
       .replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(+d); })
       .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   }
-  function titleCase(s) {
-    // Sentence-ish: leave as-is; trust source. Just trim.
-    return clean(s);
+  // Crossref titles can carry JATS/HTML markup and line breaks ("...patterning in\n   <i>Escherichia coli</i>").
+  // Tags are dropped (the formatters escape everything, so they would print as literal <i>) and whitespace collapsed.
+  function plainTitle(s) {
+    var t = decodeEntities(s), prev;
+    do { prev = t; t = t.replace(/<\/?[A-Za-z][^<>]*>/g, ""); } while (t !== prev);
+    return t.replace(/\s+/g, " ").trim();
   }
   function joinNonEmpty(parts, sep) {
     return parts.filter(function (p) { return clean(p) !== ""; }).join(sep);
@@ -331,7 +334,7 @@
       return {
         type: isBook ? "book" : "article",
         authors: authors,
-        title: decodeEntities((m.title && m.title[0]) || ""),
+        title: plainTitle((m.title && m.title[0]) || ""),
         container: decodeEntities((m["container-title"] && m["container-title"][0]) || ""),
         volume: m.volume || "",
         issue: m.issue || "",
@@ -426,7 +429,7 @@
 
   return {
     esc: esc, clean: clean, decodeEntities: decodeEntities, initials: initials,
-    titleCase: titleCase, formatAPA: formatAPA, formatMLA: formatMLA, formatChicago: formatChicago, formatIEEE: formatIEEE, formatACM: formatACM,
+    titleCase: titleCase, plainTitle: plainTitle, formatAPA: formatAPA, formatMLA: formatMLA, formatChicago: formatChicago, formatIEEE: formatIEEE, formatACM: formatACM,
     detectType: detectType, yearFromIssued: yearFromIssued, fetchDOI: fetchDOI, fetchISBN: fetchISBN, fetchArxiv: fetchArxiv
   };
 });

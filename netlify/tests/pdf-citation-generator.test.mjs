@@ -151,6 +151,10 @@ test("cite-core: formats the same record the Citation Generator always did", () 
   assert.equal(C.titleCase("State-of-the-art methods for iPhone apps"), "State-of-the-Art Methods for iPhone Apps");
   assert.equal(C.titleCase("learning to rank with p53 data via e-mail"), "Learning to Rank with p53 Data via E-mail");
   assert.equal(C.titleCase("DEEP LEARNING"), "DEEP LEARNING");
+  // Crossref markup and line breaks in titles (10.64898/2026.03.26.714369).
+  assert.equal(C.plainTitle("Biofilm initiation in\n                  <i>Escherichia coli</i>"), "Biofilm initiation in Escherichia coli");
+  assert.equal(C.plainTitle("CO<sub>2</sub> uptake &amp; <scp>dna</scp>"), "CO2 uptake & dna");
+  assert.equal(C.plainTitle("x < y and a<b"), "x < y and a<b");
   assert.equal(C.titleCase("what is it good for?"), "What Is It Good For?");
   assert.match(C.formatMLA({ type: "book", authors: [], title: "war & peace" }), /<em>War &amp; Peace<\/em>/);
   assert.equal(C.formatAPA({ type: "article", authors: [{ family: "O'Neil", given: "<b>" }], title: "A <i>", year: "" }), "O'Neil, B. (n.d.). A &lt;i&gt;.");
