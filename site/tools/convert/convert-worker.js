@@ -691,7 +691,7 @@ async function xlsxToLatex(bytes, name, opts, progress) {
   for (var i = 0; i < pick.length; i++) {
     progress(0.3 + 0.65 * (i / pick.length), "Reading " + pick[i].name);
     var xml = await partText(book.zip, pick[i].path, "The sheet \u201c" + pick[i].name + "\u201d");
-    var r = Convert.sheetRows(xml, book.shared, book.styles, book.wb.date1904, Convert.MAX_CELLS, false, true);
+    var r = Convert.sheetRows(xml, book.shared, book.styles, book.wb.date1904, Convert.MAX_CELLS, false, true, true);
     xml = null;
     var t = Convert.latexTable(r.rows, r.kinds, { header: opts.header, booktabs: opts.booktabs, float: opts.float, caption: pick[i].name, label: Convert.latexLabel(pick[i].name, used) });
     if (!t.tex) { notes.push("The sheet \u201c" + pick[i].name + "\u201d is empty and was left out."); continue; }

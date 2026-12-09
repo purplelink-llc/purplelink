@@ -799,6 +799,64 @@
     const time = /[hs]/i.test(c) || /AM\/PM|A\/P/i.test(c);
     return date && time ? "datetime" : date ? "date" : time ? "time" : "";
   }
+  // Excel's built-in number formats that change how a number reads (ids 0-4, 9, 10). Others are dates or rarer forms.
+  const BUILTIN_FMTS = { 0: "General", 1: "0", 2: "0.00", 3: "#,##0", 4: "#,##0.00", 9: "0%", 10: "0.00%" };
+
+  /** A number as Excel displays it under a common format code, or null when the format is not one handled here (the
+      caller then writes the stored value). Handled: General (up to 10 significant digits, as a cell shows it), fixed
+      decimals (0.00), percent (0.0%), thousands separators (#,##0) and literal text around the number ($, "kg").
+      Rounding is half away from zero on the 15-digit decimal Excel keeps, so 1.005 with two decimals is 1.01. Only the
+      first section of a code is used, with a minus sign for negatives. */
+  /** |v| rounded to d decimals, half away from zero on the 15-digit decimal (as Excel shows it). */
+  function roundShown(v, d) {
+    const parts = Math.abs(v).toExponential(14).split("e");
+    return Number(Math.round(Number(parts[0] + "e" + (Number(parts[1]) + d))) + "e-" + d);
+  }
+  function displayedNumber(raw, code) {
+    const x = Number(raw);
+    if (!isFinite(x) || raw === "") return null;
+    let c = String(code || "General").split(";")[0];
+    if (/\[[<>=]/.test(c)) return null; // conditional sections ([>=1000]) choose a section by value
+    c = c.replace(/\[\$([^\]\-]*)(?:-[^\]]*)?\]/g, function (m, sym) { return sym ? '"' + sym + '"' : ""; }).replace(/\[[^\]]*\]/g, "");
+    if (/^\s*general\s*$/i.test(c) || c.trim() === "") {
+      // General fills at most 11 characters, sign and point included (=1/3 shows 0.333333333); past that Excel
+      // switches to scientific notation, and the stored value is written instead.
+      const sign = x < 0 ? 1 : 0, digits = String(Math.floor(Math.abs(x))).length;
+      if (sign + digits > 11) return null;
+      const room = Math.max(0, 11 - sign - digits - 1);
+      if (x !== 0 && Math.abs(x) < 1e-5) return null; // Excel shows these in scientific notation
+      const r = roundShown(x, room);
+      return (x < 0 ? "-" : "") + String(r);
+    }
+    let pre = "", post = "", body = "", i = 0, seenDigit = false;
+    while (i < c.length) {
+      const ch = c[i];
+      if (ch === '"') { const j = c.indexOf('"', i + 1); if (j < 0) return null; (seenDigit ? (post += c.slice(i + 1, j)) : (pre += c.slice(i + 1, j))); i = j + 1; continue; }
+      if (ch === "\\") { (seenDigit ? (post += c[i + 1] || "") : (pre += c[i + 1] || "")); i += 2; continue; }
+      if (ch === "_" || ch === "*") { i += 2; continue; } // padding: a space the width of the next character
+      if (/[0#?.,]/.test(ch)) { if (post) return null; body += ch; seenDigit = true; i++; continue; }
+      if (ch === "%") { (seenDigit ? (post += "%") : (pre += "%")); i++; continue; }
+      if (/[$\-+()\s:\/]/.test(ch) || ch === "\u20ac" || ch === "\u00a3" || ch === "\u00a5") { (seenDigit ? (post += ch) : (pre += ch)); i++; continue; }
+      return null; // exponents, fractions, text placeholders, letters: not handled
+    }
+    if (!/[0#?]/.test(body)) return null;
+    const scale = (body.match(/,+$/) || [""])[0].length; // trailing commas divide by 1000 each
+    body = body.replace(/,+$/, "");
+    const pct = (pre + post).indexOf("%") !== -1;
+    const dot = body.indexOf(".");
+    const decimals = dot < 0 ? 0 : (body.slice(dot + 1).match(/[0#?]/g) || []).length;
+    const intPart = dot < 0 ? body : body.slice(0, dot);
+    const thousands = /[0#?],[0#?]/.test(intPart);
+    const v = roundShown(Math.abs(x) * (pct ? 100 : 1) / Math.pow(1000, scale), decimals);
+    let txt = v.toFixed(decimals);
+    let [ip, fp] = txt.split(".");
+    if (thousands) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    if (!/0/.test(intPart) && ip === "0" && fp !== undefined) ip = ""; // .00 and #.## show .50, not 0.50
+    txt = fp === undefined ? ip : ip + "." + fp;
+    const neg = x < 0 && /[1-9]/.test(txt);
+    return (neg ? "-" : "") + pre + txt + post;
+  }
+
   /** xl/styles.xml: for each cell style index (the s attribute), "date", "datetime", "time" or "". */
   function parseStyles(xml) {
     const custom = {};
@@ -809,8 +867,10 @@
     const out = [];
     if (!xfs) return out;
     const xre = /<(?:\w+:)?xf\b[^>]*>/g;
+    out.codes = []; // each style's number format code, for displayedNumber
     while ((m = xre.exec(xfs[1]))) {
       const id = Number(xmlAttr(m[0], "numFmtId") || 0);
+      out.codes.push(custom[id] !== undefined ? custom[id] : BUILTIN_FMTS[id] || "");
       if (custom[id] !== undefined) out.push(fmtKind(custom[id]));
       else out.push(DATE_FMT_IDS.indexOf(id) === -1 ? "" : TIME_ONLY_IDS.indexOf(id) !== -1 ? "time" : id === 22 ? "datetime" : "date");
     }
@@ -850,7 +910,7 @@
 
   /** A worksheet's XML to rows of strings. Cells and rows are placed by their references, so gaps stay empty.
       Returns { rows, formulasWithoutValue, cells }. Stops with an error past maxCells. */
-  function sheetRows(xml, shared, styles, date1904, maxCells, safe, withKinds) {
+  function sheetRows(xml, shared, styles, date1904, maxCells, safe, withKinds, displayed) {
     const rows = [], kinds = [];
     let lostFormulas = 0, cells = 0, nextRow = 0, slots = 0;
     const cap = maxCells || MAX_CELLS;
@@ -889,10 +949,13 @@
         else if (type === "e") out = xmlText(v[1]);
         else if (type === "d") out = xmlText(v[1]).replace("T", " ").replace(/Z$/, "");
         else {
-          // A number is written as the workbook stores it, not as Excel would display it.
+          // A number is written as the workbook stores it, not as Excel would display it, unless displayed is set
+          // (Excel to LaTeX, where a table should read as it does in Excel): then common formats are applied.
           const raw = v[1].trim(), num = Number(raw);
-          const kind = styles[Number(xmlAttr(attrs, "s") || 0)] || "";
-          out = kind && isFinite(num) && raw !== "" ? excelDate(num, kind, date1904) : raw;
+          const si = Number(xmlAttr(attrs, "s") || 0), kind = styles[si] || "";
+          if (kind && isFinite(num) && raw !== "") out = excelDate(num, kind, date1904);
+          else if (displayed) { const d = displayedNumber(raw, (styles.codes || [])[si]); out = d === null ? raw : d; }
+          else out = raw;
         }
         if (type === "inlineStr") out = safeText(out, safe);
         if (out === "") continue;
@@ -2078,7 +2141,7 @@
     unpackBits: unpackBits, tiffUnpredict: tiffUnpredict, tiffRGBA: tiffRGBA, tiffRowBytes: tiffRowBytes,
     orientTransform: orientTransform, tiffJpeg: tiffJpeg, tiffDecodeRaw: tiffDecodeRaw, tiffProblem: tiffProblem, csvToJson: csvToJson, jsonKeys: jsonKeys, columnTypes: columnTypes,
     readIcns: readIcns, icnsRle: icnsRle, icnsRGBA: icnsRGBA, readIco: readIco, icoBmp: icoBmp, jsonWrite: jsonWrite, sheetJson: sheetJson,
-    base64: base64, base64Snippet: base64Snippet, IMAGE_MIME: IMAGE_MIME, latexEscape: latexEscape, latexTable: latexTable,
+    base64: base64, base64Snippet: base64Snippet, IMAGE_MIME: IMAGE_MIME, latexEscape: latexEscape, latexTable: latexTable, displayedNumber: displayedNumber,
     latexLabel: latexLabel, pdfPageText: pdfPageText, parseSrt: parseSrt, writeVtt: writeVtt, parseVtt: parseVtt, writeSrt: writeSrt, subtitleKind: subtitleKind, subMs: subMs, pngEncode: pngEncode, crc32: crc32, ICNS_SLOTS: ICNS_SLOTS, MAX_TIFF_PAGES: MAX_TIFF_PAGES, TIFF_COMPRESSIONS: TIFF_COMPRESSIONS, svgSize: svgSize, svgWithSize: svgWithSize, svgNotes: svgNotes, svgOutSize: svgOutSize
   };
   if (typeof module === "object" && module.exports) module.exports = api;
