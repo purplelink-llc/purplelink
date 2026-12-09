@@ -64,7 +64,7 @@
           "name": "What does the check actually do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It draws each page in your browser, finds every word in the text layer and looks at the pixels where that word sits. If the area is solid dark with no light pixels showing, the word is under a box. It also reads shapes and markups added to the page, whether a scanned page has an OCR text layer, and the title, author and creator fields."
+            "text": "It draws each page in your browser, finds every word in the text layer and looks at the pixels where that word sits. If the area is solid dark, the word is under a black box. If the area shows no ink at all, the word is under a white, grey or coloured box, or is drawn in the same colour as the page. It also reads shapes and markups added to the page, whether a scanned page has an OCR text layer, and the title, author and creator fields."
           }
         },
         {
@@ -72,7 +72,7 @@
           "name": "Does a clean result mean the file is safe?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. It means this check found nothing. It does not look at images under boxes, text that was converted to outlines, hidden layers, attachments or older versions saved inside the file. Look at the result as one check, not a clearance."
+            "text": "No. It means this check found nothing. It does not look at images under boxes, text covered by a pasted picture, text that was converted to outlines, hidden layers, attachments or older versions saved inside the file. Look at the result as one check, not a clearance."
           }
         },
         {
@@ -321,8 +321,8 @@
         <h2>Questions</h2>
         <details><summary>Is my PDF uploaded?</summary><div class="faq-body">No. The file is read in your browser with a copy of pdf.js hosted on this site, and nothing is sent anywhere. You can disconnect from the network after the page loads and it still works.</div></details>
         <details><summary>Why can text be read under a black box?</summary><div class="faq-body">A black rectangle drawn over a page is a separate object on top of the text. The words are still in the file, so they can be selected, copied and searched. Redaction removes the words themselves.</div></details>
-        <details><summary>What does the check actually do?</summary><div class="faq-body">It draws each page in your browser, finds every word in the text layer and looks at the pixels where that word sits. If the area is solid dark with no light pixels showing, the word is under a box. It also reads shapes and markups added to the page, whether a scanned page has an OCR text layer, and the title, author and creator fields.</div></details>
-        <details><summary>Does a clean result mean the file is safe?</summary><div class="faq-body">No. It means this check found nothing. It does not look at images under boxes, text that was converted to outlines, hidden layers, attachments or older versions saved inside the file. Look at the result as one check, not a clearance.</div></details>
+        <details><summary>What does the check actually do?</summary><div class="faq-body">It draws each page in your browser, finds every word in the text layer and looks at the pixels where that word sits. If the area is solid dark, the word is under a black box. If the area shows no ink at all, the word is under a white, grey or coloured box, or is drawn in the same colour as the page. It also reads shapes and markups added to the page, whether a scanned page has an OCR text layer, and the title, author and creator fields.</div></details>
+        <details><summary>Does a clean result mean the file is safe?</summary><div class="faq-body">No. It means this check found nothing. It does not look at images under boxes, text covered by a pasted picture, text that was converted to outlines, hidden layers, attachments or older versions saved inside the file. Look at the result as one check, not a clearance.</div></details>
         <details><summary>Why does a scan show up here?</summary><div class="faq-body">Many scanning apps add an invisible text layer so the scan can be searched. If a black box is drawn over a scan, or burned into it, that invisible text may still be under it. The page card says when a scan has an OCR text layer.</div></details>
         <details><summary>Can this tool redact a file for me?</summary><div class="faq-body">No. It only checks. To redact on a Mac, use the steps on this page and run the check again on the saved file.</div></details>
       </section>
