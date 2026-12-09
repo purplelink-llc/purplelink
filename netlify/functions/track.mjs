@@ -39,6 +39,16 @@ export const MAX_BODY_BYTES = 2048;
 export const DAILY_EVENT_LIMIT = 500;
 const TYPE_RE = /^[a-z0-9_]{1,32}$/;
 
+// The two anonymous counts a trial copy of ModernTex sends (approved 2026-12-08; the app's TrialPing and the privacy
+// page describe them): the event and "moderntex:<version>", nothing else. Stored with host "app", no path, no visitor
+// hash and no country, so they never mix with page traffic. Any other app_ type, or a malformed version, is dropped.
+export const APP_EVENTS = new Set(["app_first_launch", "app_trial_screen"]);
+export const APP_META_RE = /^moderntex:[A-Za-z0-9.-]{1,24}$/;
+export function appRecord(b, now = Date.now()) {
+  if (!b || !APP_EVENTS.has(b.t) || typeof b.m !== "string" || !APP_META_RE.test(b.m)) return null;
+  return { type: b.t, meta: b.m, host: "app", path: "", ts: now };
+}
+
 // Under this many milliseconds on the page with no press, key or scroll first: not a person reading a product page.
 export const SUSPECT_DWELL_MS = 1500;
 export function isSuspectTrial(rec) {
@@ -110,6 +120,27 @@ export default async function handler(request, context) {
   }
   if (!b || typeof b !== "object" || Array.isArray(b)) return new Response(null, { status: 204 });
   if (b.t != null && (typeof b.t !== "string" || !TYPE_RE.test(b.t))) return new Response(null, { status: 204 });
+
+  // App counts: own record shape (see appRecord), same per-IP daily cap, never a visitor hash or country.
+  if (typeof b.t === "string" && b.t.startsWith("app_")) {
+    const appRec = appRecord(b);
+    if (!appRec) return new Response(null, { status: 204 });
+    const appIp = request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "unknown";
+    const appDay = new Date(appRec.ts).toISOString().slice(0, 10);
+    try {
+      const rl = getStore("rate-limits");
+      const key = `rl:track:${appDay}:${createHash("sha256").update(appIp).digest("hex").slice(0, 16)}`;
+      const count = parseInt((await rl.get(key)) || "0", 10) || 0;
+      if (count >= DAILY_EVENT_LIMIT) return new Response(null, { status: 204 });
+      await rl.set(key, String(count + 1));
+    } catch (_) { /* limiter unavailable: record the count */ }
+    try {
+      await getStore("analytics").setJSON(`ev/${appDay}/${appRec.ts}-${randomUUID().slice(0, 8)}`, appRec);
+    } catch (err) {
+      console.error("track: app count write failed:", String(err).slice(0, 200));
+    }
+    return new Response(null, { status: 204 });
+  }
 
   const type = clip(b.t || "pageview", 32);
   const path = clip(b.p || "/", 200);

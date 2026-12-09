@@ -117,6 +117,9 @@ export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
 // "moderntex-app"; the trial bar, the day 5-6 note and Settings open /moderntex/?from=trial&d=N, recorded as utm
 // "from:trial". Unlike the first-touch channel (funnelByChannel["from:trial"]), this counts a trial user who first came
 // from Google too. Returns "expired", "bar" or "" (not an app landing; self-test metas "__" are not one either).
+// The two anonymous counts a trial copy of ModernTex sends itself (track.mjs appRecord, from the 3.6.0 betas): per day,
+// apart from every site series (no pageview, unique, event or host count), keyed to the byDay / totals field they feed.
+export const APP_EVENT_FIELDS = { app_first_launch: "appFirstLaunches", app_trial_screen: "appTrialScreen" };
 export const APP_LANDING_RE = /^\/moderntex\/(?:buy\/)?$/;
 export function appTrialSource(rec) {
   if (!rec || !APP_LANDING_RE.test(rec.path || "") || String(rec.meta || "").startsWith("__")) return "";
@@ -243,12 +246,12 @@ async function toolsSection(weeks) {
 
 // Totals and the per-day row start from these shapes, in this key order (the response keeps it).
 function newTotals(hostFilter) {
-  const t = { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, events: 0 };
+  const t = { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, events: 0 };
   if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) t[f] = 0;
   return t;
 }
 function newDayRow(hostFilter) {
-  const r = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appPageviews: 0, appConversions: 0 };
+  const r = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, appPageviews: 0, appConversions: 0 };
   if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) r[f] = 0;
   return r;
 }
@@ -280,6 +283,11 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   const visits = new Map();
   for (const rec of records) {
     if (!rec) continue;
+    const appField = APP_EVENT_FIELDS[rec.type];
+    if (appField) {
+      if (!hostFilter && rec.host === "app") { p.totals[appField]++; p.row[appField]++; }
+      continue;
+    }
     const recHost = normalizeHost(rec.host);
     if (hostFilter) {
       if (recHost !== hostFilter) continue;
@@ -523,7 +531,7 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 export const FINGERPRINT_PARTS = () => [
   dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
   foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed,
-  JSON.stringify({ COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  JSON.stringify({ COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
   ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
 ].map(String).join("\n");
 let fingerprint = "";
