@@ -700,3 +700,37 @@ def check_limits_and_increment(store, limits: list[tuple[str, int]]) -> int | No
     for count, (key, _) in zip(counts, limits):
         store[key] = count + 1
     return None
+
+
+def word_to_latex_payload(workdir, tex_path):
+    """The Word to LaTeX download: (bytes, media type, file name).
+
+    A document with no images is the .tex as text/plain. With images, pandoc's --extract-media has written them under
+    workdir/media and the .tex names them (./media/rId10.png), so the answer is a .zip holding converted.tex and that
+    media folder; a .tex alone would not compile. Only regular files inside workdir/media are packed (no symlinks).
+    """
+    import io
+    import zipfile
+    from pathlib import Path
+
+    workdir = Path(workdir)
+    tex = Path(tex_path).read_text(encoding="utf-8", errors="replace")
+    media_root = workdir / "media"
+    files = []
+    if media_root.is_dir() and not media_root.is_symlink():
+        root = media_root.resolve()
+        for f in sorted(media_root.rglob("*")):
+            if f.is_symlink() or not f.is_file():
+                continue
+            if root not in f.resolve().parents:
+                continue
+            files.append(f)
+    if not files:
+        return tex.encode("utf-8"), "text/plain; charset=utf-8", "converted.tex"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("converted.tex", tex)
+        for f in files:
+            z.write(f, f.relative_to(workdir).as_posix())
+    return buf.getvalue(), "application/zip", "converted.zip"
+
