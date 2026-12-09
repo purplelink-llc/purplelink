@@ -95,6 +95,21 @@ def _compile_once(
     return CompileResult(False, None, core.parse_latex_log(log), log)
 
 
+def inline_project_includes(workdir: Path, old_dir: Path) -> bool:
+    """Rewrite workdir/old.tex and workdir/new.tex with their included .tex files inlined, the old version's from
+    *old_dir* and the new version's from *workdir*. Both or neither: if either side is too large, both stay as
+    uploaded. Returns whether they were rewritten."""
+    workdir, old_dir = Path(workdir), Path(old_dir)
+    old_path, new_path = workdir / "old.tex", workdir / "new.tex"
+    old = texflatten.inline_for_diff(old_dir, old_path.read_text(encoding="utf-8"), old_dir / "main.tex")
+    new = texflatten.inline_for_diff(workdir, new_path.read_text(encoding="utf-8"), workdir / "main.tex")
+    if old is None or new is None:
+        return False
+    old_path.write_text(old, encoding="utf-8")
+    new_path.write_text(new, encoding="utf-8")
+    return True
+
+
 def run_diff(
     workdir: Path,
     old_source: str | None,
