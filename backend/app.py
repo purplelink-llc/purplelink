@@ -1673,8 +1673,14 @@ def web():
             first = (res.errors or [{}])[0]
             logger.warning("tool 422 in %s: compile failed, %d errors, first: %s", sys._getframe(1).f_code.co_name,
                            len(res.errors or []), _log_reason(first.get("message", "") if isinstance(first, dict) else first))
+            # Each error gains "hint" and "learn_more" where compile_explain knows the error (2026-12-09); the
+            # message field is unchanged, so older pages that read only message keep working.
+            from latextools import compile_explain
+            route = sys._getframe(1).f_code.co_name
+            tool = "latex-diff" if route.startswith("diff") else "latex-to-pdf"
+            utm = f"?utm_source=tool-{tool}&utm_medium=tool&utm_campaign=compile-error"
             return JSONResponse(
-                {"error": "compile", "errors": res.errors,
+                {"error": "compile", "errors": compile_explain.with_hints(res.errors, utm),
                  "log": res.log[:50_000]},
                 status_code=422,
             )
