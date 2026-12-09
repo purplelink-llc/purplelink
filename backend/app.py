@@ -1899,28 +1899,34 @@ def web():
                 docx_path = workdir / "input.docx"
                 tex_path = workdir / "output.tex"
                 docx_path.write_bytes(data)
-                proc = run_pandoc_sandboxed(
-                    ["pandoc", str(docx_path), "-o", str(tex_path),
-                     "--wrap=none", "--standalone"],
-                    cwd=workdir, timeout=60,
-                )
+                # --extract-media writes the document's images to ./media, which the \includegraphics lines name;
+                # without it the user got a .tex whose figures could not be found (2026-12-09).
+                # The image's apt pandoc (2.x) is older than the 3.12 this was checked with; if it refuses
+                # --extract-media under --sandbox, convert as before (a .tex without its images) rather than fail.
+                base = ["pandoc", str(docx_path), "-o", str(tex_path), "--wrap=none", "--standalone"]
+                proc = run_pandoc_sandboxed(base + ["--extract-media=."], cwd=workdir, timeout=60)
+                if proc.returncode != 0 or not tex_path.exists():
+                    import shutil as _shutil
+                    _shutil.rmtree(workdir / "media", ignore_errors=True)
+                    proc = run_pandoc_sandboxed(base, cwd=workdir, timeout=60)
                 if proc.returncode != 0 or not tex_path.exists():
                     return None, proc.stderr.strip()[:500] or "pandoc failed"
-                return tex_path.read_text(encoding="utf-8", errors="replace"), None
+                return core.word_to_latex_payload(workdir, tex_path), None
 
         try:
-            tex_content, err = await run_in_threadpool(_do)
+            payload, err = await run_in_threadpool(_do)
         except _sp.TimeoutExpired:
             return JSONResponse({"error": "convert", "detail": "Conversion timed out."}, status_code=422)
         except (OSError, RuntimeError) as e:
             return JSONResponse({"error": "convert", "detail": "Conversion failed."}, status_code=422)
         if err:
             return JSONResponse({"error": "convert", "detail": err}, status_code=422)
+        body, media_type, filename = payload
         return Response(
-            content=tex_content.encode("utf-8"),
-            media_type="text/plain; charset=utf-8",
+            content=body,
+            media_type=media_type,
             headers={
-                "Content-Disposition": 'attachment; filename="converted.tex"',
+                "Content-Disposition": f'attachment; filename="{filename}"',
                 "X-Content-Type-Options": "nosniff",
             },
         )
