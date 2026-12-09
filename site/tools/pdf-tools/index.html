@@ -492,8 +492,14 @@
                 clearResult(); resultEl.dataset.blobUrl = url;
                 const saved = orig && comp ? Math.max(0, Math.round((1 - comp / orig) * 100)) : 0;
                 const kb = function (n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; };
-                statusEl.textContent = comp >= orig ? "Done - this PDF was already well optimized." : "Done - " + saved + "% smaller (" + kb(orig) + " → " + kb(comp) + ").";
-                resultEl.innerHTML = '<a class="btn btn-primary" href="' + url + '" download="compressed.pdf">Download compressed.pdf</a>';
+                if (comp && comp >= orig) {
+                  // Ghostscript can make an already optimized PDF larger; offering that file as "compressed" misleads.
+                  statusEl.textContent = "This PDF is already well optimized: the compressed copy came out " + (comp > orig ? "larger (" + kb(orig) + " → " + kb(comp) + ")" : "the same size") + ". Keep your original.";
+                  URL.revokeObjectURL(url); delete resultEl.dataset.blobUrl;
+                } else {
+                  statusEl.textContent = "Done - " + saved + "% smaller (" + kb(orig) + " → " + kb(comp) + ").";
+                  resultEl.innerHTML = '<a class="btn btn-primary" href="' + url + '" download="compressed.pdf">Download compressed.pdf</a>';
+                }
               } else {
                 let payload = null; try { payload = await resp.json(); } catch (_) {}
                 statusEl.textContent = ""; renderError(resultEl, resp.status, payload);
