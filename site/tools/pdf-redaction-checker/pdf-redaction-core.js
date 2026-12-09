@@ -61,6 +61,51 @@
     return stats.total >= 6 && stats.dark >= MIN_DARK_FRACTION && stats.light <= MAX_LIGHT_FRACTION;
   }
 
+  /* A word drawn on the page leaves ink: pixels that differ from the colour around them. A word under a box of any
+     colour, or drawn in the page colour, leaves none. Colour is compared in RGB, because yellow or blue ink on white
+     has nearly the same luma as the paper. Returns the share of pixels that differ from the area's dominant colour. */
+  var INK_DISTANCE = 60;
+  var MAX_INK_FRACTION = 0.01;
+  var MIN_INK_PIXELS = 30;
+  function inkStats(data, width, height, rect) {
+    var x0 = Math.max(0, Math.floor(rect.x0)), y0 = Math.max(0, Math.floor(rect.y0));
+    var x1 = Math.min(width, Math.ceil(rect.x1)), y1 = Math.min(height, Math.ceil(rect.y1));
+    var bins = {}, best = null, bestN = 0, total = 0, x, y, i, k;
+    for (y = y0; y < y1; y++) {
+      for (x = x0; x < x1; x++) {
+        i = (y * width + x) * 4;
+        k = (data[i] >> 3) * 1024 + (data[i + 1] >> 3) * 32 + (data[i + 2] >> 3);
+        var b = bins[k] || (bins[k] = { n: 0, r: 0, g: 0, b: 0 });
+        b.n++; b.r += data[i]; b.g += data[i + 1]; b.b += data[i + 2];
+        if (b.n > bestN) { bestN = b.n; best = b; }
+        total++;
+      }
+    }
+    if (!total) return { total: 0, ink: 0 };
+    var r = best.r / best.n, g = best.g / best.n, bl = best.b / best.n, ink = 0, lim = INK_DISTANCE * INK_DISTANCE;
+    for (y = y0; y < y1; y++) {
+      for (x = x0; x < x1; x++) {
+        i = (y * width + x) * 4;
+        var dr = data[i] - r, dg = data[i + 1] - g, db = data[i + 2] - bl;
+        if (dr * dr + dg * dg + db * db > lim) ink++;
+      }
+    }
+    return { total: total, ink: ink / total };
+  }
+
+  /* A word with no ink where it sits cannot be seen, though it can still be selected and copied. Only words with three
+     or more letters or digits count: punctuation and one- or two-letter words can sit outside the sampled band. */
+  function isUnseen(stats, text) {
+    var letters = (String(text).match(/[\p{L}\p{N}]/gu) || []).length;
+    return stats.total >= MIN_INK_PIXELS && letters >= 3 && stats.ink <= MAX_INK_FRACTION;
+  }
+
+  /* When most words on a page show no ink, the page probably did not draw (a font pdf.js could not load), so its
+     findings are not trusted. */
+  function pageUnverified(words, unseen) {
+    return words >= 10 && unseen / words > 0.5;
+  }
+
   /* words: in reading order, each { text, hidden, y, size }. Joins neighbouring hidden words on one line. */
   function groupPlaces(words) {
     var places = [];
@@ -98,6 +143,9 @@
     maskSnippet: maskSnippet,
     regionStats: regionStats,
     isCovered: isCovered,
+    inkStats: inkStats,
+    isUnseen: isUnseen,
+    pageUnverified: pageUnverified,
     groupPlaces: groupPlaces,
     rectsOverlap: rectsOverlap,
     classifyPage: classifyPage
