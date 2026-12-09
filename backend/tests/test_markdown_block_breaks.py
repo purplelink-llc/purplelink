@@ -51,3 +51,35 @@ def test_pandoc_now_reads_the_list_and_heading():
     before = subprocess.run(["pandoc", "-f", "markdown", "-t", "html"], input=md, capture_output=True,
                             text=True, check=True).stdout
     assert "<ol" not in before   # the bug this fixes
+
+
+def test_yaml_front_matter_is_left_alone():
+    for close in ("---", "..."):
+        md = f"---\ntitle: Notes\ntags:\n- a\n- b\n{close}\nIntro:\n- x"
+        assert mbb(md) == f"---\ntitle: Notes\ntags:\n- a\n- b\n{close}\nIntro:\n\n- x"
+
+
+ALIGN = "\\begin{align}\na &= b\n+ 3x \\\\\n\\end{align}"
+
+
+def test_raw_latex_environments_are_byte_identical():
+    for md in [
+        ALIGN,
+        "Text\n" + ALIGN + "\nAfter",
+        "\\begin{itemize}\n\\begin{itemize}\nSteps:\n- a\n\\end{itemize}\n# not split\n\\end{itemize}",
+        "\\begin{equation}x = 1\\end{equation}",
+    ]:
+        assert mbb(md) == md
+
+
+def test_list_after_a_closed_environment_still_gets_its_break():
+    md = "\\begin{equation}\nx\n\\end{equation}\nSteps:\n1. a"
+    assert mbb(md) == "\\begin{equation}\nx\n\\end{equation}\nSteps:\n\n1. a"
+
+
+@needs_pandoc
+def test_align_survives_pandoc_to_latex():
+    md = "Text\n" + ALIGN + "\nAfter"
+    out = subprocess.run(["pandoc", "-f", "markdown", "-t", "latex"], input=mbb(md), capture_output=True,
+                         text=True, timeout=60).stdout
+    assert ALIGN in out

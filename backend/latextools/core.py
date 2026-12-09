@@ -94,6 +94,7 @@ _MD_ITEM = re.compile(r"^\s*(?:[-*+]|\d{1,9}[.)])\s+\S")
 # wrapped line stays text.
 _MD_ITEM_START = re.compile(r"^ {0,3}(?:[-*+]|1[.)])\s+\S")
 _MD_HEADING = re.compile(r"^ {0,3}#{1,6}\s+\S")
+_MD_ENV_BEGIN = re.compile(r"^\s*\\begin\{([^{}]+)\}")
 
 
 def markdown_block_breaks(md: str) -> str:
@@ -109,7 +110,24 @@ def markdown_block_breaks(md: str) -> str:
     in_math = False
     prev = ""           # previous line, "" when blank
     in_list = False
-    for line in md.split("\n"):
+    lines = md.split("\n")
+    # YAML front matter ("---" on the first line through "---" or "..."): metadata, never prose. A "tags:" key
+    # followed by "- a" must not get a blank line inside it.
+    if lines and lines[0].rstrip() == "---":
+        for i in range(1, len(lines)):
+            if lines[i].rstrip() in ("---", "..."):
+                out.extend(lines[: i + 1])
+                lines = lines[i + 1:]
+                break
+    env, env_depth = "", 0   # raw LaTeX environment being passed through untouched (a blank line breaks align)
+    for line in lines:
+        if env:
+            env_depth += line.count("\\begin{" + env + "}") - line.count("\\end{" + env + "}")
+            if env_depth <= 0:
+                env = ""
+            out.append(line)
+            prev = line
+            continue
         if fence:
             if line.strip().startswith(fence):
                 fence = ""
@@ -134,6 +152,15 @@ def markdown_block_breaks(md: str) -> str:
         if not line.strip():
             out.append(line)
             prev, in_list = "", False
+            continue
+        m = _MD_ENV_BEGIN.match(line)
+        if m:
+            name = m.group(1)
+            depth = line.count("\\begin{" + name + "}") - line.count("\\end{" + name + "}")
+            if depth > 0:
+                env, env_depth = name, depth
+            out.append(line)
+            prev = line
             continue
         is_item = bool(_MD_ITEM.match(line))
         starts_block = bool(_MD_HEADING.match(line)) or (bool(_MD_ITEM_START.match(line)) and not in_list)
