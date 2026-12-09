@@ -143,6 +143,20 @@ test("cite-core: formats the same record the Citation Generator always did", () 
   assert.match(C.formatMLA(d), /pp\. 436-444\./);
   assert.match(C.formatAPA({ ...d, pages: "A12 -- A15" }), /, A12–A15\. /);
   assert.match(C.formatAPA({ ...d, pages: "e0123" }), /, e0123\. /);
+  // MLA and Chicago title-case the title; APA and IEEE keep it as given. Only all-lowercase words change.
+  assert.match(C.formatMLA(d), /“Deep Learning\.”/);
+  assert.match(C.formatChicago(d), /“Deep Learning\.”/);
+  assert.match(C.formatAPA(d), /\. Deep learning\. /);
+  assert.equal(C.titleCase("the role of DNA in mRNA vaccines: a review"), "The Role of DNA in mRNA Vaccines: A Review");
+  assert.equal(C.titleCase("State-of-the-art methods for iPhone apps"), "State-of-the-Art Methods for iPhone Apps");
+  assert.equal(C.titleCase("learning to rank with p53 data via e-mail"), "Learning to Rank with p53 Data via E-mail");
+  assert.equal(C.titleCase("DEEP LEARNING"), "DEEP LEARNING");
+  // Crossref markup and line breaks in titles (10.64898/2026.03.26.714369).
+  assert.equal(C.plainTitle("Biofilm initiation in\n                  <i>Escherichia coli</i>"), "Biofilm initiation in Escherichia coli");
+  assert.equal(C.plainTitle("CO<sub>2</sub> uptake &amp; <scp>dna</scp>"), "CO2 uptake & dna");
+  assert.equal(C.plainTitle("x < y and a<b"), "x < y and a<b");
+  assert.equal(C.titleCase("what is it good for?"), "What Is It Good For?");
+  assert.match(C.formatMLA({ type: "book", authors: [], title: "war & peace" }), /<em>War &amp; Peace<\/em>/);
   assert.equal(C.formatAPA({ type: "article", authors: [{ family: "O'Neil", given: "<b>" }], title: "A <i>", year: "" }), "O'Neil, B. (n.d.). A &lt;i&gt;.");
   assert.deepEqual(C.detectType("https://doi.org/10.1000/abc"), { type: "doi", value: "10.1000/abc" });
   assert.equal(C.decodeEntities("A &amp; B &#8211; C"), "A & B – C");
@@ -209,4 +223,17 @@ test("counts: the tool is counted, and views and clicks on its ModernPaper offer
   assert.ok(tc.TOOL_SLUGS.includes("pdf-citation-generator"));
   assert.ok(tc.OFFER_APPS.includes("modernpaper"));
   assert.match(html, /data-offer="modernpaper"/);
+});
+
+test("ISBN lookup: name particles stay with the surname, and Open Library's catalogue URL is not printed", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, json: async () => ({ "ISBN:9780143127741": { title: "The Body Keeps the Score",
+    authors: [{ name: "Bessel van der Kolk" }, { name: "Smith, Jane" }], publishers: [{ name: "Penguin" }], publish_date: "2015",
+    url: "http://openlibrary.org/books/OL26631800M/The_Body_Keeps_the_Score" } }) });
+  try {
+    const b = await C.fetchISBN("9780143127741");
+    assert.deepEqual(b.authors, [{ family: "van der Kolk", given: "Bessel" }, { family: "Smith", given: "Jane" }]);
+    assert.equal(b.url, "");
+    assert.equal(C.formatAPA(b), "van der Kolk, B., & Smith, J. (2015). <em>The Body Keeps the Score</em>. Penguin.");
+  } finally { globalThis.fetch = realFetch; }
 });
