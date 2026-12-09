@@ -98,6 +98,11 @@ OFFERS = {
         "This reads a finished PDF and cannot change the source it came from.",
         "ModernTex is an editor for a thesis written in LaTeX across several files, with a sidebar to jump between chapters, sections and bibliography files.",
     ),
+    "arxiv-latex-cleaner": (
+        "moderntex",
+        "This cleans a copy of the project you add here, one zip at a time.",
+        "ModernTex checks anonymization, page limits, required sections and submission packaging before you send a manuscript.",
+    ),
     "camera-ready-checker": (
         "moderntex",
         "This checks the final PDF after it has been built.",
