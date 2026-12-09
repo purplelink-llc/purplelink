@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>AI keywords for stock photos on a Mac: five tools compared</title>
+    <meta name="description" content="Five tools that draft titles and keywords for Adobe Stock and Shutterstock, compared on price, where the AI runs, whether metadata goes into the file, and agency CSVs.">
+    <link rel="canonical" href="https://purplelink.llc/guides/ai-keywording-stock-photos-mac/">
+    <meta property="og:title" content="AI keywords for stock photos on a Mac: Lenscrib, SendStock AI, Exifio, Stocktag and MetaKit compared">
+    <meta property="og:description" content="Cloud credits, your own API key, or a model on the Mac. What each of five keywording tools costs, where your photos go, and who should pick which.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/ai-keywording-stock-photos-mac/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-ai-keywording-stock-photos-mac.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AI keywords for stock photos on a Mac: Lenscrib, SendStock AI, Exifio, Stocktag and MetaKit compared">
+    <meta name="twitter:description" content="Cloud credits, your own API key, or a model on the Mac. What each of five keywording tools costs, where your photos go, and who should pick which.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-ai-keywording-stock-photos-mac.jpg">
+    <meta name="twitter:image:alt" content="AI keywords for stock photos on a Mac, comparison guide">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "AI keywords for stock photos on a Mac: Lenscrib, SendStock AI, Exifio, Stocktag and MetaKit compared",
+      "description": "A comparison of five tools that draft stock photo titles, descriptions and keywords for Mac users: price, where the AI runs, whether metadata is written into the file, agency CSV formats, and who should pick which.",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      },
+      "datePublished": "2026-12-09",
+      "dateModified": "2026-12-09",
+      "image": "https://purplelink.llc/assets/og/cards/guides-ai-keywording-stock-photos-mac.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/ai-keywording-stock-photos-mac/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "AI keywords for stock photos on a Mac",
+          "item": "https://purplelink.llc/guides/ai-keywording-stock-photos-mac/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Which of these tools keeps my photos on my Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Lenscrib runs its vision model on the Mac and sends no photo to any cloud service. SendStock AI has a local mode too, but its site says the local model needs a GPU with 8 GB or more of VRAM from NVIDIA or AMD, which a Mac with Apple silicon does not have; its cloud mode sends compressed previews. Stocktag sends the image to its own service. Exifio uses your Google AI Studio key, and MetaKit uses an API key you bring, so the image goes to that model provider unless the vendor says otherwise."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is there a free option?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Each has a free start: SendStock AI gives 100 requests, Exifio 75 generations, Stocktag 10 credits, and MetaKit and Lenscrib a full trial (14 days and 7 days). After that, SendStock AI, Exifio and Stocktag charge by the month or by credits, and MetaKit and Lenscrib are one-time purchases."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do they write keywords into the photo file?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Lenscrib writes the title, description and keywords into the file as IPTC and XMP. SendStock AI's desktop app embeds IPTC and XMP. Exifio writes IPTC and XMP into JPG, PNG and EPS files. Stocktag offers embedded metadata and XMP output. MetaKit says it does not write metadata back into your original files; it exports CSV or Excel instead."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which agencies do they export a CSV for?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Lenscrib exports the CSV for Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime. Stocktag lists 15 ready-made CSV formats, including Adobe Stock, Shutterstock and Alamy. Exifio's CSV is for Illustrator and video files and names Shutterstock, Adobe Stock and Vecteezy. MetaKit names Adobe Stock, Shutterstock and Pond5. SendStock AI exports CSV, but its page does not list the formats."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Are the drafted keywords right every time?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Every tool here uses a language or vision model, and models get species, places and time of day wrong. Read every title and keyword before you submit. Agencies reject or bury photos with wrong or padded keywords."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">Comparison</p>
+        <h1 class="post-title">AI keywords for stock photos on a Mac: Lenscrib, SendStock AI, Exifio, Stocktag and MetaKit compared</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-09">December 9, 2026</time></p>
+        <p class="post-lede">Stock agencies want a title, a description and up to 49 or 50 keywords for every photo, and typing them is most of the work of a submission. Five tools now draft that text with a language or vision model and run on a Mac. They differ most on two questions: where your photos go, and whether you pay once or every month.</p>
+      </div>
+
+      <article class="post-body">
+        <p><strong>Disclosure up front:</strong> Purplelink makes and sells Lenscrib, one of the five. I also sell my own photos on Adobe Stock and Alamy. Every fact below about the other four comes from the vendor's own page, read on December 8, 2026, and linked at the end. Where a page did not say something, the table says so instead of guessing.</p>
+
+        <h2>The five, side by side</h2>
+        <table class="compare-table compare-stack">
+          <caption>Stock photo keywording tools for Mac, checked December 8, 2026</caption>
+          <thead>
+            <tr>
+              <th scope="col">Tool</th>
+              <th scope="col">Price</th>
+              <th scope="col">Runs on</th>
+              <th scope="col">Where the AI runs</th>
+              <th scope="col">Into the file</th>
+              <th scope="col">Agency CSV</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><a href="/lenscrib/">Lenscrib</a></th>
+              <td data-label="Price">$19.99 once after a free 7-day trial. Updates included. Refund within 14 days.</td>
+              <td data-label="Runs on">Mac only: macOS 14 or later, Apple silicon. 16 GB of memory for the standard model, 8 GB for the small one.</td>
+              <td data-label="Where the AI runs">On the Mac. A vision model (Qwen3-VL) downloaded once. Photos are not sent to any cloud service.</td>
+              <td data-label="Into the file">Writes IPTC and XMP into the file.</td>
+              <td data-label="Agency CSV">Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime. Keywords are fitted to each one.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://www.sendstockai.com/" rel="noopener">SendStock AI</a></th>
+              <td data-label="Price">100 free requests, then Pro at $6.99 a month or $3.99 a month billed yearly. Credit packs from $3.99.</td>
+              <td data-label="Runs on">Web app, and desktop apps for Windows and macOS.</td>
+              <td data-label="Where the AI runs">Your choice of cloud (Gemini, OpenAI or your own key), which sends compressed previews, or a local model that needs a GPU with 8 GB or more of VRAM from NVIDIA or AMD.</td>
+              <td data-label="Into the file">The desktop app embeds IPTC and XMP. Also exports CSV and uploads by FTP or SFTP.</td>
+              <td data-label="Agency CSV">Exports CSV. Which agency formats: not stated.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://exifio-api.vercel.app/" rel="noopener">Exifio</a></th>
+              <td data-label="Price">75 free generations, then $6, $11, $17 or $25 a month.</td>
+              <td data-label="Runs on">Windows 10 and 11, macOS on Apple silicon.</td>
+              <td data-label="Where the AI runs">Uses your own Google AI Studio API key. On-device AI is not claimed.</td>
+              <td data-label="Into the file">Writes IPTC and XMP into JPG, PNG and EPS. Uploads by SFTP or FTPS.</td>
+              <td data-label="Agency CSV">CSV for Illustrator and video files, compatible with Shutterstock, Adobe Stock and Vecteezy.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://www.stocktag.ai/" rel="noopener">Stocktag.AI</a></th>
+              <td data-label="Price">10 free credits, then monthly plans or one-time credit packs. Dollar prices: not stated on the pages read.</td>
+              <td data-label="Runs on">Web app.</td>
+              <td data-label="Where the AI runs">Cloud. The image is sent to Stocktag&#x27;s metadata service.</td>
+              <td data-label="Into the file">Embedded metadata and XMP output.</td>
+              <td data-label="Agency CSV">15 ready-made CSV formats, including Adobe Stock, Shutterstock and Alamy.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://apps.apple.com/app/id6788443517" rel="noopener">MetaKit</a></th>
+              <td data-label="Price">Free download with a 14-day full trial, then a one-time Pro unlock ($39.99 on the listing).</td>
+              <td data-label="Runs on">Mac only, macOS 13 or later (Mac App Store).</td>
+              <td data-label="Where the AI runs">Uses an API key from a model provider that you bring. Where the analysis runs: not stated.</td>
+              <td data-label="Into the file">Does not write metadata into your original files. Exports CSV or Excel.</td>
+              <td data-label="Agency CSV">Names Adobe Stock, Shutterstock and Pond5.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Where your photos go</h2>
+        <p>This is the biggest difference, and it matters for unreleased work and for anything shot under contract. Stocktag sends the image to its own service. Exifio and MetaKit send it to the model provider whose key you paste in, so that provider's terms apply. SendStock AI sends compressed previews in its cloud mode, and keeps everything on the computer in its local mode, but that mode asks for an NVIDIA or AMD graphics card with 8 GB or more of memory, which Macs with Apple silicon do not have. Lenscrib runs the model on the Mac itself and sends no photo anywhere. The cost of that is a one-time model download of about 3.1 GB and a Mac with Apple silicon and enough memory.</p>
+
+        <h2>Paying once or paying monthly</h2>
+        <p>SendStock AI, Exifio and Stocktag charge by the month or by credits, which suits someone who keywords a few hundred photos a year and wants nothing on the computer. MetaKit and Lenscrib are one-time purchases. If you upload every week, a one-time price is usually cheaper within a few months. If you upload twice a year, a free tier may be all you need.</p>
+
+        <h2>Metadata in the file, or only in a spreadsheet</h2>
+        <p>Agencies read keywords either from the file (IPTC and XMP fields) or from a CSV you upload next to it. A tool that writes into the file also helps outside stock sites, because Lightroom, Photo Mechanic and the Finder read the same fields. Lenscrib, SendStock AI's desktop app and Exifio write into the file, and Stocktag offers embedded metadata. MetaKit says it does not, and gives you CSV or Excel to upload instead.</p>
+
+        <h2>Who should pick which</h2>
+        <ul>
+          <li><strong>You want to try AI keywords at no cost.</strong> SendStock AI (100 requests) or Exifio (75 generations). Both have free starts large enough to judge the output on your own photos.</li>
+          <li><strong>You need many agency CSV formats, including design marketplaces.</strong> Stocktag, with 15 ready-made formats.</li>
+          <li><strong>You use Windows as well as a Mac.</strong> SendStock AI or Exifio. Lenscrib and MetaKit are Mac only.</li>
+          <li><strong>You want a one-time price and only need a spreadsheet.</strong> MetaKit.</li>
+          <li><strong>You want photos to stay on your Mac, metadata written into the files, and a one-time price.</strong> Lenscrib, $19.99 once. It also checks focus, clipped areas, visible text and faces before you submit, and uploads to agency FTP servers with your own login. Try it free for 7 days on a real batch first.</li>
+        </ul>
+
+        <h2>Whatever you pick, read the keywords</h2>
+        <p>Every tool here uses a model, and models make mistakes: the wrong species of bird, the wrong waterfall, "at dusk" for a photo taken at noon, or ten near-copies of one keyword. Agencies treat padded or wrong keywords as spam. Read every title and keyword before you submit, and delete anything you would not type yourself.</p>
+
+        <h2>Also worth knowing</h2>
+        <p>Photo Mechanic and Lightroom Classic are the usual tools for editing IPTC and XMP by hand, but neither page I read describes AI keywording for stock. Excire Foto and Excire Search tag photos locally with AI for your own catalog, but they do not export agency CSVs. They are good companions, not replacements, for the five above.</p>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>December 8, 2026. Prices and features change, so check each vendor's page before you rely on a detail.</p>
+        <ul>
+          <li>SendStock AI: <a href="https://www.sendstockai.com/" rel="noopener">home page and FAQ</a> (local and cloud AI, GPU requirement, file writing) and <a href="https://www.sendstockai.com/pricing" rel="noopener">pricing</a>.</li>
+          <li>Exifio: <a href="https://exifio-api.vercel.app/" rel="noopener">home page</a>, <a href="https://exifio-api.vercel.app/pricing" rel="noopener">pricing</a> and <a href="https://exifio-api.vercel.app/faq" rel="noopener">FAQ</a>.</li>
+          <li>Stocktag.AI: <a href="https://www.stocktag.ai/" rel="noopener">home page and FAQ</a> (credits, CSV formats, guest metadata service).</li>
+          <li>MetaKit: <a href="https://apps.apple.com/app/id6788443517" rel="noopener">Mac App Store listing</a>.</li>
+          <li>Photo Mechanic: <a href="https://home.camerabits.com/get-photomechanic" rel="noopener">pricing</a>. Excire: <a href="https://excire.com/en/excire-foto/" rel="noopener">Excire Foto</a> and <a href="https://excire.com/en/excire-search/" rel="noopener">Excire Search</a>.</li>
+          <li>Lenscrib: <a href="/lenscrib/">the product page</a>.</li>
+        </ul>
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Which of these tools keeps my photos on my Mac?</summary><div class="faq-body">Lenscrib runs its vision model on the Mac and sends no photo to any cloud service. SendStock AI has a local mode too, but its site says the local model needs a GPU with 8 GB or more of VRAM from NVIDIA or AMD, which a Mac with Apple silicon does not have; its cloud mode sends compressed previews. Stocktag sends the image to its own service. Exifio uses your Google AI Studio key, and MetaKit uses an API key you bring, so the image goes to that model provider unless the vendor says otherwise.</div></details>
+        <details><summary>Is there a free option?</summary><div class="faq-body">Each has a free start: SendStock AI gives 100 requests, Exifio 75 generations, Stocktag 10 credits, and MetaKit and Lenscrib a full trial (14 days and 7 days). After that, SendStock AI, Exifio and Stocktag charge by the month or by credits, and MetaKit and Lenscrib are one-time purchases.</div></details>
+        <details><summary>Do they write keywords into the photo file?</summary><div class="faq-body">Lenscrib writes the title, description and keywords into the file as IPTC and XMP. SendStock AI&#x27;s desktop app embeds IPTC and XMP. Exifio writes IPTC and XMP into JPG, PNG and EPS files. Stocktag offers embedded metadata and XMP output. MetaKit says it does not write metadata back into your original files; it exports CSV or Excel instead.</div></details>
+        <details><summary>Which agencies do they export a CSV for?</summary><div class="faq-body">Lenscrib exports the CSV for Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime. Stocktag lists 15 ready-made CSV formats, including Adobe Stock, Shutterstock and Alamy. Exifio&#x27;s CSV is for Illustrator and video files and names Shutterstock, Adobe Stock and Vecteezy. MetaKit names Adobe Stock, Shutterstock and Pond5. SendStock AI exports CSV, but its page does not list the formats.</div></details>
+        <details><summary>Are the drafted keywords right every time?</summary><div class="faq-body">No. Every tool here uses a language or vision model, and models get species, places and time of day wrong. Read every title and keyword before you submit. Agencies reject or bury photos with wrong or padded keywords.</div></details>
+      </section>
+
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of this guide</p>
+        <h2>Keywording stock photos on a Mac?</h2>
+        <p>Lenscrib drafts a title, a description and keywords for each photo with a model that runs on your Mac, fits them to Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime, and writes them into the file. $19.99 once, after a free 7-day trial.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/lenscrib-download?download=1" data-track="guide_lenscrib_trial" data-track-meta="guides:ai-keywording-stock-photos-mac:end">Try Lenscrib free for 7 days</a>
+          <a class="btn btn-ghost" href="/lenscrib/" data-track="guide_lenscrib_click" data-track-meta="guides:ai-keywording-stock-photos-mac:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later on Apple silicon. No account, and the trial is the full app.</p>
+      </section>
+
+      <nav class="tool-related" aria-label="Related tools and guides">
+        <h2>Related tools and guides</h2>
+        <ul>
+          <li><a href="/lenscrib/">Lenscrib, stock photo titles and keywords drafted on your Mac</a></li>
+          <li><a href="/tools/stock-keyword-cleaner/">Stock keyword cleaner (free, in the browser)</a></li>
+          <li><a href="/photography/">Photography</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
