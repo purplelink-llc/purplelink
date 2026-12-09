@@ -312,6 +312,38 @@ def test_every_template_carries_a_verified_fact_and_stays_in_the_limits(denv):
                      "plain", ["bluesky"], "daily-release")
 
 
+def test_release_title_matches_launch_wording_and_short_versions():
+    import re
+    from socialpost.daily.lib219 import events
+    def hit(name, version, title):
+        return re.fullmatch(events.release_title_re(name, version), title, re.I) is not None
+    assert hit("Lenscrib", "1.0.0", "Lenscrib 1.0 is available")
+    assert hit("Née", "1.0.0", "Née 1.0 is available, and joins the Mac Suite")
+    assert hit("ModernPaper", "1.2.0", "ModernPaper 1.2.0")
+    assert hit("Legroom", "1.0.0", "Legroom 1.0.0")
+    assert not hit("Legroom", "1.0.1", "Legroom 1.0.10")        # no prefix matches
+    assert not hit("Legroom", "1.1.0", "Legroom 1.1.1")
+    assert not hit("Legroom", "1.2.3", "Legroom 1.2")           # only X.Y.0 shortens
+    assert not hit("Legroom", "1.0.0", "Legroom 1.0 beta")      # unknown tails still fail
+
+
+def test_launch_entry_becomes_a_release_candidate():
+    h = site()
+    h.on("GET", r"/changelog/$", """<div class="changelog-entry">
+        <span class="changelog-date">October 19, 2026</span>
+        <div class="changelog-content">
+          <h2>Lenscrib 1.0 is available</h2>
+          <p>Lenscrib is a Mac app for stock photo contributors.</p>
+        </div>
+      </div>
+</main>""")
+    h.on("GET", r"^https://purplelink\.llc/lenscrib/$",
+         '<script type="application/ld+json">{"@type": "SoftwareApplication", "name": "Lenscrib", '
+         '"softwareVersion": "1.0.0", "offers": {"@type": "Offer", "price": "19.99"}}</script>')
+    ids = {c.id for c in cand.gather(h, TODAY, CFG, stats=None, added={}, ledger=[])}
+    assert "release:lenscrib:1.0.0" in ids
+
+
 def test_release_uses_the_changelog_entry_and_skips_boilerplate(denv):
     notes = ("New: For You, a screen that reads your own record and lists what may need you. A graph of how your papers "
              "connect is built on your Mac, and plain rules decide what to show, each with the records behind it. "

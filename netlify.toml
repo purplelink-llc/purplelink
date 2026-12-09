@@ -302,6 +302,21 @@
   status = 302
 
 [[redirects]]
+  from = "/li/modernpaper"
+  to = "/modernpaper/?utm_source=linkedin&utm_medium=social&utm_campaign=li-modernpaper"
+  status = 302
+
+[[redirects]]
+  from = "/li/nee"
+  to = "/nee/?utm_source=linkedin&utm_medium=social&utm_campaign=li-nee"
+  status = 302
+
+[[redirects]]
+  from = "/li/lenscrib"
+  to = "/lenscrib/?utm_source=linkedin&utm_medium=social&utm_campaign=li-lenscrib"
+  status = 302
+
+[[redirects]]
   from = "/bs/g/:slug"
   to = "/guides/:slug/?utm_source=bluesky&utm_medium=social&utm_campaign=bs-guide"
   status = 302
@@ -349,6 +364,21 @@
 [[redirects]]
   from = "/bs/batterymeter"
   to = "/batterymeter/?utm_source=bluesky&utm_medium=social&utm_campaign=bs-batterymeter"
+  status = 302
+
+[[redirects]]
+  from = "/bs/modernpaper"
+  to = "/modernpaper/?utm_source=bluesky&utm_medium=social&utm_campaign=bs-modernpaper"
+  status = 302
+
+[[redirects]]
+  from = "/bs/nee"
+  to = "/nee/?utm_source=bluesky&utm_medium=social&utm_campaign=bs-nee"
+  status = 302
+
+[[redirects]]
+  from = "/bs/lenscrib"
+  to = "/lenscrib/?utm_source=bluesky&utm_medium=social&utm_campaign=bs-lenscrib"
   status = 302
 
 [[redirects]]
@@ -402,6 +432,21 @@
   status = 302
 
 [[redirects]]
+  from = "/th/modernpaper"
+  to = "/modernpaper/?utm_source=threads&utm_medium=social&utm_campaign=th-modernpaper"
+  status = 302
+
+[[redirects]]
+  from = "/th/nee"
+  to = "/nee/?utm_source=threads&utm_medium=social&utm_campaign=th-nee"
+  status = 302
+
+[[redirects]]
+  from = "/th/lenscrib"
+  to = "/lenscrib/?utm_source=threads&utm_medium=social&utm_campaign=th-lenscrib"
+  status = 302
+
+[[redirects]]
   from = "/x/g/:slug"
   to = "/guides/:slug/?utm_source=x&utm_medium=social&utm_campaign=x-guide"
   status = 302
@@ -449,6 +494,21 @@
 [[redirects]]
   from = "/x/batterymeter"
   to = "/batterymeter/?utm_source=x&utm_medium=social&utm_campaign=x-batterymeter"
+  status = 302
+
+[[redirects]]
+  from = "/x/modernpaper"
+  to = "/modernpaper/?utm_source=x&utm_medium=social&utm_campaign=x-modernpaper"
+  status = 302
+
+[[redirects]]
+  from = "/x/nee"
+  to = "/nee/?utm_source=x&utm_medium=social&utm_campaign=x-nee"
+  status = 302
+
+[[redirects]]
+  from = "/x/lenscrib"
+  to = "/lenscrib/?utm_source=x&utm_medium=social&utm_campaign=x-lenscrib"
   status = 302
 
 [[redirects]]
@@ -502,6 +562,21 @@
   status = 302
 
 [[redirects]]
+  from = "/md/modernpaper"
+  to = "/modernpaper/?utm_source=mastodon&utm_medium=social&utm_campaign=md-modernpaper"
+  status = 302
+
+[[redirects]]
+  from = "/md/nee"
+  to = "/nee/?utm_source=mastodon&utm_medium=social&utm_campaign=md-nee"
+  status = 302
+
+[[redirects]]
+  from = "/md/lenscrib"
+  to = "/lenscrib/?utm_source=mastodon&utm_medium=social&utm_campaign=md-lenscrib"
+  status = 302
+
+[[redirects]]
   from = "/dev/g/:slug"
   to = "/guides/:slug/?utm_source=devto&utm_medium=social&utm_campaign=dev-guide"
   status = 302
@@ -549,6 +624,21 @@
 [[redirects]]
   from = "/dev/batterymeter"
   to = "/batterymeter/?utm_source=devto&utm_medium=social&utm_campaign=dev-batterymeter"
+  status = 302
+
+[[redirects]]
+  from = "/dev/modernpaper"
+  to = "/modernpaper/?utm_source=devto&utm_medium=social&utm_campaign=dev-modernpaper"
+  status = 302
+
+[[redirects]]
+  from = "/dev/nee"
+  to = "/nee/?utm_source=devto&utm_medium=social&utm_campaign=dev-nee"
+  status = 302
+
+[[redirects]]
+  from = "/dev/lenscrib"
+  to = "/lenscrib/?utm_source=devto&utm_medium=social&utm_campaign=dev-lenscrib"
   status = 302
 
 # The OG-image generator is a build-time utility, not a public page.

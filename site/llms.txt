@@ -158,6 +158,7 @@
 - **Category:** PDF reader and editor for academics
 - **Description:** A PDF reader and editor. Reading, searching and read-aloud stay free. Saving annotations, filling forms, page tools, redaction and an optional Claude panel (you supply your own API key) need a license key. No account.
 - **Pricing:** $49 once, with a free 7-day trial in the same download and then a license key (emailed and shown on the page after you pay; every future version included, major versions too). Also in the Mac Suite ($99.99). 14-day refund.
+- **Status:** Shipping, version 1.2.0 (released 2026-12-07)
 - **Purchase:** https://purplelink.llc/modernpaper/
 
 ### Lenscrib (macOS)

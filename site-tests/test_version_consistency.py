@@ -19,6 +19,9 @@ PRODUCTS = {
     "batterymeter": "BatteryMeter",
     "vitae": "Vitae",
     "globepin": "GlobePin",
+    "modernpaper": "ModernPaper",
+    "nee": "Née",
+    "lenscrib": "Lenscrib",
 }
 
 # Mac apps sold or given away from purplelink.llc that need a row in pricing.md
