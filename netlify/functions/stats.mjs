@@ -23,6 +23,11 @@
  * (runs, ok, error, limit, offerViews, offerClicks; see lib/tool-counts.mjs), plus what visitors whose first touch was that
  * tool's offer link went on to do (page views, daily visitors, trial downloads, buy clicks, read from the event records).
  *
+ * GET ...stats?section=behaviour&days=7 returns, per purplelink.llc page (most viewed first), the behaviour counts
+ * lib/behaviour.mjs stores: clicks by element with a 3 x 3 position grid, a page click grid and a sampled cursor grid
+ * (GRID_COLS x GRID_ROWS), scroll depth, rage and dead clicks, dwell on the price, buy button and trial link, time to
+ * the first buy or trial click, and the hesitation rate. No event records are read for it.
+ *
  * Gated by STATS_TOKEN (set it on the Netlify site). Scale note: this
  * lists+reads one blob per event, fine at early-stage volume; if daily events
  * reach the thousands, switch to pre-aggregated counters.
@@ -33,6 +38,7 @@ import { createHash } from "node:crypto";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { readSignals, recentWeeks, isoWeek } from "../lib/signals.mjs";
 import { TOOL_SLUGS, COUNT_FIELDS, emptyCounts, readToolCounts } from "../lib/tool-counts.mjs";
+import { STORE as BX_STORE, readBehaviour, GRID_COLS, GRID_ROWS, TTFC_BUCKETS } from "../lib/behaviour.mjs";
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -604,6 +610,21 @@ export default async function handler(request) {
       return json(200, await toolsSection(weeks));
     } catch (_) {
       return json(502, { error: "tools_unavailable" });
+    }
+  }
+
+  if (url.searchParams.get("section") === "behaviour") {
+    let bdays = parseInt(url.searchParams.get("days") || "7", 10);
+    if (!Number.isFinite(bdays) || bdays < 1) bdays = 7;
+    if (bdays > 90) bdays = 90;
+    const list = [];
+    for (let i = 0; i < bdays; i++) list.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+    const errs = { days: 0, records: 0 };
+    try {
+      const pages = await readBehaviour(getStore({ name: BX_STORE, consistency: "strong" }), list, errs);
+      return json(200, { generatedAt: new Date().toISOString(), days: bdays, grid: { cols: GRID_COLS, rows: GRID_ROWS }, ttfcBuckets: TTFC_BUCKETS, readErrors: errs, pages: pages.slice(0, 60) });
+    } catch (_) {
+      return json(502, { error: "behaviour_unavailable" });
     }
   }
 

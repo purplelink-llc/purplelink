@@ -22,7 +22,10 @@
  * Per-tool counts (lib/tool-counts.mjs): a tool_use beacon from a /tools/<slug>/ page also bumps that tool's daily "runs"
  * counter. tool_outcome (m: ok|error|limit), offer_view and offer_click (m: moderntex|tapefolio|outbound-veil|vitae|nee|suite)
  * are counted per day and tool and nothing else is kept: no event record is written for them. The slug comes from the
- * page path and must be an allowlisted tool directory; a bad slug or meta drops the event. Honors Do Not Track. Best-effort: returns 204 even on an
+ * page path and must be an allowlisted tool directory; a bad slug or meta drops the event.
+ *
+ * Behaviour batches (t: "bx", one per page view, up to MAX_BX_BYTES) go to behaviourBatch: counts per page and day in the
+ * "behaviour" store (lib/behaviour.mjs), never an event record, visitor code or country. Honors Do Not Track. Best-effort: returns 204 even on an
  * internal hiccup so analytics never breaks a page.
  */
 
@@ -30,6 +33,7 @@ import { getStore } from "@netlify/blobs";
 import { createHash, randomUUID } from "node:crypto";
 import { toolSlugFromPath, countField, bumpToolCount } from "../lib/tool-counts.mjs";
 import { visitorId } from "../lib/visitor.mjs";
+import { STORE as BX_STORE, MAX_BX_BYTES, PAGE_HOSTS, normalizePath, sanitizeBatch, recordBatch } from "../lib/behaviour.mjs";
 
 const BOT_RE = /bot|spider|crawl|slurp|bingpreview|headless|lighthouse|preview|facebookexternalhit|embedly/i;
 
@@ -96,6 +100,41 @@ export function countryCode(request, context) {
   return /^[A-Za-z]{2}$/.test(code) ? code.toUpperCase() : "";
 }
 
+// Daily per-IP cap shared by every beacon type. The key holds a hash of the IP, never the IP. True when over the cap.
+async function overDailyCap(ip, day) {
+  try {
+    const rl = getStore("rate-limits");
+    const key = `rl:track:${day}:${createHash("sha256").update(ip).digest("hex").slice(0, 16)}`;
+    const count = parseInt((await rl.get(key)) || "0", 10) || 0;
+    if (count >= DAILY_EVENT_LIMIT) return true;
+    await rl.set(key, String(count + 1));
+  } catch (_) { /* limiter unavailable: record it */ }
+  return false;
+}
+
+/**
+ * A behaviour batch: purplelink.llc pages only, counted into the day's record for that page and nothing else is kept
+ * (no event record, visitor code, country or time). The country and the Sec-GPC header are read only to drop cursor
+ * cells (lib/behaviour.mjs, NO_CURSOR_COUNTRIES).
+ */
+async function behaviourBatch(b, request, context) {
+  const host = String(b.h || "").toLowerCase();
+  const path = normalizePath(b.p);
+  if (!PAGE_HOSTS.has(host) || !path) return new Response(null, { status: 204 });
+  const batch = sanitizeBatch(b.v, { country: countryCode(request, context), gpc: request.headers.get("sec-gpc") === "1" });
+  if (!batch) return new Response(null, { status: 204 });
+  const ip = request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "unknown";
+  const day = new Date().toISOString().slice(0, 10);
+  if (await overDailyCap(ip, day)) return new Response(null, { status: 204 });
+  try {
+    // Strong reads: one page view can send two batches seconds apart, and a stale read would overwrite the first.
+    await recordBatch(getStore({ name: BX_STORE, consistency: "strong" }), day, path, batch);
+  } catch (err) {
+    console.error("track: behaviour write failed:", String(err).slice(0, 200));
+  }
+  return new Response(null, { status: 204 });
+}
+
 export default async function handler(request, context) {
   if (request.method !== "POST") {
     return new Response("", { status: 405 });
@@ -108,18 +147,22 @@ export default async function handler(request, context) {
     return new Response(null, { status: 204 });
   }
 
+  // A behaviour batch ("bx", see lib/behaviour.mjs) may be up to MAX_BX_BYTES; every other beacon keeps MAX_BODY_BYTES.
   const declared = parseInt(request.headers.get("content-length") || "0", 10);
-  if (declared > MAX_BODY_BYTES) return new Response(null, { status: 204 });
+  if (declared > MAX_BX_BYTES) return new Response(null, { status: 204 });
   let b;
   try {
     const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES) return new Response(null, { status: 204 });
+    if (raw.length > MAX_BX_BYTES) return new Response(null, { status: 204 });
     b = JSON.parse(raw);
+    if ((raw.length > MAX_BODY_BYTES || declared > MAX_BODY_BYTES) && !(b && b.t === "bx")) return new Response(null, { status: 204 });
   } catch (_) {
     return new Response(null, { status: 204 });
   }
   if (!b || typeof b !== "object" || Array.isArray(b)) return new Response(null, { status: 204 });
   if (b.t != null && (typeof b.t !== "string" || !TYPE_RE.test(b.t))) return new Response(null, { status: 204 });
+
+  if (b.t === "bx") return behaviourBatch(b, request, context);
 
   // App counts: own record shape (see appRecord), same per-IP daily cap, never a visitor hash or country.
   if (typeof b.t === "string" && b.t.startsWith("app_")) {
