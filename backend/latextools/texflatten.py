@@ -372,7 +372,9 @@ def _diff_inline(text: str, state: _State, stack: tuple[Path, ...], only: set[st
         if real is None or real in stack or len(stack) >= MAX_DEPTH:
             continue
         try:
-            data = real.read_text(encoding="utf-8", errors="replace")
+            # Strict: a Latin-1 file decoded with "replace" would be inlined with its accents turned into U+FFFD.
+            # The UnicodeDecodeError reaches runner.inline_project_includes, which keeps both sides as uploaded.
+            data = real.read_text(encoding="utf-8")
         except OSError:
             continue
         state.total += len(data.encode("utf-8"))

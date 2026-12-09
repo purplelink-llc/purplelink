@@ -99,3 +99,46 @@ def test_too_large_falls_back_to_the_upload(tmp_path, monkeypatch):
     (work / "old.tex").write_text(MAIN, encoding="utf-8")
     assert runner.inline_project_includes(work, old) is False
     assert (work / "new.tex").read_text() == MAIN and (work / "old.tex").read_text() == MAIN
+
+
+def _latin1_case(tmp_path, latin1_main: bool):
+    work, old = tmp_path, tmp_path / "_old"
+    _project(work, "Phishing costs rose sharply.")
+    _project(old, "Phishing costs rose.")
+    if latin1_main:
+        main = MAIN.replace("\\begin{document}", "\\begin{document}\nR\u00e9sum\u00e9 des co\u00fbts.").encode("latin-1")
+    else:
+        main = MAIN.encode("utf-8")
+        (work / "results.tex").write_bytes("Pr\u00e9cision 91 pour cent.".encode("latin-1"))
+    (work / "new.tex").write_bytes(main)
+    (work / "old.tex").write_bytes(main)
+    return work, old, main
+
+
+def test_latin1_included_file_leaves_both_sides_as_uploaded(tmp_path):
+    work, old, main = _latin1_case(tmp_path, latin1_main=False)
+    assert runner.inline_project_includes(work, old) is False
+    assert (work / "new.tex").read_bytes() == main
+    assert (work / "old.tex").read_bytes() == main
+
+
+def test_latin1_main_leaves_both_sides_as_uploaded(tmp_path):
+    work, old, main = _latin1_case(tmp_path, latin1_main=True)
+    assert runner.inline_project_includes(work, old) is False
+    assert (work / "new.tex").read_bytes() == main
+    assert (work / "old.tex").read_bytes() == main
+
+
+def test_any_inliner_error_falls_back(tmp_path, monkeypatch):
+    work, old = tmp_path, tmp_path / "_old"
+    _project(work, "a")
+    _project(old, "b")
+    (work / "new.tex").write_text(MAIN, encoding="utf-8")
+    (work / "old.tex").write_text(MAIN, encoding="utf-8")
+
+    def boom(*a, **k):
+        raise RuntimeError("parser bug")
+
+    monkeypatch.setattr(texflatten, "inline_for_diff", boom)
+    assert runner.inline_project_includes(work, old) is False
+    assert (work / "new.tex").read_text(encoding="utf-8") == MAIN
