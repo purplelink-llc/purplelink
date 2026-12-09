@@ -177,6 +177,35 @@ def _options(units: list[str], fmt: str, platform: str = "") -> list[list[str]]:
     return out
 
 
+# Mastodon has no ranked feed and search is opt-in, so a public post is found through its hashtags. At most two,
+# CamelCase (screen readers read #AcademicChatter as words), from this fixed list only (Ben, oa13, 2026-12-08).
+MASTODON_APP_TAGS = {"moderntex": "LaTeX", "outbound-veil": "Privacy", "tapefolio": "Transcription",
+                     "lenscrib": "StockPhotography", "modernpaper": "PDF", "vitae": "AcademicChatter",
+                     "paper-review": "AcademicChatter", "latex-errors": "LaTeX", "legroom": "macOS",
+                     "keyfeel": "macOS", "panely": "macOS", "summonly": "macOS", "batterymeter": "macOS",
+                     "nee": "macOS"}
+MASTODON_TOPIC_TAGS = [
+    (r"\blatex\b|bibtex|overleaf|\.tex\b", "LaTeX"),
+    (r"manuscript|journal|citation|\bpeer review|\bgrant|\bphd\b|biosketch|\bpaper\b|academic", "AcademicChatter"),
+    (r"personal information|\bprivacy\b|anonymi[sz]", "Privacy"),
+    (r"stock photo", "StockPhotography"),
+    (r"\bmac\b|macos|macbook|menu bar|finder", "macOS"),
+]
+MASTODON_MAX_TAGS = 2
+
+
+def mastodon_tags(c, facts: dict) -> list[str]:
+    tags = []
+    m = re.match(r"https://(?:www\.)?purplelink\.llc/(?:tools/)?([a-z0-9-]+)/", getattr(c, "url", "") or "")
+    if m and m.group(1) in MASTODON_APP_TAGS:
+        tags.append(MASTODON_APP_TAGS[m.group(1)])
+    text = " ".join(str(facts.get(k) or "") for k in ("title", "description", "notes")).lower()
+    for pat, tag in MASTODON_TOPIC_TAGS:
+        if tag not in tags and re.search(pat, text):
+            tags.append(tag)
+    return tags[:MASTODON_MAX_TAGS]
+
+
 def _body(c, facts: dict, fmt: str, platform: str, facts_used: list[str], with_closing: bool = True) -> str:
     head = headline(c, facts, fmt, platform)
     text = " ".join(facts_used)
@@ -185,7 +214,8 @@ def _body(c, facts: dict, fmt: str, platform: str, facts_used: list[str], with_c
     if platform == "mastodon":
         closing = MASTODON_CLOSING.format(requirement=facts["requirement"]) \
             if c.kind == "release" and facts.get("requirement") and with_closing else ""
-        return "\n\n".join(x for x in (head, text, closing, "{link}") if x)
+        tags = " ".join(f"#{t}" for t in mastodon_tags(c, facts))
+        return "\n\n".join(x for x in (head, text, closing, "{link}", tags) if x)
     if head[-1] not in ".?!:":
         head += "."
     return f"{head} {text}\n\n{{link}}"

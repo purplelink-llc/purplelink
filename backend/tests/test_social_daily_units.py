@@ -373,9 +373,11 @@ REL_C = cand.Candidate(id="release:vitae:1.4.0", kind="release", url="https://pu
 def test_mastodon_release_is_title_line_then_changes_then_a_real_requirement_line():
     body = comp.compose(REL_C, REL, "plain", ["mastodon"], "daily-release")["mastodon"]
     assert body == ("Vitae 1.4.0 is out.\n\nNew: For You, a screen that reads your own record and lists what may need you."
-                    "\n\nIt needs macOS 15 or later.\n\n{link}")
-    assert vet.filler_problems(comp.render_preview(body, "mastodon", REL_C.url, "daily-release"), cand.source_text(REL)) == []
-    assert vet.facts_problems(body, cand.source_text(REL)) == []
+                    "\n\nIt needs macOS 15 or later.\n\n{link}\n\n#AcademicChatter")
+    text, tags = vet.split_tag_line(comp.render_preview(body, "mastodon", REL_C.url, "daily-release"))
+    assert tags == ["AcademicChatter"] and vet.tag_problems(tags) == []
+    assert vet.filler_problems(text, cand.source_text(REL)) == []
+    assert vet.facts_problems(vet.split_tag_line(body)[0], cand.source_text(REL)) == []
     no_req = comp.compose(REL_C, dict(REL, requirement=""), "plain", ["mastodon"], "daily-release")["mastodon"]
     assert "It needs" not in no_req                                # no fact on the page, no closing line
     other = cand.Candidate(id="guide:new-guide", kind="guide", url="https://purplelink.llc/guides/new-guide/")
@@ -707,3 +709,26 @@ def test_strip_tags_keeps_the_space_before_a_dot_prefixed_word(html, want):
 ])
 def test_gate_rejects_a_word_joined_to_a_dot_path(text, bad):
     assert bool(vet.joined_word_problems(text)) is bad
+
+
+def test_mastodon_tags_are_at_most_two_camelcase_from_the_fixed_list():
+    guide = cand.Candidate(id="guide:x", kind="guide", url="https://purplelink.llc/guides/x/")
+    f = {"title": "Fix a BibTeX error in a LaTeX manuscript on a Mac", "description": "", "notes": ""}
+    assert comp.mastodon_tags(guide, f) == ["LaTeX", "AcademicChatter"]       # max two, list order
+    lens = cand.Candidate(id="release:lenscrib:1.0.0", kind="release", url="https://purplelink.llc/lenscrib/")
+    assert comp.mastodon_tags(lens, {"title": "Lenscrib 1.0.0", "notes": "Keywords for stock photos on your Mac."}) \
+        == ["StockPhotography", "macOS"]
+    none = cand.Candidate(id="tool:y", kind="tool", url="https://purplelink.llc/tools/y/")
+    assert comp.mastodon_tags(none, {"title": "Word counter", "description": "Counts words."}) == []
+    allowed = set(comp.MASTODON_APP_TAGS.values()) | {t for _, t in comp.MASTODON_TOPIC_TAGS}
+    assert all(t[0].isupper() or t == "macOS" for t in allowed)
+
+
+def test_mastodon_post_with_tags_passes_the_gate(denv):
+    body = comp.compose(REL_C, REL, "plain", ["mastodon"], "daily-release")["mastodon"]
+    assert body.endswith("{link}\n\n#AcademicChatter")
+    v = gate(dict(GOOD, mastodon=body), facts=REL, platforms=("linkedin", "bluesky", "threads", "mastodon"))
+    assert not [r for r in v.reasons if "mastodon" in r], v.reasons
+    bad = gate(dict(GOOD, mastodon=body.replace("#AcademicChatter", "#AcademicChatter #macOS #Trending")),
+               facts=REL, platforms=("linkedin", "bluesky", "threads", "mastodon"))
+    assert "#Trending is not on the fixed list" in reasons(bad) and "3 hashtags, limit 2" in reasons(bad)
