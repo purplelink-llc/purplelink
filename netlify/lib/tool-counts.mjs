@@ -3,7 +3,7 @@
  * clicks. One small JSON record per day and tool in the "tool-counts" store:
  *
  *   key   d/<YYYY-MM-DD>/<tool slug>          e.g. d/2026-10-14/latex-diff
- *   value { runs, ok, error, limit, offerViews, offerClicks }   whole numbers
+ *   value { runs, ok, error, limit, offerViews, offerClicks, railClicks }   whole numbers
  *
  * Nothing else is stored: no IP, user agent, timestamp finer than the day, visitor id, file name or content. The tool
  * slug is taken from the page path of the beacon and must be one of TOOL_SLUGS; the outcome and offer app must be one
@@ -25,7 +25,7 @@ export const TOOL_SLUGS = [
 ];
 export const OUTCOMES = ["ok", "error", "limit"];
 export const OFFER_APPS = ["moderntex", "tapefolio", "outbound-veil", "vitae", "nee", "modernpaper", "suite"];
-export const COUNT_FIELDS = ["runs", "ok", "error", "limit", "offerViews", "offerClicks"];
+export const COUNT_FIELDS = ["runs", "ok", "error", "limit", "offerViews", "offerClicks", "railClicks"];
 /** The beacon event types this module counts. tool_use is also stored as an event record by track.mjs, as before. */
 export const COUNTED_TYPES = ["tool_use", "tool_outcome", "offer_view", "offer_click"];
 
@@ -42,7 +42,12 @@ export function countField(type, meta) {
   if (type === "tool_use") return "runs";
   if (type === "tool_outcome") return OUTCOMES.includes(meta) ? meta : "";
   if (type === "offer_view") return OFFER_APPS.includes(meta) ? "offerViews" : "";
-  if (type === "offer_click") return OFFER_APPS.includes(meta) ? "offerClicks" : "";
+  if (type === "offer_click") {
+    // The tool rail's app link sends "rail:<app>" (scripts/tools_rail.py). It is a different spot from the offer card,
+    // so it has its own counter; before 2026-12-09 it matched nothing and every rail click was dropped.
+    if (typeof meta === "string" && meta.startsWith("rail:")) return OFFER_APPS.includes(meta.slice(5)) ? "railClicks" : "";
+    return OFFER_APPS.includes(meta) ? "offerClicks" : "";
+  }
   return "";
 }
 
