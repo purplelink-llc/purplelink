@@ -20,7 +20,7 @@ export async function pruneBehaviour(store, now = Date.now()) {
 
 export default async function handler() {
   try {
-    const removed = await pruneBehaviour(getStore(STORE));
+    const removed = await pruneBehaviour(getStore({ name: STORE, consistency: "strong" }));
     console.log(`behaviour-prune: removed ${removed} records`);
   } catch (err) {
     console.error("behaviour-prune failed:", String(err).slice(0, 200));

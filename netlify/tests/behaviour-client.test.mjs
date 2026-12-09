@@ -27,7 +27,7 @@ function node(tag, { id = "", attrs = {}, sel = [], parent = null, text = "" } =
   return e;
 }
 
-function page({ gpc = false, tz = "America/New_York", random = 0, dnt = "" } = {}) {
+function page({ gpc = false, tz = "America/New_York", random = 0, dnt = "", ids = ["pricing", "checkout-btn"], els = [], io = false } = {}) {
   const beacons = [];
   const docL = [], winL = [];
   let t = 1000;
@@ -42,7 +42,7 @@ function page({ gpc = false, tz = "America/New_York", random = 0, dnt = "" } = {
     performance: { now: () => t },
     document: {
       referrer: "", body, documentElement: { scrollHeight: 4000 }, visibilityState: "visible",
-      querySelector: () => null, querySelectorAll: () => [],
+      querySelector: (s) => els.find((e) => e.matches(s)) || null, querySelectorAll: (s) => (s === "[id]" ? ids.map((id) => ({ id })) : []),
       addEventListener: (type, f) => docL.push([type, f]),
     },
     location: { search: "", pathname: "/moderntex/", host: "purplelink.llc", hostname: "purplelink.llc", href: "https://purplelink.llc/moderntex/", origin: "https://purplelink.llc" },
@@ -52,10 +52,12 @@ function page({ gpc = false, tz = "America/New_York", random = 0, dnt = "" } = {
     addEventListener: (type, f) => winL.push([type, f]),
   };
   sb.window = sb;
+  const observers = [];
+  if (io) sb.IntersectionObserver = class { constructor(cb) { this.cb = cb; this.els = []; observers.push(this); } observe(e) { this.els.push(e); } disconnect() {} };
   vm.runInNewContext(src, sb);
   const fire = (list, type, ev = {}) => { for (const [ty, f] of list) if (ty === type) f(ev); };
   return {
-    sb, beacons, docL, winL, main, body, node,
+    sb, beacons, docL, winL, main, body, node, observers,
     tick: (ms) => { t += ms; },
     doc: (type, ev) => fire(docL, type, ev),
     win: (type, ev) => fire(winL, type, ev),
@@ -163,4 +165,50 @@ test("worst case stays under the server's cap: 100 long-named clicks, 20 rage bu
   const size = JSON.stringify(b).length;
   assert.ok(size <= 3800 && size < MAX_BX_BYTES, `batch is ${size} bytes`);
   assert.ok(b.v.c.length > 0);
+});
+
+test("an id added after the page loaded (for example from pasted text) is never used in a name", () => {
+  const p = page();
+  p.win("pointerdown");
+  const out = p.node("div", { id: "my-private-heading", parent: p.main });
+  p.click(p.node("p", { parent: out }));
+  p.win("pagehide");
+  assert.deepEqual(p.bx()[0].v.c.map((c) => c[0]), ["main>div>p"]);
+});
+
+test("a mouse that only rests on the buy button, with no press or scroll, still sends the hesitation", () => {
+  const p = page();
+  const buy = p.node("button", { id: "checkout-btn", parent: p.main, sel: ["button"] });
+  p.doc("pointerover", { pointerType: "mouse", target: buy, relatedTarget: p.main });
+  p.tick(900);
+  p.win("pagehide");
+  assert.equal(p.bx().length, 1);
+  assert.deepEqual(p.bx()[0].v.hv, { buy: [1, 0] });
+});
+
+test("touch alone does not unlock a batch", () => {
+  const p = page();
+  p.doc("pointermove", { pointerType: "touch", clientX: 5, clientY: 5 });
+  p.win("pagehide");
+  assert.equal(p.bx().length, 0);
+});
+
+test("dwell: a price block taller than the screen counts while it fills half the screen; ModernTex falls back to the buy box", () => {
+  const body = node("body");
+  const hero = node("div", { id: "buy", parent: body });
+  const buy = node("button", { id: "checkout-btn", parent: hero, sel: ["button"] });
+  const p = page({ els: [buy], io: true });
+  p.win("pointerdown");
+  const [obs] = p.observers;
+  const pricing = obs.els.find((e) => e.getAttribute("data-bx-k") === "pricing");
+  assert.equal(pricing, hero, "the buy button's parent stands in for the price block");
+  const at = (e, on, ratio, h) => obs.cb([{ target: e, isIntersecting: on, intersectionRatio: ratio, intersectionRect: { height: h }, rootBounds: { height: 800 } }]);
+  at(pricing, true, 0.3, 700);   // tall block filling most of the screen
+  at(buy, true, 0.2, 10);        // barely on screen: not counted
+  p.tick(4000);
+  at(pricing, false, 0, 0);
+  p.win("pagehide");
+  const w = p.bx()[0].v.w;
+  assert.equal(w.pricing, 4000);
+  assert.equal(w.buy, undefined);
 });

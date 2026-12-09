@@ -127,7 +127,8 @@ async function behaviourBatch(b, request, context) {
   const day = new Date().toISOString().slice(0, 10);
   if (await overDailyCap(ip, day)) return new Response(null, { status: 204 });
   try {
-    await recordBatch(getStore(BX_STORE), day, path, batch);
+    // Strong reads: one page view can send two batches seconds apart, and a stale read would overwrite the first.
+    await recordBatch(getStore({ name: BX_STORE, consistency: "strong" }), day, path, batch);
   } catch (err) {
     console.error("track: behaviour write failed:", String(err).slice(0, 200));
   }

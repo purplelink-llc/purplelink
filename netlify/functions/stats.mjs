@@ -621,7 +621,7 @@ export default async function handler(request) {
     for (let i = 0; i < bdays; i++) list.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
     const errs = { days: 0, records: 0 };
     try {
-      const pages = await readBehaviour(getStore(BX_STORE), list, errs);
+      const pages = await readBehaviour(getStore({ name: BX_STORE, consistency: "strong" }), list, errs);
       return json(200, { generatedAt: new Date().toISOString(), days: bdays, grid: { cols: GRID_COLS, rows: GRID_ROWS }, ttfcBuckets: TTFC_BUCKETS, readErrors: errs, pages: pages.slice(0, 60) });
     } catch (_) {
       return json(502, { error: "behaviour_unavailable" });

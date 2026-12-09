@@ -392,10 +392,10 @@
   // pointer rests on those buttons without a click. On about 15 in 100 page views, the mouse position is also sampled
   // about 10 times a second (at most 600 samples) and counted into a coarse 10 x 25 grid here in the browser; only the
   // grid counts are sent, never a path. No cursor grid with Global Privacy Control on or a European time zone (the server
-  // also drops it for the EEA, UK and Switzerland). Nothing is sent from a page view with no press, key or scroll.
+  // also drops it for the EEA, UK and Switzerland). Nothing is sent from a page view with no press, key, scroll or mouse movement.
   // Redaction: no key, input or selection listener is added here; a click inside a form field, or on anything inside one,
   // is ignored; elements are named by data-track, id, or tag and position only, never by their text, link or value.
-  // Everything is held in memory and sent as one batch (sendBeacon) when the page is hidden.
+  // Everything is held in memory and sent (sendBeacon) each time the page is hidden or left, as what changed since the last batch.
   try {
     (function () {
       var doc = document, win = window;
@@ -409,7 +409,14 @@
       var tz = "";
       try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tz = ""; }
       var gpc = navigator.globalPrivacyControl === true;
-      var sampled = !gpc && !/^(Europe|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe))\//.test(tz) && Math.random() < 0.15;
+      var sampled = !gpc && !/^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$)/.test(tz) && Math.random() < 0.15;
+      // Ids present when this runs are the page's own. Ids added later (a tool rendering pasted text, for example) could
+      // carry a visitor's words, so they are never used in a name.
+      var ownIds = {};
+      try { var idl = doc.querySelectorAll("[id]"); for (var q = 0; q < idl.length; q++) ownIds[idl[q].id] = 1; } catch (e) { /* none */ }
+      // A batch is sent after a press, key or scroll (the interaction flag above) or a real mouse movement, so a visitor who
+      // only rests the mouse on the buy button and leaves still counts toward hesitation.
+      var mouseSeen = false;
 
       var st = { n: 1, s: [], c: [], r: [], d: [], w: { pricing: 0, buy: 0, trial: 0 }, f: {}, hv: {}, m: {} };
       var sentMarks = {}, maxMark = 0, firstClick = {}, hover = { buy: null, trial: null }, msamples = 0;
@@ -427,7 +434,7 @@
         if (t) { var v = String(t.getAttribute("data-track") || "").toLowerCase().replace(/[^a-z0-9_:-]/g, "").slice(0, 48); if (v) return "dt:" + v; }
         var steps = [], cur = el;
         while (cur && cur.nodeType === 1 && cur !== doc.body && steps.length < 6) {
-          if (cur.id && /^[A-Za-z][\w-]{0,47}$/.test(cur.id)) { steps.unshift("#" + cur.id); break; }
+          if (cur.id && ownIds[cur.id] === 1 && /^[A-Za-z][\w-]{0,47}$/.test(cur.id)) { steps.unshift("#" + cur.id); break; }
           var tag = String(cur.tagName || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10) || "x";
           var i = 1, sib = cur;
           while ((sib = sib.previousElementSibling)) if (sib.tagName === cur.tagName) i++;
@@ -496,10 +503,13 @@
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) {
             var k = e.target.getAttribute("data-bx-k");
-            if (e.isIntersecting && e.intersectionRatio >= 0.5) { if (since[k] == null) since[k] = now(); }
+            // At least half of it on screen, or (for a block taller than the screen) at least half the screen filled by it.
+            var vh = (e.rootBounds && e.rootBounds.height) || win.innerHeight || 1;
+            var on = e.isIntersecting && (e.intersectionRatio >= 0.5 || (e.intersectionRect && e.intersectionRect.height >= 0.5 * vh));
+            if (on) { if (since[k] == null) since[k] = now(); }
             else if (since[k] != null) { st.w[k] += now() - since[k]; since[k] = null; }
           });
-        }, { threshold: [0, 0.5] });
+        }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5] });
         ["pricing", "buy", "trial"].forEach(function (k) {
           var el = targets[k];
           if (el && !el.hasAttribute("data-bx-k")) { el.setAttribute("data-bx-k", k); io.observe(el); }
@@ -514,6 +524,7 @@
       doc.addEventListener("pointerover", function (ev) {
         try {
           if (ev.pointerType !== "mouse") return;
+          mouseSeen = true;
           var k = kindOf(ev.target);
           if (k && kindOf(ev.relatedTarget) === k) return;
           if (k && !hover[k]) hover[k] = { t: now(), long: 0, clicked: firstClick[k] ? 1 : 0 };
@@ -529,6 +540,8 @@
           if (k && hover[k]) hover[k].in = 0;
         } catch (e) { /* ignore */ }
       }, { passive: true });
+
+      doc.addEventListener("pointermove", function (ev) { if (ev.pointerType === "mouse") mouseSeen = true; }, { passive: true });
 
       // Cursor grid, sampled page views only: the last mouse position, read about 10 times a second while it moves.
       if (sampled) {
@@ -547,7 +560,7 @@
 
       function flush() {
         try {
-          if (!interacted) return;
+          if (!interacted && !mouseSeen) return;
           if (st.stopDwell) st.stopDwell();
           for (var k in hover) {
             var h = hover[k];

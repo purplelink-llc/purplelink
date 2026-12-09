@@ -10,13 +10,13 @@ import assert from "node:assert/strict";
 const stores = new Map();
 let n = 0;
 const blobsModule = {
-  getStore: (name) => ({
+  getStore: (o) => { const name = typeof o === "string" ? o : o.name; return {
     get: async (k, o) => { const v = stores.get(`${name}/${k}`); return v === undefined ? null : (o && o.type === "json" && typeof v === "string" ? JSON.parse(v) : v); },
     set: async (k, v) => { stores.set(`${name}/${k}`, v); },
     setJSON: async (k, v) => { stores.set(`${name}/${k}`, JSON.parse(JSON.stringify(v))); },
     delete: async (k) => { stores.delete(`${name}/${k}`); },
     list: async ({ prefix = "" } = {}) => ({ blobs: [...stores.keys()].filter((k) => k.startsWith(`${name}/${prefix}`)).map((k) => ({ key: k.slice(name.length + 1) })) }),
-  }),
+  }; },
 };
 try { mock.module("@netlify/blobs", { exports: blobsModule }); } catch { mock.module("@netlify/blobs", { namedExports: blobsModule }); }
 globalThis.Netlify = { env: { get: (k) => (k === "STATS_TOKEN" ? "tok" : undefined) } };
