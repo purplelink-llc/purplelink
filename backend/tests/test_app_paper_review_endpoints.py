@@ -2668,3 +2668,26 @@ def test_the_modertex_before_you_submit_email_points_at_the_free_preview_and_say
     assert "retracted" in html and "Word file" in html
     assert "30 minutes" in html                      # the retention wording matches the product page
     assert "four AI reviewers" not in html
+
+
+def test_deadline_reminder_on_the_day_says_today(client):
+    from latextools import delivery
+    _http, app_mod = client
+    subj = app_mod.LIFECYCLE_SUBJECTS["deadline_week"]
+    assert app_mod._deadline_subject(subj, 0) == "Today: your submission deadline"
+    assert app_mod._deadline_subject(subj, 1) == "One day before your submission deadline"
+    today = delivery.html_lifecycle_deadline_week(deadline="Friday 9 October", unsubscribe_url="u", days_left=0)
+    assert "Deadline today" in today and "to go" not in today and "a week" not in today.lower()
+
+
+def test_a_late_sweep_after_the_deadline_sends_nothing(client, monkeypatch):
+    import time
+    http, backend_app = client
+    sent = _no_send(monkeypatch)
+    http.post("/lifecycle/deadline", json={"email": "late@example.com", "deadline": _iso_days_ahead(4), "venue": "ICLR"})
+    real = time.time()
+    monkeypatch.setattr(time, "time", lambda: real + 6 * 86400)  # the sweep runs two days after the deadline
+    out = backend_app.lifecycle_email_sweep.local()
+    assert sent == [] and not out.get("deadline_week")
+    out = backend_app.lifecycle_email_sweep.local()
+    assert sent == []  # marked as handled, not retried

@@ -6439,7 +6439,9 @@ def _deadline_subject(subject: str, days_left) -> str:
     """"A week before ..." only when a week is left; a closer deadline names its days."""
     if days_left is None or days_left >= 7:
         return subject
-    when = "One day" if days_left <= 1 else "%d days" % days_left
+    if days_left <= 0:
+        return subject.replace("A week before", "Today:", 1)
+    when = "One day" if days_left == 1 else "%d days" % days_left
     return subject.replace("A week", when, 1)
 
 
@@ -6761,6 +6763,14 @@ def lifecycle_email_sweep() -> dict:
                         unsubscribe_url=unsubscribe_url,
                     )
                 elif stage_name == "deadline_week":
+                    _left = _deadline_days_left(entry, now)
+                    if _left is not None and _left < 0:
+                        # A late sweep (outage, retry) must not send a "to go" email after the deadline.
+                        entry["last_stage_sent"] = stage_name
+                        entry["last_sent_at"] = now
+                        customer_lifecycle_dict[session_id] = entry
+                        logger.info("deadline reminder skipped, deadline passed: session_id=%s", session_id)
+                        continue
                     html = template_fn(
                         venue=entry.get("venue", ""),
                         deadline=entry.get("deadline_label", ""),

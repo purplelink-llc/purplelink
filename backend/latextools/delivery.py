@@ -768,7 +768,9 @@ def _deadline_heading(days_left) -> tuple[str, str]:
     sent on the next sweep, so the email must not say a week is left (2026-12-09 audit)."""
     if days_left is None or days_left >= 7:
         return "A week to go", "a week ahead"
-    if days_left <= 1:
+    if days_left <= 0:
+        return "Deadline today", "before the deadline"
+    if days_left == 1:
         return "One day to go", "before the deadline"
     return "%d days to go" % days_left, "before the deadline"
 
