@@ -544,6 +544,10 @@ async function readDay(store, cache, day, hostFilter, cacheable, errs) {
   return p;
 }
 
+// Event details kept in full in eventDetail (otherEventDetail is cut to the overall top 60, so small pages and buttons
+// drop out): Buddy chat, house promo, and the site click events the dashboard breaks down by button, game, app or target.
+export const EVENT_DETAIL_RE = /^(chat_|promo_|home_cta:|sticky_cta:|ball_lab_|game_start:|game_end:|bio_link:|trial_email_offer:|mac_only_note:)/;
+
 export default async function handler(request) {
   const url = new URL(request.url);
   const expected = Netlify.env.get("STATS_TOKEN");
@@ -649,7 +653,7 @@ export default async function handler(request) {
     otherEventDetail: topN(s.otherEventDetail, 60),
     // Buddy chat and house promo events by meta, not cut to the overall top 60 (the dashboard's Buddy funnel and promo
     // click rate need every page and every app, including the small ones).
-    eventDetail: topN(Object.fromEntries(Object.entries(s.otherEventDetail).filter(([k]) => /^(chat_|promo_)/.test(k))), 300),
+    eventDetail: topN(Object.fromEntries(Object.entries(s.otherEventDetail).filter(([k]) => EVENT_DETAIL_RE.test(k))), 300),
     byDay: Object.fromEntries(Object.entries(s.byDay).sort()),
     // The same rows by US Eastern date. An ET date is whole only when both UTC days it spans were read, so dates before
     // the oldest UTC day are left out (the newest one is today so far, as in byDay). uniques is the union of each
