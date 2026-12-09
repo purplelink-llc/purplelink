@@ -14,7 +14,8 @@
  * include them, and are read on their own with ?host=<host>, which returns only that host's records in the same shape
  * plus per-day counts of the event types in HOST_EVENT_FIELDS and the breakdowns byCountry, device, scrollDepth and
  * engagedTime (never in the default response). Without the filter the response says how many records
- * it left out, in `excludedHosts`.
+ * it left out, in `excludedHosts`. Events from the YouTube link scanner (see youtubeScannerVids) are left out of every
+ * count and tallied by event type in `excludedScanner`.
  *
  * GET ...stats?section=signals&weeks=8 returns only the count-only answers signal.mjs stores (why-not and
  * trial-download poll), per ISO week, newest first. No analytics records are read for it.
@@ -265,7 +266,45 @@ function newDayRow(hostFilter) {
 }
 // Plain count maps a day contributes to; merged by adding, in the order their keys first appeared.
 const COUNT_MAPS = ["byPath", "byReferrer", "byUtm", "byHost", "toolRuns", "checkoutByProduct", "checkoutByPath", "otherEvents",
-  "otherEventDetail", "guideTrialByPlacement", "guidePageByPlacement", "guideCardClicksByPath", "guidePageviewsByPath", "excludedHosts"];
+  "otherEventDetail", "guideTrialByPlacement", "guidePageByPlacement", "guideCardClicksByPath", "guidePageviewsByPath", "excludedHosts",
+  "excludedScanner"];
+
+// The YouTube link scanner (found 2026-12-09 in the 2026-11-11 to 12-08 events): on the day a video goes up, about four
+// "visitors" from one country follow each link in its description within ten minutes. Each loads one page, and on a
+// product page clicks the "-not-mac" pointer at about 6 s and the trial at about 9 s. Their browser user agent passes
+// BOT_RE, so track.mjs keeps them. A visitor is a scanner visit when: its first touch is YouTube; its OS is not a Mac or
+// iPhone; it viewed one page; its events span at most SCANNER_MAX_SPAN_MS; and another such visitor arrived from the
+// same video (utm_content without "-short") within SCANNER_WINDOW_MS. One reader, a Mac reader, or a reader who moves
+// on to a second page is never dropped. Stored events are not changed; dayPartial leaves these visitors out.
+export const SCANNER_WINDOW_MS = 10 * 60 * 1000;
+export const SCANNER_MAX_SPAN_MS = 30 * 1000;
+const SCANNER_SPARED_OS = ["mac", "ios"];
+export function youtubeScannerVids(records) {
+  const byVid = new Map();
+  for (const rec of records) {
+    if (!rec || !rec.vid) continue;
+    const v = byVid.get(rec.vid) || byVid.set(rec.vid, { ft: "", fc: "", path: "", paths: new Set(), pageviews: 0, os: new Set(), first: Infinity, last: -Infinity }).get(rec.vid);
+    const ts = Number(rec.ts) || 0;
+    v.first = Math.min(v.first, ts); v.last = Math.max(v.last, ts);
+    if (rec.os) v.os.add(rec.os);
+    if (rec.type === "pageview") {
+      v.pageviews++; v.paths.add(String(rec.path));
+      if (!v.ft && rec.ft) { v.ft = String(rec.ft); v.fc = String(rec.fc || ""); v.path = String(rec.path); }
+    }
+  }
+  const groups = new Map();
+  for (const [vid, v] of byVid) {
+    if (!/youtube/i.test(v.ft) || v.pageviews !== 1 || v.paths.size !== 1) continue;
+    if (SCANNER_SPARED_OS.some((o) => v.os.has(o)) || v.last - v.first > SCANNER_MAX_SPAN_MS) continue;
+    const key = v.fc ? v.fc.replace(/-short$/, "") : `${v.ft}|${v.path}`;
+    (groups.get(key) || groups.set(key, []).get(key)).push([vid, v.first]);
+  }
+  const out = new Set();
+  for (const list of groups.values()) {
+    for (const [vid, t] of list) if (list.some(([o, u]) => o !== vid && Math.abs(u - t) <= SCANNER_WINDOW_MS)) out.add(vid);
+  }
+  return out;
+}
 const FUNNEL_MAPS = ["pageviewsByPath", "sendToMac", "trial", "trialSuspect", "freeDownload", "checkout", "os"];
 
 /**
@@ -289,8 +328,10 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   };
   const uniques = new Set();
   const visits = new Map();
+  const scanner = youtubeScannerVids(records);
   for (const rec of records) {
     if (!rec) continue;
+    if (rec.vid && scanner.has(rec.vid)) { bump(p.excludedScanner, rec.type); continue; }
     const appField = APP_EVENT_FIELDS[rec.type];
     if (appField) {
       if (!hostFilter && rec.host === "app" && !String(rec.meta || "").startsWith(APP_SELFTEST_META)) { p.totals[appField]++; p.row[appField]++; }
@@ -538,8 +579,8 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 // top-level function or constant named in dayPartial's source is listed here.
 export const FINGERPRINT_PARTS = () => [
   dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
-  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed,
-  JSON.stringify({ COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids,
+  JSON.stringify({ SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
   ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
 ].map(String).join("\n");
 let fingerprint = "";
@@ -674,6 +715,7 @@ export default async function handler(request) {
     // Present only when a day or record could not be read: the totals below are then short by that much.
     ...(errs.days || errs.records ? { readErrors: errs } : {}),
     ...(hostFilter ? { host: hostFilter } : { excludedHosts: s.excludedHosts }),
+    excludedScanner: s.excludedScanner,
     totals: s.totals,
     ...(hostFilter ? {
       byCountry: {
