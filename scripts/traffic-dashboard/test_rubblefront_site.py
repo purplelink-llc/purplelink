@@ -124,3 +124,25 @@ def test_history_keeps_the_audience_and_the_summary_and_page_show_it():
     assert "audience" not in old["sites"]["purplelink"]["latest"]
     assert td.summarise(_site("purplelink"), old["sites"]["purplelink"])["audience"] is None
     assert td.audience_card(None) == ""
+
+
+def test_fetch_passes_through_only_when_asked(monkeypatch):
+    # The channel funnel asks for 7 full days ending yesterday (2026-12-09); other fetches still end today.
+    seen = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def fake_urlopen(req, timeout=None, context=None):
+        seen.append(req.full_url)
+        return Resp(json.dumps({"totals": {}, "byDay": {}}).encode())
+
+    monkeypatch.setattr(td.urllib.request, "urlopen", fake_urlopen)
+    td.fetch_site(_site("purplelink"), "tok", 7, through="2026-12-08")
+    td.fetch_site(_site("purplelink"), "tok", 7)
+    assert seen[0].endswith("&days=7&through=2026-12-08")
+    assert "through=" not in seen[1]

@@ -340,7 +340,7 @@ def et_fetch_days(entry: dict, today: dt.date | None = None) -> int:
     return min(STATS_MAX_DAYS, max(FETCH_DAYS, span + ET_BACKFILL_STEP))
 
 
-def fetch_site(site: dict, token: str, days: int | None = None) -> dict:
+def fetch_site(site: dict, token: str, days: int | None = None, through: str | None = None) -> dict:
     """Fetch one site's stats, retrying transient failures.
 
     A single 502 used to drop the whole site to archived figures for the day,
@@ -352,6 +352,9 @@ def fetch_site(site: dict, token: str, days: int | None = None) -> dict:
     retrying it would just be slower.
     """
     url = f"{site['url']}?token={urllib.parse.quote(token)}&days={days or FETCH_DAYS}"
+    # through=YYYY-MM-DD ends the window on that day (full days only); stats.mjs echoes it when it honoured it.
+    if through:
+        url += f"&through={urllib.parse.quote(through)}"
     # A site that shares the collector with Purplelink asks for its own records (stats.mjs ?host=); without
     # this the shared endpoint answers with Purplelink's numbers only.
     if site.get("stats_host"):
@@ -7402,11 +7405,18 @@ def main() -> int:
 
                 if site["key"] == "purplelink":
                     try:
-                        week = fetch_site(site, token, AD_FUNNEL_DAYS)
+                        # 7 full days ending yesterday, the window of every other 7-day figure on the dashboard
+                        # (2026-12-09: the channel table ran to today, partial, so its total never matched the
+                        # Sites card). asOf follows what the server says it did: an older stats.mjs ignores
+                        # through and still ends today.
+                        yday = (dt.date.today() - dt.timedelta(days=1)).isoformat()
+                        week = fetch_site(site, token, AD_FUNNEL_DAYS, through=yday)
+                        week_end = week.get("through") or dt.date.today().isoformat()
                         if week.get("funnelByChannel") is not None:
-                            history["adFunnel"] = {"asOf": dt.date.today().isoformat(), "days": AD_FUNNEL_DAYS,
+                            history["adFunnel"] = {"asOf": week_end, "days": AD_FUNNEL_DAYS,
+                                                   "fullDays": bool(week.get("through")),
                                                    "channels": week["funnelByChannel"]}
-                        gc = guide_card_block(week, AD_FUNNEL_DAYS, dt.date.today().isoformat())
+                        gc = guide_card_block(week, AD_FUNNEL_DAYS, week_end)
                         if gc is not None:
                             history["guideCard"] = gc
                     except Exception as exc:
