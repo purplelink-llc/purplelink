@@ -105,7 +105,8 @@ class CompileErrorHints(unittest.TestCase):
 
     def test_backend_still_tags_compile_failures(self):
         # The UI keys on error == "compile"; the one route that returns compile errors must keep sending it.
-        self.assertIn('{"error": "compile", "errors": res.errors', APP_PY)
+        # Pin the key the UI reads, not the exact expression after it (PR 1043 wrapped res.errors in with_hints()).
+        self.assertRegex(APP_PY, r'\{"error": "compile", "errors": [^\n]*res\.errors')
 
     def test_empty_error_list_points_at_the_log_not_a_retry(self):
         html = self.render({"error": "compile", "errors": [], "log": "! File ended while scanning use of \\textbf ."})
