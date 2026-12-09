@@ -53,6 +53,11 @@
             },
             {
               "@type": "Question",
+              "name": "Are edits inside \\input and \\include files marked?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes, when both versions are .zip projects. The tool inlines each version's \\input, \\include, \\subfile and \\import files from its own .zip before the comparison, so a change in sections/intro.tex shows up. A single .tex has no included files to compare, so upload both versions as .zip files." }
+            },
+            {
+              "@type": "Question",
               "name": "Why aren't changes inside my tables marked?",
               "acceptedAnswer": { "@type": "Answer", "text": "Tables are treated as opaque blocks, which prevents column-alignment errors. Edited tables appear in their final form only." }
             }
@@ -272,6 +277,7 @@
         <p>This runs <code>latexdiff</code> with table-safe defaults, then compiles the result. Added text is blue and underlined. Deleted text is red and struck through. Upload plain <code>.tex</code> files or full project <code>.zip</code> archives.</p>
         <details><summary>Are my files stored?</summary><div class="faq-body">No. Both files are written to a temporary folder on our server only while the PDF is built, then deleted.</div></details>
         <details><summary>Can I diff a project with figures?</summary><div class="faq-body">Yes. Zip each version with main.tex at the root and upload the .zip files. The new version's assets (figures, styles) are used for compilation, so the output PDF renders correctly.</div></details>
+        <details><summary>Are edits inside <code>\input</code> and <code>\include</code> files marked?</summary><div class="faq-body">Yes, when both versions are .zip projects. The tool inlines each version's <code>\input</code>, <code>\include</code>, <code>\subfile</code> and <code>\import</code> files from its own .zip before the comparison, so a change in <code>sections/intro.tex</code> shows up. A single .tex has no included files to compare, so upload both versions as .zip files.</div></details>
         <details><summary>Why aren't changes inside my tables marked?</summary><div class="faq-body">Tables are treated as opaque blocks, which prevents column-alignment errors. Edited tables appear in their final form only.</div></details>
       </section>
 

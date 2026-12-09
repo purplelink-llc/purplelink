@@ -31,7 +31,7 @@
           "publisher": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/", "logo": { "@type": "ImageObject", "url": "https://purplelink.llc/assets/purplelink-logo.png" } },
           "mainEntityOfPage": "https://purplelink.llc/guides/latexdiff-online/",
           "datePublished": "2026-10-13",
-          "dateModified": "2026-11-21",
+          "dateModified": "2026-12-09",
           "image": "https://purplelink.llc/assets/og/tools-launch.png"
         },
         {
@@ -78,7 +78,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">latexdiff online for a multi-file project</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-13">October 13, 2026</time>, updated <time datetime="2026-11-21">November 21, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-13">October 13, 2026</time>, updated <time datetime="2026-12-09">December 9, 2026</time></p>
         <p class="post-lede">A revision usually asks for a marked-up PDF, and a real manuscript is rarely one file. This guide covers the commands for a project with <code>\input</code> and <code>\include</code>, the options that fix the usual failures, and what our online tool does with a project.</p>
       </div>
 
@@ -150,6 +150,7 @@ latexdiff old-flat.tex new-flat.tex &gt; diff.tex</code></pre>
           <li>You choose pdfLaTeX or XeLaTeX and can add a legend that explains the colors.</li>
           <li>The output is a PDF with additions in blue and underlined and deletions in red and struck through.</li>
           <li>For zip uploads, the page says the new version's assets, such as figures and styles, are used for compilation.</li>
+          <li>Since December 9, 2026, when both versions are zips, the tool inlines each version's <code>\input</code>, <code>\include</code>, <code>\subfile</code> and <code>\import</code> files before running latexdiff, so edits inside them are marked. With a single <code>.tex</code> on either side, only the main file is compared.</li>
           <li>Changes inside tables are shown in final form only and are not marked.</li>
           <li>The page says files sit in a temporary folder on our server only while the PDF is built, then are deleted.</li>
         </ul>
