@@ -1,0 +1,118 @@
+{
+ "id": "howto-not-in-outer-par-mode-figure-in-minipage",
+ "app": "moderntex",
+ "title": "Not in outer par mode on Mac (put the minipage inside the figure, not the other way round)",
+ "short_title": "LaTeX says Not in outer par mode? Swap the figure and minipage",
+ "url": "purplelink.llc/moderntex",
+ "page": "https://purplelink.llc/moderntex/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://www.tug.org/pipermail/texhax/2006-November/007364.html",
+  "https://texwelt.de/fragen/2930/latex-error-not-in-outer-par-mode-wie-behebe-ich-den-fehler",
+  "https://groups.google.com/g/comp.text.tex/c/u_yE_7JaFt8"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"\\\\documentclass{article}\" \"\\\\begin{document}\" \"\\\\begin{minipage}{0.5\\\\textwidth}\" \"\\\\begin{figure}\" \"\\\\centering A plot\" \"\\\\caption{Results}\" \"\\\\end{figure}\" \"\\\\end{minipage}\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; grep -m1 \"^!\" out.txt; grep -n \"begin\" main.tex",
+    "output": "! LaTeX Error: Not in outer par mode.\n2:\\begin{document}\n3:\\begin{minipage}{0.5\\textwidth}\n4:\\begin{figure}"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"\\\\documentclass{article}\" \"\\\\begin{document}\" \"\\\\begin{figure}\" \"\\\\begin{minipage}{0.5\\\\textwidth}\" \"\\\\centering A plot\" \"\\\\caption{Results}\" \"\\\\end{minipage}\" \"\\\\end{figure}\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n \"begin\" main.tex; grep -c \"^!\" out.txt; grep -o \"Output written on main.pdf (1 page\" out.txt",
+    "output": "2:\\begin{document}\n3:\\begin{figure}\n4:\\begin{minipage}{0.5\\textwidth}\n0\nOutput written on main.pdf (1 page"
+   }
+  ],
+  "docs": [
+   "https://www.texfaq.org/FAQ-parmoderr",
+   "https://www.ctan.org/pkg/caption"
+  ],
+  "notes": "Each run writes a small article in a fresh temporary folder and builds it with pdfLaTeX (TinyTeX, TeX Live). With a figure environment inside a minipage the build stops with LaTeX Error: Not in outer par mode, because a figure is a float and a float cannot be started inside a box. With the same minipage placed inside the figure, the document builds with no errors. The byte count in the Output written line can change between runs, so the check records only the start of that line."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "LaTeX on a Mac",
+   "title": "Not in outer par mode",
+   "sub": "A figure inside a box.",
+   "narration": "If LaTeX stops with not in outer par mode, look for a figure that sits inside a minipage, a table, or another box."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ pdflatex main.tex",
+    "! LaTeX Error: Not in outer par mode.",
+    "$ grep -n 'begin' main.tex",
+    "3:\\begin{minipage}{0.5\\textwidth}",
+    "4:\\begin{figure}"
+   ],
+   "narration": "Here is the error. Line three opens a minipage, and line four starts a figure inside it."
+  },
+  {
+   "type": "cause",
+   "text": "A figure is a float: LaTeX moves it to the best spot on the page. A minipage is a fixed box, and a float cannot start inside a box, so the build stops.",
+   "narration": "A figure is a float. LaTeX is free to move it to the best spot on the page. A minipage is a fixed box, and a float cannot start inside a box, so the build stops."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "main.tex",
+   "lines": [
+    "Move \\begin{figure} above \\begin{minipage}",
+    "Move \\end{figure} below \\end{minipage}",
+    "$ pdflatex main.tex"
+   ],
+   "narration": "Swap the order. Open the figure first and put the minipage inside it, then close the minipage before the figure. Build again."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Built without errors",
+   "lines": [
+    "3:\\begin{figure}",
+    "4:\\begin{minipage}{0.5\\textwidth}",
+    "$ grep -c '^!' out.txt",
+    "0",
+    "Output written on main.pdf (1 page"
+   ],
+   "narration": "With the figure on the outside, the build log has no errors, and the PDF is written."
+  },
+  {
+   "type": "app",
+   "name": "ModernTex",
+   "line": "Translates LaTeX build errors into plain explanations with a suggested fix, and marks them in the editor.",
+   "url": "purplelink.llc/moderntex",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png",
+   "narration": "If you write LaTeX on a Mac, ModernTex translates build errors into plain explanations with a suggested fix, and marks them in the editor."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Wrong order?",
+   "before": "4:\\begin{figure}",
+   "after": "3:\\begin{figure}"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Outer par\nmode?",
+   "lines": [
+    "! LaTeX Error:",
+    "Not in outer par mode."
+   ],
+   "hl": "Not in outer par mode."
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernTex",
+   "line": "Float error? Explained",
+   "img": "site/assets/moderntex-screens/21-error-fix.webp",
+   "icon": "site/assets/moderntex-icon.png"
+  }
+ }
+}

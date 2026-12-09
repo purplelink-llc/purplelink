@@ -964,5 +964,16 @@
   "started": "2026-12-08",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-08"
+ },
+ {
+  "video": "3Le80-kGWQ0",
+  "variants": {
+   "A": "video/out/howto/not-in-outer-par-mode-figure-in-minipage/not-in-outer-par-mode-figure-in-minipage-thumb-A.jpg",
+   "B": "video/out/howto/not-in-outer-par-mode-figure-in-minipage/not-in-outer-par-mode-figure-in-minipage-thumb-B.jpg",
+   "C": "video/out/howto/not-in-outer-par-mode-figure-in-minipage/not-in-outer-par-mode-figure-in-minipage-thumb-C.jpg"
+  },
+  "started": "2026-12-09",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-09"
  }
 ]

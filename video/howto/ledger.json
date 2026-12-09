@@ -1360,5 +1360,36 @@
    "ok": true,
    "utm_content": "howto-add-page-numbers-pdf-mac-reel"
   }
+ },
+ {
+  "slug": "howto-not-in-outer-par-mode-figure-in-minipage",
+  "app": "moderntex",
+  "date": "2026-12-09",
+  "title": "Not in outer par mode on Mac (put the minipage inside the figure, not the other way round)",
+  "long_id": "3Le80-kGWQ0",
+  "short_id": "9awmLMpS4l0",
+  "link_arm": "A",
+  "link_utm_content": "howto-not-in-outer-par-mode-figure-in-minipage",
+  "short_utm_content": "howto-not-in-outer-par-mode-figure-in-minipage-short",
+  "affiliate": null,
+  "sources": [
+   "https://www.tug.org/pipermail/texhax/2006-November/007364.html",
+   "https://texwelt.de/fragen/2930/latex-error-not-in-outer-par-mode-wie-behebe-ich-den-fehler",
+   "https://groups.google.com/g/comp.text.tex/c/u_yE_7JaFt8"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "3Le80-kGWQ0",
+    "caption_id": "AUieDaaTeGeasm3d_W2JW1pinJ2R6LUoQHMdnR6LvcJ7VChzbH69OfPR"
+   },
+   "short": {
+    "video_id": "9awmLMpS4l0",
+    "caption_id": "AUieDaaBsrUngO_uVlRwkWxIoyKASeX1ZNXEIcuknnykpLCDvsjG2hXN"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-not-in-outer-par-mode-figure-in-minipage-reel"
+  }
  }
 ]
