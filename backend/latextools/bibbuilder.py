@@ -76,6 +76,25 @@ def parse_ids(text: str) -> list[tuple[str, str]]:
     return results
 
 
+_ARXIV_MATH = re.compile(r"(?<!\\)\$(?:\\.|[^$\\])*(?<!\\)\$")
+
+
+def arxiv_tex(text: str) -> str:
+    """An arXiv title or name, safe inside a BibTeX field.
+
+    arXiv titles are plain text with TeX math, as their authors typed them: "Q&A over 90% of $\\alpha$-nets". Written
+    raw, the & stops LaTeX ("Misplaced alignment tab character") and the % turns the rest of the title into a comment.
+    Outside $...$ a bare & % # _ is escaped; math and anything already escaped are left as they are.
+    """
+    out, last = [], 0
+    for m in _ARXIV_MATH.finditer(text):
+        out.append(re.sub(r"(?<!\\)([&%#_])", r"\\\1", text[last:m.start()]))
+        out.append(m.group(0))
+        last = m.end()
+    out.append(re.sub(r"(?<!\\)([&%#_])", r"\\\1", text[last:]))
+    return "".join(out)
+
+
 def format_arxiv_bib(arxiv_id: str, feed_xml: str) -> str | None:
     """Parse an arXiv Atom feed and format as a BibTeX @misc entry.
 
@@ -99,7 +118,7 @@ def format_arxiv_bib(arxiv_id: str, feed_xml: str) -> str | None:
     title_text = (entry.findtext("atom:title", "", ns) or "").strip()
     if title_text.lower() == "error":
         return None
-    title = " ".join(title_text.split())
+    title = arxiv_tex(" ".join(title_text.split()))
 
     authors = entry.findall("atom:author", ns)
     author_parts: list[str] = []
@@ -108,7 +127,7 @@ def format_arxiv_bib(arxiv_id: str, feed_xml: str) -> str | None:
         if name:
             tokens = name.rsplit(" ", 1)
             author_parts.append(f"{tokens[1]}, {tokens[0]}" if len(tokens) == 2 else name)
-    author_str = " and ".join(author_parts)
+    author_str = arxiv_tex(" and ".join(author_parts))
 
     year = (entry.findtext("atom:published", "", ns) or "")[:4]
 
