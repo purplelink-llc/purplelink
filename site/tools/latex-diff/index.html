@@ -306,13 +306,31 @@
           const resultEl = document.getElementById("result");
           const runBtn = document.getElementById("run");
           function refresh() { runBtn.disabled = !(oldF && newF); }
+          // A single .tex that pulls in other files cannot compile here on its own, so name them before the upload
+          // rather than after a failed run. Files TeX ships itself (glyphtounicode) are not counted.
+          const needs = { old: [], new: [] };
+          function showNeeds() {
+            const all = needs.old.concat(needs.new.filter(function (n) { return needs.old.indexOf(n) === -1; }));
+            if (!all.length) return;
+            const shown = all.slice(0, 3).join(", ") + (all.length > 3 ? " and " + (all.length - 3) + " more" : "");
+            statusEl.textContent = "This file pulls in " + shown + ". The diff needs those files too: zip each version " +
+              "with main.tex at the root and upload the two .zip files.";
+          }
+          function checkIncludes(f, which) {
+            needs[which] = [];
+            if (!/\.tex$/i.test(f.name) || !f.text) return;
+            f.text().then(function (t) {
+              needs[which] = texIncludes(t);
+              showNeeds();
+            }, function () {});
+          }
           wireDropzone("dz-old", "file-old", function (f) {
             if (!validClientSide(f, statusEl)) { oldF = null; refresh(); document.getElementById("name-old").textContent = ""; return; }
-            oldF = f; document.getElementById("name-old").textContent = f.name; statusEl.textContent = ""; refresh();
+            oldF = f; document.getElementById("name-old").textContent = f.name; statusEl.textContent = ""; refresh(); checkIncludes(f, "old");
           });
           wireDropzone("dz-new", "file-new", function (f) {
             if (!validClientSide(f, statusEl)) { newF = null; refresh(); document.getElementById("name-new").textContent = ""; return; }
-            newF = f; document.getElementById("name-new").textContent = f.name; statusEl.textContent = ""; refresh();
+            newF = f; document.getElementById("name-new").textContent = f.name; statusEl.textContent = ""; refresh(); checkIncludes(f, "new");
           });
           runBtn.addEventListener("click", function () {
             if (!(oldF && newF)) return;
