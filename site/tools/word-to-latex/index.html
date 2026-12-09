@@ -305,7 +305,11 @@
             runBtn.disabled = true;
             var fd = new FormData();
             fd.append("file", chosen);
-            await postForDownload("/word-to-latex", fd, statusEl, resultEl, chosen.name.replace(/\.docx$/i, ".tex"), "text/plain");
+            var base = chosen.name.replace(/\.docx$/i, "");
+            // A document with images comes back as a .zip: the .tex plus a media folder its \includegraphics lines use.
+            await postForDownload("/word-to-latex", fd, statusEl, resultEl, function (m) {
+              return base + (m === "application/zip" ? ".zip" : ".tex");
+            }, ["text/plain", "application/zip"]);
             runBtn.disabled = false;
           });
         })();

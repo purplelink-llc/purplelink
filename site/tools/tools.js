@@ -133,7 +133,10 @@ function showPdf(resultEl, blob, downloadName) {
 }
 
 // POST a FormData; on a file response, offer a download link (no preview).
+// mime may be one type or a list; downloadName may be a function of the type that matched (word-to-latex answers with a
+// .zip when the document has images, and a .tex otherwise).
 async function postForDownload(path, formData, statusEl, resultEl, downloadName, mime) {
+  const accepted = Array.isArray(mime) ? mime : [mime];
   statusEl.innerHTML = '<span class="tool-spinner" aria-hidden="true"></span>Working… this can take up to a minute.';
   const prevUrl = resultEl.dataset.blobUrl;
   if (prevUrl) { URL.revokeObjectURL(prevUrl); delete resultEl.dataset.blobUrl; }
@@ -141,7 +144,9 @@ async function postForDownload(path, formData, statusEl, resultEl, downloadName,
   try {
     const resp = await fetch(API_BASE + path, { method: "POST", body: formData });
     const ctype = resp.headers.get("content-type") || "";
-    if (resp.ok && ctype.includes(mime)) {
+    const hit = accepted.find((m) => ctype.includes(m));
+    if (resp.ok && hit) {
+      if (typeof downloadName === "function") downloadName = downloadName(hit);
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       resultEl.dataset.blobUrl = url;
