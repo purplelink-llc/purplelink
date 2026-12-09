@@ -1,0 +1,189 @@
+/* PDF Citation Generator core. Pure functions: no DOM, no network, no storage.
+   The same file runs in the page and under node --test.
+
+   It finds the identifier a paper carries about itself: a DOI in the PDF's XMP metadata (prism:doi, pdfx:doi,
+   crossmark:DOI or dc:identifier), a DOI printed on the first pages, an arXiv stamp, or an ISBN. When none is found,
+   the PDF's own title, author and date fields are offered as a starting point for a manual citation. */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.PdfCite = api;
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var DOI_RE = /\b(10\.\d{4,9}\/[^\s"<>{}|\\^`]+)/gi;
+  var ARXIV_NEW = /\barXiv:\s*(\d{4}\.\d{4,5}(?:v\d+)?)/gi;
+  var ARXIV_OLD = /\barXiv:\s*([a-z-]+(?:\.[A-Z]{2})?\/\d{7}(?:v\d+)?)/gi;
+  var ISBN_RE = /\bISBN(?:-1[03])?:?\s*((?:97[89][\s-]?)?(?:\d[\s-]?){9}[\dXx])\b/gi;
+
+  // Trailing punctuation that ends a sentence, not the DOI. A ")" is kept only when the DOI opened one.
+  function trimDoi(d) {
+    var s = d;
+    for (;;) {
+      var last = s.charAt(s.length - 1);
+      if (/[.,;:'"\]}>]/.test(last)) { s = s.slice(0, -1); continue; }
+      if (last === ")" && (s.match(/\(/g) || []).length < (s.match(/\)/g) || []).length) { s = s.slice(0, -1); continue; }
+      break;
+    }
+    return s;
+  }
+
+  function isbnOk(raw) {
+    var d = raw.replace(/[\s-]/g, "").toUpperCase();
+    if (/^\d{9}[\dX]$/.test(d)) {
+      var s = 0;
+      for (var i = 0; i < 10; i++) s += (d.charAt(i) === "X" ? 10 : +d.charAt(i)) * (10 - i);
+      return s % 11 === 0 ? d : null;
+    }
+    if (/^\d{13}$/.test(d)) {
+      var t = 0;
+      for (var j = 0; j < 13; j++) t += +d.charAt(j) * (j % 2 ? 3 : 1);
+      return t % 10 === 0 ? d : null;
+    }
+    return null;
+  }
+
+  /* A DOI printed at a line end is often broken onto the next line ("10.1016/j." / "cose.2020.101234"). Join the two
+     lines only when the DOI ends in "." "-" "_" or "/" and the next line starts with a DOI-like piece: four or more
+     characters holding a digit or a "." "/" "-" "_". So a heading ("Deep learning") or a page number ("1") after a
+     DOI that ends a sentence stays apart. */
+  function joinBroken(text) {
+    return String(text || "").replace(/(10\.\d{4,9}\/\S*[.\-_/])[ \t]*\r?\n[ \t]*(?=(\S{4,}))/g, function (all, doi, next) {
+      return /[0-9./\-_]/.test(next) ? doi : all;
+    });
+  }
+
+  // arXiv DOIs (10.48550/arXiv.<id>) are registered with DataCite, not Crossref, so they are looked up as arXiv IDs.
+  function arxivFromDoi(doi) {
+    var m = /^10\.48550\/arxiv\.(.+)$/i.exec(doi);
+    return m ? m[1] : null;
+  }
+
+  /* pages: text of the first pages, in order. xmp: the raw XMP packet string or "". info: the PDF Info dictionary.
+     Returns candidates, best first: [{ type: "doi"|"arxiv"|"isbn", value, where }] */
+  function findIds(pages, xmp, info) {
+    var out = [], seen = {};
+    var add = function (type, value, where, score) {
+      var key = type + ":" + value.toLowerCase();
+      if (seen[key]) { seen[key].score += 1; return; }
+      seen[key] = { type: type, value: value, where: where, score: score };
+      out.push(seen[key]);
+    };
+    var addDoi = function (raw, where, score) {
+      var d = trimDoi(raw);
+      if (!/^10\.\d{4,9}\/.+/.test(d)) return;
+      var ax = arxivFromDoi(d);
+      if (ax) add("arxiv", ax, where, score);
+      else add("doi", d, where, score);
+    };
+    var x = String(xmp || ""), m;
+    var xmpDoi = /<(?:prism:doi|pdfx:doi|crossmark:DOI|prism:DOI)>\s*(?:doi:)?\s*([^<\s]+)\s*</gi;
+    while ((m = xmpDoi.exec(x))) addDoi(m[1], "in the PDF's metadata", 100);
+    var dcId = /<(?:dc:identifier|rdf:li)[^>]*>\s*(?:doi:|https?:\/\/(?:dx\.)?doi\.org\/)(10\.[^<\s]+)\s*</gi;
+    while ((m = dcId.exec(x))) addDoi(m[1], "in the PDF's metadata", 100);
+    var inf = info || {};
+    ["doi", "DOI", "Subject", "Keywords"].forEach(function (k) {
+      var v = String(inf[k] || ""), dm;
+      DOI_RE.lastIndex = 0;
+      while ((dm = DOI_RE.exec(v))) addDoi(dm[1], "in the PDF's metadata", k === "doi" || k === "DOI" ? 100 : 60);
+    });
+    (pages || []).forEach(function (raw, i) {
+      var t = joinBroken(raw), where = "on page " + (i + 1);
+      var base = i === 0 ? 50 : 20;
+      DOI_RE.lastIndex = 0;
+      while ((m = DOI_RE.exec(t))) {
+        // A DOI right after "doi", "DOI:" or doi.org is the paper's own more often than one in running text.
+        var before = t.slice(Math.max(0, m.index - 20), m.index);
+        addDoi(m[1], where, base + (/(doi\.org\/|doi:?\s*)$/i.test(before) ? 10 : 0));
+      }
+      ARXIV_NEW.lastIndex = 0;
+      while ((m = ARXIV_NEW.exec(t))) add("arxiv", m[1], where, base + 5);
+      ARXIV_OLD.lastIndex = 0;
+      while ((m = ARXIV_OLD.exec(t))) add("arxiv", m[1], where, base + 5);
+      ISBN_RE.lastIndex = 0;
+      while ((m = ISBN_RE.exec(t))) { var ok = isbnOk(m[1]); if (ok) add("isbn", ok, where, base); }
+    });
+    out.sort(function (a, b) { return b.score - a.score; });
+    return out.map(function (c) { return { type: c.type, value: c.value, where: c.where }; });
+  }
+
+  function xmpField(xmp, tag) {
+    var re = new RegExp("<" + tag + "[^>]*>([\\s\\S]*?)</" + tag + ">", "i"), m = re.exec(String(xmp || ""));
+    if (!m) return [];
+    var items = [], li = /<rdf:li[^>]*>([\s\S]*?)<\/rdf:li>/gi, n;
+    while ((n = li.exec(m[1]))) items.push(n[1]);
+    if (!items.length) items.push(m[1]);
+    return items.map(function (s) { return decodeXml(s).replace(/\s+/g, " ").trim(); }).filter(Boolean);
+  }
+
+  function decodeXml(s) {
+    return String(s).replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (_, d) { return String.fromCharCode(+d); }).replace(/&amp;/g, "&");
+  }
+
+  // "Ada Lovelace" or "Lovelace, Ada" -> { family, given }
+  function person(name) {
+    var s = String(name || "").replace(/\s+/g, " ").trim();
+    if (!s) return null;
+    if (s.indexOf(",") > 0) {
+      var i = s.indexOf(",");
+      return { family: s.slice(0, i).trim(), given: s.slice(i + 1).trim() };
+    }
+    var w = s.split(" ");
+    if (w.length < 2) return { family: s, given: "" };
+    // Lowercase particles belong to the family name: "Gert-Jan de Vreede", "Wil van der Aalst".
+    var at = w.length - 1;
+    while (at > 1 && /^(de|der|den|del|della|di|da|das|dos|du|la|le|van|von|ter|ten|zu|bin|al)$/.test(w[at - 1])) at--;
+    return { family: w.slice(at).join(" "), given: w.slice(0, at).join(" ") };
+  }
+
+  // An Info Author field: "A; B", "A and B", "A, B and C" (when every part has a space, commas separate people).
+  function splitAuthors(s) {
+    s = String(s || "").replace(/\s+/g, " ").trim();
+    if (!s) return [];
+    var parts;
+    if (/;/.test(s)) parts = s.split(/\s*;\s*/);
+    else {
+      parts = s.split(/\s*,?\s+(?:and|&)\s+/i);
+      if (parts.length === 1 && /,/.test(s)) {
+        var bits = s.split(/\s*,\s*/);
+        if (bits.every(function (b) { return / /.test(b); })) parts = bits;
+      } else if (parts.length > 1) {
+        var head = parts[0].split(/\s*,\s*/);
+        if (head.length > 1 && head.every(function (b) { return / /.test(b); })) parts = head.concat(parts.slice(1));
+      }
+    }
+    return parts.map(person).filter(Boolean);
+  }
+
+  // PDF dates look like D:20150527093000+01'00'.
+  function pdfYear(s) {
+    var m = /^(?:D:)?(\d{4})/.exec(String(s || "").trim());
+    return m && +m[1] > 1900 && +m[1] < 2200 ? m[1] : "";
+  }
+
+  // Generic producer and file names make poor titles: Microsoft Word - draft3.docx, untitled, a bare file name.
+  function usableTitle(t) {
+    t = String(t || "").replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    if (/^(untitled|document\d*|microsoft word - .*|.*\.(docx?|tex|pdf|indd|dvi))$/i.test(t)) return "";
+    return t;
+  }
+
+  /* What the PDF says about itself, for a manual citation when no identifier is found. Each field is a guess:
+     the page tells the reader to check it. */
+  function fromMetadata(info, xmp) {
+    info = info || {};
+    var title = usableTitle(xmpField(xmp, "dc:title")[0]) || usableTitle(info.Title);
+    var creators = xmpField(xmp, "dc:creator");
+    // Some tools put the whole list ("A, B, and C") in one dc:creator entry, so a single entry is split like Info Author.
+    var authors = creators.length > 1 ? creators.map(person).filter(Boolean) : splitAuthors(creators[0] || info.Author);
+    // Only a publication date counts. The file's creation date is often the day it was downloaded or re-saved.
+    var year = pdfYear(xmpField(xmp, "prism:publicationDate")[0] || xmpField(xmp, "prism:coverDate")[0]);
+    var container = xmpField(xmp, "prism:publicationName")[0] || "";
+    return { title: title, authors: authors, year: year, container: container };
+  }
+
+  return { findIds: findIds, trimDoi: trimDoi, joinBroken: joinBroken, isbnOk: isbnOk, arxivFromDoi: arxivFromDoi,
+    fromMetadata: fromMetadata, splitAuthors: splitAuthors, pdfYear: pdfYear, usableTitle: usableTitle, xmpField: xmpField };
+});

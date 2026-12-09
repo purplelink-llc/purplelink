@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import tool_offers as T  # noqa: E402
 
 TOOL_DIRS = sorted(p.parent.name for p in (SITE / "tools").glob("*/index.html"))
-APPS = {"moderntex", "tapefolio", "outbound-veil", "vitae"}
+APPS = {"moderntex", "tapefolio", "outbound-veil", "vitae", "modernpaper"}
 FORBIDDEN = ("/keyfeel/", "/legroom/", "/panely/", "/summonly/", "/batterymeter/")
 CARD = re.compile(r'<aside class="tool-offer"[^>]*>.*?</aside>', re.S)
 
@@ -33,7 +33,7 @@ class ToolOffers(unittest.TestCase):
             self.assertEqual(page.count('class="tool-offer"'), n, slug)
             self.assertEqual(n, 1 if slug in T.OFFERS else 0, slug)
 
-    def test_offer_links_are_tagged_with_their_own_slug_and_one_of_four_apps(self):
+    def test_offer_links_are_tagged_with_their_own_slug_and_a_known_app(self):
         for slug in T.OFFERS:
             card = CARD.search(read_site(f"tools/{slug}/index.html")).group(0)
             hrefs = re.findall(r'href="([^"]+)"', card)
@@ -82,6 +82,7 @@ class ToolOffers(unittest.TestCase):
             "tapefolio": ["$29.99", "7 days", "macOS 26 or later on a Mac with Apple silicon", "It will mishear words"],
             "outbound-veil": ["$29.99", "7 days", "macOS 14 or later", "It will miss some things", "not a compliance product"],
             "vitae": ["The app is free, with no limits on your record", "macOS 15 Sequoia or later"],
+            "modernpaper": ["$49", "Try it free for 7 days", "Needs macOS 14 or later"],
         }
         for app, phrases in must.items():
             page = text_of(f"{app}/index.html")
@@ -95,6 +96,7 @@ class ToolOffers(unittest.TestCase):
             "bib-validator": ("moderntex", ["Clearer bibliography build errors, pointing at the .bib line", "BibTeX autocomplete that searches your bibliography by author, title, or key"]),
             "bib-builder": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),
             "citation-generator": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),
+            "pdf-citation-generator": ("modernpaper", ["Highlights, notes and drawings", "A search index across your PDFs", "OCR so scanned articles search like any other file"]),
             "reference-converter": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),
             "word-to-latex": ("moderntex", ["shows a structured sidebar", "Synchronized PDF preview", "plain explanations"]),
             "latex-table-generator": ("moderntex", ["Table editor", "Paste a range from Excel or Google Sheets", "Resize columns by dragging", "booktabs-style LaTeX"]),

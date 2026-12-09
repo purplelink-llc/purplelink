@@ -50,7 +50,7 @@ GROUPS = [
     ("cites", "Citations and references", [
         ("bib-validator", "BibTeX Validator"), ("retraction-check", "Retraction Checker"),
         ("bib-builder", "BibTeX Builder"), ("citation-generator", "Citation Generator"),
-        ("reference-converter", "Reference Converter")]),
+        ("pdf-citation-generator", "PDF Citation Generator"), ("reference-converter", "Reference Converter")]),
     ("submit", "Before you submit", [
         ("submission-checklist", "Submission Checklist"), ("abstract-checker", "Abstract Checker"),
         ("thesis-format-checker", "Thesis Format Checker"), ("camera-ready-checker", "Camera-Ready PDF Checker"),
@@ -127,7 +127,7 @@ APP_FOR = {
     "citation-gap": "paper-review", "cover-letter": "paper-review",
     # PDFs
     "markdown-to-pdf": "modernpaper", "file-to-markdown": "modernpaper", "pdf-structure": "modernpaper",
-    "pdf-tools": "modernpaper",
+    "pdf-tools": "modernpaper", "pdf-citation-generator": "modernpaper",
     # Privacy
     "metadata-cleaner": "outbound-veil", "pii-checker": "outbound-veil", "anonymity-check": "outbound-veil",
     "pdf-redaction-checker": "tapefolio", "transcript-cleaner": "tapefolio",

@@ -1,0 +1,49 @@
+/* PDF Citation Generator. External file so the strict CSP permits it. Colors come from the shared tokens. */
+.pc-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.pc-app [hidden] { display: none; }
+.btn.pc-small { padding: 8px 16px; font-size: 0.9rem; min-height: 40px; }
+
+.pc-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; gap: 10px; min-width: 0; margin: 0; }
+.pc-box h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+.pc-hint, .pc-note { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.pc-summary { margin: 0; font-weight: 600; }
+.pc-alt { margin: 0; }
+.pc-status { margin: 0; min-height: 1.4em; font-weight: 600; overflow-wrap: anywhere; }
+.pc-status.is-busy::after {
+  content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-left: 0.5em; vertical-align: -0.1em;
+  border: 2px solid var(--line); border-top-color: var(--purple); border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) { .pc-status.is-busy::after { animation: pc-spin 0.8s linear infinite; } }
+@keyframes pc-spin { to { transform: rotate(360deg); } }
+
+.pc-drop {
+  border: 2px dashed var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; background: var(--panel);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center;
+}
+.pc-drop:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.pc-drop.is-over { border-color: var(--purple); background: var(--purple-xlight); }
+.pc-drop-label { font-size: 1.1rem; cursor: pointer; }
+.pc-drop input[type="file"] { font: inherit; max-width: 100%; min-width: 0; }
+
+.pc-ids { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.pc-ids legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.pc-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.95rem; overflow-wrap: anywhere; min-width: 0; }
+.pc-check input { margin-top: 0.3em; accent-color: var(--purple); flex: none; }
+
+.pc-cite { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; justify-items: start; }
+.pc-cite h3 { margin: 0; font-size: 1rem; }
+.pc-cite-text { margin: 0; overflow-wrap: anywhere; line-height: 1.55; }
+
+.pc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pc-field { display: grid; gap: 6px; min-width: 0; }
+.pc-wide { grid-column: 1 / -1; }
+.pc-field label { font-weight: 600; font-size: 0.95rem; }
+.pc-field input, .pc-field select {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 0.95rem; padding: 9px 12px;
+  border: 1px solid var(--field-line); border-radius: 10px; background: var(--bg); color: var(--ink);
+}
+.pc-field input:focus-visible, .pc-field select:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+.pc-form .btn { justify-self: start; }
+.tool-howto a, .tool-faq a { color: var(--purple); }
+
+@media (max-width: 640px) { .pc-grid { grid-template-columns: minmax(0, 1fr); } }
