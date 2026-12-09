@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-10-11",
-      "dateModified": "2026-12-02",
+      "dateModified": "2026-12-09",
       "image": "https://purplelink.llc/assets/og/outbound-veil.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/before-you-paste-client-notes-into-chatgpt/"
     },
@@ -115,6 +115,14 @@
     },
     {
       "@type": "Question",
+      "name": "Is Microsoft Copilot safe for client or patient information?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on which Copilot you use and how your organization set it up. Signed in with a work or school account, Copilot Chat shows a green shield, and Microsoft says its Data Protection Addendum covers your prompts and responses. Microsoft lists Copilot and Copilot Chat as in scope for HIPAA through a business associate agreement your organization accepts, and says the agreement alone does not make your use compliant. Web searches that Copilot runs are outside that agreement. With a personal Microsoft account, including Microsoft 365 Personal or Family, none of those business terms are described as applying. Ask whoever runs your Microsoft 365. This is not legal advice. (Pages read December 9, 2026.)"
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Does Apple Intelligence send my notes to ChatGPT?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -169,7 +177,7 @@
       <div class="post-hero">
         <p class="post-date">Checklist</p>
         <h1 class="post-title">Before you paste client notes into ChatGPT or Claude: a checklist for Mac users</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-11">October 11, 2026</time>, updated <time datetime="2026-12-02">December 2, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-11">October 11, 2026</time>, updated <time datetime="2026-12-09">December 9, 2026</time></p>
         <p class="post-lede">Pasting a note into a chatbot takes a second. These five checks take about two minutes. They cover what ChatGPT and Claude say they do with what you paste, what to remove first, and what to do if you already sent something you should not have.</p>
       </div>
 
@@ -226,6 +234,12 @@
         <p>Gmail has its own settings. Google&#x27;s help page on smart features describes three: Smart features in Gmail, Chat, and Meet; Smart features in Google Workspace; and Smart features in other Google products. Each is a separate setting, and some features keep their own on and off switches. In Gmail they sit under Settings, See all settings, then the General tab. Read the page before you decide which to leave on for an account that holds client mail.</p>
         <p>Outbound Veil, which I make, checks what you type on your Mac. It does not stop Chrome or Gmail from sending text to Google, so these settings matter with or without it. Gmail&#x27;s compose window is not on the <a href="/outbound-veil/works-in/">compatibility page</a> because I have not tested it. (Google pages read December 2, 2026: <a href="https://support.google.com/chrome/a/answer/13616585?hl=en" rel="noopener">Chrome spell check for administrators</a> and <a href="https://support.google.com/gemini/answer/15604322?hl=en" rel="noopener">smart features and controls</a>.)</p>
 
+        <h2 id="microsoft-copilot">Microsoft Copilot: which one you have matters</h2>
+        <p>If your office runs on Microsoft 365, Copilot is already in Word, Outlook and Teams. Whether client notes may go into it depends on how you are signed in. Microsoft&#x27;s page on enterprise data protection says Copilot and Copilot Chat &quot;as used by organizations&quot; are covered by its Data Protection Addendum (DPA, the contract terms for business customers), with Microsoft acting as a data processor. That is the work or school account your employer gives you, which Microsoft calls a Microsoft Entra account. Microsoft tells administrators to have staff sign in with that account and lists separate entry points for people signed in with a personal Microsoft account. Nothing on the page extends those terms to a personal account, including Microsoft 365 Personal or Family. To check which one you are using, look at the top of Copilot Chat. Microsoft says a green shield next to the New Chat button shows that enterprise data protection is on. If you do not see it, ask before you paste client notes.</p>
+        <p>For patient information, Microsoft&#x27;s HIPAA and HITECH page lists Microsoft Copilot and Microsoft Copilot Chat among its in-scope Office 365 services, next to Exchange Online and Teams. The business associate agreement comes through the DPA for customers that are covered entities or business associates. It is a contract between your organization and Microsoft, not a setting in Copilot. The same page says the BAA does not, on its own, make your use HIPAA compliant. A footnote on the enterprise data protection page adds two limits. HIPAA support is for &quot;properly configured implementations,&quot; and it does not apply to web search queries, which go to Bing and are not covered by the DPA or the BAA. When Copilot searches the web for an answer, the query it builds from your prompt is outside that agreement.</p>
+        <p>Labels can fail. The Register reported on February 18, 2026, that Microsoft 365 Copilot Chat summarized emails labeled confidential even though data loss prevention (DLP) policies were set to stop it. Customers reported the problem on January 21, 2026, and Microsoft&#x27;s notice to administrators (CW1226324) said a code issue let Copilot pick up labeled messages in the Drafts and Sent Items folders. Microsoft told The Register it had addressed the issue and that &quot;a configuration update has been deployed worldwide for enterprise customers.&quot; If your practice relies on sensitivity labels to keep Copilot away from client mail, ask whoever runs your Microsoft 365 how they test them.</p>
+        <p>Outbound Veil, which I make, does not change any of this. I have not tested it in Copilot&#x27;s prompt boxes or in Outlook, so neither is on the <a href="/outbound-veil/works-in/">compatibility page</a>. (Microsoft pages read December 9, 2026: <a href="https://learn.microsoft.com/en-us/compliance/regulatory/offering-hipaa-hitech" rel="noopener">HIPAA and HITECH</a>, <a href="https://learn.microsoft.com/en-us/copilot/plan/enterprise-data-protection" rel="noopener">enterprise data protection</a>, <a href="https://learn.microsoft.com/en-us/copilot/plan/privacy-and-protections" rel="noopener">privacy and protections in Copilot Chat</a> and the <a href="https://learn.microsoft.com/en-us/copilot/plan/copilot-overview" rel="noopener">Copilot overview for administrators</a>. The Register, <a href="https://www.theregister.com/2026/02/18/microsoft_copilot_data_loss_prevention/" rel="noopener">February 18, 2026</a>, updated February 19.)</p>
+
         <h2>4: a check as you type</h2>
         <p>A tired person misses things in their own notes. A checker that runs where you type catches some of them before you press send. Outbound Veil runs on your Mac, with the checking done locally and nothing you type stored or sent. It marks names, addresses, phone numbers, email addresses, Social Security, card, passport, driver's license, tax and bank numbers, dates of birth, medical record numbers and IBANs (International Bank Account Numbers). A Redact all command replaces them with placeholders.</p>
         <p>What I have tested is narrow. On October 3, 2026, I ran it on one Mac running macOS 26 with builds made before release 1.0.0. It found and redacted a made-up note in the ChatGPT prompt box and in the claude.ai prompt box in Chrome. I have not tested Safari or other browsers, and I have not run those tests again on later releases. The <a href="/outbound-veil/works-in/">compatibility page</a> records every app and field, including the ones that do not work. Since version 1.3.0 it also reads the body of a new message in Apple Mail, where it highlights details for you to edit by hand. It handles Latin-script names only. It also flags public figures' names, and it will miss some things. It is $29.99 once after a 7-day trial. The free options are in the comparison guide.</p>
@@ -248,6 +262,8 @@
 
         <h3>Is Grammarly safe for client or patient information?</h3>
         <p>It depends on the plan and on your rules. Grammarly&#x27;s support page says it can sign a business associate agreement (BAA) only for Grammarly for Business Enterprise plans, and that protected health information should not go into the service without one. Its privacy policy, effective November 16, 2026, says it uses collected information to train its AI models and offers a training control in account settings. If your employer manages the account, the policy says the organization&#x27;s contract governs that content. For client information outside HIPAA, such as a lawyer&#x27;s files, the question is your own confidentiality duty. Ask whoever sets the rules where you work. This is not legal advice. (Pages read November 25, 2026.)</p>
+        <h3>Is Microsoft Copilot safe for client or patient information?</h3>
+        <p>It depends on which Copilot you use and how your organization set it up. Signed in with a work or school account, Copilot Chat shows a green shield, and Microsoft says its Data Protection Addendum covers your prompts and responses. Microsoft lists Copilot and Copilot Chat as in scope for HIPAA through a business associate agreement your organization accepts, and says the agreement alone does not make your use compliant. Web searches that Copilot runs are outside that agreement. With a personal Microsoft account, including Microsoft 365 Personal or Family, none of those business terms are described as applying. Ask whoever runs your Microsoft 365. This is not legal advice. (Pages read December 9, 2026.)</p>
         <h3>Does Apple Intelligence send my notes to ChatGPT?</h3>
         <p>Only through the ChatGPT extension. Apple says a request handed to ChatGPT goes to OpenAI with the text and any attachment. You can turn the extension off in System Settings, Siri. Apple&#x27;s own models run on the Mac or on its Private Cloud Compute servers, which it says do not store the request. The <a href="#apple-intelligence">section above</a> lists the settings.</p>
 
