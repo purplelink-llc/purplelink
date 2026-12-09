@@ -86,6 +86,8 @@ async function decodeHeif(bytes, opts, progress) {
     img.display({ data: data.data, width: w, height: h }, function (r) { r ? resolve() : reject(new Error("The photo could not be decoded. It may use a HEIC feature this decoder does not support.")); });
   });
   images.forEach(function (i) { i.free && i.free(); });
+  // iPhone photos are Display P3; the canvas is sRGB, so convert or the colours come out dull (see convert-core).
+  if (Convert.heifColorSpace(bytes) === "display-p3") Convert.p3ToSrgb(data.data);
   var bmp = await createImageBitmap(data);
   return { bitmap: bmp, width: w, height: h, notes: notes };
 }

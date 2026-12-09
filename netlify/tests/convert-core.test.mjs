@@ -931,3 +931,40 @@ test("pdfPageText: spaces from gaps, lines, paragraphs, hyphens, ligatures", () 
   assert.equal(C.pdfPageText(items, "paragraphs"), "Hello world example fine\n\nNew para");
   assert.equal(C.pdfPageText(items, "lines"), "Hello world\nexam-\nple fine\nNew para");
 });
+
+// ---------- HEIC colour (2026-12-09) ----------
+// Fixture: six 100 px bars (P3 red, green, blue, orange 255,128,0, magenta 200,30,150, teal 40,180,170) in a PNG
+// tagged Display P3, written as HEIC by macOS `sips -s format heic` (1,325 bytes; colr holds the Display P3 ICC).
+// The expected sRGB values are macOS's own conversion: `sips -m "sRGB Profile.icc"` to JPEG.
+test("heifColorSpace reads the colr box: Display P3 ICC, unspecified nclx, none", () => {
+  assert.equal(C.heifColorSpace(fixture("convert-600x400-p3-bars.heic")), "display-p3");
+  assert.equal(C.heifColorSpace(fixture("convert-64x48-red-blue.heic")), "", "nclx with primaries 2 (unspecified)");
+  assert.equal(C.heifColorSpace(new Uint8Array(40)), "");
+  assert.equal(C.heifColorSpace(fixture("convert-40x20-orient6.jpg")), "");
+});
+
+test("p3ToSrgb matches the CSS Color 4 conversion and clips out-of-gamut colours", () => {
+  const px = new Uint8Array([255, 255, 255, 255, 0, 0, 0, 128, 128, 128, 128, 7, 200, 30, 150, 255, 255, 0, 0, 255]);
+  C.p3ToSrgb(px);
+  assert.deepEqual([...px.slice(0, 12)], [255, 255, 255, 255, 0, 0, 0, 128, 128, 128, 128, 7], "neutrals and alpha unchanged");
+  assert.deepEqual([...px.slice(12, 16)], [218, 0, 154, 255]);
+  assert.deepEqual([...px.slice(16, 20)], [255, 0, 0, 255]);
+});
+
+test("a Display P3 HEIC decodes to the colours macOS gives in sRGB", async () => {
+  const dir = join(SITE, "assets/vendor/libheif-1.23.5");
+  const tmp = join(mkdtempSync(join(tmpdir(), "libheif-")), "libheif.cjs");
+  copyFileSync(join(dir, "libheif.js"), tmp);
+  const lib = await createRequire(import.meta.url)(tmp)({ wasmBinary: readFileSync(join(dir, "libheif.wasm")) });
+  const bytes = fixture("convert-600x400-p3-bars.heic");
+  const img = new lib.HeifDecoder().decode(bytes)[0];
+  const w = img.get_width(), h = img.get_height();
+  const out = await new Promise((resolve) => img.display({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }, resolve));
+  const data = new Uint8Array(out.data.buffer);
+  if (C.heifColorSpace(bytes) === "display-p3") C.p3ToSrgb(data);
+  const macos = [[254, 0, 0], [0, 255, 1], [0, 0, 254], [255, 117, 0], [217, 0, 153], [0, 182, 170]];
+  macos.forEach((want, i) => {
+    const at = (200 * w + i * 100 + 50) * 4, got = [...data.slice(at, at + 3)];
+    assert.ok(got.every((v, k) => Math.abs(v - want[k]) <= 3), `bar ${i}: ${got} vs macOS ${want}`);
+  });
+});
