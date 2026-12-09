@@ -12,7 +12,9 @@
   var CHUNK = 20;
   var RETRACTED_TYPES = { retraction: 1, withdrawal: 1, removal: 1 };
   var CONCERN_TYPES = { expression_of_concern: 1, partial_retraction: 1 };
-  var TITLE_FLAG = /^\s*(?:retracted|withdrawn)\s*[:\-–—]/i;
+  // "RETRACTED:" and Springer Nature, Taylor & Francis and Thieme's "RETRACTED ARTICLE:". 21 of 144 sampled
+  // "RETRACTED ARTICLE:" records had no retraction in updated-by (2026-12-09), so the title is their only sign.
+  var TITLE_FLAG = /^\s*(?:retracted|withdrawn)(?:\s+article)?\s*[:\-–—]/i;
   // Includes < and > because early Wiley DOIs contain them, for example 10.1002/(SICI)1097-0258(19980430)17:8<873::AID-SIM779>3.0.CO;2-I.
   var DOI_RE = /\b10\.\d{4,9}\/[-._;()<>\/:A-Za-z0-9]+/g;
 
