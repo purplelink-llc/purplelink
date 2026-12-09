@@ -1168,7 +1168,11 @@ def lint_draft(p: dict, rec: dict) -> list:
         if n > cap:
             problems.append(f"an answer is {n} words, over {cap}: {block.strip().splitlines()[0][:40]}")
     ans = load_answers(p, rec.get("product", ""))
-    known = " ".join([" ".join(map(str, ans.values())), " ".join(str(v) for v in rec.values() if isinstance(v, (str, int, float)))])
+    # File paths (entry_dir and the like) are not facts: their digits, often from a random temp name, must not vouch for a
+    # number in the draft.
+    facts = [v for k, v in rec.items() if isinstance(v, (str, int, float))
+             and not k.endswith(("_dir", "_path", "_file")) and not (isinstance(v, str) and v.startswith(("/", "~")))]
+    known = " ".join([" ".join(map(str, ans.values())), " ".join(str(v) for v in facts)])
     known_nums = set(re.findall(r"\d+(?:[.,]\d+)?", known))
     body = re.sub(r"Voice pass:.*", "", text)
     for num in sorted(set(re.findall(r"\d+(?:[.,]\d+)?", body)) - known_nums):
