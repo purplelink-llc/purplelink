@@ -86,6 +86,7 @@ image = (
         "update-texmf",
         "test \"$(kpsewhich -var-value=openin_any)\" = p",
         "test \"$(kpsewhich -var-value=shell_escape)\" = f",
+        "test \"$(kpsewhich -var-value=openout_any)\" = p",
     )
     .add_local_python_source("latextools")
     .add_local_python_source("stripe_account")
@@ -1966,16 +1967,8 @@ def web():
         if mode not in ("display", "inline"):
             mode = "display"
 
-        math_body = f"\\[{equation}\\]" if mode == "display" else f"${equation}$"
-        tex_src = (
-            "\\documentclass[border=6pt,preview]{standalone}\n"
-            "\\usepackage{amsmath}\n"
-            "\\usepackage{amssymb}\n"
-            "\\usepackage{amsfonts}\n"
-            "\\begin{document}\n"
-            f"{math_body}\n"
-            "\\end{document}\n"
-        )
+        # Pasted delimiters and align/gather blocks are unwrapped; display mode is a tight box (see core).
+        tex_src = core.equation_document(equation, mode)
 
         import subprocess as _sp
 

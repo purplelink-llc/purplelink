@@ -821,3 +821,71 @@ def word_to_latex_payload(workdir, tex_path):
             z.write(f, f.relative_to(workdir).as_posix())
     return buf.getvalue(), "application/zip", "converted.zip"
 
+# ---------------------------------------------------------------------------
+# Equation Renderer: the standalone document for one equation (2026-12-09 audit)
+# ---------------------------------------------------------------------------
+# Display mode used \[...\], which takes the whole line width even in a standalone page: E = mc^2 came out as 79 px of
+# ink in a 741 px wide image. $\displaystyle ...$ keeps display-size symbols and a tight box. What people paste was
+# also refused: math with its own delimiters ($x$, $$x$$, \[x\], \(x\)), and align or gather blocks, which cannot sit
+# inside math. Those are unwrapped, and numbered environments become their unnumbered inner forms.
+
+_EQ_DELIMS = (("$$", "$$"), ("\\[", "\\]"), ("\\(", "\\)"), ("$", "$"))
+_EQ_WRAPPERS = ("equation", "equation*", "displaymath", "math")
+# Outer environment -> inner form usable inside math.
+_EQ_INNER = {
+    "align": "aligned", "align*": "aligned", "flalign": "aligned", "flalign*": "aligned", "eqnarray": "aligned",
+    "eqnarray*": "aligned", "gather": "gathered", "gather*": "gathered", "multline": "gathered", "multline*": "gathered",
+}
+_EQ_ENV_RE = re.compile(r"^\\begin\{([a-z]+\*?)\}(\{\d+\})?(.*)\\end\{\1\}$", re.S)
+
+
+def _strip_eq_tags(body: str) -> str:
+    body = re.sub(r"\\(?:tag\*?|label)\s*\{[^{}]*\}", "", body)
+    return re.sub(r"\\(?:nonumber|notag)\b\s*", "", body)
+
+
+def equation_body(equation: str) -> str:
+    """The math to typeset, with pasted delimiters and outer environments taken off."""
+    # A blank line is a paragraph break, which math cannot hold.
+    s = re.sub(r"\n[ \t]*\n+", "\n", equation.strip())
+    for _ in range(3):  # "$$\begin{aligned}...$$" or "\[\begin{equation}..." nest at most this deep in practice
+        changed = False
+        for a, b in _EQ_DELIMS:
+            if len(s) > len(a) + len(b) and s.startswith(a) and s.endswith(b):
+                inner = s[len(a):-len(b)].strip()
+                # "$a$ and $b$" is not one wrapped expression.
+                if a == "$" and "$" in inner:
+                    continue
+                s, changed = inner, True
+                break
+        m = _EQ_ENV_RE.match(s)
+        if m:
+            env, arg, inner = m.group(1), m.group(2) or "", m.group(3).strip()
+            if env in _EQ_WRAPPERS:
+                s, changed = _strip_eq_tags(inner), True
+            elif env in ("alignat", "alignat*") and arg:
+                s, changed = "\\begin{alignedat}" + arg + _strip_eq_tags(inner) + "\\end{alignedat}", True
+            elif env in _EQ_INNER:
+                inner = inner.replace("&=&", "&=") if env.startswith("eqnarray") else inner
+                s = "\\begin{" + _EQ_INNER[env] + "}" + _strip_eq_tags(inner) + "\\end{" + _EQ_INNER[env] + "}"
+                changed = True
+        if not changed:
+            break
+    return s
+
+
+def equation_document(equation: str, mode: str) -> str:
+    """A standalone LaTeX document whose page is the equation's own size."""
+    body = equation_body(equation)
+    math = "$\\displaystyle " + body + "$" if mode == "display" else "$" + body + "$"
+    return (
+        "\\documentclass[border=6pt,preview]{standalone}\n"
+        "\\usepackage{amsmath}\n"
+        "\\usepackage{amssymb}\n"
+        "\\usepackage{amsfonts}\n"
+        "\\usepackage{mathtools}\n"
+        "\\usepackage{bm}\n"
+        "\\begin{document}\n"
+        f"{math}\n"
+        "\\end{document}\n"
+    )
