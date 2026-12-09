@@ -69,7 +69,22 @@
 
   // ---- formatters -------------------------------------------------
   // data = { type, authors:[{family,given}], title, container, volume,
-  //          issue, pages, year, publisher, doi, url }
+  //          issue, pages, year, publisher, doi, url,
+  //          editors:[{family,given}] (chapters), articleNumber (when there are no pages) }
+  // type "chapter" (a chapter in an edited book) comes only from a DOI lookup: container is the book.
+  // Until 2026-12-09 a chapter was cited as a whole book (its own title in italics, the book left out).
+
+  // Editors as each style prints them, first name first: "M. Tubaro & P. Vranckx" (APA), "Marco Tubaro and Pascal Vranckx".
+  function eds(list, name, amp) {
+    var n = (list || []).map(name).filter(Boolean);
+    if (n.length <= 2) return n.join(amp ? " & " : " and ");
+    return n.slice(0, -1).join(", ") + (amp ? ", & " : ", and ") + n[n.length - 1];
+  }
+  function apaEd(a) { return joinNonEmpty([initials(a.given), esc(clean(a.family))], " "); }
+  function pagesOrArticle(d, pp, art) {
+    if (d.pages) return pp + pageRange(d.pages);
+    return d.articleNumber ? art + esc(d.articleNumber) : "";
+  }
 
   function apaAuthors(authors) {
     var list = authors.map(famInit).filter(Boolean);
@@ -95,7 +110,13 @@
       if (d.type === "book") parts.push("<em>" + esc(d.title) + "</em>.");
       else parts.push(esc(d.title) + ".");
     }
-    if (d.type === "book") {
+    if (d.type === "chapter") {
+      var e = eds(d.editors, apaEd, true), n = (d.editors || []).length;
+      var inBook = "In " + (e ? e + " (" + (n === 1 ? "Ed." : "Eds.") + "), " : "") + "<em>" + esc(d.container) + "</em>";
+      var pp = d.pages ? " (" + (/[-\u2013]/.test(d.pages) ? "pp. " : "p. ") + pageRange(d.pages) + ")" : "";
+      if (d.container) parts.push(inBook + pp + ".");
+      if (d.publisher) parts.push(esc(d.publisher) + ".");
+    } else if (d.type === "book") {
       if (d.publisher) parts.push(esc(d.publisher) + ".");
     } else if (d.type === "website") {
       if (d.container) parts.push("<em>" + esc(d.container) + "</em>.");
@@ -106,7 +127,8 @@
           jp += ", <em>" + esc(d.volume) + "</em>";
           if (d.issue) jp += "(" + esc(d.issue) + ")";
         }
-        if (d.pages) jp += ", " + pageRange(d.pages);
+        var loc = pagesOrArticle(d, "", "Article ");
+        if (loc) jp += ", " + loc;
         parts.push(jp + ".");
       }
     }
@@ -159,7 +181,17 @@
       if (d.type === "book") parts.push("<em>" + esc(titleCase(d.title)) + "</em>.");
       else parts.push("“" + esc(titleCase(d.title)) + ".”");
     }
-    if (d.type === "book") {
+    if (d.type === "chapter") {
+      var ml = [];
+      if (d.container) ml.push("<em>" + esc(titleCase(d.container)) + "</em>");
+      var ed = d.editors || [];
+      if (ed.length) ml.push("edited by " + (ed.length > 2 ? givenFamily(ed[0]) + " et al." : eds(ed, givenFamily)));
+      if (d.publisher) ml.push(esc(d.publisher));
+      if (d.year) ml.push(esc(d.year));
+      if (d.pages) ml.push((/[-\u2013]/.test(d.pages) ? "pp. " : "p. ") + esc(d.pages));
+      if (ml.length) parts.push(ml.join(", ").replace(/\.$/, "") + ".");
+      if (d.doi) parts.push("https://doi.org/" + esc(d.doi) + ".");
+    } else if (d.type === "book") {
       parts.push(joinNonEmpty([d.publisher ? esc(d.publisher) + "," : "", d.year ? esc(d.year) + "." : ""], " "));
     } else if (d.type === "website") {
       if (d.container) parts.push("<em>" + esc(d.container) + "</em>,");
@@ -172,6 +204,7 @@
       if (d.issue) bits.push("no. " + esc(d.issue));
       if (d.year) bits.push(esc(d.year));
       if (d.pages) bits.push("pp. " + esc(d.pages));
+      else if (d.articleNumber) bits.push("article " + esc(d.articleNumber));
       if (bits.length) parts.push(bits.join(", ") + ".");
       if (d.doi) parts.push("https://doi.org/" + esc(d.doi) + ".");
       else if (d.url) parts.push(esc(d.url) + ".");
@@ -197,7 +230,13 @@
       if (d.type === "book") parts.push("<em>" + esc(titleCase(d.title)) + "</em>.");
       else parts.push("“" + esc(titleCase(d.title)) + ".”");
     }
-    if (d.type === "book") {
+    if (d.type === "chapter") {
+      var ce = eds(d.editors, givenFamily);
+      if (d.container) parts.push("In <em>" + esc(titleCase(d.container)) + "</em>" + (ce ? ", edited by " + ce : "") +
+        (d.pages ? ", " + pageRange(d.pages) : "") + ".");
+      if (d.publisher) parts.push(esc(d.publisher) + ".");
+      if (d.doi) parts.push("https://doi.org/" + esc(d.doi) + ".");
+    } else if (d.type === "book") {
       if (d.publisher) parts.push(esc(d.publisher) + ".");
     } else if (d.type === "website") {
       if (d.container) parts.push("<em>" + esc(d.container) + "</em>.");
@@ -207,7 +246,8 @@
         var jp = "<em>" + esc(d.container) + "</em>";
         if (d.volume) jp += " " + esc(d.volume);
         if (d.issue) jp += ", no. " + esc(d.issue);
-        if (d.pages) jp += ": " + pageRange(d.pages);
+        var cl = pagesOrArticle(d, "", "");
+        if (cl) jp += ": " + cl;
         parts.push(jp + ".");
       }
       if (d.doi) parts.push("https://doi.org/" + esc(d.doi) + ".");
@@ -235,7 +275,13 @@
       if (d.type === "book") parts.push("<em>" + esc(d.title) + "</em>.");
       else parts.push("“" + esc(d.title) + ",”");
     }
-    if (d.type === "book") {
+    if (d.type === "chapter") {
+      var ie = eds(d.editors, ieeeName), ien = (d.editors || []).length;
+      var tail = joinNonEmpty([d.publisher ? esc(d.publisher) : "", d.year ? esc(d.year) : "", d.pages ? "pp. " + pageRange(d.pages) : ""], ", ");
+      if (d.container) parts.push("in <em>" + esc(d.container) + "</em>" + (ie ? ", " + ie + ", " + (ien === 1 ? "Ed." : "Eds.") : ",") );
+      if (tail) parts.push(tail + (d.doi ? "," : "."));
+      if (d.doi) parts.push("doi: " + esc(d.doi) + ".");
+    } else if (d.type === "book") {
       parts.push(joinNonEmpty([d.publisher ? esc(d.publisher) + "," : "", d.year ? esc(d.year) + "." : ""], " "));
     } else if (d.type === "website") {
       if (d.container) parts.push("<em>" + esc(d.container) + "</em>.");
@@ -247,6 +293,7 @@
       if (d.volume) bits.push("vol. " + esc(d.volume));
       if (d.issue) bits.push("no. " + esc(d.issue));
       if (d.pages) bits.push("pp. " + pageRange(d.pages));
+      else if (d.articleNumber) bits.push("Art. no. " + esc(d.articleNumber));
       if (d.year) bits.push(esc(d.year));
       if (bits.length) parts.push(bits.join(", ") + ".");
       if (d.doi) parts.push("doi: " + esc(d.doi) + ".");
@@ -269,8 +316,15 @@
     var auth = acmAuthors(d.authors);
     if (auth) parts.push(endDot(auth));
     if (d.year) parts.push(esc(d.year) + ".");
-    var pages = d.pages ? pageRange(d.pages) : "";
-    if (d.type === "book") {
+    var pages = d.pages ? pageRange(d.pages) : d.articleNumber && d.type !== "chapter" ? "Article " + esc(d.articleNumber) : "";
+    if (d.type === "chapter") {
+      if (d.title) parts.push(esc(d.title) + ".");
+      var ae = eds(d.editors, givenFamily);
+      if (d.container) parts.push("In <em>" + esc(d.container) + "</em>" + (ae ? ", " + ae + " (" + ((d.editors || []).length === 1 ? "Ed." : "Eds.") + ")" : "") + ".");
+      var ap = joinNonEmpty([d.publisher ? esc(d.publisher) : "", pages], ", ");
+      if (ap) parts.push(ap + ".");
+      if (d.doi) parts.push("https://doi.org/" + esc(d.doi));
+    } else if (d.type === "book") {
       if (d.title) parts.push("<em>" + esc(d.title) + "</em>.");
       if (d.publisher) parts.push(esc(d.publisher) + ".");
     } else if (d.type === "website") {
@@ -333,11 +387,20 @@
       var authors = (m.author || []).map(function (a) {
         return { family: a.family || a.name || "", given: a.given || "", suffix: a.suffix || "" };
       });
-      var isBook = /book/i.test(m.type || "");
+      // Crossref types: book-chapter, book-section, book-part and reference-entry sit inside a book; book, edited-book,
+      // monograph and reference-book are the whole book.
+      var ty = m.type || "";
+      var kind = /^(book-chapter|book-section|book-part|book-track|reference-entry)$/.test(ty) ? "chapter"
+        : /^(book|edited-book|monograph|reference-book|book-set|book-series)$/.test(ty) ? "book" : "article";
+      // Crossref keeps a subtitle apart from the title ("Acute intermittent porphyria" + "More than just abdominal pain").
+      var title = plainTitle((m.title && m.title[0]) || ""), sub = plainTitle((m.subtitle && m.subtitle[0]) || "");
+      if (sub && title.toLowerCase().indexOf(sub.toLowerCase()) === -1) title = title ? title + (/[:?!.]$/.test(title) ? " " : ": ") + sub : sub;
       return {
-        type: isBook ? "book" : "article",
+        type: kind,
         authors: authors,
-        title: plainTitle((m.title && m.title[0]) || ""),
+        editors: (m.editor || []).map(function (a) { return { family: a.family || a.name || "", given: a.given || "", suffix: a.suffix || "" }; }),
+        articleNumber: m.page ? "" : (m["article-number"] || ""),
+        title: title,
         container: decodeEntities((m["container-title"] && m["container-title"][0]) || ""),
         volume: m.volume || "",
         issue: m.issue || "",
