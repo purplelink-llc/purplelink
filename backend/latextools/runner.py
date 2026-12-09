@@ -10,7 +10,7 @@ import os
 import signal
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from latextools import core, texflatten
@@ -26,6 +26,9 @@ class CompileResult:
     errors: list[dict]
     log: str
     timed_out: bool = False
+    # Plain-language notes on what the compiler changed to produce the PDF (a substituted font, figures drawn as
+    # boxes). Sent with the PDF in the X-Compile-Notes header and shown above the preview.
+    notes: list[str] = field(default_factory=list)
 
 
 _BUILD_FILES = ("pdf", "log", "aux", "fdb_latexmk", "fls", "out", "toc", "bbl", "blg", "xdv", "synctex.gz")
@@ -54,15 +57,19 @@ def run_compile(
     res = first
     # Up to two repairs, in the order TeX meets the problems: a font fontspec cannot find (it stops in the
     # preamble), then missing figures. Each runs only if the previous run failed on exactly that.
+    notes: list[str] = []
     for step in ("fonts", "figures"):
         if res.ok or res.timed_out:
             break
         main = Path(workdir) / "main.tex"
         tex = main.read_text(encoding="utf-8", errors="replace")
         if step == "fonts":
-            patched = core.substitute_system_fonts(tex, core.missing_system_fonts(res.log))
+            fonts = core.missing_system_fonts(res.log)
+            patched = core.substitute_system_fonts(tex, fonts)
+            step_notes = [core.font_substitution_note(f) for f in fonts] if patched is not None else []
         elif figure_placeholders and core.only_missing_images(res.log):
             patched = core.inject_figure_placeholders(tex)
+            step_notes = [core.figure_placeholder_note(core.missing_files(res.log))]
         else:
             patched = None
         remaining = int(timeout - (time.monotonic() - started))
@@ -71,9 +78,13 @@ def run_compile(
         for ext in _BUILD_FILES:
             (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
         res = _compile_once(workdir, patched, engine, remaining)
+        notes += step_notes
         if res.ok:
             logger.info("compile ok after the %s repair", step)
-    return res if res.ok else first
+    if res.ok:
+        res.notes = notes
+        return res
+    return first
 
 
 def _compile_once(

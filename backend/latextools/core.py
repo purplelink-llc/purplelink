@@ -632,6 +632,34 @@ def substitute_system_fonts(tex: str, missing: list[str]) -> str | None:
     return None if out == tex else out
 
 
+def font_substitution_note(name: str) -> str:
+    """The note shown with a PDF compiled with a substitute for *name* (see SYSTEM_FONT_SUBSTITUTES)."""
+    target = SYSTEM_FONT_SUBSTITUTES[name.strip().lower()]
+    return (f"{name} is not installed on our server, so this PDF uses {target}, which has the same letter widths. "
+            f"Compiled on your own computer, the document will use {name}.")
+
+
+def figure_placeholder_note(names: list[str]) -> str:
+    """The note shown with a PDF whose missing figures were drawn as labelled boxes."""
+    shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
+    what = "1 figure was" if len(names) == 1 else f"{len(names)} figures were"
+    return (f"{what} not in the upload, so each is drawn as a labelled box: {shown}. To include them, upload a .zip "
+            f"with main.tex and the figures.")
+
+
+def compile_notes_header(notes: list[str], limit: int = 2000) -> str:
+    """Notes as a JSON list for an HTTP header: ASCII only (json escapes the rest, file names included), notes
+    dropped from the end until it fits in *limit* bytes."""
+    import json
+    keep = list(notes)
+    while keep:
+        value = json.dumps(keep, ensure_ascii=True)
+        if len(value) <= limit:
+            return value
+        keep.pop()
+    return "[]"
+
+
 def inject_diff_legend(diff_tex: str) -> str:
     r"""Insert a 'how to read this diff' box immediately after \maketitle.
 

@@ -1644,15 +1644,15 @@ def web():
         core.validate_upload(fname, len(data))
         return data.decode("utf-8", errors="replace"), None
 
-    def _pdf_response(pdf: bytes, filename: str) -> Response:
-        return Response(
-            content=pdf,
-            media_type="application/pdf",
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+    def _pdf_response(pdf: bytes, filename: str, notes: list[str] | None = None) -> Response:
+        headers = {
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        }
+        if notes:
+            headers["X-Compile-Notes"] = core.compile_notes_header(notes)
+            headers["Access-Control-Expose-Headers"] = "X-Compile-Notes"
+        return Response(content=pdf, media_type="application/pdf", headers=headers)
 
     def _log_reason(text: str) -> str:
         """A validation or compile message with any quoted user text (file names) replaced, keeping file extensions."""
@@ -1711,7 +1711,7 @@ def web():
             res = await run_in_threadpool(_do)
         except core.ValidationError as e:
             return _invalid(e)
-        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "compiled.pdf")
+        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "compiled.pdf", res.notes)
 
     @api.post("/diff")
     async def diff_endpoint(
@@ -1767,7 +1767,7 @@ def web():
             res = await run_in_threadpool(_do)
         except core.ValidationError as e:
             return _invalid(e)
-        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "diff.pdf")
+        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "diff.pdf", res.notes)
 
     _DOCX_MIME = (
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

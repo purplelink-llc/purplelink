@@ -124,10 +124,24 @@ function renderErrorText(resultEl, status, payload) {
   resultEl.innerHTML = `<div class="tool-error" role="alert">${detail}</div>`;
 }
 
-function showPdf(resultEl, blob, downloadName) {
+/** The compiler's notes on a PDF it had to repair (a substituted font, figures drawn as boxes), from the
+    X-Compile-Notes header: a JSON list of strings. Anything else gives no notes. */
+function compileNotes(headerValue) {
+  if (!headerValue) return [];
+  try {
+    const v = JSON.parse(headerValue);
+    return Array.isArray(v) ? v.filter((n) => typeof n === "string" && n.trim()).slice(0, 10) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function showPdf(resultEl, blob, downloadName, notes) {
   const url = URL.createObjectURL(blob);
   resultEl.dataset.blobUrl = url;
+  const list = (notes || []).map((n) => `<li>${escapeHtml(n)}</li>`).join("");
   resultEl.innerHTML =
+    (list ? `<div class="tool-note" role="status"><p>The PDF was built with a change:</p><ul>${list}</ul></div>` : "") +
     `<a class="btn btn-primary" href="${url}" download="${escapeHtml(downloadName)}">Download ${escapeHtml(downloadName)}</a>` +
     `<div class="tool-preview"><iframe title="PDF preview" src="${url}"></iframe></div>`;
 }
@@ -177,7 +191,7 @@ async function postForPdf(path, formData, statusEl, resultEl, downloadName) {
     if (resp.ok && ctype.includes("application/pdf")) {
       const blob = await resp.blob();
       statusEl.textContent = "Done.";
-      showPdf(resultEl, blob, downloadName);
+      showPdf(resultEl, blob, downloadName, compileNotes(resp.headers.get("X-Compile-Notes")));
     } else {
       let payload = null;
       try { payload = await resp.json(); } catch (_) {}
