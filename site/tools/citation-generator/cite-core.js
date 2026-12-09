@@ -75,6 +75,10 @@
     return list.slice(0, 19).join(", ") + ", ... " + list[list.length - 1];
   }
 
+  // APA 7, Chicago, IEEE and ACM print page ranges with an en dash ("436–444"); Crossref and hand entry give a
+  // hyphen. MLA keeps what was entered.
+  function pageRange(p) { return esc(String(p).replace(/\s*-+\s*/g, "\u2013")); }
+
   function formatAPA(d) {
     var parts = [];
     var auth = apaAuthors(d.authors);
@@ -96,7 +100,7 @@
           jp += ", <em>" + esc(d.volume) + "</em>";
           if (d.issue) jp += "(" + esc(d.issue) + ")";
         }
-        if (d.pages) jp += ", " + esc(d.pages);
+        if (d.pages) jp += ", " + pageRange(d.pages);
         parts.push(jp + ".");
       }
     }
@@ -169,7 +173,7 @@
         var jp = "<em>" + esc(d.container) + "</em>";
         if (d.volume) jp += " " + esc(d.volume);
         if (d.issue) jp += ", no. " + esc(d.issue);
-        if (d.pages) jp += ": " + esc(d.pages);
+        if (d.pages) jp += ": " + pageRange(d.pages);
         parts.push(jp + ".");
       }
       if (d.doi) parts.push("https://doi.org/" + esc(d.doi) + ".");
@@ -208,7 +212,7 @@
       var bits = [];
       if (d.volume) bits.push("vol. " + esc(d.volume));
       if (d.issue) bits.push("no. " + esc(d.issue));
-      if (d.pages) bits.push("pp. " + esc(d.pages));
+      if (d.pages) bits.push("pp. " + pageRange(d.pages));
       if (d.year) bits.push(esc(d.year));
       if (bits.length) parts.push(bits.join(", ") + ".");
       if (d.doi) parts.push("doi: " + esc(d.doi) + ".");
@@ -231,7 +235,7 @@
     var auth = acmAuthors(d.authors);
     if (auth) parts.push(auth + ".");
     if (d.year) parts.push(esc(d.year) + ".");
-    var pages = d.pages ? esc(String(d.pages).replace(/\s*-+\s*/g, "\u2013")) : "";
+    var pages = d.pages ? pageRange(d.pages) : "";
     if (d.type === "book") {
       if (d.title) parts.push("<em>" + esc(d.title) + "</em>.");
       if (d.publisher) parts.push(esc(d.publisher) + ".");

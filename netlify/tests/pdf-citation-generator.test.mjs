@@ -135,8 +135,14 @@ test("metadata: one creator entry holding the whole list is split, with name par
 test("cite-core: formats the same record the Citation Generator always did", () => {
   const d = { type: "article", authors: [{ family: "LeCun", given: "Yann" }, { family: "Bengio", given: "Yoshua" }, { family: "Hinton", given: "Geoffrey" }],
     title: "Deep learning", container: "Nature", volume: "521", issue: "7553", pages: "436-444", year: "2015", doi: "10.1038/nature14539" };
-  assert.equal(C.formatAPA(d), "LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. <em>Nature</em>, <em>521</em>(7553), 436-444. https://doi.org/10.1038/nature14539");
-  assert.equal(C.formatIEEE(d), "Y. LeCun, Y. Bengio, and G. Hinton, “Deep learning,” <em>Nature</em>, vol. 521, no. 7553, pp. 436-444, 2015. doi: 10.1038/nature14539.");
+  assert.equal(C.formatAPA(d), "LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. <em>Nature</em>, <em>521</em>(7553), 436–444. https://doi.org/10.1038/nature14539");
+  assert.equal(C.formatIEEE(d), "Y. LeCun, Y. Bengio, and G. Hinton, “Deep learning,” <em>Nature</em>, vol. 521, no. 7553, pp. 436–444, 2015. doi: 10.1038/nature14539.");
+  // Page ranges: en dash in APA, Chicago, IEEE and ACM; MLA keeps the hyphen as entered.
+  assert.match(C.formatChicago(d), /: 436–444\./);
+  assert.match(C.formatACM(d), /436–444/);
+  assert.match(C.formatMLA(d), /pp\. 436-444\./);
+  assert.match(C.formatAPA({ ...d, pages: "A12 -- A15" }), /, A12–A15\. /);
+  assert.match(C.formatAPA({ ...d, pages: "e0123" }), /, e0123\. /);
   assert.equal(C.formatAPA({ type: "article", authors: [{ family: "O'Neil", given: "<b>" }], title: "A <i>", year: "" }), "O'Neil, B. (n.d.). A &lt;i&gt;.");
   assert.deepEqual(C.detectType("https://doi.org/10.1000/abc"), { type: "doi", value: "10.1000/abc" });
   assert.equal(C.decodeEntities("A &amp; B &#8211; C"), "A & B – C");
