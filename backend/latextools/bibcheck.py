@@ -301,9 +301,17 @@ def _clean_doi(doi: str) -> str:
     return doi
 
 
+# BibTeX's own rule for these types is "author or editor": an edited volume has no author.
+_EITHER = {("book", "author"): "editor", ("inbook", "author"): "editor"}
+
+
 def _check_completeness(entry_type: str, entry: dict) -> list[str]:
     required = REQUIRED_FIELDS.get(entry_type, [])
-    return [f for f in required if not entry.get(f, "").strip()]
+
+    def has(f: str) -> bool:
+        return bool(entry.get(f, "").strip())
+
+    return [f for f in required if not has(f) and not has(_EITHER.get((entry_type, f), ""))]
 
 
 def normalize_author_name(name: str) -> str:

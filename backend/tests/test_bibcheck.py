@@ -659,3 +659,11 @@ def test_parenthesis_entries_keep_line_numbers():
     r = bibcheck.parse_bib("% x\n\n@article{x1, author={A}, title={T}, journal={J}, year={2021}}\n\n"
                            "@article(a3, author={A}, title={T}, journal={J}, year={2021})\n")
     assert [(e.key, e.line) for e in r] == [("x1", 3), ("a3", 5)]
+
+
+def test_edited_book_needs_no_author():
+    from latextools import bibcheck
+
+    r = bibcheck.parse_bib("@book{ed, editor={Hevner, Alan}, title={Design Research}, publisher={Springer}, year={2010}}\n"
+                           "@book{none, title={T}, publisher={P}, year={2010}}\n@article{art, editor={E}, title={T}, journal={J}, year={2010}}")
+    assert [e.missing_fields for e in r] == [[], ["author"], ["author"]]
