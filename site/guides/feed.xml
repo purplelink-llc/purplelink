@@ -1,0 +1,1002 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Purplelink guides</title>
+  <subtitle>Step-by-step guides for LaTeX, academic writing and Mac apps.</subtitle>
+  <link href="https://purplelink.llc/guides/feed.xml" rel="self"/>
+  <link href="https://purplelink.llc/guides/"/>
+  <id>https://purplelink.llc/guides/</id>
+  <updated>2026-12-09T12:00:00Z</updated>
+  <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>How to track your paper's views, downloads and citations</title>
+    <link href="https://purplelink.llc/guides/track-paper-views-downloads-citations/"/>
+    <id>https://purplelink.llc/guides/track-paper-views-downloads-citations/</id>
+    <published>2026-12-09T12:00:00Z</published>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>Where to see citations, reads and downloads for a published paper: Google Scholar alerts, OpenAlex and Crossref counts, publisher metrics and Altmetric.</summary>
+  </entry>
+  <entry>
+    <title>Permute alternatives for Mac: Née, Permute 3, Smart Converter, HandBrake and the Finder compared</title>
+    <link href="https://purplelink.llc/guides/permute-alternative-mac/"/>
+    <id>https://purplelink.llc/guides/permute-alternative-mac/</id>
+    <published>2026-12-09T12:00:00Z</published>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>A comparison of file converter apps for Mac users who cannot or do not want to run Permute 4: Née, Permute 3, Smart Converter, HandBrake and the Finder's Convert Image, on price, supported Macs and what each converts.</summary>
+  </entry>
+  <entry>
+    <title>Fix LaTeX errors with AI: what to send and what to check</title>
+    <link href="https://purplelink.llc/guides/fix-latex-errors-with-ai/"/>
+    <id>https://purplelink.llc/guides/fix-latex-errors-with-ai/</id>
+    <published>2026-12-09T12:00:00Z</published>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>Get a useful AI answer for a LaTeX error: build so the log names the line, send the error, nearby lines and preamble, then check the fix compiles.</summary>
+  </entry>
+  <entry>
+    <title>AI keywords for stock photos on a Mac: Lenscrib, SendStock AI, Exifio, Stocktag and MetaKit compared</title>
+    <link href="https://purplelink.llc/guides/ai-keywording-stock-photos-mac/"/>
+    <id>https://purplelink.llc/guides/ai-keywording-stock-photos-mac/</id>
+    <published>2026-12-09T12:00:00Z</published>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>A comparison of five tools that draft stock photo titles, descriptions and keywords for Mac users: price, where the AI runs, whether metadata is written into the file, agency CSV formats, and who should pick which.</summary>
+  </entry>
+  <entry>
+    <title>Migration Assistant says there is not enough space: what it counts and what to do</title>
+    <link href="https://purplelink.llc/guides/migration-assistant-not-enough-space/"/>
+    <id>https://purplelink.llc/guides/migration-assistant-not-enough-space/</id>
+    <published>2026-12-07T12:00:00Z</published>
+    <updated>2026-12-07T12:00:00Z</updated>
+    <summary>Migration Assistant says there is not enough space, even on a bigger new Mac. What it counts, what to rule out on the old Mac, and what to do, least risky first.</summary>
+  </entry>
+  <entry>
+    <title>Why is my Final Cut Pro library so big? What fills it and how to shrink it safely</title>
+    <link href="https://purplelink.llc/guides/final-cut-pro-library-too-big/"/>
+    <id>https://purplelink.llc/guides/final-cut-pro-library-too-big/</id>
+    <published>2026-12-07T12:00:00Z</published>
+    <updated>2026-12-07T12:00:00Z</updated>
+    <summary>What fills a Final Cut Pro library, how to see it, and how to shrink it with Final Cut's own Delete Generated Library Files command without touching your original media.</summary>
+  </entry>
+  <entry>
+    <title>Does Overleaf work offline? 2 minutes free, 10 paid</title>
+    <link href="https://purplelink.llc/guides/overleaf-offline/"/>
+    <id>https://purplelink.llc/guides/overleaf-offline/</id>
+    <published>2026-12-06T12:00:00Z</published>
+    <updated>2026-12-06T12:00:00Z</updated>
+    <summary>Overleaf keeps a short offline editing window: 2 minutes on the free plan, 10 minutes on paid plans, for the open file. It cannot compile offline. The routes that do work.</summary>
+  </entry>
+  <entry>
+    <title>The statements at the end of a paper: AI use, CRediT, data availability and competing interests</title>
+    <link href="https://purplelink.llc/guides/manuscript-declaration-statements/"/>
+    <id>https://purplelink.llc/guides/manuscript-declaration-statements/</id>
+    <published>2026-12-04T12:00:00Z</published>
+    <updated>2026-12-04T12:00:00Z</updated>
+    <summary>What the closing statements of a manuscript say, where they go, and fresh examples for each, with how Elsevier, Springer Nature, Wiley and IEEE ask for them.</summary>
+  </entry>
+  <entry>
+    <title>NIH Common Form biosketch: what changed and how to draft it before SciENcv</title>
+    <link href="https://purplelink.llc/guides/nih-common-form-biosketch/"/>
+    <id>https://purplelink.llc/guides/nih-common-form-biosketch/</id>
+    <published>2026-12-03T12:00:00Z</published>
+    <updated>2026-12-03T12:00:00Z</updated>
+    <summary>NIH now requires the Biographical Sketch Common Form and the NIH Supplement, completed in SciENcv. The dates, the character limits, and a checklist to draft offline first.</summary>
+  </entry>
+  <entry>
+    <title>node_modules is filling my Mac: find and delete them safely</title>
+    <link href="https://purplelink.llc/guides/delete-node-modules-mac/"/>
+    <id>https://purplelink.llc/guides/delete-node-modules-mac/</id>
+    <published>2026-11-30T12:00:00Z</published>
+    <updated>2026-11-30T12:00:00Z</updated>
+    <summary>What node_modules is, when it is safe to delete, a read-only command that finds every copy on a Mac, and how the npm cache and the pnpm store differ.</summary>
+  </entry>
+  <entry>
+    <title>Overleaf version history on the free plan (24 hours)</title>
+    <link href="https://purplelink.llc/guides/overleaf-version-history-free-plan/"/>
+    <id>https://purplelink.llc/guides/overleaf-version-history-free-plan/</id>
+    <published>2026-11-27T12:00:00Z</published>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <summary>Overleaf's free plan shows the last 24 hours of edits plus labelled versions. Full history is a paid feature. How to keep your own snapshots and compare them.</summary>
+  </entry>
+  <entry>
+    <title>Overleaf Git and GitHub sync on the free plan</title>
+    <link href="https://purplelink.llc/guides/overleaf-git-sync-free-plan/"/>
+    <id>https://purplelink.llc/guides/overleaf-git-sync-free-plan/</id>
+    <published>2026-11-27T12:00:00Z</published>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <summary>Git, GitHub and Dropbox sync are paid Overleaf features. How to move a project in and out on the free plan, keep your own Git history, and when the paid route is worth it.</summary>
+  </entry>
+  <entry>
+    <title>Overleaf file limits: 7 MB editable, 2000 files, 50 MB</title>
+    <link href="https://purplelink.llc/guides/overleaf-file-size-limits/"/>
+    <id>https://purplelink.llc/guides/overleaf-file-size-limits/</id>
+    <published>2026-11-27T12:00:00Z</published>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <summary>Overleaf allows 2000 files per project, 7 MB of editable text, 2 MB per editable file and 50 MB per upload, on every plan. What each limit covers and how to get under it.</summary>
+  </entry>
+  <entry>
+    <title>Overleaf collaborator limit on the free plan: what to do</title>
+    <link href="https://purplelink.llc/guides/overleaf-collaborator-limit/"/>
+    <id>https://purplelink.llc/guides/overleaf-collaborator-limit/</id>
+    <published>2026-11-27T12:00:00Z</published>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <summary>Overleaf's free plan allows 1 collaborator per project, an Editor or a Reviewer. Viewers are unlimited. What counts, how to work within it, and when to upgrade or go local.</summary>
+  </entry>
+  <entry>
+    <title>Get a Mac notification when Claude Code finishes or needs you</title>
+    <link href="https://purplelink.llc/guides/claude-code-notifications-mac/"/>
+    <id>https://purplelink.llc/guides/claude-code-notifications-mac/</id>
+    <published>2026-11-27T12:00:00Z</published>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <summary>Use Claude Code hooks to show a macOS notification and play a sound when a turn finishes or Claude is waiting on you. The settings.json to paste, plus what to do when nothing appears.</summary>
+  </entry>
+  <entry>
+    <title>Best PDF apps for Mac for academics (2026): 8 compared</title>
+    <link href="https://purplelink.llc/guides/best-pdf-apps-for-mac/"/>
+    <id>https://purplelink.llc/guides/best-pdf-apps-for-mac/</id>
+    <published>2026-11-26T12:00:00Z</published>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <summary>Eight PDF apps for reading and marking up papers on a Mac compared: Preview, Acrobat, PDF Expert, Skim, Highlights, Zotero and my own ModernPaper, with prices read November 26 and 27, 2026.</summary>
+  </entry>
+  <entry>
+    <title>Not enough space to install macOS 27: what to check and what to clear</title>
+    <link href="https://purplelink.llc/guides/not-enough-space-to-install-macos-27/"/>
+    <id>https://purplelink.llc/guides/not-enough-space-to-install-macos-27/</id>
+    <published>2026-11-23T12:00:00Z</published>
+    <updated>2026-11-23T12:00:00Z</updated>
+    <summary>The macOS 27 installer says there is not enough space. Read-only checks for free space, local snapshots and old installers, then what is safe to clear.</summary>
+  </entry>
+  <entry>
+    <title>Pasted a password or API key into ChatGPT: what to do</title>
+    <link href="https://purplelink.llc/guides/pasted-password-or-api-key-into-chatgpt/"/>
+    <id>https://purplelink.llc/guides/pasted-password-or-api-key-into-chatgpt/</id>
+    <published>2026-11-18T12:00:00Z</published>
+    <updated>2026-11-25T12:00:00Z</updated>
+    <summary>Five steps if you pasted a password or API key into ChatGPT: rotate or revoke it, delete the chat, unshare any link, check logs, and recheck next time.</summary>
+  </entry>
+  <entry>
+    <title>Mac storage still full after deleting files: five reasons and how to check each</title>
+    <link href="https://purplelink.llc/guides/mac-storage-full-after-deleting-files/"/>
+    <id>https://purplelink.llc/guides/mac-storage-full-after-deleting-files/</id>
+    <published>2026-11-16T12:00:00Z</published>
+    <updated>2026-11-30T12:00:00Z</updated>
+    <summary>Free space did not return after you deleted files. Five causes (Trash, local snapshots, APFS clones, purgeable space) and a read-only check for each.</summary>
+  </entry>
+  <entry>
+    <title>Find the Intel apps on your Mac before macOS 28</title>
+    <link href="https://purplelink.llc/guides/find-intel-apps-on-mac/"/>
+    <id>https://purplelink.llc/guides/find-intel-apps-on-mac/</id>
+    <published>2026-11-13T12:00:00Z</published>
+    <updated>2026-11-13T12:00:00Z</updated>
+    <summary>Rosetta stays available through macOS 27. Three ways to find the apps on your Mac that still need it, and what to do with each one.</summary>
+  </entry>
+  <entry>
+    <title>LaTeX grammar check on a Mac, offline: 4 options</title>
+    <link href="https://purplelink.llc/guides/latex-grammar-check-mac/"/>
+    <id>https://purplelink.llc/guides/latex-grammar-check-mac/</id>
+    <published>2026-11-12T12:00:00Z</published>
+    <updated>2026-11-12T12:00:00Z</updated>
+    <summary>How to check grammar in a LaTeX file on a Mac without uploading it: LanguageTool with a local server in TeXstudio, LTeX+ in VS Code, TeXtidote on the command line and ModernTex Manuscript Checks, with setup steps and limits.</summary>
+  </entry>
+  <entry>
+    <title>How to get keyboard sounds on a Mac (built in, and with an app)</title>
+    <link href="https://purplelink.llc/guides/keyboard-sounds-on-mac/"/>
+    <id>https://purplelink.llc/guides/keyboard-sounds-on-mac/</id>
+    <published>2026-11-10T12:00:00Z</published>
+    <updated>2026-11-24T12:00:00Z</updated>
+    <summary>macOS has one built-in key click, hidden in Slow Keys, and it delays every key. How to turn it on, why most people use an app instead, and how to set one up.</summary>
+  </entry>
+  <entry>
+    <title>Xcode and the iOS simulators: where the space goes and how to get it back</title>
+    <link href="https://purplelink.llc/guides/clean-up-xcode-simulators-mac/"/>
+    <id>https://purplelink.llc/guides/clean-up-xcode-simulators-mac/</id>
+    <published>2026-11-09T12:00:00Z</published>
+    <updated>2026-11-09T12:00:00Z</updated>
+    <summary>Where Xcode, simulator runtimes, DerivedData and CoreSimulator use space on a Mac, what Xcode rebuilds, and Apple's simctl commands to remove runtimes.</summary>
+  </entry>
+  <entry>
+    <title>TeX Live Utility "Listing Failed" on Mac: causes and fixes</title>
+    <link href="https://purplelink.llc/guides/tex-live-utility-listing-failed-mac/"/>
+    <id>https://purplelink.llc/guides/tex-live-utility-listing-failed-mac/</id>
+    <published>2026-11-05T12:00:00Z</published>
+    <updated>2026-11-05T12:00:00Z</updated>
+    <summary>Why TeX Live Utility shows Listing Failed or says TeX Live is older than the repository, and the fix for each cause: new year, bad mirror, broken tlmgr.</summary>
+  </entry>
+  <entry>
+    <title>Setting up your new VR/AR glasses with a Mac</title>
+    <link href="https://purplelink.llc/guides/ar-glasses-mac-setup/"/>
+    <id>https://purplelink.llc/guides/ar-glasses-mac-setup/</id>
+    <published>2026-11-05T12:00:00Z</published>
+    <updated>2026-11-20T12:00:00Z</updated>
+    <summary>Eight steps to set up RayNeo, XREAL or VITURE display glasses with a Mac: sharp mode, 120 Hz, smaller picture, Dark Mode, and where macOS cannot help.</summary>
+  </entry>
+  <entry>
+    <title>Is it safe to email a Social Security number? What to do from a Mac</title>
+    <link href="https://purplelink.llc/guides/is-it-safe-to-email-social-security-number/"/>
+    <id>https://purplelink.llc/guides/is-it-safe-to-email-social-security-number/</id>
+    <published>2026-11-04T12:00:00Z</published>
+    <updated>2026-11-28T12:00:00Z</updated>
+    <summary>Plain email is a poor place for a Social Security number. Safer ways to send one from a Mac, mostly free, and what to do if you already sent it.</summary>
+  </entry>
+  <entry>
+    <title>Free Offline File Converters for Mac, by Job</title>
+    <link href="https://purplelink.llc/guides/free-offline-file-converters-mac/"/>
+    <id>https://purplelink.llc/guides/free-offline-file-converters-mac/</id>
+    <published>2026-11-02T12:00:00Z</published>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Convert images, PDFs, video, audio, documents, fonts and archives on a Mac without uploading: built-in tools, free browser tools, open-source apps.</summary>
+  </entry>
+  <entry>
+    <title>Mac mini under a desk: does it run hotter?</title>
+    <link href="https://purplelink.llc/guides/mac-mini-under-desk-heat/"/>
+    <id>https://purplelink.llc/guides/mac-mini-under-desk-heat/</id>
+    <published>2026-11-01T12:00:00Z</published>
+    <updated>2026-11-01T12:00:00Z</updated>
+    <summary>Where the M4 and M5 Mac mini take in and push out air, what airflow simulation says about mounting one under a desk, and rules for any under-desk mount.</summary>
+  </entry>
+  <entry>
+    <title>Zotero with LaTeX on a Mac: a .bib that stays current, and citing from Zotero</title>
+    <link href="https://purplelink.llc/guides/zotero-latex-mac/"/>
+    <id>https://purplelink.llc/guides/zotero-latex-mac/</id>
+    <published>2026-10-31T12:00:00Z</published>
+    <updated>2026-10-31T12:00:00Z</updated>
+    <summary>Set up Better BibTeX for stable citation keys, have Zotero keep the project .bib updated, and insert citations in VS Code, TeXstudio, TeXShop or ModernTex.</summary>
+  </entry>
+  <entry>
+    <title>Which app is draining your MacBook battery? Four ways to check</title>
+    <link href="https://purplelink.llc/guides/which-app-is-draining-mac-battery/"/>
+    <id>https://purplelink.llc/guides/which-app-is-draining-mac-battery/</id>
+    <published>2026-10-31T12:00:00Z</published>
+    <updated>2026-10-31T12:00:00Z</updated>
+    <summary>Find the app using your MacBook's battery with the battery menu, Activity Monitor and Battery settings, plus a free menu-bar readout.</summary>
+  </entry>
+  <entry>
+    <title>Free audio transcription on a Mac with no time limit (2026)</title>
+    <link href="https://purplelink.llc/guides/free-audio-transcription-mac/"/>
+    <id>https://purplelink.llc/guides/free-audio-transcription-mac/</id>
+    <published>2026-10-30T12:00:00Z</published>
+    <updated>2026-10-30T12:00:00Z</updated>
+    <summary>Free transcription tools with a time limit usually send your audio to a server. Buzz and MacWhisper's free version run on the Mac with no cap. Includes how to transcribe a Zoom recording saved to your computer, as of October 30, 2026.</summary>
+  </entry>
+  <entry>
+    <title>AI transcription of therapy sessions: what Illinois requires (2026)</title>
+    <link href="https://purplelink.llc/guides/ai-transcription-therapy-sessions-illinois/"/>
+    <id>https://purplelink.llc/guides/ai-transcription-therapy-sessions-illinois/</id>
+    <published>2026-10-30T12:00:00Z</published>
+    <updated>2026-10-30T12:00:00Z</updated>
+    <summary>Illinois Public Act 104-0054 requires a licensed therapist to tell clients in writing that AI will be used, and why, and to get written consent before using AI with a recorded or transcribed session. On-device tools are not exempt. Read October 30, 2026; not legal advice.</summary>
+  </entry>
+  <entry>
+    <title>How to Check Your Abstract Against a Journal's Word Limit</title>
+    <link href="https://purplelink.llc/guides/check-abstract-word-limit-before-submitting/"/>
+    <id>https://purplelink.llc/guides/check-abstract-word-limit-before-submitting/</id>
+    <published>2026-10-29T12:00:00Z</published>
+    <updated>2026-10-29T12:00:00Z</updated>
+    <summary>Abstract Checker is free. Paste your abstract, pick one of 25 journals or conferences, and see your word count against its limit and the required sections.</summary>
+  </entry>
+  <entry>
+    <title>How to remove metadata from a Word document on a Mac</title>
+    <link href="https://purplelink.llc/guides/remove-metadata-word-document-mac/"/>
+    <id>https://purplelink.llc/guides/remove-metadata-word-document-mac/</id>
+    <published>2026-10-28T12:00:00Z</published>
+    <updated>2026-10-28T12:00:00Z</updated>
+    <summary>Word for Mac has no Document Inspector. What a .docx file carries, the order to clean it in (tracked changes and comments first), and how to verify.</summary>
+  </entry>
+  <entry>
+    <title>How to check a Mac or iPhone for spyware</title>
+    <link href="https://purplelink.llc/guides/check-mac-iphone-for-spyware/"/>
+    <id>https://purplelink.llc/guides/check-mac-iphone-for-spyware/</id>
+    <published>2026-10-28T12:00:00Z</published>
+    <updated>2026-10-28T12:00:00Z</updated>
+    <summary>Checking a Mac or iPhone for spyware: built-in steps first (updates, profiles, login items, Lockdown Mode), then Amnesty's MVT. A clean scan proves little.</summary>
+  </entry>
+  <entry>
+    <title>Why is Apple Mail taking up so much space on my Mac?</title>
+    <link href="https://purplelink.llc/guides/mac-mail-storage-huge/"/>
+    <id>https://purplelink.llc/guides/mac-mail-storage-huge/</id>
+    <published>2026-10-26T12:00:00Z</published>
+    <updated>2026-10-26T12:00:00Z</updated>
+    <summary>Mail can grow to tens or hundreds of GB on a Mac, and attachments are usually the cause. How to see its size, the settings that shrink it, what to leave.</summary>
+  </entry>
+  <entry>
+    <title>Prism shuts down January 1, 2027: move your projects to a Mac</title>
+    <link href="https://purplelink.llc/guides/move-prism-project-to-mac/"/>
+    <id>https://purplelink.llc/guides/move-prism-project-to-mac/</id>
+    <published>2026-10-25T12:00:00Z</published>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <summary>Prism shuts down on January 1, 2027 and deletes project data afterwards. Export your projects as a zip, open them in a Mac editor and build with TeX.</summary>
+  </entry>
+  <entry>
+    <title>Dictation on a Mac that stays on the Mac (2026)</title>
+    <link href="https://purplelink.llc/guides/on-device-dictation-mac/"/>
+    <id>https://purplelink.llc/guides/on-device-dictation-mac/</id>
+    <published>2026-10-23T12:00:00Z</published>
+    <updated>2026-11-11T12:00:00Z</updated>
+    <summary>Dictation apps differ less in what they type than in where your voice goes. Apple Dictation, VoiceInk, Superwhisper, Wispr Flow, TranscribeX and Tapefolio compared by price and by where speech becomes text, as of October 23, 2026.</summary>
+  </entry>
+  <entry>
+    <title>Find the Electron apps on your Mac and how much space they take</title>
+    <link href="https://purplelink.llc/guides/find-electron-apps-on-mac/"/>
+    <id>https://purplelink.llc/guides/find-electron-apps-on-mac/</id>
+    <published>2026-10-23T12:00:00Z</published>
+    <updated>2026-10-23T12:00:00Z</updated>
+    <summary>Electron apps each carry their own copy of a browser engine. One read-only Terminal command lists them with size and Electron version; this guide explains what the version means and what, if anything, to do.</summary>
+  </entry>
+  <entry>
+    <title>VS Code and LaTeX Workshop on a Mac: Setup and the latexmk Error</title>
+    <link href="https://purplelink.llc/guides/vscode-latex-workshop-mac/"/>
+    <id>https://purplelink.llc/guides/vscode-latex-workshop-mac/</id>
+    <published>2026-10-22T12:00:00Z</published>
+    <updated>2026-10-22T12:00:00Z</updated>
+    <summary>Set up VS Code with the LaTeX Workshop extension on a Mac, check that latexmk is on the PATH, and fix spawn latexmk ENOENT, with the settings.json block.</summary>
+  </entry>
+  <entry>
+    <title>How to Run a Pre-Submission Checklist Before You Submit a Paper</title>
+    <link href="https://purplelink.llc/guides/pre-submission-checklist-before-submitting/"/>
+    <id>https://purplelink.llc/guides/pre-submission-checklist-before-submitting/</id>
+    <published>2026-10-22T12:00:00Z</published>
+    <updated>2026-10-22T12:00:00Z</updated>
+    <summary>A walkthrough of the twelve checks to run on a manuscript before submission, in the order that avoids rework, with the free and paid tool for each one.</summary>
+  </entry>
+  <entry>
+    <title>Make a tagged, accessible PDF from LaTeX on a Mac</title>
+    <link href="https://purplelink.llc/guides/tagged-accessible-pdf-latex-mac/"/>
+    <id>https://purplelink.llc/guides/tagged-accessible-pdf-latex-mac/</id>
+    <published>2026-10-19T12:00:00Z</published>
+    <updated>2026-10-19T12:00:00Z</updated>
+    <summary>How to turn on LaTeX's built-in PDF tagging, which engine to use, how to check the result, and what still needs a manual fix.</summary>
+  </entry>
+  <entry>
+    <title>How to list manuscripts under review, R&amp;R and forthcoming papers on an academic CV</title>
+    <link href="https://purplelink.llc/guides/list-manuscripts-under-review-on-academic-cv/"/>
+    <id>https://purplelink.llc/guides/list-manuscripts-under-review-on-academic-cv/</id>
+    <published>2026-10-17T12:00:00Z</published>
+    <updated>2026-10-18T12:00:00Z</updated>
+    <summary>Put unaccepted work in its own CV section with its exact status, and move it to publications once accepted. Includes a status table and example lines.</summary>
+  </entry>
+  <entry>
+    <title>How to import your publications into Faculty180 from Google Scholar, Zotero or a BibTeX file</title>
+    <link href="https://purplelink.llc/guides/import-publications-into-faculty180/"/>
+    <id>https://purplelink.llc/guides/import-publications-into-faculty180/</id>
+    <published>2026-10-17T12:00:00Z</published>
+    <updated>2026-10-17T12:00:00Z</updated>
+    <summary>Export BibTeX, choose Generic (RIS/BibTeX) in Faculty180, resolve duplicates and finish follow-up tasks. Why BibTeX beats RIS, and if Import is missing.</summary>
+  </entry>
+  <entry>
+    <title>How to import your CV and publications into Watermark Faculty Success (Digital Measures)</title>
+    <link href="https://purplelink.llc/guides/import-cv-and-publications-into-faculty-success/"/>
+    <id>https://purplelink.llc/guides/import-cv-and-publications-into-faculty-success/</id>
+    <published>2026-10-17T12:00:00Z</published>
+    <updated>2026-10-17T12:00:00Z</updated>
+    <summary>Faculty Success imports publications from a BibTeX file or a search, and a CV from a Word, OpenDocument or RTF file. The steps, and what stays manual.</summary>
+  </entry>
+  <entry>
+    <title>Fill in your faculty annual report faster: what Faculty180, Faculty Success, Pure and Elements can import</title>
+    <link href="https://purplelink.llc/guides/faculty-annual-report-import-faculty180-faculty-success/"/>
+    <id>https://purplelink.llc/guides/faculty-annual-report-import-faculty180-faculty-success/</id>
+    <published>2026-10-17T12:00:00Z</published>
+    <updated>2026-10-17T12:00:00Z</updated>
+    <summary>Annual-report systems import publications from BibTeX or RIS, little else. What Faculty180, Faculty Success, Pure and Elements accept, and what you type.</summary>
+  </entry>
+  <entry>
+    <title>How to export your ORCID works to BibTeX or RIS, and what to fix before importing them elsewhere</title>
+    <link href="https://purplelink.llc/guides/export-orcid-works-to-bibtex-or-ris/"/>
+    <id>https://purplelink.llc/guides/export-orcid-works-to-bibtex-or-ris/</id>
+    <published>2026-10-17T12:00:00Z</published>
+    <updated>2026-10-17T12:00:00Z</updated>
+    <summary>ORCID's export steps, why the BibTeX comes out uneven, a cleanup checklist, and where to import the file next: Faculty180, Faculty Success, Pure and Zotero.</summary>
+  </entry>
+  <entry>
+    <title>Can you use Otter.ai for research interviews? What universities say</title>
+    <link href="https://purplelink.llc/guides/otter-ai-research-interviews/"/>
+    <id>https://purplelink.llc/guides/otter-ai-research-interviews/</id>
+    <published>2026-10-16T12:00:00Z</published>
+    <updated>2026-10-16T12:00:00Z</updated>
+    <summary>What several universities say about Otter.ai, what to ask your IRB, and transcription options that keep the file on your computer.</summary>
+  </entry>
+  <entry>
+    <title>Export a Voice Memos transcript on a Mac (and what it leaves out)</title>
+    <link href="https://purplelink.llc/guides/export-voice-memos-transcript-mac/"/>
+    <id>https://purplelink.llc/guides/export-voice-memos-transcript-mac/</id>
+    <published>2026-10-16T12:00:00Z</published>
+    <updated>2026-10-16T12:00:00Z</updated>
+    <summary>The Mac Voice Memos app lets you copy a transcript. Apple's steps, how to save the recording, and what the text lacks: timing, speakers, a file.</summary>
+  </entry>
+  <entry>
+    <title>SyncTeX on Mac: jump between LaTeX source and PDF</title>
+    <link href="https://purplelink.llc/guides/synctex-on-mac/"/>
+    <id>https://purplelink.llc/guides/synctex-on-mac/</id>
+    <published>2026-10-15T12:00:00Z</published>
+    <updated>2026-10-15T12:00:00Z</updated>
+    <summary>How SyncTeX works on a Mac and how to set up forward and inverse search in TeXShop, Skim, VS Code and ModernTex, with fixes for when the jump does not work.</summary>
+  </entry>
+  <entry>
+    <title>How to submit LaTeX source files to a journal as a ZIP</title>
+    <link href="https://purplelink.llc/guides/submit-latex-source-to-journal-zip/"/>
+    <id>https://purplelink.llc/guides/submit-latex-source-to-journal-zip/</id>
+    <published>2026-10-15T12:00:00Z</published>
+    <updated>2026-10-15T12:00:00Z</updated>
+    <summary>Package LaTeX source for Elsevier, Springer Nature or arXiv: one flat folder, the .bbl file, fixed figure paths, a checklist, and Overleaf and Mac steps.</summary>
+  </entry>
+  <entry>
+    <title>How to Remove PDF Metadata Before Double-Blind Review</title>
+    <link href="https://purplelink.llc/guides/remove-pdf-metadata-before-double-blind-review/"/>
+    <id>https://purplelink.llc/guides/remove-pdf-metadata-before-double-blind-review/</id>
+    <published>2026-10-15T12:00:00Z</published>
+    <updated>2026-10-15T12:00:00Z</updated>
+    <summary>A PDF or Word file carries your name in its properties even after you remove it from the text. Steps to strip it with the free Metadata Cleaner tool and confirm it is gone.</summary>
+  </entry>
+  <entry>
+    <title>Move an Overleaf project to a local Mac editor with Git</title>
+    <link href="https://purplelink.llc/guides/move-overleaf-project-to-mac-with-git/"/>
+    <id>https://purplelink.llc/guides/move-overleaf-project-to-mac-with-git/</id>
+    <published>2026-10-15T12:00:00Z</published>
+    <updated>2026-10-31T12:00:00Z</updated>
+    <summary>Clone an Overleaf project with its Git address and a token, build it with latexmk on a Mac, and push changes back. Covers the paid plan and Git errors.</summary>
+  </entry>
+  <entry>
+    <title>Sent to the wrong person: what Apple Mail can and cannot catch</title>
+    <link href="https://purplelink.llc/guides/stop-sending-email-to-the-wrong-person-mac/"/>
+    <id>https://purplelink.llc/guides/stop-sending-email-to-the-wrong-person-mac/</id>
+    <published>2026-10-14T12:00:00Z</published>
+    <updated>2026-11-11T12:00:00Z</updated>
+    <summary>Apple Mail has Undo Send and Send Later, and neither checks who you are writing to. What each does, a short habit list, and where Outbound Veil fits.</summary>
+  </entry>
+  <entry>
+    <title>How to run Windows-only research software on an Apple silicon Mac (2026)</title>
+    <link href="https://purplelink.llc/guides/run-windows-research-software-on-mac/"/>
+    <id>https://purplelink.llc/guides/run-windows-research-software-on-mac/</id>
+    <published>2026-10-14T12:00:00Z</published>
+    <updated>2026-10-15T12:00:00Z</updated>
+    <summary>Boot Camp is gone on M-series Macs. What runs Windows research software now: Parallels, VMware Fusion, UTM, CrossOver or a campus desktop, and what works.</summary>
+  </entry>
+  <entry>
+    <title>How long LaTeX takes to compile on a Mac: a reproducible benchmark</title>
+    <link href="https://purplelink.llc/guides/latex-compile-time-benchmark-mac/"/>
+    <id>https://purplelink.llc/guides/latex-compile-time-benchmark-mac/</id>
+    <published>2026-10-14T12:00:00Z</published>
+    <updated>2026-10-14T12:00:00Z</updated>
+    <summary>CPU time for cold builds and one-line rebuilds of four public documents with pdfLaTeX, LuaLaTeX and XeLaTeX on an Apple M4 Mac, plus the script.</summary>
+  </entry>
+  <entry>
+    <title>Do researchers need a VPN? University VPNs, public Wi-Fi and travel (2026)</title>
+    <link href="https://purplelink.llc/guides/do-researchers-need-a-vpn/"/>
+    <id>https://purplelink.llc/guides/do-researchers-need-a-vpn/</id>
+    <published>2026-10-14T12:00:00Z</published>
+    <updated>2026-10-14T12:00:00Z</updated>
+    <summary>A university VPN is for campus and library access, not privacy. When a commercial VPN helps a researcher (untrusted Wi-Fi, China travel) and when not.</summary>
+  </entry>
+  <entry>
+    <title>Simulate Likert survey data to test your analysis before collecting any</title>
+    <link href="https://purplelink.llc/guides/simulate-likert-data-for-power-analysis/"/>
+    <id>https://purplelink.llc/guides/simulate-likert-data-for-power-analysis/</id>
+    <published>2026-10-13T12:00:00Z</published>
+    <updated>2026-10-13T12:00:00Z</updated>
+    <summary>Generate correlated 5-point survey items from a latent model in Python or R, label the file synthetic, and run a Monte Carlo power estimate you can verify.</summary>
+  </entry>
+  <entry>
+    <title>latexdiff online for a multi-file project</title>
+    <link href="https://purplelink.llc/guides/latexdiff-online/"/>
+    <id>https://purplelink.llc/guides/latexdiff-online/</id>
+    <published>2026-10-13T12:00:00Z</published>
+    <updated>2026-11-21T12:00:00Z</updated>
+    <summary>How to run latexdiff on a LaTeX project split across several files: latexdiff-vc with git, latexpand, options that fix common failures, and our tool.</summary>
+  </entry>
+  <entry>
+    <title>How to delete a Mac app and the files it leaves behind</title>
+    <link href="https://purplelink.llc/guides/delete-mac-app-and-leftover-files/"/>
+    <id>https://purplelink.llc/guides/delete-mac-app-and-leftover-files/</id>
+    <published>2026-10-13T12:00:00Z</published>
+    <updated>2026-10-19T12:00:00Z</updated>
+    <summary>Dragging a Mac app to the Trash leaves preferences, caches and support folders. Find them by bundle ID, see which are safe to remove, and free tools.</summary>
+  </entry>
+  <entry>
+    <title>Check your Mac battery health, cycle count, voltage and charger watts without installing anything</title>
+    <link href="https://purplelink.llc/guides/check-mac-battery-health-voltage-and-cycle-count/"/>
+    <id>https://purplelink.llc/guides/check-mac-battery-health-voltage-and-cycle-count/</id>
+    <published>2026-10-13T12:00:00Z</published>
+    <updated>2026-10-31T12:00:00Z</updated>
+    <summary>Read battery health, cycle count, charge current, voltage, charger watts and time to empty on a Mac with System Settings and Terminal. Real output shown.</summary>
+  </entry>
+  <entry>
+    <title>How to snap and tile windows on a Mac</title>
+    <link href="https://purplelink.llc/guides/snap-windows-on-mac/"/>
+    <id>https://purplelink.llc/guides/snap-windows-on-mac/</id>
+    <published>2026-10-12T12:00:00Z</published>
+    <updated>2026-10-12T12:00:00Z</updated>
+    <summary>How to snap and tile windows on a Mac: drag to an edge, the green button, Fn-Control shortcuts, turning macOS tiling off, and when Rectangle is worth it.</summary>
+  </entry>
+  <entry>
+    <title>Mac utility guides</title>
+    <link href="https://purplelink.llc/guides/mac/"/>
+    <id>https://purplelink.llc/guides/mac/</id>
+    <published>2026-10-12T12:00:00Z</published>
+    <updated>2026-10-14T12:00:00Z</updated>
+    <summary>Guides for the Mac itself: free disk space and System Data, window snapping, finding files, launchers, keyboard sounds and app permissions.</summary>
+  </entry>
+  <entry>
+    <title>Why is System Data so big on my Mac? What fills it and what is safe to remove</title>
+    <link href="https://purplelink.llc/guides/mac-system-data-huge/"/>
+    <id>https://purplelink.llc/guides/mac-system-data-huge/</id>
+    <published>2026-10-12T12:00:00Z</published>
+    <updated>2026-11-23T12:00:00Z</updated>
+    <summary>What macOS System Data is, how to see what fills it, and which folders are safe to remove (caches, snapshots, device backups) and which to leave alone.</summary>
+  </entry>
+  <entry>
+    <title>How to find files on a Mac when Spotlight cannot</title>
+    <link href="https://purplelink.llc/guides/find-files-on-mac-when-spotlight-cant/"/>
+    <id>https://purplelink.llc/guides/find-files-on-mac-when-spotlight-cant/</id>
+    <published>2026-10-12T12:00:00Z</published>
+    <updated>2026-10-12T12:00:00Z</updated>
+    <summary>Why Spotlight misses files on a Mac and how to fix each cause, plus Finder search operators, Terminal mdfind and a comparison of HoudahSpot, Find Any File, EasyFind, Alfred, Raycast and Purplelink's own Summonly.</summary>
+  </entry>
+  <entry>
+    <title>Best window managers for Mac (2026): Rectangle, Magnet, Moom and Panely compared</title>
+    <link href="https://purplelink.llc/guides/best-window-managers-for-mac/"/>
+    <id>https://purplelink.llc/guides/best-window-managers-for-mac/</id>
+    <published>2026-10-12T12:00:00Z</published>
+    <updated>2026-10-27T12:00:00Z</updated>
+    <summary>Mac window managers compared by price, snapping, layouts, multi-display and permissions: Rectangle, Magnet, Moom, Loop, AeroSpace, yabai and Panely.</summary>
+  </entry>
+  <entry>
+    <title>Best Alfred alternatives for Mac (2026)</title>
+    <link href="https://purplelink.llc/guides/best-alfred-alternatives-for-mac/"/>
+    <id>https://purplelink.llc/guides/best-alfred-alternatives-for-mac/</id>
+    <published>2026-10-12T12:00:00Z</published>
+    <updated>2026-11-28T12:00:00Z</updated>
+    <summary>Alfred, Raycast, LaunchBar, Spotlight, Quicksilver, Keyboard Maestro and Summonly compared by job (apps, files, clipboard, snippets, calculator, web search, workflows), price model and free tier, with a plain disclosure about Purplelink's own Summonly. Vector and Vicinae are listed, not tested.</summary>
+  </entry>
+  <entry>
+    <title>What AI tools leave on your Mac, and what is safe to delete</title>
+    <link href="https://purplelink.llc/guides/what-ai-tools-leave-on-your-mac/"/>
+    <id>https://purplelink.llc/guides/what-ai-tools-leave-on-your-mac/</id>
+    <published>2026-10-11T12:00:00Z</published>
+    <updated>2026-11-16T12:00:00Z</updated>
+    <summary>Measured on one developer Mac: about 10.5 GB in Claude Code session logs, Docker, Xcode builds and package caches. Where each lives and how to clear it.</summary>
+  </entry>
+  <entry>
+    <title>Build your faculty annual report from your own record: a year-end checklist</title>
+    <link href="https://purplelink.llc/guides/faculty-annual-report-from-your-record/"/>
+    <id>https://purplelink.llc/guides/faculty-annual-report-from-your-record/</id>
+    <published>2026-10-11T12:00:00Z</published>
+    <updated>2026-10-17T12:00:00Z</updated>
+    <summary>Annual reports ask for publications, grants, talks, teaching and service. Keep one record, import from DOIs, BibTeX, Zotero or ORCID, check at year end.</summary>
+  </entry>
+  <entry>
+    <title>Before you paste client notes into ChatGPT or Claude: a checklist for Mac users</title>
+    <link href="https://purplelink.llc/guides/before-you-paste-client-notes-into-chatgpt/"/>
+    <id>https://purplelink.llc/guides/before-you-paste-client-notes-into-chatgpt/</id>
+    <published>2026-10-11T12:00:00Z</published>
+    <updated>2026-12-02T12:00:00Z</updated>
+    <summary>Five checks before you paste client, patient or student notes into a chatbot: account type, training setting, what to remove, and what to do if you pasted.</summary>
+  </entry>
+  <entry>
+    <title>Does an AI paper review find what later gets a paper retracted? A test on 23 papers</title>
+    <link href="https://purplelink.llc/guides/retracted-papers-paper-review-test/"/>
+    <id>https://purplelink.llc/guides/retracted-papers-paper-review-test/</id>
+    <published>2026-10-10T12:00:00Z</published>
+    <updated>2026-10-10T12:00:00Z</updated>
+    <summary>I ran Paper Review on 23 open-access papers later retracted for honest errors. It pointed at the documented problem in 14. Here is how and what it missed.</summary>
+  </entry>
+  <entry>
+    <title>MacTeX vs BasicTeX: Install LaTeX on a Mac (2026)</title>
+    <link href="https://purplelink.llc/guides/install-latex-on-mac/"/>
+    <id>https://purplelink.llc/guides/install-latex-on-mac/</id>
+    <published>2026-10-09T12:00:00Z</published>
+    <updated>2026-10-09T12:00:00Z</updated>
+    <summary>How to install LaTeX on a Mac: what MacTeX, BasicTeX and TinyTeX are and how big they are, install steps with Homebrew and the installer package, how to check the install, add missing packages with tlmgr, pick an editor and fix common errors.</summary>
+  </entry>
+  <entry>
+    <title>Best Mac apps for transcription, text to speech and OCR (2026)</title>
+    <link href="https://purplelink.llc/guides/best-mac-apps-transcription-text-to-speech-ocr/"/>
+    <id>https://purplelink.llc/guides/best-mac-apps-transcription-text-to-speech-ocr/</id>
+    <published>2026-10-09T12:00:00Z</published>
+    <updated>2026-10-30T12:00:00Z</updated>
+    <summary>Mac apps for speech to text, text to speech and OCR compared by price, on-device or cloud, and what each does not do, with a disclosure about Tapefolio.</summary>
+  </entry>
+  <entry>
+    <title>Show free disk space in the Mac menu bar (2026)</title>
+    <link href="https://purplelink.llc/guides/show-free-disk-space-mac-menu-bar/"/>
+    <id>https://purplelink.llc/guides/show-free-disk-space-mac-menu-bar/</id>
+    <published>2026-10-08T12:00:00Z</published>
+    <updated>2026-11-28T12:00:00Z</updated>
+    <summary>macOS has no menu bar item for free disk space. This guide covers the built-in views and compares twelve menu-bar apps as of November 28, 2026 by price, App Store listing, readout and updates, with a plain disclosure about Purplelink's own Legroom.</summary>
+  </entry>
+  <entry>
+    <title>Use Mechvibes sound packs on a Mac</title>
+    <link href="https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/"/>
+    <id>https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/</id>
+    <published>2026-10-08T12:00:00Z</published>
+    <updated>2026-12-01T12:00:00Z</updated>
+    <summary>How to import a classic or Mechvibes 3 (V2) sound pack into Keyfeel on a Mac, what does not carry over, why an import can fail, and which apps can play packs.</summary>
+  </entry>
+  <entry>
+    <title>Is it safe to allow Full Disk Access, Input Monitoring or Accessibility on a Mac?</title>
+    <link href="https://purplelink.llc/guides/mac-privacy-permissions-explained/"/>
+    <id>https://purplelink.llc/guides/mac-privacy-permissions-explained/</id>
+    <published>2026-10-08T12:00:00Z</published>
+    <updated>2026-11-09T12:00:00Z</updated>
+    <summary>What Full Disk Access, Input Monitoring and Accessibility each let a Mac app do, how to review and revoke them, and what Legroom and Keyfeel ask for.</summary>
+  </entry>
+  <entry>
+    <title>How to Check Your Thesis Formatting Before You Submit It</title>
+    <link href="https://purplelink.llc/guides/check-thesis-formatting-before-submission/"/>
+    <id>https://purplelink.llc/guides/check-thesis-formatting-before-submission/</id>
+    <published>2026-10-08T12:00:00Z</published>
+    <updated>2026-10-08T12:00:00Z</updated>
+    <summary>Purplelink's free Thesis Format Checker reads your PDF in your browser and checks margins, font size, page numbers and spacing against your school's rules.</summary>
+  </entry>
+  <entry>
+    <title>TeXShop alternative for Mac: ModernTex, TeXShop and TeXstudio compared</title>
+    <link href="https://purplelink.llc/guides/texshop-alternative-mac/"/>
+    <id>https://purplelink.llc/guides/texshop-alternative-mac/</id>
+    <published>2026-10-07T12:00:00Z</published>
+    <updated>2026-10-15T12:00:00Z</updated>
+    <summary>A comparison of ModernTex, TeXShop and TeXstudio for Mac users: price and licence, platforms, PDF sync, multi-file projects, bibliographies, and an honest guide to who should pick which, including when a free editor is the better choice.</summary>
+  </entry>
+  <entry>
+    <title>Best keyboard sound apps for Mac (2026): Klack alternatives compared</title>
+    <link href="https://purplelink.llc/guides/best-keyboard-sound-apps-for-mac/"/>
+    <id>https://purplelink.llc/guides/best-keyboard-sound-apps-for-mac/</id>
+    <published>2026-10-07T12:00:00Z</published>
+    <updated>2026-12-01T12:00:00Z</updated>
+    <summary>Mac keyboard sound apps compared by price, sound sets, mouse and scroll support, haptics and the macOS permission each needs, with a plain disclosure about Purplelink's own Keyfeel.</summary>
+  </entry>
+  <entry>
+    <title>Needs more compile time on Overleaf? Fix the timeout</title>
+    <link href="https://purplelink.llc/guides/overleaf-compile-timeout/"/>
+    <id>https://purplelink.llc/guides/overleaf-compile-timeout/</id>
+    <published>2026-10-05T12:00:00Z</published>
+    <updated>2026-10-13T12:00:00Z</updated>
+    <summary>Overleaf says your project needs more compile time? The free plan stops a compile at 10 seconds. Fixes to try in order, and when a local compile is simpler.</summary>
+  </entry>
+  <entry>
+    <title>Best travel map and country-tracking apps for iPhone (2026)</title>
+    <link href="https://purplelink.llc/guides/best-travel-map-apps-for-iphone/"/>
+    <id>https://purplelink.llc/guides/best-travel-map-apps-for-iphone/</id>
+    <published>2026-10-04T12:00:00Z</published>
+    <updated>2026-10-04T12:00:00Z</updated>
+    <summary>An honest comparison of iPhone apps and approaches for mapping the countries, cities and flights you have visited, including what each costs, whether it needs an account and where your data lives.</summary>
+  </entry>
+  <entry>
+    <title>Best tools to redact personal information before you use ChatGPT and other AI chats (2026)</title>
+    <link href="https://purplelink.llc/guides/best-pii-redaction-tools-for-chatgpt/"/>
+    <id>https://purplelink.llc/guides/best-pii-redaction-tools-for-chatgpt/</id>
+    <published>2026-10-04T12:00:00Z</published>
+    <updated>2026-11-04T12:00:00Z</updated>
+    <summary>A comparison of tools and approaches for keeping client, patient and personal data out of AI chats, including what redaction cannot do.</summary>
+  </entry>
+  <entry>
+    <title>Best disk space analyzer and cleaner for Mac (2026): DaisyDisk alternatives compared</title>
+    <link href="https://purplelink.llc/guides/best-disk-space-analyzer-for-mac/"/>
+    <id>https://purplelink.llc/guides/best-disk-space-analyzer-for-mac/</id>
+    <published>2026-10-04T12:00:00Z</published>
+    <updated>2026-11-23T12:00:00Z</updated>
+    <summary>A comparison of Mac disk space analyzers and cleaners by price, how each deletes, what each says about privacy and what is safe to remove, with a plain disclosure that Purplelink makes one of the tools, Legroom.</summary>
+  </entry>
+  <entry>
+    <title>Best Chrome extensions for Google Scholar (2026)</title>
+    <link href="https://purplelink.llc/guides/best-chrome-extensions-for-google-scholar/"/>
+    <id>https://purplelink.llc/guides/best-chrome-extensions-for-google-scholar/</id>
+    <published>2026-10-04T12:00:00Z</published>
+    <updated>2026-10-16T12:00:00Z</updated>
+    <summary>An honest comparison of the Chrome extensions researchers use with Google Scholar, including what each one cannot do.</summary>
+  </entry>
+  <entry>
+    <title>Best software for tracking your research record: submissions, grants and your CV (2026)</title>
+    <link href="https://purplelink.llc/guides/best-academic-record-tracking-software/"/>
+    <id>https://purplelink.llc/guides/best-academic-record-tracking-software/</id>
+    <published>2026-10-04T12:00:00Z</published>
+    <updated>2026-10-17T12:00:00Z</updated>
+    <summary>An honest comparison of software and methods for tracking journal submissions, grants, projects and your CV, including how a personal record complements your university's system.</summary>
+  </entry>
+  <entry>
+    <title>How to Track Thesis Word Count and Readability While You Write</title>
+    <link href="https://purplelink.llc/guides/track-thesis-word-count-and-readability/"/>
+    <id>https://purplelink.llc/guides/track-thesis-word-count-and-readability/</id>
+    <published>2026-10-01T12:00:00Z</published>
+    <updated>2026-10-01T12:00:00Z</updated>
+    <summary>A workflow for tracking word count, readability scores and writing-style flags across thesis chapters using Purplelink's free Word Counter, with a CSV export to compare drafts over time.</summary>
+  </entry>
+  <entry>
+    <title>The best AI paper reviewers in 2026, tested on one real manuscript</title>
+    <link href="https://purplelink.llc/guides/ai-paper-review-tools-compared/"/>
+    <id>https://purplelink.llc/guides/ai-paper-review-tools-compared/</id>
+    <published>2026-09-26T12:00:00Z</published>
+    <updated>2026-11-14T12:00:00Z</updated>
+    <summary>I ran a public eLife manuscript through AI paper reviewers and scored each against the human reviewers' 12 points. Results, mistakes, prices and which tool fits which job.</summary>
+  </entry>
+  <entry>
+    <title>Overleaf alternative Mac 2026: offline editors</title>
+    <link href="https://purplelink.llc/guides/overleaf-alternative-mac/"/>
+    <id>https://purplelink.llc/guides/overleaf-alternative-mac/</id>
+    <published>2026-09-24T12:00:00Z</published>
+    <updated>2026-12-06T12:00:00Z</updated>
+    <summary>An honest comparison of offline LaTeX editors for Mac as alternatives to Overleaf: TeXShop, TeXstudio, Texifier, VS Code with LaTeX Workshop, Emacs or Vim, and ModernTex, with steps for moving a project off Overleaf and a hybrid workflow for co-authored papers.</summary>
+  </entry>
+  <entry>
+    <title>Methodology problems peer reviewers flag, and how to fix them</title>
+    <link href="https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/"/>
+    <id>https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/</id>
+    <published>2026-09-24T12:00:00Z</published>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Fifteen methodology problems peer reviewers flag, from p-hacking and underpowered samples to test-set leakage and unregistered trials: what each looks like in a manuscript and how to fix it.</summary>
+  </entry>
+  <entry>
+    <title>How to Get Feedback on a Paper Before Submitting: Options Compared</title>
+    <link href="https://purplelink.llc/guides/get-feedback-on-a-paper-before-submitting/"/>
+    <id>https://purplelink.llc/guides/get-feedback-on-a-paper-before-submitting/</id>
+    <published>2026-09-24T12:00:00Z</published>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Colleagues, reading groups, writing centers, editing services, AI chat assistants, preprints and AI paper review tools compared on cost, turnaround, what each catches and what it misses.</summary>
+  </entry>
+  <entry>
+    <title>How to Convert References Between BibTeX, RIS, and EndNote</title>
+    <link href="https://purplelink.llc/guides/convert-references-bibtex-ris-endnote/"/>
+    <id>https://purplelink.llc/guides/convert-references-bibtex-ris-endnote/</id>
+    <published>2026-09-24T12:00:00Z</published>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Purplelink's Reference Converter converts citations between BibTeX, RIS and EndNote in your browser, with no upload. The export, paste and convert steps.</summary>
+  </entry>
+  <entry>
+    <title>Can You Use AI to Check Your Own Manuscript? What Publisher Policies Say</title>
+    <link href="https://purplelink.llc/guides/ai-policy-checking-your-own-manuscript/"/>
+    <id>https://purplelink.llc/guides/ai-policy-checking-your-own-manuscript/</id>
+    <published>2026-09-24T12:00:00Z</published>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Elsevier, Springer Nature, Wiley, Taylor &amp; Francis, IEEE, ACM, ICMJE, COPE, NeurIPS and ICML on authors using AI tools before submission: what is allowed, what to disclose and where, and why the upload ban applies to reviewers.</summary>
+  </entry>
+  <entry>
+    <title>How to track your academic CV and tenure case in 2026 (16 tools compared)</title>
+    <link href="https://purplelink.llc/guides/track-academic-cv-tenure-case/"/>
+    <id>https://purplelink.llc/guides/track-academic-cv-tenure-case/</id>
+    <published>2026-09-22T12:00:00Z</published>
+    <updated>2026-10-17T12:00:00Z</updated>
+    <summary>A comparison of the ways faculty keep their academic record: Interfolio, Watermark Faculty Success, ORCID, Google Scholar, a LaTeX or Word CV, Notion, Zotero, Vitae and more.</summary>
+  </entry>
+  <entry>
+    <title>How to Turn CSV Data into a LaTeX Table</title>
+    <link href="https://purplelink.llc/guides/csv-to-latex-table/"/>
+    <id>https://purplelink.llc/guides/csv-to-latex-table/</id>
+    <published>2026-09-20T12:00:00Z</published>
+    <updated>2026-09-20T12:00:00Z</updated>
+    <summary>Researchers writing in LaTeX use the table generator to convert results from a spreadsheet or analysis script into a ready-to-paste table without writing tabular code by hand.</summary>
+  </entry>
+  <entry>
+    <title>How to Compile a Multi-File LaTeX Project to PDF Online</title>
+    <link href="https://purplelink.llc/guides/compile-latex-project-to-pdf-online/"/>
+    <id>https://purplelink.llc/guides/compile-latex-project-to-pdf-online/</id>
+    <published>2026-09-10T12:00:00Z</published>
+    <updated>2026-09-10T12:00:00Z</updated>
+    <summary>Purplelink's LaTeX-to-PDF tool compiles .tex files and full multi-file projects in a browser, with no account and no local LaTeX installation. This guide covers packaging your project, choosing an engine, reading error output, and downloading the result.</summary>
+  </entry>
+  <entry>
+    <title>How to Check Whether Your Revisions Addressed the Original Findings</title>
+    <link href="https://purplelink.llc/guides/check-revisions-addressed-findings/"/>
+    <id>https://purplelink.llc/guides/check-revisions-addressed-findings/</id>
+    <published>2026-09-03T12:00:00Z</published>
+    <updated>2026-09-03T12:00:00Z</updated>
+    <summary>Researchers who have revised a manuscript after a Paper Review use the Revision Review tool to verify which original findings were fixed, which remain open, and whether the revision introduced new problems.</summary>
+  </entry>
+  <entry>
+    <title>DOI to Citation: Get a Citation from a DOI or arXiv ID</title>
+    <link href="https://purplelink.llc/guides/format-citation-from-doi-arxiv-id/"/>
+    <id>https://purplelink.llc/guides/format-citation-from-doi-arxiv-id/</id>
+    <published>2026-08-27T12:00:00Z</published>
+    <updated>2026-08-27T12:00:00Z</updated>
+    <summary>Paste a DOI and get the citation in APA, MLA, Chicago and IEEE. The free Citation Generator also takes arXiv IDs and ISBNs, and runs in your browser.</summary>
+  </entry>
+  <entry>
+    <title>How to Build a BibTeX File from DOIs and arXiv IDs</title>
+    <link href="https://purplelink.llc/guides/build-bibtex-from-dois/"/>
+    <id>https://purplelink.llc/guides/build-bibtex-from-dois/</id>
+    <published>2026-08-20T12:00:00Z</published>
+    <updated>2026-08-20T12:00:00Z</updated>
+    <summary>Researchers collecting references for a LaTeX paper use BibTeX Builder to convert a list of DOIs and arXiv IDs into a ready-to-use .bib file in under a minute.</summary>
+  </entry>
+  <entry>
+    <title>How to Review Your Resume Before a Research Job Application</title>
+    <link href="https://purplelink.llc/guides/review-resume-before-applying/"/>
+    <id>https://purplelink.llc/guides/review-resume-before-applying/</id>
+    <published>2026-08-13T12:00:00Z</published>
+    <updated>2026-08-13T12:00:00Z</updated>
+    <summary>Researchers applying for industry or academic positions use Resume Review to find formatting problems that Applicant Tracking Systems reject, weak bullets, and recruiter red flags before the application goes out.</summary>
+  </entry>
+  <entry>
+    <title>How to Check Your Response Letter Before Resubmitting</title>
+    <link href="https://purplelink.llc/guides/check-response-letter-before-resubmitting/"/>
+    <id>https://purplelink.llc/guides/check-response-letter-before-resubmitting/</id>
+    <published>2026-08-06T12:00:00Z</published>
+    <updated>2026-08-06T12:00:00Z</updated>
+    <summary>Researchers resubmitting a manuscript use the Response to Reviewers tool to catch hand-waved answers, missing responses, and tone problems before the editor reads the reply letter.</summary>
+  </entry>
+  <entry>
+    <title>How to Run a Citation Gap Scan Before Submitting</title>
+    <link href="https://purplelink.llc/guides/citation-gap-scan-before-submitting/"/>
+    <id>https://purplelink.llc/guides/citation-gap-scan-before-submitting/</id>
+    <published>2026-07-30T12:00:00Z</published>
+    <updated>2026-07-30T12:00:00Z</updated>
+    <summary>A walkthrough of Purplelink's Citation Gap Analysis tool: upload your manuscript, read the suggested prior-art omissions, and verify each candidate before adding it to your bibliography.</summary>
+  </entry>
+  <entry>
+    <title>How to Generate a Journal Cover Letter from Your Abstract</title>
+    <link href="https://purplelink.llc/guides/generate-journal-cover-letter/"/>
+    <id>https://purplelink.llc/guides/generate-journal-cover-letter/</id>
+    <published>2026-07-23T12:00:00Z</published>
+    <updated>2026-07-23T12:00:00Z</updated>
+    <summary>Purplelink's Cover Letter Generator drafts a journal-calibrated cover letter from your abstract and journal name. This guide walks through the compose form, what each field does, and how to edit the draft before sending.</summary>
+  </entry>
+  <entry>
+    <title>How to Check a Manuscript for Double-Blind Leaks</title>
+    <link href="https://purplelink.llc/guides/anonymity-check-double-blind-manuscript/"/>
+    <id>https://purplelink.llc/guides/anonymity-check-double-blind-manuscript/</id>
+    <published>2026-07-16T12:00:00Z</published>
+    <updated>2026-07-16T12:00:00Z</updated>
+    <summary>A step-by-step walkthrough of using Purplelink's Anonymity Check to find identifying information in a manuscript before double-blind submission.</summary>
+  </entry>
+  <entry>
+    <title>How to catch AI-hallucinated citations in your bibliography (2026)</title>
+    <link href="https://purplelink.llc/guides/catch-ai-hallucinated-citations/"/>
+    <id>https://purplelink.llc/guides/catch-ai-hallucinated-citations/</id>
+    <published>2026-07-14T12:00:00Z</published>
+    <updated>2026-07-14T12:00:00Z</updated>
+    <summary>AI writing tools invent citations that look real. What a hallucinated reference looks like, and an honest comparison of the ways to catch them.</summary>
+  </entry>
+  <entry>
+    <title>How to Check a Manuscript Against a Journal Word Limit</title>
+    <link href="https://purplelink.llc/guides/check-manuscript-word-limit/"/>
+    <id>https://purplelink.llc/guides/check-manuscript-word-limit/</id>
+    <published>2026-07-09T12:00:00Z</published>
+    <updated>2026-07-09T12:00:00Z</updated>
+    <summary>Step-by-step guide to uploading a manuscript to Purplelink's Word Counter, excluding references and appendices, and getting an accurate main-text count against a journal's word limit.</summary>
+  </entry>
+  <entry>
+    <title>How to Respond When a Reviewer Says "Novelty Is Limited"</title>
+    <link href="https://purplelink.llc/guides/reviewer-says-novelty-is-limited/"/>
+    <id>https://purplelink.llc/guides/reviewer-says-novelty-is-limited/</id>
+    <published>2026-07-03T12:00:00Z</published>
+    <updated>2026-07-03T12:00:00Z</updated>
+    <summary>Three different reasons reviewers write this comment, how to tell which one you're facing, and how to respond to each in a revision letter.</summary>
+  </entry>
+  <entry>
+    <title>How to Respond to Reviewer 2</title>
+    <link href="https://purplelink.llc/guides/how-to-respond-to-reviewer-2/"/>
+    <id>https://purplelink.llc/guides/how-to-respond-to-reviewer-2/</id>
+    <published>2026-07-03T12:00:00Z</published>
+    <updated>2026-07-03T12:00:00Z</updated>
+    <summary>A practical method for handling the vague, harsh, or seemingly unreasonable reviewer: sort every comment before you write a word, then respond to each category differently.</summary>
+  </entry>
+  <entry>
+    <title>Your Paper Got Desk Rejected, Now What</title>
+    <link href="https://purplelink.llc/guides/desk-reject-recovery/"/>
+    <id>https://purplelink.llc/guides/desk-reject-recovery/</id>
+    <published>2026-07-03T12:00:00Z</published>
+    <updated>2026-07-03T12:00:00Z</updated>
+    <summary>How to tell whether a desk rejection was about fit or quality, and a concrete process for deciding what to fix before you resubmit elsewhere.</summary>
+  </entry>
+  <entry>
+    <title>Camera-Ready Manuscript Checklist</title>
+    <link href="https://purplelink.llc/guides/camera-ready-checklist/"/>
+    <id>https://purplelink.llc/guides/camera-ready-checklist/</id>
+    <published>2026-07-03T12:00:00Z</published>
+    <updated>2026-07-03T12:00:00Z</updated>
+    <summary>A step-by-step checklist for preparing a camera-ready manuscript: formatting compliance, author info, references, figures, and the details that get papers bounced back.</summary>
+  </entry>
+  <entry>
+    <title>How to Convert a Word Manuscript to LaTeX</title>
+    <link href="https://purplelink.llc/guides/word-to-latex/"/>
+    <id>https://purplelink.llc/guides/word-to-latex/</id>
+    <published>2026-07-02T12:00:00Z</published>
+    <updated>2026-07-02T12:00:00Z</updated>
+    <summary>How to convert a Word document to a LaTeX starting point using Purplelink's free converter, and what to clean up in the output before compiling.</summary>
+  </entry>
+  <entry>
+    <title>How to Use Paper Review Before Submitting a Manuscript</title>
+    <link href="https://purplelink.llc/guides/use-paper-review-before-submitting/"/>
+    <id>https://purplelink.llc/guides/use-paper-review-before-submitting/</id>
+    <published>2026-06-25T12:00:00Z</published>
+    <updated>2026-06-25T12:00:00Z</updated>
+    <summary>Purplelink's Paper Review runs a four-layer pre-submission check on academic manuscripts. This guide walks through the upload, the report structure, and how to act on each section.</summary>
+  </entry>
+  <entry>
+    <title>How to Export a LaTeX Equation as a PNG Image</title>
+    <link href="https://purplelink.llc/guides/latex-equation-to-png/"/>
+    <id>https://purplelink.llc/guides/latex-equation-to-png/</id>
+    <published>2026-06-18T12:00:00Z</published>
+    <updated>2026-06-18T12:00:00Z</updated>
+    <summary>Researchers who need an equation image for a presentation, poster, or Word document can convert any LaTeX math expression to a high-resolution PNG using Purplelink's free equation renderer. No TeX installation required.</summary>
+  </entry>
+  <entry>
+    <title>How to Convert a Research Paper PDF to Clean Markdown for an AI Assistant</title>
+    <link href="https://purplelink.llc/guides/research-paper-pdf-to-markdown/"/>
+    <id>https://purplelink.llc/guides/research-paper-pdf-to-markdown/</id>
+    <published>2026-06-11T12:00:00Z</published>
+    <updated>2026-06-11T12:00:00Z</updated>
+    <summary>Copying text from a PDF scrambles equations and breaks tables. This guide shows how to use Purplelink's PDF to Structured Data tool to extract clean Markdown that preserves math, tables, and reading order.</summary>
+  </entry>
+  <entry>
+    <title>LaTeX on Mac for academic writing</title>
+    <link href="https://purplelink.llc/guides/latex/"/>
+    <id>https://purplelink.llc/guides/latex/</id>
+    <published>2026-05-31T12:00:00Z</published>
+    <updated>2026-11-27T12:00:00Z</updated>
+    <summary>A hub of free guides and tools for academic LaTeX writing: compile to PDF, convert to and from Word, diff revisions, render equations, build tables, manage bibliographies.</summary>
+  </entry>
+  <entry>
+    <title>GlobePin vs Polarsteps vs Visited (2026)</title>
+    <link href="https://purplelink.llc/guides/globepin-vs-polarsteps/"/>
+    <id>https://purplelink.llc/guides/globepin-vs-polarsteps/</id>
+    <published>2026-05-31T12:00:00Z</published>
+    <updated>2026-10-05T12:00:00Z</updated>
+    <summary>An honest comparison of GlobePin, Polarsteps, and Visited: three approaches to personal travel mapping on iOS.</summary>
+  </entry>
+  <entry>
+    <title>BibTeX and citations</title>
+    <link href="https://purplelink.llc/guides/bibtex/"/>
+    <id>https://purplelink.llc/guides/bibtex/</id>
+    <published>2026-05-31T12:00:00Z</published>
+    <updated>2026-05-31T12:00:00Z</updated>
+    <summary>A hub of free guides and tools for managing BibTeX bibliographies: fetch from DOIs, validate against CrossRef, convert formats, switch citation styles.</summary>
+  </entry>
+  <entry>
+    <title>Best health tracking apps that keep your data on your phone (2026)</title>
+    <link href="https://purplelink.llc/guides/best-on-device-health-apps/"/>
+    <id>https://purplelink.llc/guides/best-on-device-health-apps/</id>
+    <published>2026-05-31T12:00:00Z</published>
+    <updated>2026-10-25T12:00:00Z</updated>
+    <summary>A comparison of iPhone health tracking apps by where the data lives, what the App Store privacy label says, whether an account is needed and what each costs, with a plain disclosure that Purplelink's own app, haea, is not released.</summary>
+  </entry>
+  <entry>
+    <title>LaTeX Editor for Mac: Best macOS Editors of 2026, 19 Compared</title>
+    <link href="https://purplelink.llc/guides/best-mac-latex-editors/"/>
+    <id>https://purplelink.llc/guides/best-mac-latex-editors/</id>
+    <published>2026-05-31T12:00:00Z</published>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>A comparison of the LaTeX editors that work on a Mac in 2026: TeXShop, Texifier, Octree, VS Code with LaTeX Workshop, Overleaf, and ModernTex.</summary>
+  </entry>
+  <entry>
+    <title>How to count words in a LaTeX document</title>
+    <link href="https://purplelink.llc/guides/latex-word-count/"/>
+    <id>https://purplelink.llc/guides/latex-word-count/</id>
+    <published>2026-05-28T12:00:00Z</published>
+    <updated>2026-05-28T12:00:00Z</updated>
+    <summary>How to get an accurate word count for a LaTeX document - why \wc and editor counts disagree, what counts, and a free word counter that works on .tex source.</summary>
+  </entry>
+  <entry>
+    <title>How to track changes in LaTeX with latexdiff</title>
+    <link href="https://purplelink.llc/guides/latex-track-changes/"/>
+    <id>https://purplelink.llc/guides/latex-track-changes/</id>
+    <published>2026-05-28T12:00:00Z</published>
+    <updated>2026-05-28T12:00:00Z</updated>
+    <summary>How to show tracked changes between two versions of a LaTeX document using latexdiff - what it marks, common pitfalls, and a free in-browser diff tool.</summary>
+  </entry>
+  <entry>
+    <title>How to convert a LaTeX paper to Word</title>
+    <link href="https://purplelink.llc/guides/latex-to-word/"/>
+    <id>https://purplelink.llc/guides/latex-to-word/</id>
+    <published>2026-05-28T12:00:00Z</published>
+    <updated>2026-12-03T12:00:00Z</updated>
+    <summary>How to convert a LaTeX .tex paper into a Word .docx manuscript for free - what survives the conversion, what to check, and a free in-browser converter.</summary>
+  </entry>
+  <entry>
+    <title>How to fix common BibTeX errors</title>
+    <link href="https://purplelink.llc/guides/fix-bibtex-errors/"/>
+    <id>https://purplelink.llc/guides/fix-bibtex-errors/</id>
+    <published>2026-05-28T12:00:00Z</published>
+    <updated>2026-05-28T12:00:00Z</updated>
+    <summary>The most common BibTeX errors and how to fix them - missing fields, unbalanced braces, duplicate keys, and bad characters - plus a free in-browser .bib validator.</summary>
+  </entry>
+  <entry>
+    <title>How to get BibTeX from a DOI or arXiv ID</title>
+    <link href="https://purplelink.llc/guides/doi-to-bibtex/"/>
+    <id>https://purplelink.llc/guides/doi-to-bibtex/</id>
+    <published>2026-05-28T12:00:00Z</published>
+    <updated>2026-05-28T12:00:00Z</updated>
+    <summary>How to turn a DOI or arXiv ID into a clean BibTeX entry - where the data comes from, what to clean up, and a free in-browser BibTeX builder.</summary>
+  </entry>
+  <entry>
+    <title>IEEE vs APA vs MLA vs Chicago: which citation style to use</title>
+    <link href="https://purplelink.llc/guides/citation-styles-explained/"/>
+    <id>https://purplelink.llc/guides/citation-styles-explained/</id>
+    <published>2026-05-28T12:00:00Z</published>
+    <updated>2026-05-28T12:00:00Z</updated>
+    <summary>How the four major citation styles - IEEE, APA, MLA, and Chicago - differ in in-text citations and reference formatting, and when to use each, with a free citation generator.</summary>
+  </entry>
+</feed>

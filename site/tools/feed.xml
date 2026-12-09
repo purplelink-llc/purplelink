@@ -1,0 +1,430 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Purplelink free tools</title>
+  <subtitle>Free tools for researchers, most recently updated first.</subtitle>
+  <link href="https://purplelink.llc/tools/feed.xml" rel="self"/>
+  <link href="https://purplelink.llc/tools/"/>
+  <id>https://purplelink.llc/tools/</id>
+  <updated>2026-12-09T12:00:00Z</updated>
+  <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>PDF Citation Generator</title>
+    <link href="https://purplelink.llc/tools/pdf-citation-generator/"/>
+    <id>https://purplelink.llc/tools/pdf-citation-generator/</id>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>Drop a PDF and get its citation in APA 7, MLA 9, Chicago, IEEE and ACM. The PDF is read in your browser, and only the DOI or arXiv ID it finds is looked up.</summary>
+  </entry>
+  <entry>
+    <title>arXiv LaTeX Cleaner</title>
+    <link href="https://purplelink.llc/tools/arxiv-latex-cleaner/"/>
+    <id>https://purplelink.llc/tools/arxiv-latex-cleaner/</id>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>Clean a LaTeX project for arXiv in your browser: remove % comments, \todo notes, \iffalse blocks, build files and unused figures. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Word Counter &amp; Document Insights</title>
+    <link href="https://purplelink.llc/tools/word-counter/"/>
+    <id>https://purplelink.llc/tools/word-counter/</id>
+    <updated>2026-11-14T12:00:00Z</updated>
+    <summary>Free word counter for PDF, Word, LaTeX, Markdown, EPUB and more: counts with and without references, per-section splits, and readability, all in your browser.</summary>
+  </entry>
+  <entry>
+    <title>Citation Generator</title>
+    <link href="https://purplelink.llc/tools/citation-generator/"/>
+    <id>https://purplelink.llc/tools/citation-generator/</id>
+    <updated>2026-11-12T12:00:00Z</updated>
+    <summary>Paste a DOI, ISBN or arXiv ID and get an APA 7 citation, plus MLA, Chicago, IEEE and ACM. A manual form covers websites. Runs in your browser.</summary>
+  </entry>
+  <entry>
+    <title>Metadata Cleaner</title>
+    <link href="https://purplelink.llc/tools/metadata-cleaner/"/>
+    <id>https://purplelink.llc/tools/metadata-cleaner/</id>
+    <updated>2026-11-07T12:00:00Z</updated>
+    <summary>Remove author names and edit history from a PDF or Word manuscript before double-blind review. Also cleans photos and video. Files stay in your browser.</summary>
+  </entry>
+  <entry>
+    <title>PDF Redaction Checker</title>
+    <link href="https://purplelink.llc/tools/pdf-redaction-checker/"/>
+    <id>https://purplelink.llc/tools/pdf-redaction-checker/</id>
+    <updated>2026-11-06T12:00:00Z</updated>
+    <summary>Check a PDF for text that is still readable under black boxes after redaction. Free, runs in your browser, and the file is never uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Mac Keyboard Tester with Key Sounds</title>
+    <link href="https://purplelink.llc/tools/mac-keyboard-tester/"/>
+    <id>https://purplelink.llc/tools/mac-keyboard-tester/</id>
+    <updated>2026-11-06T12:00:00Z</updated>
+    <summary>Free Mac keyboard tester. Press keys to light them on a MacBook layout, see how many you hold at once, and turn on recorded key sounds. Nothing is stored.</summary>
+  </entry>
+  <entry>
+    <title>PII Checker</title>
+    <link href="https://purplelink.llc/tools/pii-checker/"/>
+    <id>https://purplelink.llc/tools/pii-checker/</id>
+    <updated>2026-11-04T12:00:00Z</updated>
+    <summary>Paste text and see the email addresses, phone numbers, ID and card numbers it contains. The check runs in your browser and nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Excel to LaTeX Converter</title>
+    <link href="https://purplelink.llc/tools/xlsx-to-latex/"/>
+    <id>https://purplelink.llc/tools/xlsx-to-latex/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Turn an Excel sheet into a LaTeX table with booktabs rules, a caption and a label, in your browser. Special characters are escaped. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>XLSX to JSON Converter</title>
+    <link href="https://purplelink.llc/tools/xlsx-to-json/"/>
+    <id>https://purplelink.llc/tools/xlsx-to-json/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert Excel workbooks to JSON or JSON Lines in your browser. Numbers, true and false and dates keep their Excel types. Nothing is uploaded. Free.</summary>
+  </entry>
+  <entry>
+    <title>XLSX to CSV Converter</title>
+    <link href="https://purplelink.llc/tools/xlsx-to-csv/"/>
+    <id>https://purplelink.llc/tools/xlsx-to-csv/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert Excel workbooks to CSV in your browser, one sheet or all of them. Dates stay dates, and nothing is uploaded. Free, no sign-up.</summary>
+  </entry>
+  <entry>
+    <title>VTT to SRT Converter</title>
+    <link href="https://purplelink.llc/tools/vtt-to-srt/"/>
+    <id>https://purplelink.llc/tools/vtt-to-srt/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert WebVTT captions to SRT in your browser, with speaker names kept and YouTube auto-caption repeats merged. Nothing is uploaded. Free.</summary>
+  </entry>
+  <entry>
+    <title>Transcript Cleaner</title>
+    <link href="https://purplelink.llc/tools/transcript-cleaner/"/>
+    <id>https://purplelink.llc/tools/transcript-cleaner/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Turn a Zoom or Teams .vtt, an .srt or a labelled .txt into readable text, or keep timestamps in a layout NVivo and MAXQDA describe for import. Free.</summary>
+  </entry>
+  <entry>
+    <title>TIFF to JPG Converter</title>
+    <link href="https://purplelink.llc/tools/tiff-to-jpg/"/>
+    <id>https://purplelink.llc/tools/tiff-to-jpg/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert TIFF scans and images to JPG or PNG in your browser, including multi-page, 16-bit and fax TIFFs. Nothing is uploaded. Free, no sign-up.</summary>
+  </entry>
+  <entry>
+    <title>SVG to PNG Converter</title>
+    <link href="https://purplelink.llc/tools/svg-to-png/"/>
+    <id>https://purplelink.llc/tools/svg-to-png/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert SVG drawings to PNG or JPG at 1x, 2x, 4x or any width, in your browser. Transparency is kept, and nothing is uploaded. Free, no sign-up.</summary>
+  </entry>
+  <entry>
+    <title>SRT to VTT Converter</title>
+    <link href="https://purplelink.llc/tools/srt-to-vtt/"/>
+    <id>https://purplelink.llc/tools/srt-to-vtt/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert SRT subtitles to WebVTT for HTML5 video and course sites, in your browser. Old encodings are read correctly. Nothing is uploaded. Free.</summary>
+  </entry>
+  <entry>
+    <title>PNG to JPG Converter</title>
+    <link href="https://purplelink.llc/tools/png-to-jpg/"/>
+    <id>https://purplelink.llc/tools/png-to-jpg/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert PNG, GIF and BMP images to JPG in your browser, with the quality and background you choose. Nothing is uploaded. Free, no sign-up, batches as a zip.</summary>
+  </entry>
+  <entry>
+    <title>PNG to ICO Converter</title>
+    <link href="https://purplelink.llc/tools/png-to-ico/"/>
+    <id>https://purplelink.llc/tools/png-to-ico/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Turn a PNG into an .ico file for a favicon or a Windows icon, with sizes from 16 to 256 pixels. Built in your browser; nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>PNG to ICNS Converter</title>
+    <link href="https://purplelink.llc/tools/png-to-icns/"/>
+    <id>https://purplelink.llc/tools/png-to-icns/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Turn a PNG into a macOS .icns icon with every size from 16 to 1024 pixels, in your browser. Optional .iconset folder for iconutil. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>PDF to Text Converter</title>
+    <link href="https://purplelink.llc/tools/pdf-to-text/"/>
+    <id>https://purplelink.llc/tools/pdf-to-text/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Extract the text of a PDF to a plain .txt file in your browser, as paragraphs or line by line. The PDF is never uploaded. Free, no sign-up.</summary>
+  </entry>
+  <entry>
+    <title>PDF to JPG Converter</title>
+    <link href="https://purplelink.llc/tools/pdf-to-jpg/"/>
+    <id>https://purplelink.llc/tools/pdf-to-jpg/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Turn PDF pages into JPG or PNG images in your browser, at 72, 150 or 300 dpi. The PDF is read on your device and never uploaded. Free, no sign-up.</summary>
+  </entry>
+  <entry>
+    <title>LaTeX Table Generator</title>
+    <link href="https://purplelink.llc/tools/latex-table-generator/"/>
+    <id>https://purplelink.llc/tools/latex-table-generator/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Free LaTeX table generator. Paste CSV or TSV and get a clean booktabs table with alignment, headers, and a caption. In your browser, nothing stored.</summary>
+  </entry>
+  <entry>
+    <title>JSON to CSV Converter</title>
+    <link href="https://purplelink.llc/tools/json-to-csv/"/>
+    <id>https://purplelink.llc/tools/json-to-csv/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert JSON and JSON Lines to CSV or Excel in your browser. Nested objects become columns, and long IDs stay exact. Nothing is uploaded. Free.</summary>
+  </entry>
+  <entry>
+    <title>JPG to PDF Converter</title>
+    <link href="https://purplelink.llc/tools/jpg-to-pdf/"/>
+    <id>https://purplelink.llc/tools/jpg-to-pdf/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Turn JPG and PNG pictures into PDF pages in your browser, one file each or joined into one PDF. JPEGs are not recompressed, and nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Image to Base64 Converter</title>
+    <link href="https://purplelink.llc/tools/image-to-base64/"/>
+    <id>https://purplelink.llc/tools/image-to-base64/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Turn an image into a Base64 data URL, CSS background or HTML img tag in your browser, with a copy button. Nothing is uploaded. Free, no sign-up.</summary>
+  </entry>
+  <entry>
+    <title>ICO to PNG Converter</title>
+    <link href="https://purplelink.llc/tools/ico-to-png/"/>
+    <id>https://purplelink.llc/tools/ico-to-png/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Get PNG images out of a favicon or Windows .ico icon in your browser: the largest size, or every size as a zip. Nothing is uploaded. Free.</summary>
+  </entry>
+  <entry>
+    <title>ICNS to PNG Converter</title>
+    <link href="https://purplelink.llc/tools/icns-to-png/"/>
+    <id>https://purplelink.llc/tools/icns-to-png/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Get PNG images out of a macOS .icns icon in your browser: the largest size, or every size as an .iconset folder. Nothing is uploaded. Free.</summary>
+  </entry>
+  <entry>
+    <title>CSV to XLSX Converter</title>
+    <link href="https://purplelink.llc/tools/csv-to-xlsx/"/>
+    <id>https://purplelink.llc/tools/csv-to-xlsx/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert CSV files to Excel .xlsx in your browser without losing leading zeros, long IDs or text that looks like a date. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>CSV to JSON Converter</title>
+    <link href="https://purplelink.llc/tools/csv-to-json/"/>
+    <id>https://purplelink.llc/tools/csv-to-json/</id>
+    <updated>2026-11-03T12:00:00Z</updated>
+    <summary>Convert CSV files to JSON or JSON Lines in your browser. Numbers are typed only when a whole column is numeric, so IDs keep their zeros. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>WebP to PNG Converter</title>
+    <link href="https://purplelink.llc/tools/webp-to-png/"/>
+    <id>https://purplelink.llc/tools/webp-to-png/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Convert WebP images to PNG or JPG in your browser. Nothing is uploaded, PNG keeps transparency, and batches download as one zip. Free, no sign-up.</summary>
+  </entry>
+  <entry>
+    <title>Manuscript submission checklist</title>
+    <link href="https://purplelink.llc/tools/submission-checklist/"/>
+    <id>https://purplelink.llc/tools/submission-checklist/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>A free interactive checklist for submitting a paper: compile, references, word limit, figures, anonymization and format, with a tool for each step.</summary>
+  </entry>
+  <entry>
+    <title>Retraction Checker</title>
+    <link href="https://purplelink.llc/tools/retraction-check/"/>
+    <id>https://purplelink.llc/tools/retraction-check/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Paste a reference list, BibTeX or DOIs and check each against Crossref's Retraction Watch data for retractions and expressions of concern.</summary>
+  </entry>
+  <entry>
+    <title>Resume Review</title>
+    <link href="https://purplelink.llc/tools/resume-review/"/>
+    <id>https://purplelink.llc/tools/resume-review/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Upload your resume and get a critique from an AI panel: ATS Screener, Hiring Manager Skeptic, Recruiter Red Flags. $5, results in minutes.</summary>
+  </entry>
+  <entry>
+    <title>Response to Reviewers</title>
+    <link href="https://purplelink.llc/tools/response-review/"/>
+    <id>https://purplelink.llc/tools/response-review/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Response to reviewers check: does your reply letter address each concern? Three AI personas read it (skeptical reviewer, tone editor, editor-in-chief). $12.</summary>
+  </entry>
+  <entry>
+    <title>Photo to Logo</title>
+    <link href="https://purplelink.llc/tools/photo-to-logo/"/>
+    <id>https://purplelink.llc/tools/photo-to-logo/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Turn a cutout photo of an animal or object into a logo of straight lines and circle arcs. It runs in your browser; the photo is never uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Paper Review</title>
+    <link href="https://purplelink.llc/tools/paper-review/"/>
+    <id>https://purplelink.llc/tools/paper-review/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Paper Review is AI manuscript review and feedback before you submit: seven AI reviewers, every reference checked against CrossRef, a figure scan. $14, $24 or $39, ready in 4 to 8 minutes.</summary>
+  </entry>
+  <entry>
+    <title>HEIC to JPG Converter</title>
+    <link href="https://purplelink.llc/tools/heic-to-jpg/"/>
+    <id>https://purplelink.llc/tools/heic-to-jpg/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Convert iPhone HEIC photos to JPG or PNG in your browser. The photos are decoded on your device and never uploaded. Free, no sign-up, batches as a zip.</summary>
+  </entry>
+  <entry>
+    <title>File to Markdown Converter</title>
+    <link href="https://purplelink.llc/tools/file-to-markdown/"/>
+    <id>https://purplelink.llc/tools/file-to-markdown/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Upload a PDF, Word, PowerPoint, Excel, HTML, CSV, or EPUB file and get clean Markdown, converted with Microsoft markitdown. The file is deleted afterward.</summary>
+  </entry>
+  <entry>
+    <title>Citation Gap Analysis</title>
+    <link href="https://purplelink.llc/tools/citation-gap/"/>
+    <id>https://purplelink.llc/tools/citation-gap/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Find papers that should be cited but aren't: a prior-art check for academic manuscripts. $3 per scan.</summary>
+  </entry>
+  <entry>
+    <title>AVIF to JPG Converter</title>
+    <link href="https://purplelink.llc/tools/avif-to-jpg/"/>
+    <id>https://purplelink.llc/tools/avif-to-jpg/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Convert AVIF images to JPG or PNG in your browser. Nothing is uploaded, PNG keeps transparency, and batches download as one zip. Free, no sign-up.</summary>
+  </entry>
+  <entry>
+    <title>Anonymity Check</title>
+    <link href="https://purplelink.llc/tools/anonymity-check/"/>
+    <id>https://purplelink.llc/tools/anonymity-check/</id>
+    <updated>2026-11-02T12:00:00Z</updated>
+    <summary>Anonymity check for double-blind submission: scan your manuscript for author names, institutions, funder acknowledgements, and self-citations. $2 per scan.</summary>
+  </entry>
+  <entry>
+    <title>Stock Photo Keyword Cleaner</title>
+    <link href="https://purplelink.llc/tools/stock-keyword-cleaner/"/>
+    <id>https://purplelink.llc/tools/stock-keyword-cleaner/</id>
+    <updated>2026-10-31T12:00:00Z</updated>
+    <summary>Clean stock photo keywords: lowercase, de-duplicate, and fit them to Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime limits. Runs in your browser.</summary>
+  </entry>
+  <entry>
+    <title>LaTeX Diff (latexdiff) Online</title>
+    <link href="https://purplelink.llc/tools/latex-diff/"/>
+    <id>https://purplelink.llc/tools/latex-diff/</id>
+    <updated>2026-10-24T12:00:00Z</updated>
+    <summary>Free online latexdiff tool. Upload old and new .tex files or project .zips and get a PDF with additions and deletions marked. Files are deleted afterward.</summary>
+  </entry>
+  <entry>
+    <title>BibTeX Verifier</title>
+    <link href="https://purplelink.llc/tools/bib-validator/"/>
+    <id>https://purplelink.llc/tools/bib-validator/</id>
+    <updated>2026-10-23T12:00:00Z</updated>
+    <summary>Free BibTeX verifier: checks each reference against CrossRef so made-up (AI-hallucinated) citations stand out, plus required fields and duplicate keys.</summary>
+  </entry>
+  <entry>
+    <title>Academic Email Signature Generator</title>
+    <link href="https://purplelink.llc/tools/academic-email-signature/"/>
+    <id>https://purplelink.llc/tools/academic-email-signature/</id>
+    <updated>2026-10-17T12:00:00Z</updated>
+    <summary>Free academic email signature generator with ORCID iD, Google Scholar, lab site and latest paper. Copy it into Apple Mail, Gmail or Outlook.</summary>
+  </entry>
+  <entry>
+    <title>Word to LaTeX Converter</title>
+    <link href="https://purplelink.llc/tools/word-to-latex/"/>
+    <id>https://purplelink.llc/tools/word-to-latex/</id>
+    <updated>2026-10-15T12:00:00Z</updated>
+    <summary>Free online Word to LaTeX converter. Upload a .docx file and download a .tex starting point. Powered by Pandoc. Files are deleted after the .tex is built.</summary>
+  </entry>
+  <entry>
+    <title>Thesis Format Checker</title>
+    <link href="https://purplelink.llc/tools/thesis-format-checker/"/>
+    <id>https://purplelink.llc/tools/thesis-format-checker/</id>
+    <updated>2026-10-01T12:00:00Z</updated>
+    <summary>Check a thesis or dissertation PDF for margins, font size, embedded fonts, page numbers, line spacing and front matter. Free, in your browser.</summary>
+  </entry>
+  <entry>
+    <title>Replication Package Checker</title>
+    <link href="https://purplelink.llc/tools/reproducibility-checker/"/>
+    <id>https://purplelink.llc/tools/reproducibility-checker/</id>
+    <updated>2026-10-01T12:00:00Z</updated>
+    <summary>Check a replication package zip for a README, license, pinned dependencies, a main script, absolute paths, random seeds and missing data.</summary>
+  </entry>
+  <entry>
+    <title>Camera-Ready PDF Checker</title>
+    <link href="https://purplelink.llc/tools/camera-ready-checker/"/>
+    <id>https://purplelink.llc/tools/camera-ready-checker/</id>
+    <updated>2026-10-01T12:00:00Z</updated>
+    <summary>Check the final PDF of an accepted paper for embedded and Type 3 fonts, page size, page count, margins, page numbers and metadata. Runs in your browser.</summary>
+  </entry>
+  <entry>
+    <title>Response to Reviewers Template Generator</title>
+    <link href="https://purplelink.llc/tools/response-letter-template/"/>
+    <id>https://purplelink.llc/tools/response-letter-template/</id>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Paste the reviewer comments from your decision letter and get a response-letter template: every comment numbered and quoted, with space for your reply. Free.</summary>
+  </entry>
+  <entry>
+    <title>PDF Tools - Merge, Split &amp; Compress</title>
+    <link href="https://purplelink.llc/tools/pdf-tools/"/>
+    <id>https://purplelink.llc/tools/pdf-tools/</id>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Free online PDF tools: merge several PDFs, split out a page range, or compress a PDF. Merge and split run in your browser.</summary>
+  </entry>
+  <entry>
+    <title>Markdown to PDF &amp; Word Converter</title>
+    <link href="https://purplelink.llc/tools/markdown-to-pdf/"/>
+    <id>https://purplelink.llc/tools/markdown-to-pdf/</id>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Free online Markdown converter. Paste or upload Markdown and download a clean PDF or Word document, built with Pandoc. Files are deleted after the build.</summary>
+  </entry>
+  <entry>
+    <title>LaTeX Equation Renderer</title>
+    <link href="https://purplelink.llc/tools/equation-renderer/"/>
+    <id>https://purplelink.llc/tools/equation-renderer/</id>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Free online LaTeX equation renderer. Paste any LaTeX math and download a high-resolution PNG. Powered by pdfLaTeX. No sign-up, nothing stored.</summary>
+  </entry>
+  <entry>
+    <title>Cover Letter Generator</title>
+    <link href="https://purplelink.llc/tools/cover-letter/"/>
+    <id>https://purplelink.llc/tools/cover-letter/</id>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Turn your abstract and the target journal into a first-pass cover letter that you edit and sign. $2 per letter. Calibrated tone, no hype.</summary>
+  </entry>
+  <entry>
+    <title>Abstract Checker</title>
+    <link href="https://purplelink.llc/tools/abstract-checker/"/>
+    <id>https://purplelink.llc/tools/abstract-checker/</id>
+    <updated>2026-09-24T12:00:00Z</updated>
+    <summary>Paste an abstract, pick a journal or conference, and see the word count against its limit, plus the sections and reference style it expects. Free.</summary>
+  </entry>
+  <entry>
+    <title>LaTeX to Word Converter</title>
+    <link href="https://purplelink.llc/tools/latex-to-word/"/>
+    <id>https://purplelink.llc/tools/latex-to-word/</id>
+    <updated>2026-08-28T12:00:00Z</updated>
+    <summary>Free online LaTeX to Word converter. Upload a .tex file or project .zip and download a double-spaced manuscript .docx. Nothing stored.</summary>
+  </entry>
+  <entry>
+    <title>LaTeX to PDF Compiler</title>
+    <link href="https://purplelink.llc/tools/latex-to-pdf/"/>
+    <id>https://purplelink.llc/tools/latex-to-pdf/</id>
+    <updated>2026-08-28T12:00:00Z</updated>
+    <summary>Free online LaTeX compiler. Upload a .tex file or a project .zip and download a PDF, compiled with pdfLaTeX or XeLaTeX. Files are deleted after the build.</summary>
+  </entry>
+  <entry>
+    <title>Reference Converter</title>
+    <link href="https://purplelink.llc/tools/reference-converter/"/>
+    <id>https://purplelink.llc/tools/reference-converter/</id>
+    <updated>2026-07-16T12:00:00Z</updated>
+    <summary>Free online reference converter. Convert citations between BibTeX, RIS, and EndNote: paste in, pick a target, copy out. In your browser, nothing stored.</summary>
+  </entry>
+  <entry>
+    <title>PDF to Structured Data</title>
+    <link href="https://purplelink.llc/tools/pdf-structure/"/>
+    <id>https://purplelink.llc/tools/pdf-structure/</id>
+    <updated>2026-07-16T12:00:00Z</updated>
+    <summary>Free PDF to Markdown and RAG-ready JSON converter. Keeps reading order, tables, math as LaTeX, and figure captions. Files are deleted after conversion.</summary>
+  </entry>
+  <entry>
+    <title>BibTeX Builder</title>
+    <link href="https://purplelink.llc/tools/bib-builder/"/>
+    <id>https://purplelink.llc/tools/bib-builder/</id>
+    <updated>2026-05-28T12:00:00Z</updated>
+    <summary>Free online BibTeX builder. Paste DOIs or arXiv IDs and download a ready-to-use .bib file. No sign-up. Nothing you paste is kept.</summary>
+  </entry>
+</feed>

@@ -21,7 +21,7 @@
     <id>https://purplelink.llc/blog/the-citations-you-dont-know-youre-missing/</id>
     <published>2026-10-28T12:00:00Z</published>
     <updated>2026-10-28T12:00:00Z</updated>
-    <summary>A reviewer's note that you missed a paper costs a full resubmission cycle. Why citation gaps happen, and how Citation Gap Analysis flags the related work your bibliography is missing before a reviewer does.</summary>
+    <summary>A reviewer noting a missed paper can cost a full resubmission cycle. Citation Gap Analysis flags the related work your bibliography lacks first.</summary>
   </entry>
   <entry>
     <title>Escaping text isn't escaping attributes</title>
@@ -29,7 +29,7 @@
     <id>https://purplelink.llc/blog/escaping-text-isnt-escaping-attributes/</id>
     <published>2026-10-21T12:00:00Z</published>
     <updated>2026-10-21T12:00:00Z</updated>
-    <summary>GitHub's code scanning caught a cross-site scripting hole in my free BibTeX validator: an escaping function safe for visible text wasn't safe inside an HTML attribute. What the bug was, and why the real fix wasn't a better escaping function.</summary>
+    <summary>GitHub code scanning found a cross-site scripting hole in my free BibTeX validator. Escaping safe for text was unsafe in an HTML attribute.</summary>
   </entry>
   <entry>
     <title>Checking a replication package before the data editor does</title>
@@ -37,7 +37,7 @@
     <id>https://purplelink.llc/blog/checking-replication-package-before-data-editor/</id>
     <published>2026-10-14T12:00:00Z</published>
     <updated>2026-10-14T12:00:00Z</updated>
-    <summary>A journal's request for your replication package bundles nine separate requirements into one line. Here is how I check a project folder against them with Replication Package Checker before a data editor does.</summary>
+    <summary>A journal's replication package request bundles nine requirements into one line. I check a folder against them with Replication Package Checker.</summary>
   </entry>
   <entry>
     <title>Forward and inverse search aren't mirror images</title>
@@ -45,7 +45,7 @@
     <id>https://purplelink.llc/blog/forward-and-inverse-search-arent-mirror-images/</id>
     <published>2026-10-07T12:00:00Z</published>
     <updated>2026-10-07T12:00:00Z</updated>
-    <summary>A synced PDF preview needs two separate pieces of code, not one run backward. ModernTex shipped the harder direction wrong before getting it right, and the gap shows what counts as correct versus what counts as working.</summary>
+    <summary>A synced PDF preview needs two separate pieces of code, not one run backward. ModernTex shipped the harder direction wrong first, then fixed it.</summary>
   </entry>
   <entry>
     <title>The co-author who writes in Word</title>
@@ -53,7 +53,7 @@
     <id>https://purplelink.llc/blog/the-co-author-who-writes-in-word/</id>
     <published>2026-09-30T12:00:00Z</published>
     <updated>2026-09-30T12:00:00Z</updated>
-    <summary>Converting cleanly between LaTeX and Word is the easy half of a coauthored manuscript. The harder half is getting a reviewed Word file's tracked changes and comments back into your LaTeX source without retyping them.</summary>
+    <summary>Converting between LaTeX and Word is the easy half of a coauthored paper. The hard half is moving Word tracked changes and comments back into LaTeX.</summary>
   </entry>
   <entry>
     <title>Where Your Academic Record Actually Lives</title>
@@ -61,7 +61,7 @@
     <id>https://purplelink.llc/blog/where-your-academic-record-actually-lives/</id>
     <published>2026-09-23T12:00:00Z</published>
     <updated>2026-09-23T12:00:00Z</updated>
-    <summary>Academics maintain their professional history in a dozen scattered places. When tenure reviews, grant applications, and annual reviews arrive, reconstructing the record from scratch is the problem.</summary>
+    <summary>Academics keep their professional history in a dozen scattered places. When tenure, grant and annual reviews arrive, rebuilding the record is the problem.</summary>
   </entry>
   <entry>
     <title>My travel photographs, now available as prints</title>
@@ -77,7 +77,7 @@
     <id>https://purplelink.llc/blog/both-bugs-had-the-same-symptom-zero/</id>
     <published>2026-09-20T12:00:00Z</published>
     <updated>2026-09-20T12:00:00Z</updated>
-    <summary>Building GlobePin's App Store analytics pipeline, I wrote code that treated absent data and broken requests identically. Two independent bugs, each enough to return nothing, sat undetected until Apple generated its first real reports.</summary>
+    <summary>GlobePin's App Store analytics pipeline treated absent data and broken requests the same. Two bugs each returned nothing, unseen until Apple's reports.</summary>
   </entry>
   <entry>
     <title>TikZ diagrams and tables in ModernTex, without writing either by hand</title>
@@ -93,7 +93,7 @@
     <id>https://purplelink.llc/blog/checking-your-response-letter-before-resubmission/</id>
     <published>2026-09-09T12:00:00Z</published>
     <updated>2026-09-09T12:00:00Z</updated>
-    <summary>A response letter can address every reviewer comment without actually resolving the underlying concern. This is how a researcher uses Response to Reviewers to check that gap before resubmitting.</summary>
+    <summary>A response letter can answer every reviewer comment without resolving the concern behind it. Response to Reviewers finds that gap before resubmission.</summary>
   </entry>
   <entry>
     <title>Detecting checkout without a click handler</title>
@@ -109,7 +109,7 @@
     <id>https://purplelink.llc/blog/what-your-literature-search-misses/</id>
     <published>2026-08-26T12:00:00Z</published>
     <updated>2026-08-26T12:00:00Z</updated>
-    <summary>Most missed citations aren't papers you forgot to read. They're papers in adjacent fields using different terminology for the same problem, invisible to a keyword search.</summary>
+    <summary>Most missed citations are not papers you forgot to read. They are papers from adjacent fields that use other terms for it, hidden from keyword search.</summary>
   </entry>
   <entry>
     <title>The comment said this would break</title>
@@ -117,7 +117,7 @@
     <id>https://purplelink.llc/blog/the-comment-said-this-would-break/</id>
     <published>2026-08-19T12:00:00Z</published>
     <updated>2026-08-19T12:00:00Z</updated>
-    <summary>The Purplelink stats endpoint read event blobs one at a time, and the code even included a comment noting it would fail at higher volume. The failure arrived through latency rather than traffic spikes.</summary>
+    <summary>The Purplelink stats endpoint read event blobs one at a time, and a code comment warned it would fail at volume. It failed through latency, not spikes.</summary>
   </entry>
   <entry>
     <title>Producing a diff PDF for journal resubmission</title>
@@ -125,7 +125,7 @@
     <id>https://purplelink.llc/blog/producing-a-diff-pdf-for-journal-resubmission/</id>
     <published>2026-08-12T12:00:00Z</published>
     <updated>2026-08-12T12:00:00Z</updated>
-    <summary>Many journal submission portals require a diff PDF alongside a revised manuscript. Here is how a researcher uses Purplelink's LaTeX Diff tool to produce one without a local LaTeX installation.</summary>
+    <summary>Many journal portals require a diff PDF with the revised manuscript. Here is how a researcher makes one with Purplelink's LaTeX Diff tool, no local LaTeX.</summary>
   </entry>
   <entry>
     <title>Why the cover letter generator doesn't see your manuscript</title>
@@ -141,7 +141,7 @@
     <id>https://purplelink.llc/blog/what-counts-as-a-run/</id>
     <published>2026-07-29T12:00:00Z</published>
     <updated>2026-07-29T12:00:00Z</updated>
-    <summary>Two Purplelink tools that compute entirely in the browser had no usage data, because instrumentation relied on intercepting backend calls. Fixing that required defining what a run actually means, and the answer differed by tool.</summary>
+    <summary>Two Purplelink tools that compute in the browser had no usage data, since instrumentation relied on backend calls. Fixing that meant defining a run.</summary>
   </entry>
   <entry>
     <title>What stays in a blinded manuscript</title>
@@ -149,7 +149,7 @@
     <id>https://purplelink.llc/blog/what-stays-in-a-blinded-manuscript/</id>
     <published>2026-07-22T12:00:00Z</published>
     <updated>2026-07-22T12:00:00Z</updated>
-    <summary>Double-blind peer review requires more than removing your name from the title page. Grant numbers, IRB protocols, citation prose, and named software all identify you to a reviewer who knows your field.</summary>
+    <summary>Double-blind review takes more than removing your name. Grant numbers, IRB protocols, citation prose and named software all identify you to a reviewer.</summary>
   </entry>
   <entry>
     <title>What OpenAlex returns when you ask for an abstract</title>
@@ -157,7 +157,7 @@
     <id>https://purplelink.llc/blog/what-openalex-returns-when-you-ask-for-an-abstract/</id>
     <published>2026-07-15T12:00:00Z</published>
     <updated>2026-07-15T12:00:00Z</updated>
-    <summary>OpenAlex stores paper abstracts as inverted indexes rather than strings. Building the Daily Digest's paper fetcher surfaced this, and the reconstruction has limits.</summary>
+    <summary>OpenAlex stores paper abstracts as inverted indexes, not strings. The Daily Digest's paper fetcher hit this, and rebuilding the text has limits.</summary>
   </entry>
   <entry>
     <title>Running your manuscript through Paper Review</title>
@@ -165,7 +165,7 @@
     <id>https://purplelink.llc/blog/running-your-manuscript-through-paper-review/</id>
     <published>2026-07-08T12:00:00Z</published>
     <updated>2026-07-08T12:00:00Z</updated>
-    <summary>Paper Review scans your manuscript before submission with four adversarial passes: figure integrity, citation cross-check, a multi-persona reviewer debate, and a prioritized checklist. Here is what using it looks like from a researcher's side.</summary>
+    <summary>Paper Review scans a manuscript in four adversarial passes: figure integrity, citation cross-check, a multi-persona reviewer debate and a prioritized list.</summary>
   </entry>
   <entry>
     <title>One curation call per day</title>
@@ -173,7 +173,7 @@
     <id>https://purplelink.llc/blog/one-curation-call-per-day/</id>
     <published>2026-07-01T12:00:00Z</published>
     <updated>2026-07-01T12:00:00Z</updated>
-    <summary>The Purplelink Daily Digest harvests 400-800 items daily and picks 20 to publish. Here's why the design uses a single AI curation call instead of scoring items one at a time.</summary>
+    <summary>The Purplelink Daily Digest harvests 400-800 items daily and publishes 20. It uses one AI curation call over the set, not per-item scoring. Here is why.</summary>
   </entry>
   <entry>
     <title>Keeping up when your research crosses fields</title>
@@ -181,7 +181,7 @@
     <id>https://purplelink.llc/blog/keeping-up-when-your-research-crosses-fields/</id>
     <published>2026-06-24T12:00:00Z</published>
     <updated>2026-06-24T12:00:00Z</updated>
-    <summary>Academic researchers who work across multiple fast-moving fields have no good daily briefing built for them. Here's why the existing infrastructure falls short, and what I built to fix it.</summary>
+    <summary>Researchers who work across several fast-moving fields have no daily briefing built for them. Existing tools fall short, so I built one.</summary>
   </entry>
   <entry>
     <title>Where BibTeX errors actually come from</title>
@@ -197,7 +197,7 @@
     <id>https://purplelink.llc/blog/pdf-to-llm-without-losing-the-math/</id>
     <published>2026-06-10T12:00:00Z</published>
     <updated>2026-06-10T12:00:00Z</updated>
-    <summary>PDF text extraction breaks on tables and equations. Here's how a researcher uses Purplelink's PDF to Structured Data tool to get clean, LLM-ready text out of an academic paper.</summary>
+    <summary>PDF text extraction breaks on tables and equations. A researcher gets clean, LLM-ready text from a paper using Purplelink's PDF to Structured Data.</summary>
   </entry>
   <entry>
     <title>Seven free LaTeX tools, right in your browser</title>
