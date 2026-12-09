@@ -13,6 +13,7 @@ because they require httpx and are IO-bound async operations.
 from __future__ import annotations
 
 import difflib
+import html
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -364,8 +365,52 @@ def year_mismatch(r: "EntryResult") -> bool:
     return False
 
 
+_HTML_TAG_RE = re.compile(r"</?[A-Za-z][^<>]*>")
+_TAG_TO_LATEX = {"i": "textit", "em": "textit", "b": "textbf", "strong": "textbf",
+                 "sub": "textsubscript", "sup": "textsuperscript", "scp": "textsc"}
+
+
+def bib_field_value(value: str) -> str:
+    """Make a CrossRef string safe to write inside a BibTeX field.
+
+    CrossRef titles and journal names carry HTML/JATS markup, entities and line breaks ("...patterning in\n
+    <i>Escherichia coli</i>", "Science &amp; Technology"). Written as they come, the corrected .bib held literal <i> tags,
+    and a bare & stops LaTeX ("Misplaced alignment tab character"). Italic, bold, sub/superscript and small caps become
+    their LaTeX commands, other tags are dropped, entities are decoded, & % # _ $ are escaped unless already escaped,
+    and braces are dropped if they do not balance.
+    """
+    s = str(value or "")
+    for _ in range(3):  # entities can be double-encoded (&amp;amp;)
+        u = html.unescape(s)
+        if u == s:
+            break
+        s = u
+    def _tag(m: re.Match) -> str:
+        name = m.group(2).lower()
+        cmd = _TAG_TO_LATEX.get(name)
+        if not cmd:
+            return ""
+        return "}" if m.group(1) else "\\" + cmd + "{"
+    def _balanced(t: str) -> bool:
+        depth = 0
+        for ch in t:
+            depth += (ch == "{") - (ch == "}")
+            if depth < 0:
+                return False
+        return depth == 0
+    tag_re = r"<(/?)([A-Za-z][A-Za-z0-9:-]*)\b[^<>]*>"
+    converted = re.sub(tag_re, _tag, s)
+    if not _balanced(converted):  # an unclosed or crossed tag: drop the markup, then any stray braces
+        converted = re.sub(tag_re, "", s)
+        if not _balanced(converted):
+            converted = converted.replace("{", "").replace("}", "")
+    s = re.sub(r"(?<!\\)([&%#_$])", r"\\\1", converted)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def normalize_title(title: str) -> str:
-    """Lowercase, strip LaTeX markup, collapse whitespace."""
+    """Lowercase, strip LaTeX and HTML markup, collapse whitespace."""
+    title = _HTML_TAG_RE.sub(" ", html.unescape(title))
     title = re.sub(r"\\[a-zA-Z]+\{([^}]*)\}", r"\1", title)
     title = re.sub(r"[{}\\]", " ", title)
     title = title.lower()
@@ -506,6 +551,8 @@ def _build_corrected_entry(r: EntryResult, entry_type: str, key: str) -> str:
 
     lines = [f"@{entry_type}{{{key},"]
     for k, v in fields:
+        if k != "doi":  # a DOI is written as given: biblatex reads the doi field verbatim
+            v = bib_field_value(v)
         # 2-space indent, key left-padded to 9 chars for readable column alignment
         lines.append(f"  {k:<9}= {{{v}}},")
     lines.append("}")

@@ -1846,7 +1846,8 @@ def web():
                 return {"id": doi, "type": "doi", "status": "not_found", "bib": None}
             if resp.status_code != 200:
                 return {"id": doi, "type": "doi", "status": "error", "bib": None}
-            bib = resp.text.strip()
+            from latextools.bibbuilder import clean_crossref_bibtex
+            bib = clean_crossref_bibtex(resp.text.strip())
             return {"id": doi, "type": "doi", "status": "ok", "bib": bib}
         except Exception:
             return {"id": doi, "type": "doi", "status": "error", "bib": None}

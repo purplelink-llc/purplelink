@@ -137,3 +137,43 @@ def bib_key_from_crossref(bib_snippet: str) -> str:
     """Extract the BibTeX key from a CrossRef-returned snippet."""
     m = re.search(r"@\w+\{([^,\s]+)", bib_snippet)
     return m.group(1) if m else "unknown"
+
+
+_RAW_FIELDS = {"doi", "url", "issn", "isbn", "month", "eprint"}
+
+
+def clean_crossref_bibtex(snippet: str) -> str:
+    """Make CrossRef's BibTeX safe to compile.
+
+    CrossRef's x-bibtex transform copies its metadata as HTML: "journal={Environmental Science &amp; Technology}",
+    "title={... <i>Escherichia coli</i>}". A bare & stops LaTeX ("Misplaced alignment tab character") and the tags
+    print literally. Every braced field value except identifiers and URLs goes through bib_field_value(); anything this
+    parser cannot follow (an unclosed brace) is returned unchanged.
+    """
+    from latextools.bibcheck import bib_field_value
+    out: list[str] = []
+    i, n = 0, len(snippet)
+    field_re = re.compile(r"([A-Za-z][A-Za-z0-9_-]*)\s*=\s*\{")
+    body_start = snippet.find(",")
+    if body_start < 0:
+        return snippet
+    out.append(snippet[: body_start + 1])
+    i = body_start + 1
+    while i < n:
+        m = field_re.search(snippet, i)
+        if not m:
+            break
+        out.append(snippet[i : m.end()])
+        depth, j = 1, m.end()
+        while j < n and depth:
+            depth += (snippet[j] == "{") - (snippet[j] == "}")
+            j += 1
+        if depth:
+            return snippet
+        value = snippet[m.end() : j - 1]
+        out.append(value if m.group(1).lower() in _RAW_FIELDS else bib_field_value(value))
+        out.append("}")
+        i = j
+    out.append(snippet[i:])
+    return "".join(out)
+
