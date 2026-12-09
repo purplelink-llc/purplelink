@@ -2205,7 +2205,8 @@ def _doi_unreachable(status_code: int) -> bool:
 # of the result.
 _RETRACTED_TYPES = frozenset({"retraction", "withdrawal", "removal"})
 _CONCERN_TYPES = frozenset({"expression_of_concern", "partial_retraction"})
-_RETRACTED_TITLE_RE = re.compile(r"^\s*(?:retracted|withdrawn)\s*[:\-\u2013\u2014]", re.I)
+# Includes the "RETRACTED ARTICLE:" prefix (Springer Nature, Taylor & Francis, Thieme); see citation_check._TITLE_FLAG.
+_RETRACTED_TITLE_RE = re.compile(r"^\s*(?:retracted|withdrawn)(?:\s+article)?\s*[:\-\u2013\u2014]", re.I)
 
 
 def _update_date(update: dict) -> str:

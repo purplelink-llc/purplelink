@@ -53,7 +53,9 @@ DEADLINE_SECONDS = 40.0
 RETRACTED_TYPES = {"retraction", "withdrawal", "removal"}
 CONCERN_TYPES = {"expression_of_concern", "partial_retraction"}
 CORRECTION_TYPES = {"correction", "corrigendum", "erratum", "addendum", "clarification"}
-_TITLE_FLAG = re.compile(r"^\s*(?:retracted|withdrawn)\s*[:\-–—]", re.I)
+# "RETRACTED:" and the "RETRACTED ARTICLE:" prefix (Springer Nature, Taylor & Francis, Thieme); 21 of 144 sampled
+# "RETRACTED ARTICLE:" records had no retraction in updated-by (2026-12-09).
+_TITLE_FLAG = re.compile(r"^\s*(?:retracted|withdrawn)(?:\s+article)?\s*[:\-–—]", re.I)
 _TITLE_PREFIX = re.compile(r"^\s*(?:retracted|retraction|withdrawn)\s*[:\-–—]\s*", re.I)
 
 # Includes < and > because early Wiley DOIs contain them.
