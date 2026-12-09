@@ -380,7 +380,8 @@ async function xlsxToCsv(bytes, name, opts, progress) {
   var book = await openWorkbook(bytes, progress);
   bytes = null;
   var zip = book.zip, wb = book.wb, shared = book.shared, styles = book.styles, sheets = book.sheets;
-  var pick = opts.sheets === "all" ? sheets : [sheets[0]];
+  var visible = sheets.filter(function (s) { return s.state === "visible"; });
+  var pick = opts.sheets === "all" ? sheets : [(visible[0] || sheets[0])];
   var d = separator(opts), outputs = [], notes = [], rows = 0, lost = 0;
   var base = Convert.outName(name, "x").replace(/\.x$/, ""), folder = base + "-sheets";
   var names = Convert.uniqueNames(pick.map(function (s) { return Convert.sheetFileName(s.name) + ".csv"; }));
@@ -397,7 +398,8 @@ async function xlsxToCsv(bytes, name, opts, progress) {
   }
   var hidden = pick.filter(function (s) { return s.state !== "visible"; }).map(function (s) { return "“" + s.name + "”"; });
   if (hidden.length) notes.push("Hidden sheets were included: " + hidden.join(", ") + ".");
-  if (opts.sheets !== "all" && sheets.length > 1) notes.push("This workbook has " + sheets.length + " sheets. The first, “" + sheets[0].name + "”, was converted; choose All sheets for the rest.");
+  if (opts.sheets !== "all" && sheets.length > 1) notes.push("This workbook has " + sheets.length + " sheets. “" + pick[0].name + "” was converted; choose All sheets for the rest.");
+  if (opts.sheets !== "all" && visible.length && pick[0] !== sheets[0]) notes.push("The first sheet is hidden, so the first visible one was used.");
   if (lost) notes.push(lost + " formula" + (lost === 1 ? " has" : "s have") + " no saved result in the file, so " + (lost === 1 ? "its cell is" : "their cells are") + " empty. Open the workbook in Excel and save it once to store the results.");
   var res = { outputs: outputs, notes: notes };
   res.summary = pick.length === 1
