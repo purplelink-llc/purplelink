@@ -95,6 +95,30 @@ def _compile_once(
     return CompileResult(False, None, core.parse_latex_log(log), log)
 
 
+def inline_project_includes(workdir: Path, old_dir: Path) -> bool:
+    """Rewrite workdir/old.tex and workdir/new.tex with their included .tex files inlined, the old version's from
+    *old_dir* and the new version's from *workdir*. Both or neither: if either side is too large, both stay as
+    uploaded. Returns whether they were rewritten.
+
+    Never raises: any failure (a main or included file that is not UTF-8, an unreadable file, a parser bug) leaves
+    both files as uploaded, which is how /diff worked before inlining existed."""
+    workdir, old_dir = Path(workdir), Path(old_dir)
+    old_path, new_path = workdir / "old.tex", workdir / "new.tex"
+    try:
+        old = texflatten.inline_for_diff(old_dir, old_path.read_text(encoding="utf-8"), old_dir / "main.tex")
+        new = texflatten.inline_for_diff(workdir, new_path.read_text(encoding="utf-8"), workdir / "main.tex")
+        if old is None or new is None:
+            return False
+        old_bytes, new_bytes = old.encode("utf-8"), new.encode("utf-8")
+    except Exception as exc:  # noqa: BLE001 - fall back to the unflattened diff, never a 500
+        logger.warning("diff include inlining skipped: %s", type(exc).__name__)
+        return False
+    # Encode both before writing either, so a failure cannot leave one side flattened and the other not.
+    old_path.write_bytes(old_bytes)
+    new_path.write_bytes(new_bytes)
+    return True
+
+
 def run_diff(
     workdir: Path,
     old_source: str | None,

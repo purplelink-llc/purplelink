@@ -1756,6 +1756,12 @@ def web():
                 else:
                     effective_old = old_tex
 
+                # Two project zips: inline each version's \input and \include files, each from its own project, so
+                # an edit inside sections/intro.tex is marked. With a single .tex on either side nothing is
+                # flattened: that side's included text is not there to compare.
+                if old_zip is not None and new_zip is not None:
+                    runner.inline_project_includes(workdir, old_dir)
+
                 return runner.run_diff(
                     workdir, effective_old, effective_new, engine, timeout=120,
                     add_legend=(legend == "true"),
