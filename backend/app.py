@@ -86,6 +86,7 @@ image = (
         "update-texmf",
         "test \"$(kpsewhich -var-value=openin_any)\" = p",
         "test \"$(kpsewhich -var-value=shell_escape)\" = f",
+        "test \"$(kpsewhich -var-value=openout_any)\" = p",
     )
     .add_local_python_source("latextools")
     .add_local_python_source("stripe_account")
