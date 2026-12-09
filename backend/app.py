@@ -1901,11 +1901,14 @@ def web():
                 docx_path.write_bytes(data)
                 # --extract-media writes the document's images to ./media, which the \includegraphics lines name;
                 # without it the user got a .tex whose figures could not be found (2026-12-09).
-                proc = run_pandoc_sandboxed(
-                    ["pandoc", str(docx_path), "-o", str(tex_path),
-                     "--wrap=none", "--standalone", "--extract-media=."],
-                    cwd=workdir, timeout=60,
-                )
+                # The image's apt pandoc (2.x) is older than the 3.12 this was checked with; if it refuses
+                # --extract-media under --sandbox, convert as before (a .tex without its images) rather than fail.
+                base = ["pandoc", str(docx_path), "-o", str(tex_path), "--wrap=none", "--standalone"]
+                proc = run_pandoc_sandboxed(base + ["--extract-media=."], cwd=workdir, timeout=60)
+                if proc.returncode != 0 or not tex_path.exists():
+                    import shutil as _shutil
+                    _shutil.rmtree(workdir / "media", ignore_errors=True)
+                    proc = run_pandoc_sandboxed(base, cwd=workdir, timeout=60)
                 if proc.returncode != 0 or not tex_path.exists():
                     return None, proc.stderr.strip()[:500] or "pandoc failed"
                 return core.word_to_latex_payload(workdir, tex_path), None

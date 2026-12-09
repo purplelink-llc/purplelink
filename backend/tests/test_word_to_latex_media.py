@@ -79,3 +79,40 @@ def test_symlinks_in_media_are_not_packed(tmp_path):
     body, mtype, _ = core.word_to_latex_payload(tmp_path, tex)
     assert mtype == "application/zip"
     assert sorted(zipfile.ZipFile(io.BytesIO(body)).namelist()) == ["converted.tex", "media/a.png"]
+
+
+@pytest.fixture
+def endpoint(monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    import app as backend_app
+    monkeypatch.setattr(backend_app, "rate_dict", {})
+    return TestClient(backend_app.web.local()), backend_app
+
+
+@needs_pandoc
+def test_endpoint_sends_a_zip_for_a_document_with_images(tmp_path, endpoint):
+    client, _ = endpoint
+    docx = _docx(tmp_path, with_image=True).read_bytes()
+    r = client.post("/word-to-latex", files={"file": ("paper.docx", docx)})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("application/zip")
+    assert "converted.tex" in zipfile.ZipFile(io.BytesIO(r.content)).namelist()
+
+
+@needs_pandoc
+def test_endpoint_falls_back_to_a_tex_when_pandoc_refuses_extract_media(tmp_path, endpoint, monkeypatch):
+    client, backend_app = endpoint
+    real = backend_app.run_pandoc_sandboxed
+
+    def older_pandoc(cmd, **kw):
+        if "--extract-media=." in cmd:
+            return subprocess.CompletedProcess(cmd, 2, "", "Unknown option --extract-media")
+        return real(cmd, **kw)
+
+    monkeypatch.setattr(backend_app, "run_pandoc_sandboxed", older_pandoc)
+    docx = _docx(tmp_path, with_image=True).read_bytes()
+    r = client.post("/word-to-latex", files={"file": ("paper.docx", docx)})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/plain")
+    assert b"\\documentclass" in r.content
