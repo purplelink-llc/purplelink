@@ -2,14 +2,16 @@
 Lecture Video to Slides PDF. It serves the checked-out site/ folder on a local port, drives headless Chromium with a
 real file upload and checks what the page does with it. No network, no live site.
 
-It needs the Python `playwright` package with a Chromium build, and ffmpeg. When either is missing it skips, so CI
-without them stays green (the Site tests workflow installs neither today, so there it skips).
+It needs the Python `playwright` package with a Chromium build, and ffmpeg. When either is missing it skips, so a
+local checkout without them stays green. The Site tests workflow installs both and sets REQUIRE_BROWSER_TESTS=1, which
+turns every one of those skips into a failure, so CI cannot pass by skipping.
 
 The test video is WebM (VP8) because Playwright's bundled Chromium has no H.264 decoder. Media is made with ffmpeg
 lavfi sources; drawtext is not used because some ffmpeg builds lack it.
 """
 import functools
 import http.server
+import os
 import re
 import shutil
 import subprocess
@@ -20,12 +22,18 @@ from pathlib import Path
 
 from common import SITE
 
+REQUIRED = os.environ.get("REQUIRE_BROWSER_TESTS") == "1"  # set by the Site tests workflow
+
 try:
     from playwright.sync_api import sync_playwright
-except ImportError:  # CI without Playwright
+except ImportError:  # a checkout without Playwright
+    if REQUIRED:
+        raise
     sync_playwright = None
 
 FFMPEG = shutil.which("ffmpeg")
+if REQUIRED and FFMPEG is None:
+    raise RuntimeError("REQUIRE_BROWSER_TESTS=1 but ffmpeg is not installed")
 SLIDES = 3
 SEGMENT_SECONDS = 6  # longer than the page's default minimum gap between slides (4 s)
 FPS = 5
@@ -87,6 +95,12 @@ class VisionToolsUpload(unittest.TestCase):
             except Exception as e:  # browser binary not downloaded
                 failure = e
         if cls.browser is None:
+            if REQUIRED:
+                cls.pw.stop()
+                cls.server.shutdown()
+                cls.server.server_close()
+                shutil.rmtree(cls.tmp, ignore_errors=True)
+                raise RuntimeError(f"REQUIRE_BROWSER_TESTS=1 but no browser launched: {failure}")
             cls.pw.stop()
             cls.server.shutdown()
             cls.server.server_close()
