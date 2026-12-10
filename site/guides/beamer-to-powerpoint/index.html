@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Beamer to PowerPoint on a Mac (without garbled equations)</title>
+    <meta name="description" content="Hand in Beamer slides as PowerPoint from a Mac: turn each PDF page into a PNG and put one picture on each slide, so equations stay sharp. Why converters garble math, and what pandoc does.">
+    <link rel="canonical" href="https://purplelink.llc/guides/beamer-to-powerpoint/">
+    <meta property="og:title" content="Beamer to PowerPoint on a Mac (without garbled equations)">
+    <meta property="og:description" content="One PNG per Beamer slide keeps your equations exact. Steps for PowerPoint on a Mac, why PDF to PowerPoint converters garble math, and what pandoc does with a Beamer file.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/beamer-to-powerpoint/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-beamer-to-powerpoint.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Beamer to PowerPoint on a Mac (without garbled equations)">
+    <meta name="twitter:description" content="One PNG per Beamer slide keeps your equations exact. Steps for PowerPoint on a Mac, why PDF to PowerPoint converters garble math, and what pandoc does with a Beamer file.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-beamer-to-powerpoint.jpg">
+    <meta name="twitter:image:alt" content="Beamer to PowerPoint on a Mac, a how-to guide">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Beamer to PowerPoint on a Mac (without garbled equations)",
+      "description": "Hand in Beamer slides as PowerPoint from a Mac: turn each PDF page into a PNG and put one picture on each slide, so equations stay sharp. Why converters garble math, and what pandoc does.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      },
+      "datePublished": "2026-12-10",
+      "dateModified": "2026-12-10",
+      "image": "https://purplelink.llc/assets/og/cards/guides-beamer-to-powerpoint.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/beamer-to-powerpoint/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Beamer to PowerPoint on a Mac",
+          "item": "https://purplelink.llc/guides/beamer-to-powerpoint/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Can I convert Beamer to an editable PowerPoint?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not reliably. Pandoc 3.12.1 turned a two-frame Beamer file into one slide, and PDF to PowerPoint converters can garble equations. If the deck only has to be shown, use one picture per slide. If it must be edited, rebuild the slides in PowerPoint and add each equation as an image."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why do my equations break in PDF to PowerPoint converters?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "A converter rebuilds text from the PDF, and math fonts often do not survive that step. A picture of the page has nothing to rebuild, so the equations stay as Beamer drew them."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">How-to</p>
+        <h1 class="post-title">Beamer to PowerPoint on a Mac (without garbled equations)</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-10">December 10, 2026</time></p>
+        <p class="post-lede">Most hand-ins need your Beamer slides to show, not to be edited. Pictures of the PDF pages are the reliable route, because the equations stay exactly as Beamer drew them.</p>
+      </div>
+
+      <article class="post-body">
+        <p>Most hand-ins ask for PowerPoint because the instructor's machine opens it, not because anyone will edit your slides. In that case, put a picture of each PDF page on its own slide. Nothing is re-typeset, so nothing breaks. I ran the pandoc test below on December 10, 2026.</p>
+
+        <h2>The reliable route: one picture per slide</h2>
+        <ol>
+          <li>Build your PDF as usual. Count the pages. If there are more pages than slides, speaker notes are being printed (<code>\setbeameroption{show notes}</code> adds them, and the <a href="/templates/beamer/">Beamer template page</a> covers it). Remove that line first.</li>
+          <li>Open <a href="/tools/pdf-to-jpg/">PDF to JPG and PNG</a>, add the PDF and choose <strong>PNG</strong>. Use 150 dpi (dots per inch) for slides on a screen, or 300 dpi if the text is small or the deck will be printed. Leave Pages empty for every slide, or type a range such as <code>1-12</code>. The PDF is read in your browser and is not uploaded.</li>
+          <li>Download the result. A single page arrives as a picture and several pages arrive as one zip, which Finder opens with a double-click.</li>
+          <li>In PowerPoint, match the slide size to the PDF. Beamer builds 4:3 slides unless you set <code>aspectratio=169</code>, which gives 16:9.</li>
+          <li>Put one PNG on each slide, in page order, and scale it to fill the slide.</li>
+        </ol>
+        <p>On Windows, Insert and then Photo Album places a whole folder of pictures, one per slide. A Microsoft Q&amp;A answer from April 2023 says Photo Album is Windows-only and missing from PowerPoint for Mac (version 16.72), and comments through November 2024 still ask for it. I could not confirm this for the current release. If you do not see Photo Album under Insert on your Mac, add the pictures one slide at a time with Insert, Pictures, Picture from File.</p>
+        <p>The cost is size and editing. A deck of full-page PNGs is larger than the PDF, and 300 dpi files are larger than 150 dpi files. The text is a picture, so nobody can select it or fix a typo in PowerPoint. Fix it in the .tex file and export again.</p>
+
+        <h2>Why converters garble equations</h2>
+        <p>A PDF to PowerPoint converter rebuilds text boxes from the characters in the PDF. Math fonts often do not survive that step. A student on r/LaTeX asked about this in December 2026 for a class hand-in and reported that the converters garbled the equations.</p>
+        <p>Pandoc is not a fix for an existing deck. I ran pandoc 3.12.1 on a Beamer file with two frames (<code>pandoc slides.tex -o slides.pptx</code>). The .pptx had 1 slide, and both frame titles ran into the body text.</p>
+
+        <h2>One equation in an editable deck</h2>
+        <p>If you build the deck in PowerPoint and only a few equations need LaTeX, render each one as an image. The guide <a href="/guides/latex-equation-to-png/">Export a LaTeX equation as a PNG</a> covers it, and the picture drops onto the slide like any other.</p>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>December 10, 2026. The pandoc result is from my own test with pandoc 3.12.1. The PDF to JPG and PNG options are from <a href="/tools/pdf-to-jpg/">the tool</a>. The Photo Album statement comes from a community answer, so check Insert on your own copy of PowerPoint.</p>
+        <ul>
+          <li>Microsoft Q&amp;A: <a href="https://learn.microsoft.com/en-us/answers/questions/5225033/cant-find-insert-photo-album-in-powerpoint-for-mac" rel="noopener">Cant find insert photo album in Powerpoint for Mac v 16,72</a>.</li>
+        </ul>
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Can I convert Beamer to an editable PowerPoint?</summary><div class="faq-body">Not reliably. Pandoc 3.12.1 turned a two-frame Beamer file into one slide, and PDF to PowerPoint converters can garble equations. If the deck only has to be shown, use one picture per slide. If it must be edited, rebuild the slides in PowerPoint and add each equation as an image.</div></details>
+        <details><summary>Why do my equations break in PDF to PowerPoint converters?</summary><div class="faq-body">A converter rebuilds text from the PDF, and math fonts often do not survive that step. A picture of the page has nothing to rebuild, so the equations stay as Beamer drew them.</div></details>
+      </section>
+
+      <nav class="tool-related" aria-label="Related tools and guides">
+        <h2>Related tools and guides</h2>
+        <ul>
+          <li><a href="/tools/pdf-to-jpg/">PDF to JPG and PNG</a></li>
+          <li><a href="/templates/beamer/">Beamer template: slides and A0 poster skeletons</a></li>
+          <li><a href="/guides/latex-equation-to-png/">Export a LaTeX equation as a PNG</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
