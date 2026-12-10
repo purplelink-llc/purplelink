@@ -626,3 +626,44 @@ def test_bib_builder_cleans_crossref_bibtex():
     out = clean_crossref_bibtex(tagged)
     assert r"title={Patterning in \textit{Escherichia coli}}" in out and "DOI={10.64898/x_y}" in out
     assert clean_crossref_bibtex("@article{x, title={unclosed") == "@article{x, title={unclosed"
+
+
+# 2026-12-09 audit: entries with crossref were checked alone, so DBLP's "with crossref" export reported booktitle and
+# year missing on every conference paper; and one @type( ... ) entry, which BibTeX accepts, dropped every line number.
+def test_crossref_parent_supplies_missing_fields_like_dblp():
+    from latextools import bibcheck
+
+    src = (
+        "@inproceedings{DBLP:conf/icis/Ampel20,\n  author = {Benjamin Ampel},\n  title = {Phishing},\n"
+        "  crossref = {DBLP:conf/icis/2020}\n}\n\n"
+        "@proceedings{DBLP:conf/icis/2020,\n  title = {Proceedings of ICIS 2020},\n  booktitle = {ICIS 2020},\n"
+        "  publisher = {AIS},\n  year = {2020}\n}\n"
+    )
+    child, parent = bibcheck.parse_bib(src)
+    assert child.missing_fields == [] and child.year == "2020" and child.title == "Phishing"
+    assert parent.missing_fields == []
+
+
+def test_crossref_title_counts_as_booktitle_and_keys_ignore_case():
+    from latextools import bibcheck
+
+    r = bibcheck.parse_bib("@inproceedings{a, author={A}, title={T}, crossref={CONF}}\n@proceedings{conf, title={Conf}, year={2020}}")
+    assert r[0].missing_fields == []
+    r = bibcheck.parse_bib("@inproceedings{a, author={A}, title={T}, crossref={nowhere}}")
+    assert r[0].missing_fields == ["booktitle", "year"]
+
+
+def test_parenthesis_entries_keep_line_numbers():
+    from latextools import bibcheck
+
+    r = bibcheck.parse_bib("% x\n\n@article{x1, author={A}, title={T}, journal={J}, year={2021}}\n\n"
+                           "@article(a3, author={A}, title={T}, journal={J}, year={2021})\n")
+    assert [(e.key, e.line) for e in r] == [("x1", 3), ("a3", 5)]
+
+
+def test_edited_book_needs_no_author():
+    from latextools import bibcheck
+
+    r = bibcheck.parse_bib("@book{ed, editor={Hevner, Alan}, title={Design Research}, publisher={Springer}, year={2010}}\n"
+                           "@book{none, title={T}, publisher={P}, year={2010}}\n@article{art, editor={E}, title={T}, journal={J}, year={2010}}")
+    assert [e.missing_fields for e in r] == [[], ["author"], ["author"]]

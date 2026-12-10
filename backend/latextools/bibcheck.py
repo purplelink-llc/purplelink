@@ -179,17 +179,19 @@ def parse_bib(bib_text: str) -> list[EntryResult]:
     parser.ignore_nonstandard_types = False
     db = bibtexparser.loads(bib_text, parser=parser)
 
+    by_key = {e.get("ID", "").lower(): e for e in db.entries}
     results: list[EntryResult] = []
     for entry in db.entries[: MAX_SYNTAX_ENTRIES]:
+        full = _with_crossref(entry, by_key)
         r = EntryResult(
             key=entry.get("ID", "?"),
             entry_type=entry.get("ENTRYTYPE", "misc").lower(),
             title=entry.get("title", ""),
             author=entry.get("author", ""),
-            year=entry.get("year", ""),
+            year=full.get("year", ""),
             doi=_clean_doi(entry.get("doi", "")),
         )
-        r.missing_fields = _check_completeness(r.entry_type, entry)
+        r.missing_fields = _check_completeness(r.entry_type, full)
         r.position = len(results) + 1
         results.append(r)
     _assign_lines(results, bib_text)
@@ -197,8 +199,30 @@ def parse_bib(bib_text: str) -> list[EntryResult]:
     return results
 
 
-# Header of a real entry. @string, @preamble and @comment are not entries.
-_HEADER_RE = re.compile(r"^@(\w+)\s*\{\s*([^,\s{]+)", re.IGNORECASE)
+# Parent types whose title is the child's booktitle (as Biber maps it; DBLP parents carry both).
+_CONTAINER_TYPES = {"proceedings", "book", "collection", "mvbook", "mvproceedings", "mvcollection"}
+
+
+def _with_crossref(entry: dict, by_key: dict) -> dict:
+    """The entry with the fields its crossref parent supplies, as BibTeX and Biber fill them in.
+
+    DBLP's "with crossref" export, among others, keeps booktitle and year only on the parent, so checking the
+    child alone reported them missing on every conference paper. One level, as in BibTeX; keys match without
+    regard to case; the child's own fields win. A parent's title also counts as the child's booktitle.
+    """
+    parent = by_key.get(entry.get("crossref", "").strip().lower())
+    if not parent or parent is entry:
+        return entry
+    full = {k: v for k, v in parent.items() if k not in ("ID", "ENTRYTYPE", "crossref")}
+    if parent.get("ENTRYTYPE", "").lower() in _CONTAINER_TYPES and parent.get("title") and not parent.get("booktitle"):
+        full["booktitle"] = parent["title"]
+    full.pop("title", None)
+    full.update({k: v for k, v in entry.items() if str(v).strip()})
+    return full
+
+
+# Header of a real entry. @string, @preamble and @comment are not entries. BibTeX takes ( as well as {.
+_HEADER_RE = re.compile(r"^@(\w+)\s*[{(]\s*([^,\s{(]+)", re.IGNORECASE)
 _NON_ENTRY_TYPES = {"string", "preamble", "comment"}
 
 
@@ -277,9 +301,17 @@ def _clean_doi(doi: str) -> str:
     return doi
 
 
+# BibTeX's own rule for these types is "author or editor": an edited volume has no author.
+_EITHER = {("book", "author"): "editor", ("inbook", "author"): "editor"}
+
+
 def _check_completeness(entry_type: str, entry: dict) -> list[str]:
     required = REQUIRED_FIELDS.get(entry_type, [])
-    return [f for f in required if not entry.get(f, "").strip()]
+
+    def has(f: str) -> bool:
+        return bool(entry.get(f, "").strip())
+
+    return [f for f in required if not has(f) and not has(_EITHER.get((entry_type, f), ""))]
 
 
 def normalize_author_name(name: str) -> str:
