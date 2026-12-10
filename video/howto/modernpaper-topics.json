@@ -73,15 +73,17 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: many vendor guides and several dedicated watermark Mac App Store apps; no Apple thread found.",
    "sources": [
-    "https://community.adobe.com/t5/acrobat-discussions/watermark-is-always-showed-on-mac-preview/m-p/11391602"
+    "https://forums.macrumors.com/threads/pdf-file-editing.2332205/",
+    "https://www.macscripter.net/t/watermark-pdf/72387"
    ],
-   "manual_fix": "Preview: Markup text box or pasted image per page, no opacity control (guide claims)",
+   "manual_fix": "Preview: Markup text box or pasted image per page, no opacity control (guide claims); Automator's Watermark PDF Documents action draws an image into each page (read 2026-12-10)",
    "fix_doc": null,
    "free_mac_fix": false,
    "modernpaper": "Pages > Add Watermark (diagonal or across, see-through, every page)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done",
+   "storyboard": "video/storyboards/howto/watermark-pdf-mac.json"
   },
   {
    "rank": 5,

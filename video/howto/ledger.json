@@ -1422,5 +1422,35 @@
    "ok": true,
    "utm_content": "howto-pdf-to-word-mac-reel"
   }
+ },
+ {
+  "slug": "howto-watermark-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-10",
+  "title": "Add a DRAFT or CONFIDENTIAL watermark to a PDF on Mac (Preview has no watermark tool)",
+  "long_id": "NzyEvLUPyDg",
+  "short_id": "fO7de5YYPK0",
+  "link_arm": "A",
+  "link_utm_content": "howto-watermark-pdf-mac",
+  "short_utm_content": "howto-watermark-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/pdf-file-editing.2332205/",
+   "https://www.macscripter.net/t/watermark-pdf/72387"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "NzyEvLUPyDg",
+    "caption_id": "AUieDaZvmLyJkj9dXkq31rsSq-f8l7LU-ArdyUat2em0KGEKwiD84Egw"
+   },
+   "short": {
+    "video_id": "fO7de5YYPK0",
+    "caption_id": "AUieDab860JUSfrHUeHao-warVPj8YUtLUP_AfzrXzrFFvF5NzUyhg34"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-watermark-pdf-mac-reel"
+  }
  }
 ]
