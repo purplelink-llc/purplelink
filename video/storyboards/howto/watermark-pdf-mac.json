@@ -1,0 +1,100 @@
+{
+ "id": "howto-watermark-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Add a DRAFT or CONFIDENTIAL watermark to a PDF on Mac (Preview has no watermark tool)",
+ "short_title": "Preview cannot watermark a PDF",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/pdf-file-editing.2332205/",
+  "https://www.macscripter.net/t/watermark-pdf/72387"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -c -i watermark | sed 's/^/watermark strings: /'",
+    "output": "watermark strings: 0"
+   },
+   {
+    "cmd": "plutil -extract AMDescription.AMDSummary raw -o - '/System/Library/Automator/Watermark PDF Documents.action/Contents/Info.plist'",
+    "output": "This action will draw an image into each page in a PDF document."
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-10 on the Mac mini (macOS 27.2.1) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. Run 1 reads Preview 11.0's own English strings (Localizable.loctable): no string contains 'watermark'; none of Preview's 55 .loctable files has one either (searched 2026-12-10). The video says Preview has no watermark tool, not that the Mac cannot do it. Run 2 reads the summary of Automator's built-in Watermark PDF Documents action: it draws an image into each page, so it is a free route for a picture watermark, and the cause scene says so; it is not shown as the fix because no Apple Support page for it was found. Apple's 'Print pages or images with a watermark on Mac' page (mchl8c48ade6, in search results) redirected to the Mac User Guide welcome page for macOS 27 on 2026-12-10 and the retry was rate-limited (429), so the print-dialog watermark (printer-dependent per forum reports) is not shown either. The topic bank's Adobe thread is about a different problem (a watermark showing in Preview) and the Apple Community threads found redirect to support.apple.com, so two threads where people ask how to add a watermark or a repeated text block to every page of a PDF on a Mac (MacRumors 2022, MacScripter 2020) replace it; both answered 200 on 2026-12-10. ModernPaper: the live page https://purplelink.llc/modernpaper/ (Version 1.2.0, read 2026-12-10) says it can 'add page numbers, Bates numbers and watermarks'; the 1.1.0 release notes say the same and the 1.2.0 notes say page numbers and watermarks work on Beamer slides. Neither names the menu path, so the steps scene uses the page's wording (page tools). Pictures: the screen was locked at run time (CGSSessionScreenIsLocked true), so background window captures were not possible; both are real ModernPaper 1.1.0 window captures of the invented sample paper on the live page (site/assets/modernpaper-screens/pages-1920.webp and hero-1920.webp), cropped to 1800x1012 from the top. No watermarked result is shown, because ModernPaper's launch options write no watermarked file (its --qpdf-check adds a watermark and undoes it); the app scene states only the page's claim. No fixtures were needed: both runs read files macOS ships."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF watermark",
+   "title": "Preview has no watermark tool",
+   "sub": "Not for DRAFT, not for CONFIDENTIAL.",
+   "narration": "You want DRAFT or CONFIDENTIAL across every page of a PDF before you send it. Preview has no tool for that.",
+   "img": "video/assets/howto/modernpaper/watermark-pdf-mac/pages.jpg"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ plutil -extract en json -o - Localizable.loctable | grep -c -i watermark",
+    "watermark strings: 0"
+   ],
+   "narration": "Search Preview's own menu words for watermark. There are none. No menu, no button, no setting."
+  },
+  {
+   "type": "cause",
+   "text": "Preview can only add a text box by hand, one page at a time. Automator's watermark action draws a picture, not your text.",
+   "narration": "The usual workaround is a text box on every page, placed by hand. Automator has a watermark action, but it draws a picture into each page, so you first need an image of the word. Both are slow for a long file."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "Use its page tools",
+    "Add a watermark, then save"
+   ],
+   "ui": "Page tools also add page numbers and Bates numbers.",
+   "narration": "Open the PDF in ModernPaper and add the watermark from its page tools. Then save the file."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Add page numbers, Bates numbers and watermarks. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/watermark-pdf-mac/hero.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. It adds watermarks, page numbers and Bates numbers, and it runs on your Mac with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No watermark?",
+   "before": "watermark strings: 0",
+   "after": "Add a watermark, then save"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Watermark\nin Preview?",
+   "lines": [
+    "watermark strings: 0"
+   ],
+   "hl": "watermark strings: 0"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Add a watermark to a PDF",
+   "img": "video/assets/howto/modernpaper/watermark-pdf-mac/pages.jpg",
+   "zoom": 1.3,
+   "pos": "50% 20%"
+  }
+ }
+}
