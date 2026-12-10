@@ -32,6 +32,7 @@ ICONS = {
     "submit": '<circle cx="10" cy="10" r="6.5"/><path d="M7.2 10.2l2 2 3.8-4"/>',
     "review": '<path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/>',
     "files": '<rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M4 14l4-4 3 3 2-2 3 3"/>',
+    "social": '<rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M8.5 7.8l3.5 2.2-3.5 2.2z"/>',
     "design": '<circle cx="8" cy="8" r="4"/><rect x="9.5" y="9.5" width="7" height="7" rx="1"/>',
     "privacy": '<path d="M10 3.5l5.5 2v4.5c0 3.5-2.5 5.5-5.5 6.5-3-1-5.5-3-5.5-6.5V5.5z"/>',
     "util": '<rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/>'
@@ -70,6 +71,7 @@ GROUPS = [
         ("csv-to-json", "CSV to JSON"), ("json-to-csv", "JSON to CSV"), ("vtt-to-srt", "VTT to SRT"),
         ("srt-to-vtt", "SRT to VTT")]),
     ("design", "Make a logo", [("photo-to-logo", "Photo to Logo")]),
+    ("social", "Video and social", [("caption-safe-zone-checker", "Caption Safe-Zone Checker")]),
     ("privacy", "Files and privacy", [
         ("pdf-tools", "PDF Tools"), ("metadata-cleaner", "Metadata Cleaner"),
         ("pdf-redaction-checker", "PDF Redaction Checker"), ("pii-checker", "PII Checker"),
@@ -142,7 +144,7 @@ APP_FOR = {
     "pdf-to-text": "tapefolio", "vtt-to-srt": "tapefolio", "srt-to-vtt": "tapefolio",
     # Other
     "mac-keyboard-tester": "keyfeel",
-    "stock-keyword-cleaner": "lenscrib",
+    "stock-keyword-cleaner": "lenscrib", "caption-safe-zone-checker": "lenscrib",
     # paper-review, response-review (paid products themselves), retraction-check, photo-to-logo: no card.
 }
 

@@ -15,7 +15,7 @@
 
 export const TOOL_SLUGS = [
   "abstract-checker", "academic-email-signature", "anonymity-check", "arxiv-latex-cleaner", "avif-to-jpg", "bib-builder", "bib-validator",
-  "camera-ready-checker", "citation-gap", "citation-generator", "cover-letter", "csv-to-json", "csv-to-xlsx", "equation-renderer", "file-to-markdown",
+  "camera-ready-checker", "caption-safe-zone-checker", "citation-gap", "citation-generator", "cover-letter", "csv-to-json", "csv-to-xlsx", "equation-renderer", "file-to-markdown",
   "heic-to-jpg", "icns-to-png", "ico-to-png", "image-to-base64", "jpg-to-pdf", "json-to-csv", "latex-diff", "latex-table-generator", "latex-to-pdf", "latex-to-word", "mac-keyboard-tester", "markdown-to-pdf",
   "metadata-cleaner", "paper-review", "pdf-citation-generator", "pdf-redaction-checker", "pdf-structure", "pdf-to-jpg", "pdf-to-text", "pdf-tools", "photo-to-logo", "pii-checker", "png-to-icns", "png-to-ico", "png-to-jpg",
   "reference-converter",
@@ -24,7 +24,7 @@ export const TOOL_SLUGS = [
   "word-to-latex", "xlsx-to-csv", "xlsx-to-json", "xlsx-to-latex",
 ];
 export const OUTCOMES = ["ok", "error", "limit"];
-export const OFFER_APPS = ["moderntex", "tapefolio", "outbound-veil", "vitae", "nee", "modernpaper", "suite"];
+export const OFFER_APPS = ["moderntex", "tapefolio", "outbound-veil", "vitae", "nee", "modernpaper", "lenscrib", "suite"];
 export const COUNT_FIELDS = ["runs", "ok", "error", "limit", "offerViews", "offerClicks", "railClicks"];
 /** The beacon event types this module counts. tool_use is also stored as an event record by track.mjs, as before. */
 export const COUNTED_TYPES = ["tool_use", "tool_outcome", "offer_view", "offer_click"];
