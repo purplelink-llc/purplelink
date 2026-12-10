@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Caption Safe-Zone Checker: TikTok, Reels and Shorts Overlay Zones | Purplelink</title>
+    <meta name="description" content="Drop a vertical video frame or a short video and see where TikTok, Instagram Reels and YouTube Shorts put their buttons and captions over it, with a warning when faces or text fall underneath. Runs in your browser.">
+    <link rel="canonical" href="https://purplelink.llc/tools/caption-safe-zone-checker/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Caption Safe-Zone Checker">
+    <meta property="og:description" content="See where TikTok, Reels and Shorts cover your frame, and get a warning when a face or caption sits underneath. Free, and the file stays in your browser.">
+    <meta property="og:url" content="https://purplelink.llc/tools/caption-safe-zone-checker/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/tools-caption-safe-zone-checker.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Caption Safe-Zone Checker">
+    <meta name="twitter:description" content="See where TikTok, Reels and Shorts cover your frame, and get a warning when a face or caption sits underneath. Free, and the file stays in your browser.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/tools-caption-safe-zone-checker.jpg">
+    <meta name="twitter:image:alt" content="Caption Safe-Zone Checker">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "dateModified": "2026-12-09",
+      "name": "Caption Safe-Zone Checker",
+      "url": "https://purplelink.llc/tools/caption-safe-zone-checker/",
+      "description": "Drop a vertical video frame or a short video and see where TikTok, Instagram Reels and YouTube Shorts put their buttons and captions over it, with a warning when faces or text fall underneath. Runs in your browser.",
+      "applicationCategory": "MultimediaApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to check a video frame against TikTok, Reels and Shorts safe zones",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "name": "Add a frame or a video",
+          "text": "Choose an image or a video, or drop it on the box. For a video, move the slider to the frame you want to check."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Read the zones",
+          "text": "Each platform you pick is drawn over the frame: shaded areas where its interface sits, and an outline around the area left clear."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Check the results",
+          "text": "The list says which checks ran and which did not, and names each face, text block or caption area that falls under a zone."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Mark your caption area",
+          "text": "Turn on Mark the caption area, then drag on the frame or type the edges. It is checked against every zone, with no detector needed."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is my video or image uploaded?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The file is read in your browser. An image is decoded on the page, and a video is played from a temporary address that exists only in your browser tab. Nothing is sent to Purplelink or anyone else. The page sends an anonymous count that the tool was used."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it find faces and text on its own?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Only when your browser has the Shape Detection API: FaceDetector and TextDetector. Some Chrome and Edge builds have them, mostly on Android, and Safari and Firefox do not. The results list says for each one whether it ran. When it did not, nothing is said about faces or text from it, and you can use the caption box and the edge estimate instead."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the edge estimate?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is not a detector. It measures how many pixels under each zone sit on a sharp light-to-dark edge, then compares that with the whole frame. Text has a lot of those edges, so a high number under the bottom zone can mean captions or a sign. A busy background, a patterned shirt or foliage can produce the same number. It is labelled an estimate wherever it appears."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How are the zones chosen?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "From the figures in the numbers note below, rounded up so the zones err on the large side. TikTok, Instagram and YouTube do not publish an exact spec for ordinary posts, and the apps change their layouts. Treat the zones as a guide and check a draft in each app before you post."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does it say the frame is not 9:16?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The zones are shares of the frame, so they only mean something on a vertical 9:16 frame such as 1080 by 1920. A wider or squarer picture is drawn the same way, and the warning tells you to crop it first."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why will my video not load?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Browsers play MP4 (H.264) and WebM most reliably. Some MOV files, and HEVC video in browsers other than Safari, will not play. Export one frame as an image and drop that, or convert the video to H.264."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Tools",
+          "item": "https://purplelink.llc/tools/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Caption Safe-Zone Checker",
+          "item": "https://purplelink.llc/tools/caption-safe-zone-checker/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/tools/shell.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <link rel="stylesheet" href="/tools/caption-safe-zone-checker/safe-zone.css">
+    <script src="/tools/caption-safe-zone-checker/safe-zone-core.js" defer></script>
+    <script src="/tools/caption-safe-zone-checker/safe-zone.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+    <script src="/tools/shell.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/" aria-current="page">Tools</a>
+        <a href="/guides/">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <!-- tools-rail -->
+    <nav class="tool-rail" id="tool-rail" aria-label="Tools" data-tool-rail>
+      <div class="tool-rail-head">
+        <a class="tool-rail-title" href="/tools/">All tools</a>
+      </div>
+      <div class="tool-rail-groups">
+        <div class="tool-rail-group" data-group="latex">
+          <p class="tool-rail-group-head" id="rail-h-latex"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5l1-3.5 7.5-7.5 2.5 2.5-7.5 7.5z"/><path d="M11.5 6l2.5 2.5"/></svg><span class="tool-rail-group-name">Write in LaTeX</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-latex" aria-labelledby="rail-h-latex">
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/equation-renderer/">Equation Renderer</a></li>
+            <li><a href="/tools/latex-table-generator/">LaTeX Table Generator</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="convert">
+          <p class="tool-rail-group-head" id="rail-h-convert"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h11M12 4.5l3 3-3 3"/><path d="M16 12.5H5M8 9.5l-3 3 3 3"/></svg><span class="tool-rail-group-name">Convert between formats</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-convert" aria-labelledby="rail-h-convert">
+            <li><a href="/tools/latex-to-word/">LaTeX to Word</a></li>
+            <li><a href="/tools/word-to-latex/">Word to LaTeX</a></li>
+            <li><a href="/tools/markdown-to-pdf/">Markdown to PDF or Word</a></li>
+            <li><a href="/tools/file-to-markdown/">File to Markdown</a></li>
+            <li><a href="/tools/pdf-structure/">PDF to Structured Data</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="cites">
+          <p class="tool-rail-group-head" id="rail-h-cites"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg><span class="tool-rail-group-name">Citations and references</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-cites" aria-labelledby="rail-h-cites">
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/retraction-check/">Retraction Checker</a></li>
+            <li><a href="/tools/bib-builder/">BibTeX Builder</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/pdf-citation-generator/">PDF Citation Generator</a></li>
+            <li><a href="/tools/reference-converter/">Reference Converter</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="submit">
+          <p class="tool-rail-group-head" id="rail-h-submit"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M7.2 10.2l2 2 3.8-4"/></svg><span class="tool-rail-group-name">Before you submit</span><span class="tool-rail-count">7</span></p>
+          <ul id="rail-g-submit" aria-labelledby="rail-h-submit">
+            <li><a href="/tools/submission-checklist/">Submission Checklist</a></li>
+            <li><a href="/tools/abstract-checker/">Abstract Checker</a></li>
+            <li><a href="/tools/thesis-format-checker/">Thesis Format Checker</a></li>
+            <li><a href="/tools/camera-ready-checker/">Camera-Ready PDF Checker</a></li>
+            <li><a href="/tools/reproducibility-checker/">Replication Package Checker</a></li>
+            <li><a href="/tools/arxiv-latex-cleaner/">arXiv LaTeX Cleaner</a></li>
+            <li><a href="/tools/response-letter-template/">Response Letter Template</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="review">
+          <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-review" aria-labelledby="rail-h-review">
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/response-review/">Response to Reviewers</a></li>
+            <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
+            <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
+            <li><a href="/tools/cover-letter/">Cover Letter</a></li>
+            <li><a href="/tools/resume-review/">Resume Review</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="files">
+          <p class="tool-rail-group-head" id="rail-h-files"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M4 14l4-4 3 3 2-2 3 3"/></svg><span class="tool-rail-group-name">Convert files</span><span class="tool-rail-count">22</span></p>
+          <ul id="rail-g-files" aria-labelledby="rail-h-files">
+            <li><a href="/tools/heic-to-jpg/">HEIC to JPG</a></li>
+            <li><a href="/tools/webp-to-png/">WebP to PNG</a></li>
+            <li><a href="/tools/png-to-jpg/">PNG to JPG</a></li>
+            <li><a href="/tools/avif-to-jpg/">AVIF to JPG</a></li>
+            <li><a href="/tools/tiff-to-jpg/">TIFF to JPG</a></li>
+            <li><a href="/tools/svg-to-png/">SVG to PNG</a></li>
+            <li><a href="/tools/png-to-icns/">PNG to ICNS</a></li>
+            <li><a href="/tools/icns-to-png/">ICNS to PNG</a></li>
+            <li><a href="/tools/png-to-ico/">PNG to ICO</a></li>
+            <li><a href="/tools/ico-to-png/">ICO to PNG</a></li>
+            <li><a href="/tools/image-to-base64/">Image to Base64</a></li>
+            <li><a href="/tools/jpg-to-pdf/">JPG to PDF</a></li>
+            <li><a href="/tools/pdf-to-jpg/">PDF to JPG</a></li>
+            <li><a href="/tools/pdf-to-text/">PDF to Text</a></li>
+            <li><a href="/tools/csv-to-xlsx/">CSV to XLSX</a></li>
+            <li><a href="/tools/xlsx-to-csv/">XLSX to CSV</a></li>
+            <li><a href="/tools/xlsx-to-json/">XLSX to JSON</a></li>
+            <li><a href="/tools/xlsx-to-latex/">Excel to LaTeX</a></li>
+            <li><a href="/tools/csv-to-json/">CSV to JSON</a></li>
+            <li><a href="/tools/json-to-csv/">JSON to CSV</a></li>
+            <li><a href="/tools/vtt-to-srt/">VTT to SRT</a></li>
+            <li><a href="/tools/srt-to-vtt/">SRT to VTT</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="design">
+          <p class="tool-rail-group-head" id="rail-h-design"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><rect x="9.5" y="9.5" width="7" height="7" rx="1"/></svg><span class="tool-rail-group-name">Make a logo</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-design" aria-labelledby="rail-h-design">
+            <li><a href="/tools/photo-to-logo/">Photo to Logo</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="social" data-current>
+          <p class="tool-rail-group-head" id="rail-h-social"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M8.5 7.8l3.5 2.2-3.5 2.2z"/></svg><span class="tool-rail-group-name">Video and social</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-social" aria-labelledby="rail-h-social">
+            <li><a href="/tools/caption-safe-zone-checker/" aria-current="page">Caption Safe-Zone Checker</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="privacy">
+          <p class="tool-rail-group-head" id="rail-h-privacy"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l5.5 2v4.5c0 3.5-2.5 5.5-5.5 6.5-3-1-5.5-3-5.5-6.5V5.5z"/></svg><span class="tool-rail-group-name">Files and privacy</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-privacy" aria-labelledby="rail-h-privacy">
+            <li><a href="/tools/pdf-tools/">PDF Tools</a></li>
+            <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a></li>
+            <li><a href="/tools/pdf-redaction-checker/">PDF Redaction Checker</a></li>
+            <li><a href="/tools/pii-checker/">PII Checker</a></li>
+            <li><a href="/tools/transcript-cleaner/">Transcript Cleaner</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="util">
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-util" aria-labelledby="rail-h-util">
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
+            <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="tool-rail-app" aria-label="Lenscrib, from the same studio">
+        <p class="tool-rail-app-by">From the same studio</p>
+        <a class="tool-rail-app-link" href="/lenscrib/?utm_source=tool-caption-safe-zone-checker&amp;utm_medium=tool&amp;utm_campaign=lenscrib&amp;utm_content=rail" data-track="offer_click" data-track-meta="rail:lenscrib">
+          <img src="/assets/lenscrib-icon-128.webp" alt="" width="36" height="36" loading="lazy" decoding="async">
+          <span class="tool-rail-app-name">Lenscrib</span>
+        </a>
+        <p class="tool-rail-app-line">Drafts a title, description and keywords for each stock photo, and writes them into your files.</p>
+        <p class="tool-rail-app-meta">$19.99 once, after a free 7-day trial.</p>
+      </aside>
+    </nav>
+    <!-- /tools-rail -->
+
+    <main id="main-content">
+      <a class="back-link" href="/tools/">&#8592; All tools</a>
+      <div class="tools-hero">
+        <p class="eyebrow">Free web tool</p>
+        <h1>Caption Safe-Zone Checker</h1>
+        <p>Drop a vertical video frame or a short video and see where TikTok, Instagram Reels and YouTube Shorts put their buttons, captions and profile bar over it. Where your browser can find faces or text, the tool warns you when they sit under those areas. <strong>The file is read in your browser and is never uploaded.</strong></p>
+        <p class="page-updated">Updated <time datetime="2026-12-09">December 9, 2026</time></p>
+      </div>
+
+      <div class="tool-app sz-app">
+        <div class="sz-drop" id="sz-drop">
+          <label for="sz-file" class="sz-drop-label"><strong>Choose an image or a video</strong> or drop it here</label>
+          <input id="sz-file" type="file" accept="image/*,video/*">
+          <p class="sz-hint">PNG, JPG, WebP, MP4, MOV or WebM. A 9:16 frame such as 1080 by 1920 works best.</p>
+        </div>
+
+        <p class="sz-status" id="sz-status" role="status" aria-live="polite"></p>
+
+        <div class="sz-stage" id="sz-stage" hidden>
+          <div class="sz-view">
+            <div class="sz-scrub" id="sz-scrub-wrap" hidden>
+              <label for="sz-scrub">Frame to check</label>
+              <input id="sz-scrub" type="range" min="0" max="1" step="0.1" value="0" aria-describedby="sz-scrub-time">
+              <p class="sz-scrub-time" id="sz-scrub-time"></p>
+            </div>
+            <canvas class="sz-canvas" id="sz-canvas" width="270" height="480" role="img" aria-label="Your frame with platform zones drawn over it. The results below describe each warning in text."></canvas>
+          </div>
+
+          <fieldset class="sz-box sz-fieldset">
+            <legend>Platforms to show</legend>
+            <label class="sz-check" for="sz-p-tiktok"><input type="checkbox" id="sz-p-tiktok" checked><span class="sz-sw sz-sw-tiktok" aria-hidden="true"></span>TikTok (solid outline)</label>
+            <label class="sz-check" for="sz-p-reels"><input type="checkbox" id="sz-p-reels" checked><span class="sz-sw sz-sw-reels" aria-hidden="true"></span>Instagram Reels (dashed outline)</label>
+            <label class="sz-check" for="sz-p-shorts"><input type="checkbox" id="sz-p-shorts" checked><span class="sz-sw sz-sw-shorts" aria-hidden="true"></span>YouTube Shorts (dotted outline)</label>
+            <p class="sz-hint">Shaded areas are covered by the app. The outline marks the area left clear. White boxes are faces and violet boxes are text, when the browser found any.</p>
+          </fieldset>
+
+          <fieldset class="sz-box sz-fieldset">
+            <legend>Caption area</legend>
+            <label class="sz-check" for="sz-mark-on"><input type="checkbox" id="sz-mark-on">Mark the caption area</label>
+            <p class="sz-hint">Drag on the frame, or type the edges as a percent of the frame. This works in every browser and is checked against each zone.</p>
+            <div class="sz-marks">
+              <div class="sz-field"><label for="sz-m-top">Top</label><input id="sz-m-top" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+              <div class="sz-field"><label for="sz-m-bottom">Bottom</label><input id="sz-m-bottom" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+              <div class="sz-field"><label for="sz-m-left">Left</label><input id="sz-m-left" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+              <div class="sz-field"><label for="sz-m-right">Right</label><input id="sz-m-right" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+            </div>
+          </fieldset>
+
+          <section class="sz-results" id="sz-results" aria-label="Results" aria-live="polite"></section>
+        </div>
+      </div>
+
+      <section class="tool-howto">
+        <h2>How to check a video against the TikTok, Reels and Shorts safe zones</h2>
+        <ol>
+          <li><strong>Add a frame or a video.</strong> Choose an image or a video, or drop it on the box. For a video, move the slider to the frame you want to check.</li>
+          <li><strong>Read the zones.</strong> Each platform you pick is drawn over the frame: shaded areas where its interface sits, and an outline around the area left clear.</li>
+          <li><strong>Check the results.</strong> The list says which checks ran and which did not, and names each face, text block or caption area that falls under a zone.</li>
+          <li><strong>Mark your caption area.</strong> Turn on Mark the caption area, then drag on the frame or type the edges. It is checked against every zone, with no detector needed.</li>
+        </ol>
+      </section>
+
+      <section class="tool-howto sz-numbers" id="numbers">
+        <h2>The numbers</h2>
+        <p>Shares of the frame that each app covers, rounded up from the sources below. On a 1080 by 1920 frame, 1% of the height is about 19 px and 1% of the width is about 11 px.</p>
+        <div class="sz-table-wrap" role="region" aria-label="Zone sizes table" tabindex="0">
+          <table class="sz-table" id="sz-table">
+            <caption class="visually-hidden">Zone sizes by platform, as a percent of the frame</caption>
+            <thead><tr><th scope="col">Platform</th><th scope="col">Top</th><th scope="col">Bottom</th><th scope="col">Right buttons</th><th scope="col">Left</th></tr></thead>
+            <tbody>
+              <tr data-platform="tiktok"><th scope="row">TikTok</th><td>6%</td><td>20%</td><td>12%</td><td>6%</td></tr>
+              <tr data-platform="reels"><th scope="row">Instagram Reels</th><td>14%</td><td>35%</td><td>8%</td><td>6%</td></tr>
+              <tr data-platform="shorts"><th scope="row">YouTube Shorts</th><td>7%</td><td>19%</td><td>9%</td><td>0%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Meta's ad specs for Reels and Stories, as summarised by <a href="https://billo.app/blog/meta-ads-safe-zones" rel="noopener">Billo</a> (November 2026): 14% at the top, 20 to 35% at the bottom, 6% at the sides. Meta states these for ads. It does not publish a spec for ordinary Reels.</li>
+          <li><a href="https://adaptlypost.com/blog/social-media-safe-zones-2026-complete-guide" rel="noopener">Adaptly's safe-zone guide</a>, which lists pixels on a 1080 by 1920 frame: TikTok 108 top, 320 bottom (370 for ads), 60 left, 120 right. Reels 210 top, 310 bottom, 84 right. Shorts 120 top, 300 bottom (360 with the description open), 96 right. It cites no official source and calls its numbers conservative.</li>
+          <li><a href="https://reap.video/blog/short-form-video-safe-zones" rel="noopener">Reap</a> (September 2026) suggests about 15% at the top, 25 to 35% at the bottom and 10 to 15% at the sides for a post that goes to all three apps, and says these are working margins, not official ones. If one video goes everywhere, use more room than the table.</li>
+        </ul>
+        <p>These numbers drift. The apps change their buttons, add captions and show a longer description on some posts, and none of the three publishes a fixed spec for ordinary posts. Last checked December 9, 2026. Treat the zones as a guide, and look at a draft in each app before you post.</p>
+      </section>
+
+      <section class="tool-faq">
+        <h2>Questions</h2>
+        <p>To tidy keyword lists for stock photos, use the <a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a>. To convert subtitle files, use <a href="/tools/srt-to-vtt/">SRT to VTT</a> or <a href="/tools/vtt-to-srt/">VTT to SRT</a>.</p>
+        <details><summary>Is my video or image uploaded?</summary><div class="faq-body">No. The file is read in your browser. An image is decoded on the page, and a video is played from a temporary address that exists only in your browser tab. Nothing is sent to Purplelink or anyone else. The page sends an anonymous count that the tool was used.</div></details>
+        <details><summary>Does it find faces and text on its own?</summary><div class="faq-body">Only when your browser has the Shape Detection API: FaceDetector and TextDetector. Some Chrome and Edge builds have them, mostly on Android, and Safari and Firefox do not. The results list says for each one whether it ran. When it did not, nothing is said about faces or text from it, and you can use the caption box and the edge estimate instead.</div></details>
+        <details><summary>What is the edge estimate?</summary><div class="faq-body">It is not a detector. It measures how many pixels under each zone sit on a sharp light-to-dark edge, then compares that with the whole frame. Text has a lot of those edges, so a high number under the bottom zone can mean captions or a sign. A busy background, a patterned shirt or foliage can produce the same number. It is labelled an estimate wherever it appears.</div></details>
+        <details><summary>How are the zones chosen?</summary><div class="faq-body">From the figures in the numbers note below, rounded up so the zones err on the large side. TikTok, Instagram and YouTube do not publish an exact spec for ordinary posts, and the apps change their layouts. Treat the zones as a guide and check a draft in each app before you post.</div></details>
+        <details><summary>Why does it say the frame is not 9:16?</summary><div class="faq-body">The zones are shares of the frame, so they only mean something on a vertical 9:16 frame such as 1080 by 1920. A wider or squarer picture is drawn the same way, and the warning tells you to crop it first.</div></details>
+        <details><summary>Why will my video not load?</summary><div class="faq-body">Browsers play MP4 (H.264) and WebM most reliably. Some MOV files, and HEVC video in browsers other than Safari, will not play. Export one frame as an image and drop that, or convert the video to H.264.</div></details>
+      </section>
+      <!-- tool-offer -->
+      <aside class="tool-offer" aria-label="About Lenscrib" data-offer="lenscrib">
+        <p class="tool-offer-hook">This checks frames for video and social posts, not stock photos.</p>
+        <p>Lenscrib is for stock photo contributors. It drafts a title, a description and keywords for each photo on your Mac and writes them into your image files, and its submission check looks for visible text such as signs and brands and for faces that need a model release.</p>
+        <p class="tool-offer-meta">Free for 7 days, then $19.99 once. Needs macOS 14 or later on a Mac with Apple silicon.</p>
+        <a class="tool-offer-link" href="/lenscrib/?utm_source=tool-caption-safe-zone-checker&amp;utm_medium=tool&amp;utm_campaign=lenscrib" data-track="offer_click" data-track-meta="lenscrib">See Lenscrib</a>
+      </aside>
+      <!-- /tool-offer -->
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+    <script src="/analytics.js" defer></script>
+  </body>
+</html>

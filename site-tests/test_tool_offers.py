@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import tool_offers as T  # noqa: E402
 
 TOOL_DIRS = sorted(p.parent.name for p in (SITE / "tools").glob("*/index.html"))
-APPS = {"moderntex", "tapefolio", "outbound-veil", "vitae", "modernpaper"}
+APPS = {"moderntex", "tapefolio", "outbound-veil", "vitae", "modernpaper", "lenscrib"}
 FORBIDDEN = ("/keyfeel/", "/legroom/", "/panely/", "/summonly/", "/batterymeter/")
 CARD = re.compile(r'<aside class="tool-offer"[^>]*>.*?</aside>', re.S)
 
@@ -83,6 +83,7 @@ class ToolOffers(unittest.TestCase):
             "outbound-veil": ["$29.99", "7 days", "macOS 14 or later", "It will miss some things", "not a compliance product"],
             "vitae": ["The app is free, with no limits on your record", "macOS 15 Sequoia or later"],
             "modernpaper": ["$49", "Try it free for 7 days", "Needs macOS 14 or later"],
+            "lenscrib": ["$19.99", "7 days", "macOS 14 or later", "Apple silicon", "visible text", "model release"],
         }
         for app, phrases in must.items():
             page = text_of(f"{app}/index.html")
@@ -97,6 +98,7 @@ class ToolOffers(unittest.TestCase):
             "bib-builder": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),
             "citation-generator": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),
             "pdf-citation-generator": ("modernpaper", ["Highlights, notes and drawings", "A search index across your PDFs", "OCR so scanned articles search like any other file"]),
+            "caption-safe-zone-checker": ("lenscrib", ["drafts a title, a description and keywords for each photo", "writes them into your image files", "visible text such as signs and brands", "faces that need a model release"]),
             "reference-converter": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),
             "word-to-latex": ("moderntex", ["shows a structured sidebar", "Synchronized PDF preview", "plain explanations"]),
             "latex-table-generator": ("moderntex", ["Table editor", "Paste a range from Excel or Google Sheets", "Resize columns by dragging", "booktabs-style LaTeX"]),

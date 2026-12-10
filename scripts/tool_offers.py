@@ -10,8 +10,8 @@ Idempotent: it removes the old generic ModernTex block and any earlier offer car
 card for the tools listed here. It touches nothing else on a page.
 
 Rules (docs/growth-briefs/delphi-2026-10/FINAL-REPORT.md, section 6): no discounts, bundles or
-education pricing, no social proof, no compliance claims. Only ModernTex, Tapefolio, Outbound Veil
-and Vitae are ever offered from a tool page.
+education pricing, no social proof, no compliance claims. Only ModernTex, Tapefolio, Outbound Veil,
+Vitae, ModernPaper and Lenscrib are ever offered from a tool page.
 """
 import re
 import sys
@@ -38,6 +38,11 @@ APPS = {
         "name": "Outbound Veil",
         "href": "/outbound-veil/",
         "meta": "Free for 7 days, then $29.99 once. Needs macOS 14 or later.",
+    },
+    "lenscrib": {
+        "name": "Lenscrib",
+        "href": "/lenscrib/",
+        "meta": "Free for 7 days, then $19.99 once. Needs macOS 14 or later on a Mac with Apple silicon.",
     },
     "modernpaper": {
         "name": "ModernPaper",
@@ -82,6 +87,11 @@ OFFERS = {
         "modernpaper",
         "This cites one PDF at a time and keeps nothing.",
         "ModernPaper is a PDF reader for papers, with highlights and notes, a search index across your PDFs, and OCR so scanned articles search like any other file.",
+    ),
+    "caption-safe-zone-checker": (
+        "lenscrib",
+        "This checks frames for video and social posts, not stock photos.",
+        "Lenscrib is for stock photo contributors. It drafts a title, a description and keywords for each photo on your Mac and writes them into your image files, and its submission check looks for visible text such as signs and brands and for faces that need a model release.",
     ),
     "reference-converter": (
         "moderntex",
