@@ -903,10 +903,11 @@ def collect_depositphotos(page):
         if m:
             out[key] = int(m.group(1))
     if "sales.html" in r["sales_url"]:
-        # Last cell is NET EARNED; rows are one sale each.
+        # Last cell is NET EARNED; rows are one sale each. The "Balance: $0.00" in the page header is the BUYER
+        # credit balance, not contributor earnings: reading it kept the balance at $0.00 through four sales
+        # (2026-10-28 to 2026-12-01), so none reached the dashboard. Earnings are the sum of the Net Earned cells.
         out["sales"] = len(r["rows"])
-        mb = re.search(r"Balance\s*:?\s*\$\s*([\d,]+\.?\d*)", t)
-        out["balance"] = num(mb.group(1)) if mb else round(sum(num(row[-1]) or 0 for row in r["rows"]), 2)
+        out["balance"] = round(sum(num(row[-1]) or 0 for row in r["rows"]), 3)
     return out
 
 
