@@ -98,7 +98,9 @@
       setStatus("This browser cannot play that video. Try an MP4 (H.264), or export one frame as an image and drop that.");
       track("tool_outcome", "error");
     });
-    v.src = videoUrl;
+    // The address comes from URL.createObjectURL on the chosen file. Only a blob: address is ever handed to the player.
+    if (!/^blob:/.test(videoUrl)) { setStatus("This browser could not open that video."); return; }
+    v.src = videoUrl.replace(/[^\x21-\x7e]/g, "");
     setStatus("Reading the video.");
   }
 
