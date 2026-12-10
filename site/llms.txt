@@ -22,7 +22,7 @@
 2. **Paid AI manuscript tools** — Paper Review and six smaller pre-submission checks, $2-$39 per use, no account.
 3. **Free in-browser tools and guides** — LaTeX compilation, BibTeX validation, citation generation, format conversion, and how-to guides for academic writing.
 4. **iOS apps** — GlobePin (travel mapping, shipping) and haea (on-device health analytics, in development).
-5. **Games** — Circled Hoops (free weekly fantasy basketball on the web, iPhone app in App Store review).
+5. **Games** — Circled Hoops (free weekly fantasy basketball on the web and the iPhone App Store).
 
 ## Products — available now
 
@@ -222,7 +222,8 @@
 - **Key differentiators:** 3D globe view for route visualization; complete flight log with stats; travel goals tied to actual history; anniversary reminders; iCloud sync without a separate account; no social network features
 
 ### Circled Hoops (web and iOS)
-- **Platform:** Web (https://circledhoops.com). The iPhone app is in App Store review.
+- **Platform:** Web (https://circledhoops.com) and iPhone (App Store, iOS 15 or later, since 2026-12-09).
+- **App Store:** https://apps.apple.com/us/app/circled-hoops/id6826945896
 - **Category:** Game / fantasy basketball
 - **Description:** Free weekly fantasy basketball. You set eight starters and circle one game for each, and only the circled games count. So games played no longer decide the week; the skill is picking the right night (back-to-backs, rest nights, slow defenses).
 - **Features (all live):** live snake and auction drafts with queues and autopick; trades with a league vote or commissioner review; FAAB waivers and IR; dynasty leagues with rookie drafts; median scoring; league chat with a recap every Monday; bots that fill empty teams and play well, which friends can take over; push and email reminders; bench backups whose game counts if a starter sits; auto-set.
@@ -300,7 +301,7 @@
   - Lockerlink has moved to Circled Hoops and is now an NBA-only daily game: https://circledhoops.com/games/lockerlink
 - Guides: https://purplelink.llc/guides/
 - GlobePin (iOS, free with ads, Pro $9.99 once, shipping): https://purplelink.llc/globepin/
-- Circled Hoops (free weekly fantasy basketball, web; iPhone app in App Store review): https://purplelink.llc/circled-hoops/
+- Circled Hoops (free weekly fantasy basketball, web and iPhone App Store): https://purplelink.llc/circled-hoops/
 - haea (iOS, in development): https://purplelink.llc/haea/
 - Kits (downloadable automation systems): https://purplelink.llc/kits/
 - About: https://purplelink.llc/about/
