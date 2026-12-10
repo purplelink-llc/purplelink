@@ -683,6 +683,70 @@ def inject_figure_placeholders(tex: str) -> str | None:
     return tex[:at] + _FIGURE_PLACEHOLDER + "\n" + tex[at:]
 
 
+# Fonts that templates written on Windows or macOS name with fontspec, which the compile server (Linux, TeX Live)
+# does not have, mapped to an installed font with the same metrics where one exists, so line and page breaks stay
+# close. Each target was confirmed with a live XeLaTeX compile on 2026-12-09.
+SYSTEM_FONT_SUBSTITUTES = {
+    "times new roman": "TeX Gyre Termes",
+    "times": "TeX Gyre Termes",
+    "arial": "Arimo",
+    "helvetica": "TeX Gyre Heros",
+    "helvetica neue": "TeX Gyre Heros",
+    "courier new": "TeX Gyre Cursor",
+    "courier": "TeX Gyre Cursor",
+    "calibri": "Carlito",
+    "cambria": "Caladea",
+}
+_FONT_NOT_FOUND = re.compile(r'The font "([^"]{1,80})" cannot\s*be\s*found', re.IGNORECASE)
+
+
+def missing_system_fonts(log_text: str) -> list[str]:
+    """Font names fontspec reported as not found, as written in the document, without repeats. The log is read
+    with its line breaks removed, because TeX wraps log lines at 79 characters, also inside a font name."""
+    return list(dict.fromkeys(_FONT_NOT_FOUND.findall(log_text.replace("\n", ""))))
+
+
+def substitute_system_fonts(tex: str, missing: list[str]) -> str | None:
+    r"""Replace each missing font that has a known substitute, where the document gives it as a whole braced
+    argument ({Times New Roman}, as in \setmainfont{Times New Roman}). Returns None when any missing font has no
+    substitute (the run would fail on it anyway) or nothing changed."""
+    if not missing or any(name.strip().lower() not in SYSTEM_FONT_SUBSTITUTES for name in missing):
+        return None
+    out = tex
+    for name in missing:
+        target = SYSTEM_FONT_SUBSTITUTES[name.strip().lower()]
+        out = re.sub(r"\{\s*" + re.escape(name) + r"\s*\}", lambda _m: "{" + target + "}", out)
+    return None if out == tex else out
+
+
+def font_substitution_note(name: str) -> str:
+    """The note shown with a PDF compiled with a substitute for *name* (see SYSTEM_FONT_SUBSTITUTES)."""
+    target = SYSTEM_FONT_SUBSTITUTES[name.strip().lower()]
+    return (f"{name} is not installed on our server, so this PDF uses {target}, which has the same letter widths. "
+            f"Compiled on your own computer, the document will use {name}.")
+
+
+def figure_placeholder_note(names: list[str]) -> str:
+    """The note shown with a PDF whose missing figures were drawn as labelled boxes."""
+    shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
+    what = "1 figure was" if len(names) == 1 else f"{len(names)} figures were"
+    return (f"{what} not in the upload, so each is drawn as a labelled box: {shown}. To include them, upload a .zip "
+            f"with main.tex and the figures.")
+
+
+def compile_notes_header(notes: list[str], limit: int = 2000) -> str:
+    """Notes as a JSON list for an HTTP header: ASCII only (json escapes the rest, file names included), notes
+    dropped from the end until it fits in *limit* bytes."""
+    import json
+    keep = list(notes)
+    while keep:
+        value = json.dumps(keep, ensure_ascii=True)
+        if len(value) <= limit:
+            return value
+        keep.pop()
+    return "[]"
+
+
 def inject_diff_legend(diff_tex: str) -> str:
     r"""Insert a 'how to read this diff' box immediately after \maketitle.
 

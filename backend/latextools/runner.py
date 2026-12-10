@@ -10,7 +10,7 @@ import os
 import signal
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from latextools import core, texflatten
@@ -26,6 +26,9 @@ class CompileResult:
     errors: list[dict]
     log: str
     timed_out: bool = False
+    # Plain-language notes on what the compiler changed to produce the PDF (a substituted font, figures drawn as
+    # boxes). Sent with the PDF in the X-Compile-Notes header and shown above the preview.
+    notes: list[str] = field(default_factory=list)
 
 
 _BUILD_FILES = ("pdf", "log", "aux", "fdb_latexmk", "fls", "out", "toc", "bbl", "blg", "xdv", "synctex.gz")
@@ -44,22 +47,43 @@ def run_compile(
     With *figure_placeholders* (single .tex uploads only: there is no folder the figures could be in), a run that
     stops only on missing figures is compiled once more with each figure drawn as a labelled box. If that second
     run does not give a clean PDF, the first run's errors are returned unchanged.
+
+    A run that stops because fontspec cannot find a Windows or macOS font (Times New Roman, Arial, Calibri...)
+    is compiled once more with an installed font of the same metrics (core.SYSTEM_FONT_SUBSTITUTES), under
+    the same rule: the first run's errors come back unless the repaired run gives a clean PDF.
     """
     started = time.monotonic()
     first = _compile_once(workdir, tex_source, engine, timeout)
-    if first.ok or first.timed_out or not figure_placeholders or not core.only_missing_images(first.log):
-        return first
-    tex = (Path(workdir) / "main.tex").read_text(encoding="utf-8", errors="replace")
-    patched = core.inject_figure_placeholders(tex)
-    remaining = int(timeout - (time.monotonic() - started))
-    if patched is None or remaining < _MIN_RETRY_SECONDS:
-        return first
-    for ext in _BUILD_FILES:
-        (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
-    second = _compile_once(workdir, patched, engine, remaining)
-    if second.ok:
-        logger.info("compile ok with %d figure placeholder(s)", len(core.missing_files(first.log)))
-        return second
+    res = first
+    # Up to two repairs, in the order TeX meets the problems: a font fontspec cannot find (it stops in the
+    # preamble), then missing figures. Each runs only if the previous run failed on exactly that.
+    notes: list[str] = []
+    for step in ("fonts", "figures"):
+        if res.ok or res.timed_out:
+            break
+        main = Path(workdir) / "main.tex"
+        tex = main.read_text(encoding="utf-8", errors="replace")
+        if step == "fonts":
+            fonts = core.missing_system_fonts(res.log)
+            patched = core.substitute_system_fonts(tex, fonts)
+            step_notes = [core.font_substitution_note(f) for f in fonts] if patched is not None else []
+        elif figure_placeholders and core.only_missing_images(res.log):
+            patched = core.inject_figure_placeholders(tex)
+            step_notes = [core.figure_placeholder_note(core.missing_files(res.log))]
+        else:
+            patched = None
+        remaining = int(timeout - (time.monotonic() - started))
+        if patched is None or remaining < _MIN_RETRY_SECONDS:
+            continue
+        for ext in _BUILD_FILES:
+            (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
+        res = _compile_once(workdir, patched, engine, remaining)
+        notes += step_notes
+        if res.ok:
+            logger.info("compile ok after the %s repair", step)
+    if res.ok:
+        res.notes = notes
+        return res
     return first
 
 
