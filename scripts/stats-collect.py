@@ -889,7 +889,9 @@ def collect_depositphotos(page):
       const s = await get('/sales.html');
       const rows = [...s.doc.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.innerText.trim()))
                      .filter(c => c.length >= 8 && /\\d{4}/.test(c.join(' ')) && /\\$/.test(c.join(' ')));
-      return {files_url: f.url, files: f.text, sales_url: s.url, sales: s.text, rows: rows};
+      const earned = s.doc.querySelector('.earned-money-menu');
+      return {files_url: f.url, files: f.text, sales_url: s.url, sales: s.text, rows: rows,
+              earned: earned ? earned.innerText.trim() : ''};
     }""")
     t = re.sub(r"[ \t]+", " ", r["files"])
     if "/login" in r["files_url"].lower() or "Seller's Menu" not in t:
@@ -908,6 +910,17 @@ def collect_depositphotos(page):
         # (2026-10-28 to 2026-12-01), so none reached the dashboard. Earnings are the sum of the Net Earned cells.
         out["sales"] = len(r["rows"])
         out["balance"] = round(sum(num(row[-1]) or 0 for row in r["rows"]), 3)
+        # The account bar (.earned-money-menu) carries Depositphotos' own earnings total. The Sold table shows one page
+        # of rows behind a "Load More" button, so once sales outgrow that page the row sum falls short. Keep the total
+        # beside the sum and flag a gap over 10 cents (on 2026-12-10 the bar said $0.65 against a $0.612 row sum,
+        # with every row shown) so a truncated table shows up instead of silently under-counting.
+        earned = num(r.get("earned") or "")
+        if earned is not None and re.search(r"\d", r.get("earned") or ""):
+            out["earned_total"] = earned
+            if earned - out["balance"] > 0.10:
+                out["rows_gap"] = round(earned - out["balance"], 3)
+                print(f"  WARN depositphotos: Sold table sums ${out['balance']} but the account bar says ${earned};"
+                      " rows may be hidden behind Load More", file=sys.stderr, flush=True)
     return out
 
 
