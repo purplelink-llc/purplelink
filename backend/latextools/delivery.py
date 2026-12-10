@@ -763,12 +763,25 @@ def html_lifecycle_decision_reminder(*, manuscript_title: str = "", unsubscribe_
 _DEADLINE_REASON = "because you asked for one reminder before a deadline on purplelink.llc. This is the only one."
 
 
+def _deadline_heading(days_left) -> tuple[str, str]:
+    """Heading and timing phrase for a deadline reminder. A deadline closer than a week at sign-up is
+    sent on the next sweep, so the email must not say a week is left (2026-12-09 audit)."""
+    if days_left is None or days_left >= 7:
+        return "A week to go", "a week ahead"
+    if days_left <= 0:
+        return "Deadline today", "before the deadline"
+    if days_left == 1:
+        return "One day to go", "before the deadline"
+    return "%d days to go" % days_left, "before the deadline"
+
+
 def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: str = "submission",
-                                 unsubscribe_url: str, **_ignored) -> str:
+                                 unsubscribe_url: str, days_left: int | None = None, **_ignored) -> str:
     """Sent a week before a deadline someone entered on the submission checklist,
     a template page, or (kind="resubmission") the response letter template."""
     if kind == "resubmission":
-        return _html_resubmission_week(venue=venue, deadline=deadline, unsubscribe_url=unsubscribe_url)
+        return _html_resubmission_week(venue=venue, deadline=deadline, unsubscribe_url=unsubscribe_url,
+                                       days_left=days_left)
     where = _html.escape((venue or "").strip()[:80])
     when = _html.escape((deadline or "").strip()[:40])
     if where and when:
@@ -777,11 +790,12 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
         lead = "Your submission is due on %s." % when
     else:
         lead = "Your submission deadline is about a week away."
+    heading, ahead = _deadline_heading(days_left)
     utm = "utm_source=email&amp;utm_campaign=deadline"
     return f"""
 <div style="{_EMAIL_BASE_CSS}">
-  <h2 style="color: #6d28d9;">A week to go</h2>
-  <p>{lead} You asked for one email a week ahead, while there is still time
+  <h2 style="color: #6d28d9;">{heading}</h2>
+  <p>{lead} You asked for one email {ahead}, while there is still time
   to fix what a reviewer would catch.</p>
   <ol style="padding-left: 20px;">
     <li><strong>Go through the checklist.</strong> The
@@ -793,7 +807,7 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
     <li><strong>Get a read before a reviewer does.</strong> Paper Review ($14)
     has seven AI reviewers read the manuscript for methods, statistics and
     claims the data do not support, and checks every reference against
-    CrossRef. It takes a few minutes, which leaves the week for fixing.</li>
+    CrossRef. It takes a few minutes, which leaves the time for fixing.</li>
   </ol>
   <p>
     <a href="https://purplelink.llc/tools/paper-review/?{utm}"
@@ -811,7 +825,7 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
 """
 
 
-def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str) -> str:
+def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str, days_left: int | None = None) -> str:
     where = _html.escape((venue or "").strip()[:80])
     when = _html.escape((deadline or "").strip()[:40])
     if where and when:
@@ -820,11 +834,12 @@ def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str) 
         lead = "Your revision is due on %s." % when
     else:
         lead = "Your resubmission deadline is about a week away."
+    heading, ahead = _deadline_heading(days_left)
     utm = "utm_source=email&amp;utm_campaign=resubmit"
     return f"""
 <div style="{_EMAIL_BASE_CSS}">
-  <h2 style="color: #6d28d9;">A week to go</h2>
-  <p>{lead} You asked for one email a week ahead, while there is still time
+  <h2 style="color: #6d28d9;">{heading}</h2>
+  <p>{lead} You asked for one email {ahead}, while there is still time
   to make sure every comment has an answer.</p>
   <ol style="padding-left: 20px;">
     <li><strong>Every comment, answered.</strong> The free

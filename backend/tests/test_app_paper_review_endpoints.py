@@ -2350,8 +2350,10 @@ def test_close_deadline_sends_on_next_sweep_then_never_again(client, monkeypatch
     http.post("/lifecycle/deadline", json={"email": "soon@example.com", "deadline": _iso_days_ahead(4), "venue": "ICLR"})
     out = backend_app.lifecycle_email_sweep.local()
     assert out.get("deadline_week") == 1
-    assert [m["subject"] for m in sent] == ["A week before your submission deadline"]
+    # Four days out at sign-up: the email counts the real days instead of saying a week is left.
+    assert [m["subject"] for m in sent] == ["4 days before your submission deadline"]
     assert "ICLR" in sent[0]["html"] and "Review my paper" in sent[0]["html"]
+    assert "4 days to go" in sent[0]["html"] and "A week to go" not in sent[0]["html"]
     backend_app.lifecycle_email_sweep.local()
     assert len(sent) == 1
 
@@ -2367,6 +2369,29 @@ def test_deadline_entries_are_not_purchases(client, monkeypatch):
         ("deadline:a@example.com", {"email": "a@example.com", "product": "deadline-reminder", "purchased_at": 5000}),
     ]
     assert backend_app._sessions_with_later_purchase(entries) == set()
+
+
+def test_deadline_reminder_names_the_days_left(client):
+    from latextools import delivery
+    _http, app_mod = client
+    now = 1_765_000_000.0  # 2025-12-06 UTC
+    import datetime as _dt
+    today = _dt.datetime.fromtimestamp(now, _dt.timezone.utc).date()
+    entry = lambda d: {"deadline": (today + _dt.timedelta(days=d)).isoformat()}
+    assert app_mod._deadline_days_left(entry(7), now) == 7
+    assert app_mod._deadline_days_left({"deadline": ""}, now) is None
+    subj = app_mod.LIFECYCLE_SUBJECTS["deadline_week"]
+    assert app_mod._deadline_subject(subj, 7) == "A week before your submission deadline"
+    assert app_mod._deadline_subject(subj, None) == subj
+    assert app_mod._deadline_subject(subj, 3) == "3 days before your submission deadline"
+    assert app_mod._deadline_subject(app_mod.LIFECYCLE_SUBJECTS["deadline_week_resubmission"], 1) == \
+        "One day before your resubmission deadline"
+    week = delivery.html_lifecycle_deadline_week(deadline="Friday 9 October", unsubscribe_url="u", days_left=7)
+    assert "A week to go" in week and "one email a week ahead" in week
+    soon = delivery.html_lifecycle_deadline_week(deadline="Friday 9 October", unsubscribe_url="u", days_left=2)
+    assert "2 days to go" in soon and "one email before the deadline" in soon and "a week" not in soon.lower()
+    resub = delivery.html_lifecycle_deadline_week(kind="resubmission", unsubscribe_url="u", days_left=5)
+    assert "5 days to go" in resub and "A week to go" not in resub
 
 
 def test_deadline_template_escapes_venue():
@@ -2502,7 +2527,7 @@ def test_resubmission_deadline_gets_its_own_email(client, monkeypatch):
     http.post("/lifecycle/deadline", json={"email": "rr@example.com", "deadline": _iso_days_ahead(5), "venue": "JAMA", "kind": "resubmission"})
     assert backend_app.customer_lifecycle_dict.get("deadline:rr@example.com")["kind"] == "resubmission"
     backend_app.lifecycle_email_sweep.local()
-    assert [m["subject"] for m in sent] == ["A week before your resubmission deadline"]
+    assert [m["subject"] for m in sent] == ["5 days before your resubmission deadline"]
     assert "revision for JAMA" in sent[0]["html"] and "Check my response letter" in sent[0]["html"]
     # An unknown kind falls back to a first submission.
     http.post("/lifecycle/deadline", json={"email": "x@example.com", "deadline": _iso_days_ahead(30), "kind": "grant"})
@@ -2643,3 +2668,26 @@ def test_the_modertex_before_you_submit_email_points_at_the_free_preview_and_say
     assert "retracted" in html and "Word file" in html
     assert "30 minutes" in html                      # the retention wording matches the product page
     assert "four AI reviewers" not in html
+
+
+def test_deadline_reminder_on_the_day_says_today(client):
+    from latextools import delivery
+    _http, app_mod = client
+    subj = app_mod.LIFECYCLE_SUBJECTS["deadline_week"]
+    assert app_mod._deadline_subject(subj, 0) == "Today: your submission deadline"
+    assert app_mod._deadline_subject(subj, 1) == "One day before your submission deadline"
+    today = delivery.html_lifecycle_deadline_week(deadline="Friday 9 October", unsubscribe_url="u", days_left=0)
+    assert "Deadline today" in today and "to go" not in today and "a week" not in today.lower()
+
+
+def test_a_late_sweep_after_the_deadline_sends_nothing(client, monkeypatch):
+    import time
+    http, backend_app = client
+    sent = _no_send(monkeypatch)
+    http.post("/lifecycle/deadline", json={"email": "late@example.com", "deadline": _iso_days_ahead(4), "venue": "ICLR"})
+    real = time.time()
+    monkeypatch.setattr(time, "time", lambda: real + 6 * 86400)  # the sweep runs two days after the deadline
+    out = backend_app.lifecycle_email_sweep.local()
+    assert sent == [] and not out.get("deadline_week")
+    out = backend_app.lifecycle_email_sweep.local()
+    assert sent == []  # marked as handled, not retried
