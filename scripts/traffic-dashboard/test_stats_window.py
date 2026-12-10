@@ -78,3 +78,30 @@ def test_today_never_shrinks():
     h = {"sites": {"purplelink": {"byDay": {t: {"pageviews": 30}}, "snapshots": {}}}}
     td.merge_history(h, "purplelink", {"byDay": {t: {"pageviews": 20}}})
     assert h["sites"]["purplelink"]["byDay"][t]["pageviews"] == 30
+
+
+def test_channel_revenue_one_lower_bound():
+    import traffic_dashboard as td
+    led = {"a": {"ts": 100, "market": True, "net": 500, "gross": 500, "product": "x"},          # before own tracking
+           "b": {"ts": 200, "attr": {"first": {"src": "google"}}, "net": 900, "gross": 900, "product": "x"},
+           "c": {"ts": 300, "market": True, "attr": {"first": {"src": "mas"}}, "net": 100, "gross": 100, "product": "x"}}
+    out = td.channel_revenue({"ledger": led})
+    assert out["orders"] == 2 and out["untaggedBefore"] == 1
+
+
+def test_forecast_fit_spreads_admob_month_total():
+    import datetime as dt
+    import traffic_dashboard as td
+    seen = []
+    orig = td.forecast_series
+    td.forecast_series = lambda y, *a, **k: seen.append(list(y)) or None
+    try:
+        arch = {"2026-11-01": {"Stripe": {"received": 100, "estimated": 0}},
+                "2026-11-10": {td.SRC_ADS: {"received": 0, "estimated": 1000}}}
+        td.revenue_chart_data(arch, dt.date(2026, 11, 12))
+    finally:
+        td.forecast_series = orig
+    allv = seen[0]
+    assert abs(sum(allv) - 1100) < 1e-6          # money kept
+    assert max(allv) < 1000                      # no one-day spike
+    assert allv[0] == 100 + 100                  # Nov 1 gets its tenth of the total

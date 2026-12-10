@@ -2400,8 +2400,10 @@ def summarise(site: dict, site_hist: dict) -> dict:
         # window — not the 7-day one the headline uses. Pair it with the
         # matching 30-day pageview total or the "unreferred remainder" is
         # nonsense (it went negative and got silently suppressed once already).
+        # Same dates as topReferrers: the stats read has no through=, so its window is win_days UTC dates ending
+        # today (2026-12-10: this summed the days ending yesterday, one day off at each end).
         "channels": channel_mix(latest.get("topReferrers", []),
-                                total(_daterange(yesterday, win_days), "pageviews"),
+                                total(_daterange(today, win_days), "pageviews"),
                                 latest.get("topUtm", [])),
         "all_time": total(sorted(by_day), "pageviews"),
         "first_day": first_day,
@@ -4810,7 +4812,11 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
     site_hist = history.get("sites", {}).get("purplelink", {})
     clean, _adj = without_synthetic("purplelink", site_hist.get("byDay", {}))
     trial_since = site_hist.get("metricsFirstSeen", {}).get("trialDownloads") or "2026-09-11"
-    since_ts = dt.datetime.fromisoformat(trial_since).timestamp()
+    # byDay dates are UTC, so the start and the order dates are UTC too (2026-12-10: local midnight, 5 h off).
+    since_ts = dt.datetime.fromisoformat(trial_since).replace(tzinfo=dt.timezone.utc).timestamp()
+
+    def _utc_day(r: dict) -> str:
+        return dt.datetime.fromtimestamp(r["ts"], dt.timezone.utc).date().isoformat()
     wk_ago = (today - dt.timedelta(days=7)).isoformat()
 
     tday = today.isoformat()
@@ -4822,7 +4828,8 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
     mt_all = [r for r in ledger if r["product"] == "moderntex" and r["ts"] >= since_ts]
     # Same start as the trial counts: launch-week sales before the trial existed
     # would otherwise inflate trial→paid.
-    mt_cur = [r for r in mt_all if r["ts"] >= now - win]
+    # Same complete UTC days as trials28 (max(lo, trial_since) .. yesterday), not a rolling now-28d window.
+    mt_cur = [r for r in mt_all if max(lo, trial_since) <= _utc_day(r) < today.isoformat()]
     lifecycle = (sales.get("lifecycle") or {}).get("moderntex_trial") or {}
     moderntex = {
         "since": trial_since,
@@ -4863,7 +4870,8 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
         acq.append({"channel": "Apple Search Ads → GlobePin", "asOf": asa.get("asOf"),
                     "spend": spend, "unit": "install", "units": inst,
                     "cost": (spend / inst) if inst else None,
-                    "worth": globepin["revenuePerInstall"]})
+                    # Recent proceeds per install (28 days), not all-time: the cost side is a recent window too.
+                    "worth": (app_sum("proceeds", lo) / installs_28) if installs_28 else None})
 
     # Event feed: everything detected in the last 24 hours. A rolling window, not
     # "since the previous run", because the 7am launchd run would otherwise use
@@ -4985,7 +4993,7 @@ def metrics_block(m: dict | None) -> str:
     acq_html = (f"""
   <h3>Acquisition · last 7 days</h3>
   <table><thead><tr><th>Channel</th><th class='num'>Spend</th><th class='num'>Got</th>
-    <th class='num'>Cost each</th><th class='num'>Worth each</th><th class='num'>Payback</th></tr></thead>
+    <th class='num'>Cost each</th><th class='num' title='GlobePin proceeds per install, last 28 days'>Worth each (28d)</th><th class='num'>Payback</th></tr></thead>
     <tbody>{acq_rows}</tbody></table>""" if acq_rows else "")
 
     ev = m["events"]
@@ -5390,7 +5398,9 @@ def channel_revenue(history: dict) -> dict | None:
     # marketplace orders always know their channel, so they are always in.
     own = [r for r in tagged if not r.get("market")] or tagged
     since = dt.date.fromtimestamp(own[0]["ts"]).isoformat() if own else None
-    window = [r for r in ledger if tagged and (r.get("market") or r["ts"] >= own[0]["ts"])]
+    # One start for every row (2026-12-10: marketplace orders older than `since` were counted inside a window
+    # labelled "since <date>"); older orders of any kind fall under untaggedBefore.
+    window = [r for r in ledger if tagged and r["ts"] >= own[0]["ts"]]
     table: dict[str, dict] = {}
     for r in window:
         a = r.get("attr") or {}
@@ -6566,7 +6576,19 @@ def revenue_chart_data(archive: dict | None, today: dt.date | None = None) -> di
     forecast: dict = {}
     try:
         complete = slice(max(0, n - 1 - FC_WINDOW), n - 1)       # today is still running: leave it out of the fit
-        allv = [float(sum(srcs[k]["r"][i] + srcs[k]["e"][i] for k in srcs)) for i in range(n)][complete]
+        # AdMob arrives as one month-to-date total on one day (admob_month_rows); for the fit, spread each total
+        # evenly over its month's days up to that day, so it is neither a one-day spike nor (running month, dated
+        # today) left out entirely. The bars still draw the archive as stored.
+        fit_e = {k: list(v["e"]) for k, v in srcs.items()}
+        if SRC_ADS in fit_e:
+            spread = [0.0] * n
+            for i, c in enumerate(srcs[SRC_ADS]["e"]):
+                if c:
+                    j0 = max(0, i - (dt.date.fromisoformat(days[i]).day - 1))
+                    for j in range(j0, i + 1):
+                        spread[j] += c / (i + 1 - j0)
+            fit_e[SRC_ADS] = spread
+        allv = [float(sum(srcs[k]["r"][i] + fit_e[k][i] for k in srcs)) for i in range(n)][complete]
         recv = [float(sum(srcs[k]["r"][i] for k in srcs)) for i in range(n)][complete]
         for key, series in (("all", allv), ("received", recv)):
             f = forecast_series(series)
