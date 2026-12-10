@@ -66,6 +66,7 @@ class FakeService:
         self.updates = []
         self.thumbs = []
         self.privacy = "public"      # what videos.list reports; insert and update change it
+        self.update_errors = []      # raised by videos.update, one per call, before it succeeds
 
     def channels(self):
         svc = self
@@ -110,8 +111,13 @@ class FakeService:
             def update(self, **kw):
                 svc.calls.append(("videos.update", kw))
                 svc.updates.append(kw)
-                svc.privacy = kw["body"]["status"]["privacyStatus"]
-                return Exec(lambda: {})
+
+                def run():
+                    if svc.update_errors:
+                        raise svc.update_errors.pop(0)
+                    svc.privacy = kw["body"]["status"]["privacyStatus"]
+                    return {}
+                return Exec(run)
         return V()
 
     def thumbnails(self):
@@ -146,9 +152,10 @@ class GuardCase(unittest.TestCase):
 
     def up(self, svc, channel="pixelhearth", kind="ambient", title="A title", **kw):
         kw.setdefault("notify", lambda m, title="": self.notes.append(m))
+        kw.setdefault("sleep", lambda s: None)
         return g.guarded_upload(channel, kind, self.video, title, registry=self.registry, service=svc,
                                 lock_path=self.dir / "lock", media_factory=lambda p, mt, **k: ("media", str(p), mt),
-                                sleep=lambda s: None, **kw)
+                                **kw)
 
 
 class Registry(GuardCase):
@@ -377,6 +384,31 @@ class Uploading(GuardCase):
             return p
         svc.playlistItems = late
         self.assertEqual(self.up(svc)["id"], "GHOST000001")
+
+    def test_a_transient_forbidden_on_make_public_is_retried(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("HttpError 403 forbidden"), Exception("HttpError 403 forbidden")]
+        waits = []
+        r = self.up(svc, privacy="public", sleep=waits.append)
+        self.assertEqual(r["privacy"], "public")
+        self.assertEqual(len(svc.updates), 3)
+        self.assertEqual(waits.count(g.PUBLISH_WAIT_SECONDS), 1)
+        self.assertEqual(waits.count(g.PUBLISH_WAIT_SECONDS * 2), 1)
+
+    def test_a_persistent_forbidden_still_fails_and_leaves_it_private(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("HttpError 403 forbidden")] * g.PUBLISH_RETRIES
+        with self.assertRaises(Exception):
+            self.up(svc, privacy="public")
+        self.assertEqual(len(svc.updates), g.PUBLISH_RETRIES)
+        self.assertEqual(svc.privacy, "private")
+
+    def test_a_quota_error_on_make_public_is_not_retried(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("quotaExceeded")]
+        with self.assertRaises(Exception):
+            self.up(svc, privacy="public")
+        self.assertEqual(len(svc.updates), 1)
 
     def test_quota_errors_raise_the_cap_error(self):
         svc = FakeService(insert_error=Exception("The request cannot be completed because you have exceeded your quota. quotaExceeded"))
