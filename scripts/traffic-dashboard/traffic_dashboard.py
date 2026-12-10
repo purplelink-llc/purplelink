@@ -2434,7 +2434,7 @@ def summarise(site: dict, site_hist: dict) -> dict:
             # Clicks from the same payload as the views (checkoutByProduct sums the same window as topPaths);
             # the byDay total is the fallback for an archive written before checkoutByProduct existed.
             (sum(int(r.get("count", 0) or 0) for r in latest["checkoutByProduct"])
-             if latest.get("checkoutByProduct") else int(total(last30_days, "checkoutClicks") or 0)),
+             if latest.get("checkoutByProduct") else int(total(_daterange(yesterday, win_days), "checkoutClicks") or 0)),
             win_days,
         ),
         # ModernTex trial funnel inputs, all over the same days: the last 30
@@ -4813,8 +4813,11 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
     since_ts = dt.datetime.fromisoformat(trial_since).timestamp()
     wk_ago = (today - dt.timedelta(days=7)).isoformat()
 
+    tday = today.isoformat()
+
     def trials(a: str) -> int:
-        return int(sum(v.get("trialDownloads", 0) or 0 for d, v in clean.items() if d >= a))
+        # Complete days only (2026-12-10: "last 7d" counted 8 dates, today partial among them).
+        return int(sum(v.get("trialDownloads", 0) or 0 for d, v in clean.items() if a <= d < tday))
 
     mt_all = [r for r in ledger if r["product"] == "moderntex" and r["ts"] >= since_ts]
     # Same start as the trial counts: launch-week sales before the trial existed
@@ -4842,8 +4845,10 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
 
     pl_summary = next((s for s in summaries if s.get("key") == "purplelink"), {}) or {}
     ck = pl_summary.get("checkout") or {}
-    month_ago = now - 30 * 86400
-    web = {"views": ck.get("views"), "clicks": ck.get("clicks"),
+    # The stats window (30 dates through today) is a rolling window, so orders use the same rolling span.
+    web_days = int(ck.get("days") or 30)
+    month_ago = now - web_days * 86400
+    web = {"views": ck.get("views"), "clicks": ck.get("clicks"), "days": web_days,
            "orders": sum(1 for r in ledger if r.get("site") == "purplelink" and not r.get("market")
                          and r["ts"] >= month_ago)}
 
@@ -4968,7 +4973,7 @@ def metrics_block(m: dict | None) -> str:
         <td>{gp['installs']} installs → {gp['pro']} paid Pro ({_pct(gp['pro'], gp['installs'])}),
           {gp['promo']} promo, {gp['refunds']} refunded{admob}</td>
         <td class='num'>{gp['installs28']} → {gp['pro28']}</td><td class='num'>{rpi} / install</td></tr>
-      <tr><td>purplelink.llc · page → order</td><td colspan='3'>{web_line} (30d)</td></tr>"""
+      <tr><td>purplelink.llc · page → order</td><td colspan='3'>{web_line} ({web.get('days', 30)}d)</td></tr>"""
 
     acq_rows = "".join(
         f"<tr><td>{html.escape(a['channel'])}</td><td class='num'>${a['spend']:,.2f}</td>"
@@ -5030,7 +5035,8 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
     latest = site.get("latest") or {}
     if not latest:
         return None
-    by_day = site.get("byDay") or {}
+    # Same cleaned series as summarise and revenue_metrics (a test download on a `since` day otherwise counts here only).
+    by_day, _ = without_synthetic("purplelink", site.get("byDay") or {})
     today = dt.date.today()
     day_keys = sorted(by_day)
 
@@ -5049,6 +5055,7 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
                 if f"purplelink.llc{page}" in str(r.get("key", "")) and "start" not in r["key"] and "success" not in r["key"]), None)
     return {
         "views": views, "viewsTotal": sum(views.values()),
+        "windowDays": int(latest.get("windowDays") or FETCH_DAYS),   # days views and clicks cover
         "dl7": sum(dl(d) for d in last7), "dlToday": dl(today.isoformat()),
         "dlAll": sum(dl(d) for d in day_keys if d >= since), "dlSince": since,
         "dlDays": len(since_days),
@@ -5132,10 +5139,10 @@ def print_app_funnel(o: dict | None, title: str, page: str, *, start_note: str =
     v = o["views"]
     print(f"\n  {title}")
     extra = f", {v.get(page + 'start/', 0)} start page (after download), {v.get(page + 'success/', 0)} success page" if start_note else ""
-    print(f"   Page views, 30d: {v.get(page, 0)} product page{extra}")
+    print(f"   Page views, {o.get('windowDays', 30)}d: {v.get(page, 0)} product page{extra}")
     print(f"   {'Downloads' if free_step else 'Trial downloads'}: {o['dl7']} in the last 7 complete days, {o['dlToday']} today, "
           f"{o['dlAll']} total (counted since {o['dlSince']}, {o['dlDays']} day(s))")
-    print(f"   Buy clicks, 30d: {o['clicks']}; {conv_word}s, 30d: {o['orders30']} (${o['gross30']:,.2f} gross, ${o['net30']:,.2f} net); "
+    print(f"   Buy clicks, {o.get('windowDays', 30)}d: {o['clicks']}; {conv_word}s, 30d: {o['orders30']} (${o['gross30']:,.2f} gross, ${o['net30']:,.2f} net); "
           f"all time {o['ordersAll']} (${o['grossAll']:,.2f} gross)")
     print(f"   Download to {conv_word}: {_dl_rate(o, conv_word + '(s)')}"
           + ("; too few to read as a rate" if o["ordersSince"] < 5 else ""))
