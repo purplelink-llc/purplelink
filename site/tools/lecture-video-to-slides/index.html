@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Lecture Video to Slides PDF: Extract Slides From a Video | Purplelink</title>
+    <meta name="description" content="Choose a lecture or webinar recording and get its slides as a PDF. The page finds each slide change in your browser, and the video is never uploaded.">
+    <link rel="canonical" href="https://purplelink.llc/tools/lecture-video-to-slides/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Lecture Video to Slides PDF">
+    <meta property="og:description" content="Find the slides in a lecture video and save them as a PDF. Free, and the video stays in your browser.">
+    <meta property="og:url" content="https://purplelink.llc/tools/lecture-video-to-slides/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/tools-lecture-video-to-slides.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Lecture Video to Slides PDF">
+    <meta name="twitter:description" content="Find the slides in a lecture video and save them as a PDF. Free, and the video stays in your browser.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/tools-lecture-video-to-slides.jpg">
+    <meta name="twitter:image:alt" content="Lecture Video to Slides PDF">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "dateModified": "2026-12-09",
+      "name": "Lecture Video to Slides PDF",
+      "url": "https://purplelink.llc/tools/lecture-video-to-slides/",
+      "description": "Choose a lecture or webinar recording and get its slides as a PDF. The page finds each slide change in your browser, and the video is never uploaded.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "How to get slides from a lecture video as a PDF",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "name": "Add the video",
+          "text": "Choose a video file or drop it on the box. It plays from your disk and is not uploaded. If your browser cannot play it, the page says so."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Set what to look at",
+          "text": "Pick From and To to skip an intro, draw a box over any webcam or speaker, and leave the rest as it is for a first try."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Find the slides",
+          "text": "Choose Find slides and watch the count. Frames are taken one by one, so a long video takes a few minutes. You can cancel at any time."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Remove what you do not want",
+          "text": "Untick any slide that does not belong, such as a title shown twice. Change the sensitivity and run it again if you got far too many or too few."
+        },
+        {
+          "@type": "HowToStep",
+          "name": "Save the PDF",
+          "text": "Choose Save PDF. It has one page per slide, each page the size of the frame."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is my video uploaded?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Your browser plays the file from your own disk and the page reads frames from it. There is no upload and no server step. The page only sends an anonymous count that the tool was used."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which video files work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Whatever your browser can play. That is usually MP4 with H.264 video, WebM, and MOV files from a phone or Zoom. HEVC (H.265), AVI, MKV and some screen recorders often do not play in a browser. The page tells you when a file cannot be read. Convert it to MP4 with H.264 video first, for example with HandBrake or ffmpeg, and add the new file."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does it find the slides?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It jumps to one frame every few seconds and shrinks each frame to a small grey picture. A frame counts as a new slide when enough of the picture has changed since the last slide you got, and the picture has stopped moving. The second check skips frames in the middle of a fade or a wipe."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How long a video can I use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "There is no file size limit, because the video is played from disk and not loaded into memory. The limits are time and slides: at most 3,000 frames per run and 400 slides. At the default of one frame every 2 seconds that is 100 minutes. For a longer lecture, raise the interval or set From and To to run it in parts. In testing, a 720p video was read at about 4 frames a second on a recent Mac, so 1,800 frames take around 8 minutes. A slower computer or 4K video takes longer."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "A speaker or webcam is in a corner. What do I do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Draw a box over it on the preview, or type its position. The box is left out when frames are compared, so a moving speaker does not count as a new slide. Tick the second box to also cut it out of the saved slides. That keeps the largest part of the frame that does not touch the box, so a corner webcam leaves a full-width strip or a full-height strip."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why did I get too many or too few slides?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Too many usually means something other than the slide is moving (a speaker, a cursor, a ticker) or a slide builds up line by line, which counts each step. Draw a box over the moving part, lower the sensitivity, or remove the extra slides by hand. Too few means the sensitivity is too high or the minimum time between slides is too long for a lecturer who clicks fast."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the PDF have searchable text?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Each page is a picture of the slide, taken from the video. The page does not read the text on the slides. A PDF reader with OCR can add that."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the picture quality the same as the video?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is a frame from the video, saved as a JPEG at the video's own size, so it is as sharp as the recording is. A lecture recorded at 480p gives 480p slides. The smaller-file option scales frames down to 1280 pixels wide."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Tools",
+          "item": "https://purplelink.llc/tools/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Lecture Video to Slides PDF",
+          "item": "https://purplelink.llc/tools/lecture-video-to-slides/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/tools/shell.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <link rel="stylesheet" href="/tools/lecture-video-to-slides/lecture-slides.css">
+    <script src="/tools/lecture-video-to-slides/lecture-slides-core.js" defer></script>
+    <script src="/tools/lecture-video-to-slides/lecture-slides.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+    <script src="/tools/shell.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/" aria-current="page">Tools</a>
+        <a href="/guides/">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <!-- tools-rail -->
+    <nav class="tool-rail" id="tool-rail" aria-label="Tools" data-tool-rail>
+      <div class="tool-rail-head">
+        <a class="tool-rail-title" href="/tools/">All tools</a>
+      </div>
+      <div class="tool-rail-groups">
+        <div class="tool-rail-group" data-group="latex">
+          <p class="tool-rail-group-head" id="rail-h-latex"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5l1-3.5 7.5-7.5 2.5 2.5-7.5 7.5z"/><path d="M11.5 6l2.5 2.5"/></svg><span class="tool-rail-group-name">Write in LaTeX</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-latex" aria-labelledby="rail-h-latex">
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/equation-renderer/">Equation Renderer</a></li>
+            <li><a href="/tools/latex-table-generator/">LaTeX Table Generator</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="convert" data-current>
+          <p class="tool-rail-group-head" id="rail-h-convert"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h11M12 4.5l3 3-3 3"/><path d="M16 12.5H5M8 9.5l-3 3 3 3"/></svg><span class="tool-rail-group-name">Convert between formats</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-convert" aria-labelledby="rail-h-convert">
+            <li><a href="/tools/latex-to-word/">LaTeX to Word</a></li>
+            <li><a href="/tools/word-to-latex/">Word to LaTeX</a></li>
+            <li><a href="/tools/markdown-to-pdf/">Markdown to PDF or Word</a></li>
+            <li><a href="/tools/file-to-markdown/">File to Markdown</a></li>
+            <li><a href="/tools/pdf-structure/">PDF to Structured Data</a></li>
+            <li><a href="/tools/lecture-video-to-slides/" aria-current="page">Lecture Video to Slides PDF</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="cites">
+          <p class="tool-rail-group-head" id="rail-h-cites"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg><span class="tool-rail-group-name">Citations and references</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-cites" aria-labelledby="rail-h-cites">
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/retraction-check/">Retraction Checker</a></li>
+            <li><a href="/tools/bib-builder/">BibTeX Builder</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/pdf-citation-generator/">PDF Citation Generator</a></li>
+            <li><a href="/tools/reference-converter/">Reference Converter</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="submit">
+          <p class="tool-rail-group-head" id="rail-h-submit"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M7.2 10.2l2 2 3.8-4"/></svg><span class="tool-rail-group-name">Before you submit</span><span class="tool-rail-count">7</span></p>
+          <ul id="rail-g-submit" aria-labelledby="rail-h-submit">
+            <li><a href="/tools/submission-checklist/">Submission Checklist</a></li>
+            <li><a href="/tools/abstract-checker/">Abstract Checker</a></li>
+            <li><a href="/tools/thesis-format-checker/">Thesis Format Checker</a></li>
+            <li><a href="/tools/camera-ready-checker/">Camera-Ready PDF Checker</a></li>
+            <li><a href="/tools/reproducibility-checker/">Replication Package Checker</a></li>
+            <li><a href="/tools/arxiv-latex-cleaner/">arXiv LaTeX Cleaner</a></li>
+            <li><a href="/tools/response-letter-template/">Response Letter Template</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="review">
+          <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-review" aria-labelledby="rail-h-review">
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/response-review/">Response to Reviewers</a></li>
+            <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
+            <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
+            <li><a href="/tools/cover-letter/">Cover Letter</a></li>
+            <li><a href="/tools/resume-review/">Resume Review</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="files">
+          <p class="tool-rail-group-head" id="rail-h-files"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M4 14l4-4 3 3 2-2 3 3"/></svg><span class="tool-rail-group-name">Convert files</span><span class="tool-rail-count">22</span></p>
+          <ul id="rail-g-files" aria-labelledby="rail-h-files">
+            <li><a href="/tools/heic-to-jpg/">HEIC to JPG</a></li>
+            <li><a href="/tools/webp-to-png/">WebP to PNG</a></li>
+            <li><a href="/tools/png-to-jpg/">PNG to JPG</a></li>
+            <li><a href="/tools/avif-to-jpg/">AVIF to JPG</a></li>
+            <li><a href="/tools/tiff-to-jpg/">TIFF to JPG</a></li>
+            <li><a href="/tools/svg-to-png/">SVG to PNG</a></li>
+            <li><a href="/tools/png-to-icns/">PNG to ICNS</a></li>
+            <li><a href="/tools/icns-to-png/">ICNS to PNG</a></li>
+            <li><a href="/tools/png-to-ico/">PNG to ICO</a></li>
+            <li><a href="/tools/ico-to-png/">ICO to PNG</a></li>
+            <li><a href="/tools/image-to-base64/">Image to Base64</a></li>
+            <li><a href="/tools/jpg-to-pdf/">JPG to PDF</a></li>
+            <li><a href="/tools/pdf-to-jpg/">PDF to JPG</a></li>
+            <li><a href="/tools/pdf-to-text/">PDF to Text</a></li>
+            <li><a href="/tools/csv-to-xlsx/">CSV to XLSX</a></li>
+            <li><a href="/tools/xlsx-to-csv/">XLSX to CSV</a></li>
+            <li><a href="/tools/xlsx-to-json/">XLSX to JSON</a></li>
+            <li><a href="/tools/xlsx-to-latex/">Excel to LaTeX</a></li>
+            <li><a href="/tools/csv-to-json/">CSV to JSON</a></li>
+            <li><a href="/tools/json-to-csv/">JSON to CSV</a></li>
+            <li><a href="/tools/vtt-to-srt/">VTT to SRT</a></li>
+            <li><a href="/tools/srt-to-vtt/">SRT to VTT</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="design">
+          <p class="tool-rail-group-head" id="rail-h-design"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><rect x="9.5" y="9.5" width="7" height="7" rx="1"/></svg><span class="tool-rail-group-name">Make a logo</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-design" aria-labelledby="rail-h-design">
+            <li><a href="/tools/photo-to-logo/">Photo to Logo</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="social">
+          <p class="tool-rail-group-head" id="rail-h-social"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M8.5 7.8l3.5 2.2-3.5 2.2z"/></svg><span class="tool-rail-group-name">Video and social</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-social" aria-labelledby="rail-h-social">
+            <li><a href="/tools/caption-safe-zone-checker/">Caption Safe-Zone Checker</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="privacy">
+          <p class="tool-rail-group-head" id="rail-h-privacy"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l5.5 2v4.5c0 3.5-2.5 5.5-5.5 6.5-3-1-5.5-3-5.5-6.5V5.5z"/></svg><span class="tool-rail-group-name">Files and privacy</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-privacy" aria-labelledby="rail-h-privacy">
+            <li><a href="/tools/pdf-tools/">PDF Tools</a></li>
+            <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a></li>
+            <li><a href="/tools/pdf-redaction-checker/">PDF Redaction Checker</a></li>
+            <li><a href="/tools/pii-checker/">PII Checker</a></li>
+            <li><a href="/tools/transcript-cleaner/">Transcript Cleaner</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="util">
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-util" aria-labelledby="rail-h-util">
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
+            <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="tool-rail-app" aria-label="ModernPaper, from the same studio">
+        <p class="tool-rail-app-by">From the same studio</p>
+        <a class="tool-rail-app-link" href="/modernpaper/?utm_source=tool-lecture-video-to-slides&amp;utm_medium=tool&amp;utm_campaign=modernpaper&amp;utm_content=rail" data-track="offer_click" data-track-meta="rail:modernpaper">
+          <img src="/assets/modernpaper-icon.webp" alt="" width="36" height="36" loading="lazy" decoding="async">
+          <span class="tool-rail-app-name">ModernPaper</span>
+        </a>
+        <p class="tool-rail-app-line">A Mac PDF reader and editor for academics: annotations, OCR, page tools and redaction.</p>
+        <p class="tool-rail-app-meta">$49 once, after a free 7-day trial.</p>
+      </aside>
+    </nav>
+    <!-- /tools-rail -->
+
+    <main id="main-content">
+      <a class="back-link" href="/tools/">&#8592; All tools</a>
+      <div class="tools-hero">
+        <p class="eyebrow">Free web tool</p>
+        <h1>Lecture Video to Slides PDF</h1>
+        <p>Choose a lecture or webinar recording. The page finds each point where the slide changes, shows you the slides it found, and saves the ones you keep as a PDF with one slide to a page. <strong>Your browser plays the video from your own disk and it is never uploaded.</strong></p>
+        <p class="page-updated">Updated <time datetime="2026-12-09">December 9, 2026</time></p>
+      </div>
+
+      <div class="tool-app ls-app">
+        <div class="ls-drop" id="ls-drop">
+          <label for="ls-file" class="ls-drop-label"><strong>Choose a video</strong> or drop it here</label>
+          <input id="ls-file" type="file" accept="video/*,.mp4,.m4v,.mov,.webm">
+          <p class="ls-hint">MP4 (H.264), WebM or MOV that your browser can play. Other formats, such as MKV or AVI, usually cannot be read: convert them to MP4 first.</p>
+        </div>
+
+        <div class="ls-work" id="ls-work" hidden>
+          <section class="ls-box" aria-labelledby="ls-prev-h">
+            <h2 id="ls-prev-h">Preview</h2>
+            <p class="ls-hint" id="ls-file-info"></p>
+            <div class="ls-stage" id="ls-stage">
+              <video id="ls-video" muted playsinline preload="auto" aria-label="Preview of the video"></video>
+              <div class="ls-draw" id="ls-draw" aria-hidden="true"><div class="ls-region" id="ls-region" hidden></div></div>
+            </div>
+            <div class="ls-field">
+              <label for="ls-scrub">Preview position <output id="ls-scrub-out" for="ls-scrub">0:00</output></label>
+              <input id="ls-scrub" type="range" min="0" max="0" step="1" value="0">
+            </div>
+            <p class="ls-hint">Move the slider to a moment when the speaker or webcam is on screen, then drag over it on the picture to leave it out.</p>
+          </section>
+
+          <fieldset class="ls-box ls-region-box">
+            <legend>Leave out a webcam or speaker</legend>
+            <p class="ls-hint">This part of the frame is ignored when looking for slide changes. Position and size are percentages of the frame.</p>
+            <div class="ls-grid4">
+              <div class="ls-field"><label for="ls-rx">Left</label><input id="ls-rx" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+              <div class="ls-field"><label for="ls-ry">Top</label><input id="ls-ry" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+              <div class="ls-field"><label for="ls-rw">Width</label><input id="ls-rw" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+              <div class="ls-field"><label for="ls-rh">Height</label><input id="ls-rh" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+            </div>
+            <div class="ls-row">
+              <button type="button" class="btn btn-ghost ls-small" data-corner="br">Bottom right corner</button>
+              <button type="button" class="btn btn-ghost ls-small" data-corner="bl">Bottom left</button>
+              <button type="button" class="btn btn-ghost ls-small" data-corner="tr">Top right</button>
+              <button type="button" class="btn btn-ghost ls-small" data-corner="tl">Top left</button>
+              <button type="button" class="btn btn-ghost ls-small" id="ls-clear">Clear</button>
+            </div>
+            <label class="ls-check"><input type="checkbox" id="ls-crop"> <span>Also cut this part out of the saved slides</span></label>
+          </fieldset>
+
+          <fieldset class="ls-box">
+            <legend>What to look at</legend>
+            <div class="ls-grid4">
+              <div class="ls-field"><label for="ls-from">From</label><input id="ls-from" type="text" inputmode="numeric" autocomplete="off" value="0:00" aria-describedby="ls-time-hint"></div>
+              <div class="ls-field"><label for="ls-to">To</label><input id="ls-to" type="text" inputmode="numeric" autocomplete="off" value="0:00" aria-describedby="ls-time-hint"></div>
+              <div class="ls-field"><label for="ls-interval">Check every (seconds)</label><input id="ls-interval" type="number" min="0.5" max="60" step="0.5" value="2"></div>
+              <div class="ls-field"><label for="ls-gap">Least time between slides (seconds)</label><input id="ls-gap" type="number" min="0" max="600" step="1" value="4"></div>
+            </div>
+            <p class="ls-hint" id="ls-time-hint">Times are minutes and seconds, such as 1:30, or hours too, such as 1:02:03. Set From past the intro.</p>
+            <div class="ls-field">
+              <label for="ls-sens">Sensitivity: a new slide needs <output id="ls-sens-out" for="ls-sens">2%</output> of the picture to change</label>
+              <input id="ls-sens" type="range" min="0.5" max="10" step="0.5" value="2" aria-describedby="ls-sens-hint">
+              <p class="ls-hint" id="ls-sens-hint">Lower finds more, including slides that build up a line at a time. Higher finds only full changes.</p>
+            </div>
+            <div class="ls-field ls-narrow">
+              <label for="ls-size">Slide size</label>
+              <select id="ls-size"><option value="original">The video's own size</option><option value="small">Up to 1280 pixels wide, smaller file</option></select>
+            </div>
+            <p class="ls-note" id="ls-plan" role="note"></p>
+            <div class="ls-row">
+              <button type="button" class="btn btn-primary ls-small" id="ls-run">Find slides</button>
+              <button type="button" class="btn btn-ghost ls-small" id="ls-cancel" hidden>Cancel</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="ls-progress" id="ls-progress-wrap" hidden>
+          <progress id="ls-progress" max="100" value="0" aria-label="Progress"></progress>
+        </div>
+        <p class="ls-status" id="ls-status" role="status" aria-live="polite"></p>
+
+        <section class="ls-box" id="ls-results" aria-labelledby="ls-res-h" hidden>
+          <h2 id="ls-res-h">Slides found</h2>
+          <p class="ls-summary" id="ls-count"></p>
+          <div class="ls-row">
+            <button type="button" class="btn btn-ghost ls-small" id="ls-all">Keep all</button>
+            <button type="button" class="btn btn-ghost ls-small" id="ls-none">Remove all</button>
+          </div>
+          <ul class="ls-thumbs" id="ls-thumbs"></ul>
+          <div class="ls-row">
+            <button type="button" class="btn btn-primary ls-small" id="ls-save">Save PDF</button>
+            <a class="btn btn-ghost ls-small" id="ls-link" hidden>Download again</a>
+          </div>
+        </section>
+      </div>
+
+      <section class="tool-howto">
+        <h2>How to get the slides out of a lecture video</h2>
+        <ol>
+          <li><strong>Add the video.</strong> Choose a video file or drop it on the box. It plays from your disk and is not uploaded. If your browser cannot play it, the page says so.</li>
+          <li><strong>Set what to look at.</strong> Pick From and To to skip an intro, draw a box over any webcam or speaker, and leave the rest as it is for a first try.</li>
+          <li><strong>Find the slides.</strong> Choose Find slides and watch the count. Frames are taken one by one, so a long video takes a few minutes. You can cancel at any time.</li>
+          <li><strong>Remove what you do not want.</strong> Untick any slide that does not belong, such as a title shown twice. Change the sensitivity and run it again if you got far too many or too few.</li>
+          <li><strong>Save the PDF.</strong> Choose Save PDF. It has one page per slide, each page the size of the frame.</li>
+        </ol>
+      </section>
+
+      <section class="tool-howto" id="ls-limits">
+        <h2>What it can and cannot do</h2>
+        <ul>
+          <li>It reads video your browser can play. Most MP4 files with H.264 video, WebM files and MOV files from a phone or Zoom play. If the browser says it cannot read yours, convert it to MP4 with H.264 video and add that file.</li>
+          <li>It handles up to 3,000 frames and 400 slides in one run. Use From, To and the interval to cover a longer video in parts.</li>
+          <li>The PDF holds pictures of the slides. It has no text layer, because the page does not read the text on them.</li>
+          <li>A slide that builds up a line at a time gives one picture per step. Remove the early ones by hand or raise the sensitivity.</li>
+          <li>It works best on slides shown full frame. A lecturer who moves around the screen, or a video that cuts between several views, needs the box drawn over the moving part, and may still give extra frames.</li>
+        </ul>
+      </section>
+
+      <section class="tool-faq">
+        <h2>Questions</h2>
+        <details><summary>Is my video uploaded?</summary><div class="faq-body">No. Your browser plays the file from your own disk and the page reads frames from it. There is no upload and no server step. The page only sends an anonymous count that the tool was used.</div></details>
+        <details><summary>Which video files work?</summary><div class="faq-body">Whatever your browser can play. That is usually MP4 with H.264 video, WebM, and MOV files from a phone or Zoom. HEVC (H.265), AVI, MKV and some screen recorders often do not play in a browser. The page tells you when a file cannot be read. Convert it to MP4 with H.264 video first, for example with HandBrake or ffmpeg, and add the new file.</div></details>
+        <details><summary>How does it find the slides?</summary><div class="faq-body">It jumps to one frame every few seconds and shrinks each frame to a small grey picture. A frame counts as a new slide when enough of the picture has changed since the last slide you got, and the picture has stopped moving. The second check skips frames in the middle of a fade or a wipe.</div></details>
+        <details><summary>How long a video can I use?</summary><div class="faq-body">There is no file size limit, because the video is played from disk and not loaded into memory. The limits are time and slides: at most 3,000 frames per run and 400 slides. At the default of one frame every 2 seconds that is 100 minutes. For a longer lecture, raise the interval or set From and To to run it in parts. In testing, a 720p video was read at about 4 frames a second on a recent Mac, so 1,800 frames take around 8 minutes. A slower computer or 4K video takes longer.</div></details>
+        <details><summary>A speaker or webcam is in a corner. What do I do?</summary><div class="faq-body">Draw a box over it on the preview, or type its position. The box is left out when frames are compared, so a moving speaker does not count as a new slide. Tick the second box to also cut it out of the saved slides. That keeps the largest part of the frame that does not touch the box, so a corner webcam leaves a full-width strip or a full-height strip.</div></details>
+        <details><summary>Why did I get too many or too few slides?</summary><div class="faq-body">Too many usually means something other than the slide is moving (a speaker, a cursor, a ticker) or a slide builds up line by line, which counts each step. Draw a box over the moving part, lower the sensitivity, or remove the extra slides by hand. Too few means the sensitivity is too high or the minimum time between slides is too long for a lecturer who clicks fast.</div></details>
+        <details><summary>Does the PDF have searchable text?</summary><div class="faq-body">No. Each page is a picture of the slide, taken from the video. The page does not read the text on the slides. A PDF reader with OCR can add that.</div></details>
+        <details><summary>Is the picture quality the same as the video?</summary><div class="faq-body">It is a frame from the video, saved as a JPEG at the video&#x27;s own size, so it is as sharp as the recording is. A lecture recorded at 480p gives 480p slides. The smaller-file option scales frames down to 1280 pixels wide.</div></details>
+      </section>
+      <!-- tool-offer -->
+      <aside class="tool-offer" aria-label="About ModernPaper" data-offer="modernpaper">
+        <p class="tool-offer-hook">This saves the slides as pictures in a PDF and does not read the text on them.</p>
+        <p>ModernPaper opens the PDF to add highlights and notes, and reads scans with OCR. It is a PDF reader for papers on the Mac.</p>
+        <p class="tool-offer-meta">Free for 7 days, then $49 once. Needs macOS 14 or later.</p>
+        <a class="tool-offer-link" href="/modernpaper/?utm_source=tool-lecture-video-to-slides&amp;utm_medium=tool&amp;utm_campaign=modernpaper" data-track="offer_click" data-track-meta="modernpaper">See ModernPaper</a>
+      </aside>
+      <!-- /tool-offer -->
+
+      <nav class="tool-related" aria-label="Related tools">
+        <h2>More free tools</h2>
+        <ul>
+          <li><a href="/tools/jpg-to-pdf/">JPG to PDF</a></li>
+          <li><a href="/tools/pdf-to-jpg/">PDF to JPG</a></li>
+          <li><a href="/tools/pdf-tools/">PDF Tools</a></li>
+          <li><a href="/tools/transcript-cleaner/">Transcript Cleaner</a></li>
+          <li><a href="/tools/vtt-to-srt/">VTT to SRT</a></li>
+          <li><a href="/tools/">All tools</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+    <script src="/analytics.js" defer></script>
+  </body>
+</html>

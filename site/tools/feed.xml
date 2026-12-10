@@ -8,13 +8,6 @@
   <updated>2026-12-09T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
-    <title>Alt Text Generator</title>
-    <link href="https://purplelink.llc/tools/alt-text-generator/"/>
-    <id>https://purplelink.llc/tools/alt-text-generator/</id>
-    <updated>2026-12-09T12:00:00Z</updated>
-    <summary>Write alt text for one image with a guided checklist: pick what the image is for, check the draft, and copy it as an HTML snippet, Markdown or plain text. The image stays in your browser.</summary>
-  </entry>
-  <entry>
     <title>PDF Citation Generator</title>
     <link href="https://purplelink.llc/tools/pdf-citation-generator/"/>
     <id>https://purplelink.llc/tools/pdf-citation-generator/</id>
@@ -22,11 +15,32 @@
     <summary>Drop a PDF and get its citation in APA 7, MLA 9, Chicago, IEEE and ACM. The PDF is read in your browser, and only the DOI or arXiv ID it finds is looked up.</summary>
   </entry>
   <entry>
+    <title>Lecture Video to Slides PDF</title>
+    <link href="https://purplelink.llc/tools/lecture-video-to-slides/"/>
+    <id>https://purplelink.llc/tools/lecture-video-to-slides/</id>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>Choose a lecture or webinar recording and get its slides as a PDF. The page finds each slide change in your browser, and the video is never uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Caption Safe-Zone Checker</title>
+    <link href="https://purplelink.llc/tools/caption-safe-zone-checker/"/>
+    <id>https://purplelink.llc/tools/caption-safe-zone-checker/</id>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>Drop a vertical video frame or a short video and see where TikTok, Instagram Reels and YouTube Shorts put their buttons and captions over it, with a warning when faces or text fall underneath. Runs in your browser.</summary>
+  </entry>
+  <entry>
     <title>arXiv LaTeX Cleaner</title>
     <link href="https://purplelink.llc/tools/arxiv-latex-cleaner/"/>
     <id>https://purplelink.llc/tools/arxiv-latex-cleaner/</id>
     <updated>2026-12-09T12:00:00Z</updated>
     <summary>Clean a LaTeX project for arXiv in your browser: remove % comments, \todo notes, \iffalse blocks, build files and unused figures. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Alt Text Generator</title>
+    <link href="https://purplelink.llc/tools/alt-text-generator/"/>
+    <id>https://purplelink.llc/tools/alt-text-generator/</id>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>A guided writer for image alt text. Pick what the image is for, write the description with checks as you go, and copy it as HTML, Markdown or plain text.</summary>
   </entry>
   <entry>
     <title>Word Counter &amp; Document Insights</title>

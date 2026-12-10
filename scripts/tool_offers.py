@@ -98,6 +98,11 @@ OFFERS = {
         "This is a guided writer for one image. It does not look at the picture or write anything for you.",
         "Lenscrib drafts a title, a description and keywords for each photo on your Mac, for stock photo sites, and your photos stay on your Mac until you upload them to an agency. Batch alt text is not released yet.",
     ),
+    "lecture-video-to-slides": (
+        "modernpaper",
+        "This saves the slides as pictures in a PDF and does not read the text on them.",
+        "ModernPaper opens the PDF to add highlights and notes, and reads scans with OCR. It is a PDF reader for papers on the Mac.",
+    ),
     "reference-converter": (
         "moderntex",
         "This converts references between BibTeX, RIS and EndNote, and stops there.",

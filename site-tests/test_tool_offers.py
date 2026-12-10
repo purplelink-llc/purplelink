@@ -100,6 +100,7 @@ class ToolOffers(unittest.TestCase):
             "pdf-citation-generator": ("modernpaper", ["Highlights, notes and drawings", "A search index across your PDFs", "OCR so scanned articles search like any other file"]),
             "caption-safe-zone-checker": ("lenscrib", ["drafts a title, a description and keywords for each photo", "writes them into your image files", "visible text such as signs and brands", "faces that need a model release"]),
             "alt-text-generator": ("lenscrib", ["drafts a title, a description and keywords for each photo on your Mac", "Your photos stay on your Mac until you upload them to an agency"]),
+            "lecture-video-to-slides": ("modernpaper", ["Highlights, notes and drawings", "OCR so scanned articles"]),
             "reference-converter": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),
             "word-to-latex": ("moderntex", ["shows a structured sidebar", "Synchronized PDF preview", "plain explanations"]),
             "latex-table-generator": ("moderntex", ["Table editor", "Paste a range from Excel or Google Sheets", "Resize columns by dragging", "booktabs-style LaTeX"]),
