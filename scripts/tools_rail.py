@@ -47,7 +47,8 @@ GROUPS = [
     ("convert", "Convert between formats", [
         ("latex-to-word", "LaTeX to Word"), ("word-to-latex", "Word to LaTeX"),
         ("markdown-to-pdf", "Markdown to PDF or Word"), ("file-to-markdown", "File to Markdown"),
-        ("pdf-structure", "PDF to Structured Data")]),
+        ("pdf-structure", "PDF to Structured Data"),
+        ("lecture-video-to-slides", "Lecture Video to Slides PDF")]),
     ("cites", "Citations and references", [
         ("bib-validator", "BibTeX Validator"), ("retraction-check", "Retraction Checker"),
         ("bib-builder", "BibTeX Builder"), ("citation-generator", "Citation Generator"),
@@ -130,7 +131,7 @@ APP_FOR = {
     "citation-gap": "paper-review", "cover-letter": "paper-review",
     # PDFs
     "markdown-to-pdf": "modernpaper", "file-to-markdown": "modernpaper", "pdf-structure": "modernpaper",
-    "pdf-tools": "modernpaper", "pdf-citation-generator": "modernpaper",
+    "pdf-tools": "modernpaper", "pdf-citation-generator": "modernpaper", "lecture-video-to-slides": "modernpaper",
     # Privacy
     "metadata-cleaner": "outbound-veil", "pii-checker": "outbound-veil", "anonymity-check": "outbound-veil",
     "pdf-redaction-checker": "tapefolio", "transcript-cleaner": "tapefolio",

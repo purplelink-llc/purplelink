@@ -1,0 +1,65 @@
+/* Lecture Video to Slides. External file so the strict CSP permits it. Colors come from the shared tokens. */
+.ls-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.ls-app [hidden] { display: none; }
+.btn.ls-small { padding: 8px 16px; font-size: 0.9rem; min-height: 40px; }
+
+.ls-work { display: grid; gap: 18px; }
+.ls-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; gap: 10px; min-width: 0; margin: 0; }
+.ls-box h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+fieldset.ls-box > legend { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; padding: 0 6px; }
+.ls-hint, .ls-note { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.ls-note:empty { display: none; }
+.ls-summary { margin: 0; font-weight: 600; }
+.ls-status { margin: 0; min-height: 1.4em; font-weight: 600; overflow-wrap: anywhere; }
+
+.ls-drop {
+  border: 2px dashed var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; background: var(--panel);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center;
+}
+.ls-drop:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ls-drop.is-over { border-color: var(--purple); background: var(--purple-xlight); }
+.ls-drop-label { font-size: 1.1rem; cursor: pointer; }
+.ls-drop input[type="file"] { font: inherit; max-width: 100%; min-width: 0; }
+
+/* The preview. The overlay takes the pointer so a box can be dragged; the numeric fields do the same job by keyboard. */
+.ls-stage { position: relative; background: color-mix(in oklch, var(--ink) 92%, var(--bg)); border-radius: 10px; overflow: hidden; line-height: 0; max-width: 100%; justify-self: start; }
+.ls-stage video { display: block; max-width: 100%; max-height: 52vh; width: auto; height: auto; }
+.ls-draw { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+.ls-region {
+  position: absolute; box-sizing: border-box; pointer-events: none;
+  border: 2px solid var(--purple); background: color-mix(in oklch, var(--purple) 28%, transparent); outline: 1px solid var(--bg);
+}
+
+.ls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ls-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ls-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+.ls-grid4 .ls-field { align-content: end; }
+.ls-narrow { max-width: 360px; }
+.ls-field label, .ls-field > label { font-weight: 600; font-size: 0.95rem; }
+.ls-field input[type="text"], .ls-field input[type="number"], .ls-field select {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 0.95rem; padding: 9px 12px;
+  border: 1px solid var(--field-line); border-radius: 10px; background: var(--bg); color: var(--ink);
+}
+.ls-field input:focus-visible, .ls-field select:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+.ls-field input[type="range"] { width: 100%; accent-color: var(--purple); }
+.ls-field output { font-variant-numeric: tabular-nums; }
+.ls-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.95rem; }
+.ls-check input { margin-top: 0.3em; accent-color: var(--purple); flex: none; }
+
+.ls-progress progress { width: 100%; height: 10px; accent-color: var(--purple); }
+
+.ls-thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.ls-card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); min-width: 0; }
+.ls-card label { display: grid; gap: 6px; cursor: pointer; padding-bottom: 8px; }
+.ls-card img { display: block; width: 100%; height: auto; background: color-mix(in oklch, var(--ink) 10%, var(--bg)); }
+.ls-card-line { display: flex; gap: 8px; align-items: center; padding: 0 10px; font-size: 0.9rem; }
+.ls-card-line input { accent-color: var(--purple); flex: none; width: 1.1rem; height: 1.1rem; }
+.ls-card:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ls-card.is-off img { opacity: 0.35; }
+.ls-card.is-off .ls-card-line span { color: var(--muted); text-decoration: line-through; }
+
+.tool-howto a, .tool-faq a { color: var(--purple); }
+#ls-limits ul { padding-left: 1.2em; display: grid; gap: 8px; }
+
+@media (max-width: 640px) { .ls-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 380px) { .ls-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
