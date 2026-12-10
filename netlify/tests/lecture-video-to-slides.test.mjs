@@ -252,6 +252,6 @@ test("the page: states the limits and the codec caveat, has no inline styles, an
   assert.ok(html.includes('aria-live="polite"'));
   assert.ok(/never uploaded|Nothing is uploaded/i.test(html));
   assert.ok(/H\.264/.test(html) && /convert/i.test(html), "the codec caveat names H.264 and conversion");
-  assert.ok(!/—/.test(html.replace(/<script[\s\S]*?<\/script>/g, "")), "no em dashes in the copy");
+  assert.ok(!html.includes(String.fromCharCode(0x2014)), "no em dashes in the copy");
   assert.ok(/media-src 'self' blob:/.test(readFileSync(join(ROOT, "netlify.toml"), "utf8")), "the CSP lets the page play a local video");
 });
