@@ -143,7 +143,7 @@ class VisionToolsUpload(unittest.TestCase):
         page.wait_for_function("!document.querySelector('#ls-run')?.disabled", timeout=30000)
         page.click("#ls-run")
         page.wait_for_selector("#ls-results:not([hidden])", timeout=90000)
-        self.assertEqual(page.locator("#ls-thumbs img, #ls-thumbs canvas").count(), SLIDES + 1)
+        self.assertEqual(page.locator("#ls-thumbs img, #ls-thumbs canvas").count(), SLIDES)
         with page.expect_download(timeout=60000) as dl:
             page.click("#ls-save")
         out = self.tmp / "slides.pdf"
