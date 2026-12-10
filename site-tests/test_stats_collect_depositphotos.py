@@ -33,8 +33,9 @@ ROWS = [
 
 
 class FakePage:
-    def __init__(self, rows):
+    def __init__(self, rows, earned="$0.65"):
         self.rows = rows
+        self.earned = earned
 
     def goto(self, *a, **k):
         pass
@@ -44,7 +45,8 @@ class FakePage:
 
     def evaluate(self, _js):
         return {"files_url": "https://depositphotos.com/files.html", "files": HEADER,
-                "sales_url": "https://depositphotos.com/sales.html", "sales": "", "rows": self.rows}
+                "sales_url": "https://depositphotos.com/sales.html", "sales": "", "rows": self.rows,
+                "earned": self.earned}
 
 
 def test_balance_is_the_sum_of_net_earned_not_the_buyer_header():
@@ -58,3 +60,20 @@ def test_no_sales_is_a_real_zero():
     out = _load().collect_depositphotos(FakePage([]))
     assert out["sales"] == 0
     assert out["balance"] == 0
+
+
+def test_account_bar_total_is_kept_and_small_gap_is_not_flagged():
+    out = _load().collect_depositphotos(FakePage(ROWS))
+    assert out["earned_total"] == 0.65
+    assert "rows_gap" not in out
+
+
+def test_rows_hidden_behind_load_more_are_flagged():
+    out = _load().collect_depositphotos(FakePage(ROWS[:2], earned="$0.65"))
+    assert out["balance"] == 0.212
+    assert out["rows_gap"] == 0.438
+
+
+def test_missing_account_bar_leaves_no_total():
+    out = _load().collect_depositphotos(FakePage(ROWS, earned=""))
+    assert "earned_total" not in out and "rows_gap" not in out
