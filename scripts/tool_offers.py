@@ -93,6 +93,11 @@ OFFERS = {
         "This checks frames for video and social posts, not stock photos.",
         "Lenscrib is for stock photo contributors. It drafts a title, a description and keywords for each photo on your Mac and writes them into your image files, and its submission check looks for visible text such as signs and brands and for faces that need a model release.",
     ),
+    "alt-text-generator": (
+        "lenscrib",
+        "This is a guided writer for one image. It does not look at the picture or write anything for you.",
+        "Lenscrib drafts a title, a description and keywords for each photo on your Mac, for stock photo sites, and your photos stay on your Mac until you upload them to an agency. Batch alt text is not released yet.",
+    ),
     "reference-converter": (
         "moderntex",
         "This converts references between BibTeX, RIS and EndNote, and stops there.",

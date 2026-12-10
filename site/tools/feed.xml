@@ -8,6 +8,13 @@
   <updated>2026-12-09T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
+    <title>Alt Text Generator</title>
+    <link href="https://purplelink.llc/tools/alt-text-generator/"/>
+    <id>https://purplelink.llc/tools/alt-text-generator/</id>
+    <updated>2026-12-09T12:00:00Z</updated>
+    <summary>Write alt text for one image with a guided checklist: pick what the image is for, check the draft, and copy it as an HTML snippet, Markdown or plain text. The image stays in your browser.</summary>
+  </entry>
+  <entry>
     <title>PDF Citation Generator</title>
     <link href="https://purplelink.llc/tools/pdf-citation-generator/"/>
     <id>https://purplelink.llc/tools/pdf-citation-generator/</id>
