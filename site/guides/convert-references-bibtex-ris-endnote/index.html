@@ -86,6 +86,14 @@
                 "@type": "Answer",
                 "text": "The converter keeps accented characters as Unicode in every format. Current LaTeX engines read UTF-8 .bib files. If an older journal template rejects them, replace each one with its LaTeX accent command, such as {\\\"u} for ü."
               }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I get my BibTeX references into Word's own citation manager?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The Reference Converter has a Word (Sources.xml) option for this. Convert your .bib, press Download Sources.xml, then in Word for Windows open References, Manage Sources, Browse and select the file. I have not tested the import in Word for Mac, so I give no Mac steps. Abstracts and keywords do not carry over, and a DOI becomes the URL when an entry has none."
+              }
             }
           ]
         }
@@ -153,6 +161,8 @@
 
         <p>The converter reads each record into plain fields (title, authors, year, journal, DOI and so on), then writes those fields back out in the target format's syntax. BibTeX stores authors as "Last, First and Last, First". RIS puts each author on its own AU line. EndNote uses a %A tag per author. Journal articles, conference papers, book chapters and books convert cleanly. Unusual entry types or non-standard fields can come through slightly altered, so scan the output before importing it.</p>
 
+        <p>The To menu also has Word (Sources.xml), the file format behind Word's own citation manager (References, Manage Sources). It carries title, authors, editors, year, journal or book title, volume, issue, pages, publisher and URL. Abstracts and keywords stay behind because Word has no field for them. Word also formats citations in its own styles (APA, IEEE and so on), not through your .bst file.</p>
+
         <h2>Q&amp;A</h2>
 
         <h3>I pasted 40 references at once. Will all of them convert?</h3>
@@ -163,6 +173,9 @@
 
         <h3>My references contain accented characters like ü or é. Will they come through correctly?</h3>
         <p>The converter keeps accented characters as Unicode in every format. Current LaTeX engines read UTF-8 .bib files. If an older journal template rejects them, replace each one with its LaTeX accent command, such as {\"u} for ü.</p>
+
+        <h3>Can I get my BibTeX references into Word's own citation manager?</h3>
+        <p>The Reference Converter has a Word (Sources.xml) option for this. Convert your .bib, press Download Sources.xml, then in Word for Windows open References, Manage Sources, Browse and select the file. I have not tested the import in Word for Mac, so I give no Mac steps. Abstracts and keywords do not carry over, and a DOI becomes the URL when an entry has none.</p>
 
         <h2>After converting</h2>
 

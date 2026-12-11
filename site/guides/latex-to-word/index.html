@@ -162,6 +162,7 @@
         <p>Without that extension, make4ht runs LaTeX but not biber. In my test the cite keys appeared as raw text (knuth84) and there was no reference list. With it, the author-year citations and the reference list matched the PDF.</p>
         <p>Both routes have the same limits. The page size, margins and fonts come out as LibreOffice defaults, not the layout of your class file, so set them in Writer after converting. Check tables, equations and figures the same way you would after a .docx conversion.</p>
         <p>The <a href="/tools/latex-to-word/">free converter</a> on this site writes .docx only. It uses Pandoc with citeproc, so the bibliography note above applies to it too.</p>
+        <p>If a co-author wants live Word citations instead of plain-text references, convert your .bib to Word (Sources.xml) in the <a href="/tools/reference-converter/">Reference Converter</a> and import it through Manage Sources in Word for Windows. I have not tested the import in Word for Mac.</p>
         <p>In ModernTex, the Pandoc menu in the Submission Checker writes .docx and .odt as well as .rtf and Markdown. It needs Pandoc installed on the Mac (<code>brew install pandoc</code>), and it runs Pandoc with citeproc and no choice of CSL file yet, so the same bibliography caveat applies.</p>
 
         <h2>What converts well</h2>
