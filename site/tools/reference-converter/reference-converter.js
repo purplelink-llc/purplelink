@@ -88,11 +88,29 @@
     var a = raw.trim().replace(/\s+/g, " ");
     if (!a) return "";
     if (a.indexOf(",") !== -1) return a; // already Last, First
+    // A name wrapped whole in braces, {World Health Organization}, is a corporate author in BibTeX: keep it as one unit
+    // (2026-12-11: it was flipped to "Organization, World Health", a person who does not exist).
+    if (/^\{[^{}]+\}$/.test(a)) return a;
     // "First Middle Last" -> "Last, First Middle"
     var parts = a.split(" ");
     if (parts.length === 1) return parts[0];
     var last = parts.pop();
     return last + ", " + parts.join(" ");
+  }
+
+  // BibTeX separates names with " and " at brace depth 0 only: {Johnson and Johnson} is one corporate author.
+  function splitNames(val) {
+    var out = [], depth = 0, cur = "", i = 0;
+    while (i < val.length) {
+      var c = val[i];
+      if (c === "{") depth++;
+      else if (c === "}") depth = Math.max(0, depth - 1);
+      var m = depth === 0 && /\s/.test(c) ? /^\s+and\s+/i.exec(val.slice(i)) : null;
+      if (m) { out.push(cur); cur = ""; i += m[0].length; continue; }
+      cur += c; i++;
+    }
+    out.push(cur);
+    return out;
   }
 
   function makeKey(e) {
@@ -224,8 +242,8 @@
   function assignBibtexField(key, val, e) {
     switch (key) {
       case "title": e.title = val; break;
-      case "author": e.authors = val.split(/\s+and\s+/i).map(normAuthor).filter(Boolean); break;
-      case "editor": e.editors = val.split(/\s+and\s+/i).map(normAuthor).filter(Boolean); break;
+      case "author": e.authors = splitNames(val).map(normAuthor).filter(Boolean); break;
+      case "editor": e.editors = splitNames(val).map(normAuthor).filter(Boolean); break;
       case "year": e.year = (val.match(/\d{4}/) || [val])[0]; break;
       case "date": e.year = e.year || (val.match(/\d{4}/) || [""])[0]; break;
       case "journal": case "journaltitle": case "booktitle":
@@ -463,18 +481,21 @@
     return x + "</b:Person>";
   }
   function wordNames(e, names) {
-    var people = [], orgs = [];
+    var items = [], orgs = 0;
     names.forEach(function (n) {
       var t = plain(e, n);
       if (!t) return;
       var p = wordPerson(t);
-      if (p) people.push(p); else orgs.push(t);
+      if (p) items.push(p);
+      else { orgs++; items.push({ org: t }); }
     });
-    // A name list holds persons. A lone organisation is a b:Corporate author; next to real persons it is kept in the
-    // list as a person whose last name is the organisation, so no author is dropped.
-    if (!people.length) return orgs.length ? "<b:Corporate>" + xmlEsc(orgs[0]) + "</b:Corporate>" : "";
-    orgs.forEach(function (t) { people.push("<b:Person><b:Last>" + xmlEsc(t) + "</b:Last></b:Person>"); });
-    return "<b:NameList>" + people.join("") + "</b:NameList>";
+    if (!items.length) return "";
+    // A name list holds persons. A lone organisation is a b:Corporate author. Otherwise every name stays in its original
+    // order, an organisation as a person whose last name is the organisation, so no author is dropped or moved.
+    if (orgs === 1 && items.length === 1) return "<b:Corporate>" + xmlEsc(items[0].org) + "</b:Corporate>";
+    return "<b:NameList>" + items.map(function (it) {
+      return typeof it === "string" ? it : "<b:Person><b:Last>" + xmlEsc(it.org) + "</b:Last></b:Person>";
+    }).join("") + "</b:NameList>";
   }
   function toWordXml(entries) {
     var used = {};

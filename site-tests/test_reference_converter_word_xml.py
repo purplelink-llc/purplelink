@@ -92,6 +92,24 @@ class WordSourcesXml(unittest.TestCase):
         self.assertEqual(s[3].find(f"{B}Author/{B}Editor/{B}NameList/{B}Person/{B}Last").text, "Roe")
         self.assertEqual(s[4].find(f"{B}Author/{B}Author/{B}Corporate").text, "UNESCO")
 
+    def test_braced_corporate_author_is_not_flipped_into_a_person(self):
+        # 2026-12-11: {World Health Organization} became "Organization, World Health" in every output.
+        bib = ("@report{who, author = {{World Health Organization}}, title = {Global report}, year = {2020}}\n"
+               "@book{jj, author = {{Johnson and Johnson} and Smith, Ann}, title = {Joint}, year = {2021}}\n")
+        root = ET.fromstring(self.convert(bib, "bibtex", "wordxml").encode("utf-8"))
+        s = root.findall(B + "Source")
+        self.assertEqual(s[0].find(f"{B}Author/{B}Author/{B}Corporate").text, "World Health Organization")
+        self.assertIsNone(s[0].find(f"{B}Author/{B}Author/{B}NameList"))
+        lasts = [p.find(B + "Last").text for p in s[1].findall(f"{B}Author/{B}Author/{B}NameList/{B}Person")]
+        self.assertEqual(lasts, ["Johnson and Johnson", "Smith"])  # order kept
+        two = "@book{o, author = {{Org One} and {Org Two}}, title = {T}, year = {2022}}"
+        root2 = ET.fromstring(self.convert(two, "bibtex", "wordxml").encode("utf-8"))
+        names = [p.find(B + "Last").text for p in root2.findall(f"{B}Source/{B}Author/{B}Author/{B}NameList/{B}Person")]
+        self.assertEqual(names, ["Org One", "Org Two"])  # no organisation dropped
+        # the same name survives a BibTeX -> BibTeX and BibTeX -> RIS conversion unflipped
+        self.assertIn("author = {{World Health Organization}}", self.convert(bib, "bibtex", "bibtex"))
+        self.assertIn("AU  - World Health Organization", self.convert(bib, "bibtex", "ris"))
+
     def test_ris_input_and_tags_unique_for_repeated_keys(self):
         ris = ("TY  - JOUR\nAU  - Doe, Jane\nTI  - One\nPY  - 2024\nER  - \n"
                "TY  - JOUR\nAU  - Doe, John\nTI  - Two\nPY  - 2024\nER  - \n")
