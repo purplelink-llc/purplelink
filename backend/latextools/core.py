@@ -629,16 +629,36 @@ _DIFF_LEGEND = (
 )
 
 
-def build_latexdiff_command(old_name: str, new_name: str) -> list[str]:
-    """Build the latexdiff argv with table-safe defaults (spec §latex-diff)."""
+def build_latexdiff_command(old_name: str, new_name: str, markup: str = "UNDERLINE") -> list[str]:
+    """Build the latexdiff argv with table-safe defaults (spec §latex-diff).
+
+    *markup* is latexdiff's --type. UNDERLINE (wavy underline and strike-through, from the ulem package) is the
+    default; CFONT (blue and red text, no ulem) is the fallback when ulem itself stops the compile."""
+    if markup not in ("UNDERLINE", "CFONT"):
+        raise ValueError("unsupported latexdiff markup: " + markup)
     return [
         "latexdiff",
-        "--type=UNDERLINE",
+        f"--type={markup}",
         f"--config={_PICTUREENV}",
         "--",
         old_name,
         new_name,
     ]
+
+
+# What a compile stops on when the ulem package, which latexdiff's UNDERLINE markup draws with, cannot take the
+# document: "Forbidden control sequence found while scanning use of \UL@word" (seen twice on the live tool, 2026-12-10)
+# or an option clash with the document's own \usepackage{ulem}. \UL@ names appear only in ulem's own error context.
+_ULEM_FAILURE = re.compile(r"\\UL@\w+|Option clash for package ulem")
+CFONT_NOTE = (
+    "The underline markup could not be built for this document (it conflicts with the ulem package), so changes are "
+    "marked with colour instead: added text is blue, deleted text is small and red."
+)
+
+
+def ulem_failure(log_text: str) -> bool:
+    """True when a compile log shows ulem, not the document's own content, stopped the run."""
+    return bool(_ULEM_FAILURE.search(log_text or ""))
 
 
 _IMAGE_EXT = re.compile(r"\.(pdf|png|jpe?g|eps)$", re.IGNORECASE)
