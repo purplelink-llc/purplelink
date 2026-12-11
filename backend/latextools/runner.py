@@ -87,6 +87,10 @@ def run_compile(
     return first
 
 
+# TeX and latexdiff write bytes, and pdflatex wraps its console output at 79 columns, so an error line about a non-ASCII
+# character can end in the middle of a UTF-8 sequence. A strict text-mode read raised UnicodeDecodeError out of
+# communicate() and the request ended as an HTTP 500 instead of the compile error (reproduced 2026-12-11 on the live
+# image with a document containing a character pdflatex cannot typeset). Every read here replaces bad bytes.
 def _compile_once(
     workdir: Path, tex_source: str | None, engine: str, timeout: int
 ) -> CompileResult:
@@ -97,7 +101,7 @@ def _compile_once(
 
     proc = subprocess.Popen(
         cmd, cwd=workdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        text=True, start_new_session=True, env=minimal_env(workdir),
+        encoding="utf-8", errors="replace", start_new_session=True, env=minimal_env(workdir),
     )
     try:
         stdout, _ = proc.communicate(timeout=timeout)
@@ -166,31 +170,50 @@ def run_diff(
         (Path(workdir) / "old.tex").write_text(old_source, encoding="utf-8")
     if new_source is not None:
         (Path(workdir) / "new.tex").write_text(new_source, encoding="utf-8")
-    diff_cmd = core.build_latexdiff_command("old.tex", "new.tex")
+    started = time.monotonic()
     diff_timeout = max(10, timeout // 4)
 
-    proc = subprocess.Popen(
-        diff_cmd, cwd=workdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        text=True, start_new_session=True, env=minimal_env(workdir),
-    )
-    try:
-        diff_out, diff_err = proc.communicate(timeout=diff_timeout)
-    except subprocess.TimeoutExpired:
-        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        proc.communicate()
-        return CompileResult(False, None, [], "", timed_out=True)
-
-    if proc.returncode != 0:
-        return CompileResult(
-            False, None,
-            [{"file": "latexdiff", "line": 0, "message": diff_err.strip()[:500]}],
-            diff_err,
+    def _latexdiff(markup: str):
+        """(diff text, None) on success, (None, CompileResult) when latexdiff failed or timed out."""
+        proc = subprocess.Popen(
+            core.build_latexdiff_command("old.tex", "new.tex", markup), cwd=workdir, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, encoding="utf-8", errors="replace", start_new_session=True,
+            env=minimal_env(workdir),
         )
+        try:
+            diff_out, diff_err = proc.communicate(timeout=diff_timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            proc.communicate()
+            return None, CompileResult(False, None, [], "", timed_out=True)
+        if proc.returncode != 0:
+            return None, CompileResult(
+                False, None,
+                [{"file": "latexdiff", "line": 0, "message": diff_err.strip()[:500]}],
+                diff_err,
+            )
+        return diff_out, None
 
-    diff_tex = diff_out
+    diff_tex, failed = _latexdiff("UNDERLINE")
+    if failed is not None:
+        return failed
     if add_legend:
         diff_tex = core.inject_diff_legend(diff_tex)
     res = run_compile(workdir, diff_tex, engine, timeout - diff_timeout, figure_placeholders)
+    if not res.ok and not res.timed_out and core.ulem_failure(res.log):
+        # ulem (the underline markup) stopped the compile, not the document. Mark the changes with colour instead;
+        # if that run does not give a PDF either, the first run's errors are returned unchanged.
+        remaining = int(timeout - (time.monotonic() - started))
+        if remaining >= _MIN_RETRY_SECONDS:
+            alt_tex, alt_failed = _latexdiff("CFONT")
+            if alt_failed is None:
+                for ext in _BUILD_FILES:
+                    (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
+                alt = run_compile(workdir, alt_tex, engine, remaining, figure_placeholders)
+                if alt.ok:
+                    logger.info("diff ok after the CFONT fallback")
+                    alt.notes = list(alt.notes) + [core.CFONT_NOTE]
+                    return alt
     if not res.ok:
         # The compile runs on latexdiff's marked-up file, whose lines do not match either upload ("line 44" for a
         # five-line main.tex). Line 0 tells the page to show the message without a line number.
@@ -265,7 +288,7 @@ def convert_to_manuscript(
         try:
             proc = subprocess.run(
                 cmd,
-                cwd=workdir, capture_output=True, text=True, timeout=60,
+                cwd=workdir, capture_output=True, encoding="utf-8", errors="replace", timeout=60,
                 env=minimal_env(workdir),
             )
         except subprocess.TimeoutExpired:
