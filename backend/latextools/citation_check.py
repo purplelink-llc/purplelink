@@ -189,6 +189,13 @@ def parse_references(text: str) -> tuple[list[Reference], list[str]]:
         raise InputError("No references were provided.")
     _check_size(text)
     refs = _parse_bibtex(text) if _BIB_ENTRY_RE.search(text) else _parse_plain(text)
+    if not refs and _BIB_ENTRY_RE.search(text):
+        # Entries are there but none could be read, which is what an unclosed brace or a missing comma does
+        # (2026-12-11 baseline: the generic message below asked for a year the entries did not lack).
+        raise InputError(
+            "BibTeX entries were found but none could be read. Check that every entry ends with a closing brace, "
+            "that each field is followed by a comma, and that braces and quotes are balanced."
+        )
     if not refs:
         raise InputError(
             "No references found. Send BibTeX entries, or a list with one reference per line "
@@ -788,6 +795,21 @@ async def bibtex_for_dois(client, dois: list[str], deadline: float = DEADLINE_SE
         else {"doi": d, "status": "error", "bibtex": None}
         for d, t in zip(dois, tasks)
     ]
+
+
+def bibtex_failure_notes(entries: list[dict]) -> list[str]:
+    """Notes for DOIs that returned no BibTeX. A DOI Crossref does not know may be mistyped or belong to another
+    agency; one Crossref never answered (throttled, timed out, over the time budget) says nothing about the DOI, so
+    it is reported as a failed lookup to retry, not as the visitor's mistake (2026-12-11)."""
+    notes: list[str] = []
+    missing = [e["doi"] for e in entries if e["status"] == "not_found"]
+    unanswered = [e["doi"] for e in entries if e["status"] not in ("ok", "not_found")]
+    if missing:
+        notes.append("No BibTeX for: " + ", ".join(missing) + ". They may be mistyped or registered with another agency.")
+    if unanswered:
+        notes.append("Crossref did not answer for: " + ", ".join(unanswered) + ". This is a lookup failure, not a problem "
+                     "with the DOIs. Try them again in a moment.")
+    return notes
 
 
 def clean_doi_list(raw: list[str] | None, limit: int) -> tuple[list[str], list[str]]:
