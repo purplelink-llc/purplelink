@@ -21,7 +21,7 @@
  * trial-download poll), per ISO week, newest first. No analytics records are read for it.
  *
  * GET ...stats?section=tools&weeks=8 returns, per ISO week (newest first) and per free tool, the counts tool-counts stores
- * (runs, ok, error, limit, offerViews, offerClicks, railClicks; see lib/tool-counts.mjs), plus what visitors whose first touch was that
+ * (runs, ok, error, limit, userInput, server, offerViews, offerClicks, railClicks; see lib/tool-counts.mjs), plus what visitors whose first touch was that
  * tool's offer link went on to do (page views, daily visitors, trial downloads, buy clicks, read from the event records).
  *
  * GET ...stats?section=behaviour&days=7 returns, per purplelink.llc page (most viewed first), the behaviour counts
@@ -239,6 +239,16 @@ async function toolsSection(weeks) {
     }
   });
 
+  // One failure total plus its split. Before 2026-12-11 every failed run was a bare "error" (kept here as `unclassified`);
+  // `error` stays the total of all failures, so a reader of the old field sees the same kind of number, and `userInput`
+  // (the document itself failed) and `server` (5xx or network) say why.
+  for (const w of Object.values(out)) {
+    for (const r of Object.values(w)) {
+      r.unclassified = r.error;
+      r.error = r.unclassified + r.userInput + r.server;
+    }
+  }
+
   if (errs.days || errs.records) console.error(`stats: tools section could not read ${errs.days} day(s) and ${errs.records} record(s)`);
   return {
     generatedAt: new Date().toISOString(),
@@ -246,7 +256,7 @@ async function toolsSection(weeks) {
     weeks: weekLabels,
     tools: Object.fromEntries(weekLabels.filter((w) => out[w]).map((w) => [w, Object.fromEntries(Object.entries(out[w]).sort())])),
     notes: [
-      "runs counts tool_use beacons; ok, error and limit count how a backend run ended and are only sent by tools that call the compile and convert API, so they can sum to less than runs.",
+      "runs counts tool_use beacons; ok, limit, userInput and server count how a backend run ended and are only sent by tools that call the compile and convert API, so they can sum to less than runs. limit is a size, time or daily limit (408, 413, 429, 504, timeout); userInput is the document itself failing (400, 415, 422: a compile error, a file that is not LaTeX); server is everything else that failed (5xx, a refused route, a network failure). error is the total of all failures: unclassified (the bare \"error\" counts from before 2026-12-11, and the browser-only tools) plus userInput plus server.",
       "The oldest week listed may be only partly covered. offerViews counts a page view once when half the offer card was on screen; offerClicks counts clicks on its link. railClicks counts clicks on the app link in the tool rail (from 2026-12-09).",
       "attributed.* reads visitors whose first touch was utm_source=tool-<slug>. Orders are not included: read them from the Stripe checkout metadata (attr_first) in the dashboard ledger.",
     ],

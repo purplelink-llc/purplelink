@@ -3,7 +3,11 @@
  * clicks. One small JSON record per day and tool in the "tool-counts" store:
  *
  *   key   d/<YYYY-MM-DD>/<tool slug>          e.g. d/2026-10-14/latex-diff
- *   value { runs, ok, error, limit, offerViews, offerClicks, railClicks }   whole numbers
+ *   value { runs, ok, error, limit, userInput, server, offerViews, offerClicks, railClicks }   whole numbers
+ *
+ * How a run ended is one class: ok, limit, user_input (counted in userInput: the document itself failed) or server
+ * (5xx or network). Before 2026-12-11 every failure was a bare "error"; old records keep their error count, and pages
+ * that were open before the change (and the browser-only tools) may still send "error", so it stays an accepted outcome.
  *
  * Nothing else is stored: no IP, user agent, timestamp finer than the day, visitor id, file name or content. The tool
  * slug is taken from the page path of the beacon and must be one of TOOL_SLUGS; the outcome and offer app must be one
@@ -23,9 +27,11 @@ export const TOOL_SLUGS = [
   "stock-keyword-cleaner", "submission-checklist", "svg-to-png", "thesis-format-checker", "tiff-to-jpg", "transcript-cleaner", "vtt-to-srt", "webp-to-png", "word-counter",
   "word-to-latex", "xlsx-to-csv", "xlsx-to-json", "xlsx-to-latex",
 ];
-export const OUTCOMES = ["ok", "error", "limit"];
+export const OUTCOMES = ["ok", "error", "limit", "user_input", "server"];
+/** The counter each outcome bumps (user_input is stored as userInput, like offerViews). */
+const OUTCOME_FIELD = { ok: "ok", error: "error", limit: "limit", user_input: "userInput", server: "server" };
 export const OFFER_APPS = ["moderntex", "tapefolio", "outbound-veil", "vitae", "nee", "modernpaper", "lenscrib", "suite"];
-export const COUNT_FIELDS = ["runs", "ok", "error", "limit", "offerViews", "offerClicks", "railClicks"];
+export const COUNT_FIELDS = ["runs", "ok", "error", "limit", "userInput", "server", "offerViews", "offerClicks", "railClicks"];
 /** The beacon event types this module counts. tool_use is also stored as an event record by track.mjs, as before. */
 export const COUNTED_TYPES = ["tool_use", "tool_outcome", "offer_view", "offer_click"];
 
@@ -40,7 +46,7 @@ export function toolSlugFromPath(path) {
 /** Which counter an event bumps, or "" when its meta is not on the allowlist for that type. */
 export function countField(type, meta) {
   if (type === "tool_use") return "runs";
-  if (type === "tool_outcome") return OUTCOMES.includes(meta) ? meta : "";
+  if (type === "tool_outcome") return OUTCOMES.includes(meta) ? OUTCOME_FIELD[meta] : "";
   if (type === "offer_view") return OFFER_APPS.includes(meta) ? "offerViews" : "";
   if (type === "offer_click") {
     // The tool rail's app link sends "rail:<app>" (scripts/tools_rail.py). It is a different spot from the offer card,
