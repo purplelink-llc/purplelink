@@ -241,6 +241,11 @@ def url_ok(url: str) -> bool:
     return False
 
 
+def _promotes(text: str) -> bool:
+    """A draft is self-promotion for the community limit when it links the site."""
+    return bool(re.search(r"purplelink\.llc", text or "", re.I))
+
+
 def lint(fm: dict, body: str, offline: bool = False, others: list | None = None, today: dt.date | None = None) -> tuple:
     """Returns (checks dict of pass/fail/skip, list of problems)."""
     problems, checks = [], {}
@@ -367,7 +372,11 @@ def lint(fm: dict, body: str, offline: bool = False, others: list | None = None,
                 continue
             if str(ofm.get("target", "")).strip().lower() == tgt and tgt:
                 dup = True
-            if sub and fm.get("kind") in SELF_PROMO and ofm.get("kind") in SELF_PROMO and sub.group(0) in str(ofm.get("target", "")).lower():
+            # Only promotional drafts (ones that link purplelink.llc) count toward the community limit; plain help
+            # with no link does not (Ben 2026-12-11).
+            if (sub and fm.get("kind") in SELF_PROMO and ofm.get("kind") in SELF_PROMO
+                    and sub.group(0) in str(ofm.get("target", "")).lower()
+                    and _promotes(draft_text) and _promotes(sections(o.get("body", "")).get("Draft", ""))):
                 rate = True
         if dup:
             problems.append("another item targets the same place within 30 days")

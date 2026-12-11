@@ -65,10 +65,16 @@ for label, kw in [("em dash", {"_body": "## Ask\nx\n\n## Why now\n- a\n\n## Draf
 
 # rate limit: second self-promo to same subreddit
 _, f1, b1 = item(kind="post", target="r/macapps App Pile reply", executor="ben")
-aq.main(["new", write("c.md", aq.join_item(f1, b1)), "--offline"])
+_, _, plain = item(kind="post", target="tmp")
+promo = plain.replace("Native macOS LaTeX editor for journal manuscripts.",
+                      "Native macOS LaTeX editor: https://purplelink.llc/moderntex/?utm_source=reddit&utm_content=t-1")
+aq.main(["new", write("c.md", aq.join_item(f1, promo)), "--offline"])
 _, f2, b2 = item(kind="post", target="r/macapps main feed post", executor="ben")
-c, p = aq.lint(f2, b2, offline=True, others=aq.all_items())
+c, p = aq.lint(f2, promo, offline=True, others=aq.all_items())
 check(c["rate_limit"] == "fail", "subreddit rate limit")
+# a plain-help comment with no site link does not count as self-promotion (Ben 2026-12-11)
+c, p = aq.lint(f2, b2, offline=True, others=aq.all_items())
+check(c["rate_limit"] == "pass", "no-link help comment is outside the self-promotion limit")
 
 # quotes from evidence
 (aq.ROOT / "evidence" / "src.md").write_text("The quick brown fox jumps over the lazy dog while the small quiet cat sleeps on the warm windowsill today")
