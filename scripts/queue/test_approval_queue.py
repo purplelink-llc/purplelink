@@ -104,8 +104,16 @@ check(txt.count("-> approve") == 7 and "more pending" in txt, "digest caps at 7"
 _, fe, be = item(target="Old")
 fe["expires"] = (TODAY - dt.timedelta(days=1)).isoformat(); fe["id"] = "q-old-001"; fe["status"] = "pending"
 (aq.ROOT / "pending" / "old.md").write_text(aq.join_item(fe, be))
+_, fw, bw = item(target="Old needs-work")
+fw["expires"] = (TODAY - dt.timedelta(days=1)).isoformat(); fw["id"] = "q-old-002"; fw["status"] = "needs-work"
+(aq.ROOT / "needs-work" / "oldnw.md").write_text(aq.join_item(fw, bw))
+_, fk, bk = item(target="Live needs-work")
+fk["id"] = "q-live-003"; fk["status"] = "needs-work"
+(aq.ROOT / "needs-work" / "livenw.md").write_text(aq.join_item(fk, bk))
 aq.main(["expire"])
 check((aq.ROOT / "expired" / "old.md").exists(), "expire sweep")
+check((aq.ROOT / "expired" / "oldnw.md").exists(), "expire sweep covers needs-work past its date")
+check((aq.ROOT / "needs-work" / "livenw.md").exists(), "expire sweep keeps needs-work that has not expired")
 check("Approval queue" in txt and Path(aq.ROOT / "queue.json").exists(), "index written")
 check("waiting" in txt or "new today" in txt, "digest shows how long an item has waited")
 
