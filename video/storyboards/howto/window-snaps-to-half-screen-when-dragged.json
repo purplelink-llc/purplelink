@@ -1,0 +1,45 @@
+{
+ "id": "howto-window-snaps-to-half-screen-when-dragged",
+ "app": "panely",
+ "title": "Window snaps to half the screen when you drag it on Mac (turn off edge tiling)",
+ "short_title": "Mac window snaps to half the screen when you move it? Turn off edge tiling",
+ "url": "purplelink.llc/panely",
+ "page": "https://purplelink.llc/panely/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://tidbits.com/2024/11/08/how-to-tame-sequoias-window-tiling/",
+  "https://macreports.com/how-to-stop-windows-from-automatically-resizing-on-macos-sequoia/"
+ ],
+ "verify": {
+  "runs": [],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/change-window-tiling-settings-on-mac-mchl118087b0/mac",
+   "https://support.apple.com/guide/mac-help/change-desktop-dock-settings-mchlp1119/15.0/mac/15.0",
+   "https://support.apple.com/guide/mac-help/change-desktop-dock-settings-mchlp1119/mac"
+  ],
+  "notes": "GUI-only fix, no Terminal output on screen. Apple's 'Change window tiling settings on Mac' (macOS 27 guide, read 2026-12-11): System Settings, Desktop & Dock, Go to Windows, turn options on or off, including 'Drag windows to left or right edge of screen to tile' and 'Hold Option key while dragging windows to tile'. The Sequoia 15.0 version of 'Change Desktop & Dock settings on Mac' (read the same day) names the first switch 'Drag windows to screen edges to tile' (Tile windows by dragging them to the edge of the screen); the macOS 27 version renames it 'Drag windows to left or right edge of screen to tile'. The video shows both names. TidBITS (2024-11-08) says the four tiling switches are on by default in Sequoia and that holding Option while dragging tiles the window regardless of the edge and menu bar switches; macReports (2024-11-13, comments to 2025-10) shows people whose windows snap when moved and the same switch as the fix. Apple Community was down for an upgrade on 2026-12-11 (502 and redirects), so no thread is cited. Panely claims are from its page: snaps to halves, thirds, quarters and sixths with a shortcut or by dragging to the edge of the screen; a preview shows where a dragged window will land; choose apps whose windows Panely never moves; its FAQ says Settings tells you when macOS's own edge tiling is on and opens the System Settings pane to turn it off."
+ },
+ "scenes": [
+  {"type": "hook", "short": true, "kicker": "Windows on a Mac", "title": "Window snaps to half the screen", "sub": "You only wanted to move it.",
+   "narration": "You drag a window to move it, it gets near the side of the screen, and it snaps to fill half of it. Here is the switch that stops it."},
+  {"type": "cause", "text": "Edge tiling is on, so a window dragged to the side fills that half.",
+   "narration": "This is window tiling, which macOS Sequoia added and turned on. When a window you drag reaches the left or right edge, macOS tiles it to that half of the screen, whether you meant it or not."},
+  {"type": "steps", "short": true, "label": "System Settings",
+   "lines": ["Open System Settings", "Click Desktop & Dock", "Go to Windows", "Find Drag windows to screen edges to tile", "Switch it from On to Off"],
+   "ui": "On macOS 27 it reads Drag windows to left or right edge of screen to tile.",
+   "narration": "Open System Settings and click Desktop and Dock. Go to the Windows section, find Drag windows to screen edges to tile, and switch it off. Now a window you drag to the side stays the size it was."},
+  {"type": "steps", "short": true, "label": "Tile only when you want",
+   "lines": ["Leave Hold Option key while dragging windows to tile on", "Hold Option as you drag to tile"],
+   "ui": "Dragging to the menu bar to fill the screen is a separate switch.",
+   "narration": "If you still want to tile now and then, leave Hold Option key while dragging windows to tile switched on. Then a window only tiles when you hold Option as you drag it."},
+  {"type": "app", "name": "Panely", "line": "Snaps windows with a shortcut or a drag, shows a preview first, and leaves apps you choose alone.",
+   "url": "purplelink.llc/panely", "img": "site/panely/img/drag-to-corner.webp", "icon": "site/assets/panely-icon.webp",
+   "narration": "Panely is a menu bar app that snaps windows to halves, thirds, quarters and sixths, with a shortcut or by dragging to an edge. A preview shows where a dragged window will land before you let go, and you can choose apps whose windows it never moves. Its settings also tell you when the macOS edge tiling is still on."}
+ ],
+ "thumbs": {
+  "A": {"kind": "diff", "hook": "Edge tiling?", "before": "On", "after": "Off"},
+  "B": {"kind": "focus", "hook": "Window snaps\nto half?", "lines": ["Drag windows to", "screen edges to tile"], "hl": "screen edges to tile"},
+  "C": {"kind": "product", "name": "Panely", "line": "Snap only when you ask", "img": "site/panely/img/drag-to-corner.webp", "icon": "site/assets/panely-icon.webp", "zoom": 1.2, "pos": "50% 50%"}
+ }
+}
