@@ -1482,5 +1482,36 @@
    "ok": true,
    "utm_content": "howto-window-snaps-to-half-screen-when-dragged-reel"
   }
+ },
+ {
+  "slug": "howto-combine-files-into-one-pdf",
+  "app": "modernpaper",
+  "date": "2026-12-11",
+  "title": "Combine Word and Excel files into one PDF on Mac (Preview cannot open them)",
+  "long_id": "TNYKy7sUIdo",
+  "short_id": "5il4YPA0GNI",
+  "link_arm": "A",
+  "link_utm_content": "howto-combine-files-into-one-pdf",
+  "short_utm_content": "howto-combine-files-into-one-pdf-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/pdf-and-excel-word.2089673/",
+   "https://learn.microsoft.com/en-us/answers/questions/4855271/help-with-merging-multiple-word-documents-into-pdf",
+   "https://forums.macrumors.com/threads/best-way-to-mix-word-and-pdf-into-one-pdf.1674288/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "TNYKy7sUIdo",
+    "caption_id": "AUieDaY-9w3ftXzvTeHzAM2QrIi1gX4oxYd3_Nwp20kj40FH5FBohgcU"
+   },
+   "short": {
+    "video_id": "5il4YPA0GNI",
+    "caption_id": "AUieDaaFf2gn1j-uFSzEAqiPgF5zdLWdx_EGUFXJpTdtGQmuLZH00men"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-combine-files-into-one-pdf-reel"
+  }
  }
 ]

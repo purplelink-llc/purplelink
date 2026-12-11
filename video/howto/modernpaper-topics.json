@@ -162,8 +162,8 @@
    "free_mac_fix": true,
    "modernpaper": "File > Create PDF from Files (any mix, one bookmark per file)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 9,
