@@ -120,7 +120,9 @@ def _compile_once(
     # apart from unresolved citations. Return it when TeX itself recorded no error (2026-10-23).
     if pdf_path.exists() and not core.log_has_tex_error(log):
         return CompileResult(True, pdf_path.read_bytes(), [], log)
-    return CompileResult(False, None, core.parse_latex_log(log), log)
+    # A failed run always carries a message: an empty list reached the page as a blank error (2026-12-11).
+    errors = core.parse_latex_log(log) or [{"file": "main.tex", "line": 0, "message": core.NO_ERROR_LINE_MESSAGE}]
+    return CompileResult(False, None, errors, log)
 
 
 def inline_project_includes(workdir: Path, old_dir: Path) -> bool:

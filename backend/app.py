@@ -1643,7 +1643,7 @@ def web():
             core.validate_zip_upload(fname, len(data))
             return None, data
         core.validate_upload(fname, len(data))
-        return data.decode("utf-8", errors="replace"), None
+        return core.decode_tex_upload(data), None
 
     def _pdf_response(pdf: bytes, filename: str, notes: list[str] | None = None) -> Response:
         headers = {
