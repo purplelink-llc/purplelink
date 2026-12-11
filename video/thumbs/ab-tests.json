@@ -1008,5 +1008,16 @@
   "started": "2026-12-11",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-11"
+ },
+ {
+  "video": "TNYKy7sUIdo",
+  "variants": {
+   "A": "video/out/howto/combine-files-into-one-pdf/combine-files-into-one-pdf-thumb-A.jpg",
+   "B": "video/out/howto/combine-files-into-one-pdf/combine-files-into-one-pdf-thumb-B.jpg",
+   "C": "video/out/howto/combine-files-into-one-pdf/combine-files-into-one-pdf-thumb-C.jpg"
+  },
+  "started": "2026-12-11",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-11"
  }
 ]

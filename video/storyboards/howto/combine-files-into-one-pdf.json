@@ -1,0 +1,124 @@
+{
+ "id": "howto-combine-files-into-one-pdf",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Combine Word and Excel files into one PDF on Mac (Preview cannot open them)",
+ "short_title": "Word and Excel into one PDF on Mac",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/pdf-and-excel-word.2089673/",
+  "https://learn.microsoft.com/en-us/answers/questions/4855271/help-with-merging-multiple-word-documents-into-pdf",
+  "https://forums.macrumors.com/threads/best-way-to-mix-word-and-pdf-into-one-pdf.1674288/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "plutil -convert json -o - /System/Applications/Preview.app/Contents/Info.plist | grep -c -i -e wordprocessingml -e spreadsheetml",
+    "output": "0"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); var d=$.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO\"'/video/howto/fixtures/modernpaper/combine-files-into-one-pdf/Combined.pdf\")); var r=d.outlineRoot; var o=[]; for (var i=0;i<r.numberOfChildren;i++){var c=r.childAtIndex(i); o.push(c.label.js+\" page \"+(Number(d.indexForPage(c.destination.page))+1))}; o.join(\"\\n\")'",
+    "output": "report page 1\nbudget page 2\nnotes page 3"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO\"'/video/howto/fixtures/modernpaper/combine-files-into-one-pdf/Combined.pdf\")).pageAtIndex(1).string.js' | head -1",
+    "output": "Hall Roof Repair Budget"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/preview/combine-pdfs-prvw43696/mac",
+   "https://support.apple.com/guide/mac-help/save-a-document-as-a-pdf-on-mac-mchlp1531/mac"
+  ],
+  "notes": "Run 2026-12-11 on the Mac mini (macOS 27.2.1) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. Run 1 reads Preview's own Info.plist: no document type names the Word (wordprocessingml) or Excel (spreadsheetml) formats, so Preview cannot open either and cannot combine them until each is saved as a PDF. The same pipeline with com.adobe.pdf prints 1, so the 0 is a real count; the only com.microsoft types in the plist are image formats (bmp, dds, ico). The video says Preview cannot open them, not that the Mac cannot combine them. Narration and steps were tightened after a frozen-frame QA failure; the free route is shown as the steps scene and backed by two Apple Support pages read on 2026-12-11: 'Save a document as a PDF on Mac' (File > Print, PDF, Save as PDF) and 'Combine PDFs in Preview on Mac' (View > Thumbnails, drag thumbnails between sidebars; changes save automatically, so duplicate first). Runs 2 and 3 read Combined.pdf, which ModernPaper 1.2.0 wrote through its own File > Create PDF from Files menu action (AppDelegate.createPDFFromFiles, 'Combine into one PDF'), run by the app's --convert-check launch option, which answers the file and save panels itself, on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy of the 1.2.0 release app from /Volumes/Extreme SSD/Recto/releases/ModernPaper-1.2.0.dmg (CFBundleShortVersionString 1.2.0; Create PDF from Files since 1.1.0 per the 1.1.0 release notes) prepared by scripts/howto_mp_capture.sh. The check's input folder was a copy of Recto's corpus/convert with report.docx, budget.xlsx and notes.md replaced by invented files (a community hall roof repair proposal written as HTML and converted with macOS textutil; a one-sheet budget; meeting notes), all in this fixture folder; the check combines those three plus locked.docx, which it skips by design. Its log said 'menu combine opened true told Made 1 PDF; 1 file was skipped.' (two other lines failed only because the substitute folder has no damaged.pdf and the three files make fewer than the corpus's five pages). Combined.pdf has three pages and one bookmark per file; its metadata is Creator ModernPaper and the Quartz producer, with no author and no path (checked with strings and PDFKit documentAttributes); the .docx and .xlsx core properties are empty. Pictures are background window captures (screencapture -l) of the same copy with its window frame set to 900x506 points, nothing clicked: before.jpg is report.docx opened in ModernPaper (converted for display, its bar says so); after.jpg is Combined.pdf with the Contents sidebar (--sidebar outline), showing one bookmark per file. The app scene claims only what https://purplelink.llc/modernpaper/ (Version 1.2.0) states on 2026-12-11: Create PDF from Files combines any mix into one PDF with a bookmark for each, and it runs on the Mac with no account, seven-day trial. Sources: the topic bank's Apple Community thread redirects to support.apple.com (checked 2026-12-11), so a MacRumors thread asking to merge a Word document and Excel sheets into one PDF on a Mac, a Microsoft Q&A question about merging Word documents into one PDF on a Mac, and a MacRumors thread on mixing Word and PDF files replace it; all answered 200 on 2026-12-11."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "One PDF",
+   "title": "Preview cannot open a Word file",
+   "sub": "So it cannot add one to a PDF.",
+   "narration": "You have a Word report, a spreadsheet and some notes, and you need to send them as one PDF. Preview can join PDFs, but it cannot open the Word or Excel files.",
+   "img": "video/assets/howto/modernpaper/combine-files-into-one-pdf/before.jpg"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ plutil -convert json -o - Preview.app/Contents/Info.plist | grep -c -i -e wordprocessingml -e spreadsheetml",
+    "0"
+   ],
+   "narration": "Ask Preview which file types it opens. Word and Excel are not on the list."
+  },
+  {
+   "type": "cause",
+   "text": "Preview cannot open Word or Excel files. Each has to become a PDF first, one at a time.",
+   "narration": "Preview cannot open Word or Excel files. So each one has to be saved as a PDF first, from its own app, one at a time, before Preview can join them."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Free on any Mac",
+   "lines": [
+    "In Word or Excel: File > Print > PDF > Save as PDF",
+    "In Preview: File > Duplicate each PDF",
+    "View > Thumbnails",
+    "Drag thumbnails into the other PDF's sidebar",
+    "Drag thumbnails to put the pages in order"
+   ],
+   "ui": "Preview saves changes as you go, so work on copies.",
+   "narration": "In Word or Excel, choose File, Print, then Save as PDF, for each file. Open the PDFs in Preview and duplicate them, because Preview saves as you go. Choose View, Thumbnails, and drag the pages from one sidebar into the other. Drag them again to put them in order."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Create PDF from Files combines any mix into one PDF, with a bookmark for each. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/combine-files-into-one-pdf/after.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. Choose File, Create PDF from Files, pick the Word file, the spreadsheet and the notes, and you get one PDF with a bookmark for each. It runs on your Mac with no account."
+  },
+  {
+   "type": "check",
+   "short": false,
+   "label": "Terminal: ModernPaper's combined PDF",
+   "ok": "One file",
+   "lines": [
+    "$ osascript -l JavaScript -e '…outlineRoot…' Combined.pdf",
+    "report page 1",
+    "budget page 2",
+    "notes page 3"
+   ],
+   "narration": "Ask the Mac for the bookmarks in the PDF ModernPaper made. The report, the budget and the notes are all there, one after another. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Into one PDF?",
+   "before": "0",
+   "after": "budget page 2"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Word files\nin Preview?",
+   "lines": [
+    "$ plutil -convert json -o - Preview.app/Contents/Info.plist | grep -c -i -e wordprocessingml -e spreadsheetml",
+    "0"
+   ],
+   "hl": "0"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Combine files into one PDF",
+   "img": "video/assets/howto/modernpaper/combine-files-into-one-pdf/after.jpg",
+   "zoom": 1.3,
+   "pos": "20% 30%"
+  }
+ }
+}
