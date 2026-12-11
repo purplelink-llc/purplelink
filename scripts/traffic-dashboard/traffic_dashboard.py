@@ -336,8 +336,41 @@ def et_fetch_days(entry: dict, today: dt.date | None = None) -> int:
     floor = max(min(active) if active else min(et), (today - dt.timedelta(days=STATS_MAX_DAYS - 1)).isoformat())
     if min(et) <= floor:
         return FETCH_DAYS
+    if entry.get("etBackfillDone") and min(et) <= entry["etBackfillDone"]:
+        return FETCH_DAYS          # a long read found no older ET day: the stats function has none to give
     span = (today - dt.date.fromisoformat(min(et))).days + 1
     return min(STATS_MAX_DAYS, max(FETCH_DAYS, span + ET_BACKFILL_STEP))
+
+
+def note_et_backfill(entry: dict, payload: dict) -> None:
+    """After a long ET backfill read: if it returned no ET day older than the archive already holds, the stats
+    function has no older ET history, so stop asking (2026-12-10: ET starts 2026-09-25 and every run kept asking
+    for 92 days, growing toward 120, for nothing)."""
+    et = entry.get("byDayET") or {}
+    got = payload.get("byDayET") or {}
+    if et and got and min(got) >= min(et):
+        entry["etBackfillDone"] = min(et)
+
+
+def window_payload(long: dict, short: dict | None, long_days: int) -> dict:
+    """Daily rows from the long ET backfill read, every window aggregate from a FETCH_DAYS read.
+
+    topPaths, topReferrers, topUtm, toolRuns, checkoutByProduct, totals and otherEventDetail are sums over the
+    whole requested window. Everything that reads them assumes FETCH_DAYS (the checkout rate, the channel mix, the
+    AI-share trend), so a 92-day backfill read must not supply them (2026-12-09/10: the checkout rate read 1.7%
+    from 36 thirty-day clicks over 2,228 ninety-two-day views). When the FETCH_DAYS read failed, the long read's
+    aggregates are kept and labelled with their real window so readers can tell.
+    """
+    if short is None:
+        out = dict(long)
+        out["windowDays"] = long_days
+        return out
+    out = dict(short)
+    for field in ("byDay", "byDayET"):
+        if field in long:
+            out[field] = long[field]
+    out["windowDays"] = FETCH_DAYS
+    return out
 
 
 def fetch_site(site: dict, token: str, days: int | None = None, through: str | None = None) -> dict:
@@ -2158,6 +2191,12 @@ def merge_history(history: dict, key: str, payload: dict) -> None:
     Days the source no longer returns are preserved.
     """
     site_hist = history["sites"].setdefault(key, {"byDay": {}, "snapshots": {}})
+    # A finished day from a clean read (no readErrors: stats.mjs caches only fully read days, keyed by the
+    # aggregation code) is the source's answer and replaces the archive, so a counter whose definition was narrowed
+    # comes down too. 2026-12-10: the never-shrink max() kept pre-PR-1025 ModernTex trial counts (62 in 30 days
+    # against the source's 26). A read with errors, and today (still accumulating), keep the never-shrink rule.
+    clean = not payload.get("readErrors")
+    today_utc = _utc_today()
     # byDayET (stats.mjs, purplelink PR 991): the same rows by US Eastern date, kept beside the UTC byDay, which the
     # scored predictions use and which stays as it was. Same rule for both: a later read never shrinks a day.
     for field in ("byDay", "byDayET"):
@@ -2166,12 +2205,16 @@ def merge_history(history: dict, key: str, payload: dict) -> None:
         dest = site_hist.setdefault(field, {})
         for day, metrics in (payload.get(field) or {}).items():
             prev = dest.get(day, {})
-            # Never let a transient partial read shrink a day we already recorded.
+            authoritative = clean and day < today_utc
+            # Otherwise never let a transient partial read shrink a day we already recorded.
             merged = dict(prev)
             for k, v in metrics.items():
                 if not isinstance(v, (int, float)):
                     continue
-                merged[k] = max(v, prev.get(k, 0)) if isinstance(prev.get(k), (int, float)) else v
+                if authoritative or not isinstance(prev.get(k), (int, float)):
+                    merged[k] = v
+                else:
+                    merged[k] = max(v, prev[k])
             dest[day] = merged
     site_hist["snapshots"][payload.get("generatedAt", "")[:10] or _utc_today()] = {
         "topPaths": payload.get("topPaths", [])[:12],
@@ -2180,6 +2223,7 @@ def merge_history(history: dict, key: str, payload: dict) -> None:
         "topReferrers": payload.get("topReferrers", [])[:25],
         "topUtm": payload.get("topUtm", [])[:25],
         "toolRuns": payload.get("toolRuns", [])[:8],
+        "windowDays": payload.get("windowDays", FETCH_DAYS),
     }
     _record_metric_starts(site_hist, key, payload)
     # Signup metrics arrive with real history from Netlify Forms, so date each
@@ -2207,6 +2251,8 @@ def merge_history(history: dict, key: str, payload: dict) -> None:
         "totals": payload.get("totals", {}),
         # "<type>: <meta>" counts over the stats window, e.g. "download: RubbleFront-Demo-1.0.0-mac.dmg" (which file).
         "otherEventDetail": payload.get("otherEventDetail", []),
+        # Days every figure above is summed over (FETCH_DAYS unless that read failed on an ET backfill day).
+        "windowDays": payload.get("windowDays", FETCH_DAYS),
     }
     audience = audience_summary(payload)
     if audience:
@@ -2290,6 +2336,7 @@ def summarise(site: dict, site_hist: dict) -> dict:
     prior7_days = _daterange(yesterday - dt.timedelta(days=7), 7)
     last14_days = _daterange(today, 14)        # for the sparkline, includes today
     last30_days = _daterange(yesterday, 30)
+    win_days = int(site_hist.get("latest", {}).get("windowDays") or FETCH_DAYS)   # window of topPaths & co.
     trial_since = site_hist.get("metricsFirstSeen", {}).get("trialDownloads")
     trial_days = [d for d in last30_days if trial_since and d >= trial_since]
 
@@ -2353,7 +2400,10 @@ def summarise(site: dict, site_hist: dict) -> dict:
         # window — not the 7-day one the headline uses. Pair it with the
         # matching 30-day pageview total or the "unreferred remainder" is
         # nonsense (it went negative and got silently suppressed once already).
-        "channels": channel_mix(latest.get("topReferrers", []), total(last30_days, "pageviews"),
+        # Same dates as topReferrers: the stats read has no through=, so its window is win_days UTC dates ending
+        # today (2026-12-10: this summed the days ending yesterday, one day off at each end).
+        "channels": channel_mix(latest.get("topReferrers", []),
+                                total(_daterange(today, win_days), "pageviews"),
                                 latest.get("topUtm", [])),
         "all_time": total(sorted(by_day), "pageviews"),
         "first_day": first_day,
@@ -2383,7 +2433,11 @@ def summarise(site: dict, site_hist: dict) -> dict:
         "proj": project(by_day, today),
         "checkout": checkout_rate(
             latest.get("topPaths", []), site.get("product_paths"),
-            int(total(last30_days, "checkoutClicks") or 0),
+            # Clicks from the same payload as the views (checkoutByProduct sums the same window as topPaths);
+            # the byDay total is the fallback for an archive written before checkoutByProduct existed.
+            (sum(int(r.get("count", 0) or 0) for r in latest["checkoutByProduct"])
+             if latest.get("checkoutByProduct") else int(total(_daterange(yesterday, win_days), "checkoutClicks") or 0)),
+            win_days,
         ),
         # ModernTex trial funnel inputs, all over the same days: the last 30
         # complete days that fall on or after the day the trial shipped (see
@@ -2493,6 +2547,8 @@ def ai_referrer_trend(site_hist: dict, min_points: int = 4) -> list[dict]:
     snaps = site_hist.get("snapshots", {})
     points = []
     for day in sorted(snaps.keys()):
+        if snaps[day].get("windowDays", FETCH_DAYS) != FETCH_DAYS:
+            continue        # a longer-window snapshot is not comparable with the trailing-30-day points
         ai, total, _ = ai_referred(snaps[day].get("topReferrers", []), snaps[day].get("topUtm", []))
         if not total:
             continue
@@ -2500,11 +2556,13 @@ def ai_referrer_trend(site_hist: dict, min_points: int = 4) -> list[dict]:
     return points if len(points) >= min_points else []
 
 
-def checkout_rate(top_paths: list, product_paths, clicks: int) -> dict | None:
+def checkout_rate(top_paths: list, product_paths, clicks: int, window_days: int = FETCH_DAYS) -> dict | None:
     """Buy-button presses against views of pages that offer a buy button.
 
-    topPaths is the live 30-day window, so `clicks` must be the 30-day count
-    too, not the 7-day headline, or the ratio compares different periods. When
+    topPaths covers the payload's window (window_days, normally FETCH_DAYS), so
+    `clicks` must cover the same days, not the 7-day headline, or the ratio
+    compares different periods (2026-12-09/10 it did: 30-day clicks over
+    92-day views read 1.7% instead of ~4%). When
     no product page was viewed at all there is no rate to report -- that is a
     discovery problem, and saying "0%" would misattribute it to the button.
     """
@@ -2516,8 +2574,8 @@ def checkout_rate(top_paths: list, product_paths, clicks: int) -> dict | None:
         if isinstance(r, dict) and str(r.get("key", "")) in wanted
     )
     if not views:
-        return {"views": 0, "clicks": clicks, "pct": None}
-    return {"views": views, "clicks": clicks, "pct": clicks / views * 100}
+        return {"views": 0, "clicks": clicks, "pct": None, "days": window_days}
+    return {"views": views, "clicks": clicks, "pct": clicks / views * 100, "days": window_days}
 
 
 def observations(summaries: list[dict], sales: dict | None = None) -> list[str]:
@@ -2607,21 +2665,21 @@ def observations(summaries: list[dict], sales: dict | None = None) -> list[str]:
         ck_age = next((sec["days_tracked"] for sec in s["secondaries"]
                        if sec["key"] == "checkoutClicks"), None)
         if ck and ck_age is not None and ck_age < 30 and ck["clicks"] == 0:
-            out.append(f"{s['label']}: {ck['views']} view(s) of pages with a buy button in 30 days, "
+            out.append(f"{s['label']}: {ck['views']} view(s) of pages with a buy button in {ck.get('days', 30)} days, "
                        f"but checkout clicks have only been counted for {ck_age} day(s), so no rate "
                        f"is available yet.")
         elif ck:
             if ck["views"] == 0:
-                out.append(f"{s['label']}: nobody reached a page with a buy button in the last 30 "
+                out.append(f"{s['label']}: nobody reached a page with a buy button in the last {ck.get('days', 30)} "
                            f"days, so there is no checkout rate to report. The gap is discovery, "
                            f"not the button.")
             elif ck["clicks"] == 0:
                 out.append(f"{s['label']}: {ck['views']} view(s) of pages with a buy button and 0 "
-                           f"checkout clicks in 30 days. People are finding the products and not "
+                           f"checkout clicks in {ck.get('days', 30)} days. People are finding the products and not "
                            f"pressing buy.")
             else:
                 out.append(f"{s['label']}: {ck['clicks']} checkout click(s) from {ck['views']} "
-                           f"product-page view(s) in 30 days — a {ck['pct']:.1f}% checkout rate.")
+                           f"product-page view(s) in {ck.get('days', 30)} days — a {ck['pct']:.1f}% checkout rate.")
 
         # The wallpaper test: one line against its stop rule, so the decision date is not missed.
         wt = s.get("wallpaper_test")
@@ -4754,16 +4812,24 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
     site_hist = history.get("sites", {}).get("purplelink", {})
     clean, _adj = without_synthetic("purplelink", site_hist.get("byDay", {}))
     trial_since = site_hist.get("metricsFirstSeen", {}).get("trialDownloads") or "2026-09-11"
-    since_ts = dt.datetime.fromisoformat(trial_since).timestamp()
+    # byDay dates are UTC, so the start and the order dates are UTC too (2026-12-10: local midnight, 5 h off).
+    since_ts = dt.datetime.fromisoformat(trial_since).replace(tzinfo=dt.timezone.utc).timestamp()
+
+    def _utc_day(r: dict) -> str:
+        return dt.datetime.fromtimestamp(r["ts"], dt.timezone.utc).date().isoformat()
     wk_ago = (today - dt.timedelta(days=7)).isoformat()
 
+    tday = today.isoformat()
+
     def trials(a: str) -> int:
-        return int(sum(v.get("trialDownloads", 0) or 0 for d, v in clean.items() if d >= a))
+        # Complete days only (2026-12-10: "last 7d" counted 8 dates, today partial among them).
+        return int(sum(v.get("trialDownloads", 0) or 0 for d, v in clean.items() if a <= d < tday))
 
     mt_all = [r for r in ledger if r["product"] == "moderntex" and r["ts"] >= since_ts]
     # Same start as the trial counts: launch-week sales before the trial existed
     # would otherwise inflate trial→paid.
-    mt_cur = [r for r in mt_all if r["ts"] >= now - win]
+    # Same complete UTC days as trials28 (max(lo, trial_since) .. yesterday), not a rolling now-28d window.
+    mt_cur = [r for r in mt_all if max(lo, trial_since) <= _utc_day(r) < today.isoformat()]
     lifecycle = (sales.get("lifecycle") or {}).get("moderntex_trial") or {}
     moderntex = {
         "since": trial_since,
@@ -4786,8 +4852,10 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
 
     pl_summary = next((s for s in summaries if s.get("key") == "purplelink"), {}) or {}
     ck = pl_summary.get("checkout") or {}
-    month_ago = now - 30 * 86400
-    web = {"views": ck.get("views"), "clicks": ck.get("clicks"),
+    # The stats window (30 dates through today) is a rolling window, so orders use the same rolling span.
+    web_days = int(ck.get("days") or 30)
+    month_ago = now - web_days * 86400
+    web = {"views": ck.get("views"), "clicks": ck.get("clicks"), "days": web_days,
            "orders": sum(1 for r in ledger if r.get("site") == "purplelink" and not r.get("market")
                          and r["ts"] >= month_ago)}
 
@@ -4802,7 +4870,8 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
         acq.append({"channel": "Apple Search Ads → GlobePin", "asOf": asa.get("asOf"),
                     "spend": spend, "unit": "install", "units": inst,
                     "cost": (spend / inst) if inst else None,
-                    "worth": globepin["revenuePerInstall"]})
+                    # Recent proceeds per install (28 days), not all-time: the cost side is a recent window too.
+                    "worth": (app_sum("proceeds", lo) / installs_28) if installs_28 else None})
 
     # Event feed: everything detected in the last 24 hours. A rolling window, not
     # "since the previous run", because the 7am launchd run would otherwise use
@@ -4912,7 +4981,7 @@ def metrics_block(m: dict | None) -> str:
         <td>{gp['installs']} installs → {gp['pro']} paid Pro ({_pct(gp['pro'], gp['installs'])}),
           {gp['promo']} promo, {gp['refunds']} refunded{admob}</td>
         <td class='num'>{gp['installs28']} → {gp['pro28']}</td><td class='num'>{rpi} / install</td></tr>
-      <tr><td>purplelink.llc · page → order</td><td colspan='3'>{web_line} (30d)</td></tr>"""
+      <tr><td>purplelink.llc · page → order</td><td colspan='3'>{web_line} ({web.get('days', 30)}d)</td></tr>"""
 
     acq_rows = "".join(
         f"<tr><td>{html.escape(a['channel'])}</td><td class='num'>${a['spend']:,.2f}</td>"
@@ -4924,7 +4993,7 @@ def metrics_block(m: dict | None) -> str:
     acq_html = (f"""
   <h3>Acquisition · last 7 days</h3>
   <table><thead><tr><th>Channel</th><th class='num'>Spend</th><th class='num'>Got</th>
-    <th class='num'>Cost each</th><th class='num'>Worth each</th><th class='num'>Payback</th></tr></thead>
+    <th class='num'>Cost each</th><th class='num' title='GlobePin proceeds per install, last 28 days'>Worth each (28d)</th><th class='num'>Payback</th></tr></thead>
     <tbody>{acq_rows}</tbody></table>""" if acq_rows else "")
 
     ev = m["events"]
@@ -4974,7 +5043,8 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
     latest = site.get("latest") or {}
     if not latest:
         return None
-    by_day = site.get("byDay") or {}
+    # Same cleaned series as summarise and revenue_metrics (a test download on a `since` day otherwise counts here only).
+    by_day, _ = without_synthetic("purplelink", site.get("byDay") or {})
     today = dt.date.today()
     day_keys = sorted(by_day)
 
@@ -4993,6 +5063,7 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
                 if f"purplelink.llc{page}" in str(r.get("key", "")) and "start" not in r["key"] and "success" not in r["key"]), None)
     return {
         "views": views, "viewsTotal": sum(views.values()),
+        "windowDays": int(latest.get("windowDays") or FETCH_DAYS),   # days views and clicks cover
         "dl7": sum(dl(d) for d in last7), "dlToday": dl(today.isoformat()),
         "dlAll": sum(dl(d) for d in day_keys if d >= since), "dlSince": since,
         "dlDays": len(since_days),
@@ -5076,10 +5147,10 @@ def print_app_funnel(o: dict | None, title: str, page: str, *, start_note: str =
     v = o["views"]
     print(f"\n  {title}")
     extra = f", {v.get(page + 'start/', 0)} start page (after download), {v.get(page + 'success/', 0)} success page" if start_note else ""
-    print(f"   Page views, 30d: {v.get(page, 0)} product page{extra}")
+    print(f"   Page views, {o.get('windowDays', 30)}d: {v.get(page, 0)} product page{extra}")
     print(f"   {'Downloads' if free_step else 'Trial downloads'}: {o['dl7']} in the last 7 complete days, {o['dlToday']} today, "
           f"{o['dlAll']} total (counted since {o['dlSince']}, {o['dlDays']} day(s))")
-    print(f"   Buy clicks, 30d: {o['clicks']}; {conv_word}s, 30d: {o['orders30']} (${o['gross30']:,.2f} gross, ${o['net30']:,.2f} net); "
+    print(f"   Buy clicks, {o.get('windowDays', 30)}d: {o['clicks']}; {conv_word}s, 30d: {o['orders30']} (${o['gross30']:,.2f} gross, ${o['net30']:,.2f} net); "
           f"all time {o['ordersAll']} (${o['grossAll']:,.2f} gross)")
     print(f"   Download to {conv_word}: {_dl_rate(o, conv_word + '(s)')}"
           + ("; too few to read as a rate" if o["ordersSince"] < 5 else ""))
@@ -5327,7 +5398,9 @@ def channel_revenue(history: dict) -> dict | None:
     # marketplace orders always know their channel, so they are always in.
     own = [r for r in tagged if not r.get("market")] or tagged
     since = dt.date.fromtimestamp(own[0]["ts"]).isoformat() if own else None
-    window = [r for r in ledger if tagged and (r.get("market") or r["ts"] >= own[0]["ts"])]
+    # One start for every row (2026-12-10: marketplace orders older than `since` were counted inside a window
+    # labelled "since <date>"); older orders of any kind fall under untaggedBefore.
+    window = [r for r in ledger if tagged and r["ts"] >= own[0]["ts"]]
     table: dict[str, dict] = {}
     for r in window:
         a = r.get("attr") or {}
@@ -6503,7 +6576,19 @@ def revenue_chart_data(archive: dict | None, today: dt.date | None = None) -> di
     forecast: dict = {}
     try:
         complete = slice(max(0, n - 1 - FC_WINDOW), n - 1)       # today is still running: leave it out of the fit
-        allv = [float(sum(srcs[k]["r"][i] + srcs[k]["e"][i] for k in srcs)) for i in range(n)][complete]
+        # AdMob arrives as one month-to-date total on one day (admob_month_rows); for the fit, spread each total
+        # evenly over its month's days up to that day, so it is neither a one-day spike nor (running month, dated
+        # today) left out entirely. The bars still draw the archive as stored.
+        fit_e = {k: list(v["e"]) for k, v in srcs.items()}
+        if SRC_ADS in fit_e:
+            spread = [0.0] * n
+            for i, c in enumerate(srcs[SRC_ADS]["e"]):
+                if c:
+                    j0 = max(0, i - (dt.date.fromisoformat(days[i]).day - 1))
+                    for j in range(j0, i + 1):
+                        spread[j] += c / (i + 1 - j0)
+            fit_e[SRC_ADS] = spread
+        allv = [float(sum(srcs[k]["r"][i] + fit_e[k][i] for k in srcs)) for i in range(n)][complete]
         recv = [float(sum(srcs[k]["r"][i] for k in srcs)) for i in range(n)][complete]
         for key, series in (("all", allv), ("received", recv)):
             f = forecast_series(series)
@@ -7368,8 +7453,23 @@ def main() -> int:
                     if want == FETCH_DAYS:
                         raise
                     payload = fetch_site(site, token)          # a longer ET backfill read failed: the usual window
+                    want = FETCH_DAYS
                 if payload.get("error"):
                     raise RuntimeError(payload.get("detail") or payload["error"])
+                if want != FETCH_DAYS:
+                    # The long read is only for the ET daily rows; the window aggregates come from a FETCH_DAYS read.
+                    note_et_backfill(entry, payload)
+                    try:
+                        short = fetch_site(site, token)
+                        if short.get("error"):
+                            raise RuntimeError(short.get("detail") or short["error"])
+                    except Exception as exc:
+                        print(f"  ! {site['label']}: {FETCH_DAYS}-day read failed ({str(exc)[:60]}); "
+                              f"window figures cover {want} days today", file=sys.stderr)
+                        short = None
+                    payload = window_payload(payload, short, want)
+                else:
+                    payload["windowDays"] = FETCH_DAYS
 
                 # Fold each live Netlify Forms signup funnel into the same
                 # per-day shape the stats endpoint returns, one metric per
