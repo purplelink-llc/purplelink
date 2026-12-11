@@ -259,12 +259,29 @@
     empty_manuscript: "We couldn't read any text from the manuscript you uploaded. Make sure the PDF isn't a scanned image with no selectable text, then try again.",
   };
 
+  // What went wrong with the upload and what to do about it. No trailing full stop: showError() adds one.
+  var NOT_A_PDF = "This file is not a PDF, so we could not read it. Export your manuscript to PDF and upload that";
+  var EXTRACTION_MESSAGES = {
+    scanned: "This PDF has no text we can read, so it looks like a scan or a set of images. Upload the PDF exported from Word or LaTeX, or run OCR on this one first",
+    password: "This PDF is password-protected, so we could not open it. Save a copy without the password and upload that",
+    damaged: "This PDF looks incomplete or damaged, so we could not read it. Export it again from your editor and upload the new file",
+    not_pdf_zip: "This file is a zip-based file (a Word .docx, for example), not a PDF. Export your manuscript to PDF and upload that",
+    not_pdf_doc: "This file is an older Word document (.doc), not a PDF. Export your manuscript to PDF and upload that",
+    not_pdf_image: "This file is an image, not a PDF. Upload your manuscript as a PDF with selectable text",
+    not_pdf_web: "This file is a web page, not a PDF. Export your manuscript to PDF and upload that",
+    not_pdf_other: NOT_A_PDF
+  };
+
   function friendlyError(code) {
     code = String(code || "");
     if (ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
     var base = code.split(":")[0];
     if (ERROR_MESSAGES[base]) return ERROR_MESSAGES[base];
     if (/^extraction_failed\b/.test(code)) {
+      // "extraction_failed:<why>" comes from papercheck.extraction_error_code; the older
+      // "extraction_failed: <ExceptionClass>" form still gets the generic message below.
+      var why = code.split(":")[1] || "";
+      if (EXTRACTION_MESSAGES[why]) return EXTRACTION_MESSAGES[why];
       return "We couldn't extract text from your PDF. Make sure it isn't a scanned image or password-protected, then try again.";
     }
     if (/^unknown_product\b/.test(code)) {
