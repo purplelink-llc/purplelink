@@ -1452,5 +1452,35 @@
    "ok": true,
    "utm_content": "howto-watermark-pdf-mac-reel"
   }
+ },
+ {
+  "slug": "howto-window-snaps-to-half-screen-when-dragged",
+  "app": "panely",
+  "date": "2026-12-11",
+  "title": "Window snaps to half the screen when you drag it on Mac (turn off edge tiling)",
+  "long_id": "k-p4rwr53GI",
+  "short_id": "98xpuv8p-yw",
+  "link_arm": "A",
+  "link_utm_content": "howto-window-snaps-to-half-screen-when-dragged",
+  "short_utm_content": "howto-window-snaps-to-half-screen-when-dragged-short",
+  "affiliate": null,
+  "sources": [
+   "https://tidbits.com/2024/11/08/how-to-tame-sequoias-window-tiling/",
+   "https://macreports.com/how-to-stop-windows-from-automatically-resizing-on-macos-sequoia/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "k-p4rwr53GI",
+    "caption_id": "AUieDaYmVeooq_WoQDlsX8nDdjXfKbnjWF3ZGi_szb0eeJiJlzFcbB7T"
+   },
+   "short": {
+    "video_id": "98xpuv8p-yw",
+    "caption_id": "AUieDaY2StLjqJWFGprux3CaMYJ8jxCOxEg-D8IVxKIPay4EnhE4d7Nn"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-window-snaps-to-half-screen-when-dragged-reel"
+  }
  }
 ]
