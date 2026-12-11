@@ -128,14 +128,6 @@
     <summary>Many journal portals require a diff PDF with the revised manuscript. Here is how a researcher makes one with Purplelink's LaTeX Diff tool, no local LaTeX.</summary>
   </entry>
   <entry>
-    <title>Why the cover letter generator doesn't see your manuscript</title>
-    <link href="https://purplelink.llc/blog/why-the-cover-letter-doesnt-see-your-manuscript/"/>
-    <id>https://purplelink.llc/blog/why-the-cover-letter-doesnt-see-your-manuscript/</id>
-    <published>2026-08-05T12:00:00Z</published>
-    <updated>2026-08-05T12:00:00Z</updated>
-    <summary>The Purplelink cover letter generator takes only your abstract, not the full manuscript. Here's the capability and privacy reasoning behind that design choice.</summary>
-  </entry>
-  <entry>
     <title>What counts as a run when the tool never calls the server</title>
     <link href="https://purplelink.llc/blog/what-counts-as-a-run/"/>
     <id>https://purplelink.llc/blog/what-counts-as-a-run/</id>

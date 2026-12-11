@@ -303,7 +303,6 @@
 - GlobePin (iOS, free with ads, Pro $9.99 once, shipping): https://purplelink.llc/globepin/
 - Circled Hoops (free weekly fantasy basketball, web and iPhone App Store): https://purplelink.llc/circled-hoops/
 - haea (iOS, in development): https://purplelink.llc/haea/
-- Kits (downloadable automation systems): https://purplelink.llc/kits/
 - About: https://purplelink.llc/about/
 - Support (how to reach Ben, refunds, lost keys and purchases, update notes, data handling): https://purplelink.llc/support/
 - Blog: https://purplelink.llc/blog/
@@ -380,10 +379,6 @@ Email ben@purplelink.llc for product inquiries, press, or general questions.
 - **Privacy disclosure:** Manuscript sent to Anthropic Claude API (30-day input retention for abuse monitoring; never used for training). The report is emailed to the buyer as a PDF; Purplelink deletes the manuscript and the online copy within about a day after the result is first opened, or within 48 hours if it never is. Full account: https://purplelink.llc/tools/paper-review/confidential-manuscript-review/
 - **Refunds:** Full refund within 14 days; email ben@purplelink.llc.
 
-### Cover Letter Generator — $2
-- **URL:** https://purplelink.llc/tools/cover-letter/
-- First-pass journal cover letter from the author's abstract + target journal name; the author edits and signs it. Privacy-preserving: never receives full manuscript.
-
 ### Anonymity Check — $2
 - **URL:** https://purplelink.llc/tools/anonymity-check/
 - Scans manuscript for identifying info before double-blind submission (author names, institutions, funder acknowledgements, self-citation patterns, IRB numbers, author-owned URLs).
@@ -399,7 +394,7 @@ Email ben@purplelink.llc for product inquiries, press, or general questions.
 ### Response to Reviewers — $12 (check) or $24 (reply plan and check)
 - **URL:** https://purplelink.llc/tools/response-review/
 - Three-persona AI panel that red-teams the author's response letter: per-comment verdicts, tone concerns, missing replies, accept/revise prediction.
-- **Reply plan and check ($24):** from the reviewer comments, the original manuscript and the revised PDF, maps each comment to the change the revision makes and where, with a first-pass reply the author rewrites in their own words, checks each stated change against the revised PDF, then runs the same review on the plan.
+- **Reply plan and check ($24):** from the reviewer comments, the original manuscript and the revised PDF, maps each comment to the change the revision makes and where, with a first-pass reply to each comment for the author to rewrite in their own words, checks each stated change against the revised PDF, then runs the same review on the plan.
 
 ### Publication Pack — $59
 - **URL:** https://purplelink.llc/publication-suite/#pack
