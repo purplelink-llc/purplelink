@@ -485,6 +485,14 @@
     };
     new MutationObserver(check).observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
   });
+  // The error-case line: shown while the run's result is an error, hidden again when a later run succeeds or the
+  // result is cleared for a new run.
+  document.querySelectorAll("[data-tool-next-error]").forEach((line) => {
+    const target = document.querySelector(line.dataset.toolNextError);
+    if (!target || !("MutationObserver" in window)) return;
+    const check = () => { line.hidden = !target.querySelector(".tool-error, [role=alert]"); };
+    new MutationObserver(check).observe(target, { childList: true, subtree: true });
+  });
 })();
 
 // A buyer's cross-sell code (netlify/lib/buyer-codes.mjs): 30% off one other product, once. It arrives as ?code=
