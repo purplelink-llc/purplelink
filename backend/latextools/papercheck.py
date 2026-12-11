@@ -1123,6 +1123,44 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
     return structure
 
 
+_NOT_PDF_MAGIC = (
+    (b"PK\x03\x04", "zip"),            # .docx and other zip-based files
+    (b"\xd0\xcf\x11\xe0", "doc"),      # old binary Word
+    (b"\x89PNG", "image"),
+    (b"\xff\xd8\xff", "image"),
+    (b"GIF8", "image"),
+)
+
+
+def extraction_error_code(exc: BaseException, pdf_bytes: bytes) -> str:
+    """The error code a failed extraction reports: "extraction_failed:<why>".
+
+    <why> is scanned, password, damaged or not_pdf_<kind>, so the status page can say what happened and what to do
+    (before 2026-12-11 every failure reported only the exception class name, so a password-protected, truncated,
+    scanned and non-PDF upload all showed the same message). Anything unrecognised keeps the old
+    "extraction_failed: <ExceptionClass>" form, which the status page shows with its generic message."""
+    head = (pdf_bytes or b"")[:1024]
+    if b"%PDF" not in head:
+        for magic, kind in _NOT_PDF_MAGIC:
+            if head.startswith(magic):
+                return f"extraction_failed:not_pdf_{kind}"
+        if head.lstrip()[:15].lower().startswith((b"<html", b"<!doctype", b"<?xml")):
+            return "extraction_failed:not_pdf_web"
+        return "extraction_failed:not_pdf_other"
+    names: list[str] = []
+    x: BaseException | None = exc
+    while x is not None and len(names) < 6:
+        names.append(type(x).__name__)
+        x = x.__cause__ or x.__context__
+    if any("Password" in n or "Encrypt" in n for n in names):
+        return "extraction_failed:password"
+    if isinstance(exc, PaperExtractionError):
+        return "extraction_failed:scanned"
+    if "PdfminerException" in names or any(n.startswith(("PS", "PDF")) for n in names):
+        return "extraction_failed:damaged"
+    return f"extraction_failed: {type(exc).__name__}"
+
+
 def render_pages_as_images(
     pdf_bytes: bytes,
     max_pages: int = MAX_VISION_PAGES,
@@ -3564,7 +3602,7 @@ async def run_review_pipeline(
     except Exception as e:
         logger.exception("paper extraction failed")
         progress.status = "error"
-        progress.error = f"extraction_failed: {type(e).__name__}"
+        progress.error = extraction_error_code(e, pdf_bytes)
         progress.finished_at = time.time()
         _emit()
         return progress.to_dict()
