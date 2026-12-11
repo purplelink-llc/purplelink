@@ -94,26 +94,28 @@ async function outcomeFor(resp) {
   return { use: sent.filter((e) => e.t === "tool_use"), out: sent.filter((e) => e.t === "tool_outcome") };
 }
 
-test("analytics.js: a backend tool run sends tool_use once and one outcome: ok, error or limit", async () => {
+test("analytics.js: a backend tool run sends tool_use once and one outcome class: ok, user_input, limit or server", async () => {
   let r = await outcomeFor(fakeResponse(200, "application/pdf", null));
   assert.equal(r.use.length, 1); assert.deepEqual(r.out.map((e) => e.m), ["ok"]);
-  r = await outcomeFor(fakeResponse(400, "application/json", { errors: [{ line: 1, message: "x" }] }));
-  assert.deepEqual(r.out.map((e) => e.m), ["error"]);
-  r = await outcomeFor(fakeResponse(500, "text/html", null));
-  assert.deepEqual(r.out.map((e) => e.m), ["error"]);
-  r = await outcomeFor(fakeResponse(429, "application/json", {}));
-  assert.deepEqual(r.out.map((e) => e.m), ["limit"]);
-  r = await outcomeFor(fakeResponse(413, "application/json", {}));
-  assert.deepEqual(r.out.map((e) => e.m), ["limit"]);
-  r = await outcomeFor(fakeResponse(422, "application/json", { error: "timeout" }));
-  assert.deepEqual(r.out.map((e) => e.m), ["limit"]);
+  const cls = async (status, ctype, body) => (await outcomeFor(fakeResponse(status, ctype, body))).out.map((e) => e.m);
+  // the document itself failed
+  assert.deepEqual(await cls(400, "application/json", { errors: [{ line: 1, message: "x" }] }), ["user_input"]);
+  assert.deepEqual(await cls(422, "application/json", { error: "compile", errors: [] }), ["user_input"]);
+  assert.deepEqual(await cls(422, "text/plain", null), ["user_input"]);
+  assert.deepEqual(await cls(415, "application/json", {}), ["user_input"]);
+  // a size, time or daily limit
+  for (const st of [408, 413, 429, 504]) assert.deepEqual(await cls(st, "application/json", {}), ["limit"]);
+  assert.deepEqual(await cls(422, "application/json", { error: "timeout" }), ["limit"]);
+  // the service failed
+  for (const st of [500, 502, 503]) assert.deepEqual(await cls(st, "text/html", null), ["server"]);
+  assert.deepEqual(await cls(404, "text/html", null), ["server"]);
 });
 
-test("analytics.js: a network failure is an error outcome and still rejects for the tool's own code", async () => {
+test("analytics.js: a network failure is a server outcome and still rejects for the tool's own code", async () => {
   const { sent, sandbox } = run({ pathname: "/tools/latex-to-pdf/", fetchImpl: async () => { throw new Error("offline"); } });
   await assert.rejects(sandbox.fetch("https://ben-ampel--purplelink-latextools-web.modal.run/compile"));
   await new Promise((r) => setTimeout(r, 5));
-  assert.deepEqual(sent.filter((e) => e.t === "tool_outcome").map((e) => e.m), ["error"]);
+  assert.deepEqual(sent.filter((e) => e.t === "tool_outcome").map((e) => e.m), ["server"]);
 });
 
 test("analytics.js: other fetches send no outcome", async () => {
@@ -188,11 +190,17 @@ test("tool_use from a page that is not an allowlisted tool is stored but never c
   assert.equal(events().length, 3);
 });
 
-test("outcomes ok, error and limit each bump their own counter; no event record is written", async () => {
-  for (const m of ["ok", "ok", "error", "limit"]) await post({ t: "tool_outcome", p: "/tools/latex-to-pdf/", m });
+test("outcomes ok, error, limit, user_input and server each bump their own counter; no event record is written", async () => {
+  for (const m of ["ok", "ok", "error", "limit", "user_input", "user_input", "server"]) await post({ t: "tool_outcome", p: "/tools/latex-to-pdf/", m });
   const c = counts("latex-to-pdf");
-  assert.deepEqual({ ok: c.ok, error: c.error, limit: c.limit, runs: c.runs }, { ok: 2, error: 1, limit: 1, runs: 0 });
+  assert.deepEqual({ ok: c.ok, error: c.error, limit: c.limit, userInput: c.userInput, server: c.server, runs: c.runs },
+    { ok: 2, error: 1, limit: 1, userInput: 2, server: 1, runs: 0 });
   assert.equal(events().length, 0);
+});
+
+test("an outcome name that is not one of the classes is dropped (userInput, camel case, is not a wire value)", async () => {
+  for (const m of ["userInput", "USER_INPUT", "user-input", "client"]) await post({ t: "tool_outcome", p: "/tools/latex-to-pdf/", m });
+  assert.equal(countKeys().length, 0);
 });
 
 test("offer_view and offer_click are counted by tool, and only for the four apps", async () => {
@@ -310,6 +318,8 @@ test("section=tools returns per-week, per-tool counts and the attributed funnel"
   const r = body.tools[week]["latex-diff"];
   assert.deepEqual({ runs: r.runs, ok: r.ok, error: r.error, limit: r.limit, offerViews: r.offerViews, offerClicks: r.offerClicks },
     { runs: 3, ok: 2, error: 1, limit: 1, offerViews: 1, offerClicks: 1 });
+  // a bare "error" is a failure from before the classes (or a browser-only tool): unclassified, and still in the total
+  assert.deepEqual({ unclassified: r.unclassified, userInput: r.userInput, server: r.server }, { unclassified: 1, userInput: 0, server: 0 });
   assert.deepEqual(r.attributed, { pageviews: 3, dayVisitors: 2, trialDownloads: 1, checkoutClicks: 1 });
   assert.equal(body.tools[week]["(other)"].attributed.pageviews, 1);
   assert.equal(body.tools[week]["old-tool"], undefined);
@@ -357,4 +367,17 @@ test("default stats shows tool channels in the funnel and campaign sources, leav
   const refs = Object.fromEntries(out.topReferrers.map((r) => [r.key, r.count]));
   assert.equal(refs["tool-time.example"], 1);
   assert.equal(refs.linkedin, 1);
+});
+
+
+test("section=tools: error is the total of all failures, split into unclassified (old), userInput and server", async () => {
+  // one old-style record (no userInput or server fields at all) and new-style outcomes on the same tool and week
+  stores.set(`tool-counts/d/${TODAY}/bib-builder`, { runs: 10, ok: 6, error: 3, limit: 1 });
+  for (const m of ["user_input", "user_input", "server", "limit", "ok"]) await post({ t: "tool_outcome", p: "/tools/bib-builder/", m });
+  const body = await (await get("section=tools&weeks=1")).json();
+  const week = Object.keys(body.tools)[0];
+  const r = body.tools[week]["bib-builder"];
+  assert.deepEqual({ runs: r.runs, ok: r.ok, limit: r.limit, unclassified: r.unclassified, userInput: r.userInput, server: r.server, error: r.error },
+    { runs: 10, ok: 7, limit: 2, unclassified: 3, userInput: 2, server: 1, error: 6 });
+  assert.ok(body.notes.some((n) => /userInput/.test(n) && /server/.test(n)));
 });
