@@ -639,7 +639,7 @@ def cmd_expire(a):
                     move(it, "pending", {"status": "pending"}); n += 1
             except Exception:
                 pass
-        elif it["folder"] == "pending":
+        elif it["folder"] in ("pending", "needs-work"):  # a needs-work item past its date is stale too
             try:
                 if dt.date.fromisoformat(str(fm.get("expires"))[:10]) < today:
                     move(it, "expired", {"status": "expired"}); log_event(fm["id"], "expired", "queue"); n += 1
