@@ -38,6 +38,30 @@ class ValidationError(Exception):
     """Raised when an uploaded file fails a safety/format check."""
 
 
+NOT_UTF8_MESSAGE = (
+    "This file is not saved as UTF-8 (for example Latin-1 or Windows-1252), so some characters could not be read. "
+    "In your editor choose Save with Encoding, then UTF-8, and upload it again."
+)
+
+
+def decode_tex_upload(data: bytes) -> str:
+    """Text of an uploaded .tex file. UTF-16 with a byte-order mark (what Notepad's \"Unicode\" option writes) is read as
+    UTF-16; a file with NUL bytes is binary, not LaTeX, and is refused with a plain message; anything else is UTF-8
+    with unreadable bytes replaced, as before. Before 2026-12-11 a UTF-16 file compiled to \"Unicode character U+FFFD\"
+    and a binary file became a junk Word document in the converter."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        try:
+            return data.decode("utf-16")
+        except UnicodeDecodeError:
+            raise ValidationError(NOT_UTF8_MESSAGE)
+    if b"\x00" in data:
+        raise ValidationError(
+            "This file contains binary data, so it is not a plain-text .tex file. Upload the .tex source itself "
+            "(a .zip if the project has several files), not a PDF, Word file or image renamed to .tex."
+        )
+    return data.decode("utf-8", errors="replace")
+
+
 def validate_upload(filename: str, size_bytes: int) -> None:
     """Validate an uploaded LaTeX file's name and size. Raises ValidationError."""
     if size_bytes <= 0:
@@ -567,6 +591,15 @@ def _bang_errors(lines: list[str]) -> list[dict]:
     return found
 
 
+MISSING_END_MESSAGE = (
+    "The file ends before \\end{document}. Check that the last line is \\end{document} and that every \\begin has its \\end."
+)
+NO_ERROR_LINE_MESSAGE = (
+    "LaTeX stopped without printing an error line. Check that the file ends with \\end{document} and that every "
+    "\\begin has its \\end, then try again."
+)
+
+
 def parse_latex_log(log_text: str) -> list[dict]:
     """Extract structured errors from a latexmk/pdflatex log.
 
@@ -601,6 +634,10 @@ def parse_latex_log(log_text: str) -> list[dict]:
             break
     if not errors:
         errors = _bang_errors(lines)
+    if not errors and re.search(r"^! Emergency stop\.\s*\n<\*> main\.tex", log_text, re.MULTILINE):
+        # TeX prints only "Emergency stop" and the <*> main.tex input marker, which is dropped as noise below, so the visitor saw no message
+        # at all (2026-12-11, a file with no \\end{document}).
+        errors = [{"file": "main.tex", "line": 0, "message": MISSING_END_MESSAGE}]
     missing = list(dict.fromkeys(_MISSING_FILE.findall(log_text)))[:5]
     if missing:
         anchor = next((e for e in errors if any(n in e["message"] for n in missing)), errors[0] if errors else None)
@@ -611,7 +648,13 @@ def parse_latex_log(log_text: str) -> list[dict]:
     # "Emergency stop" and "==> Fatal error occurred" only restate that the run stopped. Drop them whenever a real
     # error remains (2026-10-23); keep them when they are all the log has, so the visitor still sees something.
     real = [e for e in errors if not _NOISE.match(e["message"])]
-    return real or errors
+    out = real or errors
+    for e in out:
+        # U+FFFD is what an unreadable byte became when the upload was decoded: the file is not UTF-8. Saying "Unicode
+        # character not supported" would send the visitor to XeLaTeX for a problem a re-save fixes.
+        if re.search(r"Unicode character \ufffd|U\+FFFD", e["message"]):
+            e["message"] = NOT_UTF8_MESSAGE
+    return out
 
 
 def log_has_tex_error(log_text: str) -> bool:
