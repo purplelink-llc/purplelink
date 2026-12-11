@@ -151,6 +151,9 @@ APP_FOR = {
 }
 
 SLUGS = [s for _, _, tools in GROUPS for s, _ in tools]
+# Tools kept live for people with the link but left out of every other page's rail
+# (hidden from search and navigation 2026-12-11, AdSense policy review).
+HIDDEN = {"cover-letter"}
 PAGE_RE = re.compile(r"^tools/([a-z0-9-]+)/index\.html$")
 BLOCK_RE = re.compile(r"[ \t]*" + re.escape(OPEN) + r".*?" + re.escape(CLOSE) + r"\n", re.S)
 
@@ -189,7 +192,8 @@ def rail_html(slug: str, i: str = "    ") -> str:
         f'{i}  </div>\n',
         f'{i}  <div class="tool-rail-groups">\n',
     ]
-    for key, label, tools in GROUPS:
+    for key, label, all_tools in GROUPS:
+        tools = [(s, n) for s, n in all_tools if s not in HIDDEN or s == slug]
         here = any(s == slug for s, _ in tools)
         out.append(f'{i}    <div class="tool-rail-group" data-group="{key}"'
                    f'{" data-current" if here else ""}>\n')
