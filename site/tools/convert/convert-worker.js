@@ -735,7 +735,7 @@ self.onmessage = async function (e) {
       var pair = Convert.CONVERSIONS[m.pair];
       var opts = Convert.options(m.pair, m.opts);
       var kind = Convert.kindOf(bytes.subarray(0, 4096), m.name);
-      var why = Convert.refuse(m.pair, kind, bytes.length);
+      var why = Convert.refuse(m.pair, kind, bytes.length, m.name);
       if (why) throw new Error(why);
       if (pair.canvas && (typeof OffscreenCanvas === "undefined" || typeof createImageBitmap === "undefined")) throw new Error("This browser cannot convert pictures in the background. Use a current version of Chrome, Edge, Firefox or Safari.");
       progress(0.04, "Reading");

@@ -407,7 +407,7 @@
   async function convert(item) {
     try {
       var head = new Uint8Array(await item.file.slice(0, 4096).arrayBuffer());
-      var why = C.refuse(PAIR, C.kindOf(head, item.file.name), item.file.size);
+      var why = C.refuse(PAIR, C.kindOf(head, item.file.name), item.file.size, item.file.name);
       if (why) throw new Error(why);
       var res;
       if (CONV.work === "pdfpages" || CONV.work === "svg" || CONV.work === "pdftext") {
@@ -610,6 +610,7 @@
     e.preventDefault();
     drop.classList.remove("is-over");
     if (e.dataTransfer && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+    else if (!running) statusEl.textContent = "Nothing was added. Drop files from your computer, not text or a link.";
   });
   document.addEventListener("paste", function (e) {
     if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;

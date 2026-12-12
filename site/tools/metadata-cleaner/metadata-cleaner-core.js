@@ -471,7 +471,8 @@
       return doc;
     } catch (e) {
       if (/encrypt/i.test(String(e && e.message))) throw new Error("This PDF is password-protected. Remove the password first, then clean it.");
-      throw new Error("This PDF could not be read" + (e && e.message ? " (" + String(e.message).slice(0, 80) + ")" : "") + ".");
+      // The library's own wording is a parser trace, not something to show: say what to do instead.
+      throw new Error("This PDF could not be read. It may be damaged or cut short. Export it again from the program that made it, and add the new file.");
     }
   }
 
@@ -1323,6 +1324,10 @@
     progress = progress || function () {};
     const k = kindOf(name, bytes);
     if (k === "legacy") throw new Error("Old .doc, .xls and .ppt files are not supported. Save as .docx, .xlsx or .pptx first.");
+    // A password-protected Word, Excel or PowerPoint file is not a zip: it is the old container format, whatever its name says.
+    if (!k && bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0 && ZIP_EXT.test(String(name).toLowerCase())) {
+      throw new Error("This file is password-protected, or it is an old-format Office file saved under a newer name. Remove the password in Office, or save it as a current .docx, .xlsx or .pptx, then add that.");
+    }
     if (!k) throw new Error("Not supported. Use " + SUPPORTED + ".");
     if (k === "pdf") return processPdf(libs.PDFLib, bytes, opts, progress);
     if (k === "office") return processOffice(libs.JSZip, bytes, opts, progress);

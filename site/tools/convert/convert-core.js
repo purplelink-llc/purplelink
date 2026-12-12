@@ -166,7 +166,7 @@
   }
 
   /** The message for a file this page cannot take, or "" when it can. */
-  function refuse(pair, kind, size) {
+  function refuse(pair, kind, size, name) {
     const c = CONVERSIONS[pair];
     if (!c) return "This page does not know that conversion.";
     if (kind === "xls" && c.accepts.indexOf("xlsx") !== -1) return "This is an older Excel workbook (.xls), or an .xlsx protected with a password. Save it as an unprotected .xlsx in Excel, Numbers or LibreOffice, and add that.";
@@ -176,7 +176,9 @@
     if (size > max) return "That file is over " + (max / 1048576) + " MB.";
     if (c.accepts.indexOf(kind) !== -1) return "";
     const want = c.accepts.map(function (k) { return KIND_NAMES[k]; }).join(", ").replace(/, ([^,]*)$/, " or $1");
-    return kind ? "This is " + article(KIND_NAMES[kind]) + " file, not " + want + "." : "This is not " + article(want) + " file, or it is damaged.";
+    // A .txt is read as CSV only so the CSV pages can take it; elsewhere it is just a text file.
+    const what = kind === "csv" && /\.txt$/i.test(String(name || "")) ? "text" : KIND_NAMES[kind];
+    return kind ? "This is " + article(what) + " file, not " + want + "." : "This is not " + article(want) + " file, or it is damaged.";
   }
 
   /** The message for a picture too large to decode here, or "". */
