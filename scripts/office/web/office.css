@@ -136,6 +136,7 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
 .doing { font: 700 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream); paint-order: stroke; stroke: oklch(28% 0.05 45); stroke-width: 4px; stroke-linejoin: round; }
 .board-title { font: 750 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .area-title { font: 750 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream); paint-order: stroke; stroke: oklch(30% 0.05 45); stroke-width: 4px; stroke-linejoin: round; }
+.doing-in { font: 650 11.5px "Plus Jakarta Sans", sans-serif; fill: oklch(40% 0.06 300); }
 .plate { fill: var(--cream); stroke: oklch(32% 0.05 45); stroke-width: 2; }
 .plate-text { font: 750 12px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .note-count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }

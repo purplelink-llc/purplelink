@@ -56,6 +56,8 @@
     clock: { x: 392, y: 78, r: 36 },
     board: { x: 326, y: 140 },
     sign: { x: 1000, y: 30 },
+    bedClip: [136, 48],
+    twoLinePlate: true,
   };
   const LAYOUTS = {
     hq: { front: [[888, 230, 290, 100], [920, 206, 70, 26], [1078, 182, 72, 50]] },   // Ben's desk, tray, plant
@@ -132,7 +134,8 @@
       el("rect", { x: mx, y: my, width: mw, height: mh }, front);
     }
     for (const [x, y, width, height] of lay.front) el("rect", { x, y, width, height }, front);
-    for (const b of lay.beds) el("rect", { x: b.x - 68, y: b.rim, width: 136, height: 48 }, front);
+    const [bw, bh] = lay.bedClip || [120, 40];
+    for (const b of lay.beds) el("rect", { x: b.x - bw / 2, y: b.rim, width: bw, height: bh }, front);
 
     L.back = el("g", {}, svg);
     el("image", { href: ARTDIR + img, width: 1200, height: 675, preserveAspectRatio: "none" }, L.back);
@@ -176,9 +179,12 @@
       const bg = el("rect", { width: s.w, height: s.h, rx: 3, fill: "transparent" }, screen);
       const lines = el("g", {}, screen);
       const mid = (d.x0 + d.x1) / 2;
-      el("rect", { x: mid - 92, y: d.top + 36, width: 184, height: 20, rx: 6, class: "plate" }, F);
-      const name = el("text", { x: mid, y: d.top + 50.5, "text-anchor": "middle", class: "nameplate" }, F);
-      const doing = el("text", { x: mid, y: d.top + 82, "text-anchor": "middle", class: "doing" }, F);
+      // On the department floors the next row's monitors start just below a desk front, so the status line goes
+      // inside a two-line nameplate instead of under it.
+      const two = !!lay.twoLinePlate, py = d.top + (two ? 22 : 36);
+      el("rect", { x: mid - 96, y: py, width: 192, height: two ? 36 : 20, rx: 6, class: "plate" }, F);
+      const name = el("text", { x: mid, y: py + 14.5, "text-anchor": "middle", class: "nameplate" }, F);
+      const doing = el("text", { x: mid, y: two ? py + 30 : d.top + 82, "text-anchor": "middle", class: two ? "doing-in" : "doing" }, F);
       return { bg, lines, name, doing, w: s.w, h: s.h };
     });
     // Ben's paper stack and count
