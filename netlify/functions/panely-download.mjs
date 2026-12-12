@@ -45,10 +45,13 @@ const TRIAL_DAILY_LIMIT = 20;
 /** Durable per-file download count, in the same Blobs-as-counter style already used
  *  for the trial rate limit below — a plain string integer, read-increment-write. */
 async function incrementDownloadCount(fileName) {
-  const stats = getStore(STATS_STORE);
-  const key = `downloads:${fileName}`;
-  const n = parseInt((await stats.get(key)) || "0", 10) || 0;
-  await stats.set(key, String(n + 1));
+  // Best effort: a stats-store fault must not stop an installed copy from updating.
+  try {
+    const stats = getStore(STATS_STORE);
+    const key = `downloads:${fileName}`;
+    const n = parseInt((await stats.get(key)) || "0", 10) || 0;
+    await stats.set(key, String(n + 1));
+  } catch { /* ignore */ }
 }
 
 /** Counts one served download for the dashboard: lifetime per file and kind ("public" is the trial download, "buyer" is a purchase
@@ -181,9 +184,12 @@ async function handleRequest(request) {
     const day = new Date().toISOString().slice(0, 10);
     const rl = getStore("rate-limits");
     const key = `rl:trial:${day}:${createHash("sha256").update(ip).digest("hex").slice(0, 16)}`;
-    const n = parseInt((await rl.get(key)) || "0", 10) || 0;
-    if (n >= TRIAL_DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many downloads from this address today." });
-    await rl.set(key, String(n + 1));
+    // The cap is best effort: a Blobs hiccup in the rate-limit store must not refuse a download.
+    try {
+      const n = parseInt((await rl.get(key)) || "0", 10) || 0;
+      if (n >= TRIAL_DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many downloads from this address today." });
+      await rl.set(key, String(n + 1));
+    } catch (err) { console.error("rate limit store unavailable, serving the download:", err?.message); }
     const name = await latestDmgName(store);
     if (!name) return json(404, { error: "no_release", detail: "No download is available right now." });
     await countServed(request, "public", name);
