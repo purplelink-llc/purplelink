@@ -38,8 +38,7 @@ CHUNK_MAX_OUTPUT_TOKENS = 8000
 SYSTEM = """You edit academic manuscripts for one thing only: wording that reads as if a chatbot wrote it.
 
 You will get numbered paragraphs. For each, find sentences or clauses with these habits and rewrite only those words:
-- "not just X, but Y" / "it's not X, it's Y" foils; say the positive claim directly. A "not just X" with no
-  "but Y" half ("The tool is not just a basic spell checker.") is plain English: leave it
+- "not just X, but Y" / "it's not X, it's Y" foils; say the positive claim directly
 - a comma plus an -ing tail that adds a verdict ("..., highlighting the importance of X", "..., underscoring ...")
 - "serves as", "stands as", "functions as", "represents" where "is" says the same. Keep "represents" when it means
   "stands for" or "denotes" (a term, symbol, variable or category:
