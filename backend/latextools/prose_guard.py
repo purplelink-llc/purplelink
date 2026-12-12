@@ -13,6 +13,11 @@ compared as multisets. A rewrite that adds, drops or alters any of them is disca
 - the counts of negations (not, no, never, without, n't), of up and down words (increased, higher, more /
   decreased, lower, fewer) and of modal verbs (can, may, might, should), so a rewrite cannot flip a finding's
   direction or truth, or turn "can serve as" into a flat "is"
+- the count of hedge words (potentially, possibly, likely, suggests, appears, seems, ...), so "potentially leading to"
+  cannot become a flat "leading to". A hedge stacked on a modal ("may potentially") is the tell itself and is not
+  counted, so "may potentially" may still become "may"
+- where a citation sits: a citation that closes the original span must still close the rewrite. Splitting
+  "X, highlighting Y (Smith, 2020)." into "X (Smith, 2020). This shows Y." would leave Y with no source
 
 Order is free: "rose 12% to 34%" may become "went from 12% to 34%". Spelling a number out ("three" for "3") is
 rejected on purpose, because the guard cannot tell it is the same number.
@@ -53,6 +58,11 @@ _UP = re.compile(r"\b(?:increas\w*|rose|rise[sn]?|rising|higher|highest|greater|
                  r"gain\w*|improv\w*|outperform\w*|exceed\w*|positive\w*|above|over)\b", re.I)
 # A hedge's strength lives in its modal verb: "can serve as" may become "can be", never "is".
 _MODAL = re.compile(r"\b(?:can|could|may|might|must|should|would|will|shall)\b|\bcan't\b|\bwon't\b", re.I)
+# Hedge words other than modals. "the potential of" (a noun) is not a hedge; "potentially" is.
+_HEDGE = re.compile(r"\b(?:potentially|possibl[ey]|perhaps|(?:un)?likely|probabl[ey]|presumabl[ey]|arguabl[ey]|"
+                    r"suggest(?:s|ed|ing)?|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|somewhat|partly|partially|"
+                    r"approximately|roughly|tentative(?:ly)?)\b", re.I)
+_STACKED = re.compile(r"\b(can|could|may|might|would)\s+(?:potentially|possibly|perhaps|conceivably)\b", re.I)
 _DOWN = re.compile(r"\b(?:decreas\w*|declin\w*|fell|fall\w*|lower|lowest|less|least|fewer|fewest|smaller|smallest|"
                    r"reduc\w*|drop\w*|worse\w*|underperform\w*|negative\w*|below|under)\b", re.I)
 
@@ -74,12 +84,26 @@ def protected(text: str) -> Counter:
         found[("term", m.group(0))] += 1
     if "\ufffc" in rest:  # an equation, footnote mark or picture in a Word paragraph
         found[("object", "an equation, note or picture")] = rest.count("\ufffc")
-    words = _FRAMES.sub(" ", _NOT_JUST.sub("just", rest))
-    for kind, rx in (("negation", _NEG), ("up", _UP), ("down", _DOWN), ("modal", _MODAL)):
+    words = _STACKED.sub(r"\1", _FRAMES.sub(" ", _NOT_JUST.sub("just", rest)))
+    for kind, rx in (("negation", _NEG), ("up", _UP), ("down", _DOWN), ("modal", _MODAL), ("hedge", _HEDGE)):
         n = len(rx.findall(words))
         if n:
             found[(kind, "#" + kind)] = n
     return found
+
+
+_CITES = [rx for kind, rx in _PATTERNS if kind in ("cite", "bracket", "authoryear")]
+_TAIL = re.compile(r"[\s.,;:!?)\]}'\"\u201d]*$")
+
+
+def closing_citations(text: str) -> list[str]:
+    """Citations followed by nothing but closing punctuation: they cover the whole span before them."""
+    out = []
+    for rx in _CITES:
+        for m in rx.finditer(text):
+            if _TAIL.fullmatch(text[m.end():]):
+                out.append(re.sub(r"\s+", " ", m.group(0)))
+    return out
 
 
 def check(original: str, revised: str) -> tuple[bool, str]:
@@ -88,6 +112,9 @@ def check(original: str, revised: str) -> tuple[bool, str]:
         return False, "empty rewrite"
     a, b = protected(original), protected(revised)
     if a == b:
+        moved = [c for c in closing_citations(original) if c not in closing_citations(revised)]
+        if moved:
+            return False, "moves " + ", ".join(moved) + " away from the end, so a claim loses its source"
         return True, ""
     lost = a - b
     added = b - a
