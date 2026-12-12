@@ -218,6 +218,8 @@ _READY_NAMES = {
     "response-review": "Response to Reviewers check",
     "response-draft": "response letter draft",
     "resume-review": "Resume Review",
+    "prose-review": "Prose Review",
+    "prose-review-long": "Prose Review",
 }
 _LINK = 'style="color: #6d28d9;"'
 _READY_NEXT = {
