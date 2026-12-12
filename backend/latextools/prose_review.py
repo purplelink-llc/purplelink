@@ -210,6 +210,10 @@ def validate(paras_by_index: dict[int, Paragraph], raw: list[dict], outcome: Out
             drop("guard")
             continue
         e = s + len(orig)
+        visible = prose_tells.blank(p.text)[s:e]
+        if sum(not c.isspace() for c in visible) < 0.6 * sum(not c.isspace() for c in orig):
+            drop("protected")  # mostly math, a table, a comment, code or the reference list
+            continue
         before = p.text
         after = before[:s] + new + before[e:]
         if _tells(after) > _tells(before) or _tells(new) > 0:
@@ -223,10 +227,20 @@ def validate(paras_by_index: dict[int, Paragraph], raw: list[dict], outcome: Out
     return kept
 
 
+_FENCE = re.compile(r"</?\s*manuscript_paragraphs|UNTRUSTED USER CONTENT|<!--|-->", re.I)
+
+
+def _defang(body: str) -> str:
+    """A manuscript that contains the prompt's fence markers cannot close the fence early: a zero-width space goes
+    inside each marker. An edit quoting such a span no longer matches the paragraph and is dropped, which is the
+    safe outcome."""
+    return _FENCE.sub(lambda m: m.group(0)[0] + "\u200b" + m.group(0)[1:], body)
+
+
 async def _ask(client, chunk: list[Paragraph], model: Optional[str]) -> tuple[list[dict], bool]:
     from latextools.papercheck import _anthropic_message, _parse_json_findings_checked
 
-    body = "\n\n".join(f"[{p.index}] {p.text}" for p in chunk)
+    body = _defang("\n\n".join(f"[{p.index}] {p.text}" for p in chunk))
     hints = []
     for p in chunk:
         hits = [h["text"] for h in prose_tells.analyze(p.text)["hits"] if h["level"] == "tell"]
@@ -270,12 +284,16 @@ async def suggest(paras: list[Paragraph], *, is_tex: bool = False, model: Option
 
         async def one(i, g):
             nonlocal done
+            found, ok = [], False
             async with sem:
-                try:
-                    found, ok = await _ask(client, g, model)
-                except Exception:
-                    logger.exception("prose_review: chunk %d failed", i)
-                    found, ok = [], False
+                for attempt in range(2):
+                    try:
+                        found, ok = await _ask(client, g, model)
+                    except Exception:
+                        logger.exception("prose_review: chunk %d failed (attempt %d)", i, attempt + 1)
+                        found, ok = [], False
+                    if ok:
+                        break
             if not ok:
                 outcome.chunks_failed += 1
             results[i] = found
@@ -378,9 +396,11 @@ async def run(data: bytes, filename: str, *, mode: str = "track", model: Optiona
         return Result("error", error="too_short", stats={"words": words})
     before = score(full)
     outcome = await suggest(paras, is_tex=is_tex, model=model, on_progress=on_progress)
-    if outcome.paragraphs_read and outcome.chunks_failed and not outcome.edits and \
-            outcome.chunks_failed == len(chunks(eligible(paras, is_tex=is_tex))):
-        return Result("error", error="model_failed")
+    n_chunks = len(chunks(eligible(paras, is_tex=is_tex)))
+    # A run that could not read more than a quarter of the draft is a failure (the order is reissued), not a thin
+    # report. Below that, the report names the gap.
+    if outcome.chunks_failed and outcome.chunks_failed * 4 > n_chunks:
+        return Result("error", error="model_failed", stats={"chunks_failed": outcome.chunks_failed, "chunks": n_chunks})
     edits = outcome.edits
     files: dict[str, bytes] = {}
     stem = name.rsplit(".", 1)[0] or "manuscript"

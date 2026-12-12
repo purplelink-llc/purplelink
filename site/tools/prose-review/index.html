@@ -127,7 +127,7 @@
           "name": "Can it rewrite the passages for me?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Not on this page, which only shows where each tell is. The paid Prose Review, further up this page, writes the edits into your Word or LaTeX file as tracked changes or comments, $12 up to 12,000 words. You accept or reject each one."
+            "text": "Not on this page. It shows where each tell is and how to fix it, and the rewriting stays yours. For a full review of a manuscript before you submit it, see Paper Review."
           }
         }
       ]
@@ -148,7 +148,6 @@
     <link rel="stylesheet" href="/tools/prose-review/prose-review.css">
     <script src="/tools/prose-review/prose-core.js" defer></script>
     <script src="/tools/prose-review/prose-review.js" defer></script>
-      <script src="/tools/paper-review/paid-tool-landing.js" defer></script>
     <script src="/buddy-chat/loader.js" defer></script>
     <script src="/tools/shell.js" defer></script>
   </head>
@@ -347,23 +346,6 @@
         <p class="pr-sample-text" id="pr-sample-text">Phishing emails cost organizations an estimated $2.9 billion in reported losses in 2023 [1]. In today&#x27;s rapidly evolving digital landscape, phishing plays a pivotal role in cybercrime. It is important to note that attackers delve into the intricate interplay between trust and urgency, highlighting the importance of user awareness. We collected 4,210 emails from two university mail servers between January and June 2024 and labeled each one as phishing or legitimate. Two annotators agreed on 94% of the labels. A growing body of research has emerged as a key resource for defenders, and this study serves as a crucial foundation for future work. We trained three classifiers on the labeled emails and tested each on a held-out month. The best model flagged 88% of phishing emails at a 2% false-alarm rate. Moreover, our results may potentially suggest that training helps. These findings underscore the importance of layered defenses and pave the way for more robust systems.</p>
       </div>
 
-      <section class="pr-paid" aria-labelledby="pr-paid-h">
-        <h2 id="pr-paid-h">Have the edits made in your file</h2>
-        <p>Prose Review reads every paragraph and rewrites only the wording this page flags, plus the habits a phrase list misses. You get the edits as tracked changes in your Word file, as comments, or as a list. A .tex, .md or .txt file comes back as a revised copy with every change listed.</p>
-        <p>Each edit keeps your citations, numbers, equations, quotations, terms and hedges exactly. A check in code compares them before and after, and an edit that would change one is thrown out before you see it.</p>
-        <div class="pr-paid-buy">
-          <button type="button" class="btn btn-primary" id="checkout-btn" data-product="prose-review">Up to 12,000 words, $12</button>
-          <button type="button" class="btn btn-secondary" data-checkout data-product="prose-review-long">Up to 40,000 words, $24</button>
-        </div>
-        <ol class="pr-paid-steps" aria-label="How it works">
-          <li><strong>Pay</strong> through Stripe.</li>
-          <li><strong>Upload</strong> a .docx, .tex, .md or .txt file and pick tracked changes, comments or a list.</li>
-          <li><strong>Download</strong> your file a few minutes later, and accept or reject each edit.</li>
-        </ol>
-        <p class="pr-paid-note">On 13 papers written before chatbots it suggested about one edit per 1,000 words. On chatbot drafts it suggested two to five per 1,000, and 29 of 30 drafts ended with no flagged phrase left. It edits wording, not authorship: if your journal asks you to declare help with language, declare this too.</p>
-        <p class="tool-status" id="checkout-status" aria-live="polite"></p>
-      </section>
-
       <section class="tool-howto">
         <h2>How to find AI-sounding prose in a paper</h2>
         <ol>
@@ -396,7 +378,7 @@
         <details><summary>What do the numbers mean?</summary><div class="faq-body">The score is the number of tells per 1,000 words, after citations, math, quotations and the reference list are taken out. We set the scale on 13 arXiv papers from 2019 and 2020, written before chatbots: all 13 scored under 1. Of 12 drafts a chatbot wrote with no style instructions, 9 scored 1 or more and 3 scored 0. A careful model can write without these phrases, so a low score says nothing about who wrote a text.</div></details>
         <details><summary>Why are some phrases marked but not counted?</summary><div class="faq-body">Notes are phrases that published papers use as well, such as “not only… but also”, “Moreover,” or an em-dash. One of them means nothing. Many close together still read as generated, so they are marked for you to look at, and left out of the score.</div></details>
         <details><summary>What files can I open?</summary><div class="faq-body">Word (.docx), LaTeX (.tex), Markdown (.md) and plain text (.txt). For a LaTeX project with several files, open the one with the prose or paste each section. PDFs are not read here, because text pulled from a PDF loses its paragraphs and hyphenation.</div></details>
-        <details><summary>Can it rewrite the passages for me?</summary><div class="faq-body">Not on this page, which only shows where each tell is. The paid <a href="#pr-paid-h">Prose Review</a> writes the edits into your Word or LaTeX file as tracked changes or comments, $12 up to 12,000 words. You accept or reject each one.</div></details>
+        <details><summary>Can it rewrite the passages for me?</summary><div class="faq-body">Not on this page. It shows where each tell is and how to fix it, and the rewriting stays yours. For a full review of a manuscript before you submit it, see <a href="/tools/paper-review/">Paper Review</a>.</div></details>
       </section>
     </main>
 

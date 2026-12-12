@@ -16,6 +16,11 @@ KEEP = [
      "Latency fell to 10ms, a 1.5x speedup from caching."),
     ("It is important to note that accuracy did not improve.", "Accuracy did not improve."),
     ("This model can serve as a general framework.", "This model can be a general framework."),
+    ("It should be noted that the sample is small.", "The sample is small."),
+    ("It can be seen that recall improves.", "Recall improves."),
+    ("As mentioned above, the sample is small.", "The sample is small."),
+    ("We can argue that the sample is small.", "The sample is small."),
+    ("Moreover, the sample is small.", "The sample is also small."),
     ("The effect may potentially matter.", "The effect may matter."),
     ("Training took 24h on 8 GPUs in the 1990s-style setup.", "Training took 24h on 8 GPUs in a 1990s-style setup."),
 ]
@@ -40,6 +45,8 @@ CHANGE = [
     ("Prior work (Smith and Lee, 2020a) agrees.", "Prior work agrees.", "2020a"),
     ("This model can serve as a general framework.", "This model is a general framework.", "#modal"),
     ("The effect may potentially matter.", "The effect matters.", "#modal"),
+    ("It should be noted that results may vary.", "Results vary.", "#modal"),
+    ("Accuracy rose over the baseline.", "Accuracy matched the baseline.", "#up"),
     ("See https://example.org/data for the data.", "See the data online.", "https://example.org/data"),
 ]
 

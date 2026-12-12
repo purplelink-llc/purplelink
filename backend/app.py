@@ -343,7 +343,7 @@ feedback_dict = DurableDict(
 FEEDBACK_RATINGS = ("useful", "partly", "not_useful")
 FEEDBACK_PRODUCTS = ("paper-review", "citation-gap", "anonymity-check", "journal-check", "cover-letter",
                      "revision-review", "response-review", "response-draft", "resume-review", "prose-review",
-                     "moderntex", "other")
+                     "prose-review-long", "moderntex", "other")
 
 
 def _feedback_signature(session_id: str) -> str:

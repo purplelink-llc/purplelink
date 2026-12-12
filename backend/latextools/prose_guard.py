@@ -43,6 +43,12 @@ _ACRONYM = re.compile(r"\b[A-Z][A-Za-z0-9]*[A-Z][A-Za-z0-9-]*\b")
 # meant to remove, so that "not" is not counted.
 _NEG = re.compile(r"\b(?:not|no|never|nor|neither|none|without|cannot)\b|n't\b", re.I)
 _NOT_JUST = re.compile(r"\bnot\s+(?:just|only|merely|simply)\b", re.I)
+# Throat-clearing frames are what the rewrite removes, so their modal verb or "above" is not counted:
+# "It should be noted that X" may become "X", and "As mentioned above, X" may become "X".
+_FRAMES = re.compile(r"\bit\s+(?:should|must|can|could|may|might|would)\s+be\s+(?:noted|emphasi[sz]ed|stressed|"
+                     r"mentioned|seen|argued|observed|said|pointed\s+out|highlighted)\b|"
+                     r"\bas\s+(?:was\s+)?(?:mentioned|noted|discussed|shown|stated|described)\s+above\b|"
+                     r"\b(?:one|we)\s+(?:can|could|may|might|should|must)\s+(?:note|say|argue|observe)\s+that\b", re.I)
 _UP = re.compile(r"\b(?:increas\w*|rose|rise[sn]?|rising|higher|highest|greater|greatest|more|most|larger|largest|"
                  r"gain\w*|improv\w*|outperform\w*|exceed\w*|positive\w*|above|over)\b", re.I)
 # A hedge's strength lives in its modal verb: "can serve as" may become "can be", never "is".
@@ -68,7 +74,7 @@ def protected(text: str) -> Counter:
         found[("term", m.group(0))] += 1
     if "\ufffc" in rest:  # an equation, footnote mark or picture in a Word paragraph
         found[("object", "an equation, note or picture")] = rest.count("\ufffc")
-    words = _NOT_JUST.sub("just", rest)
+    words = _FRAMES.sub(" ", _NOT_JUST.sub("just", rest))
     for kind, rx in (("negation", _NEG), ("up", _UP), ("down", _DOWN), ("modal", _MODAL)):
         n = len(rx.findall(words))
         if n:
