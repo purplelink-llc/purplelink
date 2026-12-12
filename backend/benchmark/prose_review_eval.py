@@ -185,3 +185,57 @@ def e2e(path: str, mode: str = "track", model: str = "claude-opus-5-5", out: str
     with open(os.path.join(out, "report.md"), "w") as fh:
         fh.write(r.pop("report_md"))
     print(json.dumps(r, indent=1))
+
+
+@app.function(image=IMAGE, secrets=[modal.Secret.from_name("anthropic-secret")], timeout=3600)
+def rejudge_one(name: str, text: str, words: int, verdicts: list, judge: str) -> dict:
+    """A second blind judge on the edits an earlier run kept, with the same rubric and the same paragraphs."""
+    import anthropic
+
+    from latextools import prose_review as R
+
+    paras = R.split_plain(_cut(text, words, name.endswith(".tex")))
+    by = {p.index: p.text for p in paras}
+    c = anthropic.Anthropic()
+    out = []
+    for v in verdicts:
+        t = ""
+        try:
+            r = c.messages.create(model=judge, max_tokens=1200, system=JUDGE, messages=[{"role": "user", "content":
+                json.dumps({"paragraph": by[v["para"]], "original": v["original"], "revised": v["new"]})}])
+            t = _text(r)
+            j = json.loads(t[t.index("{"): t.rindex("}") + 1])
+        except Exception as ex:  # noqa: BLE001
+            j = {"meaning_kept": None, "reads_well": None, "reason": f"judge failed: {type(ex).__name__}: {t[:400]}"}
+        out.append({"original": v["original"], "new": v["new"], "first": v.get("meaning_kept"),
+                    "second": j.get("meaning_kept"), "first_rw": v.get("reads_well"), "second_rw": j.get("reads_well"),
+                    "reason": j.get("reason", "")})
+    return {"name": name, "rows": out}
+
+
+@app.local_entrypoint()
+def rejudge(results: str, corpus: str, judge: str = "claude-opus-5-5", words: int = 6000, out: str = ""):
+    """python3 -m modal run benchmark/prose_review_eval.py::rejudge --results full.json --corpus DIR
+
+    Agreement between the run's judge and a second judge. An edit counts as changing the meaning only when both say
+    so; edits only one judge flags are listed for a person to read."""
+    rows = json.load(open(results))
+    jobs = [(r["name"], open(os.path.join(corpus, r["name"]), encoding="utf-8", errors="replace").read(), words,
+             r["verdicts"], judge) for r in rows if r["verdicts"]]
+    done = list(rejudge_one.starmap(jobs))
+    if out:
+        with open(out, "w") as fh:
+            json.dump(done, fh, indent=1)
+    groups: dict[str, list] = {}
+    for d in done:
+        groups.setdefault(group(d["name"]), []).extend(d["rows"])
+    print("group        edits  judge1-kept  judge2-kept  agree  both-say-changed  split")
+    for g, rs in sorted(groups.items()):
+        rs = [x for x in rs if x["first"] is not None and x["second"] is not None]
+        n = len(rs) or 1
+        k1 = sum(1 for x in rs if x["first"]) / n
+        k2 = sum(1 for x in rs if x["second"]) / n
+        agree = sum(1 for x in rs if x["first"] == x["second"]) / n
+        both = sum(1 for x in rs if not x["first"] and not x["second"])
+        split = sum(1 for x in rs if x["first"] != x["second"])
+        print(f"{g:12s} {len(rs):5d}  {k1:10.1%}  {k2:10.1%}  {agree:5.1%}  {both:16d}  {split:5d}")
