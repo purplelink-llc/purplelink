@@ -133,7 +133,7 @@ class WorkerTests(Base):
             self.assertIn(k, kinds)
         self.assertEqual(self.o.snapshot_worker("alpha")["status"], "idle")
         log = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
-        self.assertTrue(any(e["ev"] == "init" and e["apiKeySource"] == "none" for e in log))
+        self.assertTrue(any(e["ev"] == "init" and e["billing"] == "plan" for e in log))
 
     def test_resume_uses_same_session(self):
         self.o.assign("alpha", "one")

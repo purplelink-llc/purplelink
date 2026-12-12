@@ -444,13 +444,14 @@ class Office:
         typ = e.get("type")
         if typ == "system" and e.get("subtype") == "init":
             w.session_id = e.get("session_id") or w.session_id
-            src = e.get("apiKeySource")
-            self.log(ev="init", role=rid, session=w.session_id, apiKeySource=src, model=e.get("model"),
+            on_plan = e.get("apiKeySource") in (None, "none")   # a label such as "none"; never a key
+            self.log(ev="init", role=rid, session=w.session_id, billing="plan" if on_plan else "not-plan",
+                     model=e.get("model"),
                      permissionMode=e.get("permissionMode"), mcp_servers=[m.get("name") for m in e.get("mcp_servers") or []],
                      tools=len(e.get("tools") or []))
-            if src not in (None, "none"):
+            if not on_plan:
                 w.held = True
-                self._push_event(rid, {"kind": "error", "text": f"refused: billing source {src}, not the plan"})
+                self._push_event(rid, {"kind": "error", "text": "refused: this run is not billed to the claude.ai plan"})
                 try:
                     os.killpg(proc.pid, signal.SIGTERM)
                 except (ProcessLookupError, PermissionError):
@@ -569,6 +570,7 @@ class Office:
         w = self.workers[rid]
         r = w.role
         d = {"id": rid, "name": r["name"], "title": r["title"], "hue": r["hue"], "model": r["model"],
+             "breed": r.get("breed"), "outfit": r.get("outfit"), "persona": r.get("persona"),
              "status": w.status(), "pose": w.pose if w.running or w.waiting_ben else "idle",
              "label": w.label if w.running or w.waiting_ben else "at the lounge",
              "task": w.task, "inbox": list(w.inbox), "held": w.held, "needs_ben": w.waiting_ben,
@@ -643,8 +645,14 @@ def read_frontmatter(p):
 
 # ---------- HTTP ----------
 
-STATIC = {"office.css": "text/css", "office.js": "text/javascript"}
-FONTS = {"fraunces-latin.woff2", "plus-jakarta-sans-latin.woff2"}
+# Served files: fixed paths looked up by name, so no request text ever reaches a path.
+FILES = {
+    "/static/office.css": (HERE / "web" / "office.css", "text/css"),
+    "/static/office.js": (HERE / "web" / "office.js", "text/javascript"),
+    "/fonts/fraunces-latin.woff2": (REPO / "site" / "assets" / "fonts" / "fraunces-latin.woff2", "font/woff2"),
+    "/fonts/plus-jakarta-sans-latin.woff2": (REPO / "site" / "assets" / "fonts" / "plus-jakarta-sans-latin.woff2",
+                                             "font/woff2"),
+}
 
 
 def make_handler(office, token, port):
@@ -701,15 +709,13 @@ def make_handler(office, token, port):
                     return
                 html = (HERE / "web" / "index.html").read_text().replace("__OFFICE_TOKEN__", token)
                 return self._send(200, html, "text/html; charset=utf-8")
-            if path.startswith("/static/") and path[8:] in STATIC:
+            served = FILES.get(path)
+            if served:
                 if not self._guard(need_token=False):
                     return
-                return self._send(200, (HERE / "web" / path[8:]).read_bytes(), STATIC[path[8:]])
-            if path.startswith("/fonts/") and path[7:] in FONTS:
-                if not self._guard(need_token=False):
-                    return
-                return self._send(200, (REPO / "site" / "assets" / "fonts" / path[7:]).read_bytes(), "font/woff2",
-                                  {"Cache-Control": "max-age=86400"})
+                fpath, ctype = served
+                return self._send(200, fpath.read_bytes(), ctype,
+                                  {"Cache-Control": "max-age=86400"} if ctype == "font/woff2" else None)
             if path == "/api/health":
                 if not self._guard(need_token=False):
                     return
