@@ -165,9 +165,13 @@ def run_file(name: str, data: bytes, mode: str, model: str) -> dict:
 
     from latextools import prose_review as R
 
-    res = asyncio.run(R.run(data, name, mode=mode, model=model))
+    from latextools import papercheck
+
+    with papercheck.UsageTracker(max_cost_usd=24.0) as usage:
+        res = asyncio.run(R.run(data, name, mode=mode, model=model))
     return {"status": res.status, "error": res.error, "report_md": res.report_md, "files": res.files,
-            "before": res.before, "after": res.after, "stats": res.stats}
+            "before": res.before, "after": res.after, "stats": res.stats,
+            "cost_usd": round(usage.total_cost_usd, 3), "calls": len(usage.records)}
 
 
 @app.local_entrypoint()
