@@ -227,7 +227,7 @@ def validate(paras_by_index: dict[int, Paragraph], raw: list[dict], outcome: Out
     return kept
 
 
-_FENCE = re.compile(r"</?\s*manuscript_paragraphs|UNTRUSTED USER CONTENT|<!--|-->", re.I)
+_FENCE = re.compile(r"</?\s*manuscript_paragraphs|UNTRUSTED USER CONTENT|<!--|--!?>", re.I)
 
 
 def _defang(body: str) -> str:
