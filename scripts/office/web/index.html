@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="office-token" content="__OFFICE_TOKEN__">
+<meta name="referrer" content="no-referrer">
+<title>Office · Purplelink</title>
+<link rel="stylesheet" href="/static/office.css">
+<script src="/static/office.js" defer></script>
+</head>
+<body>
+<header class="bar">
+  <h1>Purplelink <span>Office</span></h1>
+  <p class="pills" aria-live="polite">
+    <span class="pill" id="pill-desks">Connecting</span>
+    <span class="pill" id="pill-queue"></span>
+    <span class="pill pill-warn" id="pill-paused" hidden>Paused: no new work starts</span>
+    <span class="pill pill-off" id="pill-conn" hidden>Disconnected, retrying</span>
+  </p>
+  <button class="btn btn-ghost" id="btn-ceo" type="button">Your inbox <span id="ceo-count">0</span></button>
+</header>
+
+<main class="floor-wrap">
+  <svg id="floor" viewBox="0 0 1200 675" role="img" aria-labelledby="floor-title">
+    <title id="floor-title">Office floor: each worker is a dog at their desk or napping in the break room; Ben the Shiba Inu sits in the glass corner office</title>
+  </svg>
+  <ul class="roster" id="roster" aria-label="Workers"></ul>
+</main>
+
+<form class="assign" id="assign">
+  <label for="assign-role">Give a task to</label>
+  <select id="assign-role"></select>
+  <label class="vh" for="assign-task">Task</label>
+  <input id="assign-task" type="text" autocomplete="off" placeholder="Goal, area, and what done looks like">
+  <button class="btn btn-primary" type="submit">Assign</button>
+</form>
+
+<aside class="panel" id="panel" aria-labelledby="panel-name" hidden>
+  <div class="panel-head">
+    <div class="panel-portrait" id="panel-portrait"></div>
+    <div class="panel-who">
+      <h2 id="panel-name"></h2>
+      <p class="muted" id="panel-title"></p>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="panel-close" type="button" aria-label="Close">Close</button>
+  </div>
+  <div id="panel-body"></div>
+</aside>
+</body>
+</html>

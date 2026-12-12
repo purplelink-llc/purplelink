@@ -1,0 +1,528 @@
+"use strict";
+// Office page: a painted office floor where each worker is a chibi dog. Where it sits and what it does comes from the
+// worker's real state and events; nothing moves for show. Ben (Shiba Inu, CEO) sits in the glass corner office.
+// The art is painted (scripts/office/build_art.py cuts it); live parts (screens, clock, notes, text) are drawn on top.
+(() => {
+  const TOKEN = document.querySelector('meta[name="office-token"]').content;
+  const NS = "http://www.w3.org/2000/svg";
+  const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const svg = document.getElementById("floor");
+  const $ = (id) => document.getElementById(id);
+  const ARTDIR = "/static/art/";
+
+  // ---------- cast ----------
+  const BREED_LABEL = { shiba: "Shiba Inu", golden: "Golden Retriever", shepherd: "German Shepherd",
+    corgi: "Pembroke Welsh Corgi", collie: "Border Collie" };
+  const OUTFIT_LABEL = { quarterzip: "heather quarter-zip and round glasses", turtleneck: "charcoal turtleneck with an ID badge",
+    cableknit: "cream cable-knit sweater", argyle: "argyle sweater vest over a white shirt",
+    blazer: "navy blazer over a cream turtleneck" };
+  const BEN = { id: "ben", name: "Ben", title: "CEO", breed: "shiba", outfit: "blazer",
+    persona: "Confident, independent, decides fast. Signs off on anything that leaves the building." };
+  const PAINTED = ["collie", "corgi", "golden", "shepherd"];   // breeds with a painted pose sheet
+
+  // ---------- layout: measured on the painted room, scene 1200 x 675 ----------
+  // cx = chair centre, top = front edge of the desk top. A sitting dog's feet go FEET below the desk edge, out of sight.
+  const FEET = 32;
+  const DESKS = [
+    { cx: 260, top: 320, x0: 78, x1: 347, scr: { x: 130, y: 258, w: 83, h: 50 } },
+    { cx: 637, top: 320, x0: 455, x1: 727, scr: { x: 507, y: 258, w: 83, h: 50 } },
+    { cx: 260, top: 510, x0: 70, x1: 355, scr: { x: 130, y: 448, w: 83, h: 50 } },
+    { cx: 641, top: 510, x0: 450, x1: 735, scr: { x: 507, y: 443, w: 85, h: 50 } },
+  ];
+  const BEDS = [{ x: 872, y: 512, rim: 500 }, { x: 975, y: 512, rim: 500 }, { x: 877, y: 582, rim: 572 }, { x: 998, y: 582, rim: 572 }];
+  const CEO = { cx: 1033, top: 233 };
+  const POSE_ICON = { reading: "Reading", typing: "Typing", running: "Running", browsing: "On the web",
+    delegating: "Briefing", shift: "On shift" };
+
+  let state = null;
+  let ART = {};
+  let openRole = null;
+  let openCeo = false;
+  const people = {};
+  const events = {};
+  const sayings = {};
+  const L = {};   // layers: back, people, front
+  const scene = {};
+
+  // ---------- helpers ----------
+  function el(name, attrs, parent) {
+    const n = document.createElementNS(NS, name);
+    for (const k in attrs || {}) if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function h(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    for (const k in props || {}) {
+      if (k === "on") for (const ev in props.on) n.addEventListener(ev, props.on[ev]);
+      else if (k === "class") n.className = props[k];
+      else if (props[k] !== undefined && props[k] !== null && props[k] !== false) n.setAttribute(k, props[k]);
+    }
+    for (const kid of kids.flat()) if (kid !== null && kid !== undefined && kid !== false)
+      n.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
+    return n;
+  }
+  function ago(t) {
+    if (!t) return "";
+    const s = Math.max(0, Date.now() / 1000 - t);
+    if (s < 60) return "just now";
+    if (s < 3600) return `${Math.round(s / 60)} min ago`;
+    if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+    return `${Math.round(s / 86400)} d ago`;
+  }
+  function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  async function api(method, path, body) {
+    const r = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || r.statusText);
+    return d;
+  }
+  const breedOf = (w) => (w.id === "ben" ? "shiba" : PAINTED.includes(w.breed) ? w.breed : "golden");
+
+  // ---------- the room ----------
+  function drawRoom() {
+    const defs = el("defs", {}, svg);
+    // The front layer is the same painting again, shown only where furniture stands in front of a dog.
+    const front = el("clipPath", { id: "front-clip" }, defs);
+    for (const d of DESKS) {
+      el("rect", { x: d.x0 - 4, y: d.top - 3, width: d.x1 - d.x0 + 8, height: 62 }, front);
+      el("rect", { x: d.cx + 30, y: d.top - 32, width: 42, height: 32 }, front);   // the mug
+    }
+    el("rect", { x: 888, y: 230, width: 290, height: 100 }, front);   // Ben's desk
+    el("rect", { x: 920, y: 206, width: 70, height: 26 }, front);     // his tray
+    el("rect", { x: 1078, y: 182, width: 72, height: 50 }, front);    // his plant
+    for (const b of BEDS) el("rect", { x: b.x - 60, y: b.rim, width: 120, height: 40 }, front);
+
+    L.back = el("g", {}, svg);
+    el("image", { href: ARTDIR + "room.webp", width: 1200, height: 675, preserveAspectRatio: "none" }, L.back);
+    L.people = el("g", {}, svg);
+    L.front = el("g", {}, svg);
+    el("image", { href: ARTDIR + "room.webp", width: 1200, height: 675, preserveAspectRatio: "none", "clip-path": "url(#front-clip)" }, L.front);
+    const B = L.back, F = L.front;
+
+    // windows: the painting is daytime, so tint the glass by the real hour
+    scene.skies = [[110, 91, 133, 120], [610, 91, 130, 120]].map(([x, y, w, hh]) => {
+      const tint = el("rect", { x, y, width: w, height: hh, rx: 3 }, B);
+      const stars = el("g", {}, B);
+      for (let i = 0; i < 6; i++) el("circle", { cx: x + 12 + (i * 41) % (w - 20), cy: y + 12 + (i * 29) % (hh - 30), r: 1.5, fill: "white" }, stars);
+      return { tint, stars };
+    });
+    // the painted clock shows a fixed time: cover its face and draw live hands
+    const c = el("g", { transform: "translate(484 74)" }, B);
+    el("circle", { r: 29, fill: "oklch(95% 0.02 85)" }, c);
+    for (let i = 0; i < 12; i++) el("rect", { x: -1.2, y: -26, width: 2.4, height: i % 3 ? 3 : 6, fill: "oklch(30% 0.03 40)", transform: `rotate(${i * 30})` }, c);
+    scene.hourHand = el("line", { x1: 0, y1: 0, x2: 0, y2: -13, stroke: "oklch(26% 0.03 40)", "stroke-width": 3.4, "stroke-linecap": "round" }, c);
+    scene.minHand = el("line", { x1: 0, y1: 0, x2: 0, y2: -20, stroke: "oklch(26% 0.03 40)", "stroke-width": 2.2, "stroke-linecap": "round" }, c);
+    el("circle", { r: 2.4, fill: "oklch(55% 0.17 25)" }, c);
+    // cork board: what waits for Ben, per worker
+    el("rect", { x: 448, y: 136, width: 123, height: 83, rx: 3, fill: "oklch(67% 0.085 65)" }, B);
+    el("text", { x: 509, y: 150, "text-anchor": "middle", class: "board-title" }, B).textContent = "For Ben";
+    scene.notes = el("g", {}, B);
+    // signs
+    el("rect", { x: 978, y: 42, width: 110, height: 24, rx: 6, class: "plate" }, B);
+    el("text", { x: 1033, y: 59, "text-anchor": "middle", class: "plate-text" }, B).textContent = "Ben's office";
+    el("text", { x: 925, y: 640, "text-anchor": "middle", class: "area-title" }, B).textContent = "Break room";
+
+    // desks: a live screen, a nameplate and a line saying what the worker does
+    scene.desks = DESKS.map((d) => {
+      const s = d.scr;
+      const screen = el("svg", { x: s.x, y: s.y, width: s.w, height: s.h, viewBox: `0 0 ${s.w} ${s.h}` }, B);
+      const bg = el("rect", { width: s.w, height: s.h, rx: 3, fill: "transparent" }, screen);
+      const lines = el("g", {}, screen);
+      const mid = (d.x0 + d.x1) / 2;
+      el("rect", { x: mid - 92, y: d.top + 36, width: 184, height: 20, rx: 6, class: "plate" }, F);
+      const name = el("text", { x: mid, y: d.top + 50.5, "text-anchor": "middle", class: "nameplate" }, F);
+      const doing = el("text", { x: mid, y: d.top + 82, "text-anchor": "middle", class: "doing" }, F);
+      return { bg, lines, name, doing, w: s.w, h: s.h };
+    });
+    // Ben's paper stack and count
+    scene.paperStack = el("g", {}, F);
+    scene.ceoBadge = el("g", {}, F);
+
+    tickClock();
+    setInterval(tickClock, 20000);
+  }
+
+  function tickClock() {
+    const d = new Date();
+    const m = d.getMinutes(), hr = d.getHours();
+    scene.minHand.setAttribute("transform", `rotate(${m * 6})`);
+    scene.hourHand.setAttribute("transform", `rotate(${((hr % 12) + m / 60) * 30})`);
+    const night = hr < 6 || hr >= 20, dusk = !night && (hr >= 17 || hr < 8);
+    for (const s of scene.skies) {
+      s.tint.setAttribute("fill", night ? "oklch(22% 0.07 275 / 0.82)" : dusk ? "oklch(62% 0.14 45 / 0.38)" : "transparent");
+      s.stars.setAttribute("display", night ? "inline" : "none");
+    }
+  }
+
+  // ---------- people ----------
+  // Each dog is a group whose origin is its feet. Every pose is its own painted image; a pose change only flips display.
+  function makePerson(w) {
+    const g = el("g", { class: "person", tabindex: 0, role: "button", "aria-label": `${w.name}, ${w.title}` }, L.people);
+    const flip = el("g", {}, g);
+    const breed = breedOf(w);
+    const poses = w.id === "ben" ? ["read", "sip", "wave"] : ["sit", "hand", "sleep", "walk"];
+    const img = {};
+    for (const pose of poses) {
+      const a = ART[`${breed}-${pose}`];
+      if (!a) continue;
+      img[pose] = el("image", { href: `${ARTDIR}${breed}-${pose}.webp`, x: -a.ax, y: -a.h, width: a.w, height: a.h, display: "none" }, flip);
+    }
+    const hit = el("rect", { x: -48, y: -140, width: 96, height: 146, class: "hit" }, g);
+    const badge = el("g", {}, g);
+    const say = el("g", {}, g);
+    const p = { g, flip, img, hit, badge, say, pos: null, target: null, poseKey: "", walkT: 0, walking: false, shown: null };
+    const open = () => (w.id === "ben" ? openCeoPanel() : openPanel(w.id));
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+    if (w.id === "ben") {
+      const wave = (on) => { p.waving = on; p.poseKey = ""; render(); };
+      for (const [a, b] of [["mouseenter", true], ["mouseleave", false], ["focus", true], ["blur", false]]) g.addEventListener(a, () => wave(b));
+    }
+    people[w.id] = p;
+    return p;
+  }
+
+  function showSprite(p, name, cls) {
+    if (p.shown !== name) {
+      if (p.shown && p.img[p.shown]) p.img[p.shown].setAttribute("display", "none");
+      if (p.img[name]) p.img[name].setAttribute("display", "inline");
+      p.shown = name;
+    }
+    if (p.img[name]) p.img[name].setAttribute("class", cls || "");
+  }
+
+  function setPose(p, pose, extra) {
+    const key = pose + "|" + (extra || "");
+    if (p.poseKey === key) return;
+    p.poseKey = key;
+    const sleeping = pose === "idle";
+    if (p.img.read) {   // Ben
+      showSprite(p, p.waving ? "wave" : pose === "content" ? "sip" : "read", "bob");
+    } else {
+      const sprite = pose === "walking" ? "walk" : sleeping ? "sleep" : pose === "hand" ? "hand" : "sit";
+      showSprite(p, sprite, pose === "typing" ? "tap" : sleeping ? "breathe" : pose === "walking" ? "" : "bob");
+    }
+    const a = p.img[p.shown];
+    if (a) {
+      const hh = +a.getAttribute("height"), ww = +a.getAttribute("width");
+      p.hit.setAttribute("x", -ww / 2); p.hit.setAttribute("width", ww);
+      p.hit.setAttribute("y", -hh); p.hit.setAttribute("height", hh + 4);
+    }
+    const top = sleeping ? -48 : -134;
+    p.badge.replaceChildren();
+    if (pose === "hand") {
+      el("circle", { cx: 34, cy: top - 4, r: 14, class: "alert" }, p.badge);
+      el("text", { x: 34, y: top + 2, "text-anchor": "middle", class: "alert-text" }, p.badge).textContent = "!";
+    } else if (pose === "thinking") {
+      el("circle", { cx: 28, cy: top + 6, r: 3.5, class: "bubble" }, p.badge);
+      el("circle", { cx: 35, cy: top - 4, r: 5, class: "bubble" }, p.badge);
+      el("rect", { x: 32, y: top - 34, width: 48, height: 26, rx: 13, class: "bubble" }, p.badge);
+      [45, 56, 67].forEach((x, k) => el("circle", { cx: x, cy: top - 21, r: 3.6, class: `bubble-dot dot${k + 1}` }, p.badge));
+    } else if (sleeping) {
+      [0, 1].forEach((k) => { el("text", { x: 20 + k * 10, y: top - k * 12, class: `zz zz${k + 1}` }, p.badge).textContent = "z"; });
+    } else if (POSE_ICON[pose] || extra) {
+      const label = extra || POSE_ICON[pose];
+      const wdt = label.length * 7.2 + 22;
+      el("path", { d: `M32 ${top - 7} l-6 9 l13 -9 z`, class: "bubble" }, p.badge);
+      el("rect", { x: 24, y: top - 32, width: wdt, height: 26, rx: 13, class: "bubble" }, p.badge);
+      el("text", { x: 24 + wdt / 2, y: top - 14, "text-anchor": "middle", class: "bubble-text" }, p.badge).textContent = label;
+    }
+  }
+
+  function setSaying(rid) {
+    const p = people[rid];
+    if (!p) return;
+    p.say.replaceChildren();
+    const s = sayings[rid];
+    if (!s || s.until < Date.now()) return;
+    const text = clip(s.text, 46);
+    const wdt = Math.min(330, text.length * 6.4 + 24);
+    const y = p.shown === "sleep" ? -110 : -196;
+    el("rect", { x: -wdt / 2 + 3, y: y + 3, width: wdt, height: 30, rx: 10, fill: "oklch(0% 0 0 / 0.25)" }, p.say);
+    el("rect", { x: -wdt / 2, y, width: wdt, height: 30, rx: 10, class: "say" }, p.say);
+    el("path", { d: `M-6 ${y + 29} l6 9 l6 -9 z`, class: "say" }, p.say);
+    el("text", { x: 0, y: y + 20, "text-anchor": "middle", class: "say-text" }, p.say).textContent = text;
+  }
+
+  function step() {
+    const nowMs = Date.now();
+    for (const rid in people) {
+      const p = people[rid];
+      if (!p.target) continue;
+      if (!p.pos || REDUCED) p.pos = { ...p.target };
+      const dx = p.target.x - p.pos.x, dy = p.target.y - p.pos.y;
+      const dist = Math.hypot(dx, dy);
+      const moving = dist > 1.5;
+      if (moving) {
+        const v = Math.min(dist, 3.2);
+        p.pos.x += (dx / dist) * v; p.pos.y += (dy / dist) * v;
+        p.walkT += 0.3;
+        if (!p.walking) { p.walking = true; setPose(p, "walking"); }
+      } else if (p.walking) {
+        p.walking = false; p.poseKey = ""; render();
+      }
+      const hop = moving ? -Math.abs(Math.sin(p.walkT)) * 4 : 0;
+      p.g.setAttribute("transform", `translate(${p.pos.x.toFixed(1)} ${(p.pos.y + hop).toFixed(1)})`);
+      p.flip.setAttribute("transform", moving && dx < 0 ? "scale(-1 1)" : "");
+      if (sayings[rid] && sayings[rid].until < nowMs && p.say.firstChild) p.say.replaceChildren();
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---------- render ----------
+  function render() {
+    if (!state) return;
+    $("pill-desks").textContent = `${state.running} of ${state.cap} at work`;
+    $("pill-queue").textContent = `${state.queue_total} waiting for approval`;
+    $("pill-paused").hidden = !state.paused;
+    const asks = state.workers.filter((w) => w.needs_ben).length;
+    const ceo = asks + state.unassigned_queue.length;
+    $("ceo-count").textContent = ceo;
+
+    const ben = people.ben || makePerson(BEN);
+    ben.target = { x: CEO.cx, y: CEO.top + FEET + 8 };
+    setPose(ben, ceo ? "reading" : "content", ceo ? `${ceo} for you` : "");
+    drawStack(ceo);
+
+    let bed = 0;
+    state.workers.forEach((w, i) => {
+      const p = people[w.id] || makePerson(w);
+      const d = DESKS[i % DESKS.length];
+      const atDesk = ["working", "needs_ben"].includes(w.status) || w.pose === "shift";
+      const b = BEDS[bed % BEDS.length];
+      if (!atDesk) bed++;
+      p.target = atDesk ? { x: d.cx, y: d.top + FEET } : { x: b.x, y: b.y };
+      if (!p.walking) setPose(p, atDesk ? (w.needs_ben ? "hand" : w.pose) : "idle");
+      const desk = scene.desks[i % scene.desks.length];
+      desk.name.textContent = `${w.name} · ${w.title}`;
+      desk.doing.textContent = clip(w.status === "working" ? w.label
+        : w.needs_ben ? "has a question for you"
+        : w.pose === "shift" ? "on a scheduled shift"
+        : w.status === "waiting_slot" ? `napping until a desk frees up (${w.inbox.length})`
+        : w.status === "held" ? `on hold (${w.inbox.length} waiting)`
+        : w.last_result ? `napping · last done ${ago(w.last_result.t)}` : "napping", 40);
+      const busy = w.status === "working" || w.pose === "shift";
+      if (busy !== desk.busy) {
+        desk.busy = busy;
+        desk.bg.setAttribute("fill", busy ? "oklch(32% 0.07 250)" : "transparent");
+        desk.lines.replaceChildren();
+        if (busy) {
+          desk.lines.setAttribute("class", "scroll");
+          const cols = ["oklch(82% 0.13 150)", "oklch(82% 0.12 230)", "oklch(87% 0.12 85)", "oklch(80% 0.14 310)"];
+          for (let k = 0; k < 9; k++)
+            el("rect", { x: 7 + (k % 3) * 6, y: 7 + k * 7, width: 20 + ((k * 13) % 34), height: 3.2, rx: 1.6, fill: cols[k % 4] }, desk.lines);
+        }
+      }
+    });
+    drawNotes();
+    renderRoster();
+    if (openRole) renderPanel();
+    else if (openCeo) renderCeo();
+  }
+
+  function drawStack(n) {
+    const g = scene.paperStack;
+    g.replaceChildren();
+    for (let k = 0; k < Math.min(n, 6); k++)
+      el("rect", { x: 930 + (k % 2) * 2, y: 210 - k * 3.5, width: 52, height: 4, rx: 1, fill: "oklch(97% 0.01 85)",
+        stroke: "oklch(78% 0.01 85)", "stroke-width": 0.6 }, g);
+    const b = scene.ceoBadge;
+    b.replaceChildren();
+    if (n) {
+      el("circle", { cx: 990, cy: 192, r: 13, fill: "oklch(62% 0.2 25)", stroke: "oklch(22% 0.04 30)", "stroke-width": 2 }, b);
+      el("text", { x: 990, y: 196.5, "text-anchor": "middle", class: "count" }, b).textContent = n;
+    }
+  }
+
+  function drawNotes() {
+    const g = scene.notes;
+    g.replaceChildren();
+    const counts = [];
+    for (const w of state.workers) if (w.queue.length) counts.push([w.name, w.queue.length]);
+    if (state.unassigned_queue.length) counts.push(["No owner", state.unassigned_queue.length]);
+    const colors = ["oklch(90% 0.1 95)", "oklch(88% 0.07 150)", "oklch(88% 0.06 230)", "oklch(88% 0.07 20)", "oklch(89% 0.06 310)"];
+    counts.slice(0, 6).forEach(([name, n], i) => {
+      const x = 454 + (i % 3) * 39, y = 157 + Math.floor(i / 3) * 31;
+      el("rect", { x, y, width: 35, height: 28, rx: 2, fill: colors[i % colors.length], transform: `rotate(${i % 2 ? 3 : -3} ${x + 17} ${y + 14})` }, g);
+      el("circle", { cx: x + 17.5, cy: y + 3, r: 2.4, fill: "oklch(58% 0.18 25)" }, g);
+      el("text", { x: x + 17.5, y: y + 17, "text-anchor": "middle", class: "note-count" }, g).textContent = n;
+      el("text", { x: x + 17.5, y: y + 25, "text-anchor": "middle", class: "note-text" }, g).textContent = clip(name, 8);
+    });
+    if (!counts.length) el("text", { x: 509, y: 184, "text-anchor": "middle", class: "board-title" }, g).textContent = "All clear";
+  }
+
+  function statusWord(w) {
+    return { working: "at work", idle: "napping", needs_ben: "question", waiting_slot: "waiting", held: "on hold" }[w.status] || w.status;
+  }
+
+  function portrait(w, size) {
+    return h("img", { src: `${ARTDIR}portrait-${breedOf(w)}.webp`, width: size, height: size, alt: "", class: "portrait" });
+  }
+
+  function renderRoster() {
+    const ul = $("roster");
+    const sig = state.workers.map((w) => w.id + w.status).join();
+    if (ul.dataset.sig !== sig) {
+      ul.dataset.sig = sig;
+      ul.replaceChildren(...state.workers.map((w) => h("li", {},
+        h("button", { type: "button", on: { click: () => openPanel(w.id) } },
+          portrait(w, 48),
+          h("span", { class: "who" }, h("strong", {}, w.name), h("span", {}, w.title)),
+          h("span", { class: `st st-${w.status}` }, statusWord(w))))));
+    }
+    const sel = $("assign-role");
+    if (!sel.options.length) for (const w of state.workers) sel.appendChild(h("option", { value: w.id }, `${w.name} (${w.title})`));
+  }
+
+  // ---------- panels ----------
+  function openPanel(rid) {
+    openRole = rid; openCeo = false;
+    $("panel").hidden = false;
+    loadEvents(rid).then(renderPanel);
+    renderPanel();
+  }
+  function openCeoPanel() { openRole = null; openCeo = true; $("panel").hidden = false; renderCeo(); }
+  function closePanel() { openRole = null; openCeo = false; $("panel").hidden = true; }
+
+  async function loadEvents(rid) {
+    try { const d = await api("GET", `/api/events/${rid}?n=80`); events[rid] = d.events || []; } catch (e) { /* the state shows errors */ }
+  }
+
+  function setHead(w, sub) {
+    $("panel-portrait").replaceChildren(portrait(w, 72));
+    $("panel-name").textContent = w.name;
+    $("panel-title").textContent = sub;
+  }
+
+  function queueCard(q) {
+    const out = h("p", { class: "out" });
+    const reason = h("select", { "aria-label": "Reject reason" },
+      ...["not-now", "tone", "wrong-target", "wrong-fact", "no-value", "risk"].map((r) => h("option", { value: r }, r)));
+    const act = async (kind, btn) => {
+      btn.disabled = true;
+      try {
+        const d = await api("POST", `/api/queue/${kind}`, { id: q.id, reason: reason.value });
+        out.textContent = d.output || (d.ok ? "Done" : "Failed");
+      } catch (e) { out.textContent = e.message; btn.disabled = false; }
+    };
+    const ok = h("button", { class: "btn btn-good btn-sm", type: "button" }, "Approve");
+    const no = h("button", { class: "btn btn-danger btn-sm", type: "button" }, "Reject");
+    ok.addEventListener("click", () => act("approve", ok));
+    no.addEventListener("click", () => act("reject", no));
+    return h("div", { class: "q" },
+      h("p", {}, q.target || q.id),
+      h("small", {}, `${q.id} · ${q.kind || ""} · ${q.job || ""}${q.expires ? " · expires " + q.expires : ""}`),
+      h("div", { class: "row" }, ok, reason, no), out);
+  }
+
+  function renderPanel() {
+    const w = state && state.workers.find((x) => x.id === openRole);
+    if (!w) return;
+    setHead(w, `${w.title} · ${statusWord(w)}`);
+    const body = $("panel-body");
+    const keepLog = body.querySelector(".log");
+    const atBottom = !keepLog || keepLog.scrollTop + keepLog.clientHeight >= keepLog.scrollHeight - 30;
+    const draft = body.querySelector("textarea");
+    const draftText = draft ? draft.value : "";
+    const hadFocus = draft && document.activeElement === draft;
+
+    const msg = h("textarea", { "aria-label": `Message ${w.name}`, placeholder: w.status === "working"
+      ? "Steer mid-task: delivered now" : "Goes as the next task, resuming where it left off" });
+    msg.value = draftText;
+    const send = h("button", { class: "btn btn-primary btn-sm", type: "button" }, w.status === "working" ? "Send now" : "Send");
+    const fb = h("p", { class: "out" });
+    send.addEventListener("click", async () => {
+      if (!msg.value.trim()) return;
+      send.disabled = true;
+      try { const d = await api("POST", "/api/message", { role: w.id, text: msg.value }); msg.value = ""; fb.textContent = `Delivered: ${d.delivered}`; }
+      catch (e) { fb.textContent = e.message; }
+      send.disabled = false;
+    });
+    const hold = h("button", { class: "btn btn-sm", type: "button" }, w.held ? "Release" : "Hold");
+    hold.addEventListener("click", () => api("POST", "/api/hold", { role: w.id, on: !w.held }).catch((e) => (fb.textContent = e.message)));
+    const stop = h("button", { class: "btn btn-danger btn-sm", type: "button", disabled: w.status === "working" ? null : "" }, "Stop now");
+    stop.addEventListener("click", () => api("POST", "/api/stop", { role: w.id }).catch((e) => (fb.textContent = e.message)));
+
+    const evs = (events[w.id] || []).slice(-120);
+    const log = h("ul", { class: "log", "aria-live": "off" }, ...evs.map((e) => h("li", {},
+      h("span", { class: `k k-${e.kind}` }, e.kind + (e.tool ? " " + e.tool : "")), clip(e.text, 900))));
+    const shift = w.shift || {};
+
+    body.replaceChildren(
+      h("p", { class: "persona" }, `${BREED_LABEL[w.breed] || "Dog"} in a ${OUTFIT_LABEL[w.outfit] || "sweater"}. ${w.persona || ""}`),
+      w.needs_ben ? h("div", { class: "task ask" }, `Question for you: ${w.needs_ben}`) : null,
+      h("h3", {}, "Now"),
+      h("div", { class: "task" }, w.task ? w.task : (w.pose === "shift" ? `On shift: ${shift.active.title}` : "No task. Napping in the break room.")),
+      w.inbox.length ? h("p", { class: "muted" }, `${w.inbox.length} waiting in the inbox${w.held ? " (held)" : ""}`) : null,
+      h("div", { class: "row" }, hold, stop),
+      h("h3", {}, "Talk to " + w.name), msg, h("div", { class: "row" }, send), fb,
+      h("h3", {}, "Live"), evs.length ? log : h("p", { class: "muted" }, "Nothing yet this session."),
+      w.last_result ? h("div", {}, h("h3", {}, `Last result, ${ago(w.last_result.t)}`), h("div", { class: "task" }, clip(w.last_result.text, 1500))) : null,
+      h("h3", {}, "Scheduled shifts"),
+      h("p", { class: "muted" }, shift.last ? `Last: ${shift.last.title}, ${ago(shift.last.t)}` : "None seen in the last 36 h."),
+      h("h3", {}, `Waiting for your approval (${w.queue.length})`),
+      ...(w.queue.length ? w.queue.map(queueCard) : [h("p", { class: "muted" }, "Nothing pending.")]),
+    );
+    const newLog = body.querySelector(".log");
+    if (newLog && atBottom) newLog.scrollTop = newLog.scrollHeight;
+    else if (newLog && keepLog) newLog.scrollTop = keepLog.scrollTop;
+    if (hadFocus) { msg.focus(); msg.setSelectionRange(msg.value.length, msg.value.length); }
+  }
+
+  function renderCeo() {
+    setHead(BEN, "CEO · your inbox");
+    const asks = state.workers.filter((w) => w.needs_ben);
+    $("panel-body").replaceChildren(
+      h("p", { class: "persona" }, `Shiba Inu in a ${OUTFIT_LABEL.blazer}. ${BEN.persona}`),
+      h("h3", {}, `Questions (${asks.length})`),
+      ...(asks.length ? asks.map((w) => h("div", { class: "task ask" }, h("strong", {}, w.name + ": "), w.needs_ben,
+        h("div", { class: "row" }, h("button", { class: "btn btn-sm", type: "button", on: { click: () => openPanel(w.id) } }, "Answer"))))
+        : [h("p", { class: "muted" }, "None.")]),
+      h("h3", {}, `Approvals no worker owns (${state.unassigned_queue.length})`),
+      ...state.unassigned_queue.map(queueCard),
+    );
+  }
+
+  // ---------- live ----------
+  function onEvent(rid, ev) {
+    (events[rid] = events[rid] || []).push(ev);
+    if (events[rid].length > 300) events[rid].splice(0, events[rid].length - 300);
+    const txt = ev.kind === "tool" ? `${ev.tool}: ${ev.text}` : ["said", "thinking", "ben", "assigned"].includes(ev.kind) ? ev.text : null;
+    if (txt) { sayings[rid] = { text: txt, until: Date.now() + 4500 }; setSaying(rid); }
+    if (openRole === rid) renderPanel();
+  }
+
+  function connect() {
+    const es = new EventSource(`/api/stream?token=${encodeURIComponent(TOKEN)}`);
+    es.onopen = () => { $("pill-conn").hidden = true; };
+    es.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      if (d.type === "state") {
+        state = d.state;
+        for (const w of state.workers) if (w.events && !events[w.id]) events[w.id] = w.events;
+        render();
+      } else if (d.type === "event") onEvent(d.role, d.event);
+    };
+    es.onerror = () => { $("pill-conn").hidden = false; };
+  }
+
+  $("panel-close").addEventListener("click", closePanel);
+  $("btn-ceo").addEventListener("click", openCeoPanel);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("panel").hidden) closePanel(); });
+  $("assign").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const task = $("assign-task").value.trim();
+    if (!task) return;
+    try { await api("POST", "/api/assign", { role: $("assign-role").value, task }); $("assign-task").value = ""; }
+    catch (err) { $("pill-conn").hidden = false; $("pill-conn").textContent = err.message; }
+  });
+
+  fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {
+    ART = m;
+    drawRoom();
+    connect();
+    requestAnimationFrame(step);
+  });
+})();
