@@ -91,13 +91,36 @@ class Base(unittest.TestCase):
 
 class PureTests(unittest.TestCase):
     def test_role_files_parse(self):
-        roles = office.load_roles()
+        roles = office.load_roles(office.HERE / "roles")
         self.assertEqual(set(roles), {"website", "support", "security", "appdev"})
+        self.assertEqual({r["room"] for r in roles.values()}, {"hq"})
+        self.assertEqual(office.ownership_conflicts(roles), [])
         sec = roles["security"]["shifts"]
         self.assertIn("Monthly security audit 4/5: local tools, BatteryMeter, Keyfeel, Legroom", sec)
         for r in roles.values():
             self.assertTrue(Path(r["cwd"]).is_absolute())
             self.assertNotIn("Bash(rm", " ".join(r["tools"]))
+
+    def test_private_roles_rooms_and_owners(self):
+        pub, priv = TMP / "pub", TMP / "priv"
+        for d in (pub, priv):
+            d.mkdir(exist_ok=True)
+        mk = lambda d, rid, extra: (d / f"{rid}.md").write_text(
+            f"---\nid: {rid}\nname: N\ntitle: T\ncwd: {TMP}\nshifts: S {rid}\nqueue_jobs: j-{rid}\n{extra}---\nB\n")
+        mk(pub, "one", "")
+        mk(priv, "two", "room: video\n")
+        roles = office.load_roles(pub, priv)
+        self.assertEqual((roles["one"]["room"], roles["two"]["room"]), ("hq", "video"))
+        mk(priv, "three", "room: video\nshifts: S two\n")
+        self.assertEqual(len(office.ownership_conflicts(office.load_roles(pub, priv))), 1)
+        mk(priv, "four", "room: attic\n")
+        with self.assertRaises(ValueError):
+            office.load_roles(pub, priv)
+        (priv / "four.md").unlink()
+        for k in range(4):
+            mk(priv, f"crowd{k}", "room: video\n")
+        with self.assertRaises(ValueError):   # 2 + 4 > 4 desks
+            office.load_roles(pub, priv)
 
     def test_split_list_keeps_parens(self):
         self.assertEqual(office.split_list("Read, Bash(a, b:*), Edit"), ["Read", "Bash(a, b:*)", "Edit"])
@@ -289,9 +312,10 @@ class HttpTests(Base):
         code, body = self.req("/static/art/manifest.json")
         self.assertEqual(code, 200)
         art = json.loads(body)
-        for name in art:   # every sprite the page can ask for exists
+        rooms = art.pop("rooms")
+        self.assertIn("hq", rooms)
+        for name in [*art, *(f"room-{r}" for r in rooms)]:   # every sprite and room the page can ask for exists
             self.assertEqual(self.req(f"/static/art/{name}.webp")[0], 200, name)
-        self.assertEqual(self.req("/static/art/room.webp")[0], 200)
         self.assertNotEqual(self.req("/static/art/../office.py")[0], 200)
         self.assertNotEqual(self.req("/static/art/%2e%2e/office.py")[0], 200)
 
