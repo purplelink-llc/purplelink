@@ -155,6 +155,10 @@ const RESEND_API_URL = "https://api.resend.com/emails";
 // A timeout turns the hang into an ordinary failure, which alerts the operator with the link to send by hand.
 const RESEND_TIMEOUT_MS = 6000;
 const ALERT_TIMEOUT_MS = 3000;
+// A Modal call that never answers would hold the function until the platform kills it: Stripe sees a bare timeout and
+// no operator alert fires. Past this the call fails like any other Modal error (alert + 502, Stripe retries; Modal's
+// register is idempotent per session). Under the 60 s function limit, over a Modal cold start.
+const MODAL_TIMEOUT_MS = 25_000;
 // Delivery marker states. The dedupe key holds "pending:<iso>" while a delivery runs and "done:<iso>" after it (older
 // keys hold a bare ISO date and count as done). A function killed mid-delivery leaves "pending"; Stripe then retries
 // (it got no 2xx), and the retry alerts the operator instead of silently answering "duplicate". Nothing is re-sent, so
@@ -359,6 +363,7 @@ async function postModal(path, body, backendSecret) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-webhook-secret": backendSecret },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(MODAL_TIMEOUT_MS),
     });
     const text = await r.text().catch(() => "");
     return { ok: r.ok, status: r.status, text };
@@ -996,10 +1001,32 @@ async function emailLiveSetupLink(to, sessionId, productKey) {
 }
 
 export default function handler(request, context) {
-  return runWithAccount(() => handleStripeEvent(request, context));
+  return runWithAccount(async () => {
+    const trace = {};
+    try {
+      return await handleStripeEvent(request, context, trace);
+    } catch (err) {
+      // An unexpected throw (a Blobs write, a parse) used to end as a bare 500 with no alert. Stripe still retries, but a
+      // paid buyer stuck behind a lasting fault must reach the operator. Only paid-checkout events, to keep this quiet.
+      console.error("stripe-webhook: unhandled error:", String(err).slice(0, 200));
+      if (trace.sessionId) {
+        await alertOperator("Webhook error while delivering a paid session",
+          `session_id=${trace.sessionId}\nproduct=${trace.product || ""}\nevent=${trace.type}\nerror=${String(err).slice(0, 200)}\n\n` +
+            `Stripe will retry this webhook. If it keeps failing, this buyer must be delivered by hand.`);
+      }
+      return jsonResponse(500, { error: "internal_error" });
+    }
+  });
 }
 
-async function handleStripeEvent(request, context) {
+// A paid buyer with no email address cannot be emailed; say so instead of finishing silently.
+async function alertNoBuyerEmail(sessionId, product, link = "") {
+  await alertOperator("Paid order has no buyer email",
+    `session_id=${sessionId}\nproduct=${product}\n\nStripe gave no email address, so nothing was sent.` +
+      (link ? ` The buyer's page, to send by hand: ${link}` : " Find the address in the Stripe dashboard and deliver by hand."));
+}
+
+async function handleStripeEvent(request, context, trace = {}) {
   if (request.method !== "POST") {
     return jsonResponse(405, { error: "method_not_allowed" });
   }
@@ -1281,6 +1308,7 @@ async function handleStripeEvent(request, context) {
   // Checked before payment_status: a checkout that starts a free trial completes
   // with payment_status "no_payment_required", and it is still ours.
   const sessionProduct = (session.metadata && session.metadata.product) || "";
+  trace.sessionId = session.id; trace.product = sessionProduct; trace.type = event.type;
   // Vitae Plus and live sheets email on the completed event (status "complete" even when unpaid); never email twice.
   if (asyncPaid && (sessionProduct.startsWith(VITAE_PLUS_PREFIX) || LIVE_PRODUCTS.has(sessionProduct))) {
     return jsonResponse(200, { status: "async_payment_acknowledged", product: sessionProduct });
@@ -1289,6 +1317,7 @@ async function handleStripeEvent(request, context) {
     console.log("stripe-webhook: vitae plus checkout completed", sessionProduct, session.payment_status);
     const to = (session.customer_details && session.customer_details.email) || session.customer_email || "";
     const emailed = session.status === "complete" && to ? await emailVitaePlusLink(to, session.id) : false;
+    if (session.status === "complete" && !to) await alertNoBuyerEmail(session.id, sessionProduct);
     return jsonResponse(200, { status: "vitae_plus_acknowledged", product: sessionProduct, emailed });
   }
   if (LIVE_PRODUCTS.has(sessionProduct)) {
@@ -1300,6 +1329,7 @@ async function handleStripeEvent(request, context) {
     }
     await dedupeStore.set(dedupeKey, new Date().toISOString());
     const emailed = session.status === "complete" && to ? await emailLiveSetupLink(to, session.id, sessionProduct) : false;
+    if (session.status === "complete" && !to) await alertNoBuyerEmail(session.id, sessionProduct);
     return jsonResponse(200, { status: "live_sheet_acknowledged", product: sessionProduct, emailed });
   }
   // A 100%-off promotion code (early-reviewer and test codes) completes the session with payment_status
@@ -1400,6 +1430,10 @@ async function handleStripeEvent(request, context) {
     const buyerCode = await buyerCodeFor(deliverSession, rawProduct, email);
     const ref = await referralFor(session, rawProduct, email, backendSecret);
     const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "" });
+    if (!email) {
+      const entry = BLOB_DELIVERED_PRODUCTS.get(rawProduct);
+      await alertNoBuyerEmail(sessionId, rawProduct, entry ? `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}` : "");
+    }
     await finishDelivery(dedupeStore, dedupeKey);
     if (LIFECYCLE_PRODUCTS.has(rawProduct) && email) {
       // Day-3 tips and a day-21 note, sent by the backend's daily sweep with
@@ -1532,6 +1566,7 @@ async function handleStripeEvent(request, context) {
   let registerResp;
   try {
     registerResp = await fetch(MODAL_REGISTER_URL, {
+      signal: AbortSignal.timeout(MODAL_TIMEOUT_MS),
       method: "POST",
       headers: {
         "Content-Type": "application/json",
