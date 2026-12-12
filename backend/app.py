@@ -92,6 +92,8 @@ image = (
     .add_local_python_source("stripe_account")
     # add_local_python_source ships .py files only; Wording Review's rule file is data the free page shares.
     .add_local_file("latextools/prose_rules.json", "/root/latextools/prose_rules.json")
+    # AI-SCoRe (/score/submit) reads its 42-item checklist from this data file at run time.
+    .add_local_file("latextools/score_checklist.json", "/root/latextools/score_checklist.json")
 )
 
 # Isolated JVM image for the free PDF-structure tool. The opendataloader-pdf
