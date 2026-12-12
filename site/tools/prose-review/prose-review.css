@@ -1,0 +1,57 @@
+/* Prose Review. External file so the strict CSP permits it. Colors come from the shared tokens. */
+.pr-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.pr-app [hidden] { display: none; }
+
+.pr-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; gap: 12px; min-width: 0; margin: 0; }
+.pr-box h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+.pr-hint { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.pr-status { margin: 0; min-height: 1.4em; font-weight: 600; overflow-wrap: anywhere; }
+.pr-status.is-error { color: var(--danger, var(--ink)); }
+
+.pr-drop { border: 2px dashed var(--line); border-radius: 14px; padding: 14px; background: var(--bg); display: grid; gap: 10px; }
+.pr-drop:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.pr-drop.is-over { border-color: var(--purple); background: var(--purple-xlight); }
+.pr-field { display: grid; gap: 6px; min-width: 0; }
+.pr-field label { font-weight: 600; font-size: 0.95rem; }
+.pr-field textarea {
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 0.95rem; line-height: 1.55; padding: 10px 12px;
+  border: 1px solid var(--field-line); border-radius: 10px; background: var(--panel); color: var(--ink); resize: vertical; min-height: 14rem;
+}
+.pr-field textarea:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+.pr-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pr-actions input[type="file"] { font: inherit; font-size: 0.9rem; max-width: 100%; min-width: 0; }
+.btn.pr-small { padding: 8px 16px; font-size: 0.9rem; min-height: 40px; }
+
+.pr-score { margin: 0; font-size: 1.05rem; }
+.pr-score strong { font-family: var(--font-display); font-size: 2.4rem; line-height: 1; margin-right: 4px; font-variant-numeric: tabular-nums; }
+.pr-band { margin: 0; font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
+.pr-band::before { content: ""; flex: none; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--line); transform: translateY(-0.05em); }
+.pr-band.is-low::before { background: var(--success, var(--muted)); }
+.pr-band.is-some::before { background: var(--purple); }
+.pr-band.is-high::before { background: var(--danger, var(--purple)); }
+.pr-counts { margin: 0; color: var(--muted); font-size: 0.9rem; }
+
+.pr-rules { display: grid; gap: 10px; }
+.pr-rule { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); display: grid; gap: 6px; min-width: 0; }
+.pr-rule h3 { margin: 0; font-size: 1rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.pr-rule-count { font-weight: 600; font-size: 0.8rem; font-variant-numeric: tabular-nums; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.pr-rule.is-tell .pr-rule-count { border-color: var(--purple); color: var(--ink); background: var(--purple-xlight); }
+.pr-rule-why, .pr-rule-fix { margin: 0; font-size: 0.92rem; }
+.pr-rule-why { color: var(--muted); }
+.pr-examples { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; font-size: 0.9rem; overflow-wrap: anywhere; }
+.pr-clear { margin: 0; color: var(--muted); }
+
+.pr-marked-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.pr-toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 0.9rem; cursor: pointer; }
+.pr-toggle input { accent-color: var(--purple); }
+.pr-marked {
+  margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); max-height: 32rem; overflow: auto;
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.92rem; line-height: 1.65;
+}
+.pr-mark { color: inherit; border-radius: 3px; padding: 0 1px; }
+.pr-mark.is-tell { background: var(--purple-xlight); box-shadow: inset 0 -2px 0 var(--purple); }
+.pr-mark.is-note { background: transparent; box-shadow: inset 0 -1px 0 var(--muted); }
+.pr-legend { margin: 0; font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+
+.pr-sample-text { display: none; }
+.tool-howto a, .tool-faq a { color: var(--purple); }

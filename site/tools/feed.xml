@@ -5,8 +5,15 @@
   <link href="https://purplelink.llc/tools/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/tools/"/>
   <id>https://purplelink.llc/tools/</id>
-  <updated>2026-12-09T12:00:00Z</updated>
+  <updated>2026-12-12T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>Prose Review</title>
+    <link href="https://purplelink.llc/tools/prose-review/"/>
+    <id>https://purplelink.llc/tools/prose-review/</id>
+    <updated>2026-12-12T12:00:00Z</updated>
+    <summary>Paste a draft or open a Word or LaTeX file and see each phrase that reads like a chatbot wrote it, counted per 1,000 words with a fix for each. Your text stays in your browser.</summary>
+  </entry>
   <entry>
     <title>PDF Citation Generator</title>
     <link href="https://purplelink.llc/tools/pdf-citation-generator/"/>

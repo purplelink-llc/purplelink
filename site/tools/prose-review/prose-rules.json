@@ -1,0 +1,184 @@
+{
+  "version": "2026-12-12",
+  "about": "Prose Review rule set. One file read by the browser checker (prose-core.js) and the backend (backend/latextools/prose_tells.py; its copy must stay byte-identical, a test checks). Patterns use the regex subset that JavaScript (flags gi) and Python (re.I | re.A) read the same way: no named groups, no lookbehind, no Unicode classes. level 'tell' counts toward the score; level 'note' is shown but not counted, because careful human writers use it too.",
+  "rules": [
+    {
+      "id": "not-just-but",
+      "level": "tell",
+      "group": "Structure",
+      "label": "Set up a foil, then correct it",
+      "why": "\"This isn't just X, it's Y\" builds a contrast nobody asked for. Generated text uses it far more than people do.",
+      "fix": "State Y directly. If the contrast matters, give it its own sentence.",
+      "patterns": [
+        "\\b(?:isn't|is not|aren't|are not|wasn't|was not) (?:just|merely|simply|only) (?:a|an|about)\\b[^.;:!?]{1,60}?[,;]\\s*(?:it's|it is|they're|they are|but)\\b",
+        "\\b(?:it's|it is|this is|that's|that is) not (?:just|merely|simply|only) (?:about )?(?:a|an|the)?\\b[^.;:!?]{1,60}?[,;]\\s*(?:it's|it is|but)\\b"
+      ]
+    },
+    {
+      "id": "participial-tail",
+      "level": "tell",
+      "group": "Structure",
+      "label": "Comment tacked on with an -ing clause",
+      "why": "A sentence ends, then \", highlighting the importance of...\" adds a verdict with no new information.",
+      "fix": "Cut the tail, or make it its own sentence with a subject and the evidence behind it.",
+      "patterns": [
+        ",\\s+(?:thereby\\s+)?(?:highlighting|underscoring|emphasizing|emphasising|showcasing|reinforcing|solidifying|cementing|signaling|signalling|fostering|paving the way|contributing to (?:a|an|the) (?:broader|deeper|better|growing|richer))\\b"
+      ]
+    },
+    {
+      "id": "copula-avoidance",
+      "level": "tell",
+      "group": "Structure",
+      "label": "\"Serves as\" where \"is\" will do",
+      "why": "Swapping \"is\" for serves as, stands as or functions as makes a plain fact sound ceremonial.",
+      "fix": "Use \"is\" or \"are\".",
+      "patterns": [
+        "\\b(?:serves|serve|served|serving|stands|stand|stood) as (?:a|an|the)\\b(?: (?:crucial|critical|key|vital|powerful|valuable|important|essential|cornerstone|testament|reminder|foundation|bridge|catalyst|beacon))",
+        "\\bstands as (?:a|an) (?:testament|reminder|example)\\b"
+      ]
+    },
+    {
+      "id": "significance",
+      "level": "tell",
+      "group": "Inflation",
+      "label": "Importance claimed, not shown",
+      "why": "Phrases like \"plays a pivotal role\" or \"far-reaching implications\" assert weight without a number or a finding.",
+      "fix": "Replace the adjective with the figure or result that shows the importance, or delete the sentence.",
+      "patterns": [
+        "\\bplays? (?:a|an) (?:pivotal|vital|instrumental|paramount|transformative) role\\b",
+        "\\b(?:pivotal|paramount) (?:role|importance|moment|step|juncture|factor)\\b",
+        "\\b(?:far-reaching|profound) (?:implications|consequences|impact)\\b",
+        "\\bmarks? (?:a|an) (?:significant|pivotal|major|important|new) (?:shift|milestone|turning point|step forward|leap)\\b",
+        "\\b(?:a|an) (?:significant|notable|substantial|major) (?:step|advancement|leap) (?:forward|toward|towards)\\b",
+        "\\b(?:is|are|was|stands as) (?:a|an) testament to\\b",
+        "\\b(?:valuable|crucial|actionable|invaluable) insights?\\b",
+        "\\b(?:deeper|more nuanced|nuanced|richer) understanding of\\b",
+        "\\bthis (?:highlights|underscores|emphasizes|emphasises|showcases|illustrates) the (?:importance|need|significance|critical|crucial|value|potential)\\b"
+      ]
+    },
+    {
+      "id": "throat-clearing",
+      "level": "tell",
+      "group": "Filler",
+      "label": "Announces a point instead of making it",
+      "why": "\"It is worth noting that\" and similar frames delay the claim. Delete the frame and the sentence says the same thing.",
+      "fix": "Start the sentence with its subject.",
+      "patterns": [
+        "\\bit is (?:worth noting|important to note|crucial to note|essential to note|noteworthy|important to highlight|worth mentioning|important to recognize|important to understand) that\\b",
+        "\\bit should be (?:noted|emphasized|emphasised|highlighted) that\\b",
+        "\\bwhen it comes to\\b",
+        "\\bin the (?:realm|domain|world|arena) of\\b",
+        "\\bin (?:today's|the modern|the current|our|the contemporary) (?:digital )?(?:world|age|era|day and age|landscape)\\b",
+        "\\bin (?:an|the|today's) (?:ever-evolving|rapidly evolving|ever-changing|fast-paced|evolving) (?:landscape|world|field|digital landscape|environment)\\b",
+        "\\b(?:the|a) (?:broader|evolving|complex|dynamic) landscape of\\b"
+      ]
+    },
+    {
+      "id": "stacked-hedge",
+      "level": "tell",
+      "group": "Filler",
+      "label": "Two hedges on one claim",
+      "why": "\"May potentially\" hedges twice. One hedge, backed by the statistic, is enough.",
+      "fix": "Keep one hedge and put the number that justifies it next to the claim.",
+      "patterns": [
+        "\\b(?:may|might|could|can) (?:potentially|possibly|perhaps|conceivably)\\b",
+        "\\b(?:potentially|possibly) (?:may|might|could)\\b",
+        "\\bperhaps (?:may|might|could)\\b"
+      ]
+    },
+    {
+      "id": "stock-phrase",
+      "level": "tell",
+      "group": "Vocabulary",
+      "label": "Stock chatbot phrase",
+      "why": "These phrases appear far more often in model output than in published writing (Liang et al., 2024; Juzek and Ward, COLING 2025; our own count of arXiv papers from 2019 and 2020).",
+      "fix": "Say the concrete thing: what was examined, what was found, by how much.",
+      "patterns": [
+        "\\bdelv(?:e|es|ed|ing) (?:into|deeper)\\b",
+        "\\b(?:rich|intricate|complex|vibrant) tapestry\\b",
+        "\\btapestry of\\b",
+        "\\bintricate (?:interplay|relationship|dynamics|web|balance|details)\\b",
+        "\\b(?:navigate|navigating|navigates) the (?:complexities|complexity|intricacies|challenges|landscape|nuances)\\b",
+        "\\b(?:unlock|unlocking|unlocks|harness|harnessing|harnesses|unleash|unleashing) the (?:full )?(?:potential|power)\\b",
+        "\\b(?:a|the) (?:myriad|plethora) of\\b",
+        "\\bembark(?:s|ed|ing)? on (?:a|an|this|our|the) (?:journey|quest|exploration)\\b",
+        "\\bpav(?:e|es|ed|ing) the way (?:for|to)\\b",
+        "\\b(?:foster|fosters|fostered|fostering) (?:a|an)? ?(?:deeper|greater|sense of|culture of|environment)\\b",
+        "\\b(?:ever-evolving|ever-changing|rapidly evolving)\\b",
+        "\\b(?:meticulous|meticulously|commendable|groundbreaking|unwavering|seamless|seamlessly|transformative|game-changing|cutting-edge)\\b",
+        "\\b(?:showcase|showcases|showcased|showcasing)\\b",
+        "\\bmultifaceted\\b",
+        "\\bunderscor(?:e|es|ed|ing) the (?:importance|need|significance|critical|crucial|value|potential|role)\\b",
+        "\\ba (?:growing|rich|substantial|expanding) body of (?:research|literature|work|evidence|scholarship)\\b",
+        "\\b(?:has|have|had) (?:emerged|become) as (?:a|an) (?:key|powerful|promising|critical|essential|central|vital|valuable|prominent)\\b",
+        "\\b(?:opened|opens|opening) (?:up )?(?:new|exciting|promising) (?:possibilities|avenues|frontiers|horizons)\\b",
+        "\\b(?:hold|holds|held|holding|offer|offers) (?:considerable|great|immense|tremendous|enormous) (?:potential|promise)\\b",
+        "\\bremains? one of the most (?:pervasive|pressing|significant|critical|challenging|damaging|important)\\b",
+        "\\brevolutioniz(?:e|ed|es|ing)\\b",
+        "\\bharness(?:es|ed|ing)?\\b",
+        "\\bfor both researchers and practitioners\\b"
+      ]
+    },
+    {
+      "id": "sentence-connective",
+      "level": "note",
+      "group": "Rhythm",
+      "label": "Stacked connective",
+      "why": "Moreover, Furthermore, Additionally and Notably are fine once. Several on one page read as generated.",
+      "fix": "Drop most of them; the next sentence usually follows without one.",
+      "patterns": [
+        "(?:^|[.!?]\\s+)(?:Moreover|Furthermore|Additionally|Notably|Importantly|Crucially|Interestingly|Ultimately|In essence),"
+      ]
+    },
+    {
+      "id": "em-dash",
+      "level": "note",
+      "group": "Rhythm",
+      "label": "Em-dash aside",
+      "why": "Generated prose leans on em-dashes for asides. One or two are normal; many in a paragraph are a tell.",
+      "fix": "Use parentheses for an aside, or make it its own sentence.",
+      "patterns": [
+        "\\u2014",
+        "[A-Za-z] -- [A-Za-z]"
+      ]
+    },
+    {
+      "id": "soft-vocabulary",
+      "level": "note",
+      "group": "Vocabulary",
+      "label": "Word models overuse",
+      "why": "Common in human writing too, so not counted. Many of them together still read as generated.",
+      "fix": "Check each one: is there a plainer or more exact word?",
+      "patterns": [
+        "\\b(?:pivotal|crucial|robust|leverage|leverages|leveraging|utilize|utilizes|utilizing|utilization|comprehensive|nuanced|holistic|realm|landscape|intricate|noteworthy|paramount|garner|garnered|bolster|bolsters|bolstered|underscore|underscores|underscored|streamline|streamlines|streamlined|considerable|considerably|increasingly|pervasive|unprecedented)\\b"
+      ]
+    },
+    {
+      "id": "soft-phrase",
+      "level": "note",
+      "group": "Vocabulary",
+      "label": "Phrase both people and models use",
+      "why": "Published papers use these too, so they are not counted. Several close together still read as generated.",
+      "fix": "Keep one if it is the clearest way to say it; otherwise say the specific thing.",
+      "patterns": [
+        "\\bnot only\\b[^.;:!?]{1,80}?\\bbut(?: also)?\\b",
+        "\\bplays? (?:a|an) (?:key|crucial|critical|significant|central|important|major) role\\b",
+        "\\b(?:shed|sheds|shedding) (?:new |more |further )?light on\\b",
+        "\\ba (?:wide|broad|diverse) (?:range|array|variety|spectrum) of\\b",
+        "\\b(?:remains?|remained) (?:largely |relatively )?(?:underexplored|unexplored|understudied)\\b",
+        "\\b(?:address|addresses|addressing|fill|fills|bridge|bridges|bridging) (?:this|these|the|an important|a critical) gaps?\\b"
+      ]
+    },
+    {
+      "id": "closing-formula",
+      "level": "note",
+      "group": "Rhythm",
+      "label": "Formula opener for a summary",
+      "why": "\"In conclusion\" and \"In summary\" restate rather than move the argument on.",
+      "fix": "Open the closing paragraph with what the findings mean for the reader.",
+      "patterns": [
+        "(?:^|[.!?]\\s+)(?:In conclusion|In summary|To summarize|To sum up|Overall|All in all),"
+      ]
+    }
+  ]
+}
