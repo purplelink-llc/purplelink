@@ -1430,9 +1430,80 @@ dd {
 
 .app-hero-actions {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+  align-items: center;
 }
+
+/* Product hero buttons (PR 1130). Rounded corners have little to no click effect in a powered replication
+   (Kohavi et al. 2025, arXiv 2512.24521), so the 8px plate is a look choice over the site pill. One button is
+   filled; the other keeps a visible border and label (NN/g 2017: weak signifiers cost 22% more looking time).
+   No coloured glow; a dark bottom edge gives the fill its depth. */
+.app-hero-actions > .btn {
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  letter-spacing: 0.005em;
+}
+.app-hero-actions > .btn-primary,
+.app-hero-actions > .btn-primary:hover { box-shadow: inset 0 -2px 0 oklch(0% 0 0 / 0.2); }
+.app-hero-actions > .btn-primary ~ .btn-primary,
+.app-hero-actions > .btn-ghost,
+.app-hero-actions > .btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--purple-dim);
+  box-shadow: none;
+}
+.app-hero-actions > .btn-primary ~ .btn-primary:hover,
+.app-hero-actions > .btn-ghost:hover,
+.app-hero-actions > .btn-secondary:hover {
+  background: var(--purple-xlight);
+  border-color: var(--purple);
+  color: var(--ink);
+  box-shadow: none;
+}
+@media (max-width: 560px) {
+  .app-hero-actions > .btn { flex: 1 1 100%; }
+}
+/* Other buttons and fields in the hero copy (Hear it, the email forms) share the 8px corner. */
+.app-hero-copy .btn,
+.app-hero-copy .trial-remind-row input { border-radius: 8px; }
+
+/* The short lines under the hero buttons: one size, muted, close together. */
+.app-hero-copy :is(.buy-assurance, .buy-proof, .buy-suite, .buy-bundle) {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.app-hero-copy .buy-proof-quote { color: var(--ink); }
+
+/* Hero fine print (trial, license, refunds, requirements), folded under one line. */
+.hero-fine {
+  margin-top: 14px;
+  max-width: 64ch;
+  border-top: 1px solid var(--line);
+}
+.hero-fine summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  cursor: pointer;
+  list-style: none;
+}
+.hero-fine summary::-webkit-details-marker { display: none; }
+.hero-fine summary::after { content: "+"; font-size: 1.05rem; line-height: 1; }
+.hero-fine[open] summary::after { content: "\2212"; }
+.hero-fine summary:hover,
+.hero-fine summary:focus-visible { color: var(--ink); }
+.hero-fine .waitlist-fine-print { margin: 0 0 8px; }
 
 /* The pick-two bundle line under the buy buttons (scripts/apply_bundle_nudge.py). */
 .buy-bundle {

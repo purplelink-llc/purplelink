@@ -1,0 +1,71 @@
+{
+  "product": "moderntex",
+  "accent": "#a8742f",
+  "world": "A desk at night lit low and warm; the laptop shows the sample manuscript's source and PDF, and the same page lies printed beside it with a pencil.",
+  "capture": "site/assets/moderntex-screens/20-editor-v2.webp",
+  "capture_version": "3.5.0",
+  "device": {
+    "kind": "laptop",
+    "body": "#2b2730",
+    "keys": "#141216",
+    "open_deg": 106
+  },
+  "props": [
+    {
+      "kind": "paper",
+      "image": "paper-page.webp",
+      "width": 1.55,
+      "at": [
+        2.35,
+        -0.75,
+        0.002
+      ],
+      "turn": -14,
+      "source": "Compiled from the sample manuscript shown in the capture (Purplelink, CC0)"
+    },
+    {
+      "kind": "pencil",
+      "length": 1.6,
+      "color": "#c9a24a",
+      "at": [
+        2.2,
+        -1.75,
+        0.04
+      ],
+      "turn": 28,
+      "source": "Made in the script"
+    }
+  ],
+  "light": {
+    "key": 800,
+    "rim": 650,
+    "fill": 120
+  },
+  "render": {
+    "blender": "5.2.3",
+    "device": "GPU",
+    "seed": 7,
+    "samples": 160,
+    "screen_strength": 1.0
+  },
+  "shots": [
+    {
+      "name": "hero",
+      "size": [
+        1600,
+        1000
+      ],
+      "lens": 54,
+      "camera": [
+        -2.2,
+        -8.8,
+        4.1
+      ],
+      "target": [
+        0.85,
+        0.05,
+        0.75
+      ]
+    }
+  ]
+}
