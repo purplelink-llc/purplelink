@@ -2,13 +2,13 @@
 .pr-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .pr-app [hidden] { display: none; }
 
-.pr-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; gap: 12px; min-width: 0; margin: 0; }
+.pr-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; margin: 0; }
 .pr-box h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
 .pr-hint { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
 .pr-status { margin: 0; min-height: 1.4em; font-weight: 600; overflow-wrap: anywhere; }
 .pr-status.is-error { color: var(--danger, var(--ink)); }
 
-.pr-drop { border: 2px dashed var(--line); border-radius: 14px; padding: 14px; background: var(--bg); display: grid; gap: 10px; }
+.pr-drop { border: 2px dashed var(--line); border-radius: 14px; padding: 14px; background: var(--bg); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
 .pr-drop:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
 .pr-drop.is-over { border-color: var(--purple); background: var(--purple-xlight); }
 .pr-field { display: grid; gap: 6px; min-width: 0; }
