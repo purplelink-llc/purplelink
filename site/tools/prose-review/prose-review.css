@@ -55,3 +55,11 @@
 
 .pr-sample-text { display: none; }
 .tool-howto a, .tool-faq a { color: var(--purple); }
+
+/* Paid Prose Review */
+.pr-paid { margin-block: 2.5rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); display: grid; gap: 0.9rem; }
+.pr-paid h2 { margin: 0; font-family: var(--font-display); }
+.pr-paid p { margin: 0; max-width: 68ch; }
+.pr-paid-buy { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pr-paid-steps { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
+.pr-paid-note { color: var(--muted); font-size: 0.93rem; }

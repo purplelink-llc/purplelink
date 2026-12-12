@@ -401,6 +401,10 @@ Email ben@purplelink.llc for product inquiries, press, or general questions.
 - One Deep Review ($39), one Revision Review ($5) and one reply plan and check ($24) for the same manuscript, $9 less than buying them one at a time. Three single-use links arrive by email and do not expire.
 - **Which review to buy:** https://purplelink.llc/publication-suite/#which
 
+### Prose Review — $12 (up to 12,000 words), $24 (up to 40,000)
+- **URL:** https://purplelink.llc/tools/prose-review/
+- Rewrites AI-sounding wording in a draft, sentence by sentence, as Word tracked changes, Word comments or a list; a .tex, .md or .txt file comes back as a revised copy. A code check rejects any edit that changes a citation, number, equation, quotation, acronym, LaTeX command, negation, hedge verb or direction word. The free checker on the same page counts the phrases in the browser.
+
 ### Resume Review — $5
 - **URL:** https://purplelink.llc/tools/resume-review/
 - Three-persona AI critique of a resume: ATS Screener, Hiring Manager Skeptic, Recruiter Red Flags. Results in minutes.
