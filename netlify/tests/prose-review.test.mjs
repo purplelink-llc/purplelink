@@ -117,9 +117,9 @@ test("unicode spaces and Windows line ends count the same as plain ones", () => 
 });
 
 test("page: loads the core, the page script and its stylesheet, with no inline style or script", () => {
-  assert.match(html, /<script src="\/tools\/prose-review\/prose-core\.js" defer><\/script>/);
-  assert.match(html, /<script src="\/tools\/prose-review\/prose-review\.js" defer><\/script>/);
-  assert.match(html, /<link rel="stylesheet" href="\/tools\/prose-review\/prose-review\.css">/);
+  assert.match(html, /<script src="\/tools\/prose-review\/prose-core\.js(\?v=[\w.-]+)?" defer><\/script>/);
+  assert.match(html, /<script src="\/tools\/prose-review\/prose-review\.js(\?v=[\w.-]+)?" defer><\/script>/);
+  assert.match(html, /<link rel="stylesheet" href="\/tools\/prose-review\/prose-review\.css(\?v=[\w.-]+)?">/);
   assert.doesNotMatch(html, /\sstyle="/);
   assert.doesNotMatch(html, /<script>(?!\s*<\/script>)/);
   assert.match(html, /id="pr-text"/);
