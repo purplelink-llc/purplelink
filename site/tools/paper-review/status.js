@@ -158,7 +158,24 @@
         null,
       ],
     },
+    "prose-review": {
+      order: ["reading", "editing", "done"],
+      labels: {
+        queued: "Queued…",
+        reading: "Reading your draft…",
+        editing: "Marking the wording to change…",
+        done: "Done.",
+      },
+      boxes: [
+        ["reading", "Read", "Every paragraph"],
+        ["editing", "Edit", "Wording only, facts checked"],
+        null,
+        null,
+      ],
+    },
   };
+
+  PRODUCT_STAGES["prose-review-long"] = PRODUCT_STAGES["prose-review"];
 
   function getProduct() {
     var p = new URLSearchParams(window.location.search).get("product");
@@ -257,6 +274,11 @@
     no_reviewer_comments_parsed: "We couldn't find any reviewer comments in the text you pasted. Double-check the format (each reviewer's comments should be numbered or clearly separated) and try again.",
     synthesis_failed: "We extracted your documents but hit an error writing the final report.",
     empty_manuscript: "We couldn't read any text from the manuscript you uploaded. Make sure the PDF isn't a scanned image with no selectable text, then try again.",
+    prose_pending_revisions: "Your Word file already has tracked changes. Accept or reject them in Word (Review, Accept All or Reject All), save, and send it again",
+    prose_too_long: "This file is longer than your order covers",
+    prose_too_short: "This file has under 150 words of prose",
+    prose_unreadable: "We could not read this file. Save it again as .docx or as UTF-8 text and send that",
+    prose_model_failed: "The editing step did not answer, so nothing was charged against your order",
   };
 
   // What went wrong with the upload and what to do about it. No trailing full stop: showError() adds one.
@@ -434,6 +456,9 @@
     if (payload.annotated_pdf_b64) {
       html += '<button type="button" class="btn btn-primary" id="dl-pdf">Download annotated PDF</button>';
     }
+    (payload.result_files || []).forEach(function (f, i) {
+      html += '<button type="button" class="btn btn-primary" data-result-file="' + i + '">Download ' + escText(f.name) + '</button>';
+    });
     html += '<button type="button" class="btn btn-secondary" id="print-pdf">Print / Save as PDF</button>';
     html += '<button type="button" class="btn btn-secondary" id="copy-md">Copy to clipboard</button>';
     if (sessionId) {
@@ -473,6 +498,19 @@
         URL.revokeObjectURL(url);
       });
     }
+
+    (payload.result_files || []).forEach(function (f, i) {
+      var b = resultContainer.querySelector('[data-result-file="' + i + '"]');
+      if (!b) return;
+      b.addEventListener("click", function () {
+        var type = /\.docx$/i.test(f.name)
+          ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : "text/plain";
+        var url = URL.createObjectURL(base64ToBlob(f.b64, type));
+        var a = document.createElement("a");
+        a.href = url; a.download = f.name; a.click();
+        URL.revokeObjectURL(url);
+      });
+    });
 
     var dlPdf = document.getElementById("dl-pdf");
     if (dlPdf && payload.annotated_pdf_b64) {

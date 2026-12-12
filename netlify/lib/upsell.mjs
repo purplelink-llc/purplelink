@@ -52,6 +52,8 @@ export const UPSELL = Object.freeze({
   "journal-check": ["moderntex", "response-review"],
   "citation-gap": ["paper-review-standard", "moderntex"],
   "resume-review": ["paper-review-standard", "moderntex"],
+  "prose-review": ["paper-review-standard", "moderntex"],
+  "prose-review-long": ["paper-review-standard", "moderntex"],
   "sheet-submission": ["moderntex", "paper-review-standard"],
   "sheet-tenure": ["moderntex", "sheet-submission"],
   "sheet-jobmarket": ["moderntex", "paper-review-standard"],

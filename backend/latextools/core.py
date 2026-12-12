@@ -294,6 +294,55 @@ def validate_resume_upload(filename: str, size_bytes: int) -> None:
         raise ValidationError("File must be a .pdf or .docx resume.")
 
 
+PROSE_ALLOWED_EXTENSIONS = (".docx", ".tex", ".txt", ".md")
+
+
+def validate_prose_upload(filename: str, data: bytes) -> int:
+    """Validate a Prose Review upload and return its prose word count (the number the price tier is checked
+    against). Raises ValidationError with a message the buyer can act on."""
+    if not data:
+        raise ValidationError("File is empty.")
+    if len(data) > MAX_PAPER_UPLOAD_BYTES:
+        raise ValidationError(f"File is too large (max {MAX_PAPER_UPLOAD_BYTES // (1024 * 1024)} MB).")
+    if any(c in filename for c in ("/", "\\", "\x00")) or filename in ("", ".", ".."):
+        raise ValidationError("invalid filename")
+    low = filename.lower()
+    if low.endswith(".pdf"):
+        raise ValidationError("Send the Word, LaTeX or text file, not a PDF: the edits go into the file you write in.")
+    if low.endswith(".doc"):
+        raise ValidationError("Save the file as .docx (File > Save As in Word) and send that.")
+    if not low.endswith(PROSE_ALLOWED_EXTENSIONS):
+        raise ValidationError("File must be .docx, .tex, .txt or .md.")
+    from latextools import prose_tells
+
+    if low.endswith(".docx"):
+        if not data.startswith(b"PK"):
+            raise ValidationError("That file is not a Word .docx file.")
+        from latextools import prose_docx
+
+        try:
+            if prose_docx.pending_revisions(data):
+                raise ValidationError("This file already has tracked changes. Accept or reject them in Word "
+                                      "(Review > Accept All, or Reject All), save, and send it again.")
+            text = "\n\n".join(p["text"] for p in prose_docx.paragraphs(data))
+        except ValidationError:
+            raise
+        except Exception as e:
+            raise ValidationError("Word could not read this file. Open it in Word, save it again as .docx, "
+                                  "and send that.") from e
+    else:
+        if b"\x00" in data[:4096] and not data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            raise ValidationError("That file is not text.")
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            try:
+                text = data.decode("utf-16")
+            except UnicodeDecodeError as e:
+                raise ValidationError("Save the file as UTF-8 text and send it again.") from e
+    return prose_tells.count_words(prose_tells.blank(text))
+
+
 DOC2MD_ALLOWED_EXTENSIONS = (
     ".pdf", ".docx", ".pptx", ".xlsx", ".html", ".htm", ".csv", ".epub",
 )

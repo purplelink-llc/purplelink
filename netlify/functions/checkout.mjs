@@ -34,6 +34,8 @@
  *   STRIPE_PRICE_RESPONSE_REVIEW_V2        (response-review, $12)
  *   STRIPE_PRICE_RESPONSE_DRAFT            (response-draft, $24) — drafts the letter, then the panel checks it
  *   STRIPE_PRICE_RESUME_REVIEW             (resume-review, $5) — first non-academic product
+ *   STRIPE_PRICE_PROSE_REVIEW              (prose-review, $12, up to 12,000 words; optional, inline amount used when unset)
+ *   STRIPE_PRICE_PROSE_REVIEW_LONG         (prose-review-long, $24, up to 40,000 words; optional)
  *   STRIPE_PRICE_VITAE_PLUS_MONTHLY        (vitae-plus-monthly, $2.99/month subscription, 7-day trial)
  *   STRIPE_PRICE_VITAE_PLUS_ANNUAL         (vitae-plus-annual, $23.99/year subscription, 7-day trial)
  *   STRIPE_PRICE_MODERNPAPER               (modernpaper, $49 one-time; optional, the inline amount is used when unset)
@@ -182,6 +184,10 @@ export const PRODUCT_CATALOG = {
   // Response letter drafting: on sale together with its upload page, /tools/response-review/draft/upload/.
   "response-draft":          { envKey: "STRIPE_PRICE_RESPONSE_DRAFT", amount: 2400, name: "Response Review: response letter draft and check", successPath: "/tools/response-review/draft/upload/", cancelPath: "/tools/response-review/" },
   "resume-review":           { envKey: "STRIPE_PRICE_RESUME_REVIEW",           successPath: "/tools/resume-review/upload/" },
+  // Prose Review: sentence edits that remove AI-sounding wording (backend/latextools/prose_review.py). Inline prices;
+  // on sale when PROSE_REVIEW_OPEN=1. The word limit is checked at upload, before the order is used.
+  "prose-review":            { envKey: "STRIPE_PRICE_PROSE_REVIEW", amount: 1200, name: "Prose Review: up to 12,000 words", openEnv: "PROSE_REVIEW_OPEN", successPath: "/tools/prose-review/upload/" },
+  "prose-review-long":       { envKey: "STRIPE_PRICE_PROSE_REVIEW_LONG", amount: 2400, name: "Prose Review: up to 40,000 words", openEnv: "PROSE_REVIEW_OPEN", successPath: "/tools/prose-review/upload/" },
   // Digital "kits" (downloadable products). Delivery is a token-gated PDF from
   // the kits-delivery Blobs store; see download.mjs. Success page lists the links.
   "kit-faceless":            { envKey: "STRIPE_PRICE_KIT_FACELESS",            successPath: "/kits/success/" },

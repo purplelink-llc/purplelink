@@ -147,7 +147,7 @@ export const LAB_PRODUCTS = new Set(["lab-monthly", "lab-annual", "lab-plus-mont
 const ORDER_PRODUCTS = new Set([
   "paper-review-standard", "paper-review-journal", "paper-review-deep", "paper-review-pack-5", "paper-review-pack-20",
   "cover-letter", "anonymity-check", "journal-check", "citation-gap", "revision-review", "response-review",
-  "response-draft", "publication-pack", "resume-review",
+  "response-draft", "publication-pack", "resume-review", "prose-review", "prose-review-long",
 ]);
 const RESEND_API_URL = "https://api.resend.com/emails";
 // The delivery dedupe key is written before the buyer's email goes out (a second send would mint a second license
@@ -208,6 +208,8 @@ const PURPLELINK_PRODUCTS = new Set([
   "response-draft",
   "publication-pack",
   "resume-review",
+  "prose-review",
+  "prose-review-long",
   "digest-monthly",
   "digest-annual",
 ]);

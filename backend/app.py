@@ -90,6 +90,8 @@ image = (
     )
     .add_local_python_source("latextools")
     .add_local_python_source("stripe_account")
+    # add_local_python_source ships .py files only; Prose Review's rule file is data the free page shares.
+    .add_local_file("latextools/prose_rules.json", "/root/latextools/prose_rules.json")
 )
 
 # Isolated JVM image for the free PDF-structure tool. The opendataloader-pdf
@@ -249,6 +251,8 @@ PURCHASE_UPLOAD_PATHS = {
     "response-review": "/tools/response-review/upload/",
     "response-draft": "/tools/response-review/draft/upload/",
     "resume-review": "/tools/resume-review/upload/",
+    "prose-review": "/tools/prose-review/upload/",
+    "prose-review-long": "/tools/prose-review/upload/",
 }
 
 
@@ -338,8 +342,8 @@ feedback_dict = DurableDict(
 )
 FEEDBACK_RATINGS = ("useful", "partly", "not_useful")
 FEEDBACK_PRODUCTS = ("paper-review", "citation-gap", "anonymity-check", "journal-check", "cover-letter",
-                     "revision-review", "response-review", "response-draft", "resume-review", "moderntex",
-                     "other")
+                     "revision-review", "response-review", "response-draft", "resume-review", "prose-review",
+                     "moderntex", "other")
 
 
 def _feedback_signature(session_id: str) -> str:
@@ -499,6 +503,11 @@ PAID_PRODUCTS: dict[str, dict] = {
     # to match the existing one-time-per-use pattern instead of introducing
     # a second business model on day one.
     "resume-review":            {"category": "resume-review", "qty": 1, "amount": 500},
+    # Prose Review (2026-12-12, latextools/prose_review.py): sentence edits that remove AI-sounding wording, as Word
+    # tracked changes, comments or a list. One model pass over the prose (about $0.25 at 12,000 words on Opus 5.5).
+    # Priced by length; max_words is enforced at upload, before the token is used.
+    "prose-review":             {"category": "prose-review", "qty": 1, "amount": 1200, "max_words": 12000},
+    "prose-review-long":        {"category": "prose-review", "qty": 1, "amount": 2400, "max_words": 40000},
     # Lab plans (latextools/lab.py): subscriptions that grant reviews monthly. Registered by /lab/register, never by
     # register-token (which refuses them). Standard-tier reviews with anonymity and journal checks bundled.
     "lab-monthly":              {"category": "paper-review", "tier": "standard", "qty": 20, "amount": 19900,
@@ -1058,9 +1067,11 @@ def adjacent_tool_pipeline(
     deliver_email: str = "",
     free_check: bool = False,
     journal_key: str = "",
+    prose_mode: str = "track",
+    prose_max_words: int = 12000,
 ) -> None:
     """Single dispatcher for cover-letter, anonymity-check, citation-gap,
-    revision-review, response-review, resume-review jobs. The product field
+    revision-review, response-review, resume-review and prose-review jobs. The product field
     decides which pipeline runs; all of them write progress + result into
     paper_jobs_dict keyed by token. `free_check` marks a free Citation Gap
     check from the site chat: it gets a lower cost ceiling than a paid order
@@ -1263,6 +1274,35 @@ def adjacent_tool_pipeline(
                 paper_jobs_dict[token] = {
                     **final, "product": product,
                 }
+
+            elif product in ("prose-review", "prose-review-long"):
+                from latextools import prose_review as _prose
+
+                _started = _time.time()
+
+                def _emit_prose(done: int, total: int) -> None:
+                    paper_jobs_dict[token] = {
+                        "status": "running", "stage": "editing", "product": product, "started_at": _started,
+                        "progress_pct": 10 + int(80 * done / max(1, total)),
+                    }
+
+                paper_jobs_dict[token] = {"status": "running", "stage": "reading", "progress_pct": 5,
+                                          "product": product, "started_at": _started}
+                res = await _prose.run(pdf_bytes, resume_filename or "manuscript.docx", mode=prose_mode,
+                                       max_words=prose_max_words, on_progress=_emit_prose)
+                if res.status == "done":
+                    paper_jobs_dict[token] = {
+                        "status": "done", "progress_pct": 100, "stage": "done", "product": product,
+                        "result_md": res.report_md,
+                        "result_files": [{"name": n, "b64": _base64.b64encode(b).decode("ascii")}
+                                         for n, b in res.files.items()],
+                        "prose_scores": {"before": res.before, "after": res.after},
+                        "prose_stats": res.stats,
+                        "started_at": _started, "finished_at": _time.time(),
+                    }
+                else:
+                    paper_jobs_dict[token] = {"status": "error", "error": f"prose_{res.error}", "product": product,
+                                              "finished_at": _time.time()}
             else:
                 paper_jobs_dict[token] = {
                     "status": "error",
@@ -4575,6 +4615,8 @@ def web():
                 "tier": entry.get("tier", "standard"),
                 "result_md": entry.get("result_md", ""),
                 "annotated_pdf_b64": entry.get("annotated_pdf_b64"),
+                "result_files": entry.get("result_files"),
+                "prose_scores": entry.get("prose_scores"),
                 "structure_summary": entry.get("structure_summary", {}),
                 "l1_summary": entry.get("l1_summary"),
                 "l2_summary": entry.get("l2_summary"),
@@ -5755,6 +5797,71 @@ def web():
         if claimed == "spawn_failed":
             return JSONResponse(
                 {"error": "spawn_failed", "detail": "Could not start the review. Your token has not been used — please try again."},
+                status_code=500,
+            )
+        return JSONResponse({"token": token, "status_url": f"/paper-review/status?token={token}"})
+
+    # ------------------------------------------------------------------
+    # /prose-review/submit — Prose Review ($12 up to 12,000 words, $24 up to 40,000)
+    # ------------------------------------------------------------------
+    @api.post("/prose-review/submit")
+    async def prose_review_submit(
+        request: Request,
+        token: str = Form(...),
+        file: UploadFile = File(...),
+        mode: str = Form("track"),
+        email: str = Form(""),
+    ):
+        """Sentence edits that remove AI-sounding wording (latextools/prose_review.py). Length, file type and pending
+        tracked changes are checked here, before the token is used, so a buyer who sent the wrong file keeps it."""
+        if not await _enforce_rate_limit_async(request, "prose-review"):
+            return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
+            return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
+        session_id, entry = _lookup_token(token)
+        if entry is None:
+            return JSONResponse({"error": "unknown_token"}, status_code=404)
+        if token in (entry.get("consumed_tokens") or []):
+            return JSONResponse({"error": "already_used"}, status_code=409)
+        if entry.get("expires_at", 0) and entry["expires_at"] < _time_module.time():
+            _expire_token_entry(session_id, entry)
+            return JSONResponse({"error": "expired"}, status_code=410)
+        cfg = entry.get("product_cfg") or {}
+        if cfg.get("category") != "prose-review":
+            return JSONResponse({"error": "wrong_product"}, status_code=400)
+        if mode not in ("track", "comment", "list"):
+            mode = "track"
+        try:
+            data = await _read_capped(file, core.MAX_PAPER_UPLOAD_BYTES)
+        except _UploadTooLarge:
+            return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
+        filename = file.filename or "manuscript.docx"
+        try:
+            words = core.validate_prose_upload(filename, data)
+        except core.ValidationError as e:
+            return _invalid(e)
+        max_words = int(cfg.get("max_words") or 12000)
+        if words > max_words:
+            return JSONResponse({"error": "invalid", "detail": (
+                f"This file has about {words:,} words of prose; your order covers up to {max_words:,}. "
+                + ("Buy the 40,000-word review, or send one chapter at a time." if max_words < 40000
+                   else "Send it one part at a time."))}, status_code=400)
+        if words < 150:
+            return JSONResponse({"error": "invalid", "detail":
+                "That file has under 150 words of prose. Send the draft itself."}, status_code=400)
+        product = "prose-review-long" if max_words > 12000 else "prose-review"
+        claimed = await _start_adjacent(token, session_id, entry, product=product, spawn_kwargs={
+            "pdf_bytes": data,
+            "resume_filename": filename,
+            "prose_mode": mode,
+            "prose_max_words": max_words,
+            "deliver_email": email if email and "@" in email else "",
+        })
+        if claimed == "already_used":
+            return JSONResponse({"error": "already_used"}, status_code=409)
+        if claimed == "spawn_failed":
+            return JSONResponse(
+                {"error": "spawn_failed", "detail": "Could not start the review. Your order has not been used; please try again."},
                 status_code=500,
             )
         return JSONResponse({"token": token, "status_url": f"/paper-review/status?token={token}"})
