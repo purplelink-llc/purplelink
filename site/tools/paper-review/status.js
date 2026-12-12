@@ -184,6 +184,26 @@
 
   var ACTIVE_PRODUCT = getProduct();
   var ACTIVE_CONFIG = PRODUCT_STAGES[ACTIVE_PRODUCT];
+  // The page's static title and back link name Paper Review. Tools with their own
+  // page name themselves instead; journal-check and revision-review are Paper Review.
+  var PRODUCT_HOME = {
+    "prose-review": ["Wording Review", "/tools/wording-review/"],
+    "prose-review-long": ["Wording Review", "/tools/wording-review/"],
+    "response-review": ["Response Review", "/tools/response-review/"],
+    "response-draft": ["Response Review", "/tools/response-review/"],
+    "cover-letter": ["Cover Letter", "/tools/cover-letter/"],
+    "anonymity-check": ["Anonymity Check", "/tools/anonymity-check/"],
+    "citation-gap": ["Citation Gap", "/tools/citation-gap/"],
+  };
+  var home = PRODUCT_HOME[ACTIVE_PRODUCT];
+  if (home) {
+    var backLink = document.querySelector(".back-link");
+    if (backLink) {
+      backLink.textContent = "← " + home[0];
+      backLink.setAttribute("href", home[1]);
+    }
+    document.title = document.title.replace("Paper Review", home[0]);
+  }
   // The "While it runs" links are about Paper Review; other tools share this page.
   if (ACTIVE_PRODUCT !== "paper-review") {
     var waitPanel = document.querySelector(".pr-wait");
