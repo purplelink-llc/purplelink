@@ -1543,5 +1543,36 @@
    "ok": true,
    "utm_content": "howto-app-not-showing-in-spotlight-reel"
   }
+ },
+ {
+  "slug": "howto-compress-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-12",
+  "title": "PDF still too big after Reduce File Size in Preview on Mac (fit it under an upload limit)",
+  "long_id": "uWXR851L5sM",
+  "short_id": "9EupsObMyew",
+  "link_arm": "A",
+  "link_utm_content": "howto-compress-pdf-mac",
+  "short_utm_content": "howto-compress-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/reducing-file-size-for-pdf.905607/",
+   "https://forums.macrumors.com/threads/scanned-pdf-files-too-large.1305176/",
+   "https://forums.macrumors.com/threads/compressing-pdf-file.2258453/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "uWXR851L5sM",
+    "caption_id": "AUieDaZiaABVl2WTH-hVc4s99hThMWaCbzad7ziG_v7ACuiND-Ek-eQl"
+   },
+   "short": {
+    "video_id": "9EupsObMyew",
+    "caption_id": "AUieDaZfMGZuAw4dDJhoTRtTCFtjv8pxB2uYkAH0dKSr7erRBrMgmoAz"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-compress-pdf-mac-reel"
+  }
  }
 ]

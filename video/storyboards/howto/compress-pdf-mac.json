@@ -1,0 +1,104 @@
+{
+ "id": "howto-compress-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "PDF still too big after Reduce File Size in Preview on Mac (fit it under an upload limit)",
+ "short_title": "Reduce File Size left my PDF over the limit",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/reducing-file-size-for-pdf.905607/",
+  "https://forums.macrumors.com/threads/scanned-pdf-files-too-large.1305176/",
+  "https://forums.macrumors.com/threads/compressing-pdf-file.2258453/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && F=\"$HOWTO_REPO/video/howto/fixtures/modernpaper/compress-pdf-mac\" && cupsfilter \"$F/survey.txt\" > text.pdf 2>/dev/null && osascript -l JavaScript \"$F/make-survey.js\" \"$PWD/text.pdf\" \"$PWD/survey.pdf\" 4 && osascript -l JavaScript \"$F/reduce-file-size.js\" \"$PWD/survey.pdf\" \"$PWD/reduced.pdf\" >/dev/null && stat -f \"%N %z bytes\" survey.pdf reduced.pdf",
+    "output": "pages 5\nsurvey.pdf 21158737 bytes\nreduced.pdf 10355326 bytes"
+   },
+   {
+    "cmd": "plutil -convert json -o - \"/System/Library/Filters/Reduce File Size.qfilter\" | grep -o -e '\"ImageCompression\":\"[A-Za-z]*\"' -e '\"Image[A-Za-z]*\":[0-9]*'",
+    "output": "\"ImageCompression\":\"ImageJPEGCompress\"\n\"ImageSizeMin\":0\n\"ImageResolution\":144\n\"ImageSizeMax\":2400"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/preview/prvw1509/mac"
+  ],
+  "notes": "Run 2026-12-12 on the Mac mini (macOS 27.2.1) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin:/sbin, three times with identical output, re-run the same way by scripts/howto_gate.py. Run 1 makes an invented five-page report: page 1 is survey.txt through macOS cupsfilter, pages 2 to 5 are 3000 by 2250 pixel pictures made from Core Image noise over a gradient (make-survey.js, no real photo). It then writes a copy through Preview's own Reduce File Size Quartz filter from /System/Library/Filters with PDFKit's QuartzFilter write option, the filter File > Export applies (reduce-file-size.js), and prints both sizes: 21158737 bytes became 10355326 bytes, still over a 10 MB upload limit. Run 2 reads the filter's own settings: JPEG pictures at 144 pixels per inch, at most 2400 pixels, and no target-size setting. The Preview steps follow Apple's 'Reduce the size of a PDF in Preview on Mac' guide (File > Export, Quartz Filter pop-up menu, Reduce File Size, Save; the guide warns the result may be lower quality); they were not clicked (no GUI automation of Preview). The app scene claims only what https://purplelink.llc/modernpaper/ states on 2026-12-12 for 1.2.0: Save Compressed Copy fits a PDF under 25, 10, 5, 2 or 1 MB, with pictures losing only as much detail as it takes, and a seven-day trial. ModernPaper's own result was not produced: the screen was locked during this run, so no background window capture could be taken, and the fit-under-a-limit path has no launch option that runs it without its save sheet. So there is no check scene credited to ModernPaper, and the app picture is the real 1.1.0 capture of an invented paper published on the ModernPaper page (site/assets/modernpaper-screens/hero-1920.webp). Demand: MacRumors threads where Reduce File Size left photos 'very blurred' (905607), turned a 1.8 MB file into one that was not legible (1305176), and where a poster asked how to compress a PDF further (2258453). The three Apple Community threads in the topic bank now redirect to the Apple Support home page."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF too big",
+   "title": "Still over the limit",
+   "sub": "Reduce File Size has one setting.",
+   "narration": "You ran Reduce File Size in Preview so a PDF would fit an upload limit, and the portal still says it is too big."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ stat -f '%N %z bytes' survey.pdf reduced.pdf",
+    "survey.pdf 21158737 bytes",
+    "reduced.pdf 10355326 bytes"
+   ],
+   "narration": "Here is an invented report with four large pictures, about twenty one megabytes. Preview's Reduce File Size filter brings it to about ten point four. A ten megabyte limit still turns it away."
+  },
+  {
+   "type": "cause",
+   "text": "Reduce File Size is one fixed recipe: JPEG pictures at 144 pixels per inch. It has no target size.",
+   "narration": "Reduce File Size is a fixed recipe. It saves pictures as JPEG at 144 pixels per inch, whatever the file is for. It has no setting for a target size, so the result can land above your limit, or lose more detail than it needed to."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Preview",
+   "lines": [
+    "File > Export",
+    "Quartz Filter > Reduce File Size",
+    "Give the copy a new name, then Save",
+    "Check the new file's size against the limit"
+   ],
+   "ui": "Apple notes the copy may be lower quality than the original.",
+   "narration": "In Preview, choose File, Export. In the Quartz Filter menu, choose Reduce File Size, give the copy a new name so the original stays, and save. Then check the new file's size. If it is under the limit, you are done. If not, this filter has nothing smaller to offer."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Save Compressed Copy fits a PDF under 25, 10, 5, 2 or 1 MB.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/compress-pdf-mac/hero.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. Its Save Compressed Copy fits a PDF under twenty five, ten, five, two or one megabytes, and pictures lose only as much detail as it takes. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Still too big",
+   "before": "survey.pdf 21158737 bytes",
+   "after": "reduced.pdf 10355326 bytes"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Reduce File Size\nnot enough?",
+   "lines": [
+    "reduced.pdf 10355326 bytes"
+   ],
+   "hl": "10355326"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Fits a PDF under 25, 10, 5, 2 or 1 MB",
+   "img": "video/assets/howto/modernpaper/compress-pdf-mac/hero.jpg",
+   "zoom": 1.3,
+   "pos": "30% 20%"
+  }
+ }
+}
