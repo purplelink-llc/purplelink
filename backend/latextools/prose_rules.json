@@ -1,6 +1,6 @@
 {
   "version": "2026-12-12",
-  "about": "Prose Review rule set. One file read by the browser checker (prose-core.js) and the backend (backend/latextools/prose_tells.py; its copy must stay byte-identical, a test checks). Patterns use the regex subset that JavaScript (flags gi) and Python (re.I | re.A) read the same way: no named groups, no lookbehind, no Unicode classes. level 'tell' counts toward the score; level 'note' is shown but not counted, because careful human writers use it too.",
+  "about": "Wording Review rule set. One file read by the browser checker (prose-core.js) and the backend (backend/latextools/prose_tells.py; its copy must stay byte-identical, a test checks). Patterns use the regex subset that JavaScript (flags gi) and Python (re.I | re.A) read the same way: no named groups, no lookbehind, no Unicode classes. level 'tell' counts toward the score; level 'note' is shown but not counted, because careful human writers use it too.",
   "rules": [
     {
       "id": "not-just-but",

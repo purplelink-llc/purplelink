@@ -1,4 +1,4 @@
-"""Prose Review guard: a rewrite may change wording, never a checkable fact."""
+"""Wording Review guard: a rewrite may change wording, never a checkable fact."""
 
 import pytest
 

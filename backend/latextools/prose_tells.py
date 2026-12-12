@@ -1,7 +1,7 @@
-"""Prose Review tell counter: a line-for-line port of site/tools/prose-review/prose-core.js.
+"""Wording Review tell counter: a line-for-line port of site/tools/wording-review/prose-core.js.
 
-The browser checker and the paid Prose Review must give the same score for the same text, so both read one rule file
-(prose_rules.json here, a byte-identical copy of site/tools/prose-review/prose-rules.json; a test checks) and both
+The browser checker and the paid Wording Review must give the same score for the same text, so both read one rule file
+(prose_rules.json here, a byte-identical copy of site/tools/wording-review/prose-rules.json; a test checks) and both
 follow the same steps:
 
 1. Ignore everything after the reference list; blank citations, math, LaTeX commands, URLs and quoted text by

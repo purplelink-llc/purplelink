@@ -1,4 +1,4 @@
-/* Prose Review page: paste or open a draft, count the AI tells with ProseCore, and show each one in place.
+/* Wording Review page: paste or open a draft, count the AI tells with ProseCore, and show each one in place.
    Everything runs in this tab. The text is never sent anywhere; the page reports only an anonymous "tool used". */
 (function () {
   "use strict";
@@ -12,7 +12,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function fmt(n) { return n.toLocaleString("en-US"); }
 
-  fetch("/tools/prose-review/prose-rules.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  fetch("/tools/wording-review/prose-rules.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (data) {
       RULES = data;
       data.rules.forEach(function (r) { byId[r.id] = r; });
@@ -31,7 +31,7 @@
     if (!RULES) return;
     var text = input.value;
     if (!text.trim()) { result.hidden = true; setStatus(""); return; }
-    if (!used) { used = true; track("tool_use", "prose-review"); }
+    if (!used) { used = true; track("tool_use", "wording-review"); }
     var a = window.ProseCore.analyze(text, RULES);
     last = { text: text.replace(/\r\n?/g, "\n"), a: a };
     renderSummary(a);

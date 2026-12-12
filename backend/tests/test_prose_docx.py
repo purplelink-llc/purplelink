@@ -1,4 +1,4 @@
-"""Prose Review Word output: tracked changes that accept to the rewrite and reject to the original, comments, and
+"""Wording Review Word output: tracked changes that accept to the rewrite and reject to the original, comments, and
 no damage to fields, links, equations or symbols."""
 
 import io
@@ -80,7 +80,7 @@ def test_tracked_changes_accept_to_the_rewrite_and_reject_to_the_original():
         assert _view(p._p, accept=True) == INTENDED.get(i, PARAS[i]["text"]), i
     x = zipfile.ZipFile(io.BytesIO(out)).read("word/document.xml").decode()
     assert "ZOTERO_ITEM" in x and 'w:fldCharType="end"' in x and "L=x+y" in x and "our archive" in x
-    assert 'w:author="Prose Review"' in x
+    assert 'w:author="Wording Review"' in x
     assert "Coauthor" not in x
     # the bold run that held "It is important to note that" keeps its bold in the struck text
     assert x.count("<w:b/>") >= 1

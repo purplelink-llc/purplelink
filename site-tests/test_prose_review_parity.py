@@ -1,6 +1,6 @@
-"""Prose Review: the browser checker and the backend port must give the same answer for the same text.
+"""Wording Review: the browser checker and the backend port must give the same answer for the same text.
 
-site/tools/prose-review/prose-core.js (the free page) and backend/latextools/prose_tells.py (the paid run's "before"
+site/tools/wording-review/prose-core.js (the free page) and backend/latextools/prose_tells.py (the paid run's "before"
 score) read one rule file. These tests hold the backend's copy of that file byte-identical, and run both engines on
 texts that stress the places JavaScript and Python regexes differ: Unicode spaces, curly quotes, Windows line ends,
 LaTeX escapes, nested environments and the reference-list cut.
@@ -14,9 +14,9 @@ from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE_RULES = ROOT / "site/tools/prose-review/prose-rules.json"
+SITE_RULES = ROOT / "site/tools/wording-review/prose-rules.json"
 BACKEND_RULES = ROOT / "backend/latextools/prose_rules.json"
-CORE = ROOT / "site/tools/prose-review/prose-core.js"
+CORE = ROOT / "site/tools/wording-review/prose-core.js"
 sys.path.insert(0, str(ROOT / "backend"))
 
 from latextools import prose_tells as P  # noqa: E402
@@ -65,7 +65,7 @@ def _py(texts):
 class ProseReviewParity(unittest.TestCase):
     def test_backend_rule_file_is_a_byte_identical_copy(self):
         assert BACKEND_RULES.read_bytes() == SITE_RULES.read_bytes(), (
-            "copy site/tools/prose-review/prose-rules.json to backend/latextools/prose_rules.json")
+            "copy site/tools/wording-review/prose-rules.json to backend/latextools/prose_rules.json")
 
     @unittest.skipIf(shutil.which("node") is None, "node is not installed")
     def test_browser_and_backend_give_the_same_hits_and_score(self):

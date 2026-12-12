@@ -1,4 +1,4 @@
-"""Prose Review: read the prose of a .docx and write suggested edits back as Word tracked changes or comments.
+"""Wording Review: read the prose of a .docx and write suggested edits back as Word tracked changes or comments.
 
 Offsets: a paragraph's text is the concatenation of its runs' text (w:t, with w:tab as a tab and w:br/w:cr as a
 newline), skipping runs that are already inside a tracked insertion or deletion. paragraphs() returns that text and
@@ -31,7 +31,7 @@ from lxml import etree
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 XML_SPACE = "{http://www.w3.org/XML/1998/namespace}space"
 COMMENTS_CT = "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"
-AUTHOR = "Prose Review"
+AUTHOR = "Wording Review"
 INITIALS = "PR"
 
 OBJ = "\ufffc"  # stands for an equation, footnote mark, picture or symbol the text cannot show

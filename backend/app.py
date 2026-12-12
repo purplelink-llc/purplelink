@@ -90,7 +90,7 @@ image = (
     )
     .add_local_python_source("latextools")
     .add_local_python_source("stripe_account")
-    # add_local_python_source ships .py files only; Prose Review's rule file is data the free page shares.
+    # add_local_python_source ships .py files only; Wording Review's rule file is data the free page shares.
     .add_local_file("latextools/prose_rules.json", "/root/latextools/prose_rules.json")
 )
 
@@ -251,8 +251,8 @@ PURCHASE_UPLOAD_PATHS = {
     "response-review": "/tools/response-review/upload/",
     "response-draft": "/tools/response-review/draft/upload/",
     "resume-review": "/tools/resume-review/upload/",
-    "prose-review": "/tools/prose-review/upload/",
-    "prose-review-long": "/tools/prose-review/upload/",
+    "prose-review": "/tools/wording-review/upload/",
+    "prose-review-long": "/tools/wording-review/upload/",
 }
 
 
@@ -503,7 +503,7 @@ PAID_PRODUCTS: dict[str, dict] = {
     # to match the existing one-time-per-use pattern instead of introducing
     # a second business model on day one.
     "resume-review":            {"category": "resume-review", "qty": 1, "amount": 500},
-    # Prose Review (2026-12-12, latextools/prose_review.py): sentence edits that remove AI-sounding wording, as Word
+    # Wording Review (2026-12-12, latextools/prose_review.py): sentence edits that remove AI-sounding wording, as Word
     # tracked changes, comments or a list. One model pass over the prose (about $0.25 at 12,000 words on Opus 5.5).
     # Priced by length; max_words is enforced at upload, before the token is used.
     "prose-review":             {"category": "prose-review", "qty": 1, "amount": 1200, "max_words": 12000},
@@ -5802,7 +5802,7 @@ def web():
         return JSONResponse({"token": token, "status_url": f"/paper-review/status?token={token}"})
 
     # ------------------------------------------------------------------
-    # /prose-review/submit — Prose Review ($12 up to 12,000 words, $24 up to 40,000)
+    # /prose-review/submit — Wording Review ($12 up to 12,000 words, $24 up to 40,000)
     # ------------------------------------------------------------------
     @api.post("/prose-review/submit")
     async def prose_review_submit(
