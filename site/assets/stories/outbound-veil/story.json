@@ -1,0 +1,46 @@
+{
+  "product": "outbound-veil",
+  "accent": "#e8731c",
+  "world": "A message about to be sent, the personal details in it lit signal orange, on a light laptop under a warm rim light.",
+  "capture": "site/assets/outbound-veil-screens/marked.webp",
+  "capture_version": "current site capture",
+  "device": {
+    "kind": "laptop",
+    "body": "#d9d6dc",
+    "keys": "#2a2a2e",
+    "open_deg": 106
+  },
+  "props": [],
+  "light": {
+    "key": 850,
+    "rim": 1000,
+    "fill": 90
+  },
+  "render": {
+    "blender": "5.2.3",
+    "device": "GPU",
+    "seed": 7,
+    "samples": 160,
+    "screen_strength": 1.0
+  },
+  "shots": [
+    {
+      "name": "hero",
+      "size": [
+        1600,
+        1000
+      ],
+      "lens": 54,
+      "camera": [
+        -2.6,
+        -8.4,
+        4.0
+      ],
+      "target": [
+        0.2,
+        0.1,
+        0.95
+      ]
+    }
+  ]
+}
