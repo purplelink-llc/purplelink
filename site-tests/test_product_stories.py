@@ -81,7 +81,8 @@ class ProductStories(unittest.TestCase):
     def test_hero_render_is_the_preloaded_image(self):
         for page, product in _pages():
             html = page.read_text(encoding="utf-8")
-            self.assertIn('<link rel="stylesheet" href="/product-story.css">', html)
+            # CI fingerprints assets (?v=...) before the tests run, so allow a stamp.
+            self.assertRegex(html, r'<link rel="stylesheet" href="/product-story\.css(\?v=[^"]*)?">')
             pre = re.findall(r'<link rel="preload" as="image"[^>]*>', html)
             self.assertEqual(len(pre), 1, f"{product}: exactly one image preload")
             self.assertIn(f"/assets/stories/{product}/hero-", pre[0])
