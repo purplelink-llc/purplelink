@@ -174,9 +174,14 @@ sample documents we own.
   stock-photo scene. Ben judges it on the stills before any page work.
 - **Effort:** about 25 product pages. Conditional batches keep it from running ahead of the evidence.
 
-## Open questions for Ben
+## Decisions (Ben, 2026-12-12)
 
-1. **Product accent:** (a) purple only, pages differ by world and light; (b) one accent per product from its icon in
-   the render, stage and panel tint, with buttons, links and focus staying purple; (c) accent on buttons and links too,
-   which changes DESIGN.md's single-accent rule.
-2. **Measuring the pilot:** (a) edge switchback from 2026-12-28, (b) before and after, logged, (c) ship on review.
+1. **Full per-page theme.** Inside `<main data-story="<product>">` the page redefines `--purple`, `--purple-dim`,
+   `--purple-light` and `--purple-xlight` from the product's accent, for both themes, in `product-story.css`. Buttons,
+   links, focus rings, tints and the render light all follow it. Header and footer sit outside `<main>` and stay site
+   purple, so the site still reads as one. `test_product_stories.py` computes contrast for every accent: button label
+   on button fill, link on `--bg`, in dark and light, all at least 4.5:1. DESIGN.md gains a note that product pages may
+   carry their own accent.
+2. **Ship on review.** No switchback. The pilot ships after `exp-moderntex-hero` ends (2026-12-13) once Ben approves the
+   renders and the preview page; the change is logged with `log_change.py`. `exp-trial-link` keeps running to 12-27; its
+   header link is outside `<main>` and is left untouched.
