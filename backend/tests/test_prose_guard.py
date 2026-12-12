@@ -22,6 +22,10 @@ KEEP = [
     ("We can argue that the sample is small.", "The sample is small."),
     ("Moreover, the sample is small.", "The sample is also small."),
     ("The effect may potentially matter.", "The effect may matter."),
+    ("The effect could possibly matter.", "The effect could matter."),
+    ("Teens report distress, highlighting their investment (Huang & Zhao, 2023).",
+     "Teens report distress and invest in the apps (Huang & Zhao, 2023)."),
+    ("Studies harness the potential of LLMs [2].", "Studies use LLMs [2]."),
     ("Training took 24h on 8 GPUs in the 1990s-style setup.", "Training took 24h on 8 GPUs in a 1990s-style setup."),
 ]
 
@@ -47,6 +51,12 @@ CHANGE = [
     ("The effect may potentially matter.", "The effect matters.", "#modal"),
     ("It should be noted that results may vary.", "Results vary.", "#modal"),
     ("Accuracy rose over the baseline.", "Accuracy matched the baseline.", "#up"),
+    ("Poor data risks potentially leading to misguided policy.", "Poor data risks leading to misguided policy.",
+     "#hedge"),
+    ("These results suggest a link.", "These results show a link.", "#hedge"),
+    ("Some report distress, highlighting their investment (Huang & Zhao, 2023).",
+     "Some report distress (Huang & Zhao, 2023). This shows their investment.", "Huang & Zhao, 2023"),
+    ("Errors stayed high in the field [12].", "Errors stayed high [12] in the field.", "[12]"),
     ("See https://example.org/data for the data.", "See the data online.", "https://example.org/data"),
 ]
 

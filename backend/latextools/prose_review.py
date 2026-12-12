@@ -51,6 +51,9 @@ You will get numbered paragraphs. For each, find sentences or clauses with these
 
 Rules you must follow:
 1. Keep the author's meaning, claims, hedging strength, terminology and voice. Do not add facts, examples or citations.
+   Keep every hedge word ("potentially", "likely", "suggests", "appears") unless it is stacked on a modal ("may
+   potentially" becomes "may"). If a span ends with a citation and you split it into two sentences, the citation
+   goes at the end of the last sentence, never in the middle.
 2. Copy every citation, number (with its unit), equation, LaTeX command, acronym, label (H1, GPT-4), quotation and URL
    exactly. Never spell out a number or change its format.
 3. Do not touch sentences that read as plain, specific academic prose. Most sentences in a careful paper need no edit;
