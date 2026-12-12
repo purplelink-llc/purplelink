@@ -1,0 +1,111 @@
+{
+ "id": "howto-app-not-showing-in-spotlight",
+ "app": "summonly",
+ "title": "App not showing up in Spotlight on Mac (reindex the Applications folder)",
+ "short_title": "App missing from Spotlight search on Mac? Reindex the Applications folder",
+ "url": "purplelink.llc/summonly",
+ "page": "https://purplelink.llc/summonly/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://discussions.apple.com/thread/256257105",
+  "https://discussions.apple.com/thread/255834181"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "mdfind -onlyin /Applications \"kMDItemFSName == 'Safari.app'\"",
+    "output": "/Applications/Safari.app"
+   },
+   {
+    "cmd": "mdutil -s /",
+    "output": "/:\n\tIndexing enabled. "
+   },
+   {
+    "cmd": "plutil -convert json -o - /System/Library/ExtensionKit/Extensions/SpotlightPreferenceExtension.appex/Contents/Resources/Localizable.loctable | python3 -c \"import sys,json;d=json.load(sys.stdin)['en'];[print(d[k]) for k in ('SEARCH_RESULTS','SEARCH_PRIVACY','PRIVACY_BUTTON')]\"",
+    "output": "Search results\nSearch Privacy…\nDone"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/en-us/102321"
+  ],
+  "notes": "Apple's article 'About Spotlight indexing and search results on Apple devices' (published 2026-08-25, read 2026-12-12) says: if Spotlight isn't finding a certain type of content, check Spotlight settings to see whether that type is turned on; and on Mac, to rebuild part of the index for a disk or folder, open System Settings, Spotlight, click Search Privacy, add the disk or folder with + (or drag it in), wait a few seconds, select it and click -, then Done, and Spotlight reindexes it. The on-screen check (mdfind -onlyin /Applications for Safari.app) and mdutil -s / are read-only runs on Ben's Mac mini (macOS 27.2); a path printed by mdfind means Spotlight's index holds the app. The Spotlight settings labels on screen (Search results, Search Privacy..., Done) were read read-only from the English Localizable.loctable in SpotlightPreferenceExtension.appex; that run is not shown on screen. Apple Community 256257105 (March 2026): third-party apps missing from Spotlight after macOS 26.3; a reply says to confirm Apps is turned on in System Settings, Spotlight. Apple Community 255834181: Spotlight does not find some apps on Sequoia 15.1. On 2026-12-12 Apple Community was down for maintenance (threads redirect to support.apple.com; the jp mirror shows a 'we will be back soon' page), so their content was confirmed through search-engine summaries. Ask Different 236741 (33k views, top answer: add and remove the app in Spotlight Privacy to force a reindex) and 465634 are the same problem but answer 403 to the gate's link check, so they are not listed as sources. sudo mdutil -E / from those answers is not in the video (no sudo). Summonly claims are from its page: it finds files, apps and clipboard history from one box, opens with Option-Space, keeps a small index on the Mac, starts with Desktop, Documents, Downloads and the Applications folders, and matches the first letters of an app's words (vsc for Visual Studio Code). Nothing on this Mac was changed. A confirmation prompt may appear when adding Applications to the privacy list; Apple's article does not mention one, so the video does not show it."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Spotlight on a Mac",
+   "title": "Spotlight cannot find an app you have installed",
+   "sub": "It is in Applications. Spotlight shows nothing.",
+   "narration": "The app is right there in your Applications folder, but when you type its name into Spotlight, it does not show up. Here is why, and Apple's fix."
+  },
+  {
+   "type": "cause",
+   "text": "Spotlight searches its index, not the disk. An app missed by the index, or a results category switched off, never appears.",
+   "narration": "Spotlight does not look through your disk when you type. It looks in an index. If an app was missed when that index was built, or apps are switched off in Spotlight's search results, typing its name finds nothing."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "System Settings",
+   "lines": [
+    "Open System Settings, then Spotlight",
+    "Under Search results, make sure apps are on",
+    "Click Search Privacy",
+    "Click + and choose Applications",
+    "Wait a few seconds",
+    "Select it, click -, then Done"
+   ],
+   "ui": "Spotlight now reindexes the Applications folder.",
+   "narration": "Open System Settings and click Spotlight. Under Search results, make sure apps are turned on. Then click Search Privacy, click the plus button, and choose your Applications folder. Wait a few seconds, then select it, click the minus button, and click Done. Spotlight reindexes that folder, and the app should show up once it finishes."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "App indexed",
+   "lines": [
+    "$ mdfind -onlyin /Applications \"kMDItemFSName == 'Safari.app'\"",
+    "/Applications/Safari.app"
+   ],
+   "narration": "To check one app, run mdfind in Terminal with the app's file name. A path means Spotlight has the app in its index. Nothing means the reindex has not reached it yet."
+  },
+  {
+   "type": "app",
+   "name": "Summonly",
+   "line": "Finds apps and files from one box. Type vsc for Visual Studio Code.",
+   "url": "purplelink.llc/summonly",
+   "img": "site/summonly/img/panel.webp",
+   "icon": "site/assets/summonly-icon.webp",
+   "narration": "Summonly is a Mac search box you open with Option Space. It finds apps and files from one box, using its own small index that starts with your Applications folders. Type v s c and it finds Visual Studio Code. There is a free seven day trial."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "App missing?",
+   "after": "Click Search Privacy",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Spotlight can't\nfind your app?",
+   "lines": [
+    "Click Search Privacy",
+    "Click + and choose Applications",
+    "Select it, click -, then Done"
+   ],
+   "hl": "Click + and choose Applications"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Summonly",
+   "line": "Apps and files from one box",
+   "img": "site/summonly/img/panel.webp",
+   "icon": "site/assets/summonly-icon.webp",
+   "zoom": 1.2,
+   "pos": "50% 40%"
+  }
+ }
+}

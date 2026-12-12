@@ -1513,5 +1513,35 @@
    "ok": true,
    "utm_content": "howto-combine-files-into-one-pdf-reel"
   }
+ },
+ {
+  "slug": "howto-app-not-showing-in-spotlight",
+  "app": "summonly",
+  "date": "2026-12-12",
+  "title": "App not showing up in Spotlight on Mac (reindex the Applications folder)",
+  "long_id": "gX-gxAVwNoo",
+  "short_id": "eALFPhPgt7Q",
+  "link_arm": "A",
+  "link_utm_content": "howto-app-not-showing-in-spotlight",
+  "short_utm_content": "howto-app-not-showing-in-spotlight-short",
+  "affiliate": null,
+  "sources": [
+   "https://discussions.apple.com/thread/256257105",
+   "https://discussions.apple.com/thread/255834181"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "gX-gxAVwNoo",
+    "caption_id": "AUieDaZrZ4FwEwDELtp57N72Zb57KhT7gV-AA0-c7zl3zRTzZlRrx33q"
+   },
+   "short": {
+    "video_id": "eALFPhPgt7Q",
+    "caption_id": "AUieDabXpJ9ixiE3EG74McZ62WRYGR0HYzxr7TA6WkiQt69LDhyAXiRI"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-app-not-showing-in-spotlight-reel"
+  }
  }
 ]
