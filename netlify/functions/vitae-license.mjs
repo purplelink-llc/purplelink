@@ -114,10 +114,13 @@ async function rateLimited(clientIp) {
   const day = new Date().toISOString().slice(0, 10);
   const digest = createHash("sha256").update(clientIp).digest("hex").slice(0, 16);
   const key = `rl:vitae-license:${day}:${digest}`;
-  const store = getStore("rate-limits");
-  const current = parseInt((await store.get(key)) || "0", 10) || 0;
-  if (current >= LICENSE_DAILY_LIMIT) return true;
-  await store.set(key, String(current + 1));
+  // Best effort: a rate-limit store fault must not stop a paying subscriber from refreshing their key.
+  try {
+    const store = getStore("rate-limits");
+    const current = parseInt((await store.get(key)) || "0", 10) || 0;
+    if (current >= LICENSE_DAILY_LIMIT) return true;
+    await store.set(key, String(current + 1));
+  } catch (err) { console.error("vitae-license: rate limit store unavailable:", err?.message); }
   return false;
 }
 
@@ -274,7 +277,13 @@ async function issue(sessionId, secretKey, pem) {
 }
 
 async function refresh(id, secretKey, pem) {
-  const mapping = await readMapping(id);
+  let mapping;
+  try {
+    mapping = await readMapping(id);
+  } catch (_) {
+    // A storage fault says nothing about the key: "try again", not a bare 500 and not "not found" (the app keeps its key).
+    return json(503, { error: "storage_unavailable", detail: "The license service is briefly unavailable. Try again in a minute." });
+  }
   if (!mapping) return json(404, { error: "not_found" });
   const got = await stripeGet(`/subscriptions/${encodeURIComponent(mapping.subscription)}`, secretKey);
   if (got.error) return got.error;

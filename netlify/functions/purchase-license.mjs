@@ -40,9 +40,12 @@ export default async function handler(request) {
   const day = new Date().toISOString().slice(0, 10);
   const limits = getStore("rate-limits");
   const rlKey = `rl:license:${day}:${createHash("sha256").update(ip).digest("hex").slice(0, 16)}`;
-  const used = parseInt((await limits.get(rlKey)) || "0", 10) || 0;
-  if (used >= DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many requests from this address today." });
-  await limits.set(rlKey, String(used + 1));
+  // Best effort: a rate-limit store fault must not stop a buyer seeing their key.
+  try {
+    const used = parseInt((await limits.get(rlKey)) || "0", 10) || 0;
+    if (used >= DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many requests from this address today." });
+    await limits.set(rlKey, String(used + 1));
+  } catch (err) { console.error("purchase-license: rate limit store unavailable:", err?.message); }
 
   const secretKey = Netlify.env.get("STRIPE_SECRET_KEY");
   if (!secretKey) return json(500, { error: "misconfigured" });
