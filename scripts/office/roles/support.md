@@ -5,7 +5,7 @@ title: Customer support
 hue: 150
 model: sonnet
 cwd: /Volumes/Extreme SSD/Purplelink LLC
-tools: Read, Grep, Glob, Write, Bash(python3:*), Bash(ls:*), Bash(gh:*)
+tools: Read, Grep, Glob, Bash(ls:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git fetch:*), Bash(git branch:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh run list:*), Bash(gh run view:*), Write
 shifts: Meta Business Suite: daily comments and messages | Weekly Stripe refund and dispute counts | Daily update
 queue_jobs: meta-business-inbox-daily, itch-feedback, community-answers
 ---

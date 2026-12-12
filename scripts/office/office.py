@@ -38,6 +38,7 @@ CAP = int(os.environ.get("OFFICE_CAP", "2"))
 PORT = 8765
 MAX_EVENTS = 300
 SHIFT_ACTIVE_S = 90
+QUEUE_CMD = f'python3 "{REPO / "scripts" / "queue" / "approval_queue.py"}"'
 
 DENY = [
     "Bash(git push origin main:*)", "Bash(git push -f:*)", "Bash(git push --force:*)",
@@ -48,7 +49,10 @@ DENY = [
 OFFICE_RULES = """
 You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrator session hands you tasks.
 - Follow CLAUDE.md and the memory rules exactly. Nothing outward (posts, emails, spend, sign-ups, replies) happens
-  directly: write an approval-queue item with scripts/queue/approval_queue.py new instead. Never approve items.
+  directly: write an approval-queue item with {queue} new FILE.md instead. Never approve items.
+- Code changes: commit on a branch in a worktree and report the branch and worktree path. Do not push or open PRs;
+  the manager reviews your branch and opens the PR. Your shell is limited to an allowlist; if a command is refused,
+  say which one and why you needed it instead of looking for another way.
 - Keep each reply short: what you did, what changed (PR links, files), what is left.
 - If you are blocked on something only Ben can decide, end your reply with one line: NEEDS BEN: <the question>.
 - Your notes file is {notes}. Read it at the start of a task; append one dated line when you learn something that
@@ -283,7 +287,7 @@ class Office:
         if not text:
             raise ValueError("empty message")
         with self.lock:
-            if w.running:
+            if w.running and w.task:   # after a result its stdin is closed; then the message becomes the next task
                 self._send(w, "Message from Ben (CEO), mid-task: " + text)
                 self._push_event(rid, {"kind": "ben", "text": text[:600]})
                 return {"delivered": "now"}
@@ -340,12 +344,13 @@ class Office:
 
     def command(self, w):
         r = w.role
-        prompt = r["brief"] + "\n" + OFFICE_RULES.format(notes=self.notes_path(r["id"]))
+        prompt = r["brief"] + "\n" + OFFICE_RULES.format(notes=self.notes_path(r["id"]), queue=QUEUE_CMD)
         cmd = [CLAUDE, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                "--model", r["model"], "--permission-mode", "acceptEdits",
-               "--append-system-prompt", prompt, "--settings", json.dumps({"outputStyle": "default"})]
-        if r["tools"]:
-            cmd += ["--allowedTools", *r["tools"]]
+               "--append-system-prompt", prompt, "--settings", json.dumps({"outputStyle": "default"}),
+               # no MCP servers or connectors (Gmail send, scheduled tasks, artifacts, the office itself)
+               "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}})]
+        cmd += ["--allowedTools", *r["tools"], *(f"Bash({QUEUE_CMD} {sub}:*)" for sub in ("new", "list", "lint"))]
         cmd += ["--disallowedTools", *DENY]
         if w.session_id:
             cmd += ["--resume", w.session_id]
@@ -440,7 +445,9 @@ class Office:
         if typ == "system" and e.get("subtype") == "init":
             w.session_id = e.get("session_id") or w.session_id
             src = e.get("apiKeySource")
-            self.log(ev="init", role=rid, session=w.session_id, apiKeySource=src, model=e.get("model"))
+            self.log(ev="init", role=rid, session=w.session_id, apiKeySource=src, model=e.get("model"),
+                     permissionMode=e.get("permissionMode"), mcp_servers=[m.get("name") for m in e.get("mcp_servers") or []],
+                     tools=len(e.get("tools") or []))
             if src not in (None, "none"):
                 w.held = True
                 self._push_event(rid, {"kind": "error", "text": f"refused: billing source {src}, not the plan"})
@@ -550,7 +557,8 @@ class Office:
             cmd = aq + ["reject", item_id, "--reason", reason or "not-now", "--text", "rejected by Ben in the office"]
         else:
             raise ValueError("bad action")
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+        env = dict(os.environ, PURPLELINK_QUEUE=str(QUEUE_DIR))
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=env)
         self.log(ev="queue", action=action, id=item_id, code=r.returncode)
         self.scan_queue()
         self.broadcast()
@@ -790,15 +798,18 @@ def poll_loop(office):
 def serve(port):
     HOME.mkdir(parents=True, exist_ok=True)
     token = secrets.token_urlsafe(24)
-    tok = HOME / "token"
-    tok.write_text(json.dumps({"token": token, "port": port, "pid": os.getpid()}))
-    os.chmod(tok, 0o600)
     office = Office(load_roles())
+    # Bind before writing the token: a second `serve` fails here and leaves the running daemon's token intact.
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(office, token, port))
+    httpd.daemon_threads = True
+    tok = HOME / "token"
+    tmp = HOME / "token.tmp"
+    tmp.write_text(json.dumps({"token": token, "port": port, "pid": os.getpid()}))
+    os.chmod(tmp, 0o600)
+    tmp.replace(tok)
     office.scan_queue()
     office.scan_shifts()
     threading.Thread(target=poll_loop, args=(office,), daemon=True).start()
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(office, token, port))
-    httpd.daemon_threads = True
     office.log(ev="serve", port=port, pid=os.getpid())
     print(f"office on http://127.0.0.1:{port}/", flush=True)
     office.schedule()
