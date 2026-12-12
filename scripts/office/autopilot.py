@@ -1,0 +1,492 @@
+"""Autopilot helpers for the Office: backlogs, reply markers, cron, plan usage, phone push, event triggers,
+the manager's pre-push checks and the morning digest. Pure functions and small I/O helpers; office.py wires them in.
+No model calls here: everything a trigger needs is read from files, `gh` or a public web page. Stdlib only.
+"""
+import datetime as dt
+import json
+import os
+import re
+import secrets
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+HOMEDIR = Path.home()
+
+# ---------- config (private, outside the repo) ----------
+
+DEFAULTS = {
+    "usage_limit_pct": 50,         # self-started work stops at this share of the weekly plan
+    "usage_max_age_s": 900,        # an older reading counts as unreadable
+    "self_start": True,
+    "self_start_every_h": 6,       # per role
+    "self_start_gap_min": 30,      # between any two self-starts
+    "daily_cap": 6,                # non-Ben tasks per role per day (backlog, trigger, self)
+    "stall_grace_h": 3,
+    "repos": [],                   # repos the manager may push to and whose PRs are watched; default: this repo
+    "itch": None,                  # {"role": "community", "pages": [url, ...]}
+    "private_paths": ["Outreach/", "docs/growth-briefs/", "docs/organic-traffic/", "docs/photo-licensing/",
+                      "site/search-index.json", "site/llms-full.txt", ".env", "credentials", ".claude/settings.local.json"],
+    "digest_hour": 8,
+}
+
+
+def load_config(home, repo):
+    cfg = dict(DEFAULTS)
+    try:
+        cfg.update(json.loads((Path(home) / "autopilot.json").read_text()))
+    except (OSError, ValueError):
+        pass
+    cfg["repos"] = [str(Path(r).resolve()) for r in (cfg.get("repos") or [str(repo)])]
+    return cfg
+
+
+# ---------- backlog file ----------
+# ~/.purplelink/office/<role>/backlog.md: one task per "- " line, top first. A trailing HTML comment carries the id,
+# source and dedup key; Ben can edit the file by hand and lines without the comment still work.
+
+META = re.compile(r"\s*<!--\s*(.*?)\s*-->\s*$")
+
+
+def new_id():
+    return secrets.token_hex(4)
+
+
+def parse_backlog(text):
+    items = []
+    for line in text.splitlines():
+        if not line.startswith("- "):
+            continue
+        body = line[2:]
+        if body.startswith("[ ] ") or body.startswith("[x] "):
+            body = body[4:]
+        meta = {}
+        m = META.search(body)
+        if m:
+            body = body[:m.start()]
+            for kv in m.group(1).split():
+                if "=" in kv:
+                    k, v = kv.split("=", 1)
+                    meta[k] = v
+        text_ = body.strip().replace("\\n", "\n")
+        if text_:
+            items.append({"id": meta.get("id") or new_id(), "text": text_, "src": meta.get("src", "backlog"),
+                          "key": meta.get("key"), "t": float(meta.get("t") or 0)})
+    return items
+
+
+def render_backlog(name, items):
+    lines = [f"# {name} backlog", "",
+             "Ranked: the top line runs first when a desk is free. One task per line starting with \"- \".", ""]
+    for it in items:
+        meta = f"id={it['id']} src={it.get('src') or 'backlog'}"
+        if it.get("key"):
+            meta += f" key={it['key']}"
+        if it.get("t"):
+            meta += f" t={int(it['t'])}"
+        lines.append(f"- {it['text'].replace(chr(10), ' ').strip()} <!-- {meta} -->")
+    return "\n".join(lines) + "\n"
+
+
+# ---------- reply markers ----------
+
+PROPOSE = re.compile(r"^PROPOSE(?:\s*\[([a-z0-9_-]+)\])?\s*:\s*(.+)$", re.I)
+
+
+def _clean(line):
+    return line.strip().lstrip("*_>` ").rstrip("*_` ").strip()
+
+
+def markers(text):
+    """BRANCH:, WORKTREE:, PROPOSE[...]: and NOTHING TO DO lines from a worker's reply."""
+    out = {"branch": None, "worktree": None, "proposals": [], "nothing": False}
+    for raw in (text or "").splitlines():
+        s = _clean(raw)
+        up = s.upper()
+        if up.startswith("BRANCH:"):
+            out["branch"] = s.split(":", 1)[1].strip().strip("`")
+        elif up.startswith("WORKTREE:"):
+            out["worktree"] = s.split(":", 1)[1].strip().strip("`")
+        elif up.startswith("NOTHING TO DO"):
+            out["nothing"] = True
+        else:
+            m = PROPOSE.match(s)
+            if m:
+                out["proposals"].append({"role": m.group(1), "text": m.group(2).strip()})
+    return out
+
+
+def manager_verdict(text):
+    """VERDICT: ship|reject <why>, TITLE: ..., BODY: (rest)."""
+    verdict, why, title, body = None, "", "", []
+    in_body = False
+    for raw in (text or "").splitlines():
+        s = _clean(raw)
+        up = s.upper()
+        if in_body:
+            body.append(raw.rstrip())
+        elif up.startswith("VERDICT:"):
+            v = s.split(":", 1)[1].strip()
+            verdict = v.split()[0].lower() if v else None
+            why = v[len(verdict or ""):].strip(" -:")
+        elif up.startswith("TITLE:"):
+            title = s.split(":", 1)[1].strip()
+        elif up.startswith("BODY:"):
+            in_body = True
+            rest = s.split(":", 1)[1].strip()
+            if rest:
+                body.append(rest)
+    return {"verdict": verdict if verdict in ("ship", "reject") else None, "why": why, "title": title,
+            "body": "\n".join(body).strip()}
+
+
+# ---------- cron (5 fields, local time) ----------
+
+def _field(spec, lo, hi):
+    vals = set()
+    for part in spec.split(","):
+        step = 1
+        if "/" in part:
+            part, s = part.split("/", 1)
+            step = int(s)
+        if part in ("*", ""):
+            a, b = lo, hi
+        elif "-" in part:
+            a, b = (int(x) for x in part.split("-", 1))
+        else:
+            a = int(part)
+            b = hi if step > 1 else a
+        vals.update(range(a, b + 1, step))
+    return vals
+
+
+def parse_cron(expr):
+    f = expr.split()
+    if len(f) != 5:
+        raise ValueError(f"cron needs 5 fields: {expr!r}")
+    dow = {d % 7 for d in _field(f[4], 0, 7)}
+    return {"min": _field(f[0], 0, 59), "hour": _field(f[1], 0, 23), "dom": _field(f[2], 1, 31),
+            "mon": _field(f[3], 1, 12), "dow": dow, "dom_any": f[2] == "*", "dow_any": f[4] == "*"}
+
+
+def _day_ok(c, d):
+    dom_ok, dow_ok = d.day in c["dom"], (d.isoweekday() % 7) in c["dow"]
+    if c["dom_any"] or c["dow_any"]:
+        return dom_ok and dow_ok
+    return dom_ok or dow_ok   # cron: both restricted means either
+
+
+def cron_prev(expr, before):
+    """Latest fire time <= `before` (naive local datetime), or None within 400 days."""
+    c = parse_cron(expr)
+    t = before.replace(second=0, microsecond=0)
+    floor = t - dt.timedelta(days=400)
+    while t > floor:
+        if t.month not in c["mon"] or not _day_ok(c, t):
+            t = t.replace(hour=0, minute=0) - dt.timedelta(minutes=1)
+        elif t.hour not in c["hour"]:
+            t = t.replace(minute=0) - dt.timedelta(minutes=1)
+        elif t.minute not in c["min"]:
+            t -= dt.timedelta(minutes=1)
+        else:
+            return t
+    return None
+
+
+def _iso(s):
+    if not s:
+        return None
+    try:
+        return dt.datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def newest_task_registry(root=None):
+    """The app's scheduled-tasks.json (all account folders are kept in sync; take the newest live one)."""
+    if os.environ.get("OFFICE_SCHED_FILE"):
+        return Path(os.environ["OFFICE_SCHED_FILE"])
+    root = Path(root or HOMEDIR / "Library" / "Application Support" / "Claude" / "claude-code-sessions")
+    best = None
+    for p in root.glob("*/*/scheduled-tasks.json"):
+        if "." in p.parent.name:          # backups such as <id>.pre-link-..., <id>.symlink-...
+            continue
+        try:
+            if not best or p.stat().st_mtime > best.stat().st_mtime:
+                best = p
+        except OSError:
+            pass
+    return best
+
+
+def stalled_tasks(registry, owner_of, now_ts, grace_h):
+    """Enabled cron tasks owned by a role whose last fire before (now - grace) never ran.
+    owner_of(display_name, task_id) -> role id or None. Returns [{key, role, id, name, cron, due, last}]."""
+    try:
+        tasks = json.loads(Path(registry).read_text()).get("scheduledTasks") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+    out = []
+    cut = dt.datetime.fromtimestamp(now_ts - grace_h * 3600)
+    for t in tasks:
+        if not t.get("enabled") or not t.get("cronExpression"):
+            continue
+        rid = owner_of(t.get("displayName") or "", t.get("id") or "")
+        if not rid:
+            continue
+        try:
+            due = cron_prev(t["cronExpression"], cut)
+        except (ValueError, KeyError):
+            continue
+        if not due:
+            continue
+        due_ts = due.timestamp()
+        if (t.get("createdAt") or 0) / 1000 > due_ts:
+            continue
+        last = max([x for x in (_iso(t.get("lastRunAt")), _iso(t.get("lastScheduledFor"))) if x] or [0])
+        if last >= due_ts - 60:
+            continue
+        out.append({"key": f"stall:{t['id']}:{int(due_ts)}", "role": rid, "id": t["id"],
+                    "name": t.get("displayName") or t["id"], "cron": t["cronExpression"], "due": due_ts,
+                    "last": last or None})
+    return out
+
+
+# ---------- plan usage ----------
+
+def usage_from_payload(d):
+    """Weekly share of the plan used, 0-100: the larger of seven_day.utilization and any weekly limit's percent."""
+    vals = []
+    sd = d.get("seven_day") or {}
+    if isinstance(sd.get("utilization"), (int, float)):
+        vals.append(float(sd["utilization"]))
+    for lim in d.get("limits") or []:
+        if lim.get("group") == "weekly" and isinstance(lim.get("percent_precise", lim.get("percent")), (int, float)):
+            vals.append(float(lim.get("percent_precise", lim.get("percent"))))
+    if not vals:
+        raise ValueError("no weekly usage in the reply")
+    return {"pct": max(vals), "resets_at": sd.get("resets_at")}
+
+
+def read_usage():
+    """Read the weekly plan usage the way /usage does: the CLI's own OAuth token from the login keychain, sent only to
+    api.anthropic.com. Never refreshes or writes the token, never logs it. Raises on anything unexpected."""
+    override = os.environ.get("OFFICE_USAGE_FILE")   # tests and the demo daemon only
+    if override:
+        return usage_from_payload(json.loads(Path(override).read_text()))
+    r = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", "Claude Code-credentials", "-w"],
+                       capture_output=True, text=True, timeout=15)
+    if r.returncode != 0:
+        raise RuntimeError("keychain item not readable")
+    oauth = json.loads(r.stdout).get("claudeAiOauth") or {}
+    tok = oauth.get("accessToken")
+    if not tok:
+        raise RuntimeError("no OAuth token (CLI not signed in to the plan)")
+    if oauth.get("expiresAt") and oauth["expiresAt"] / 1000 < time.time() + 60:
+        raise RuntimeError("OAuth token expired; it renews the next time Claude Code runs")
+    req = urllib.request.Request("https://api.anthropic.com/api/oauth/usage", headers={
+        "Authorization": "Bearer " + tok, "anthropic-beta": "oauth-2025-04-20", "User-Agent": "purplelink-office"})
+    try:
+        body = urllib.request.urlopen(req, timeout=20).read()
+    except Exception as ex:   # HTTPError carries no token; say only the status
+        raise RuntimeError(f"usage endpoint: {getattr(ex, 'code', type(ex).__name__)}") from None
+    return usage_from_payload(json.loads(body))
+
+
+# ---------- phone push (ntfy, the route output-watch already uses) ----------
+
+def ntfy_target():
+    paths = [Path(os.environ["OFFICE_NTFY_ENV"])] if os.environ.get("OFFICE_NTFY_ENV") else \
+        [HOMEDIR / ".config/purplelink/ntfy.env", HOMEDIR / ".config/xarb/ntfy.env"]
+    for p in paths:
+        try:
+            d = dict(l.split("=", 1) for l in p.read_text().splitlines() if "=" in l and not l.startswith("#"))
+        except OSError:
+            continue
+        if d.get("NTFY_TOPIC", "").strip():
+            return d.get("NTFY_SERVER", "https://ntfy.sh").strip().rstrip("/"), d["NTFY_TOPIC"].strip()
+    return None
+
+
+def push(title, body, priority="high"):
+    """True when the push was accepted. The topic is never logged or printed."""
+    tgt = ntfy_target()
+    if not tgt:
+        return False
+    server, topic = tgt
+    req = urllib.request.Request(f"{server}/{topic}", data=body.encode()[:3000], method="POST",
+                                 headers={"Title": title.encode("ascii", "replace").decode()[:200],
+                                          "Priority": priority, "Tags": "dog"})
+    try:
+        urllib.request.urlopen(req, timeout=15).read()
+        return True
+    except Exception:
+        return False
+
+
+# ---------- triggers ----------
+
+FAILED = {"FAILURE", "TIMED_OUT", "CANCELLED", "ACTION_REQUIRED", "STARTUP_FAILURE", "ERROR"}
+GREEN = {"SUCCESS", "NEUTRAL", "SKIPPED"}
+
+
+def check_states(rollup):
+    """gh statusCheckRollup -> list of (name, state) with state in pending/green/failed."""
+    out = []
+    for c in rollup or []:
+        name = c.get("name") or c.get("context") or "?"
+        concl = (c.get("conclusion") or "").upper()
+        st = (c.get("state") or "").upper()
+        status = (c.get("status") or "").upper()
+        if concl in FAILED or st in FAILED:
+            out.append((name, "failed"))
+        elif concl in GREEN or st == "SUCCESS":
+            out.append((name, "green"))
+        elif status == "COMPLETED" and not concl:
+            out.append((name, "green"))
+        else:
+            out.append((name, "pending"))
+    return out
+
+
+def failing_prs(prs, owner_of_branch):
+    """Open PRs with a failed check, mapped to a role by branch. -> [{key, role|None, number, url, branch, title, failed}]"""
+    out = []
+    for p in prs or []:
+        failed = [n for n, s in check_states(p.get("statusCheckRollup")) if s == "failed"]
+        if not failed:
+            continue
+        out.append({"key": f"ci:{p.get('url')}:{p.get('headRefOid')}", "role": owner_of_branch(p.get("headRefName") or ""),
+                    "number": p.get("number"), "url": p.get("url"), "branch": p.get("headRefName"),
+                    "title": p.get("title"), "failed": failed[:5]})
+    return out
+
+
+ITCH_POST = re.compile(r'id="post-(\d+)"|data-post_id="(\d+)"|data-post=\'\{"id":(\d+)')
+
+
+def itch_post_ids(html):
+    return sorted({int(next(g for g in m.groups() if g)) for m in ITCH_POST.finditer(html or "")})
+
+
+def fetch_page(url, timeout=20):
+    req = urllib.request.Request(url, headers={"User-Agent": "purplelink-office-bot/1.0 (+https://purplelink.llc)"})
+    return urllib.request.urlopen(req, timeout=timeout).read(2_000_000).decode("utf-8", "replace")
+
+
+# ---------- manager: deterministic checks before a push ----------
+
+ATTRIB = re.compile(r"co-authored-by:.*(claude|anthropic)|generated with \[?claude|noreply@anthropic\.com|claude-session:",
+                    re.I)
+DEPLOY_NOW = re.compile(r"\[deploy now\]", re.I)
+
+
+def run(cmd, cwd, timeout=120, env=None):
+    r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env)
+    return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
+
+
+def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
+    """Everything that must hold before the daemon pushes a worker's branch. Returns (problems, info)."""
+    probs, info = [], {}
+    wt = Path(worktree or "")
+    try:
+        wt = wt.resolve()
+    except OSError:
+        pass
+    if not worktree or not wt.is_dir():
+        return [f"worktree {worktree!r} not found"], info
+    if not str(wt).startswith(str(Path(worktrees_root).resolve()) + os.sep):
+        probs.append(f"worktree is outside {worktrees_root}")
+    if not branch or not branch.startswith(f"office/{rid}/") or ".." in branch or branch.endswith("/"):
+        probs.append(f"branch must be office/{rid}/<name>, got {branch!r}")
+    code, head, _ = run([git, "rev-parse", "--abbrev-ref", "HEAD"], wt)
+    if code or head != branch:
+        probs.append(f"worktree is on {head!r}, not {branch!r}")
+    code, common, _ = run([git, "rev-parse", "--path-format=absolute", "--git-common-dir"], wt)
+    repo = str(Path(common).parent.resolve()) if not code else ""
+    info["repo"] = repo
+    if repo not in cfg["repos"]:
+        probs.append(f"repo {repo or '?'} is not in the manager's repo list")
+    if probs:
+        return probs, info
+    run([git, "fetch", "-q", "origin", "main"], wt, timeout=180)
+    code, me, _ = run([git, "config", "user.email"], repo)
+    code, log, err = run([git, "log", "origin/main..HEAD", "--format=%H%x1f%ae%x1f%ce%x1f%B%x1e"], wt)
+    commits = [c.strip("\n").split("\x1f") for c in log.split("\x1e") if c.strip()]
+    info["commits"] = len(commits)
+    if code:
+        probs.append(f"git log failed: {err[:200]}")
+    elif not commits:
+        probs.append("no commits ahead of origin/main")
+    for sha, ae, ce, body in commits:
+        if me and (ae != me or ce != me):
+            probs.append(f"commit {sha[:9]} is not authored and committed as the repo's git user")
+        if ATTRIB.search(body):
+            probs.append(f"commit {sha[:9]} credits Claude")
+        if DEPLOY_NOW.search(body):
+            probs.append(f"commit {sha[:9]} carries the deploy-now marker")
+    code, files, _ = run([git, "diff", "--name-only", "origin/main...HEAD"], wt)
+    info["files"] = files.splitlines()
+    for f in info["files"]:
+        for p in cfg["private_paths"]:
+            if f == p or f.startswith(p) or (not p.endswith("/") and Path(f).name == p):
+                probs.append(f"{f} is private and must not go to the public repo")
+    return probs, info
+
+
+def text_problems(*texts):
+    probs = []
+    for t in texts:
+        if ATTRIB.search(t or ""):
+            probs.append("PR text credits Claude")
+        if DEPLOY_NOW.search(t or ""):
+            probs.append("PR text carries the deploy-now marker")
+    return probs
+
+
+# ---------- digest ----------
+
+def fmt_t(ts):
+    return time.strftime("%a %H:%M", time.localtime(ts)) if ts else "?"
+
+
+def render_digest(date, since, done, proposals, asks, usage, gate, queue_waiting, unowned, prs_open):
+    L = [f"# Office digest, {date}", "", f"Since {fmt_t(since)}.", ""]
+    if usage.get("ok"):
+        L.append(f"Plan usage this week: {usage['pct']:.0f}% (self-started work stops at {usage['limit']}%)"
+                 + (f", resets {usage['resets_at'][:16].replace('T', ' ')} UTC" if usage.get("resets_at") else "") + ".")
+    else:
+        L.append(f"Plan usage: not readable ({usage.get('error') or 'no reading'}), so self-started work is stopped.")
+    L.append(f"Self-started work: {'running' if gate['open'] else 'stopped: ' + gate['why']}.")
+    L += ["", f"## Ran overnight ({len(done)})"]
+    for d in done:
+        tail = f" PR {d['pr']['url']} ({d['pr'].get('state', '')})" if d.get("pr") else ""
+        tail += f" Branch {d['branch']}." if d.get("branch") and not d.get("pr") else ""
+        L.append(f"- {fmt_t(d['t'])} {d['role']} [{d['origin']}]: {clip(d['task'], 120)} -> {clip(d['text'], 220)}{tail}")
+    if not done:
+        L.append("- Nothing.")
+    L += ["", "## Waiting on Ben"]
+    for name, q in asks:
+        L.append(f"- Question from {name}: {clip(q, 240)}")
+    for p in proposals:
+        L.append(f"- Proposal from {p['from_role']} (for {p['role']}): {p.get('title') or ''}. {clip(p['text'], 240)}")
+    if queue_waiting:
+        L.append(f"- {queue_waiting} approval-queue item(s) pending.")
+    new_done = [d for d in done if d.get("status") == "new"]
+    if new_done:
+        L.append(f"- {len(new_done)} finished task(s) to review in the Done tray.")
+    if not (asks or proposals or queue_waiting or new_done):
+        L.append("- Nothing.")
+    if prs_open:
+        L += ["", "## Office PRs in flight"] + [f"- {j['branch']}: {j['state']} {j.get('pr_url') or ''}".rstrip()
+                                                for j in prs_open]
+    if unowned:
+        L += ["", "## Events no worker owns"] + [f"- {clip(u, 200)}" for u in unowned[-10:]]
+    return "\n".join(L) + "\n"
+
+
+def clip(s, n):
+    s = " ".join(str(s or "").split())
+    return s if len(s) <= n else s[: n - 1] + "…"

@@ -330,8 +330,10 @@
     $("pill-desks").textContent = `${state.running} of ${state.cap} at work`;
     $("pill-queue").textContent = `${state.queue_total} waiting for approval`;
     $("pill-paused").hidden = !state.paused;
+    renderUsage();
     const asks = state.workers.filter((w) => w.needs_ben).length;
-    const ceo = asks + state.unassigned_queue.length;
+    const fresh = (state.done || []).filter((d) => d.status === "new").length;
+    const ceo = asks + state.unassigned_queue.length + (state.proposals || []).length + fresh;
     $("ceo-count").textContent = ceo;
 
     renderFloors();
@@ -411,6 +413,111 @@
       el("text", { x: x + 17.5, y: y + 25, "text-anchor": "middle", class: "note-text" }, g).textContent = clip(name, 8);
     });
     if (!counts.length) el("text", { x: lay.board.x + 61, y: lay.board.y + 48, "text-anchor": "middle", class: "board-title" }, g).textContent = "All clear";
+  }
+
+  function renderUsage() {
+    const u = state.usage || {}, g = state.gate || {}, pill = $("pill-usage");
+    if (!state.usage) { pill.textContent = ""; return; }
+    const pct = u.pct === null || u.pct === undefined ? "?" : `${Math.round(u.pct)}%`;
+    pill.textContent = `Plan this week ${pct} of ${u.limit}%` + (g.open ? "" : " · self-start stopped");
+    pill.className = "pill " + (g.open ? "pill-ok" : u.pct === null || u.pct === undefined ? "pill-off" : "pill-warn");
+    pill.title = g.open ? "Backlog, event and self-started work runs until weekly usage reaches the limit. Your own tasks always run."
+      : `Stopped: ${g.why}. Your own tasks still run.`;
+  }
+
+  // Inputs keep their text (and focus) across the re-render that every state update causes.
+  function keepInputs(body, build) {
+    const vals = {};
+    let focus = null;
+    for (const n of body.querySelectorAll("[data-keep]")) {
+      vals[n.dataset.keep] = n.value;
+      if (document.activeElement === n) focus = n.dataset.keep;
+    }
+    build();
+    for (const n of body.querySelectorAll("[data-keep]")) {
+      if (vals[n.dataset.keep] !== undefined) n.value = vals[n.dataset.keep];
+      if (focus === n.dataset.keep) { n.focus(); if (n.setSelectionRange) n.setSelectionRange(n.value.length, n.value.length); }
+    }
+  }
+
+  const ORIGIN = { ben: "your task", backlog: "backlog", trigger: "event", self: "self-started", proposal: "approved proposal" };
+  const nameOf = (rid) => ((state.workers || []).find((w) => w.id === rid) || {}).name || rid;
+  const link = (url, text) => h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, text);
+
+  function backlogSection(w) {
+    const out = h("p", { class: "out" });
+    const call = (path, body) => api("POST", path, body).then(() => (out.textContent = "")).catch((e) => (out.textContent = e.message));
+    const items = w.backlog || [];
+    const list = h("ol", { class: "bl" }, ...items.map((it, i) => h("li", {},
+      h("span", { class: "bl-text" }, clip(it.text, 220), it.src && it.src !== "backlog" ? h("small", {}, ` · ${it.src}`) : null),
+      h("span", { class: "bl-act" },
+        h("button", { class: "btn btn-sm", type: "button", "aria-label": `Move up: ${clip(it.text, 40)}`, disabled: i === 0 ? "" : null,
+          on: { click: () => call("/api/backlog/move", { role: w.id, id: it.id, to: "up" }) } }, "Up"),
+        h("button", { class: "btn btn-sm", type: "button", "aria-label": `Move down: ${clip(it.text, 40)}`, disabled: i === items.length - 1 ? "" : null,
+          on: { click: () => call("/api/backlog/move", { role: w.id, id: it.id, to: "down" }) } }, "Down"),
+        h("button", { class: "btn btn-danger btn-sm", type: "button", "aria-label": `Remove: ${clip(it.text, 40)}`,
+          on: { click: () => call("/api/backlog/remove", { role: w.id, id: it.id }) } }, "Remove")))));
+    const input = h("input", { type: "text", "data-keep": `bl-${w.id}`, "aria-label": `Add to ${w.name}'s backlog`,
+      placeholder: "Add a task: goal, area, what done looks like", autocomplete: "off" });
+    const add = h("button", { class: "btn btn-sm", type: "button" }, "Add to backlog");
+    add.addEventListener("click", async () => {
+      if (!input.value.trim()) return;
+      add.disabled = true;
+      try { await api("POST", "/api/backlog/add", { role: w.id, task: input.value }); input.value = ""; out.textContent = ""; }
+      catch (e) { out.textContent = e.message; }
+      add.disabled = false;
+    });
+    return [h("h3", {}, `Backlog (${items.length})`),
+      h("p", { class: "muted" }, "Runs top first when a desk is free and plan usage is under the limit."),
+      items.length ? list : h("p", { class: "muted" }, "Empty. When it stays empty the worker may pick its own task inside its role."),
+      h("div", { class: "row" }, input, add), out];
+  }
+
+  function doneCard(d) {
+    const out = h("p", { class: "out" });
+    const act = async (kind, btn, extra) => {
+      btn.disabled = true;
+      try { const r = await api("POST", `/api/done/${kind}`, { id: d.id, ...(extra || {}) }); out.textContent = r.status || "Done"; }
+      catch (e) { out.textContent = e.message; btn.disabled = false; }
+    };
+    const kids = [
+      h("p", {}, h("strong", {}, nameOf(d.role)), ` · ${ORIGIN[d.origin] || d.origin} · ${ago(d.t)}`, d.ok ? "" : " · ended with an error"),
+      h("small", {}, clip(d.task, 200)),
+      h("div", { class: "task" }, clip(d.text, 700)),
+    ];
+    if (d.branch) kids.push(h("small", {}, `Branch ${d.branch}`));
+    if (d.pr) kids.push(h("p", {}, link(d.pr.url, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
+    if (d.manager) kids.push(h("small", { class: "mgr" }, `Manager: ${d.manager}`));
+    if (d.status === "new") {
+      const ok = h("button", { class: "btn btn-good btn-sm", type: "button" }, "Approve");
+      const no = h("button", { class: "btn btn-danger btn-sm", type: "button" }, "Reject");
+      const ta = h("textarea", { "data-keep": `fu-${d.id}`, "aria-label": "Follow-up question", placeholder: "Ask a follow-up: goes to the worker as your task" });
+      const fu = h("button", { class: "btn btn-sm", type: "button" }, "Ask follow-up");
+      ok.addEventListener("click", () => act("approve", ok));
+      no.addEventListener("click", () => act("reject", no));
+      fu.addEventListener("click", () => { if (ta.value.trim()) act("followup", fu, { text: ta.value }); });
+      kids.push(h("div", { class: "row" }, ok, no), ta, h("div", { class: "row" }, fu));
+    } else kids.push(h("small", {}, `You: ${d.status}`));
+    kids.push(out);
+    return h("div", { class: `q done done-${d.status}` }, ...kids);
+  }
+
+  function proposalCard(p) {
+    const out = h("p", { class: "out" });
+    const sel = h("select", { "aria-label": "Worker for this proposal" },
+      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === p.role ? "" : null }, `${w.name} (${w.title})`)));
+    const act = async (kind, btn) => {
+      btn.disabled = true;
+      try { const r = await api("POST", `/api/proposals/${kind}`, { id: p.id, role: sel.value }); out.textContent = r.status; }
+      catch (e) { out.textContent = e.message; btn.disabled = false; }
+    };
+    const ok = h("button", { class: "btn btn-good btn-sm", type: "button" }, "Approve");
+    const no = h("button", { class: "btn btn-danger btn-sm", type: "button" }, "Reject");
+    ok.addEventListener("click", () => act("approve", ok));
+    no.addEventListener("click", () => act("reject", no));
+    return h("div", { class: "q" }, h("p", {}, h("strong", {}, p.title || "Proposal")),
+      h("small", {}, `From ${nameOf(p.from_role)} · ${ago(p.t)}`), h("div", { class: "task" }, clip(p.text, 900)),
+      h("div", { class: "row" }, h("span", { class: "muted" }, "Run by"), sel, ok, no), out);
   }
 
   function statusWord(w) {
@@ -547,21 +654,22 @@
       h("span", { class: `k k-${e.kind}` }, e.kind + (e.tool ? " " + e.tool : "")), clip(e.text, 900))));
     const shift = w.shift || {};
 
-    body.replaceChildren(
+    keepInputs(body, () => body.replaceChildren(
       h("p", { class: "persona" }, `${BREED_LABEL[w.breed] || "Dog"} in a ${OUTFIT_LABEL[w.outfit] || "sweater"}. ${w.persona || ""}`),
       w.needs_ben ? h("div", { class: "task ask" }, `Question for you: ${w.needs_ben}`) : null,
       h("h3", {}, "Now"),
-      h("div", { class: "task" }, w.task ? w.task : (w.pose === "shift" ? `On shift: ${shift.active.title}` : "No task. Napping in the break room.")),
+      h("div", { class: "task" }, w.task ? (w.origin && w.origin !== "ben" ? `[${ORIGIN[w.origin] || w.origin}] ` : "") + w.task : (w.pose === "shift" ? `On shift: ${shift.active.title}` : "No task. Napping in the break room.")),
       w.inbox.length ? h("p", { class: "muted" }, `${w.inbox.length} waiting in the inbox${w.held ? " (held)" : ""}`) : null,
       h("div", { class: "row" }, hold, stop),
       h("h3", {}, "Talk to " + w.name), msg, h("div", { class: "row" }, send), fb,
+      ...backlogSection(w),
       h("h3", {}, "Live"), evs.length ? log : h("p", { class: "muted" }, "Nothing yet this session."),
       w.last_result ? h("div", {}, h("h3", {}, `Last result, ${ago(w.last_result.t)}`), h("div", { class: "task" }, clip(w.last_result.text, 1500))) : null,
       h("h3", {}, "Scheduled shifts"),
       h("p", { class: "muted" }, shift.last ? `Last: ${shift.last.title}, ${ago(shift.last.t)}` : "None seen in the last 36 h."),
       h("h3", {}, `Waiting for your approval (${w.queue.length})`),
       ...(w.queue.length ? w.queue.map(queueCard) : [h("p", { class: "muted" }, "Nothing pending.")]),
-    );
+    ));
     const newLog = body.querySelector(".log");
     if (newLog && atBottom) newLog.scrollTop = newLog.scrollHeight;
     else if (newLog && keepLog) newLog.scrollTop = keepLog.scrollTop;
@@ -571,15 +679,34 @@
   function renderCeo() {
     setHead(BEN, "CEO · your inbox");
     const asks = state.workers.filter((w) => w.needs_ben);
-    $("panel-body").replaceChildren(
+    const body = $("panel-body");
+    const done = state.done || [], props = state.proposals || [], jobs = state.jobs || [];
+    const fresh = done.filter((d) => d.status === "new"), older = done.filter((d) => d.status !== "new").slice(0, 8);
+    const g = state.gate || {};
+    keepInputs(body, () => body.replaceChildren(
       h("p", { class: "persona" }, `Shiba Inu in a ${OUTFIT_LABEL.blazer}. ${BEN.persona}`),
       h("h3", {}, `Questions (${asks.length})`),
       ...(asks.length ? asks.map((w) => h("div", { class: "task ask" }, h("strong", {}, w.name + ": "), w.needs_ben,
         h("div", { class: "row" }, h("button", { class: "btn btn-sm", type: "button", on: { click: () => openPanel(w.id) } }, "Answer"))))
         : [h("p", { class: "muted" }, "None.")]),
+      h("h3", {}, `Proposed (${props.length})`),
+      h("p", { class: "muted" }, "Ideas outside a worker's role. Nothing here runs until you approve it."),
+      ...(props.length ? props.map(proposalCard) : [h("p", { class: "muted" }, "None.")]),
+      h("h3", {}, `Done tray (${fresh.length} new)`),
+      ...(fresh.length ? fresh.map(doneCard) : [h("p", { class: "muted" }, "Nothing new.")]),
+      older.length ? h("details", {}, h("summary", {}, `Earlier (${older.length})`), ...older.map(doneCard)) : null,
+      h("h3", {}, `Office PRs in flight (${jobs.length})`),
+      ...(jobs.length ? jobs.map((j) => h("div", { class: "q" }, h("p", {}, h("strong", {}, nameOf(j.role)), ` · ${j.branch}`),
+        h("small", {}, j.state.replace("_", " ") + (j.why ? `: ${j.why}` : "")), j.pr_url ? h("p", {}, link(j.pr_url, "Open PR")) : null))
+        : [h("p", { class: "muted" }, "None. The manager opens a PR for each finished branch and squash-merges it when every check is green.")]),
       h("h3", {}, `Approvals no worker owns (${state.unassigned_queue.length})`),
       ...state.unassigned_queue.map(queueCard),
-    );
+      h("h3", {}, "Self-started work"),
+      h("p", { class: "muted" }, g.open ? `Running. Backlogs, events and self-start stop at ${(state.usage || {}).limit}% of the weekly plan.`
+        : `Stopped: ${g.why}. Your own tasks still run.`),
+      h("h3", {}, "Morning digest"),
+      state.digest ? h("div", { class: "task digest" }, state.digest.text) : h("p", { class: "muted" }, "The first digest is written at 08:00."),
+    ));
   }
 
   // ---------- live ----------
