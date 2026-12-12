@@ -24,7 +24,7 @@
   "@graph": [
     {
       "@type": "WebApplication",
-      "dateModified": "2026-09-24",
+      "dateModified": "2026-12-04",
       "name": "Abstract Checker",
       "url": "https://purplelink.llc/tools/abstract-checker/",
       "description": "Paste an abstract, pick a journal or conference, and see the word count against its limit, plus the sections and reference style it expects. Free.",
@@ -115,6 +115,14 @@
         },
         {
           "@type": "Question",
+          "name": "How long can an Elsevier highlight be?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "At most 85 characters, spaces included. Elsevier asks for three to five highlights per article, and three to four for Cell Press titles. The Highlights check on this page counts each line for you. Some journals set their own rules, so the journal’s guide for authors wins when it differs."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "Are the limits current?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -138,6 +146,7 @@
     <script src="/motion.js" defer></script>
     <link rel="stylesheet" href="/tools/abstract-checker/abstract-checker.css">
     <script src="/tools/abstract-checker/abstract-checker.js" defer></script>
+    <script src="/tools/abstract-checker/highlights.js" defer></script>
     <script src="/buddy-chat/loader.js" defer></script>
     <script src="/tools/shell.js" defer></script>
   </head>
@@ -293,7 +302,7 @@
         <p class="eyebrow">Free web tool</p>
         <h1>Abstract Checker</h1>
         <p>Paste your abstract and pick where it is going. You get the word count against that venue's limit, and the sections, reference style and review type it expects. <strong>Nothing you paste leaves your browser.</strong></p>
-        <p class="page-updated">Updated <time datetime="2026-09-24">September 24, 2026</time></p>
+        <p class="page-updated">Updated <time datetime="2026-12-04">December 4, 2026</time></p>
       </div>
 
       <div class="tool-app ac-app">
@@ -309,6 +318,13 @@
         <label for="ac-text" class="ac-label">Abstract</label>
         <textarea id="ac-text" class="ac-textarea" rows="10" spellcheck="true" placeholder="Paste the abstract, as plain text or LaTeX."></textarea>
         <div class="ac-result" id="ac-result" aria-live="polite"></div>
+        <div class="ac-highlights">
+          <label for="hl-text" class="ac-label">Highlights (optional)</label>
+          <textarea id="hl-text" class="ac-textarea" rows="5" spellcheck="true" aria-describedby="hl-help" placeholder="One highlight per line."></textarea>
+          <p class="ac-source" id="hl-help">One highlight per line. Each is counted in characters, spaces included, against 85.</p>
+          <label class="hl-switch" for="hl-cell"><input type="checkbox" id="hl-cell"> Cell Press title (three to four highlights)</label>
+          <div class="ac-result" id="hl-result" aria-live="polite"></div>
+        </div>
         <section class="ac-facts" id="ac-venue-facts" aria-live="polite" hidden></section>
         <p class="tool-next" data-tool-next="#ac-venue-facts" hidden>The <a data-track="tool_next" data-track-meta="abstract-checker" href="/tools/paper-review/#faq-journals">Journal Pack</a> ($24 with a Paper Review) checks the whole manuscript against these rules: main-text length, required sections and reference style, alongside seven AI reviewers.</p>
       </div>
@@ -332,6 +348,13 @@
         <p>The comment is removed, the citation is removed, and <code>$n$</code> counts as one word, which leaves nine: We, study, the math, firms, and, find, that, effects, persist. Against Science&rsquo;s 125-word limit the page would report 116 to spare.</p>
       </section>
 
+      <section class="tool-howto">
+        <h2>Highlights: what Elsevier asks for</h2>
+        <p>Elsevier asks for three to five highlights with an article, and three to four for Cell Press titles. Each one can be at most 85 characters, spaces included. They should cover the core results only, and Elsevier asks authors to avoid jargon, acronyms and abbreviations.</p>
+        <p>Highlights go in a separate Word file named &ldquo;Highlights&rdquo;, chosen from the file-type list when you upload, unless the journal says otherwise. Some journals require them and others leave them optional. The numbers come from Elsevier&rsquo;s page on <a href="https://www.elsevier.com/researcher/author/tools-and-resources/highlights" rel="noopener">highlights of journal articles</a> and its support answer on <a href="https://www.elsevier.support/publishing/answer/how-do-i-include-highlights-with-my-manuscript" rel="noopener">including highlights with a manuscript</a>, both read on December 4, 2026. The journal&rsquo;s own guide for authors wins when it differs. Other publishers set their own limits, and this check covers Elsevier and Cell Press only.</p>
+        <p>The check strips LaTeX the way the abstract count does, so comments, citations and commands are not counted. The 85 characters apply to what the reader sees. Inline math counts as the text inside the dollar signs. Notes about a leading bullet or a possible acronym are only hints. Writing for Elsevier in LaTeX? The <a href="/templates/elsevier-elsarticle/">Elsevier elsarticle template</a> page covers the class and its highlights environment.</p>
+      </section>
+
       <section class="tool-faq">
         <h2>Questions</h2>
         <p>Before you submit, you can also <a href="/guides/check-manuscript-word-limit/">check a manuscript against a journal word limit</a>.</p>
@@ -341,6 +364,7 @@
         <details><summary>My venue is not on the list. Can I still use it?</summary><div class="faq-body">Yes. Choose &ldquo;Another venue: enter the limit&rdquo;, type the word limit from the instructions for authors, and the count and bar work the same way. You will not get the section and reference-style notes for a venue the tool does not know.</div></details>
         <details><summary>Does it count my title, keywords or references?</summary><div class="faq-body">It counts whatever you paste and nothing else. If the limit applies to the abstract alone, paste only the abstract. If a venue counts the title or keywords inside the limit, add them to the box before you check.</div></details>
         <details><summary>Why does the venue&rsquo;s own system show a different number?</summary><div class="faq-body">Counters disagree about hyphenated words, numbers, symbols, math and special characters. This one counts each space-separated piece of text that contains a letter or digit, so a hyphenated word counts once. Leave a few words of margin below the limit.</div></details>
+        <details><summary>How long can an Elsevier highlight be?</summary><div class="faq-body">At most 85 characters, spaces included. Elsevier asks for three to five highlights per article, and three to four for Cell Press titles. The Highlights check on this page counts each line for you. Some journals set their own rules, so the journal&rsquo;s guide for authors wins when it differs.</div></details>
         <details><summary>Are the limits current?</summary><div class="faq-body">They are the figures recorded in the rule library when it was last updated. Some source links point to a specific year, such as the NeurIPS 2024 call for papers, and limits can change between years and article types. Use the source link shown under each venue to confirm before you submit.</div></details>
       </section>
     </main>
