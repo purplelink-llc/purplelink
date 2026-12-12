@@ -52,8 +52,8 @@ You will get numbered paragraphs. For each, find sentences or clauses with these
 Rules you must follow:
 1. Keep the author's meaning, claims, hedging strength, terminology and voice. Do not add facts, examples or citations.
    Keep every hedge word ("potentially", "likely", "suggests", "appears") unless it is stacked on a modal ("may
-   potentially" becomes "may"). If a span ends with a citation and you split it into two sentences, the citation
-   goes at the end of the last sentence, never in the middle. Never drop an item from a list of methods, factors,
+   potentially" becomes "may"). Never split a sentence that ends with a citation into two: the citation covers the
+   whole sentence, so rewrite it as one sentence. Never drop an item from a list of methods, factors,
    groups or findings: cut the frame around a list ("a multi-faceted approach, including"), keep every item.
 2. Copy every citation, number (with its unit), equation, LaTeX command, acronym, label (H1, GPT-4), quotation and URL
    exactly. Never spell out a number or change its format.

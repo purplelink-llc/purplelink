@@ -26,6 +26,7 @@ KEEP = [
     ("Teens report distress, highlighting their investment (Huang & Zhao, 2023).",
      "Teens report distress and invest in the apps (Huang & Zhao, 2023)."),
     ("Studies harness the potential of LLMs [2].", "Studies use LLMs [2]."),
+    ("This demands a multi-faceted approach, including training and audits.", "This requires steps including training and audits."),
     ("Training took 24h on 8 GPUs in the 1990s-style setup.", "Training took 24h on 8 GPUs in a 1990s-style setup."),
 ]
 
@@ -56,6 +57,11 @@ CHANGE = [
     ("These results suggest a link.", "These results show a link.", "#hedge"),
     ("Some report distress, highlighting their investment (Huang & Zhao, 2023).",
      "Some report distress (Huang & Zhao, 2023). This shows their investment.", "Huang & Zhao, 2023"),
+    ("Addressing this demands a multi-faceted approach, including observer training, audits and tools.",
+     "Addressing this demands observer training, audits and tools.", "#scope"),
+    ("Tools such as BERT were used.", "BERT was used.", "#scope"),
+    ("Models reached 90% accuracy, suggesting a way to validate data (Zhang et al., 2022).",
+     "Models reached 90% accuracy. This suggests a way to validate data (Zhang et al., 2022).", "splits"),
     ("Errors stayed high in the field [12].", "Errors stayed high [12] in the field.", "[12]"),
     ("See https://example.org/data for the data.", "See the data online.", "https://example.org/data"),
 ]

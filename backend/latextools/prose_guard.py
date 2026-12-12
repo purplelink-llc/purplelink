@@ -16,8 +16,11 @@ compared as multisets. A rewrite that adds, drops or alters any of them is disca
 - the count of hedge words (potentially, possibly, likely, suggests, appears, seems, ...), so "potentially leading to"
   cannot become a flat "leading to". A hedge stacked on a modal ("may potentially") is the tell itself and is not
   counted, so "may potentially" may still become "may"
-- where a citation sits: a citation that closes the original span must still close the rewrite. Splitting
-  "X, highlighting Y (Smith, 2020)." into "X (Smith, 2020). This shows Y." would leave Y with no source
+- the count of scope words that mark a list as open (including, such as, e.g., for example, among others, etc.), so
+  "an approach including A, B and C" cannot become a closed "A, B and C"
+- where a citation sits: a citation that closes the original span must still close the rewrite, and a span that
+  ends with a citation may not be split into more sentences. "X, suggesting Y (Smith, 2020)." split either way
+  ("X (Smith, 2020). This shows Y." or "X. This shows Y (Smith, 2020).") leaves one claim without its source
 
 Order is free: "rose 12% to 34%" may become "went from 12% to 34%". Spelling a number out ("three" for "3") is
 rejected on purpose, because the guard cannot tell it is the same number.
@@ -62,6 +65,9 @@ _MODAL = re.compile(r"\b(?:can|could|may|might|must|should|would|will|shall)\b|\
 _HEDGE = re.compile(r"\b(?:potentially|possibl[ey]|perhaps|(?:un)?likely|probabl[ey]|presumabl[ey]|arguabl[ey]|"
                     r"suggest(?:s|ed|ing)?|appear(?:s|ed|ing)?|seem(?:s|ed|ing)?|somewhat|partly|partially|"
                     r"approximately|roughly|tentative(?:ly)?)\b", re.I)
+# Scope words: a list after them is open-ended, and dropping one makes the list read as complete.
+_SCOPE = re.compile(r"\b(?:including|includes|such\s+as|for\s+example|for\s+instance|among\s+others|e\.g\.|"
+                    r"etc\.)", re.I)
 _STACKED = re.compile(r"\b(can|could|may|might|would)\s+(?:potentially|possibly|perhaps|conceivably)\b", re.I)
 _DOWN = re.compile(r"\b(?:decreas\w*|declin\w*|fell|fall\w*|lower|lowest|less|least|fewer|fewest|smaller|smallest|"
                    r"reduc\w*|drop\w*|worse\w*|underperform\w*|negative\w*|below|under)\b", re.I)
@@ -85,7 +91,8 @@ def protected(text: str) -> Counter:
     if "\ufffc" in rest:  # an equation, footnote mark or picture in a Word paragraph
         found[("object", "an equation, note or picture")] = rest.count("\ufffc")
     words = _STACKED.sub(r"\1", _FRAMES.sub(" ", _NOT_JUST.sub("just", rest)))
-    for kind, rx in (("negation", _NEG), ("up", _UP), ("down", _DOWN), ("modal", _MODAL), ("hedge", _HEDGE)):
+    for kind, rx in (("negation", _NEG), ("up", _UP), ("down", _DOWN), ("modal", _MODAL), ("hedge", _HEDGE),
+                     ("scope", _SCOPE)):
         n = len(rx.findall(words))
         if n:
             found[(kind, "#" + kind)] = n
@@ -93,6 +100,7 @@ def protected(text: str) -> Counter:
 
 
 _CITES = [rx for kind, rx in _PATTERNS if kind in ("cite", "bracket", "authoryear")]
+_BREAK = re.compile(r"[.!?][)\]'\"\u201d]*\s+[A-Z(\\]")
 _TAIL = re.compile(r"[\s.,;:!?)\]}'\"\u201d]*$")
 
 
@@ -112,9 +120,12 @@ def check(original: str, revised: str) -> tuple[bool, str]:
         return False, "empty rewrite"
     a, b = protected(original), protected(revised)
     if a == b:
-        moved = [c for c in closing_citations(original) if c not in closing_citations(revised)]
+        closing = closing_citations(original)
+        moved = [c for c in closing if c not in closing_citations(revised)]
         if moved:
             return False, "moves " + ", ".join(moved) + " away from the end, so a claim loses its source"
+        if closing and len(_BREAK.findall(revised)) > len(_BREAK.findall(original)):
+            return False, "splits a sentence that ends with " + closing[0] + ", so one part loses its source"
         return True, ""
     lost = a - b
     added = b - a
