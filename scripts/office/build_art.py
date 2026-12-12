@@ -2,7 +2,7 @@
 """Cut the painted office art into the sprites the page uses.
 
 The sources are ChatGPT image sheets kept outside the repo (default ~/.purplelink/office/art-src):
-  office-room.png              the empty office, 16:9
+  office-room.png              HQ, the empty office, 16:9; office-room-<floor>.png for the other floors
   office-<name>.png            one pose sheet per dog on a transparent background,
                                poses left to right: sit (typing), hand (paw up), sleep, walk
   office-ben.png               Ben's sheet: read, sip, wave
@@ -22,20 +22,38 @@ from scipy import ndimage
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "web" / "art"
 
+POSES4 = ["sit", "hand", "sleep", "walk"]
 SHEETS = {  # source name -> (breed, pose names left to right)
     "ash": ("collie", ["sit", "hand", "sleep", "walk"]),
     "vale": ("shepherd", ["sit", "hand", "sleep", "walk"]),
     "sol": ("golden", ["sit", "hand", "sleep", "walk"]),
     "wren": ("corgi", ["sit", "hand", "sleep", "walk"]),
     "ben": ("shiba", ["read", "sip", "wave"]),
+    "pip": ("beagle", POSES4), "juno": ("dachshund", POSES4), "remy": ("poodle", POSES4), "bo": ("pug", POSES4),
+    "rook": ("husky", POSES4), "mika": ("jackrussell", POSES4), "oskar": ("bernese", POSES4),
+    "luna": ("dalmatian", POSES4), "mabel": ("basset", POSES4), "gus": ("bulldog", POSES4),
 }
+ROOMS = ["hq", "marketing", "video", "game", "lab", "back"]   # office-room.png is HQ; the rest office-room-<id>.png
 SIT_H = 135      # scene units for a sitting dog (the scene is 1200 x 675)
 SLEEP_W = 92     # a sleeping dog is fitted to the bed instead
 EXPORT = 2       # pixels per scene unit in the exported sprites
 
 
-def pieces(im):
-    """Split a sheet into its poses by connected shape, left to right. Small bits (action marks) are dropped."""
+def pieces(im, want=None):
+    """Split a sheet into its poses by connected shape, left to right. Small bits (action marks) are dropped.
+    When two poses touch, the widest piece is cut at its thinnest column until there are `want` pieces."""
+    out = _pieces(im)
+    while want and len(out) < want:
+        k = max(range(len(out)), key=lambda i: out[i].width)
+        a = np.array(out[k].getchannel("A")) > 40
+        lo, hi = int(a.shape[1] * 0.3), int(a.shape[1] * 0.7)
+        cut = lo + int(np.argmin(a[:, lo:hi].sum(axis=0)))
+        left, right = out[k].crop((0, 0, cut, out[k].height)), out[k].crop((cut, 0, out[k].width, out[k].height))
+        out[k:k + 1] = [p.crop(p.getbbox()) for p in (left, right)]
+    return out
+
+
+def _pieces(im):
     rgba = np.array(im)
     solid = ndimage.binary_closing(rgba[..., 3] > 40, iterations=2)
     lab, n = ndimage.label(solid)
@@ -50,6 +68,20 @@ def pieces(im):
         cut[..., 3] = np.where(mask[y0:y1, x0:x1], cut[..., 3], 0)
         out.append((x0, Image.fromarray(cut)))
     return [p for _, p in sorted(out, key=lambda t: t[0])]
+
+
+def keyed(im):
+    """A sheet that came back on white instead of transparent: clear the white connected to the border."""
+    im = im.convert("RGBA")
+    rgba = np.array(im)
+    if (rgba[..., 3] < 250).mean() > 0.05:
+        return im
+    white = (rgba[..., :3].min(axis=2) > 236)
+    lab, _ = ndimage.label(white)
+    edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
+    bg = np.isin(lab, list(edge))
+    rgba[..., 3] = np.where(bg, 0, rgba[..., 3])
+    return Image.fromarray(rgba)
 
 
 def anchor_x(sprite):
@@ -85,10 +117,17 @@ def main():
     src = Path(ap.parse_args().src)
     OUT.mkdir(parents=True, exist_ok=True)
     manifest = {}
-    room = Image.open(src / "office-room.png").convert("RGB")
-    room.save(OUT / "room.webp", "WEBP", quality=84, method=6)
+    manifest["rooms"] = []
+    for rid in ROOMS:
+        f = src / ("office-room.png" if rid == "hq" else f"office-room-{rid}.png")
+        if f.exists():
+            Image.open(f).convert("RGB").resize((1672, 941), Image.LANCZOS).save(OUT / f"room-{rid}.webp", "WEBP", quality=84, method=6)
+            manifest["rooms"].append(rid)
     for who, (breed, poses) in SHEETS.items():
-        parts = pieces(Image.open(src / f"office-{who}.png").convert("RGBA"))
+        if not (src / f"office-{who}.png").exists():
+            print(f"skip {who}: no sheet yet")
+            continue
+        parts = pieces(keyed(Image.open(src / f"office-{who}.png")), len(poses))
         if len(parts) != len(poses):
             raise SystemExit(f"office-{who}.png: found {len(parts)} poses, expected {len(poses)}")
         scale = SIT_H / parts[0].height
@@ -97,7 +136,7 @@ def main():
             export(sprite, s, f"{breed}-{pose}", manifest)
         portrait(parts[0], breed)
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
-    print(f"wrote {len(manifest)} sprites, {len(SHEETS)} portraits and the room to {OUT}")
+    print(f"wrote {len(manifest) - 1} sprites and {len(manifest['rooms'])} rooms to {OUT}")
 
 
 if __name__ == "__main__":

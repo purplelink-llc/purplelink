@@ -107,12 +107,43 @@ def split_list(v):
     return out
 
 
-def load_roles(d=HERE / "roles"):
+# Floors of the building, in elevator order. A role names its floor with `room:`; no room means HQ.
+ROOMS = [("hq", "HQ"), ("marketing", "Marketing floor"), ("video", "Video studio"), ("game", "Game studio"),
+         ("lab", "Research lab"), ("back", "Back office")]
+ROOM_IDS = {r for r, _ in ROOMS}
+DESKS_PER_ROOM = 4
+
+
+def load_roles(*dirs):
+    """Roles from the repo (generic ones) and then ~/.purplelink/office/roles (private department roles)."""
     roles = {}
-    for p in sorted(Path(d).glob("*.md")):
-        r = parse_role(p)
-        roles[r["id"]] = r
+    for d in dirs or (HERE / "roles", HOME / "roles"):
+        for p in sorted(Path(d).glob("*.md")) if Path(d).is_dir() else []:
+            r = parse_role(p)
+            r["room"] = r.get("room") or "hq"
+            if r["room"] not in ROOM_IDS:
+                raise ValueError(f"{p}: unknown room {r['room']}")
+            roles[r["id"]] = r
+    per_room = {}
+    for r in roles.values():
+        per_room[r["room"]] = per_room.get(r["room"], 0) + 1
+    full = [k for k, n in per_room.items() if n > DESKS_PER_ROOM]
+    if full:
+        raise ValueError(f"more than {DESKS_PER_ROOM} workers in: {', '.join(full)}")
     return roles
+
+
+def ownership_conflicts(roles):
+    """Shift titles or queue jobs that more than one role claims; each must have one owner."""
+    seen, out = {}, []
+    for rid, r in roles.items():
+        for kind in ("shifts", "queue_jobs"):
+            for v in r[kind]:
+                key = (kind, v)
+                if key in seen and seen[key] != rid:
+                    out.append(f"{kind} '{v}': {seen[key]} and {rid}")
+                seen.setdefault(key, rid)
+    return out
 
 
 # ---------- events ----------
@@ -569,7 +600,7 @@ class Office:
     def snapshot_worker(self, rid, n_events=0):
         w = self.workers[rid]
         r = w.role
-        d = {"id": rid, "name": r["name"], "title": r["title"], "hue": r["hue"], "model": r["model"],
+        d = {"id": rid, "name": r["name"], "title": r["title"], "hue": r["hue"], "model": r["model"], "room": r["room"],
              "breed": r.get("breed"), "outfit": r.get("outfit"), "persona": r.get("persona"),
              "status": w.status(), "pose": w.pose if w.running or w.waiting_ben else "idle",
              "label": w.label if w.running or w.waiting_ben else "at the lounge",
@@ -587,6 +618,7 @@ class Office:
         with self.lock:
             return {"t": now(), "cap": CAP, "running": self.running_count(), "paused": self.paused(),
                     "workers": [self.snapshot_worker(rid, n_events) for rid in self.roles],
+                    "rooms": [{"id": k, "name": v} for k, v in ROOMS],
                     "unassigned_queue": [q for q in self.queue_items if not q["role"]],
                     "queue_total": len(self.queue_items)}
 
@@ -818,6 +850,8 @@ def serve(port):
     tmp.write_text(json.dumps({"token": token, "port": port, "pid": os.getpid()}))
     os.chmod(tmp, 0o600)
     tmp.replace(tok)
+    for c in ownership_conflicts(office.roles):
+        office.log(ev="conflict", text=c)
     office.scan_queue()
     office.scan_shifts()
     threading.Thread(target=poll_loop, args=(office,), daemon=True).start()

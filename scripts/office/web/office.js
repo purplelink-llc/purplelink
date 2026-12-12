@@ -12,25 +12,61 @@
 
   // ---------- cast ----------
   const BREED_LABEL = { shiba: "Shiba Inu", golden: "Golden Retriever", shepherd: "German Shepherd",
-    corgi: "Pembroke Welsh Corgi", collie: "Border Collie" };
+    corgi: "Pembroke Welsh Corgi", collie: "Border Collie", beagle: "Beagle", dachshund: "Dachshund",
+    poodle: "Standard Poodle", pug: "Pug", husky: "Siberian Husky", jackrussell: "Jack Russell Terrier",
+    bernese: "Bernese Mountain Dog", dalmatian: "Dalmatian", basset: "Basset Hound", bulldog: "English Bulldog" };
   const OUTFIT_LABEL = { quarterzip: "heather quarter-zip and round glasses", turtleneck: "charcoal turtleneck with an ID badge",
     cableknit: "cream cable-knit sweater", argyle: "argyle sweater vest over a white shirt",
-    blazer: "navy blazer over a cream turtleneck" };
+    blazer: "navy blazer over a cream turtleneck", cardigan: "red cardigan", mustard: "mustard turtleneck",
+    blackturtle: "black turtleneck", henley: "striped henley", flannel: "flannel overshirt", hoodie: "zip hoodie",
+    tweed: "tweed blazer with elbow patches", labcoat: "lab coat over a sweater", vest: "knit vest and bow tie",
+    fleece: "fleece vest" };
   const BEN = { id: "ben", name: "Ben", title: "CEO", breed: "shiba", outfit: "blazer",
     persona: "Confident, independent, decides fast. Signs off on anything that leaves the building." };
-  const PAINTED = ["collie", "corgi", "golden", "shepherd"];   // breeds with a painted pose sheet
 
   // ---------- layout: measured on the painted room, scene 1200 x 675 ----------
   // cx = chair centre, top = front edge of the desk top. A sitting dog's feet go FEET below the desk edge, out of sight.
   const FEET = 32;
-  const DESKS = [
-    { cx: 260, top: 320, x0: 78, x1: 347, scr: { x: 130, y: 258, w: 83, h: 50 } },
-    { cx: 637, top: 320, x0: 455, x1: 727, scr: { x: 507, y: 258, w: 83, h: 50 } },
-    { cx: 260, top: 510, x0: 70, x1: 355, scr: { x: 130, y: 448, w: 83, h: 50 } },
-    { cx: 641, top: 510, x0: 450, x1: 735, scr: { x: 507, y: 443, w: 85, h: 50 } },
-  ];
-  const BEDS = [{ x: 872, y: 512, rim: 500 }, { x: 975, y: 512, rim: 500 }, { x: 877, y: 582, rim: 572 }, { x: 998, y: 582, rim: 572 }];
+  // Every floor is painted on the same plan (four desks left, a feature corner top right, a break nook bottom right);
+  // a floor that measured differently overrides its parts in LAYOUTS.
+  const BASE = {
+    desks: [
+      { cx: 260, top: 320, x0: 78, x1: 347, scr: { x: 130, y: 258, w: 83, h: 50 } },
+      { cx: 637, top: 320, x0: 455, x1: 727, scr: { x: 507, y: 258, w: 83, h: 50 } },
+      { cx: 260, top: 510, x0: 70, x1: 355, scr: { x: 130, y: 448, w: 83, h: 50 } },
+      { cx: 641, top: 510, x0: 450, x1: 735, scr: { x: 507, y: 443, w: 85, h: 50 } },
+    ],
+    beds: [{ x: 872, y: 512, rim: 500 }, { x: 975, y: 512, rim: 500 }, { x: 877, y: 582, rim: 572 }, { x: 998, y: 582, rim: 572 }],
+    skies: [[110, 91, 133, 120], [610, 91, 130, 120]],
+    clock: { x: 484, y: 74 },
+    board: { x: 448, y: 136 },
+    sign: { x: 1033, y: 54 },
+    front: [],
+  };
+  // The department floors were painted from one plan, measured on office-room-video.png.
+  const STUDIO = {
+    desks: [
+      { cx: 318, top: 305, x0: 75, x1: 392, h: 50, mug: [310, 280, 68, 52], scr: { x: 176, y: 227, w: 88, h: 68 } },
+      { cx: 688, top: 308, x0: 460, x1: 768, h: 50, mug: [684, 284, 68, 46], scr: { x: 544, y: 229, w: 92, h: 70 } },
+      { cx: 291, top: 457, x0: 22, x1: 380, h: 50, mug: [292, 432, 72, 62], scr: { x: 131, y: 360, w: 113, h: 95 } },
+      { cx: 695, top: 462, x0: 450, x1: 785, h: 50, mug: [700, 436, 64, 60], scr: { x: 539, y: 363, w: 110, h: 93 } },
+    ],
+    beds: [{ x: 888, y: 451, rim: 440 }, { x: 1004, y: 451, rim: 440 }, { x: 922, y: 531, rim: 520 }, { x: 1060, y: 531, rim: 520 }],
+    skies: [[25, 20, 105, 265], [145, 20, 95, 265]],
+    clock: { x: 392, y: 78, r: 36 },
+    board: { x: 326, y: 140 },
+    sign: { x: 1000, y: 30 },
+    bedClip: [136, 48],
+    twoLinePlate: true,
+  };
+  const LAYOUTS = {
+    hq: { front: [[888, 230, 290, 100], [920, 206, 70, 26], [1078, 182, 72, 50]] },   // Ben's desk, tray, plant
+    marketing: STUDIO, video: STUDIO, game: STUDIO, lab: STUDIO, back: STUDIO,
+  };
+  const layoutFor = (room) => ({ ...BASE, ...(LAYOUTS[room] || {}) });
   const CEO = { cx: 1033, top: 233 };
+  let room = "hq";
+  let lay = layoutFor("hq");
   const POSE_ICON = { reading: "Reading", typing: "Typing", running: "Running", browsing: "On the web",
     delegating: "Briefing", shift: "On shift" };
 
@@ -78,62 +114,77 @@
     if (!r.ok) throw new Error(d.error || r.statusText);
     return d;
   }
-  const breedOf = (w) => (w.id === "ben" ? "shiba" : PAINTED.includes(w.breed) ? w.breed : "golden");
+  const breedOf = (w) => (w.id === "ben" ? "shiba" : ART[`${w.breed}-sit`] ? w.breed : "golden");
+  const roomOf = (w) => w.room || "hq";
+  const roomName = (id) => ((state && state.rooms) || []).find((r) => r.id === id)?.name || "HQ";
 
   // ---------- the room ----------
   function drawRoom() {
+    lay = layoutFor(room);
+    for (const k in people) delete people[k];
+    svg.replaceChildren(svg.querySelector("title"));
+    const img = ART.rooms && ART.rooms.includes(room) ? `room-${room}.webp` : "room-hq.webp";
     const defs = el("defs", {}, svg);
     // The front layer is the same painting again, shown only where furniture stands in front of a dog.
-    const front = el("clipPath", { id: "front-clip" }, defs);
-    for (const d of DESKS) {
-      el("rect", { x: d.x0 - 4, y: d.top - 3, width: d.x1 - d.x0 + 8, height: 62 }, front);
-      el("rect", { x: d.cx + 30, y: d.top - 32, width: 42, height: 32 }, front);   // the mug
+    const clipId = `front-${room}`;
+    const front = el("clipPath", { id: clipId }, defs);
+    for (const d of lay.desks) {
+      el("rect", { x: d.x0 - 4, y: d.top - 3, width: d.x1 - d.x0 + 8, height: d.h || 62 }, front);
+      const [mx, my, mw, mh] = d.mug || [d.cx + 30, d.top - 32, 42, 32];   // the mug
+      el("rect", { x: mx, y: my, width: mw, height: mh }, front);
     }
-    el("rect", { x: 888, y: 230, width: 290, height: 100 }, front);   // Ben's desk
-    el("rect", { x: 920, y: 206, width: 70, height: 26 }, front);     // his tray
-    el("rect", { x: 1078, y: 182, width: 72, height: 50 }, front);    // his plant
-    for (const b of BEDS) el("rect", { x: b.x - 60, y: b.rim, width: 120, height: 40 }, front);
+    for (const [x, y, width, height] of lay.front) el("rect", { x, y, width, height }, front);
+    const [bw, bh] = lay.bedClip || [120, 40];
+    for (const b of lay.beds) el("rect", { x: b.x - bw / 2, y: b.rim, width: bw, height: bh }, front);
 
     L.back = el("g", {}, svg);
-    el("image", { href: ARTDIR + "room.webp", width: 1200, height: 675, preserveAspectRatio: "none" }, L.back);
+    el("image", { href: ARTDIR + img, width: 1200, height: 675, preserveAspectRatio: "none" }, L.back);
     L.people = el("g", {}, svg);
     L.front = el("g", {}, svg);
-    el("image", { href: ARTDIR + "room.webp", width: 1200, height: 675, preserveAspectRatio: "none", "clip-path": "url(#front-clip)" }, L.front);
+    el("image", { href: ARTDIR + img, width: 1200, height: 675, preserveAspectRatio: "none", "clip-path": `url(#${clipId})` }, L.front);
+    // lights down when nobody on this floor is working
+    scene.dim = el("rect", { width: 1200, height: 675, class: "dim" }, L.front);
     const B = L.back, F = L.front;
 
     // windows: the painting is daytime, so tint the glass by the real hour
-    scene.skies = [[110, 91, 133, 120], [610, 91, 130, 120]].map(([x, y, w, hh]) => {
+    scene.skies = lay.skies.map(([x, y, w, hh]) => {
       const tint = el("rect", { x, y, width: w, height: hh, rx: 3 }, B);
       const stars = el("g", {}, B);
       for (let i = 0; i < 6; i++) el("circle", { cx: x + 12 + (i * 41) % (w - 20), cy: y + 12 + (i * 29) % (hh - 30), r: 1.5, fill: "white" }, stars);
       return { tint, stars };
     });
     // the painted clock shows a fixed time: cover its face and draw live hands
-    const c = el("g", { transform: "translate(484 74)" }, B);
+    const c = el("g", { transform: `translate(${lay.clock.x} ${lay.clock.y}) scale(${(lay.clock.r || 29) / 29})` }, B);
     el("circle", { r: 29, fill: "oklch(95% 0.02 85)" }, c);
     for (let i = 0; i < 12; i++) el("rect", { x: -1.2, y: -26, width: 2.4, height: i % 3 ? 3 : 6, fill: "oklch(30% 0.03 40)", transform: `rotate(${i * 30})` }, c);
     scene.hourHand = el("line", { x1: 0, y1: 0, x2: 0, y2: -13, stroke: "oklch(26% 0.03 40)", "stroke-width": 3.4, "stroke-linecap": "round" }, c);
     scene.minHand = el("line", { x1: 0, y1: 0, x2: 0, y2: -20, stroke: "oklch(26% 0.03 40)", "stroke-width": 2.2, "stroke-linecap": "round" }, c);
     el("circle", { r: 2.4, fill: "oklch(55% 0.17 25)" }, c);
     // cork board: what waits for Ben, per worker
-    el("rect", { x: 448, y: 136, width: 123, height: 83, rx: 3, fill: "oklch(67% 0.085 65)" }, B);
-    el("text", { x: 509, y: 150, "text-anchor": "middle", class: "board-title" }, B).textContent = "For Ben";
+    const bd = lay.board;
+    el("rect", { x: bd.x, y: bd.y, width: 123, height: 83, rx: 3, fill: "oklch(67% 0.085 65)" }, B);
+    el("text", { x: bd.x + 61, y: bd.y + 14, "text-anchor": "middle", class: "board-title" }, B).textContent = "For Ben";
     scene.notes = el("g", {}, B);
     // signs
-    el("rect", { x: 978, y: 42, width: 110, height: 24, rx: 6, class: "plate" }, B);
-    el("text", { x: 1033, y: 59, "text-anchor": "middle", class: "plate-text" }, B).textContent = "Ben's office";
+    const label = room === "hq" ? "Ben's office" : roomName(room);
+    const sw = label.length * 7.2 + 26;
+    el("rect", { x: lay.sign.x - sw / 2, y: lay.sign.y - 12, width: sw, height: 24, rx: 6, class: "plate" }, B);
+    el("text", { x: lay.sign.x, y: lay.sign.y + 5, "text-anchor": "middle", class: "plate-text" }, B).textContent = label;
     el("text", { x: 925, y: 640, "text-anchor": "middle", class: "area-title" }, B).textContent = "Break room";
 
     // desks: a live screen, a nameplate and a line saying what the worker does
-    scene.desks = DESKS.map((d) => {
+    scene.desks = lay.desks.map((d) => {
       const s = d.scr;
       const screen = el("svg", { x: s.x, y: s.y, width: s.w, height: s.h, viewBox: `0 0 ${s.w} ${s.h}` }, B);
       const bg = el("rect", { width: s.w, height: s.h, rx: 3, fill: "transparent" }, screen);
       const lines = el("g", {}, screen);
       const mid = (d.x0 + d.x1) / 2;
-      el("rect", { x: mid - 92, y: d.top + 36, width: 184, height: 20, rx: 6, class: "plate" }, F);
-      const name = el("text", { x: mid, y: d.top + 50.5, "text-anchor": "middle", class: "nameplate" }, F);
-      const doing = el("text", { x: mid, y: d.top + 82, "text-anchor": "middle", class: "doing" }, F);
+      // On the department floors the next row's monitors start just below a desk front, so the status line goes
+      // inside a two-line nameplate instead of under it.
+      const two = !!lay.twoLinePlate, py = d.top + (two ? 22 : 36);
+      el("rect", { x: mid - 96, y: py, width: 192, height: two ? 36 : 20, rx: 6, class: "plate" }, F);
+      const name = el("text", { x: mid, y: py + 14.5, "text-anchor": "middle", class: "nameplate" }, F);
+      const doing = el("text", { x: mid, y: two ? py + 30 : d.top + 82, "text-anchor": "middle", class: two ? "doing-in" : "doing" }, F);
       return { bg, lines, name, doing, w: s.w, h: s.h };
     });
     // Ben's paper stack and count
@@ -141,7 +192,7 @@
     scene.ceoBadge = el("g", {}, F);
 
     tickClock();
-    setInterval(tickClock, 20000);
+    scene.named = !!(state && state.rooms);
   }
 
   function tickClock() {
@@ -274,6 +325,8 @@
   // ---------- render ----------
   function render() {
     if (!state) return;
+    if (state.rooms && !state.rooms.some((r) => r.id === room)) { room = "hq"; drawRoom(); }
+    else if (!scene.named) drawRoom();   // the floor's sign needs its name from the first state
     $("pill-desks").textContent = `${state.running} of ${state.cap} at work`;
     $("pill-queue").textContent = `${state.queue_total} waiting for approval`;
     $("pill-paused").hidden = !state.paused;
@@ -281,17 +334,24 @@
     const ceo = asks + state.unassigned_queue.length;
     $("ceo-count").textContent = ceo;
 
-    const ben = people.ben || makePerson(BEN);
-    ben.target = { x: CEO.cx, y: CEO.top + FEET + 8 };
-    setPose(ben, ceo ? "reading" : "content", ceo ? `${ceo} for you` : "");
-    drawStack(ceo);
+    renderFloors();
+    if (room === "hq") {
+      const ben = people.ben || makePerson(BEN);
+      ben.target = { x: CEO.cx, y: CEO.top + FEET + 8 };
+      setPose(ben, ceo ? "reading" : "content", ceo ? `${ceo} for you` : "");
+    }
+    drawStack(room === "hq" ? ceo : 0);
 
     let bed = 0;
-    state.workers.forEach((w, i) => {
+    const here = state.workers.filter((w) => roomOf(w) === room);
+    const lit = here.some((w) => w.status === "working" || w.status === "needs_ben" || w.pose === "shift");
+    scene.dim.setAttribute("class", lit ? "dim" : "dim on");
+    scene.desks.forEach((desk, i) => { if (!here[i]) { desk.name.textContent = "Free desk"; desk.doing.textContent = ""; } });
+    here.forEach((w, i) => {
       const p = people[w.id] || makePerson(w);
-      const d = DESKS[i % DESKS.length];
+      const d = lay.desks[i % lay.desks.length];
       const atDesk = ["working", "needs_ben"].includes(w.status) || w.pose === "shift";
-      const b = BEDS[bed % BEDS.length];
+      const b = lay.beds[bed % lay.beds.length];
       if (!atDesk) bed++;
       p.target = atDesk ? { x: d.cx, y: d.top + FEET } : { x: b.x, y: b.y };
       if (!p.walking) setPose(p, atDesk ? (w.needs_ben ? "hand" : w.pose) : "idle");
@@ -340,17 +400,17 @@
     const g = scene.notes;
     g.replaceChildren();
     const counts = [];
-    for (const w of state.workers) if (w.queue.length) counts.push([w.name, w.queue.length]);
-    if (state.unassigned_queue.length) counts.push(["No owner", state.unassigned_queue.length]);
+    for (const w of state.workers) if (roomOf(w) === room && w.queue.length) counts.push([w.name, w.queue.length]);
+    if (room === "hq" && state.unassigned_queue.length) counts.push(["No owner", state.unassigned_queue.length]);
     const colors = ["oklch(90% 0.1 95)", "oklch(88% 0.07 150)", "oklch(88% 0.06 230)", "oklch(88% 0.07 20)", "oklch(89% 0.06 310)"];
     counts.slice(0, 6).forEach(([name, n], i) => {
-      const x = 454 + (i % 3) * 39, y = 157 + Math.floor(i / 3) * 31;
+      const x = lay.board.x + 6 + (i % 3) * 39, y = lay.board.y + 21 + Math.floor(i / 3) * 31;
       el("rect", { x, y, width: 35, height: 28, rx: 2, fill: colors[i % colors.length], transform: `rotate(${i % 2 ? 3 : -3} ${x + 17} ${y + 14})` }, g);
       el("circle", { cx: x + 17.5, cy: y + 3, r: 2.4, fill: "oklch(58% 0.18 25)" }, g);
       el("text", { x: x + 17.5, y: y + 17, "text-anchor": "middle", class: "note-count" }, g).textContent = n;
       el("text", { x: x + 17.5, y: y + 25, "text-anchor": "middle", class: "note-text" }, g).textContent = clip(name, 8);
     });
-    if (!counts.length) el("text", { x: 509, y: 184, "text-anchor": "middle", class: "board-title" }, g).textContent = "All clear";
+    if (!counts.length) el("text", { x: lay.board.x + 61, y: lay.board.y + 48, "text-anchor": "middle", class: "board-title" }, g).textContent = "All clear";
   }
 
   function statusWord(w) {
@@ -363,17 +423,54 @@
 
   function renderRoster() {
     const ul = $("roster");
-    const sig = state.workers.map((w) => w.id + w.status).join();
+    const here = state.workers.filter((w) => roomOf(w) === room);
+    const sig = room + here.map((w) => w.id + w.status).join();
     if (ul.dataset.sig !== sig) {
       ul.dataset.sig = sig;
-      ul.replaceChildren(...state.workers.map((w) => h("li", {},
+      ul.replaceChildren(...here.map((w) => h("li", {},
         h("button", { type: "button", on: { click: () => openPanel(w.id) } },
           portrait(w, 48),
           h("span", { class: "who" }, h("strong", {}, w.name), h("span", {}, w.title)),
           h("span", { class: `st st-${w.status}` }, statusWord(w))))));
     }
     const sel = $("assign-role");
-    if (!sel.options.length) for (const w of state.workers) sel.appendChild(h("option", { value: w.id }, `${w.name} (${w.title})`));
+    if (!sel.options.length) for (const r of state.rooms || [{ id: "hq", name: "HQ" }]) {
+      const ws = state.workers.filter((w) => roomOf(w) === r.id);
+      if (ws.length) sel.appendChild(h("optgroup", { label: r.name }, ...ws.map((w) => h("option", { value: w.id }, `${w.name} (${w.title})`))));
+    }
+    const first = state.workers.find((w) => roomOf(w) === room);
+    if (first && sel.dataset.room !== room) { sel.dataset.room = room; sel.value = first.id; }
+  }
+
+  // ---------- floors ----------
+  // The elevator: one button per floor with who is at work and who has a question. A question makes its floor glow.
+  function renderFloors() {
+    const nav = $("floors");
+    const items = (state.rooms || []).map((r) => {
+      const ws = state.workers.filter((w) => roomOf(w) === r.id);
+      const busy = ws.filter((w) => w.status === "working" || w.pose === "shift").length;
+      const asks = ws.filter((w) => w.needs_ben).length + ws.reduce((n, w) => n + w.queue.length, 0)
+        + (r.id === "hq" ? state.unassigned_queue.length : 0);
+      return { r, n: ws.length, busy, asks };
+    }).filter((x) => x.n || x.r.id === "hq");
+    const sig = room + items.map((x) => `${x.r.id}${x.busy}${x.asks}`).join();
+    if (nav.dataset.sig === sig) return;
+    nav.dataset.sig = sig;
+    nav.replaceChildren(...items.map(({ r, n, busy, asks }) => h("button", {
+      type: "button", class: `floor${r.id === room ? " here" : ""}${asks ? " ask" : ""}${busy ? " lit" : ""}`,
+      "aria-current": r.id === room ? "page" : null, on: { click: () => goFloor(r.id) } },
+      h("strong", {}, r.name),
+      h("span", {}, busy ? `${busy} at work` : n ? "lights down" : "Ben"),
+      asks ? h("span", { class: "floor-ask" }, String(asks)) : null)));
+  }
+
+  function goFloor(id) {
+    if (id === room) return;
+    room = id;
+    history.replaceState(null, "", id === "hq" ? location.pathname : `#${id}`);
+    drawRoom();
+    $("roster").dataset.sig = "";
+    render();
   }
 
   // ---------- panels ----------
@@ -521,7 +618,9 @@
 
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {
     ART = m;
+    room = (location.hash || "").slice(1) || "hq";
     drawRoom();
+    setInterval(tickClock, 20000);
     connect();
     requestAnimationFrame(step);
   });
