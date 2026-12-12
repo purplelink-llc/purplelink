@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
+import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE_RULES = ROOT / "site/tools/prose-review/prose-rules.json"
@@ -62,20 +62,19 @@ def _py(texts):
     return res
 
 
-def test_backend_rule_file_is_a_byte_identical_copy():
-    assert BACKEND_RULES.read_bytes() == SITE_RULES.read_bytes(), (
-        "copy site/tools/prose-review/prose-rules.json to backend/latextools/prose_rules.json")
+class ProseReviewParity(unittest.TestCase):
+    def test_backend_rule_file_is_a_byte_identical_copy(self):
+        assert BACKEND_RULES.read_bytes() == SITE_RULES.read_bytes(), (
+            "copy site/tools/prose-review/prose-rules.json to backend/latextools/prose_rules.json")
 
+    @unittest.skipIf(shutil.which("node") is None, "node is not installed")
+    def test_browser_and_backend_give_the_same_hits_and_score(self):
+        js, py = _js(TEXTS), _py(TEXTS)
+        for t, a, b in zip(TEXTS, js, py):
+            assert a == b, t[:80]
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_browser_and_backend_give_the_same_hits_and_score():
-    js, py = _js(TEXTS), _py(TEXTS)
-    for t, a, b in zip(TEXTS, js, py):
-        assert a == b, t[:80]
-
-
-def test_backend_reference_cut_and_blanking():
-    a = P.analyze(TEXTS[3])
-    assert a["tells"] == 0 and a["words"] == 4
-    a = P.analyze(TEXTS[2])
-    assert [h["text"] for h in a["hits"] if h["level"] == "tell"] == ["A growing body of research", "has emerged as a key"]
+    def test_backend_reference_cut_and_blanking(self):
+        a = P.analyze(TEXTS[3])
+        assert a["tells"] == 0 and a["words"] == 4
+        a = P.analyze(TEXTS[2])
+        assert [h["text"] for h in a["hits"] if h["level"] == "tell"] == ["A growing body of research", "has emerged as a key"]
