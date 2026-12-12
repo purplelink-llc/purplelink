@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Prose Review: find AI-sounding prose in your paper | Purplelink</title>
+    <meta name="description" content="Paste a draft or open a Word or LaTeX file and see each phrase that reads like a chatbot wrote it, counted per 1,000 words with a plain fix. Free, in your browser.">
+    <link rel="canonical" href="https://purplelink.llc/tools/prose-review/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Prose Review: find AI-sounding prose in your paper">
+    <meta property="og:description" content="Paste a draft or open a Word or LaTeX file and see each phrase that reads like a chatbot wrote it, counted per 1,000 words with a plain fix. Free, in your browser.">
+    <meta property="og:url" content="https://purplelink.llc/tools/prose-review/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/tools-prose-review.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Prose Review: find AI-sounding prose in your paper">
+    <meta name="twitter:description" content="Paste a draft or open a Word or LaTeX file and see each phrase that reads like a chatbot wrote it, counted per 1,000 words with a plain fix. Free, in your browser.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/tools-prose-review.jpg">
+    <meta name="twitter:image:alt" content="Prose Review: find AI-sounding prose in your paper">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "dateModified": "2026-12-12",
+      "name": "Prose Review",
+      "url": "https://purplelink.llc/tools/prose-review/",
+      "description": "Paste a draft or open a Word or LaTeX file and see each phrase that reads like a chatbot wrote it, counted per 1,000 words with a plain fix. Free, in your browser.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "publisher": {
+        "@id": "https://purplelink.llc/#organization"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Tools",
+          "item": "https://purplelink.llc/tools/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Prose Review",
+          "item": "https://purplelink.llc/tools/prose-review/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this an AI detector?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It counts wording patterns that chatbot drafts use far more often than people do. A high score does not show that a chatbot wrote the text, and a low score does not show that a person did. No tool can tell who wrote a text reliably, and a score from any tool is not evidence of misconduct."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will it get my paper past an AI detector?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is not built for that, and we do not test it against detectors. It shows wording that reads as generated so you can say the same thing plainly. Whether you used a chatbot, and whether you disclose it, are separate questions from how the prose reads."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to disclose that I used AI to write?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "That depends on your publisher and venue, and their rules differ. Elsevier, for example, asks authors to declare AI tools used to improve language and readability, while basic grammar and spelling checks need no declaration. Check the author instructions of the journal you are submitting to. This checker uses no AI model; it matches a fixed list of patterns."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is my text uploaded?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The check runs in your browser, and a Word file is opened in your browser too. Nothing you paste or open leaves the page. The page sends an anonymous count that the tool was used."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What do the numbers mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The score is the number of tells per 1,000 words, after citations, math, quotations and the reference list are taken out. We set the scale on 13 arXiv papers from 2019 and 2020, written before chatbots: all 13 scored under 1. Of 12 drafts a chatbot wrote with no style instructions, 9 scored 1 or more and 3 scored 0. A careful model can write without these phrases, so a low score says nothing about who wrote a text."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why are some phrases marked but not counted?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Notes are phrases that published papers use as well, such as “not only… but also”, “Moreover,” or an em-dash. One of them means nothing. Many close together still read as generated, so they are marked for you to look at, and left out of the score."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What files can I open?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Word (.docx), LaTeX (.tex), Markdown (.md) and plain text (.txt). For a LaTeX project with several files, open the one with the prose or paste each section. PDFs are not read here, because text pulled from a PDF loses its paragraphs and hyphenation."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it rewrite the passages for me?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not on this page. It shows where each tell is and how to fix it, and the rewriting stays yours. For a full review of a manuscript before you submit it, see Paper Review."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/tools/shell.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <link rel="stylesheet" href="/tools/prose-review/prose-review.css">
+    <script src="/tools/prose-review/prose-core.js" defer></script>
+    <script src="/tools/prose-review/prose-review.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+    <script src="/tools/shell.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/" aria-current="page">Tools</a>
+        <a href="/guides/">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <!-- tools-rail -->
+    <nav class="tool-rail" id="tool-rail" aria-label="Tools" data-tool-rail>
+      <div class="tool-rail-head">
+        <a class="tool-rail-title" href="/tools/">All tools</a>
+      </div>
+      <div class="tool-rail-groups">
+        <div class="tool-rail-group" data-group="latex">
+          <p class="tool-rail-group-head" id="rail-h-latex"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5l1-3.5 7.5-7.5 2.5 2.5-7.5 7.5z"/><path d="M11.5 6l2.5 2.5"/></svg><span class="tool-rail-group-name">Write in LaTeX</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-latex" aria-labelledby="rail-h-latex">
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/equation-renderer/">Equation Renderer</a></li>
+            <li><a href="/tools/latex-table-generator/">LaTeX Table Generator</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="convert">
+          <p class="tool-rail-group-head" id="rail-h-convert"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h11M12 4.5l3 3-3 3"/><path d="M16 12.5H5M8 9.5l-3 3 3 3"/></svg><span class="tool-rail-group-name">Convert between formats</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-convert" aria-labelledby="rail-h-convert">
+            <li><a href="/tools/latex-to-word/">LaTeX to Word</a></li>
+            <li><a href="/tools/word-to-latex/">Word to LaTeX</a></li>
+            <li><a href="/tools/markdown-to-pdf/">Markdown to PDF or Word</a></li>
+            <li><a href="/tools/file-to-markdown/">File to Markdown</a></li>
+            <li><a href="/tools/pdf-structure/">PDF to Structured Data</a></li>
+            <li><a href="/tools/lecture-video-to-slides/">Lecture Video to Slides PDF</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="cites">
+          <p class="tool-rail-group-head" id="rail-h-cites"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg><span class="tool-rail-group-name">Citations and references</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-cites" aria-labelledby="rail-h-cites">
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/retraction-check/">Retraction Checker</a></li>
+            <li><a href="/tools/bib-builder/">BibTeX Builder</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/pdf-citation-generator/">PDF Citation Generator</a></li>
+            <li><a href="/tools/reference-converter/">Reference Converter</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="submit">
+          <p class="tool-rail-group-head" id="rail-h-submit"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M7.2 10.2l2 2 3.8-4"/></svg><span class="tool-rail-group-name">Before you submit</span><span class="tool-rail-count">7</span></p>
+          <ul id="rail-g-submit" aria-labelledby="rail-h-submit">
+            <li><a href="/tools/submission-checklist/">Submission Checklist</a></li>
+            <li><a href="/tools/abstract-checker/">Abstract Checker</a></li>
+            <li><a href="/tools/thesis-format-checker/">Thesis Format Checker</a></li>
+            <li><a href="/tools/camera-ready-checker/">Camera-Ready PDF Checker</a></li>
+            <li><a href="/tools/reproducibility-checker/">Replication Package Checker</a></li>
+            <li><a href="/tools/arxiv-latex-cleaner/">arXiv LaTeX Cleaner</a></li>
+            <li><a href="/tools/response-letter-template/">Response Letter Template</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="review" data-current>
+          <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-review" aria-labelledby="rail-h-review">
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/prose-review/" aria-current="page">Prose Review</a></li>
+            <li><a href="/tools/response-review/">Response to Reviewers</a></li>
+            <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
+            <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
+            <li><a href="/tools/resume-review/">Resume Review</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="files">
+          <p class="tool-rail-group-head" id="rail-h-files"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M4 14l4-4 3 3 2-2 3 3"/></svg><span class="tool-rail-group-name">Convert files</span><span class="tool-rail-count">22</span></p>
+          <ul id="rail-g-files" aria-labelledby="rail-h-files">
+            <li><a href="/tools/heic-to-jpg/">HEIC to JPG</a></li>
+            <li><a href="/tools/webp-to-png/">WebP to PNG</a></li>
+            <li><a href="/tools/png-to-jpg/">PNG to JPG</a></li>
+            <li><a href="/tools/avif-to-jpg/">AVIF to JPG</a></li>
+            <li><a href="/tools/tiff-to-jpg/">TIFF to JPG</a></li>
+            <li><a href="/tools/svg-to-png/">SVG to PNG</a></li>
+            <li><a href="/tools/png-to-icns/">PNG to ICNS</a></li>
+            <li><a href="/tools/icns-to-png/">ICNS to PNG</a></li>
+            <li><a href="/tools/png-to-ico/">PNG to ICO</a></li>
+            <li><a href="/tools/ico-to-png/">ICO to PNG</a></li>
+            <li><a href="/tools/image-to-base64/">Image to Base64</a></li>
+            <li><a href="/tools/jpg-to-pdf/">JPG to PDF</a></li>
+            <li><a href="/tools/pdf-to-jpg/">PDF to JPG</a></li>
+            <li><a href="/tools/pdf-to-text/">PDF to Text</a></li>
+            <li><a href="/tools/csv-to-xlsx/">CSV to XLSX</a></li>
+            <li><a href="/tools/xlsx-to-csv/">XLSX to CSV</a></li>
+            <li><a href="/tools/xlsx-to-json/">XLSX to JSON</a></li>
+            <li><a href="/tools/xlsx-to-latex/">Excel to LaTeX</a></li>
+            <li><a href="/tools/csv-to-json/">CSV to JSON</a></li>
+            <li><a href="/tools/json-to-csv/">JSON to CSV</a></li>
+            <li><a href="/tools/vtt-to-srt/">VTT to SRT</a></li>
+            <li><a href="/tools/srt-to-vtt/">SRT to VTT</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="design">
+          <p class="tool-rail-group-head" id="rail-h-design"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><rect x="9.5" y="9.5" width="7" height="7" rx="1"/></svg><span class="tool-rail-group-name">Make a logo</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-design" aria-labelledby="rail-h-design">
+            <li><a href="/tools/photo-to-logo/">Photo to Logo</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="social">
+          <p class="tool-rail-group-head" id="rail-h-social"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M8.5 7.8l3.5 2.2-3.5 2.2z"/></svg><span class="tool-rail-group-name">Video and social</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-social" aria-labelledby="rail-h-social">
+            <li><a href="/tools/caption-safe-zone-checker/">Caption Safe-Zone Checker</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="privacy">
+          <p class="tool-rail-group-head" id="rail-h-privacy"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l5.5 2v4.5c0 3.5-2.5 5.5-5.5 6.5-3-1-5.5-3-5.5-6.5V5.5z"/></svg><span class="tool-rail-group-name">Files and privacy</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-privacy" aria-labelledby="rail-h-privacy">
+            <li><a href="/tools/pdf-tools/">PDF Tools</a></li>
+            <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a></li>
+            <li><a href="/tools/pdf-redaction-checker/">PDF Redaction Checker</a></li>
+            <li><a href="/tools/pii-checker/">PII Checker</a></li>
+            <li><a href="/tools/transcript-cleaner/">Transcript Cleaner</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="util">
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-util" aria-labelledby="rail-h-util">
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
+            <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="tool-rail-app" aria-label="Paper Review, from the same studio">
+        <p class="tool-rail-app-by">From the same studio</p>
+        <a class="tool-rail-app-link" href="/tools/paper-review/?utm_source=tool-prose-review&amp;utm_medium=tool&amp;utm_campaign=paper-review&amp;utm_content=rail" data-track="offer_click" data-track-meta="rail:paper-review">
+          <img src="/assets/purplelink-mark.svg" alt="" width="36" height="36" loading="lazy" decoding="async">
+          <span class="tool-rail-app-name">Paper Review</span>
+        </a>
+        <p class="tool-rail-app-line">Seven AI reviewers read your manuscript before you submit, and every reference is checked.</p>
+        <p class="tool-rail-app-meta">$14, $24 or $39. Ready in 4 to 8 minutes.</p>
+      </aside>
+    </nav>
+    <!-- /tools-rail -->
+
+    <main id="main-content">
+      <a class="back-link" href="/tools/">&#8592; All tools</a>
+      <div class="tools-hero">
+        <p class="eyebrow">Free web tool</p>
+        <h1>Prose Review</h1>
+        <p>Paste a draft, or open a Word or LaTeX file, and see the phrases that make academic writing read like a chatbot draft: a foil such as &ldquo;not just X, but Y&rdquo;, a comment tacked on with &ldquo;, highlighting the importance of&rdquo;, &ldquo;serves as&rdquo; where &ldquo;is&rdquo; would do, stacked hedges and stock phrases. Each one is marked in your text with a plain fix. Citations, math, quotations and the reference list are left out. <strong>It checks wording, not authorship.</strong> Your text stays in your browser.</p>
+        <p class="page-updated">Updated <time datetime="2026-12-12">December 12, 2026</time></p>
+      </div>
+
+      <div class="tool-app pr-app">
+        <section class="pr-box" aria-labelledby="pr-in-h">
+          <h2 id="pr-in-h">Your draft</h2>
+          <div class="pr-drop" id="pr-drop">
+            <div class="pr-field">
+              <label for="pr-text">Paste text, or drop a .docx, .tex, .md or .txt file here</label>
+              <textarea id="pr-text" rows="12" autocomplete="off" spellcheck="false" aria-describedby="pr-in-hint"></textarea>
+            </div>
+            <div class="pr-actions">
+              <input id="pr-file" type="file" accept=".docx,.tex,.md,.markdown,.txt,text/plain" aria-label="Open a file">
+              <button class="btn btn-secondary pr-small" type="button" id="pr-sample">Try a sample</button>
+              <button class="btn btn-secondary pr-small" type="button" id="pr-clear">Clear</button>
+            </div>
+            <p class="pr-hint" id="pr-in-hint">The check runs as you type. A whole paper is fine; nothing is uploaded.</p>
+          </div>
+          <p class="pr-status" id="pr-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <div class="pr-app" id="pr-result" hidden>
+          <section class="pr-box" aria-labelledby="pr-score-h">
+            <h2 id="pr-score-h">Score</h2>
+            <div id="pr-summary" aria-live="polite"></div>
+          </section>
+          <section class="pr-box" aria-labelledby="pr-rules-h">
+            <h2 id="pr-rules-h">What it found</h2>
+            <div class="pr-rules" id="pr-rules"></div>
+          </section>
+          <section class="pr-box" aria-labelledby="pr-marked-h">
+            <div class="pr-marked-head">
+              <h2 id="pr-marked-h">In your text</h2>
+              <label class="pr-toggle"><input type="checkbox" id="pr-show-notes"> Show notes too</label>
+            </div>
+            <p class="pr-legend"><span><mark class="pr-mark is-tell">Solid underline</mark>: a tell, counted</span><span><mark class="pr-mark is-note">Thin underline</mark>: a note, not counted</span></p>
+            <div class="pr-marked" id="pr-marked" tabindex="0" aria-label="Your text with tells marked"></div>
+          </section>
+        </div>
+        <p class="pr-sample-text" id="pr-sample-text">Phishing emails cost organizations an estimated $2.9 billion in reported losses in 2023 [1]. In today&#x27;s rapidly evolving digital landscape, phishing plays a pivotal role in cybercrime. It is important to note that attackers delve into the intricate interplay between trust and urgency, highlighting the importance of user awareness. We collected 4,210 emails from two university mail servers between January and June 2024 and labeled each one as phishing or legitimate. Two annotators agreed on 94% of the labels. A growing body of research has emerged as a key resource for defenders, and this study serves as a crucial foundation for future work. We trained three classifiers on the labeled emails and tested each on a held-out month. The best model flagged 88% of phishing emails at a 2% false-alarm rate. Moreover, our results may potentially suggest that training helps. These findings underscore the importance of layered defenses and pave the way for more robust systems.</p>
+      </div>
+
+      <section class="tool-howto">
+        <h2>How to find AI-sounding prose in a paper</h2>
+        <ol>
+          <li><strong>Paste or open your draft.</strong> A section or a whole paper. Word, LaTeX, Markdown and plain text all work.</li>
+          <li><strong>Read the score and the list.</strong> Each tell is grouped by kind, with why it reads as generated and how to fix it.</li>
+          <li><strong>Fix them in your own file.</strong> The marked text shows every place. Rewrite each one plainly, then paste the new version to check it again.</li>
+        </ol>
+      </section>
+
+      <section class="tool-howto">
+        <h2>The tells it counts</h2>
+        <ol>
+          <li><strong>Set up a foil, then correct it.</strong> &quot;This isn&#x27;t just X, it&#x27;s Y&quot; builds a contrast nobody asked for. Generated text uses it far more than people do. State Y directly. If the contrast matters, give it its own sentence.</li>
+          <li><strong>Comment tacked on with an -ing clause.</strong> A sentence ends, then &quot;, highlighting the importance of...&quot; adds a verdict with no new information. Cut the tail, or make it its own sentence with a subject and the evidence behind it.</li>
+          <li><strong>&quot;Serves as&quot; where &quot;is&quot; will do.</strong> Swapping &quot;is&quot; for serves as, stands as or functions as makes a plain fact sound ceremonial. Use &quot;is&quot; or &quot;are&quot;.</li>
+          <li><strong>Importance claimed, not shown.</strong> Phrases like &quot;plays a pivotal role&quot; or &quot;far-reaching implications&quot; assert weight without a number or a finding. Replace the adjective with the figure or result that shows the importance, or delete the sentence.</li>
+          <li><strong>Announces a point instead of making it.</strong> &quot;It is worth noting that&quot; and similar frames delay the claim. Delete the frame and the sentence says the same thing. Start the sentence with its subject.</li>
+          <li><strong>Two hedges on one claim.</strong> &quot;May potentially&quot; hedges twice. One hedge, backed by the statistic, is enough. Keep one hedge and put the number that justifies it next to the claim.</li>
+          <li><strong>Stock chatbot phrase.</strong> These phrases appear far more often in model output than in published writing (Liang et al., 2024; Juzek and Ward, COLING 2025; our own count of arXiv papers from 2019 and 2020). Say the concrete thing: what was examined, what was found, by how much.</li>
+        </ol>
+        <p>Notes (not counted): stacked connectives such as Moreover and Furthermore, em-dash asides, formula openers such as &ldquo;In conclusion,&rdquo;, and words both people and models use, such as robust, crucial and comprehensive. The full list is in <a href="/tools/prose-review/prose-rules.json">prose-rules.json</a>.</p>
+      </section>
+
+      <section class="tool-faq">
+        <h2>Questions</h2>
+        <details><summary>Is this an AI detector?</summary><div class="faq-body">No. It counts wording patterns that chatbot drafts use far more often than people do. A high score does not show that a chatbot wrote the text, and a low score does not show that a person did. No tool can tell who wrote a text reliably, and a score from any tool is not evidence of misconduct.</div></details>
+        <details><summary>Will it get my paper past an AI detector?</summary><div class="faq-body">It is not built for that, and we do not test it against detectors. It shows wording that reads as generated so you can say the same thing plainly. Whether you used a chatbot, and whether you disclose it, are separate questions from how the prose reads.</div></details>
+        <details><summary>Do I need to disclose that I used AI to write?</summary><div class="faq-body">That depends on your publisher and venue, and their rules differ. Elsevier, for example, asks authors to declare AI tools used to improve language and readability, while basic grammar and spelling checks need no declaration. Check the author instructions of the journal you are submitting to. This checker uses no AI model; it matches a fixed list of patterns.</div></details>
+        <details><summary>Is my text uploaded?</summary><div class="faq-body">No. The check runs in your browser, and a Word file is opened in your browser too. Nothing you paste or open leaves the page. The page sends an anonymous count that the tool was used.</div></details>
+        <details><summary>What do the numbers mean?</summary><div class="faq-body">The score is the number of tells per 1,000 words, after citations, math, quotations and the reference list are taken out. We set the scale on 13 arXiv papers from 2019 and 2020, written before chatbots: all 13 scored under 1. Of 12 drafts a chatbot wrote with no style instructions, 9 scored 1 or more and 3 scored 0. A careful model can write without these phrases, so a low score says nothing about who wrote a text.</div></details>
+        <details><summary>Why are some phrases marked but not counted?</summary><div class="faq-body">Notes are phrases that published papers use as well, such as “not only… but also”, “Moreover,” or an em-dash. One of them means nothing. Many close together still read as generated, so they are marked for you to look at, and left out of the score.</div></details>
+        <details><summary>What files can I open?</summary><div class="faq-body">Word (.docx), LaTeX (.tex), Markdown (.md) and plain text (.txt). For a LaTeX project with several files, open the one with the prose or paste each section. PDFs are not read here, because text pulled from a PDF loses its paragraphs and hyphenation.</div></details>
+        <details><summary>Can it rewrite the passages for me?</summary><div class="faq-body">Not on this page. It shows where each tell is and how to fix it, and the rewriting stays yours. For a full review of a manuscript before you submit it, see <a href="/tools/paper-review/">Paper Review</a>.</div></details>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+    <script src="/analytics.js" defer></script>
+  </body>
+</html>

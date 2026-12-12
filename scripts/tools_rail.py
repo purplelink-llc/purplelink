@@ -59,7 +59,7 @@ GROUPS = [
         ("reproducibility-checker", "Replication Package Checker"), ("arxiv-latex-cleaner", "arXiv LaTeX Cleaner"),
         ("response-letter-template", "Response Letter Template")]),
     ("review", "AI manuscript review", [
-        ("paper-review", "Paper Review"), ("response-review", "Response to Reviewers"),
+        ("paper-review", "Paper Review"), ("prose-review", "Prose Review"), ("response-review", "Response to Reviewers"),
         ("citation-gap", "Citation Gap Analysis"), ("anonymity-check", "Anonymity Check"),
         ("cover-letter", "Cover Letter"), ("resume-review", "Resume Review")]),
     ("files", "Convert files", [
@@ -128,7 +128,7 @@ APP_FOR = {
     "submission-checklist": "moderntex", "abstract-checker": "moderntex", "thesis-format-checker": "moderntex",
     "camera-ready-checker": "moderntex", "word-counter": "moderntex", "arxiv-latex-cleaner": "moderntex",
     "reproducibility-checker": "paper-review", "response-letter-template": "paper-review",
-    "citation-gap": "paper-review", "cover-letter": "paper-review",
+    "citation-gap": "paper-review", "cover-letter": "paper-review", "prose-review": "paper-review",
     # PDFs
     "markdown-to-pdf": "modernpaper", "file-to-markdown": "modernpaper", "pdf-structure": "modernpaper",
     "pdf-tools": "modernpaper", "pdf-citation-generator": "modernpaper", "lecture-video-to-slides": "modernpaper",
