@@ -173,17 +173,17 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: many Apple threads over a decade incl. recent; Preview filter is known to degrade quality.",
    "sources": [
-    "https://discussions.apple.com/thread/251652353",
-    "https://discussions.apple.com/thread/253247239",
-    "https://discussions.apple.com/thread/4975061"
+    "https://forums.macrumors.com/threads/reducing-file-size-for-pdf.905607/",
+    "https://forums.macrumors.com/threads/scanned-pdf-files-too-large.1305176/",
+    "https://forums.macrumors.com/threads/compressing-pdf-file.2258453/"
    ],
    "manual_fix": "Preview: File > Export > Quartz Filter > Reduce File Size; custom filter via ColorSync Utility",
    "fix_doc": "https://support.apple.com/guide/preview/prvw1509",
    "free_mac_fix": true,
    "modernpaper": "File > Save Compressed Copy (measure the result's size and look at it before claiming anything about quality)",
-   "since": "1.0.0",
-   "page_states_it": false,
-   "status": "open"
+   "since": "1.2.0",
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 10,
