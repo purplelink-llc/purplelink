@@ -31,6 +31,7 @@
     <script src="/site.js" defer></script>
     <script src="/support-box.js" defer></script>
     <script src="/motion.js" defer></script>
+    <script src="/product-flair.js" defer></script>
     <script src="/tools/paper-review/paid-tool-landing.js" defer></script>
     <script type="application/ld+json">
 {
@@ -261,32 +262,130 @@
       </div>
     </section>
 
+    <!-- The slider styles load here, not in the head: nothing above this needs them, so they do not hold up the first paint. -->
+    <link rel="stylesheet" href="/product-flair.css">
     <section class="specs-section lenses-ba-section" aria-labelledby="ba-h">
       <h2 id="ba-h">Before and after</h2>
-      <p class="section-intro">Each pair shows one setting. These are simulated views through the glasses, made from real Mac screens; a camera cannot capture what you see in the lenses.</p>
+      <p class="section-intro">Each pair shows one setting: drag the line to compare. These are simulated views through the glasses, made from real Mac screens; a camera cannot capture what you see in the lenses.</p>
       <div class="lenses-ba-grid" data-motion="stagger">
-        <figure class="lenses-ba">
-          <img class="lenses-pair" src="/assets/lenses/lenses-hz-pair.webp" alt="Before: at 60 Hz the pointer jumps in large steps and leaves a wide smear. After: at 120 Hz it moves in steps half the size and text stays clearer while it scrolls." width="1600" height="628" loading="lazy" decoding="async">
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-hz-before-640.avif 640w, /assets/lenses/lenses-hz-before-1040.avif 1040w, /assets/lenses/lenses-hz-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-hz-before-1040.webp" srcset="/assets/lenses/lenses-hz-before-640.webp 640w, /assets/lenses/lenses-hz-before-1040.webp 1040w, /assets/lenses/lenses-hz-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: at 60 Hz the pointer jumps in large steps and leaves a wide smear." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-hz-after-640.avif 640w, /assets/lenses/lenses-hz-after-1040.avif 1040w, /assets/lenses/lenses-hz-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-hz-after-1040.webp" srcset="/assets/lenses/lenses-hz-after-640.webp 640w, /assets/lenses/lenses-hz-after-1040.webp 1040w, /assets/lenses/lenses-hz-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: at 120 Hz it moves in steps half the size and text stays clearer while it scrolls." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
           <figcaption><strong>60 Hz and 120 Hz.</strong> Where the glasses offer 120 Hz, Lenses picks it. Motion moves in steps half the size.</figcaption>
         </figure>
-        <figure class="lenses-ba">
-          <img class="lenses-pair" src="/assets/lenses/lenses-hidpi-pair.webp" alt="Before: text drawn at low resolution looks soft and blocky. After: in HiDPI mode the same text is crisp." width="1600" height="628" loading="lazy" decoding="async">
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-hidpi-zoom-before-640.avif 640w, /assets/lenses/lenses-hidpi-zoom-before-1040.avif 1040w, /assets/lenses/lenses-hidpi-zoom-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-hidpi-zoom-before-1040.webp" srcset="/assets/lenses/lenses-hidpi-zoom-before-640.webp 640w, /assets/lenses/lenses-hidpi-zoom-before-1040.webp 1040w, /assets/lenses/lenses-hidpi-zoom-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: text drawn at low resolution looks soft and blocky." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-hidpi-zoom-after-640.avif 640w, /assets/lenses/lenses-hidpi-zoom-after-1040.avif 1040w, /assets/lenses/lenses-hidpi-zoom-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-hidpi-zoom-after-1040.webp" srcset="/assets/lenses/lenses-hidpi-zoom-after-640.webp 640w, /assets/lenses/lenses-hidpi-zoom-after-1040.webp 1040w, /assets/lenses/lenses-hidpi-zoom-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: in HiDPI mode the same text is crisp." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
           <figcaption><strong>Sharp text.</strong> HiDPI mode draws text at twice the size, then scales it down. Shown zoomed to the same words.</figcaption>
         </figure>
-        <figure class="lenses-ba">
-          <img class="lenses-pair" src="/assets/lenses/lenses-night-pair.webp" alt="Before: a white page on the glasses at night. After: the same page with a warm tint." width="1600" height="628" loading="lazy" decoding="async">
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-night-before-640.avif 640w, /assets/lenses/lenses-night-before-1040.avif 1040w, /assets/lenses/lenses-night-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-night-before-1040.webp" srcset="/assets/lenses/lenses-night-before-640.webp 640w, /assets/lenses/lenses-night-before-1040.webp 1040w, /assets/lenses/lenses-night-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: a white page on the glasses at night." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-night-after-640.avif 640w, /assets/lenses/lenses-night-after-1040.avif 1040w, /assets/lenses/lenses-night-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-night-after-1040.webp" srcset="/assets/lenses/lenses-night-after-640.webp 640w, /assets/lenses/lenses-night-after-1040.webp 1040w, /assets/lenses/lenses-night-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: the same page with a warm tint." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
           <figcaption><strong>Night tint.</strong> Night Shift does not reach the glasses, so Lenses tints them to match.</figcaption>
         </figure>
-        <figure class="lenses-ba">
-          <img class="lenses-pair" src="/assets/lenses/lenses-dark-pair.webp" alt="Before: a light Mac window covers the room. After: in Dark Mode the black parts are see-through on these displays." width="1600" height="628" loading="lazy" decoding="async">
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-dark-before-640.avif 640w, /assets/lenses/lenses-dark-before-1040.avif 1040w, /assets/lenses/lenses-dark-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-dark-before-1040.webp" srcset="/assets/lenses/lenses-dark-before-640.webp 640w, /assets/lenses/lenses-dark-before-1040.webp 1040w, /assets/lenses/lenses-dark-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: a light Mac window covers the room." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-dark-after-640.avif 640w, /assets/lenses/lenses-dark-after-1040.avif 1040w, /assets/lenses/lenses-dark-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-dark-after-1040.webp" srcset="/assets/lenses/lenses-dark-after-640.webp 640w, /assets/lenses/lenses-dark-after-1040.webp 1040w, /assets/lenses/lenses-dark-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: in Dark Mode the black parts are see-through on these displays." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
           <figcaption><strong>Dark Mode.</strong> On these displays, black is see-through, so Dark Mode lets you see the room.</figcaption>
         </figure>
-        <figure class="lenses-ba">
-          <img class="lenses-pair" src="/assets/lenses/lenses-seethrough-pair.webp" alt="Before: a Mac as it ships, with a light window and wallpaper, covers a library reading room. After: in See-Through Mode only the dark window lights up and the bookshelves and windows of the room show around it." width="1600" height="628" loading="lazy" decoding="async">
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-seethrough-before-640.avif 640w, /assets/lenses/lenses-seethrough-before-1040.avif 1040w, /assets/lenses/lenses-seethrough-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-seethrough-before-1040.webp" srcset="/assets/lenses/lenses-seethrough-before-640.webp 640w, /assets/lenses/lenses-seethrough-before-1040.webp 1040w, /assets/lenses/lenses-seethrough-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: a Mac as it ships, with a light window and wallpaper, covers a library reading room." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-seethrough-after-640.avif 640w, /assets/lenses/lenses-seethrough-after-1040.avif 1040w, /assets/lenses/lenses-seethrough-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-seethrough-after-1040.webp" srcset="/assets/lenses/lenses-seethrough-after-640.webp 640w, /assets/lenses/lenses-seethrough-after-1040.webp 1040w, /assets/lenses/lenses-seethrough-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: in See-Through Mode only the dark window lights up and the bookshelves and windows of the room show around it." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
           <figcaption><strong>See-Through Mode.</strong> Dark Mode, a black desktop and an edge margin in one switch. The room is a real photograph; the view through the glasses is simulated.</figcaption>
         </figure>
-        <figure class="lenses-ba">
-          <img class="lenses-pair" src="/assets/lenses/lenses-pointer-pair.webp" alt="Before: the standard pointer is hard to find. After: a larger pointer is easy to spot." width="1600" height="628" loading="lazy" decoding="async">
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-pointer-zoom-before-640.avif 640w, /assets/lenses/lenses-pointer-zoom-before-1040.avif 1040w, /assets/lenses/lenses-pointer-zoom-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-pointer-zoom-before-1040.webp" srcset="/assets/lenses/lenses-pointer-zoom-before-640.webp 640w, /assets/lenses/lenses-pointer-zoom-before-1040.webp 1040w, /assets/lenses/lenses-pointer-zoom-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: the standard pointer is hard to find." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-pointer-zoom-after-640.avif 640w, /assets/lenses/lenses-pointer-zoom-after-1040.avif 1040w, /assets/lenses/lenses-pointer-zoom-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
+              <img src="/assets/lenses/lenses-pointer-zoom-after-1040.webp" srcset="/assets/lenses/lenses-pointer-zoom-after-640.webp 640w, /assets/lenses/lenses-pointer-zoom-after-1040.webp 1040w, /assets/lenses/lenses-pointer-zoom-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: a larger pointer is easy to spot." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
           <figcaption><strong>A bigger pointer.</strong> The Mirror 70% profile makes the pointer bigger, then puts it back.</figcaption>
         </figure>
       </div>
