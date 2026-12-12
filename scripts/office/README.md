@@ -25,3 +25,12 @@ The daemon binds to 127.0.0.1, checks Host and Origin, and needs the per-launch 
 `~/.purplelink/office/token` (mode 600) for every API call. Approve and reject only accept requests from the page.
 
 Tests: `python3 -m unittest scripts/office/test_office.py` (a fake CLI, no model calls).
+
+## Art
+
+The office and the dogs are painted (ChatGPT image generation, Dec 2026). The full-size sources are outside the repo in
+`~/.purplelink/office/art-src`: `office-room.png`, a lineup, and one transparent pose sheet per dog (sit, paw up,
+sleep, walk; Ben: read, sip, wave). `python3 scripts/office/build_art.py` cuts them into `web/art/*.webp` and
+`manifest.json` (needs Pillow, numpy, scipy). Desk, chair and bed positions in `web/office.js` are measured on
+`office-room.png`; a new room painting needs them measured again. Furniture in front of a dog is the same painting
+drawn a second time under a clip path. A role whose breed has no pose sheet is drawn as a Golden Retriever.

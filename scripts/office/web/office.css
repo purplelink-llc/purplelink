@@ -92,7 +92,7 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
   border-radius: 20px; padding: 1rem 1.1rem; overflow-y: auto; z-index: 10; box-shadow: 0 7px 0 var(--edge), 0 20px 50px oklch(0% 0 0 / 0.45); }
 .panel-head { display: flex; align-items: center; gap: 0.8rem; }
 .panel-who { flex: 1; }
-.panel-portrait svg { display: block; background: var(--cream); border: 3px solid var(--edge); border-radius: 16px; box-shadow: 0 4px 0 var(--edge); }
+.panel-portrait img { display: block; background: var(--cream); border: 3px solid var(--edge); border-radius: 16px; box-shadow: 0 4px 0 var(--edge); }
 .persona { margin: 0.8rem 0 0; padding: 0.55rem 0.75rem; border-radius: 12px; background: var(--cream); color: var(--cream-ink);
   border: 2.5px solid var(--edge); font-size: 0.88rem; }
 .panel .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0; align-items: center; }
@@ -115,13 +115,14 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
 .out { font-size: 0.8rem; color: var(--muted); white-space: pre-wrap; margin: 0; }
 
 /* scene text */
-.nameplate { font: 750 14px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
+.nameplate { font: 750 12.5px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .doing { font: 700 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream); paint-order: stroke; stroke: oklch(28% 0.05 45); stroke-width: 4px; stroke-linejoin: round; }
 .board-title { font: 750 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .area-title { font: 750 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream); paint-order: stroke; stroke: oklch(30% 0.05 45); stroke-width: 4px; stroke-linejoin: round; }
-.plaque { font: 650 19px "Fraunces", Georgia, serif; fill: oklch(45% 0.18 310); }
-.mug { font: 800 5.5px "Plus Jakarta Sans", sans-serif; fill: oklch(45% 0.18 310); }
-.note-text { font: 750 10px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
+.plate { fill: var(--cream); stroke: oklch(32% 0.05 45); stroke-width: 2; }
+.plate-text { font: 750 12px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
+.note-count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
+.note-text { font: 750 7.5px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .bubble { fill: var(--cream); stroke: var(--edge); stroke-width: 2; }
 .bubble-text { font: 750 12px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
@@ -130,8 +131,8 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
 .say-text { font: 650 12.5px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .alert { fill: var(--warn); stroke: var(--edge); stroke-width: 2.5; }
 .alert-text { font: 900 17px "Plus Jakarta Sans", sans-serif; fill: oklch(22% 0.05 75); }
-.zz { font: 800 15px "Fraunces", Georgia, serif; fill: var(--cream); paint-order: stroke; stroke: oklch(30% 0.06 300); stroke-width: 3px; }
-.zz2 { font-size: 11px; }
+.zz { font: 800 22px "Fraunces", Georgia, serif; fill: var(--cream); paint-order: stroke; stroke: oklch(30% 0.06 300); stroke-width: 3px; }
+.zz2 { font-size: 16px; }
 .hit { fill: transparent; cursor: pointer; }
 .person { outline: none; }
 .person:focus-visible .hit { stroke: var(--purple); stroke-width: 3; rx: 12; }
@@ -139,29 +140,18 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
 /* motion: gated, so reduced-motion users get still poses with the same meaning */
 @media (prefers-reduced-motion: no-preference) {
   .bob { animation: bob 1.4s ease-in-out infinite; }
-  .tap { animation: tap 0.26s ease-in-out infinite alternate; }
-  .tap-late { animation-delay: 0.13s; }
+  .tap { animation: tap 0.3s ease-in-out infinite alternate; }
   .dot1 { animation: blink-dot 1.2s infinite; }
   .dot2 { animation: blink-dot 1.2s 0.2s infinite; }
   .dot3 { animation: blink-dot 1.2s 0.4s infinite; }
   .scroll { animation: scroll 1.6s linear infinite; }
-  .wave { animation: wave 0.45s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
-  .tail { transform-box: fill-box; transform-origin: 0% 100%; }
-  .wag { animation: wag 0.9s ease-in-out infinite alternate; }
-  .wag-slow { animation: wag 2.4s ease-in-out infinite alternate; }
-  .wag-fast { animation: wag 0.22s ease-in-out infinite alternate; }
-  .eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 5s infinite; }
-  .blink-1 { animation-delay: 1.3s; }
-  .blink-2 { animation-delay: 2.7s; }
-  .blink-3 { animation-delay: 3.9s; }
+  .breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
   .zz1 { animation: float 2.6s ease-in-out infinite; }
   .zz2 { animation: float 2.6s 1.3s ease-in-out infinite; }
 }
 @keyframes bob { 50% { transform: translateY(-2.5px); } }
-@keyframes tap { to { transform: translateY(3px); } }
+@keyframes tap { to { transform: translateY(1.6px); } }
 @keyframes blink-dot { 0%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
 @keyframes scroll { from { transform: translateY(0); } to { transform: translateY(-12px); } }
-@keyframes wave { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
-@keyframes wag { from { transform: rotate(-9deg); } to { transform: rotate(11deg); } }
-@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95.5% { transform: scaleY(0.08); } }
+@keyframes breathe { 50% { transform: scale(1.025, 1.05); } }
 @keyframes float { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }

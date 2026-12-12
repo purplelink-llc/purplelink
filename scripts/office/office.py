@@ -653,6 +653,10 @@ FILES = {
     "/fonts/plus-jakarta-sans-latin.woff2": (REPO / "site" / "assets" / "fonts" / "plus-jakarta-sans-latin.woff2",
                                              "font/woff2"),
 }
+# The painted art: every file build_art.py wrote, listed once at start-up.
+FILES.update({f"/static/art/{f.name}": (f, "image/webp" if f.suffix == ".webp" else "application/json")
+              for f in sorted((HERE / "web" / "art").glob("*")) if f.suffix in (".webp", ".json")})
+CACHED = ("font/woff2", "image/webp")
 
 
 def make_handler(office, token, port):
@@ -673,7 +677,8 @@ def make_handler(office, token, port):
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
+            if "Cache-Control" not in (extra or {}):
+                self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
@@ -715,7 +720,7 @@ def make_handler(office, token, port):
                     return
                 fpath, ctype = served
                 return self._send(200, fpath.read_bytes(), ctype,
-                                  {"Cache-Control": "max-age=86400"} if ctype == "font/woff2" else None)
+                                  {"Cache-Control": "max-age=86400"} if ctype in CACHED else None)
             if path == "/api/health":
                 if not self._guard(need_token=False):
                     return

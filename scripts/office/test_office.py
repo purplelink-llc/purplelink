@@ -285,6 +285,16 @@ class HttpTests(Base):
         self.assertEqual(code, 200)
         self.assertIn(b'content="tok123"', body)
 
+    def test_art_is_served_and_paths_cannot_escape(self):
+        code, body = self.req("/static/art/manifest.json")
+        self.assertEqual(code, 200)
+        art = json.loads(body)
+        for name in art:   # every sprite the page can ask for exists
+            self.assertEqual(self.req(f"/static/art/{name}.webp")[0], 200, name)
+        self.assertEqual(self.req("/static/art/room.webp")[0], 200)
+        self.assertNotEqual(self.req("/static/art/../office.py")[0], 200)
+        self.assertNotEqual(self.req("/static/art/%2e%2e/office.py")[0], 200)
+
     def test_api_needs_token(self):
         self.assertEqual(self.req("/api/state")[0], 401)
         self.assertEqual(self.req("/api/state", headers={"X-Office-Token": "nope"})[0], 401)
