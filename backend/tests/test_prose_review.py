@@ -1,4 +1,4 @@
-"""Prose Review (paid): upload checks before the token is used, the pipeline with the model patched, and the edit
+"""Wording Review (paid): upload checks before the token is used, the pipeline with the model patched, and the edit
 validator that stands between the model and the buyer."""
 
 import asyncio
@@ -39,7 +39,7 @@ def test_catalog_prices_and_limits(client):  # noqa: F811
     assert app.PAID_PRODUCTS["prose-review"]["max_words"] == 12000
     assert app.PAID_PRODUCTS["prose-review-long"]["amount"] == 2400
     assert app.PAID_PRODUCTS["prose-review-long"]["max_words"] == 40000
-    assert app.PURCHASE_UPLOAD_PATHS["prose-review"] == "/tools/prose-review/upload/"
+    assert app.PURCHASE_UPLOAD_PATHS["prose-review"] == "/tools/wording-review/upload/"
 
 
 def test_submit_spawns_with_mode_and_limit(client):  # noqa: F811
@@ -202,7 +202,7 @@ def test_run_on_word_tracks_changes_and_scores_before_and_after(monkeypatch):
     assert res.stats["edits"] == 2
     assert res.after["tells"] < res.before["tells"]
     (name, data), = res.files.items()
-    assert name == "paper - Prose Review tracked.docx"
+    assert name == "paper - Wording Review tracked.docx"
     assert data.startswith(b"PK") and prose_docx.pending_revisions(data) > 0
     assert "Throat-clearing opener" in res.report_md and "Attackers exploit trust." in res.report_md
     assert doc_text  # the fixture parsed
@@ -218,7 +218,7 @@ def test_run_on_latex_returns_the_edited_file(monkeypatch):
     _fake_model(monkeypatch, edits_for)
     res = asyncio.run(R.run(tex.encode(), "main.tex", mode="track"))
     assert res.status == "done"
-    out = res.files["main - Prose Review.tex"].decode()
+    out = res.files["main - Wording Review.tex"].decode()
     assert out.count("is a step for phishing research \\cite{a}.") == 1  # first occurrence only
     assert out.count("\\cite{a}") == tex.count("\\cite{a}")
 

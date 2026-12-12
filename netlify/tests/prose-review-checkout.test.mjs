@@ -1,4 +1,4 @@
-// Selling Prose Review ($12 up to 12,000 words, $24 up to 40,000): refused until PROSE_REVIEW_OPEN=1, then sold at the
+// Selling Wording Review ($12 up to 12,000 words, $24 up to 40,000): refused until PROSE_REVIEW_OPEN=1, then sold at the
 // catalog's inline price, landing on the upload page; a canceled checkout returns to the free checker. Stripe is stubbed.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/prose-review-checkout.test.mjs
@@ -33,7 +33,7 @@ const post = (body) => checkout(new Request("https://purplelink.llc/.netlify/fun
   method: "POST", headers: { "Content-Type": "application/json", "x-nf-client-connection-ip": `198.51.100.${ipN++}` }, body: JSON.stringify(body) }));
 const stripeParams = () => new URLSearchParams(calls.find((c) => c.url.includes("/checkout/sessions")).opts.body);
 
-test("Prose Review is not for sale until PROSE_REVIEW_OPEN=1, and Stripe is never called", async () => {
+test("Wording Review is not for sale until PROSE_REVIEW_OPEN=1, and Stripe is never called", async () => {
   for (const v of [undefined, "", "0"]) {
     if (v === undefined) delete env.PROSE_REVIEW_OPEN; else env.PROSE_REVIEW_OPEN = v;
     for (const product of ["prose-review", "prose-review-long"]) {
@@ -52,8 +52,8 @@ for (const [product, cents] of [["prose-review", "1200"], ["prose-review-long", 
     assert.equal(res.status, 200);
     const p = stripeParams();
     assert.equal(p.get("line_items[0][price_data][unit_amount]"), cents, "the price comes from the catalog");
-    assert.match(p.get("success_url"), /\/tools\/prose-review\/upload\/\?session_id=/);
-    assert.match(p.get("cancel_url"), /\/tools\/prose-review\/\?checkout=canceled/);
+    assert.match(p.get("success_url"), /\/tools\/wording-review\/upload\/\?session_id=/);
+    assert.match(p.get("cancel_url"), /\/tools\/wording-review\/\?checkout=canceled/);
     assert.equal(p.get("metadata[product]"), product);
   });
 }
@@ -69,13 +69,13 @@ test("the webhook forwards both products to Modal and revokes them on a refund",
 });
 
 test("the upload page sends the file, the mode and the email to /prose-review/submit", () => {
-  const page = new URL("../../site/tools/prose-review/upload/index.html", import.meta.url);
+  const page = new URL("../../site/tools/wording-review/upload/index.html", import.meta.url);
   assert.ok(existsSync(page));
   const html = readFileSync(page, "utf8");
   assert.match(html, /accept="\.docx,\.tex,\.txt,\.md"/);
   assert.match(html, /<select id="mode-input"/);
   assert.match(html, /name="robots" content="noindex, nofollow"/);
-  const js = readFileSync(new URL("../../site/tools/prose-review/upload.js", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../../site/tools/wording-review/upload.js", import.meta.url), "utf8");
   assert.match(js, /productCategory: "prose-review"/);
   assert.match(js, /submitPath: "\/prose-review\/submit"/);
   assert.match(js, /elementId: "mode-input"/);

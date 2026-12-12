@@ -276,7 +276,7 @@
     empty_manuscript: "We couldn't read any text from the manuscript you uploaded. Make sure the PDF isn't a scanned image with no selectable text, then try again.",
     prose_pending_revisions: "Your Word file already has tracked changes. Accept or reject them in Word (Review, Accept All or Reject All), save, and send it again",
     prose_too_long: "This file is longer than your order covers",
-    prose_too_short: "This file has under 150 words of prose",
+    prose_too_short: "This file has under 150 words of text",
     prose_unreadable: "We could not read this file. Save it again as .docx or as UTF-8 text and send that",
     prose_model_failed: "The editing step did not answer, so nothing was charged against your order",
   };

@@ -1,4 +1,4 @@
-"""Prose Review guard: an edit may change wording, never the facts a reader checks.
+"""Wording Review guard: an edit may change wording, never the facts a reader checks.
 
 Before any suggested rewrite reaches a buyer, the protected tokens of the original sentence and of the rewrite are
 compared as multisets. A rewrite that adds, drops or alters any of them is discarded, not shown:

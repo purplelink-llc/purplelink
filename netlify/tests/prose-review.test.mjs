@@ -1,4 +1,4 @@
-// Prose Review (site/tools/prose-review/): the pure core that counts AI tells, the rule file it reads, and the page.
+// Wording Review (site/tools/wording-review/): the pure core that counts AI tells, the rule file it reads, and the page.
 // The backend port (backend/latextools/prose_tells.py) is held to the same counts by site-tests/test_prose_review_parity.py.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (p) => readFileSync(join(ROOT, p), "utf8");
-const DIR = "site/tools/prose-review/";
+const DIR = "site/tools/wording-review/";
 const html = read(DIR + "index.html");
 const RULES = JSON.parse(read(DIR + "prose-rules.json"));
 const P = (() => {
@@ -117,9 +117,9 @@ test("unicode spaces and Windows line ends count the same as plain ones", () => 
 });
 
 test("page: loads the core, the page script and its stylesheet, with no inline style or script", () => {
-  assert.match(html, /<script src="\/tools\/prose-review\/prose-core\.js(\?v=[\w.-]+)?" defer><\/script>/);
-  assert.match(html, /<script src="\/tools\/prose-review\/prose-review\.js(\?v=[\w.-]+)?" defer><\/script>/);
-  assert.match(html, /<link rel="stylesheet" href="\/tools\/prose-review\/prose-review\.css(\?v=[\w.-]+)?">/);
+  assert.match(html, /<script src="\/tools\/wording-review\/prose-core\.js(\?v=[\w.-]+)?" defer><\/script>/);
+  assert.match(html, /<script src="\/tools\/wording-review\/prose-review\.js(\?v=[\w.-]+)?" defer><\/script>/);
+  assert.match(html, /<link rel="stylesheet" href="\/tools\/wording-review\/prose-review\.css(\?v=[\w.-]+)?">/);
   assert.doesNotMatch(html, /\sstyle="/);
   assert.doesNotMatch(html, /<script>(?!\s*<\/script>)/);
   assert.match(html, /id="pr-text"/);

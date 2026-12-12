@@ -1,4 +1,4 @@
-"""Prose Review (paid): suggest sentence-level rewrites that remove AI-sounding wording, and nothing else.
+"""Wording Review (paid): suggest sentence-level rewrites that remove AI-sounding wording, and nothing else.
 
 Pipeline
 1. Split the document into paragraphs with their offsets (Word paragraphs from prose_docx; blank-line paragraphs for
@@ -326,7 +326,7 @@ def score(text: str) -> dict:
 def report_md(name: str, before: dict, after: dict, edits: list[Edit], paras: dict[int, str], outcome: Outcome,
               files_note: str) -> str:
     """The buyer's list: score before and after, then each edit with its reason."""
-    lines = [f"# Prose Review: {name}", "",
+    lines = [f"# Wording Review: {name}", "",
              f"Tells per 1,000 words: **{before['per1000']}** before, **{after['per1000']}** after "
              f"({before['tells']} to {after['tells']} in {before['words']:,} words).", "",
              f"{len(edits)} suggested edits in {outcome.paragraphs_read} paragraphs read. {files_note}", "",
@@ -361,7 +361,7 @@ def _docx_text(paras: list[dict]) -> str:
 
 async def run(data: bytes, filename: str, *, mode: str = "track", model: Optional[str] = None,
               max_words: int = 40000, on_progress: Optional[Callable[[int, int], None]] = None) -> Result:
-    """Run Prose Review on one file. mode: "track" (Word tracked changes, or the edited file for text formats),
+    """Run Wording Review on one file. mode: "track" (Word tracked changes, or the edited file for text formats),
     "comment" (Word comments), "list" (the report only)."""
     from latextools import prose_docx
 
@@ -413,7 +413,7 @@ async def run(data: bytes, filename: str, *, mode: str = "track", model: Optiona
         after = score("\n\n".join(changed[i] for i in sorted(changed)))
         if mode in ("track", "comment") and edits:
             out, st = prose_docx.apply(data, [e.as_dict() for e in edits], mode)
-            files[f"{stem} - Prose Review {'tracked' if mode == 'track' else 'comments'}.docx"] = out
+            files[f"{stem} - Wording Review {'tracked' if mode == 'track' else 'comments'}.docx"] = out
             note = ("Your Word file has each edit as a tracked change you can accept or reject."
                     if mode == "track" else "Your Word file has each edit as a comment; no words were changed.")
             if st.get("commented") and mode == "track":
@@ -425,7 +425,7 @@ async def run(data: bytes, filename: str, *, mode: str = "track", model: Optiona
         after = score(revised)
         ext = name.rsplit(".", 1)[-1] if "." in name else "txt"
         if mode == "track" and edits:
-            files[f"{stem} - Prose Review.{ext}"] = revised.encode("utf-8")
+            files[f"{stem} - Wording Review.{ext}"] = revised.encode("utf-8")
             note = "Your revised file has every edit applied; the list below shows each change."
         else:
             note = "The edits are listed below."

@@ -1,4 +1,4 @@
-/* Prose Review core. Pure functions: no DOM, no network, no storage. The same file runs in the page and under
+/* Wording Review core. Pure functions: no DOM, no network, no storage. The same file runs in the page and under
    node --test, and backend/latextools/prose_tells.py is a line-for-line port (a test holds the two to the same counts).
 
    How a text is scored:

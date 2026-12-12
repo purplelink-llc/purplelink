@@ -1,4 +1,4 @@
-/* Prose Review. External file so the strict CSP permits it. Colors come from the shared tokens. */
+/* Wording Review. External file so the strict CSP permits it. Colors come from the shared tokens. */
 .pr-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .pr-app [hidden] { display: none; }
 
@@ -56,7 +56,7 @@
 .pr-sample-text { display: none; }
 .tool-howto a, .tool-faq a { color: var(--purple); }
 
-/* Paid Prose Review */
+/* Paid Wording Review */
 .pr-paid { margin-block: 2.5rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); display: grid; gap: 0.9rem; }
 .pr-paid h2 { margin: 0; font-family: var(--font-display); }
 .pr-paid p { margin: 0; max-width: 68ch; }

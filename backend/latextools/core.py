@@ -298,7 +298,7 @@ PROSE_ALLOWED_EXTENSIONS = (".docx", ".tex", ".txt", ".md")
 
 
 def validate_prose_upload(filename: str, data: bytes) -> int:
-    """Validate a Prose Review upload and return its prose word count (the number the price tier is checked
+    """Validate a Wording Review upload and return its prose word count (the number the price tier is checked
     against). Raises ValidationError with a message the buyer can act on."""
     if not data:
         raise ValidationError("File is empty.")

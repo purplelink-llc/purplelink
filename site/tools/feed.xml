@@ -8,9 +8,9 @@
   <updated>2026-12-12T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
-    <title>Prose Review</title>
-    <link href="https://purplelink.llc/tools/prose-review/"/>
-    <id>https://purplelink.llc/tools/prose-review/</id>
+    <title>Wording Review</title>
+    <link href="https://purplelink.llc/tools/wording-review/"/>
+    <id>https://purplelink.llc/tools/wording-review/</id>
     <updated>2026-12-12T12:00:00Z</updated>
     <summary>Paste a draft or open a Word or LaTeX file and see each phrase that reads like a chatbot wrote it, counted per 1,000 words with a fix for each. Your text stays in your browser.</summary>
   </entry>

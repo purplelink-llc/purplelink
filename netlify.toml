@@ -1085,6 +1085,13 @@
   to = "/moderntex/"
   status = 301
 
+# Prose Review was renamed Wording Review on 2026-12-12 (simpler word for second-language authors).
+[[redirects]]
+  from = "/tools/prose-review/*"
+  to = "/tools/wording-review/:splat"
+  status = 301
+  force = true
+
 # Paper Review annual plan page (cancel, undo, email box): rendered by a function so a GET never changes anything.
 [[redirects]]
   from = "/tools/paper-review/plan"
