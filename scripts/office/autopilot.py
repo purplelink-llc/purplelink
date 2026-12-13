@@ -541,6 +541,51 @@ def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
     return probs, info
 
 
+# ---------- idea routing ----------
+
+ROUTE_MAX, TASK_MAX, WHY_MAX = 3, 1500, 200
+
+
+def parse_routing(text, roles):
+    """The router's reply, validated. roles: {id: name}. Returns {"routes": [{role, task, why}], "none": str|None,
+    "dropped": [why]}. Unknown roles, repeats, empty tasks and anything past ROUTE_MAX are dropped (and said so);
+    tasks and reasons are cut to TASK_MAX / WHY_MAX. Raises ValueError when no JSON object can be read."""
+    s = text or ""
+    start, end = s.find("{"), s.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("the router gave no JSON")
+    try:
+        data = json.loads(s[start:end + 1])
+    except ValueError as ex:
+        raise ValueError(f"the router gave bad JSON: {ex}") from None
+    if not isinstance(data, dict):
+        raise ValueError("the router gave no JSON object")
+    by_name = {str(n).lower(): rid for rid, n in roles.items()}
+    routes, dropped, seen = [], [], set()
+    for a in data.get("assignments") or []:
+        if not isinstance(a, dict):
+            dropped.append("an assignment that was not an object")
+            continue
+        key = str(a.get("role") or "").strip()
+        rid = key if key in roles else by_name.get(key.lower())
+        task = " ".join(str(a.get("task") or "").split())
+        why = " ".join(str(a.get("why") or "").split())
+        if not rid:
+            dropped.append(f"unknown worker {clip(key, 40)!r}")
+        elif rid in seen:
+            dropped.append(f"{rid} twice")
+        elif not task:
+            dropped.append(f"{rid}: no task")
+        elif len(routes) >= ROUTE_MAX:
+            dropped.append(f"{rid}: more than {ROUTE_MAX} workers")
+        else:
+            seen.add(rid)
+            routes.append({"role": rid, "task": task[:TASK_MAX], "why": why[:WHY_MAX]})
+    none = data.get("none")
+    none = " ".join(str(none).split())[:300] if none and not routes else None
+    return {"routes": routes, "none": none, "dropped": dropped}
+
+
 def text_problems(*texts):
     probs = []
     for t in texts:
