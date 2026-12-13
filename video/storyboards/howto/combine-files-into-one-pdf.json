@@ -80,7 +80,7 @@
    "url": "purplelink.llc/modernpaper",
    "icon": "video/assets/howto/modernpaper/icon.png",
    "img": "video/assets/howto/modernpaper/combine-files-into-one-pdf/after.jpg",
-   "narration": "ModernPaper is a PDF reader and editor for the Mac. Choose File, Create PDF from Files, pick the Word file, the spreadsheet and the notes, and you get one PDF with a bookmark for each. It runs on your Mac with no account."
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. Choose File, Create PDF from Files, pick the Word file, the spreadsheet and the notes, and you get one PDF with a bookmark for each. It runs on your Mac with no account. Try it free for seven days."
   },
   {
    "type": "check",
@@ -93,7 +93,7 @@
     "budget page 2",
     "notes page 3"
    ],
-   "narration": "Ask the Mac for the bookmarks in the PDF ModernPaper made. The report, the budget and the notes are all there, one after another. Try it free for seven days."
+   "narration": "Ask the Mac for the bookmarks in the PDF ModernPaper made. The report, the budget and the notes are all there, one after another."
   }
  ],
  "thumbs": {

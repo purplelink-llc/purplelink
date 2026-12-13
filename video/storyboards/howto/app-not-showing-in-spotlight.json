@@ -58,7 +58,7 @@
     "Select it, click -, then Done"
    ],
    "ui": "Spotlight now reindexes the Applications folder.",
-   "narration": "Open System Settings and click Spotlight. Under Search results, make sure apps are turned on. Then click Search Privacy, click the plus button, and choose your Applications folder. Wait a few seconds, then select it, click the minus button, and click Done. Spotlight reindexes that folder, and the app should show up once it finishes."
+   "narration": "Open System Settings and click Spotlight. Under Search results, make sure apps are turned on. Then click Search Privacy, click the plus button, and choose your Applications folder. Wait a few seconds, then select it, click the minus button, and click Done. Adding a folder here tells Spotlight to leave it out, and taking it off makes Spotlight index it again. The app should show up once that finishes."
   },
   {
    "type": "check",
@@ -69,7 +69,7 @@
     "$ mdfind -onlyin /Applications \"kMDItemFSName == 'Safari.app'\"",
     "/Applications/Safari.app"
    ],
-   "narration": "To check one app, run mdfind in Terminal with the app's file name. A path means Spotlight has the app in its index. Nothing means the reindex has not reached it yet."
+   "narration": "To check one app, run mdfind in Terminal with the app's file name. Here it is Safari; use your own app's name. A path means Spotlight has the app in its index. Nothing means the reindex has not reached it yet."
   },
   {
    "type": "app",
