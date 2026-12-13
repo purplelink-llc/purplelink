@@ -827,6 +827,49 @@ def auto_perm(pattern, command, roots, kit=(), repos=()):
     return "once", "local and narrow, but not a known routine command", grant
 
 
+def narrow_pattern(pattern, command):
+    """The narrowest Bash grant that still covers the command a worker ran, for Ben's one-tap "Always allow":
+    Bash(git:*) + `git -C "<repo>" worktree add ...` -> Bash(git -C "<repo>" worktree add:*). None when the command
+    is unknown, the result is no narrower, or it is still wide or never grantable."""
+    m = re.match(r"^Bash\((.*?)(?::\*)?\)$", (pattern or "").strip())
+    cmd = str(command or "").strip()
+    if not m or not cmd:
+        return None
+    try:
+        toks = shlex.split(cmd)
+    except ValueError:
+        return None
+    raw = RAW_TOKEN.findall(cmd)
+    if len(raw) != len(toks):
+        return None
+    env = 0
+    while env < len(toks) and re.match(r"^[A-Z_][A-Z0-9_]*=", toks[env]):
+        env += 1
+    rest, raw_rest = toks[env:], raw[env:]
+    if not rest:
+        return None
+    first, k = rest[0], 1
+    args = rest
+    if first == "git":
+        while k + 1 < len(rest) and rest[k] == "-C":
+            k += 2
+        args = [first] + rest[k:]
+    if first in ("bash", "sh") and len(rest) > 1:
+        k = 2
+    elif first in WIDE_CMDS and len(args) > 1 and not args[1].startswith("-"):
+        k += 1
+        if (first == "hdiutil" or (first == "git" and args[1] in GIT_SUBSUB)) and len(args) > 2 \
+                and not args[2].startswith("-"):
+            k += 1
+    elif first in WIDE_CMDS:
+        return None
+    grant = f"Bash({' '.join(raw[:env] + raw_rest[:k])}:*)"
+    if not grant.startswith(f"Bash({m.group(1)}") or grant == pattern.strip():
+        return None
+    ok, wide, _ = grant_check(grant)
+    return grant if ok and not wide else None
+
+
 ASK_SCREEN = re.compile(r"\b(money|payment|pay|paid|post|posting|publish|e-?mail|send|list|listing|account|password|"
                         r"sign[- ]?in|sign[- ]?up|log[- ]?in|delete|price|pricing|legal|trademark|spend|buy|purchase|"
                         r"refund|submit|invoice|contract|token|secret|api key|credential|rotate|netlify|browser|"

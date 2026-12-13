@@ -381,6 +381,7 @@
     badge.textContent = ceo > 99 ? "99+" : String(ceo);
     badge.hidden = !ceo;
     $("btn-inbox").setAttribute("aria-label", ceo ? `Inbox, ${ceo} waiting` : "Inbox");
+    permBadge();
 
     renderFloors();
     if (room === "hq") {
@@ -692,7 +693,7 @@
     const top = body.scrollTop;
     const logEl = body.querySelector(".log");
     const logBottom = !logEl || logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
-    const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet()
+    const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet() : sheet.kind === "perms" ? permsSheet()
       : sheet.kind === "idea" ? ideaSheet() : addSheet();
     if (!kids) return;
     body.replaceChildren(...kids.flat().filter(Boolean));
@@ -720,6 +721,7 @@
     if (sheet.kind === "dog") { const w = workerOf(sheet.arg); return [w, (events[sheet.arg] || []).length]; }
     if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.recommend, w.ask_ctx, w.perm_request, w.queue]), state.done, state.proposals,
       state.jobs, state.unassigned_queue, state.digest && state.digest.t, state.gate];
+    if (sheet.kind === "perms") { permBadge(); return [permQueue().map((c) => c.key), [...gone].filter((k) => k.startsWith("pq:")), sheet.pq]; }
     if (sheet.kind === "idea") return [state.ideas, state.router_busy, inboxItems().length, [...(sheet.removed || [])], sheet.routing];
     return [state.rooms];
   }
@@ -1323,6 +1325,117 @@
         state.digest ? h("div", { class: "text digest" }, state.digest.text) : h("p", { class: "empty" }, "The first digest is written at 08:00."))];
   }
 
+  // ---------- the permission queue (Ben 2026-12-13: "one tap, a list of all of them that automatically go to the
+  // next one"). One card per pattern, the same pattern from several workers is one card; a tap decides at once and
+  // slides to the next; the calls go out when the 5-second undo window closes. The server checks every grant again.
+  function permQueue() {
+    return state ? PermQ.queue(state.workers, gone, (sheet.pq && sheet.pq.skipped) || []) : [];
+  }
+  function permBadge() {           // counts cards, so a tap lowers it at once
+    const np = permQueue().length, pb = $("btn-perms");
+    pb.hidden = !np;
+    pb.textContent = `Allow ${np}`;
+    pb.setAttribute("aria-label", `${np} permission ${np === 1 ? "request" : "requests"} waiting. Open the queue.`);
+  }
+  function openPerms() {
+    sheet.pq = { done: 0, skipped: [], dir: 0, cleared: false };
+    openSheet("perms", null, null);
+    const b = $("sheet-body").querySelector(".pq-primary");
+    if (b) b.focus({ preventScroll: true });
+  }
+  const permChoices = (g) => PermQ.choices(g);
+  function permDecide(g, choice) {
+    if (!g || !choice) return;
+    const [label, action, pattern, confirm] = choice;
+    flushUndo();
+    const keys = g.who.map((x) => `pq:${x.w.id}|${g.pattern}`);
+    keys.forEach((k) => gone.add(k));
+    sheet.pq.done += 1; sheet.pq.dir = action === "deny" ? -1 : 1;
+    sheet.pq.skipped = sheet.pq.skipped.filter((k) => k !== g.key);
+    const run = async () => {
+      const res = await Promise.allSettled(g.who.map((x) => api("POST", `/api/perm/${action}`,
+        { role: x.w.id, pattern: action === "deny" ? undefined : pattern, source: g.pattern, confirm: !!confirm })));
+      const bad = res.filter((r) => r.status === "rejected");
+      if (bad.length) {
+        keys.forEach((k, n) => { if (res[n].status === "rejected") gone.delete(k); });
+        const why = bad[0].reason.message;
+        say(`Not done: ${why}`); toast(`Not done: ${clip(why, 60)}`, null);
+      }
+      sheet.sig = ""; renderSheet();
+    };
+    const names = g.who.map((x) => x.w.name).join(", ");
+    const text = `${label === "Deny" ? "Denied" : action === "once" ? "Allowed once" : "Always allowed"}: ${clip(pattern || g.pattern, 40)}`;
+    undo = { keys, run, timer: setTimeout(flushUndo, 5000), pq: g.key };
+    toast(text, () => { sheet.pq.done = Math.max(0, sheet.pq.done - 1); sheet.pq.dir = 0; undoNow(); });
+    say(`${text} for ${names}`);
+    sheet.sig = ""; renderSheet();
+    const b = $("sheet-body").querySelector(".pq-primary");
+    if (b) b.focus({ preventScroll: true });
+  }
+  function permSkip(g) {             // to the back of the queue; it comes round again
+    if (!g || permQueue().length < 2) return;
+    sheet.pq.dir = -1;
+    sheet.pq.skipped = [...sheet.pq.skipped.filter((k) => k !== g.key), g.key];
+    sheet.sig = ""; renderSheet();
+    say(`Skipped ${g.pattern}`);
+  }
+  function permsSheet() {
+    const q = permQueue(), pq = sheet.pq || (sheet.pq = { done: 0, skipped: [], dir: 0 });
+    head(portrait({ id: "ben" }, 56), "Permissions", q.length ? `${pq.done + 1} of ${pq.done + q.length}` : null);
+    if (!q.length) {
+      if (!pq.cleared) { pq.cleared = true; setTimeout(() => { if (sheet.kind === "perms" && !permQueue().length) closeSheet(); }, 1400); }
+      return [h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"))];
+    }
+    pq.cleared = false;
+    const g = q[0], c = permChoices(g), x = g.who[0];
+    const card = h("article", { class: `pq-card${pq.dir > 0 ? " in-right" : pq.dir < 0 ? " in-left" : ""}`, "aria-labelledby": "pq-who" },
+      h("div", { class: "pq-who" }, h("div", { class: "pq-pics" }, ...g.who.slice(0, 3).map((y) => portrait(y.w, 64))),
+        h("h3", { id: "pq-who" }, g.who.map((y) => y.w.name).join(", "))),
+      h("code", { class: "pq-pat" }, c.primary[2] && c.primary[2] !== g.pattern ? c.primary[2] : g.pattern),
+      c.primary[2] && c.primary[2] !== g.pattern ? h("p", { class: "muted small" }, `Asked for ${g.pattern}`) : null,
+      x.cmd ? h("pre", { class: "pq-cmd" }, clip(x.cmd, 220)) : null,
+      h("p", { class: "pq-why" }, !g.ok ? `Never grantable: ${g.why}` : `For: ${clip((x.task || "").split("\n")[0], 110)}`),
+      h("div", { class: "pq-acts" },
+        btn(c.primary[0], `btn-big pq-primary ${c.primary[1] === "deny" ? "btn-danger" : "btn-good"}`, () => permDecide(g, c.primary)),
+        c.small.length ? h("div", { class: "pq-small" }, ...c.small.map((s) => btn(s[0], s[1] === "deny" ? "btn-danger" : "", () => permDecide(g, s)))) : null,
+        c.wide ? h("button", { class: "linkish", type: "button", on: { click: () => permDecide(g, c.wide) } }, c.wide[0]) : null));
+    pq.dir = 0;
+    permSwipe(card, g, c);
+    return [card, h("p", { class: "keys muted small" }, "A always · O once · D deny · arrows skip · Esc close")];
+  }
+  function permSwipe(el0, g, c) {
+    let x0 = null, y0 = 0, dx = 0, id = null;
+    el0.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || e.target.closest("button")) return;
+      x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
+    });
+    el0.addEventListener("pointermove", (e) => {
+      if (x0 === null || e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      if (Math.abs(e.clientY - y0) > 24 && Math.abs(dx) < 24) { x0 = null; el0.style.removeProperty("--dx"); return; }
+      if (Math.abs(dx) > 8) { try { el0.setPointerCapture(id); } catch (err) { /* gone */ } el0.classList.add("dragging"); el0.style.setProperty("--dx", `${dx}px`); }
+    });
+    const reset = () => { x0 = null; el0.classList.remove("dragging"); el0.style.removeProperty("--dx"); };
+    el0.addEventListener("pointerup", () => {
+      if (x0 === null) return;
+      const d = dx; reset();
+      if (d > 96 && c.primary[1] !== "deny") permDecide(g, c.primary);   // right: always (or the narrowed always)
+      else if (d < -96) permSkip(g);             // left: skip to the next card
+    });
+    el0.addEventListener("pointercancel", reset);
+  }
+  dlg.addEventListener("keydown", (e) => {
+    if (sheet.kind !== "perms" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select")) return;
+    const g = permQueue()[0];
+    if (!g) return;
+    const c = permChoices(g), k = e.key.toLowerCase();
+    const pick = (a) => [c.primary, ...c.small].find((x) => x[1] === a);
+    if (k === "a" && pick("always")) { e.preventDefault(); permDecide(g, pick("always")); }
+    else if (k === "o" && pick("once")) { e.preventDefault(); permDecide(g, pick("once")); }
+    else if (k === "d" && pick("deny")) { e.preventDefault(); permDecide(g, pick("deny")); }
+    else if (["arrowright", "arrowleft", "arrowdown", "arrowup"].includes(k) && !e.target.closest(".pq-small")) { e.preventDefault(); permSkip(g); }
+  });
+
   // Keys in the inbox: J/K move, A approves, R rejects, Enter takes the suggestion, E opens. Never while typing.
   dlg.addEventListener("keydown", (e) => {
     if (sheet.kind !== "inbox" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1491,14 +1604,14 @@
   let route = null;
   function takeRoute() {
     const hsh = decodeURIComponent((location.hash || "").slice(1));
-    if (/^dog=[\w-]+$/.test(hsh) || hsh === "inbox") route = hsh;
+    if (/^dog=[\w-]+$/.test(hsh) || hsh === "inbox" || hsh === "perms") route = hsh;
   }
   function followRoute() {
     if (!route || !state) return;
     const r = route; route = null;
-    if (r === "inbox") {
+    if (r === "inbox" || r === "perms") {
       history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
-      openInbox();
+      if (r === "inbox") openInbox(); else openPerms();
       return;
     }
     const w = state.workers.find((x) => x.id === r.slice(4));
@@ -1531,6 +1644,7 @@
   }
 
   $("btn-inbox").addEventListener("click", () => openInbox());
+  $("btn-perms").addEventListener("click", () => openPerms());
   $("btn-add").addEventListener("click", () => openAdd("worker", room));
 
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {

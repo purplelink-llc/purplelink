@@ -468,3 +468,33 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .auto-line { margin: 2px 0 6px; }
 
 .acct { margin: 4px 16px 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+/* permission queue: one card at a time, phone first */
+.chip-perms { border: 0; cursor: pointer; white-space: nowrap; flex: none; font: inherit; font-size: 14px; font-weight: 700; margin-left: 4px;
+  background: var(--warn); color: var(--warn-ink); }
+.chip-perms::before { background: var(--warn-ink); }
+.chip-perms:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pq-card { display: grid; gap: 12px; padding: 18px 16px; margin-top: 4px; border-radius: 18px; background: var(--raise);
+  border: 1.5px solid var(--edge); touch-action: pan-y; transform: translateX(var(--dx, 0));
+  min-height: min(62vh, 520px); align-content: start; }
+.pq-card.dragging { transition: none; }
+.pq-who { display: flex; align-items: center; gap: 12px; }
+.pq-pics { display: flex; }
+.pq-pics .portrait + .portrait { margin-left: -18px; }
+.pq-who h3 { margin: 0; font: 650 1.25rem "Fraunces", Georgia, serif; color: var(--ink); }
+.pq-pat { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; color: var(--ink); }
+.pq-cmd { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--panel); font-size: 13px;
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow: hidden; }
+.pq-why { margin: 0; color: var(--muted); }
+.pq-acts { display: grid; gap: 10px; margin-top: auto; }
+.pq-primary { width: 100%; min-height: 60px; font-size: 18px; }
+.pq-small { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pq-small .btn:only-child { grid-column: 1 / -1; }
+.linkish { justify-self: center; background: none; border: 0; padding: 8px; color: var(--muted); font: inherit;
+  font-size: 14px; text-decoration: underline; cursor: pointer; min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pq-card { transition: transform 160ms cubic-bezier(0.25, 1, 0.5, 1); }
+  .pq-card.in-right { animation: pq-in-right 180ms cubic-bezier(0.25, 1, 0.5, 1); }
+  .pq-card.in-left { animation: pq-in-left 180ms cubic-bezier(0.25, 1, 0.5, 1); }
+}
+@keyframes pq-in-right { from { transform: translateX(28px); opacity: 0.4; } }
+@keyframes pq-in-left { from { transform: translateX(-28px); opacity: 0.4; } }
