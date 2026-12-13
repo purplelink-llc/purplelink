@@ -1,0 +1,31 @@
+[
+ {
+  "id": "tex-capacity-long-thumb-A",
+  "kind": "long",
+  "msg": "TeX capacity exceeded",
+  "n": 5,
+  "unit": "causes",
+  "sub": "and the fix for each",
+  "variant": "A"
+ },
+ {
+  "id": "tex-capacity-long-thumb-B",
+  "kind": "diff",
+  "hook": "A command that\ncalls itself",
+  "before": "\\renewcommand{\\term}{\\term\\ (ES)}",
+  "after": "\\renewcommand{\\term}{\\oldterm\\ (ES)}",
+  "variant": "B"
+ },
+ {
+  "id": "tex-capacity-long-thumb-C",
+  "kind": "focus",
+  "hook": "Which\ntable?",
+  "lines": [
+   "TeX capacity exceeded,",
+   "sorry [input stack size=10000]"
+  ],
+  "hl": "input stack size=10000",
+  "big": "5",
+  "variant": "C"
+ }
+]

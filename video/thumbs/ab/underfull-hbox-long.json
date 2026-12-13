@@ -1,0 +1,29 @@
+[
+ {
+  "id": "underfull-hbox-long-thumb-A",
+  "kind": "error",
+  "level": "warning",
+  "msg": "Underfull \\hbox",
+  "variant": "A"
+ },
+ {
+  "id": "underfull-hbox-long-thumb-B",
+  "kind": "diff",
+  "hook": "Loose line",
+  "before": "Underfull \\hbox (badness 10000)",
+  "after": "Even spacing",
+  "variant": "B"
+ },
+ {
+  "id": "underfull-hbox-long-thumb-C",
+  "kind": "focus",
+  "hook": "Ignore\nor fix?",
+  "lines": [
+   "Underfull \\hbox",
+   "(badness 10000)"
+  ],
+  "hl": "badness 10000",
+  "big": "?",
+  "variant": "C"
+ }
+]
