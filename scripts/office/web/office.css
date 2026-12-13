@@ -174,7 +174,7 @@ input::placeholder, textarea::placeholder { color: oklch(48% 0.03 60); }
 .inline { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
 .inline > input, .inline > textarea { flex: 1; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.out { font-size: 14px; color: var(--muted); margin-top: 6px; white-space: pre-wrap; }
+.out { font-size: 14px; color: var(--ink); margin-top: 6px; white-space: pre-wrap; }
 .out:empty { display: none; }
 
 /* ---------- the sheet ---------- */
