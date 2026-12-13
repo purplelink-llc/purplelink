@@ -35,6 +35,8 @@ if args[:2] == ["auth", "status"]:
     sys.exit(0)
 sid = args[args.index("--resume") + 1] if "--resume" in args else "sess-" + str(os.getpid())
 def out(e): print(json.dumps(e), flush=True)
+if os.environ.get("FAKE_NOINIT"):                      # signed out: the CLI exits before its init event
+    sys.exit(1)
 out({"type": "system", "subtype": "init", "session_id": sid, "apiKeySource": src, "model": "fake"})
 if args[0] == "-p" and not args[1].startswith("--"):      # the manager's one-shot review
     open(os.environ.get("FAKE_MGR_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
@@ -655,6 +657,32 @@ class AutopilotWorkerTests(Base):
         time.sleep(0.3)
         self.assertEqual(w.runs, 1)
         self.assertEqual([i["text"] for i in o.backlog("alpha")], ["two"])
+
+    def test_daily_cap_counts_only_runs_that_started(self):
+        o = self.o
+        o.cfg["daily_cap"] = 1
+        gate_open(o)
+        w = o.workers["alpha"]
+        os.environ["FAKE_NOINIT"] = "1"
+        try:
+            o.backlog_add("alpha", "one")
+            o.schedule()
+            ok = wait(lambda: o.signed_out and not w.running)     # the sign-in guard stops the retries
+            time.sleep(0.3)
+        finally:
+            os.environ.pop("FAKE_NOINIT")
+        self.assertTrue(ok)
+        self.assertLessEqual(w.runs, office.INSTANT_FAILS + 2)
+        self.assertEqual(o.counts["n"].get("alpha", 0), 0)        # the CLI never started: none of the day used
+        self.assertEqual([i["text"] for i in o.backlog("alpha")], ["one"])
+        n = w.runs
+        o._auth_ok_until = 0
+        o.clear_signed_out()
+        self.assertTrue(wait(lambda: w.runs == n + 1 and not w.running and not o.backlog("alpha")))
+        self.assertEqual(o.counts["n"]["alpha"], 1)
+        o.assign("alpha", "from Ben")                               # Ben's own tasks never count
+        self.assertTrue(wait(lambda: w.runs == n + 2 and not w.running))
+        self.assertEqual(o.counts["n"]["alpha"], 1)
 
     def test_backlog_edit_ops(self):
         o = self.o
@@ -1423,9 +1451,24 @@ class AutonomyPureTests(unittest.TestCase):
             ("Bash(rm PAUSE:*)", "rm PAUSE", "deny", None),
             ("Bash(python3 scripts/social/social.py:*)", "python3 scripts/social/social.py post", "deny", None),
             ("Bash(A=1:*)", "A=1 git push origin x", "deny", None),                  # the grant it would make is refused
+            # wide requests decided on the command that ran
+            ("Bash(git:*)", 'git -C "/w/repo" worktree add "/w/_worktrees/r/x" -b x', "always",
+             'Bash(git -C "/w/repo" worktree add:*)'),
+            ("Bash(git:*)", 'git -C "/w/_worktrees/r/x" log --oneline -2', "always", 'Bash(git -C "/w/_worktrees/r/x" log:*)'),
+            ("Bash(git:*)", "git worktree list", "always", "Bash(git worktree list:*)"),
+            ("Bash(git:*)", 'git -C "/elsewhere" log', "ask", None),                 # not a known checkout
+            ("Bash(git:*)", 'git -C "/w/repo" worktree remove x', "ask", None),
+            ("Bash(git:*)", 'git worktree add "/etc/x"', "ask", None),               # new worktree outside the roots
+            ("Bash(git:*)", "", "ask", None),
+            ("Bash(hdiutil:*)", 'hdiutil attach -readonly -nobrowse -mountpoint /w/_worktrees/m "/v/M/x.dmg"', "once",
+             "Bash(hdiutil attach:*)"),
+            ("Bash(hdiutil:*)", 'hdiutil attach -mountpoint /w/_worktrees/m "/v/M/x.dmg"', "ask", None),  # writable
+            ("Bash(hdiutil:*)", 'hdiutil attach -readonly -mountpoint /Volumes/m "/v/M/x.dmg"', "ask", None),
+            ("Bash(hdiutil:*)", "hdiutil detach /w/_worktrees/m", "ask", None),
+            ("Bash(hdiutil:*)", "hdiutil create -size 1g /w/_worktrees/x.dmg", "once", "Bash(hdiutil create:*)"),
         ]
         for pat, cmd, want, grant in cases:
-            d, why, g = ap.auto_perm(pat, cmd, self.ROOTS)
+            d, why, g = ap.auto_perm(pat, cmd, self.ROOTS, repos=["/w/repo"])
             self.assertEqual(d, want, f"{pat} {cmd}: {why}")
             if grant:
                 self.assertEqual(g, grant)
@@ -1456,6 +1499,62 @@ class AutonomyPureTests(unittest.TestCase):
                        ("Please run the one command above", "run it yourself"), ("Start the print?", "print it"),
                        ("Which journal should this target?", "TMIS")]:
             self.assertFalse(ap.can_autoresolve("routine", q, rec)[0], q)
+
+
+class PendingPermTests(Base):
+    def transcript(self, sid, cmd):
+        d = Path(os.environ["OFFICE_PROJECTS"]) / "proj"
+        d.mkdir(parents=True, exist_ok=True)
+        rows = [{"message": {"content": [{"type": "tool_use", "id": "u1", "name": "Bash", "input": {"command": "git log -1"}}]}},
+                {"message": {"content": [{"type": "tool_result", "tool_use_id": "u1", "content": "ok"}]}},
+                {"message": {"content": [{"type": "tool_use", "id": "u2", "name": "Bash", "input": {"command": cmd}}]}},
+                {"message": {"content": [{"type": "tool_result", "tool_use_id": "u2", "is_error": True,
+                                          "content": f"Permission to use Bash with command {cmd} has been denied."}]}}]
+        (d / f"{sid}.jsonl").write_text("\n".join(json.dumps(r) for r in rows))
+
+    def pending(self, rid, pats, task="make the branch", cmds=None):
+        w = self.o.workers[rid]
+        w.session_id = f"sess-{rid}-{self._testMethodName}"
+        w.perm_request = {"id": ap.new_id(), "patterns": pats, "refused": [], "task": task, "t": time.time(),
+                          "wide": {}, **({"cmds": cmds} if cmds else {})}
+        return w
+
+    def test_an_old_wide_request_is_granted_in_its_narrowest_form(self):
+        wt = office.WORKTREES
+        cmd = f'git -C "{self.o.roles["alpha"]["cwd"]}" worktree add "{wt}/R/office-x" -b office/x origin/main'
+        w = self.pending("alpha", ["Bash(git:*)"])
+        self.transcript(w.session_id, cmd)
+        self.assertEqual(self.o.review_pending_perms(), ["alpha"])
+        grant = f'Bash(git -C "{self.o.roles["alpha"]["cwd"]}" worktree add:*)'
+        self.assertIn(grant, self.o.roles["alpha"]["tools"])
+        self.assertNotIn("Bash(git:*)", self.o.roles["alpha"]["tools"])       # the wide one is never granted
+        self.assertIsNone(w.perm_request)
+        self.assertTrue(wait(lambda: w.runs == 1 and not w.running))
+        self.assertIn("make the branch", w.last_result["task"])
+
+    def test_a_request_saved_with_its_commands_and_one_left_for_ben(self):
+        w = self.pending("beta", ["Bash(LIFE_DIFF_RULES_OK=1:*)", "Bash(rm:*)"],
+                         cmds={"Bash(LIFE_DIFF_RULES_OK=1:*)": "LIFE_DIFF_RULES_OK=1 scripts/test.sh",
+                               "Bash(rm:*)": "rm x"})
+        self.o.review_pending_perms()
+        self.assertIn("Bash(LIFE_DIFF_RULES_OK=1 scripts/test.sh:*)", self.o.roles["beta"]["tools"])
+        self.assertEqual(w.perm_request["patterns"], ["Bash(rm:*)"])
+        self.assertTrue(wait(lambda: w.runs == 1 and not w.running))
+        n = len([l for l in (self.o.home / "log.jsonl").read_text().splitlines() if '"auto-perm"' in l])
+        self.o.review_pending_perms()                                        # decided once, not every minute
+        self.assertEqual(n, len([l for l in (self.o.home / "log.jsonl").read_text().splitlines() if '"auto-perm"' in l]))
+
+    def test_wide_request_with_no_command_found_stays_with_ben(self):
+        w = self.pending("gamma", ["Bash(git:*)"])
+        self.o.review_pending_perms()
+        self.assertEqual(w.perm_request["patterns"], ["Bash(git:*)"])
+        self.assertEqual(w.runs, 0)
+
+    def test_switch_off_and_pause_leave_requests_alone(self):
+        w = self.pending("gamma", ["Bash(jq:*)"], cmds={"Bash(jq:*)": "jq . a"})
+        self.o.cfg["auto_perm"] = False
+        self.assertEqual(self.o.review_pending_perms(), [])
+        self.assertIsNotNone(w.perm_request)
 
 
 class AutonomyTests(Base):

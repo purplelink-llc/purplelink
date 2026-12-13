@@ -464,6 +464,8 @@ class Worker:
         self.origin = None            # where it came from: ben, backlog, trigger, self, proposal
         self.item = None              # the backlog item behind a non-Ben task
         self.once_tools = []          # granted by Ben (or the office) for the next run only
+        self.counted = True           # this run has been counted against daily_cap (done at its init event)
+        self.inited = True            # the CLI of this run sent its init event
         self.held_why = None          # "ben" (hold or stop), "not-plan" (billing kill) or "signed-out" (refused at start)
         self.ask_kind = None          # ASK-KIND of the open question: routine or ben
         self.ask_t = 0                # when the open question was asked
@@ -1220,8 +1222,8 @@ class Office:
             w.error = str(ex)
             self._push_event(rid, {"kind": "error", "text": f"could not start: {ex}"})
             return
-        if origin not in (BEN, "proposal"):
-            self._count(rid)
+        # counted against daily_cap at the init event: a start the CLI refuses (signed out) uses none of the day
+        w.counted, w.inited = origin in (BEN, "proposal"), False
         w.task, w.started, w.error, w.held = task, now(), None, False
         w.origin, w.item = origin, item
         th = self._thread(item)
@@ -1277,6 +1279,10 @@ class Office:
                         elif w.item:
                             self._requeue(rid, w.item)
                     self._push_event(rid, {"kind": "error", "text": f"process ended (code {proc.returncode})"})
+                    if not w.inited:
+                        # the CLI died before init (signed out): no daily_cap is used, so the sign-in guard is what
+                        # stops the put-back task from restarting in a loop
+                        threading.Thread(target=self._note_result, args=(False, 0, 0), daemon=True).start()
                 w.task, w.origin, w.item = None, None, None
                 w.run_tools = []
                 if w.inbox and rid not in self.order:
@@ -1290,6 +1296,10 @@ class Office:
         typ = e.get("type")
         if typ == "system" and e.get("subtype") == "init":
             w.session_id = e.get("session_id") or w.session_id
+            w.inited = True
+            if not w.counted:
+                w.counted = True
+                self._count(rid)
             on_plan = e.get("apiKeySource") in (None, "none")   # a label such as "none"; never a key
             self.log(ev="init", role=rid, session=w.session_id, billing="plan" if on_plan else "not-plan",
                      model=e.get("model"),
@@ -1632,7 +1642,8 @@ class Office:
         if pats:
             old = set((w.perm_request or {}).get("patterns") or [])
             w.perm_request = {"id": ap.new_id(), "patterns": pats, "refused": refused, "task": (w.task or "")[:3000],
-                              "t": now(), "wide": {p: ap.grant_check(p)[1] for p in pats}}
+                              "t": now(), "wide": {p: ap.grant_check(p)[1] for p in pats},
+                              "cmds": {p: cmds.get(p, "") for p in pats}}
             # A request never holds the role (a run that hit one may still have finished); it waits on the page.
             if set(pats) - old:
                 threading.Thread(target=self._push_hand, args=(rid, w.role["name"], "needs permission: "
@@ -1647,10 +1658,10 @@ class Office:
         if not self.cfg.get("auto_perm", True):
             return pats
         rid = w.role["id"]
-        roots = [Path(WORKTREES).resolve(), Path(w.role["cwd"]).expanduser().resolve()]
+        roots = [Path(WORKTREES).resolve(), Path(w.role["cwd"]).expanduser().resolve(), Path("/private/tmp")]
         left, given = [], []
         for p in pats:
-            decision, why, grant = ap.auto_perm(p, cmds.get(p), roots, self._kit())
+            decision, why, grant = ap.auto_perm(p, cmds.get(p), roots, self._kit(), self.cfg.get("repos") or ())
             if decision in ("always", "once") and now() - w.auto_given.get(grant, 0) < 1800:
                 decision, why = "ask", "allowed by the office already and still refused: Ben decides"
             self.log(ev="auto-perm", role=rid, pattern=p, grant=grant, decision=decision, why=why)
@@ -1674,6 +1685,70 @@ class Office:
             threading.Thread(target=self._rerun_after_exit, args=(rid, f"The office allowed {names}. Carry on with "
                                                                   f"the task it blocked: {task}"), daemon=True).start()
         return left
+
+    def review_pending_perms(self):
+        """Requests opened before the office answered permissions itself (or before a restart) go through the same
+        decision: at start and every minute. A request saved without its commands gets them back from the worker's
+        own transcript (the last refused Bash call that the pattern covers)."""
+        if not self.cfg.get("auto_perm", True) or self.paused():
+            return []
+        done = []
+        for rid, w in list(self.workers.items()):
+            req = w.perm_request
+            if not req or w.running or req.get("office_checked") == req.get("id"):
+                continue
+            cmds = dict(req.get("cmds") or {})
+            for p in req["patterns"]:
+                if not cmds.get(p):
+                    cmds[p] = self._denied_command(w, p) or ""
+            saved = w.task
+            w.task = req.get("task") or saved
+            try:
+                left = self._auto_perms(w, list(req["patterns"]), cmds, list(req.get("refused") or []))
+            finally:
+                w.task = saved
+            with self.lock:
+                if w.perm_request is not req:
+                    continue
+                if left:
+                    req.update(patterns=left, cmds={p: cmds.get(p, "") for p in left}, office_checked=req["id"])
+                else:
+                    w.perm_request = None
+            done.append(rid)
+        if done:
+            self.save()
+            self.broadcast()
+        return done
+
+    def _denied_command(self, w, pattern):
+        """The last Bash command in the worker's session that was refused and that the pattern covers."""
+        m = re.match(r"^Bash\((.*?)(?::\*)?\)$", pattern or "")
+        if not m or not w.session_id:
+            return None
+        prefix = m.group(1)
+        found, uses = None, {}
+        for f in PROJECTS.glob(f"*/{w.session_id}.jsonl"):
+            try:
+                lines = f.read_text(errors="replace").splitlines()
+            except OSError:
+                continue
+            for line in lines:
+                try:
+                    c = (json.loads(line).get("message") or {}).get("content")
+                except ValueError:
+                    continue
+                for b in c if isinstance(c, list) else []:
+                    if not isinstance(b, dict):
+                        continue
+                    if b.get("type") == "tool_use" and b.get("name") == "Bash":
+                        uses[b.get("id")] = str((b.get("input") or {}).get("command") or "")
+                    elif b.get("type") == "tool_result" and b.get("is_error") \
+                            and re.search(r"requires approval|has been denied|^Permission to use",
+                                          str(b.get("content"))):
+                        cmd = uses.get(b.get("tool_use_id"), "")
+                        if cmd == prefix or cmd.startswith(prefix + " "):
+                            found = cmd
+        return found
 
     def _rerun_after_exit(self, rid, text):
         """New tools take effect only in a new CLI process: wait for this run to end, then queue the rerun."""
@@ -2739,12 +2814,12 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
            "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
-           "holds": office.release_auth_holds}
+           "holds": office.release_auth_holds, "perms": office.review_pending_perms}
     last = {}
     while True:
         for name, fn in fns.items():

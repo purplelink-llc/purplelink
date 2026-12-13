@@ -655,7 +655,9 @@ NEVER = re.compile(r"approval_queue|push|social\.py|mail|smtp|upload|launchctl\s
                    r"gh\s+(api|release|repo|secret|workflow|gist|auth|issue\s+(create|comment|close|edit)|"
                    r"pr\s*(:|\)|$|\s+(create|merge|close|comment|edit|ready|review|reopen)))", re.I)
 WIDE_CMDS = {"git", "gh", "python", "python3", "bash", "sh", "zsh", "node", "npm", "npx", "uv", "pip", "pip3", "env",
-             "xargs", "find", "open", "ssh", "scp", "rsync", "make", "swift", "xcodebuild", "perl", "ruby"}
+             "xargs", "find", "open", "ssh", "scp", "rsync", "make", "swift", "xcodebuild", "perl", "ruby", "hdiutil"}
+GIT_SUBSUB = {"worktree", "stash", "remote", "submodule"}   # git commands whose next word changes what they do
+RAW_TOKEN = re.compile(r"""(?:[^\s"']+|"[^"]*"|'[^']*')+""")
 PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\([^()\n]{1,240}\))?$")
 
 
@@ -712,7 +714,7 @@ GIT_READ = {"ls-tree", "cat-file", "rev-list", "describe", "shortlog", "reflog",
 # Words that make a request outward, destructive or about money or accounts: never decided by the office.
 OUTWARD = re.compile(r"\b(post|publish|send|upload|tweet|deploy|release|submit|webhook|stripe|checkout|pay|payment|"
                      r"purchase|order|sign-?up|login|log-?in|oauth|token|secret|password|keychain|delete|drop|kill|"
-                     r"reset|clean|prune|force|uninstall|install|chmod|chown|defaults|crontab|ngrok|tailscale|"
+                     r"reset|clean|prune|remove|force|uninstall|install|detach|eject|erase|chmod|chown|defaults|crontab|ngrok|tailscale|"
                      r"open|say|mail|sms|notify|ntfy|rm|rmdir|dd|truncate|shred|mkfs|diskutil|tmutil|pkill|killall|"
                      r"scp|rsync|ssh|nc|ftp)\b|https?:|@|\|\s*(sh|bash|zsh|python3?)\b", re.I)
 DEV_BINARY = re.compile(r"^(/Applications/Godot[^/]*\.app/|.*/TinyTeX/bin/|/usr/bin/xcodebuild$|/usr/bin/xcrun$|"
@@ -729,11 +731,13 @@ def _inside(path, roots):
     return any(str(p) == str(r) or str(p).startswith(str(r).rstrip("/") + "/") for r in roots)
 
 
-def auto_perm(pattern, command, roots, kit=()):
+def auto_perm(pattern, command, roots, kit=(), repos=()):
     """The office's own answer to a denied tool -> (decision, why, grant). decision: "always" (added to the role),
     "once" (this run only), "deny" (never grantable) or "ask" (left for Ben's click on the page). grant is the pattern
     to allow: for an env-prefixed command it names the command too, never the variable alone. roots: the folders a
-    command may touch by absolute path (the _worktrees root and the role's cwd)."""
+    command may touch by absolute path (the _worktrees root, the role's cwd, the scratch folder). repos: checkouts a
+    `git -C <repo>` may name. A wide request (Bash(git:*), Bash(hdiutil:*)) is decided on the narrowest grant that
+    covers the command the worker actually ran; the wide pattern itself is never granted here."""
     p = (pattern or "").strip()
     ok, _, why = grant_check(p)
     if not ok:
@@ -764,22 +768,50 @@ def auto_perm(pattern, command, roots, kit=()):
     rest = toks[env:]
     if not rest:
         return "ask", "an environment prefix with no command", p
-    for t in rest:
-        if t.startswith(("/", "~")) and not DEV_BINARY.match(t) and not _inside(t, roots):
-            return "ask", f"touches {clip(t, 60)}, outside the worktrees and the role's folder", p
     first = rest[0]
-    if first in WIDE_CMDS and (len(rest) < 2 or rest[1].startswith("-")) and first not in ("bash", "sh"):
+    ro_mount = first == "hdiutil" and len(rest) > 1 and rest[1] == "attach" and "-readonly" in rest
+    for i, t in enumerate(rest):
+        if not t.startswith(("/", "~")) or DEV_BINARY.match(t) or _inside(t, roots):
+            continue
+        if first == "git" and i > 0 and rest[i - 1] == "-C":
+            continue                                   # checked against the known checkouts below
+        if ro_mount and t.endswith(".dmg") and not (i > 0 and rest[i - 1] == "-mountpoint"):
+            continue                                   # a read-only mount only reads the image
+        return "ask", f"touches {clip(t, 60)}, outside the worktrees and the role's folder", p
+    raw = RAW_TOKEN.findall(cmd) if cmd else inner.split()
+    if len(raw) != len(toks):
+        return "ask", "a command the office cannot read", p
+    raw_rest = raw[env:]
+    # how many command words the grant keeps: `git -C <repo>` is kept verbatim (only a known checkout or a folder
+    # inside the roots), then the subcommand, then a second word for worktree/stash/remote/submodule and hdiutil
+    k, args = 1, rest
+    if first == "git":
+        while k + 1 < len(rest) and rest[k] == "-C":
+            if not (_inside(rest[k + 1], roots) or _inside(rest[k + 1], [Path(r) for r in repos])):
+                return "ask", f"git in {clip(rest[k + 1], 60)}, not a known checkout: Ben decides", p
+            k += 2
+        args = [first] + rest[k:]
+    if first in WIDE_CMDS and (len(args) < 2 or args[1].startswith("-")) and first not in ("bash", "sh"):
         return "ask", f"every {first} command: Ben decides", p
-    # the grant names the command: env prefix + the command word(s), as narrow as pattern_for_denial makes them
-    sub = pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": " ".join(rest)}}) or ""
-    words = sub[5:-3] if sub.endswith(":*)") else first
     if first in ("bash", "sh") and len(rest) > 1:
-        words = f"{first} {rest[1]}"
-    grant = f"Bash({' '.join(raw_env + [words])}:*)"
+        k = 2
+    elif first in WIDE_CMDS and len(args) > 1:
+        k += 1
+        if (first == "hdiutil" or (first == "git" and args[1] in GIT_SUBSUB)) and len(args) > 2 \
+                and not args[2].startswith("-"):
+            k += 1
+    elif first not in WIDE_CMDS:
+        k = 1
+    sub = args[1] if len(args) > 1 else ""
+    grant = f"Bash({' '.join(raw_env + raw_rest[:k])}:*)"
     if not grant_check(grant)[0]:
         return "deny", grant_check(grant)[2], grant
-    if first == "git" and len(rest) > 1 and rest[1] in GIT_READ:
-        return "always", f"read-only git ({rest[1]})", grant
+    if first == "git" and sub in GIT_READ:
+        return "always", f"read-only git ({sub})", grant
+    if first == "git" and sub == "worktree" and len(args) > 2 and args[2] in ("add", "list"):
+        return "always", f"git worktree {args[2]} (new worktrees go under _worktrees)", grant
+    if ro_mount:
+        return "once", "a read-only disk image mount", grant
     script = rest[1] if first in ("bash", "sh") and len(rest) > 1 else first
     if first in ("bash", "sh") and not script.startswith(("scripts/", "./")):
         return "ask", f"{first} runs whatever it is given: Ben decides", p
