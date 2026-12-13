@@ -144,6 +144,12 @@
           "position": 16,
           "name": "Underfull \\hbox",
           "url": "https://purplelink.llc/latex-errors/underfull-hbox/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 17,
+          "name": "Option clash for package",
+          "url": "https://purplelink.llc/latex-errors/option-clash/"
         }
       ]
     },
@@ -278,6 +284,7 @@ and I'll forget about whatever was undefined.</code></pre>
           <li><a href="/latex-errors/citation-undefined/">Citation `x' undefined</a>: LaTeX found a \cite key with no bibliography entry to match on this run, so the PDF shows a question mark where the citation should be.</li>
           <li><a href="/latex-errors/overfull-hbox/">Overfull \hbox</a>: TeX could not break a paragraph without letting one line stick out past the right margin. The number in the message says by how much.</li>
           <li><a href="/latex-errors/underfull-hbox/">Underfull \hbox</a>: TeX had to stretch the spaces in a line further than it likes, so the line looks loose. The number in the message, the badness, says how far.</li>
+          <li><a href="/latex-errors/option-clash/">Option clash for package</a>: TeX loaded a package a second time with options the first load did not have, and could not apply them. The message points at \begin{document}, not at the line that caused it.</li>
         </ul>
 
         <h2>Where your editor shows the log</h2>

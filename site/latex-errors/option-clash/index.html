@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>LaTeX Error: Option clash for package: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What &#x27;LaTeX Error: Option clash for package&#x27; means: a real log excerpt, three usual causes (a package loaded twice, a package that loads another, a template that loads it) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/option-clash/">
+    <meta property="og:title" content="LaTeX Error: Option clash for package x: what it means and how to fix it">
+    <meta property="og:description" content="What &#x27;LaTeX Error: Option clash for package&#x27; means: a real log excerpt, three usual causes (a package loaded twice, a package that loads another, a template that loads it) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/option-clash/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="LaTeX Error: Option clash for package x: what it means and how to fix it">
+    <meta name="twitter:description" content="What &#x27;LaTeX Error: Option clash for package&#x27; means: a real log excerpt, three usual causes (a package loaded twice, a package that loads another, a template that loads it) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="LaTeX Error: Option clash for package x: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "LaTeX Error: Option clash for package x: what it means and how to fix it",
+      "description": "What 'LaTeX Error: Option clash for package' means: a real log excerpt, three usual causes (a package loaded twice, a package that loads another, a template that loads it) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/option-clash/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/option-clash/",
+      "inLanguage": "en",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-13",
+      "dateModified": "2026-12-13",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does an option clash stop my document from compiling?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not in the runs for this page. TeX reported the error and still wrote a PDF. Fix it anyway: LaTeX has already loaded the package, so it cannot apply the second set of options as you wrote them."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does the error point at \\begin{document}?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In all three runs for this page the l. line was \\begin{document} on line 4, while the second \\usepackage was on line 3. Search your preamble for the package named in the first line of the message instead of trusting the line number."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does \\PassOptionsToPackage do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It stores options for a package that has not been loaded yet. Put it on the first line, before \\documentclass, and the options are used when the package is loaded later, whether you load it or another package does."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Option clash for package",
+          "item": "https://purplelink.llc/latex-errors/option-clash/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">LaTeX Error: Option clash for package x</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-13">December 13, 2026</time></p>
+        <p class="post-lede">A package was loaded a second time with options it did not have the first time, and LaTeX cannot apply them. The error points at \begin{document}, not at the line that caused it.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>LaTeX loads a package once. A second <code>\usepackage</code> for the same package is ignored if it has no options or the same options as the first. If it names options the first load did not have, LaTeX cannot apply them, because the package has already run, and it reports an option clash. The message names the package, shows the options of the first load and the options of the second, and suggests a fix. It is an error, but a recoverable one: in the runs behind this page TeX carried on and wrote a PDF.</p>
+
+        <h2>The log line</h2>
+        <p>This small file loads <code>natbib</code> twice, the second time with an option:</p>
+        <pre><code>\documentclass{article}
+\usepackage{natbib}
+\usepackage[numbers]{natbib}
+\begin{document}
+Loaded twice.
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file holds this:</p>
+        <pre><code>! LaTeX Error: Option clash for package natbib.
+
+See the LaTeX manual or LaTeX Companion for explanation.
+Type  H &lt;return&gt;  for immediate help.
+ ...
+
+l.4 \begin
+          {document}
+The package natbib has already been loaded with options:
+  []
+There has now been an attempt to load it with options
+  [numbers]
+Adding the global options:
+  ,numbers
+to your \documentclass declaration may fix this.
+Try typing  &lt;return&gt;  to proceed.</code></pre>
+        <p>The first line names the package. <code>already been loaded with options: []</code> is the first load, which had none. <code>an attempt to load it with options [numbers]</code> is the second. The last two lines are LaTeX's own suggestion, which is one of the fixes below.</p>
+        <p>The <code>l.</code> line says <code>l.4 \begin{document}</code>, but the second <code>\usepackage</code> is on line 3. In all three runs for this page the error pointed at <code>\begin{document}</code>, the line after the preamble, so do not read the line number as the place of the second load. Run with <code>--file-line-error</code> and the same message starts with the file and line, in place of the <code>!</code>: <code>./u1-twice.tex:4: LaTeX Error: Option clash for package natbib.</code></p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the error, the After file does not.</p>
+        <h3>1. The same package loaded twice</h3>
+        <p>This happens when you paste a second preamble, or a template's packages, below your own. The first <code>\usepackage</code> has no options and the later one adds some. Merge them into one line that carries every option.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\usepackage{natbib}
+\usepackage[numbers]{natbib}
+% LaTeX Error: Option clash for package natbib.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\usepackage[numbers]{natbib}</code></pre>
+        <h3>2. Another package loads it first</h3>
+        <p>The first load is not in your file at all. <code>mathtools</code> loads <code>amsmath</code> without options, so a later <code>\usepackage[intlimits]{amsmath}</code> clashes. Put your line first, so the options are in place when <code>mathtools</code> asks for the package. Or pass the options ahead of time with <code>\PassOptionsToPackage</code> on the first line, before <code>\documentclass</code>.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\usepackage{mathtools}
+\usepackage[intlimits]{amsmath}
+% LaTeX Error: Option clash for package amsmath.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\usepackage[intlimits]{amsmath}
+\usepackage{mathtools}</code></pre>
+        <p>Or, with the options passed ahead of time:</p>
+        <pre><code>\PassOptionsToPackage{intlimits}{amsmath}
+\documentclass{article}
+\usepackage{mathtools}</code></pre>
+        <p>Not every package pair clashes. <code>\usepackage{tikz}</code> followed by <code>\usepackage[dvipsnames]{xcolor}</code>, and <code>\usepackage{xcolor}</code> followed by <code>\usepackage[table]{xcolor}</code>, both compiled without an error in the TeX Live 2026 run used for this page. What clashes depends on the package and on your TeX Live version, so go by the package named in your own message.</p>
+        <h3>3. A template or class loads it</h3>
+        <p>A journal or university template often loads <code>hyperref</code> itself. Your own <code>\usepackage[colorlinks=true]{hyperref}</code> then arrives second and clashes. The file here, <code>journaltemplate.sty</code>, is a stand-in for such a template: it contains one line, <code>\RequirePackage{hyperref}</code>. Open the template and search it for <code>RequirePackage</code> to see what it loads.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\usepackage{journaltemplate}
+\usepackage[colorlinks=true]{hyperref}
+% LaTeX Error: Option clash for package hyperref.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\usepackage{journaltemplate}
+\hypersetup{colorlinks=true}</code></pre>
+        <p>For <code>hyperref</code>, <code>\hypersetup</code> sets options after the package is loaded, so no second load is needed. Two other fixes also compiled without an error. One passes the option ahead of time, on the first line:</p>
+        <pre><code>\PassOptionsToPackage{colorlinks=true}{hyperref}
+\documentclass{article}
+\usepackage{journaltemplate}</code></pre>
+        <p>The other is the one LaTeX suggested in the log, a global option on <code>\documentclass</code>, which LaTeX hands to every package that accepts it:</p>
+        <pre><code>\documentclass[colorlinks=true]{article}
+\usepackage{journaltemplate}</code></pre>
+        <p>Each of these compiled with one remaining message, <code>Package rerunfilecheck Warning: File ... has changed. Rerun to get outlines right.</code> That is the usual <code>hyperref</code> request for a second pass, not part of the clash.</p>
+
+        <h2>How to find the line</h2>
+        <p>Take the package name from the first line of the message and search your preamble for it, since the <code>l.</code> line does not point to it. If your file loads it only once, something else loads it. In the log, files are listed in the order TeX opens them, and an opening parenthesis is closed by a matching one when the file ends. In the run for cause 2, <code>amsmath.sty</code> opens while <code>mathtools.sty</code> is still open, so <code>mathtools</code> is the package that loaded it (paths shortened here):</p>
+        <pre><code>(…/mathtools/mathtools.sty
+Package: mathtools 2024/10/04 v1.31 mathematical typesetting tools
+...
+) (…/amsmath/amsmath.sty
+Package: amsmath 2026/05/19 v2.18d AMS math features</code></pre>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/file-not-found/">File `x.sty' not found</a>: when the package you add is not installed.</li>
+          <li><a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>: when a command comes from a package that is missing or loaded too late.</li>
+          <li><a href="/latex-errors/environment-undefined/">LaTeX Error: Environment x undefined</a>: the same cause for <code>\begin{...}</code> names.</li>
+        </ul>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Does an option clash stop my document from compiling?</summary><div class="faq-body">Not in the runs for this page. TeX reported the error and still wrote a PDF. Fix it anyway: LaTeX has already loaded the package, so it cannot apply the second set of options as you wrote them.</div></details>
+        <details><summary>Why does the error point at \begin{document}?</summary><div class="faq-body">In all three runs for this page the l. line was \begin{document} on line 4, while the second \usepackage was on line 3. Search your preamble for the package named in the first line of the message instead of trusting the line number.</div></details>
+        <details><summary>What does \PassOptionsToPackage do?</summary><div class="faq-body">It stores options for a package that has not been loaded yet. Put it on the first line, before \documentclass, and the options are used when the package is loaded later, whether you load it or another package does.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:option-clash:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:option-clash:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
