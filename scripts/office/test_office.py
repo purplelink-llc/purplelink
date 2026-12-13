@@ -941,6 +941,56 @@ class ManagerTests(GhBase):
         probs, _ = ap.prepush_problems(self.wt, "office/beta/fix", "beta", self.o.cfg, office.WORKTREES)
         self.assertTrue(any("worktree is on" in p for p in probs))
 
+    def mgr_runs(self):
+        log = TMP / f"mgr-{self._testMethodName}" / "mgr.log"
+        return len(log.read_text().splitlines()) if log.exists() else 0
+
+    def report_again(self, n):
+        self.o.assign("alpha", "BRANCHWORK again")
+        self.assertTrue(wait(lambda: len(self.o.done) >= n and not self.o.workers["alpha"].running, 15))
+        time.sleep(0.3)
+        self.o.schedule()
+
+    def test_repo_outside_the_list_is_blocked_without_a_review(self):
+        self.commit("b.txt")
+        self.o.cfg["repos"] = [str((TMP / "some-other-repo").resolve())]
+        j = self.run_to_review_end()
+        self.assertEqual(j["state"], "blocked")
+        self.assertIn("not in the manager's repo list", j["why"])
+        self.assertEqual(self.mgr_runs(), 0)                 # plain check, no model review spent
+        self.report_again(2)                                 # the worker reports the same branch again
+        self.assertEqual(j["state"], "blocked")
+        self.assertEqual(self.mgr_runs(), 0)
+        self.assertTrue(self.o.done[-1]["manager"].startswith("still blocked"))
+        self.o.cfg["repos"] = [str(self.repo.resolve())]     # Ben adds the repo, the worker commits again
+        self.commit("c.txt")
+        self.report_again(3)
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15), j["why"])
+        self.assertEqual(self.mgr_runs(), 1)
+
+    def test_a_block_on_the_same_commit_is_not_reviewed_again(self):
+        self.commit("b.txt", "Fix\n\nCo-Authored-By: Claude <noreply@anthropic.com>")
+        j = self.run_to_review_end()
+        self.assertEqual(j["state"], "blocked")
+        self.assertEqual(self.mgr_runs(), 1)
+        self.report_again(2)
+        self.assertEqual(j["state"], "blocked")
+        self.assertEqual(self.mgr_runs(), 1)                 # same head: no second review
+        self.commit("c.txt")                                 # a new commit earns a new review
+        self.report_again(3)
+        self.assertTrue(wait(lambda: self.mgr_runs() == 2 and j["state"] not in ("review", "reviewing", "push",
+                                                                                  "pushing"), 15))
+
+    def test_a_failed_push_is_retried_on_the_next_report(self):
+        self.commit("b.txt")
+        j = {"id": "j1", "worktree": str(self.wt), "branch": "office/alpha/fix", "role": "alpha", "state": "push",
+             "done_id": None, "title": "Fix the thing", "body": "Body.", "origin": "ben"}
+        git(self.wt, "remote", "set-url", "origin", str(TMP / "no-such-remote.git"))
+        self.o.jobs.append(j)
+        self.o._ship(j)
+        self.assertEqual(j["state"], "blocked")
+        self.assertEqual(j["blocked_head"], "")              # a flaky failure never pins the block
+
     def test_manager_reject_and_gate(self):
         os.environ["FAKE_VERDICT"] = "VERDICT: reject outside the role"
         try:
@@ -1538,6 +1588,20 @@ class RecommendTests(Base):
 
     def test_rules_ask_for_recommend(self):
         self.assertIn("RECOMMEND:", office.OFFICE_RULES)
+
+    def test_rules_spell_out_the_ask_block_in_order(self):
+        # 0 of 14 asks on 2026-12-13 carried RECOMMEND when it was a sentence after "end with one line NEEDS BEN";
+        # the rules now show the block itself, and the example parses like a real reply.
+        rules = office.OFFICE_RULES
+        at = [rules.index(f"    {k}: <") for k in ("NEEDS BEN", "RECOMMEND", "WHY", "OPTION")]
+        self.assertEqual(at, sorted(at))
+        self.assertNotIn("end your reply with one line: NEEDS BEN", rules)
+        block = "\n".join(l.strip() for l in rules.splitlines() if l.startswith("    ") and ": <" in l)
+        self.assertTrue(office.needs_ben(block))
+        self.assertTrue(office.recommend(block))
+        ctx = office.ask_context(block)
+        self.assertTrue(ctx["why"])
+        self.assertEqual(len(ctx["options"]), 2)
         self.assertIn("never sent for him", office.OFFICE_RULES)
 
     def test_queue_reject_reason_maps_to_a_code(self):

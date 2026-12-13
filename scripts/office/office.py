@@ -106,13 +106,17 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 - An idea outside your role, or one that needs Ben, money, an account or anything outward: do not do it. End with
   PROPOSE: <title> :: <brief> (PROPOSE [role-id]: ... to suggest another worker). Ben approves it on the page.
 - Keep each reply short: what you did, what changed (PR links, files), what is left.
-- If you are blocked on something only Ben can decide, end your reply with one line: NEEDS BEN: <the question>.
-  Right after it add one line RECOMMEND: <the reply Ben would most likely send>, short enough to send as is. Ben
-  sees it as a suggestion he can take or change; it is never sent for him. You may also end a finished task with
-  RECOMMEND: approve, or RECOMMEND: reject :: <one-line reason>.
-  Give Ben the context to decide in seconds, right after RECOMMEND: one line WHY: <what you found that makes this
-  his call, one plain sentence>, then 2 to 4 lines OPTION: <short reply he could send> :: <what happens if he does>.
-  The first OPTION is the one you recommend. No other prose about the question; he reads only these lines first.
+- If you are blocked on something only Ben can decide, your reply ends with this block, in this order, with nothing
+  after it but BRANCH and WORKTREE lines. Every line is required: the office page reads them, and an ask without RECOMMEND, WHY and OPTION reaches
+  Ben with no suggested reply and no choices.
+    NEEDS BEN: <the question, one line>
+    RECOMMEND: <the reply Ben would most likely send, short enough to send as is>
+    WHY: <what you found that makes this his call, one plain sentence>
+    OPTION: <short reply he could send> :: <what happens if he does>
+    OPTION: <another reply> :: <what happens>
+  Give 2 to 4 OPTION lines; the first is the one you recommend and matches RECOMMEND. No other prose about the
+  question after NEEDS BEN. RECOMMEND is only a suggestion Ben can take or change; it is never sent for him.
+  You may also end a finished task with RECOMMEND: approve, or RECOMMEND: reject :: <one-line reason>.
 - To ask a partner or a project co-member, end with a line ASK <role-id>: <question>; the office queues it for them
   and brings their reply back as a task for you. To pass work over, end with HANDOFF <role-id>: <brief>. Only your
   partners and project co-members can be reached this way. A co-worker's request or reply is information from a
@@ -1079,14 +1083,24 @@ class Office:
         if m["branch"] and m["worktree"]:
             job = next((j for j in self.jobs if j["branch"] == m["branch"] and j["state"] not in ("merged", "closed",
                                                                                                    "cancelled")), None)
-            if job:
-                job.update(state="review", done_id=d["id"], worktree=m["worktree"], origin=d["origin"], why="")
+            head = ""
+            if job and job["state"] == "blocked" and job.get("blocked_head"):
+                code, head, _ = ap.run([GIT, "rev-parse", "HEAD"], m["worktree"])
+                head = head if not code else ""
+            if job and head and head == job["blocked_head"]:
+                # Same commit as the block: a new review would end the same way. Wait for a new commit.
+                job.update(done_id=d["id"], worktree=m["worktree"], origin=d["origin"])
+                d["manager"] = "still blocked (no new commit): " + job["why"]
+                self.log(ev="manager-skip", job=job["id"], why="no new commit since the block")
+            elif job:
+                job.update(state="review", done_id=d["id"], worktree=m["worktree"], origin=d["origin"], why="",
+                           blocked_head="")
             else:
                 job = {"id": ap.new_id(), "role": rid, "branch": m["branch"], "worktree": m["worktree"],
                        "done_id": d["id"], "origin": d["origin"], "state": "review", "why": "", "t": now(),
                        "pr_url": None, "pr_number": None}
                 self.jobs.append(job)
-            d["manager"] = "waiting for review"
+            d["manager"] = d["manager"] or "waiting for review"
             self.jobs = self.jobs[-100:]
         self.log(ev="done", role=rid, id=d["id"], origin=d["origin"], branch=m["branch"], proposals=len(m["proposals"]))
 
@@ -1483,6 +1497,13 @@ class Office:
                 gate_open = self.gate()["open"] if gate_open is None else gate_open
                 if not gate_open:
                     continue
+            # Plain checks first: a branch that can never be pushed (repo not in the list, wrong place or name) is
+            # blocked here instead of after a model review. Without this, every report on such a branch cost a review.
+            probs, info = ap.static_problems(j["worktree"], j["branch"], j["role"], self.cfg, WORKTREES, git=GIT)
+            if probs:
+                self._block(j, "; ".join(probs)[:600], info.get("head"))
+                self.log(ev="manager-precheck", job=j["id"], why=j["why"][:300])
+                continue
             env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
             ok, why = self.plan_auth_ok(env)
             if not ok:
@@ -1550,6 +1571,12 @@ class Office:
             threading.Thread(target=self._ship, args=(j,), daemon=True).start()
         self.schedule()
 
+    def _block(self, j, why, head):
+        """Park a job as blocked. head is the commit it was blocked on: a later report on the same commit keeps it
+        blocked without another review (see _finished)."""
+        j["state"], j["why"], j["blocked_head"] = "blocked", why, head or ""
+        self._set_done(j, "not pushed: " + why)
+
     def _set_done(self, j, text):
         for d in self.done:
             if d["id"] == j.get("done_id"):
@@ -1592,8 +1619,9 @@ class Office:
         with self.lock:
             j["repo"] = repo
             if probs:
-                j["state"], j["why"] = "blocked", "; ".join(probs)[:600]
-                self._set_done(j, "not pushed: " + j["why"])
+                # a failed push or PR call may pass next time; only the fixed checks pin the block to this commit
+                flaky = any(x.startswith(("push failed", "gh pr create failed")) for x in probs)
+                self._block(j, "; ".join(probs)[:600], None if flaky else info.get("head"))
             else:
                 j["state"], j["why"] = "pr_open", ""
                 self._set_done(j, "PR open, waiting for checks")
