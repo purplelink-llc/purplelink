@@ -299,6 +299,7 @@
     prose_too_short: "This file has under 150 words of text",
     prose_unreadable: "We could not read this file. Save it again as .docx or as UTF-8 text and send that",
     prose_model_failed: "The editing step did not answer, so nothing was charged against your order",
+    prose_no_paragraphs: "No paragraph in this file is long enough to edit. If every sentence sits on its own line, join them into paragraphs and send it again",
   };
 
   // What went wrong with the upload and what to do about it. No trailing full stop: showError() adds one.
