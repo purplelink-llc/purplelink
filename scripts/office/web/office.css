@@ -173,3 +173,24 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
 @keyframes scroll { from { transform: translateY(0); } to { transform: translateY(-12px); } }
 @keyframes breathe { 50% { transform: scale(1.025, 1.05); } }
 @keyframes float { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+
+/* autopilot: usage pill, backlog, Done tray */
+.pill-ok { background: var(--good); color: oklch(22% 0.05 150); }
+.bl { padding-left: 1.3rem; margin: 0.3rem 0; font-size: 0.86rem; }
+.bl li { padding: 0.35rem 0; border-bottom: 1px solid color-mix(in oklch, var(--line) 60%, transparent); }
+.bl-text { display: block; word-break: break-word; }
+.bl-text small, .q .mgr { color: var(--muted); }
+.bl-act { display: flex; gap: 0.35rem; margin-top: 0.3rem; }
+.panel input[type="text"] { flex: 1; min-width: 10rem; }
+.q .task { margin: 0.35rem 0; }
+.q small { display: block; }
+.done-approved, .done-rejected, .done-followed-up { opacity: 0.75; }
+.panel details summary { cursor: pointer; font-weight: 700; margin: 0.4rem 0; }
+.digest { font-size: 0.84rem; max-height: 40vh; overflow-y: auto; }
+.q a { color: var(--purple); font-weight: 700; }
+.perms { list-style: none; padding: 0; margin: 0.3rem 0; font-size: 0.84rem; }
+.perms li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.3rem 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--line) 60%, transparent); }
+.perms code, .perm-row code { word-break: break-all; }
+.perm-row { margin: 0.4rem 0; }
+.task.ask strong, .task.ask small { display: block; }

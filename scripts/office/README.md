@@ -20,13 +20,99 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
   A worker that ends with `NEEDS BEN: ...` raises its hand and waits.
 - **Approvals**: only on the page, by Ben (Approve/Reject call `scripts/queue/approval_queue.py`). The MCP server
   has no approve tool, and workers cannot run `approval_queue.py approve`.
-- **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting. Run log: `~/.purplelink/office/log.jsonl`.
+- **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting (Ben's, backlog, events, self-start and
+  the manager's reviews). Run log: `~/.purplelink/office/log.jsonl`.
+
+## Running 24/7 (autopilot.py)
+
+Ben's rules of 2026-12-12. Work comes from four places; only the first ignores the plan-usage limit.
+
+1. **Ben's tasks**: `office_assign`, the page's Assign box, Done-tray follow-ups and approved proposals. They wait in
+   the role's inbox and always run (cap, PAUSE and hold still apply).
+2. **Backlogs**: `~/.purplelink/office/<role>/backlog.md`, one task per `- ` line, top first. Edit the file by hand,
+   in a worker's panel on the page (add, up, down, remove) or with `office_backlog_add/list/move/remove`. When a desk
+   is free, the longest-idle role with a backlog gets its top item.
+3. **Event triggers**, polled without any model call; each event becomes one backlog item for its owner, once
+   (`seen.json`; the first look at a source only records what is already there):
+   - a new approval-queue item goes to the owner of its job (`queue_jobs`), unless that owner was working when it
+     appeared or in the 2 minutes before (then it is the owner's own draft);
+   - a failed check on an open PR goes to the role whose branch it is (`office/<role>/...`, or a role's
+     `pr_branches:` prefixes), keyed by PR and head commit; PRs nobody owns are listed in the digest only;
+   - a scheduled task (cron, enabled) that a role owns as a shift and that missed its last fire by more than 3 h
+     (read from the app's `scheduled-tasks.json`);
+   - a new post on the itch pages listed in the private config (only the post id and address go into the task;
+     comment text is untrusted and never reaches a worker's prompt).
+4. **Self-start**: when no desk is busy and nothing is waiting, one idle role with an empty backlog may pick its own
+   task inside its brief (at most every 6 h per role, 30 min apart overall). Ideas outside the role end as
+   `PROPOSE: title :: brief` lines and wait in the **Proposed** tray until Ben approves them on the page. Off switch:
+   `touch ~/.purplelink/office/NO_SELF_START`, or `self_start: off` in a role file.
+
+**Usage limit.** Backlog, trigger and self-started work (and the manager's review of such work) stops at 50% of the
+weekly plan, read the way `/usage` reads it: the CLI's own OAuth token from the login keychain, sent only to
+`api.anthropic.com/api/oauth/usage` (never refreshed, written or logged). The worst weekly figure counts. A failed
+read, an expired token or a reading older than 15 minutes counts as over the limit. The header pill shows the
+reading; each role also has a cap of 6 non-Ben tasks a day.
+
+**Done tray.** Every finished task (except a self-start that found nothing to do) lands in Ben's inbox panel with its
+origin, result, branch, the manager's status and PR. Approve accepts it; Reject also closes an open PR and stops the
+manager; Ask follow-up sends the worker a task as Ben's. These buttons, like proposal approval, only work from the
+page (Origin checked); MCP has no approve or reject tool.
+
+**Manager.** A worker that commits ends its reply with `BRANCH: office/<role>/<name>` and `WORKTREE: <path>` (under
+`/Volumes/Extreme SSD/_worktrees`). The daemon then runs one read-only `claude -p` review (Read, Grep, Glob and
+`git diff/log/show/status` only; it takes a desk) that answers `VERDICT`, `TITLE` and `BODY`. On `ship` the daemon
+itself, in plain code: checks the branch name and worktree, that the repo is in the private config's `repos` list,
+that every commit is authored and committed as the repo's git user with no Claude credit and no deploy-now marker,
+and that no changed file is private (`Outreach/`, `docs/growth-briefs/`, build output and the rest of `CLAUDE.md`'s
+list); pushes the branch (never main, never forced); opens the PR; polls its checks every 2 minutes; and squash-merges
+with `--match-head-commit` once there is at least one check and every check is green. Only the commit the
+manager reviewed is pushed and merged: a PR whose head moved is blocked. PRs from forks are ignored everywhere. A failed check becomes a fix
+task for the worker; its next `BRANCH:` report sends the branch back through review. Each merge is its own Done-tray
+entry. A merged site change goes live at the next batched build (06:00 or 17:00 ET), possibly before Ben has seen it.
+
+**Morning digest.** At 08:00 (or at start-up if 08:00 has passed and today's is missing): what ran since the last
+digest, what waits on Ben, office PRs in flight, unowned events and plan usage. In the page's inbox panel, in
+`~/.purplelink/office/digest-latest.md` and `digest/<date>.md`, and through `office_digest`.
+
+**Phone push.** When a worker raises its hand (`NEEDS BEN:`), one ntfy push with the question, through the topic
+`output-watch.py` already uses (`~/.config/purplelink/ntfy.env`, else `~/.config/xarb/ntfy.env`; never printed).
+A restart does not push again.
+
+**Permissions.** Granted on the page only, never through chat or MCP. When a run's result lists
+`permission_denials` (the CLI reports them even on runs that otherwise finish), the worker shows a hand with
+"needs permission: <pattern>" (narrowest useful pattern, such as `Bash(npm test:*)` or `Bash(gh pr view:*)`) and Ben
+gets one push per new pattern. A request never holds the role's other work, and a denied pattern is remembered
+(`denied` in `grants.json`) and not asked again. The card offers Allow once (re-runs the blocked task with that pattern for
+that run only), Always allow (adds it to the role and re-runs) and Deny. Each worker's panel lists its tools with
+Remove buttons and an Add permission field. Never grantable, even when asked: anything that approves queue items,
+pushes, opens, merges or comments on PRs (`gh pr create/merge/...`, `gh api`, `gh release`), posts (social.py),
+sends mail, uploads, uses `curl`, `wget`, `ssh` or `netlify`, changes launchd jobs or PAUSE, plus `sudo` and `rm -rf`
+(`NEVER` in `autopilot.py`). The runtime `DENY` list also blocks `git push`, `gh pr create/merge/comment`, `gh api`,
+`curl`, `netlify` and launchctl's mutating verbs, so even a confirmed `Bash(git:*)` cannot push. Any pattern
+that covers a whole command (`Bash`, `Bash(*)`, `Bash(git:*)`, `Bash(cat:*)`) or holds a wildcard needs a second
+confirmation on the page. A private role's `tools:` line is
+edited in place; the four repo roles keep their grants in `~/.purplelink/office/grants.json` because their files
+live in a checkout that is reset to origin/main. Roles reload at once; no restart. Every request, grant, removal and
+denial goes to `log.jsonl` (`perm-*`).
+
+**Cap.** The code default is 2; Ben raised the live cap to 4 with `OFFICE_CAP=4` in `office-serve.sh` (12-12).
+Self-start still only starts when no desk is busy, and the usage gauge is account-wide, so it counts every worker.
+
+**Private config** (optional): `~/.purplelink/office/autopilot.json`, for example
+`{"repos": ["/Volumes/Extreme SSD/Purplelink LLC"], "itch": {"role": "community", "pages": ["https://..."]}}`.
+Other keys and defaults: `DEFAULTS` in `autopilot.py`. Without it, only this repo's main checkout is watched and
+pushed to (a worktree such as jobs-ro is mapped to its main checkout).
+
+**Test daemon**: run `office.py serve --port 8799` with `OFFICE_HOME`, `OFFICE_QUEUE_DIR`, `OFFICE_PROJECTS` in a
+scratch folder, `OFFICE_CLAUDE` and `OFFICE_GH` pointing at the fakes in `test_office.py`, `OFFICE_USAGE_FILE`
+(a JSON reading), `OFFICE_NTFY_ENV` (a local sink), `OFFICE_SCHED_FILE`, `OFFICE_WORKTREES` and `OFFICE_FAST=1`.
 
 ## Use
 
 From a Claude Code session in this repo (project `.mcp.json` registers `office`): `office_open`, then open
 `http://127.0.0.1:8765/` in the browser pane. Tools: `office_status`, `office_assign`, `office_message`,
-`office_events`, `office_hold`, `office_stop`. By hand: `python3 scripts/office/office.py serve`, `... status`.
+`office_events`, `office_hold`, `office_stop`, `office_backlog_list`, `office_backlog_add`, `office_backlog_move`,
+`office_backlog_remove`, `office_done`, `office_proposals`, `office_digest`. By hand: `python3 scripts/office/office.py serve`, `... status`.
 
 The daemon binds to 127.0.0.1, checks Host and Origin, and needs the per-launch token in
 `~/.purplelink/office/token` (mode 600) for every API call. Approve and reject only accept requests from the page.

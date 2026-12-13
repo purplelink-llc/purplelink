@@ -2,7 +2,8 @@
 """MCP server (stdio) for the Office: lets the orchestrator session hire, brief, steer and stop worker agents.
 
 A thin client: the workers live in the office daemon (office.py serve), which outlives any one chat. This server
-starts the daemon when it is not running. It has no approve tool on purpose: only Ben approves, on the office page.
+starts the daemon when it is not running. It has no approve tool on purpose: only Ben approves (queue items, Done
+tray, proposals), on the office page.
 Stdlib only; newline-delimited JSON-RPC 2.0.
 """
 import json
@@ -17,7 +18,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
 PORT = int(os.environ.get("OFFICE_PORT", "8765"))
-ROLE = {"type": "string", "description": "Role id: website, support, security or appdev"}
+ROLE = {"type": "string", "description": "Role id (office_status lists them)"}
+ITEM = {"type": "string", "description": "Backlog item id (office_backlog_list shows them)"}
 
 TOOLS = [
     {"name": "office_open", "description": "Start the office if needed and return the page URL (open it with the "
@@ -40,6 +42,26 @@ TOOLS = [
     {"name": "office_hold", "description": "Hold (on=true) or release (on=false) a worker: a held worker finishes "
      "nothing new from its inbox.", "inputSchema": {"type": "object", "properties": {
          "role": ROLE, "on": {"type": "boolean", "default": True}}, "required": ["role"]}},
+    {"name": "office_backlog_list", "description": "A worker's ranked backlog (top runs first when a desk is free and "
+     "the weekly plan usage is under the limit), or every backlog when role is left out.",
+     "inputSchema": {"type": "object", "properties": {"role": ROLE}}},
+    {"name": "office_backlog_add", "description": "Add a task to a worker's backlog (bottom, or top=true). Backlog "
+     "work is self-started: it stops when plan usage passes the limit. For work that must run now, use office_assign.",
+     "inputSchema": {"type": "object", "properties": {"role": ROLE, "task": {"type": "string"},
+                                                      "top": {"type": "boolean", "default": False}},
+                     "required": ["role", "task"]}},
+    {"name": "office_backlog_remove", "description": "Remove one item from a worker's backlog.",
+     "inputSchema": {"type": "object", "properties": {"role": ROLE, "id": ITEM}, "required": ["role", "id"]}},
+    {"name": "office_backlog_move", "description": "Re-rank a backlog item: to = top, up, down or bottom.",
+     "inputSchema": {"type": "object", "properties": {"role": ROLE, "id": ITEM, "to": {
+         "type": "string", "enum": ["top", "up", "down", "bottom"]}}, "required": ["role", "id", "to"]}},
+    {"name": "office_done", "description": "The Done tray: finished tasks with result, origin, branch and PR state, "
+     "newest first. Approve, Reject and Follow-up happen on the page.",
+     "inputSchema": {"type": "object", "properties": {"n": {"type": "integer", "default": 15}}}},
+    {"name": "office_proposals", "description": "Pending worker proposals (ideas outside their role). Only Ben "
+     "approves them, on the page.", "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "office_digest", "description": "The latest morning digest (written at 08:00): what ran overnight, what "
+     "waits on Ben, plan usage.", "inputSchema": {"type": "object", "properties": {}}},
     {"name": "office_stop", "description": "Stop a running worker now (kills its process; it is put on hold; its "
      "session can resume later).", "inputSchema": {"type": "object", "properties": {"role": ROLE},
                                                    "required": ["role"]}},
@@ -91,6 +113,12 @@ def api(method, path, body=None):
 def brief_state(st):
     lines = [f"{st['running']}/{st['cap']} working" + (" (PAUSED)" if st["paused"] else "")
              + f", queue {st['queue_total']} pending ({len(st['unassigned_queue'])} unassigned)"]
+    u, g = st.get("usage") or {}, st.get("gate") or {}
+    if u:
+        lines.append(f"Plan this week: {'?' if u.get('pct') is None else round(u['pct'])}% of {u['limit']}% limit; "
+                     + ("self-started work running" if g.get("open") else f"self-started work stopped: {g.get('why')}")
+                     + f"; {len(st.get('proposals') or [])} proposals, "
+                     f"{sum(1 for d in st.get('done') or [] if d['status'] == 'new')} new in Done")
     for w in st["workers"]:
         s = f"- {w['name']} ({w['id']}, {w['title']}): {w['status']}, {w['label']}"
         if w["task"]:
@@ -106,6 +134,8 @@ def brief_state(st):
             s += f"; on shift: {sh['active']['title']}"
         if w["queue"]:
             s += f"; {len(w['queue'])} queue items"
+        if w.get("backlog"):
+            s += f"; backlog {len(w['backlog'])}"
         lines.append(s)
     return "\n".join(lines)
 
@@ -133,6 +163,51 @@ def call(name, a):
         return json.dumps(api("POST", "/api/hold", {"role": a.get("role"), "on": a.get("on", True)}))
     if name == "office_stop":
         return json.dumps(api("POST", "/api/stop", {"role": a.get("role")}))
+    if name == "office_backlog_list":
+        if a.get("role"):
+            d = api("GET", f"/api/backlog/{a['role']}")
+            if "error" in d:
+                return json.dumps(d)
+            d = {a["role"]: d["items"]}
+        else:
+            d = api("GET", "/api/backlogs")
+            if "error" in d:
+                return json.dumps(d)
+        out = []
+        for rid, items in d.items():
+            if items or a.get("role"):
+                out.append(f"{rid}: {len(items)} item(s)")
+                out += [f"  {k + 1}. [{it['id']}] ({it.get('src')}) {it['text'][:300]}" for k, it in enumerate(items)]
+        return "\n".join(out) or "Every backlog is empty."
+    if name == "office_backlog_add":
+        return json.dumps(api("POST", "/api/backlog/add", {"role": a.get("role"), "task": a.get("task"),
+                                                           "top": bool(a.get("top"))}))
+    if name == "office_backlog_remove":
+        return json.dumps(api("POST", "/api/backlog/remove", {"role": a.get("role"), "id": a.get("id")}))
+    if name == "office_backlog_move":
+        return json.dumps(api("POST", "/api/backlog/move", {"role": a.get("role"), "id": a.get("id"),
+                                                            "to": a.get("to")}))
+    if name == "office_done":
+        d = api("GET", "/api/done")
+        if "error" in d:
+            return json.dumps(d)
+        out = []
+        for x in d["done"][: int(a.get("n") or 15)]:
+            out.append(f"[{x['id']}] {time.strftime('%m-%d %H:%M', time.localtime(x['t']))} {x['role']} "
+                       f"({x['origin']}, {x['status']}): {x['task'][:160]} -> {x['text'][:300]}"
+                       + (f" | branch {x['branch']}" if x.get("branch") else "")
+                       + (f" | manager: {x['manager']}" if x.get("manager") else "")
+                       + (f" | PR {x['pr']['url']}" if x.get("pr") else ""))
+        return "\n".join(out) or "The Done tray is empty."
+    if name == "office_proposals":
+        d = api("GET", "/api/proposals")
+        if "error" in d:
+            return json.dumps(d)
+        return "\n".join(f"[{p['id']}] {p['from_role']} -> {p['role']}: {p['title']} :: {p['text'][:400]}"
+                         for p in d["proposals"]) or "No pending proposals."
+    if name == "office_digest":
+        d = api("GET", "/api/digest")
+        return d.get("text") or json.dumps(d)
     raise ValueError(f"unknown tool {name}")
 
 
