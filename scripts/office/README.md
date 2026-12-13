@@ -149,6 +149,20 @@ From a Claude Code session in this repo (project `.mcp.json` registers `office`)
 The daemon binds to 127.0.0.1, checks Host and Origin, and needs the per-launch token in
 `~/.purplelink/office/token` (mode 600) for every API call. Approve and reject only accept requests from the page.
 
+## Phone access (Tailscale)
+
+`tailscale serve --bg --https=8443 http://127.0.0.1:8765` publishes the office on the tailnet only (Funnel stays on 443,
+which is another service; never touch 443). The private config names the host and Ben's login:
+`"tailnet": {"host": "<machine>.<tailnet>.ts.net:8443", "login": "<login>"}` in `~/.purplelink/office/autopilot.json`
+(read the login with `tailscale status --json`, `User.<id>.LoginName`). Through that host every path, the page
+included, needs the `Tailscale-User-Login` header that serve adds to equal that login; anything else gets 403 and a
+`tailnet-refused` line in the log. With only one of the two set, the host is refused. A request that carries proxy
+headers (`Tailscale-User-*`, `X-Forwarded-*`) but claims a local Host is refused too. Localhost works as before: the token
+is still needed for the API, and approve, reject and permission grants still only accept the page's own Origin (the
+phone page's `https://` origin counts as the page). At 600 px and narrower the page switches to a phone layout: the
+floors become one strip you can swipe, the scene runs edge to edge, the roster and trays sit below it, tap targets are at least
+44 px and panels open full screen. Turn phone access off with `tailscale serve --https=8443 off`.
+
 Tests: `python3 -m unittest scripts/office/test_office.py` (a fake CLI, no model calls).
 
 ## Art

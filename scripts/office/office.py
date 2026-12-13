@@ -1711,9 +1711,21 @@ FILES.update({f"/static/art/{f.name}": (f, "image/webp" if f.suffix == ".webp" e
 CACHED = ("font/woff2", "image/webp")
 
 
+PROXY_HEADERS = ("Tailscale-User-Login", "Tailscale-User-Name", "X-Forwarded-For", "X-Forwarded-Proto",
+                 "X-Forwarded-Host")
+
+
 def make_handler(office, token, port):
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     allowed_origins = {f"http://{h}" for h in allowed_hosts}
+    # Phone access: `tailscale serve --https=8443` proxies the tailnet to this port. That host is accepted only with
+    # Ben's Tailscale login, which the proxy sets itself (clients cannot forge it through serve). Config is private.
+    tn = office.cfg.get("tailnet") or {}
+    t_host, t_login = str(tn.get("host") or "").strip().lower(), str(tn.get("login") or "").strip()
+    tailnet = bool(t_host and t_login)
+    if tailnet:
+        allowed_hosts = allowed_hosts | {t_host}
+        allowed_origins = allowed_origins | {f"https://{t_host}"}
 
     class H(BaseHTTPRequestHandler):
         server_version = "office"
@@ -1740,9 +1752,20 @@ def make_handler(office, token, port):
             self.wfile.write(body)
 
         def _guard(self, need_token=True, page_only=False):
-            if self.headers.get("Host") not in allowed_hosts:
+            host = (self.headers.get("Host") or "").strip().lower()
+            if host not in allowed_hosts:
                 self._send(403, {"error": "host"})
                 return False
+            via_proxy = any(self.headers.get(h) is not None for h in PROXY_HEADERS)
+            if host == t_host or via_proxy:
+                # Every path through the tailnet, the page itself included (it carries the token), needs Ben's login.
+                got = self.headers.get("Tailscale-User-Login") or ""
+                if not (tailnet and host == t_host and got
+                        and secrets.compare_digest(got.encode(), t_login.encode())):
+                    why = "host" if host != t_host else "no login" if not got else "login"
+                    office.log(ev="tailnet-refused", why=why, path=urlparse(self.path).path[:80])
+                    self._send(403, {"error": "tailnet " + why})
+                    return False
             origin = self.headers.get("Origin")
             if origin and origin not in allowed_origins:
                 self._send(403, {"error": "origin"})

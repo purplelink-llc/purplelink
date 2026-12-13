@@ -1274,3 +1274,78 @@ class RndFloorTests(unittest.TestCase):
             (d / f"r{k}.md").write_text(f"---\nid: r{k}\nname: R{k}\ntitle: T\nroom: rnd\ncwd: {TMP}\n---\nB.\n")
         with self.assertRaises(ValueError):
             office.load_roles(d)
+
+
+class TailnetHttpTests(HttpTests):
+    """Phone access through `tailscale serve`: the tailnet host needs Ben's Tailscale-User-Login on every path."""
+    HOST = "mini.example-tailnet.ts.net:8443"      # placeholders; the real values live in the private config
+    LOGIN = "ben@example"
+
+    def setUp(self):
+        Base.setUp(self)
+        from http.server import ThreadingHTTPServer
+        self.o.cfg["tailnet"] = {"host": self.HOST, "login": self.LOGIN}
+        self.token = "tok123"
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), None)
+        self.port = self.httpd.server_address[1]
+        self.httpd.RequestHandlerClass = office.make_handler(self.o, self.token, self.port)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def ts(self, path, login=LOGIN, host=HOST, body=None, extra=None):
+        h = {"Host": host}
+        if login is not None:
+            h["Tailscale-User-Login"] = login
+        h.update(extra or {})
+        return self.req(path, body, h)
+
+    def test_correct_request_gets_page_static_and_api(self):
+        code, body = self.ts("/")
+        self.assertEqual(code, 200)
+        self.assertIn(b'content="tok123"', body)
+        self.assertEqual(self.ts("/static/office.css")[0], 200)
+        self.assertEqual(self.ts("/api/state", extra={"X-Office-Token": "tok123"})[0], 200)
+        self.assertEqual(self.ts("/api/state")[0], 401)                       # the token is still required
+        # page-only actions accept the phone page's Origin, and still refuse a request without it
+        code, body = self.ts("/api/queue/approve", body={"id": "bad id!"},
+                             extra={"X-Office-Token": "tok123", "Origin": f"https://{self.HOST}"})
+        self.assertEqual((code, json.loads(body)["error"]), (400, "bad id"))
+        code, _ = self.ts("/api/queue/approve", body={"id": "x"}, extra={"X-Office-Token": "tok123"})
+        self.assertEqual(code, 403)
+
+    def test_wrong_login_missing_header_and_wrong_host(self):
+        for path in ("/", "/static/office.js", "/api/health", "/api/state"):
+            self.assertEqual(self.ts(path, login="someone@example")[0], 403, path)
+            self.assertEqual(self.ts(path, login=None)[0], 403, path)
+            self.assertEqual(self.ts(path, host="other.example-tailnet.ts.net:8443")[0], 403, path)
+        code, body = self.ts("/", login="BEN@EXAMPLE")                        # exact match only
+        self.assertEqual((code, json.loads(body)["error"]), (403, "tailnet login"))
+        code, body = self.ts("/", login=None)
+        self.assertEqual(json.loads(body)["error"], "tailnet no login")
+        self.assertTrue(any('"tailnet-refused"' in line for line in self.o.log_path.read_text().splitlines()))
+
+    def test_localhost_unchanged_and_proxied_local_host_refused(self):
+        self.assertEqual(self.req("/")[0], 200)
+        self.assertEqual(self.req("/api/state")[0], 401)
+        self.assertEqual(self.req("/api/state", headers={"X-Office-Token": "tok123"})[0], 200)
+        code, _ = self.req("/api/queue/approve", {"id": "x"}, {"X-Office-Token": "tok123"})
+        self.assertEqual(code, 403)                                               # still page-only
+        # a proxied request that claims a local Host is not treated as local
+        self.assertEqual(self.req("/", headers={"X-Forwarded-For": "100.64.0.9"})[0], 403)
+        self.assertEqual(self.req("/", headers={"Tailscale-User-Login": self.LOGIN})[0], 403)
+
+    def test_half_config_fails_closed(self):
+        self.httpd.RequestHandlerClass = office.make_handler(
+            type("O", (), {"cfg": {"tailnet": {"host": self.HOST}}, "log": self.o.log})(), "tok123", self.port)
+        self.assertEqual(self.ts("/")[0], 403)
+        self.httpd.RequestHandlerClass = office.make_handler(self.o, "tok123", self.port)
+        self.assertEqual(self.ts("/")[0], 200)
+
+
+class PhoneCssTests(unittest.TestCase):
+    def test_phone_layout_rules(self):
+        css = (HERE / "web" / "office.css").read_text()
+        phone = css[css.index("@media (max-width: 600px)"):]
+        for rule in ("min-height: 44px", ".floors", "scroll-snap", "#floor", ".panel { inset: 0"):
+            self.assertIn(rule, phone)
+        self.assertNotIn("prefers-color-scheme", css)
+        self.assertNotIn("style=", (HERE / "web" / "index.html").read_text())
