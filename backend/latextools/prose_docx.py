@@ -287,14 +287,19 @@ def _save_comments(part, root):
 
 def _add_comment(p, s, e, text, ids, date, croot) -> bool:
     before = copy.deepcopy(p)
-    if not (_split_at(p, s) and _split_at(p, e)):
+    if _split_at(p, s) and _split_at(p, e):
+        inside = _runs_in(p, s, e)
+        first, last = (inside[0][0], inside[-1][0]) if inside else (None, None)
+    else:
         p.getparent().replace(p, before)
-        p = None
-    if p is None:
-        return False
-    inside = _runs_in(p, s, e)
-    if not inside:
-        return False
+        p, first, last = before, None, None
+    if first is None:
+        # The edit starts or ends inside a field, equation or other piece that cannot be split: anchor the comment
+        # to the whole paragraph (its text says which sentence), so the suggestion is never lost.
+        kids = [ch for ch in p if ch.tag != qn("w:pPr")]
+        if not kids:
+            return False
+        first, last = kids[0], kids[-1]
     cid = ids.next()
     start = etree.Element(qn("w:commentRangeStart")); start.set(qn("w:id"), cid)
     end = etree.Element(qn("w:commentRangeEnd")); end.set(qn("w:id"), cid)
@@ -302,8 +307,7 @@ def _add_comment(p, s, e, text, ids, date, croot) -> bool:
     rpr = etree.SubElement(ref_run, qn("w:rPr"))
     st = etree.SubElement(rpr, qn("w:rStyle")); st.set(qn("w:val"), "CommentReference")
     ref = etree.SubElement(ref_run, qn("w:commentReference")); ref.set(qn("w:id"), cid)
-    inside[0][0].addprevious(start)
-    last = inside[-1][0]
+    first.addprevious(start)
     last.addnext(end)
     end.addnext(ref_run)
     c = etree.SubElement(croot, qn("w:comment"))

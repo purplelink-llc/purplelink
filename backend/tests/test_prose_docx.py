@@ -127,3 +127,18 @@ def test_bad_offsets_are_skipped_not_applied():
 def test_pending_revisions_are_counted():
     assert D.pending_revisions(SRC) == 0
     assert D.pending_revisions(prose_fixture.build(with_revision=True)) == 1
+
+
+def test_comment_that_starts_inside_a_field_anchors_to_the_paragraph_not_lost():
+    # A suggestion whose span starts inside a citation field cannot be split there; it used to be skipped silently.
+    ed = _edit(PARAS, 1, "FBI, 2024). It is important", "FBI, 2024). Notably")
+    for mode in ("comment",):
+        out, stats = D.apply(SRC, [ed], mode)
+        assert stats == {"tracked": 0, "commented": 1, "skipped": 0}, (mode, stats)
+        doc = Document(io.BytesIO(out))
+        p = doc.paragraphs[1]._p
+        assert _view(p, True) == _view(p, False) == PARAS[1]["text"]
+        z = zipfile.ZipFile(io.BytesIO(out))
+        assert "Suggested: FBI, 2024). Notably" in z.read("word/comments.xml").decode()
+        x = z.read("word/document.xml").decode()
+        assert x.count("<w:commentRangeStart") == x.count("<w:commentRangeEnd") == x.count("<w:commentReference") == 1
