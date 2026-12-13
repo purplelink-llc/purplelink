@@ -163,6 +163,7 @@ def load_roles(*dirs):
     for d in dirs or (HERE / "roles", HOME / "roles"):
         for p in sorted(Path(d).glob("*.md")) if Path(d).is_dir() else []:
             r = parse_role(p)
+            r["path"], r["repo_role"] = str(p), Path(p).resolve().parent == (HERE / "roles").resolve()
             r["room"] = r.get("room") or "hq"
             if r["room"] not in ROOM_IDS:
                 raise ValueError(f"{p}: unknown room {r['room']}")
@@ -251,6 +252,9 @@ class Worker:
         self.task = None              # task being worked on
         self.origin = None            # where it came from: ben, backlog, trigger, self, proposal
         self.item = None              # the backlog item behind a non-Ben task
+        self.once_tools = []          # granted by Ben for the next run only
+        self.run_tools = []           # extra tools of the run in progress
+        self.perm_request = None      # {id, patterns, refused, task} after a run hit a denied tool
         self.events = deque(maxlen=MAX_EVENTS)
         self.pose, self.label = "idle", "at the lounge"
         self.held = False
@@ -283,6 +287,8 @@ class Office:
         self.lock = threading.RLock()
         self.save_lock = threading.Lock()
         self._auth_ok_until = 0
+        for rid in roles:
+            self._apply_grants(roles[rid])
         self.workers = {rid: Worker(r) for rid, r in roles.items()}
         self.order = deque()          # roles waiting for a slot, FIFO
         self.subs = []                # SSE client queues
@@ -324,6 +330,7 @@ class Office:
             w.waiting_ben = s.get("waiting_ben")
             w.held = bool(s.get("held"))
             w.runs = s.get("runs", 0)
+            w.perm_request = s.get("perm_request")
             if w.inbox:
                 self.order.append(rid)
             if s.get("pending_item"):    # a non-Ben task cut short by a restart goes back on top of its backlog
@@ -357,7 +364,7 @@ class Office:
                 "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN else []),
                 "pending_item": w.item if busy(w) and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
-                "held": w.held, "runs": w.runs} for rid, w in self.workers.items()},
+                "held": w.held, "runs": w.runs, "perm_request": w.perm_request} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest,
@@ -604,7 +611,8 @@ class Office:
                "--append-system-prompt", prompt, "--settings", json.dumps({"outputStyle": "default"}),
                # no MCP servers or connectors (Gmail send, scheduled tasks, artifacts, the office itself)
                "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}})]
-        cmd += ["--allowedTools", *r["tools"], *(f"Bash({QUEUE_CMD} {sub}:*)" for sub in ("new", "list", "lint"))]
+        cmd += ["--allowedTools", *r["tools"], *w.run_tools,
+                *(f"Bash({QUEUE_CMD} {sub}:*)" for sub in ("new", "list", "lint"))]
         cmd += ["--disallowedTools", *DENY]
         if w.session_id:
             cmd += ["--resume", w.session_id]
@@ -639,6 +647,7 @@ class Office:
         if task is None:
             task, origin = self._pop_inbox(w)
         env["PURPLELINK_OFFICE_ROLE"] = rid
+        w.run_tools, w.once_tools = list(w.once_tools), []
         try:
             w.proc = subprocess.Popen(self.command(w), cwd=w.role["cwd"], env=env, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
@@ -706,6 +715,7 @@ class Office:
                             self.backlog_put(rid, w.item, top=True)
                     self._push_event(rid, {"kind": "error", "text": f"process ended (code {proc.returncode})"})
                 w.task, w.origin, w.item = None, None, None
+                w.run_tools = []
                 if w.inbox and rid not in self.order:
                     self.order.append(rid)
             self.log(ev="exit", role=rid, code=proc.returncode)
@@ -741,6 +751,7 @@ class Office:
                              "ok": e.get("subtype") == "success" and not e.get("is_error")}
             asked_before = w.waiting_ben
             w.waiting_ben = needs_ben(text)
+            self._denials(w, e.get("permission_denials") or [])
             self._finished(w, text, w.last_result["ok"])
             if w.waiting_ben and w.waiting_ben != asked_before:
                 q, name = w.waiting_ben, w.role["name"]
@@ -860,6 +871,124 @@ class Office:
         self.save()
         self.broadcast()
         return {"ok": True, "status": p["status"]}
+
+    # --- permissions: a denied tool becomes a request; only Ben's click on the page grants it ---
+    def _grants(self):
+        try:
+            return json.loads((self.home / "grants.json").read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def _apply_grants(self, r):
+        g = self._grants().get(r["id"]) or {}
+        tools = [t for t in r["tools"] if t not in (g.get("remove") or [])]
+        r["tools"] = tools + [t for t in g.get("add") or [] if t not in tools]
+
+    def _save_grants(self, g):
+        tmp = self.home / "grants.tmp"
+        tmp.write_text(json.dumps(g, indent=1))
+        tmp.replace(self.home / "grants.json")
+
+    def reload_role(self, rid):
+        old = self.roles[rid]
+        r = parse_role(old["path"])
+        r.update(path=old["path"], repo_role=old["repo_role"], room=r.get("room") or "hq")
+        self._apply_grants(r)
+        self.roles[rid] = r
+        self.workers[rid].role = r
+        return r
+
+    def _denials(self, w, denials):
+        pats, refused = [], []
+        for d in denials:
+            p = ap.pattern_for_denial(d)
+            if not p or p in pats or p in refused:
+                continue
+            (pats if ap.grant_check(p)[0] else refused).append(p)
+        if not (pats or refused):
+            return
+        rid = w.role["id"]
+        self.log(ev="perm-denied", role=rid, patterns=pats, refused=refused)
+        if refused:
+            self._push_event(rid, {"kind": "error", "text": "refused and never grantable: " + ", ".join(refused)})
+        if pats:
+            w.perm_request = {"id": ap.new_id(), "patterns": pats, "refused": refused, "task": (w.task or "")[:3000],
+                              "t": now(), "wide": {p: ap.grant_check(p)[1] for p in pats}}
+            if not w.waiting_ben:
+                w.waiting_ben = "needs permission: " + ", ".join(pats)
+
+    def _checked(self, pattern, confirm):
+        ok, wide, why = ap.grant_check(pattern)
+        if not ok:
+            raise ValueError(why)
+        if wide and not confirm:
+            raise ValueError(f"wide permission ({why}): confirm it a second time")
+        return pattern.strip()
+
+    def _grant(self, rid, pattern):
+        r = self.roles[rid]
+        if pattern in r["tools"]:
+            return
+        if r["repo_role"]:     # repo roles run from a checkout reset to origin/main: keep grants beside the state
+            g = self._grants()
+            e = g.setdefault(rid, {"add": [], "remove": []})
+            e["remove"] = [t for t in e.get("remove", []) if t != pattern]
+            if pattern not in parse_role(r["path"])["tools"]:
+                e.setdefault("add", []).append(pattern)
+            self._save_grants(g)
+        else:
+            ap.set_tools_line(r["path"], parse_role(r["path"])["tools"] + [pattern])
+        self.reload_role(rid)
+
+    def perm_action(self, action, rid, pattern=None, confirm=False):
+        """Page only. once / always / deny answer a request; add / remove edit the role's tools directly."""
+        w = self._worker(rid)
+        with self.lock:
+            req = w.perm_request
+            if action in ("once", "always", "deny") and not req:
+                raise ValueError("no permission request open")
+            if action == "deny":
+                w.perm_request = None
+                if (w.waiting_ben or "").startswith("needs permission"):
+                    w.waiting_ben = None
+                self.log(ev="perm-deny", role=rid, patterns=req["patterns"])
+            elif action in ("once", "always", "add"):
+                pattern = self._checked(pattern, confirm)
+                if action == "once":
+                    w.once_tools.append(pattern)
+                else:
+                    self._grant(rid, pattern)
+                self.log(ev="perm-grant", role=rid, pattern=pattern, scope="run" if action == "once" else "role",
+                         via=action)
+            elif action == "remove":
+                r = self.roles[rid]
+                if pattern not in r["tools"]:
+                    raise KeyError(f"{rid} has no tool {pattern!r}")
+                if r["repo_role"]:
+                    g = self._grants()
+                    e = g.setdefault(rid, {"add": [], "remove": []})
+                    if pattern in e.get("add", []):
+                        e["add"].remove(pattern)
+                    else:
+                        e.setdefault("remove", []).append(pattern)
+                    self._save_grants(g)
+                else:
+                    ap.set_tools_line(r["path"], [t for t in parse_role(r["path"])["tools"] if t != pattern])
+                self.reload_role(rid)
+                self.log(ev="perm-remove", role=rid, pattern=pattern)
+            else:
+                raise ValueError("bad action")
+            rerun = action in ("once", "always") and req
+            if rerun:
+                w.perm_request = None
+                if (w.waiting_ben or "").startswith("needs permission"):
+                    w.waiting_ben = None
+        if rerun:
+            self.assign(rid, f"Ben granted {pattern} " + ("for this run" if action == "once" else "for good")
+                             + f". Carry on with the task it blocked: {req['task']}")
+        self.save()
+        self.broadcast()
+        return {"ok": True, "tools": self.roles[rid]["tools"]}
 
     # --- manager: review (claude -p, read-only), then push, PR, checks, squash-merge (plain code) ---
     def _manager_start(self):
@@ -1271,7 +1400,7 @@ class Office:
              "last_result": w.last_result, "session": w.session_id, "runs": w.runs, "error": w.error,
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
-             "backlog": self.backlog(rid)[:30]}
+             "backlog": self.backlog(rid)[:30], "tools": r["tools"], "perm_request": w.perm_request}
         if d["shift"] and d["shift"]["active"] and not w.running:
             d["pose"], d["label"] = "shift", "on a scheduled shift"
         if n_events:
@@ -1489,7 +1618,7 @@ def make_handler(office, token, port):
 
         def do_POST(self):
             path = urlparse(self.path).path
-            page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/"))
+            page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/"))
             if not self._guard(page_only=page_only):
                 return
             try:
@@ -1515,6 +1644,10 @@ def make_handler(office, token, port):
                     out = office.backlog_move(body.get("role"), body.get("id"), body.get("to"))
                 elif path in ("/api/done/approve", "/api/done/reject", "/api/done/followup"):
                     out = office.done_action(path.rsplit("/", 1)[-1], body.get("id"), body.get("text"))
+                elif path in ("/api/perm/once", "/api/perm/always", "/api/perm/deny", "/api/perm/add",
+                              "/api/perm/remove"):
+                    out = office.perm_action(path.rsplit("/", 1)[-1], body.get("role"), body.get("pattern"),
+                                             bool(body.get("confirm")))
                 elif path in ("/api/proposals/approve", "/api/proposals/reject"):
                     out = office.proposal_action(path.rsplit("/", 1)[-1], body.get("id"), body.get("role"))
                 else:

@@ -58,8 +58,15 @@ for line in sys.stdin:
         reply = "committed.\nBRANCH: " + os.environ["FAKE_BRANCH"] + "\nWORKTREE: " + os.environ["FAKE_WT"]
     if msg.startswith("Self-start"):
         reply = os.environ.get("FAKE_SELF_REPLY", "Wrote notes.\nPROPOSE [beta]: Docs page :: Write the docs page")
+    open(os.environ.get("FAKE_ARGS_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
+    denials = []
+    if msg.startswith("DENYME"):
+        reply = "blocked on two commands"
+        denials = [{"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": "npm test --watch=false"}},
+                   {"tool_name": "Bash", "tool_use_id": "t2", "tool_input": {"command": "git push origin office/x"}}]
     out({"type": "result", "subtype": "success", "is_error": False, "result": reply, "session_id": sid,
-         "num_turns": 2, "duration_ms": 5, "usage": {"output_tokens": 3}, "total_cost_usd": 0.0})
+         "num_turns": 2, "duration_ms": 5, "usage": {"output_tokens": 3}, "total_cost_usd": 0.0,
+         "permission_denials": denials})
 '''
 
 
@@ -892,11 +899,96 @@ class ManagerTests(GhBase):
         self.assertEqual(j["state"], "review")
 
 
+class PermissionTests(Base):
+    def test_patterns_and_limits(self):
+        self.assertEqual(ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": "gh pr create --x"}}),
+                         "Bash(gh pr:*)")
+        self.assertEqual(ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": "npm test"}}),
+                         "Bash(npm test:*)")
+        self.assertEqual(ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": "ls -la"}}), "Bash(ls:*)")
+        self.assertEqual(ap.pattern_for_denial({"tool_name": "WebFetch", "tool_input": {"url": "x"}}), "WebFetch")
+        for bad in ("Bash(git push:*)", "Bash(python3 scripts/queue/approval_queue.py approve:*)",
+                    "Bash(python3 scripts/social/social.py:*)", "Bash(launchctl kickstart:*)", "Bash(rm PAUSE:*)",
+                    "Bash(python3 send_mail.py:*)", "Bash(sudo ls:*)", "Read; rm", "Bash(a)\nRead"):
+            self.assertFalse(ap.grant_check(bad)[0], bad)
+        for wide in ("Bash", "Bash(*)", "Bash(git:*)", "Bash(python3:*)", "Bash(sh:*)", "WebFetch(domain:*)"):
+            self.assertEqual(ap.grant_check(wide)[:2], (True, True), wide)
+        for narrow in ("Read", "WebFetch", "Bash(npm test:*)", "Bash(git rebase:*)"):
+            self.assertEqual(ap.grant_check(narrow)[:2], (True, False), narrow)
+
+    def test_denied_tool_raises_hand_then_allow_once(self):
+        log = TMP / f"args-{self._testMethodName}.jsonl"
+        os.environ["FAKE_ARGS_LOG"] = str(log)
+        pushed = []
+        orig = ap.push
+        ap.push = lambda t, b, priority="high": pushed.append(b) or True
+        try:
+            o, w = self.o, self.o.workers["alpha"]
+            o.assign("alpha", "DENYME run the tests")
+            self.assertTrue(wait(lambda: w.perm_request and not w.running))
+            self.assertEqual(w.perm_request["patterns"], ["Bash(npm test:*)"])
+            self.assertEqual(w.perm_request["refused"], ["Bash(git push:*)"])     # never offered
+            self.assertEqual(o.snapshot_worker("alpha")["status"], "needs_ben")
+            self.assertTrue(wait(lambda: pushed and "needs permission: Bash(npm test:*)" in pushed[0]))
+            with self.assertRaises(ValueError):
+                o.perm_action("once", "alpha", "Bash(git push:*)", confirm=True)
+            o.perm_action("once", "alpha", "Bash(npm test:*)")
+            self.assertTrue(wait(lambda: w.runs == 2 and not w.running and w.last_result["text"] == "did it"))
+            runs = [json.loads(l) for l in log.read_text().splitlines()]
+            self.assertIn("Bash(npm test:*)", runs[-1])
+            self.assertNotIn("Bash(npm test:*)", o.roles["alpha"]["tools"])           # once only
+            self.assertNotIn("Bash(npm test:*)", o.command(w))
+            self.assertIsNone(w.waiting_ben)
+            events = [json.loads(l)["ev"] for l in (o.home / "log.jsonl").read_text().splitlines()]
+            self.assertIn("perm-grant", events)
+        finally:
+            ap.push = orig
+            os.environ.pop("FAKE_ARGS_LOG")
+
+    def test_always_allow_edits_private_role_file_live_then_remove(self):
+        o, w = self.o, self.o.workers["beta"]
+        o.assign("beta", "DENYME please")
+        self.assertTrue(wait(lambda: w.perm_request and not w.running))
+        o.perm_action("always", "beta", "Bash(npm test:*)")
+        path = Path(o.roles["beta"]["path"])
+        self.assertIn("Bash(npm test:*)", office.parse_role(path)["tools"])
+        self.assertIn("Bash(npm test:*)", o.command(w))                                # no restart needed
+        self.assertTrue(wait(lambda: w.runs == 2 and not w.running))
+        o.perm_action("remove", "beta", "Bash(npm test:*)")
+        self.assertNotIn("Bash(npm test:*)", office.parse_role(path)["tools"])
+        self.assertIn("Bash(ls:*)", office.parse_role(path)["tools"])                  # the rest is untouched
+        o.assign("beta", "DENYME again")
+        self.assertTrue(wait(lambda: w.perm_request and not w.running))
+        o.perm_action("deny", "beta")
+        self.assertIsNone(w.perm_request)
+        self.assertIsNone(w.waiting_ben)
+        evs = [json.loads(l) for l in (o.home / "log.jsonl").read_text().splitlines()]
+        self.assertEqual([e["ev"] for e in evs if e["ev"].startswith("perm-")][-4:],
+                         ["perm-grant", "perm-remove", "perm-denied", "perm-deny"])
+
+    def test_wide_needs_second_confirmation_and_repo_roles_use_overlay(self):
+        home = TMP / "home-perm-repo"
+        o = office.Office(office.load_roles(office.HERE / "roles"), home=home)
+        before = (office.HERE / "roles" / "website.md").read_text()
+        with self.assertRaises(ValueError) as cm:
+            o.perm_action("add", "website", "Bash(python3:*)")
+        self.assertIn("second time", str(cm.exception))
+        o.perm_action("add", "website", "Bash(python3:*)", confirm=True)
+        o.perm_action("remove", "website", "Read")
+        self.assertEqual((office.HERE / "roles" / "website.md").read_text(), before)   # repo file untouched
+        g = json.loads((home / "grants.json").read_text())["website"]
+        self.assertEqual((g["add"], g["remove"]), (["Bash(python3:*)"], ["Read"]))
+        o2 = office.Office(office.load_roles(office.HERE / "roles"), home=home)        # survives a restart
+        self.assertIn("Bash(python3:*)", o2.roles["website"]["tools"])
+        self.assertNotIn("Read", o2.roles["website"]["tools"])
+
+
 class AutopilotHttpTests(HttpTests):
     def test_done_and_proposals_only_from_page(self):
         tok = {"X-Office-Token": self.token}
         for path in ("/api/done/approve", "/api/done/reject", "/api/done/followup", "/api/proposals/approve",
-                     "/api/proposals/reject"):
+                     "/api/proposals/reject", "/api/perm/once", "/api/perm/always", "/api/perm/deny",
+                     "/api/perm/add", "/api/perm/remove"):
             self.assertEqual(self.req(path, {"id": "x"}, tok)[0], 403, path)
         page = {**tok, "Origin": f"http://127.0.0.1:{self.port}", "Host": f"127.0.0.1:{self.port}"}
         self.assertEqual(self.req("/api/done/approve", {"id": "x"}, page)[0], 400)   # reaches the handler
@@ -925,7 +1017,7 @@ class AutopilotMcpTests(unittest.TestCase):
         for n in ("office_backlog_add", "office_backlog_list", "office_backlog_remove", "office_backlog_move",
                   "office_done", "office_proposals", "office_digest"):
             self.assertIn(n, names)
-        self.assertFalse(any("approve" in n or "reject" in n for n in names))
+        self.assertFalse(any(w in n for n in names for w in ("approve", "reject", "perm", "grant", "allow")))
 
 
 if __name__ == "__main__":

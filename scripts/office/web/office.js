@@ -473,6 +473,54 @@
       h("div", { class: "row" }, input, add), out];
   }
 
+  // Grants: the server says when a pattern is wide; then Ben confirms a second time here.
+  async function permCall(action, w, pattern, out) {
+    const send = (confirm) => api("POST", `/api/perm/${action}`, { role: w.id, pattern, confirm });
+    try { await send(false); out.textContent = ""; }
+    catch (e) {
+      if (/second time/.test(e.message) && window.confirm(`${pattern}: ${e.message}. Grant it to ${w.name}?`)) {
+        try { await send(true); out.textContent = ""; } catch (e2) { out.textContent = e2.message; }
+      } else out.textContent = e.message;
+    }
+  }
+
+  function permRequestCard(w) {
+    const req = w.perm_request;
+    if (!req) return null;
+    const out = h("p", { class: "out" });
+    const rows = req.patterns.map((pat) => h("div", { class: "perm-row" },
+      h("code", {}, pat), req.wide && req.wide[pat] ? h("small", {}, " wide: asks twice") : null,
+      h("div", { class: "row" },
+        h("button", { class: "btn btn-sm", type: "button", on: { click: () => permCall("once", w, pat, out) } }, "Allow once"),
+        h("button", { class: "btn btn-good btn-sm", type: "button", on: { click: () => permCall("always", w, pat, out) } }, "Always allow"))));
+    return h("div", { class: "task ask" }, h("strong", {}, "Needs permission"),
+      h("small", {}, `Blocked on: ${clip(req.task, 160)}`), ...rows,
+      req.refused && req.refused.length ? h("small", {}, `Also refused, never grantable: ${req.refused.join(", ")}`) : null,
+      h("div", { class: "row" }, h("button", { class: "btn btn-danger btn-sm", type: "button",
+        on: { click: () => permCall("deny", w, null, out) } }, "Deny")), out);
+  }
+
+  function permSection(w) {
+    const out = h("p", { class: "out" });
+    const input = h("input", { type: "text", "data-keep": `perm-${w.id}`, "aria-label": `Add a permission for ${w.name}`,
+      placeholder: "Tool pattern, for example Bash(npm test:*)", autocomplete: "off", spellcheck: "false" });
+    const add = h("button", { class: "btn btn-sm", type: "button" }, "Add permission");
+    add.addEventListener("click", async () => {
+      const pat = input.value.trim();
+      if (!pat) return;
+      add.disabled = true;
+      await permCall("add", w, pat, out);
+      if (!out.textContent) input.value = "";
+      add.disabled = false;
+    });
+    return [h("h3", {}, `Permissions (${(w.tools || []).length})`),
+      h("p", { class: "muted" }, "What this worker may run without asking. Pushing, posting, mail, uploads, approvals, launchd and PAUSE can never be granted."),
+      h("ul", { class: "perms" }, ...(w.tools || []).map((t) => h("li", {}, h("code", {}, t),
+        h("button", { class: "btn btn-danger btn-sm", type: "button", "aria-label": `Remove ${t}`,
+          on: { click: () => permCall("remove", w, t, out) } }, "Remove")))),
+      h("div", { class: "row" }, input, add), out];
+  }
+
   function doneCard(d) {
     const out = h("p", { class: "out" });
     const act = async (kind, btn, extra) => {
@@ -656,13 +704,14 @@
 
     keepInputs(body, () => body.replaceChildren(
       h("p", { class: "persona" }, `${BREED_LABEL[w.breed] || "Dog"} in a ${OUTFIT_LABEL[w.outfit] || "sweater"}. ${w.persona || ""}`),
-      w.needs_ben ? h("div", { class: "task ask" }, `Question for you: ${w.needs_ben}`) : null,
+      w.perm_request ? permRequestCard(w) : w.needs_ben ? h("div", { class: "task ask" }, `Question for you: ${w.needs_ben}`) : null,
       h("h3", {}, "Now"),
       h("div", { class: "task" }, w.task ? (w.origin && w.origin !== "ben" ? `[${ORIGIN[w.origin] || w.origin}] ` : "") + w.task : (w.pose === "shift" ? `On shift: ${shift.active.title}` : "No task. Napping in the break room.")),
       w.inbox.length ? h("p", { class: "muted" }, `${w.inbox.length} waiting in the inbox${w.held ? " (held)" : ""}`) : null,
       h("div", { class: "row" }, hold, stop),
       h("h3", {}, "Talk to " + w.name), msg, h("div", { class: "row" }, send), fb,
       ...backlogSection(w),
+      ...permSection(w),
       h("h3", {}, "Live"), evs.length ? log : h("p", { class: "muted" }, "Nothing yet this session."),
       w.last_result ? h("div", {}, h("h3", {}, `Last result, ${ago(w.last_result.t)}`), h("div", { class: "task" }, clip(w.last_result.text, 1500))) : null,
       h("h3", {}, "Scheduled shifts"),

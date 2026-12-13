@@ -490,3 +490,68 @@ def render_digest(date, since, done, proposals, asks, usage, gate, queue_waiting
 def clip(s, n):
     s = " ".join(str(s or "").split())
     return s if len(s) <= n else s[: n - 1] + "…"
+
+
+# ---------- permissions: denied tools become requests Ben grants on the page ----------
+
+# Never grantable, whatever the pattern: approving queue items, pushing, posting, mail, uploads, launchd, the kill
+# switch, and the destructive or privileged commands already in office.DENY.
+NEVER = re.compile(r"approval_queue|push|social\.py|mail|smtp|upload|launchctl|PAUSE|rm\s+-rf|sudo|"
+                   r"netlify\s+api|osascript|security\s+(find|add|delete)|\bcurl\b.*-X\s*POST", re.I)
+WIDE_CMDS = {"git", "gh", "python", "python3", "bash", "sh", "zsh", "node", "npm", "npx", "uv", "pip", "pip3", "env",
+             "xargs", "find", "open", "ssh", "scp", "rsync", "make", "swift", "xcodebuild", "perl", "ruby"}
+PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\([^()\n]{1,240}\))?$")
+
+
+def pattern_for_denial(d):
+    """A permission_denials entry from a run's result -> the narrowest useful allow pattern."""
+    tool = d.get("tool_name") or ""
+    inp = d.get("tool_input") or {}
+    if tool == "Bash":
+        words = str(inp.get("command") or "").strip().split()
+        if not words:
+            return None
+        n = 2 if len(words) > 1 and not words[1].startswith(("-", "/", ".", "~", "$", "'", '"')) \
+            and words[0] in WIDE_CMDS | {"git", "gh"} else 1
+        return f"Bash({' '.join(words[:n])}:*)"
+    return tool or None
+
+
+def grant_check(pattern):
+    """-> (ok, wide, why). wide means Ben must confirm a second time."""
+    p = (pattern or "").strip()
+    if not PATTERN.match(p):
+        return False, False, "not a tool pattern (for example Read, WebFetch or Bash(npm test:*))"
+    if NEVER.search(p):
+        return False, False, "never grantable: approving, pushing, posting, mail, uploads, launchd and PAUSE stay closed"
+    m = re.match(r"^Bash\((.*)\)$", p)
+    if p == "Bash" or (m and m.group(1).strip() in ("*", ":*", "")):
+        return True, True, "any shell command"
+    if m:
+        cmd = m.group(1)
+        base = cmd[:-2] if cmd.endswith(":*") else cmd
+        if "*" in base:
+            return True, True, "a wildcard inside the command"
+        if cmd.endswith(":*") and len(base.split()) == 1 and base.split()[0] in WIDE_CMDS:
+            return True, True, f"every {base} command"
+    elif "*" in p:
+        return True, True, "a wildcard"
+    return True, False, ""
+
+
+def set_tools_line(path, tools):
+    """Rewrite the frontmatter tools: line of a role file in place (atomic)."""
+    text = Path(path).read_text()
+    head, sep, rest = text.partition("---")
+    fm, sep2, body = rest.partition("---")
+    lines = fm.split("\n")
+    new = "tools: " + ", ".join(tools)
+    for i, l in enumerate(lines):
+        if l.startswith("tools:"):
+            lines[i] = new
+            break
+    else:
+        lines.insert(len(lines) - 1 if lines and lines[-1] == "" else len(lines), new)
+    tmp = Path(path).with_name(f".{Path(path).name}.tmp")
+    tmp.write_text(head + sep + "\n".join(lines) + sep2 + body)
+    tmp.replace(path)

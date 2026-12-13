@@ -77,6 +77,21 @@ digest, what waits on Ben, office PRs in flight, unowned events and plan usage. 
 `output-watch.py` already uses (`~/.config/purplelink/ntfy.env`, else `~/.config/xarb/ntfy.env`; never printed).
 A restart does not push again.
 
+**Permissions.** Granted on the page only, never through chat or MCP. When a run's result lists
+`permission_denials`, the worker raises its hand with "needs permission: <pattern>" (narrowest useful pattern, such as
+`Bash(npm test:*)`) and Ben gets a push. The card offers Allow once (re-runs the blocked task with that pattern for
+that run only), Always allow (adds it to the role and re-runs) and Deny. Each worker's panel lists its tools with
+Remove buttons and an Add permission field. Never grantable, even when asked: anything that approves queue items,
+pushes, posts (social.py), sends mail, uploads, touches launchd or PAUSE, plus `sudo`, `rm -rf` and the rest of
+`DENY` (`NEVER` in `autopilot.py`). A wide pattern (`Bash`, `Bash(*)`, `Bash(git:*)`, `Bash(python3:*)` and other
+whole-interpreter or wildcard patterns) needs a second confirmation on the page. A private role's `tools:` line is
+edited in place; the four repo roles keep their grants in `~/.purplelink/office/grants.json` because their files
+live in a checkout that is reset to origin/main. Roles reload at once; no restart. Every request, grant, removal and
+denial goes to `log.jsonl` (`perm-*`).
+
+**Cap.** The code default is 2; Ben raised the live cap to 4 with `OFFICE_CAP=4` in `office-serve.sh` (12-12).
+Self-start still only starts when no desk is busy, and the usage gauge is account-wide, so it counts every worker.
+
 **Private config** (optional): `~/.purplelink/office/autopilot.json`, for example
 `{"repos": ["/Volumes/Extreme SSD/Purplelink LLC"], "itch": {"role": "community", "pages": ["https://..."]}}`.
 Other keys and defaults: `DEFAULTS` in `autopilot.py`. Without it, only this repo is watched and pushed to.

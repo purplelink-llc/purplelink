@@ -188,4 +188,9 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
 .panel details summary { cursor: pointer; font-weight: 700; margin: 0.4rem 0; }
 .digest { font-size: 0.84rem; max-height: 40vh; overflow-y: auto; }
 .q a { color: var(--purple); font-weight: 700; }
-
+.perms { list-style: none; padding: 0; margin: 0.3rem 0; font-size: 0.84rem; }
+.perms li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.3rem 0;
+  border-bottom: 1px solid color-mix(in oklch, var(--line) 60%, transparent); }
+.perms code, .perm-row code { word-break: break-all; }
+.perm-row { margin: 0.4rem 0; }
+.task.ask strong, .task.ask small { display: block; }
