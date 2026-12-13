@@ -40,7 +40,7 @@
    "kicker": "whisper.cpp on a Mac",
    "title": "model file not found",
    "sub": "You installed whisper-cli with Homebrew. It will not start.",
-   "narration": "You installed whisper dot c p p with Homebrew, ran whisper C L I on a recording, and it stopped with model file not found. Here is what is missing."
+   "narration": "You installed whisper dot c p p with Homebrew, ran it on a recording, and got model file not found."
   },
   {
    "type": "symptom",

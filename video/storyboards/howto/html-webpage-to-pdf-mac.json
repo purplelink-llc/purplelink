@@ -43,7 +43,7 @@
    "kicker": "HTML to PDF",
    "title": "Preview will not open an HTML file",
    "sub": "And the print converter has no filter for it.",
-   "narration": "Preview will not open an HTML file, and the print converter has no filter for it. So how do you save a web page as a PDF?"
+   "narration": "Preview will not open an HTML file. How do you save a web page as a PDF?"
   },
   {
    "type": "symptom",
