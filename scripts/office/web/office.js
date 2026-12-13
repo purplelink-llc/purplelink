@@ -703,7 +703,7 @@
   }
   function sheetData() {
     if (sheet.kind === "dog") { const w = workerOf(sheet.arg); return [w, (events[sheet.arg] || []).length]; }
-    if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.recommend, w.perm_request, w.queue]), state.done, state.proposals,
+    if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.recommend, w.ask_ctx, w.perm_request, w.queue]), state.done, state.proposals,
       state.jobs, state.unassigned_queue, state.digest && state.digest.t, state.gate];
     return [state.rooms];
   }
@@ -748,7 +748,7 @@
         return { status: d.delivered === "now" ? "Sent" : "Queued as the next task" };
       });
       send.addEventListener("click", go);
-      kids.push(h("div", { class: "card card-ask" }, h("p", {}, w.needs_ben), suggestBox(ta, w.recommend || "", go),
+      kids.push(h("div", { class: "card card-ask" }, h("p", {}, w.needs_ben), askContext(w, ta), suggestBox(ta, w.recommend || "", go),
         h("div", { class: "acts" }, send)));
     }
     for (const q of w.queue) kids.push(queueCard(q));
@@ -927,6 +927,29 @@
     sync();
     return chip ? h("div", { class: "suggest-wrap" }, chip, field) : field;
   }
+  // The context behind a question, compact: one "why" line, the worker's options as tap-to-fill choices with what
+  // each one does, and up to three things it found. The full report stays one tap away.
+  function askContext(w, field) {
+    const c = w.ask_ctx;
+    if (!c || !(c.why || (c.options || []).length || (c.found || []).length)) return null;
+    const kids = [];
+    if (c.why) kids.push(h("p", { class: "ctx-why" }, c.why));
+    if ((c.options || []).length) {
+      kids.push(h("div", { class: "ctx-opts", role: "list", "aria-label": "Options" }, ...c.options.map((o, i) =>
+        h("button", { class: "ctx-opt" + (i === 0 ? " rec" : ""), type: "button", role: "listitem",
+          on: { click: () => { field.value = o.label; field.dispatchEvent(new Event("input")); field.focus(); } } },
+          h("span", { class: "ctx-label" }, o.label, i === 0 ? h("span", { class: "sr" }, ", suggested") : null),
+          o.effect ? h("small", {}, o.effect) : null))));
+    }
+    const more = [];
+    if ((c.found || []).length) more.push(h("ul", { class: "ctx-found" }, ...c.found.map((f) => h("li", {}, f))));
+    if (w.last_result) more.push(h("details", { class: "ctx-full", "data-keep": `ctx-full-${w.id}` }, h("summary", {}, "Full report"),
+      h("div", { class: "text" }, plain(w.last_result.text, 3000))));
+    if (more.length) kids.push(h("details", { class: "ctx-more", "data-keep": `ctx-more-${w.id}`, open: !(c.options || []).length ? "" : null },
+      h("summary", {}, "What it found"), ...more));
+    return h("div", { class: "ctx" }, ...kids);
+  }
+
   // The suggested button among several: marked, and the one Enter takes.
   function markRec(b, on) {
     if (!on) return b;
@@ -1122,7 +1145,7 @@
     if (item.type === "ask") {
       const ta = h("textarea", { rows: 2, "data-keep": `reply-${item.w.id}`, "aria-label": `Reply to ${item.w.name}` });
       const send = () => { const v = ta.value.trim(); if (v) { ta.value = ""; sendReply(item, v); } };
-      return [suggestBox(ta, item.say || "", send), h("div", { class: "acts" }, btn("Send", "btn-primary", send), btn("Open", "", () => openDog(item.w.id)))];
+      return [askContext(item.w, ta), suggestBox(ta, item.say || "", send), h("div", { class: "acts" }, btn("Send", "btn-primary", send), btn("Open", "", () => openDog(item.w.id)))];
     }
     if (item.type === "perm") return [h("p", { class: "muted small" }, (item.w.perm_request.task || "").slice(0, 300)),
       h("div", { class: "acts" }, btn("Open", "", () => openDog(item.w.id)))];

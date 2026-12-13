@@ -642,6 +642,25 @@ class AutopilotWorkerTests(Base):
         finally:
             os.environ.pop("FAKE_SELF_REPLY")
 
+    def test_ask_context_reads_why_options_and_findings(self):
+        text = ("I couldn't commit the changes.\n\n"
+                "- **Shell:** it resets after every command. So the worktree is lost.\n"
+                "- **Edits:** three storyboard files changed.\n"
+                "- **Tests:** none run.\n- **Extra:** ignored, three is the cap.\n\n"
+                "NEEDS BEN: Allow git -C?\nRECOMMEND: no, wait for the fix\n"
+                "WHY: the branch can't be committed without it.\n"
+                "OPTION: no, wait for the fix :: the edits stay uncommitted until the office fix lands\n"
+                "**OPTION:** allow git -C **::** commits now, but widens the shell\n")
+        c = office.ask_context(text)
+        self.assertEqual(c["why"], "the branch can't be committed without it.")
+        self.assertEqual([o["label"] for o in c["options"]], ["no, wait for the fix", "allow git -C"])
+        self.assertEqual(c["options"][1]["effect"], "commits now, but widens the shell")
+        self.assertEqual(c["found"], ["Shell: it resets after every command.", "Edits: three storyboard files changed.",
+                                      "Tests: none run."])
+        plain = office.ask_context("Searched arXiv. Found five papers. SSRN refused.\n\nNEEDS BEN: SSRN?")
+        self.assertEqual((plain["why"], plain["options"]), (None, []))
+        self.assertEqual(plain["found"], ["Searched arXiv. Found five papers."])   # no bullets: the opening sentences
+
     def test_hand_raise_pushes_once(self):
         pushed = []
         orig = ap.push

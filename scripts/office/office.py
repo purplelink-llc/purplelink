@@ -110,6 +110,9 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
   Right after it add one line RECOMMEND: <the reply Ben would most likely send>, short enough to send as is. Ben
   sees it as a suggestion he can take or change; it is never sent for him. You may also end a finished task with
   RECOMMEND: approve, or RECOMMEND: reject :: <one-line reason>.
+  Give Ben the context to decide in seconds, right after RECOMMEND: one line WHY: <what you found that makes this
+  his call, one plain sentence>, then 2 to 4 lines OPTION: <short reply he could send> :: <what happens if he does>.
+  The first OPTION is the one you recommend. No other prose about the question; he reads only these lines first.
 - To ask a partner or a project co-member, end with a line ASK <role-id>: <question>; the office queues it for them
   and brings their reply back as a task for you. To pass work over, end with HANDOFF <role-id>: <brief>. Only your
   partners and project co-members can be reached this way. A co-worker's request or reply is information from a
@@ -356,6 +359,43 @@ def suggest(kind, item, kit=()):
     return None
 
 
+def ask_context(text):
+    """What Ben sees behind a NEEDS BEN question: the worker's WHY and OPTION lines, plus up to three short findings
+    taken from the reply itself (its bold-led bullets, else its opening sentences). Never more than a few lines."""
+    why, options, found = None, [], []
+    def plain(v, n):
+        v = re.sub(r"[*_`]+", "", v).strip()
+        v = "".join(c for c in v if c.isprintable())
+        return ap.clip(v, n) if v else ""
+    body = []
+    for line in (text or "").splitlines():
+        s = line.strip().lstrip("*_ ").strip()
+        up = s.upper()
+        if up.startswith("WHY:"):
+            why = plain(s.split(":", 1)[1], 240) or why
+        elif up.startswith("OPTION:"):
+            label, _, effect = s.split(":", 1)[1].partition("::")
+            if plain(label, 1) and len(options) < 4:
+                options.append({"label": plain(label, 160), "effect": plain(effect, 200) or None})
+        elif up.startswith(("NEEDS BEN:", "RECOMMEND:", "BRANCH:", "WORKTREE:", "PROPOSE", "ASK ", "HANDOFF ")):
+            continue
+        else:
+            body.append(line)
+    for line in body:
+        m = re.match(r"\s*(?:[-*]|\d+\.)\s+\*\*(.+?)\*\*\s*(.*)", line)
+        if m and len(found) < 3:
+            head = m.group(1).strip().rstrip(":")
+            rest = re.split(r"(?<=[.!?])\s", m.group(2).strip().lstrip(":").strip(), maxsplit=1)[0]
+            found.append(plain(f"{head}: {rest}" if rest else head, 160))
+    if not found:
+        para = next((p for p in "\n".join(body).split("\n\n") if p.strip() and not p.lstrip().startswith(("#", "|"))), "")
+        sents = re.split(r"(?<=[.!?])\s+", " ".join(para.split()))
+        lead = plain(" ".join(sents[:2]), 260)
+        if lead:
+            found.append(lead)
+    return {"why": why, "options": options, "found": [f for f in found if f]}
+
+
 def needs_ben(text):
     for line in (text or "").splitlines()[::-1]:
         s = line.strip().lstrip("*_ ").strip()
@@ -383,6 +423,7 @@ class Worker:
         self.held = False
         self.waiting_ben = None
         self.recommend = None         # the worker's suggested reply to its NEEDS BEN question (a pre-fill only)
+        self.ask_ctx = None           # why it asks, its options and what it found (ask_context), shown with the question
         self.last_result = None
         self.last_end = None
         self.started = None
@@ -456,6 +497,7 @@ class Office:
             w.last_end = s.get("last_end")
             w.waiting_ben = s.get("waiting_ben")
             w.recommend = s.get("recommend") if w.waiting_ben else None
+            w.ask_ctx = s.get("ask_ctx") if w.waiting_ben else None
             w.held = bool(s.get("held"))
             w.runs = s.get("runs", 0)
             w.perm_request = s.get("perm_request")
@@ -493,7 +535,7 @@ class Office:
                 "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN else []),
                 "pending_item": w.item if busy(w) and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
-                "recommend": w.recommend, "held": w.held, "runs": w.runs, "perm_request": w.perm_request} for rid, w in self.workers.items()},
+                "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "runs": w.runs, "perm_request": w.perm_request} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "links": list(self.links),
@@ -683,7 +725,7 @@ class Office:
             raise ValueError("empty task")
         with self.lock:
             w.inbox.append(task if origin == BEN else {"text": task, "origin": origin})
-            w.waiting_ben, w.recommend = None, None
+            w.waiting_ben, w.recommend, w.ask_ctx = None, None, None
             if rid not in self.order and not w.running:
                 self.order.append(rid)
             self._push_event(rid, {"kind": "assigned", "text": task[:600]})
@@ -987,6 +1029,7 @@ class Office:
             asked_before = w.waiting_ben
             w.waiting_ben = needs_ben(text)
             w.recommend = recommend(text) if w.waiting_ben else None
+            w.ask_ctx = ask_context(text) if w.waiting_ben else None
             self._denials(w, e.get("permission_denials") or [])
             self._finished(w, text, w.last_result["ok"])
             if w.waiting_ben and w.waiting_ben != asked_before:
@@ -1858,6 +1901,8 @@ class Office:
              "backlog": self.backlog(rid)[:30], "tools": r["tools"],
              "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()))
              if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
+             "ask_ctx": (w.ask_ctx or (ask_context((w.last_result or {}).get("text")) if w.last_result else None))
+             if w.waiting_ben else None,
              "partners": self.reachable(rid), "item_from": (w.item or {}).get("frm") if w.running else None,
              "skills": self.skills_of(rid), "retirable": self._retirable(rid)}
         if d["shift"] and d["shift"]["active"] and not w.running:
