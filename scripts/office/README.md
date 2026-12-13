@@ -48,6 +48,9 @@ Ben asked for workers that run on their own for routine work. The office now ans
   - **ask** (stays on the page for Ben): outward, destructive, money or account words; wide patterns (`Bash`, wildcards, a bare `git`/`python3`/`node`…, `bash -c`); environment values with spaces or quotes; absolute paths outside `_worktrees` and the role's folder.
 - After an always or once, the worker reruns the blocked task in a new process, because new tools need a new CLI process.
 - If a pattern the office allowed is refused again within 30 minutes, it goes to Ben, so a grant that doesn't take can never loop.
+- A wide request (`Bash(git:*)`, `Bash(hdiutil:*)`) is decided on the narrowest grant that covers the command the worker actually ran. For example, `Bash(git -C "<repo>" worktree add:*)` is allowed only for a checkout listed in `repos`, and only when the new worktree goes under `_worktrees`. The wide pattern itself is never granted automatically.
+- Requests still open (from before a restart, or saved without their commands) are checked again at start and then every minute. The command comes back from the worker's own transcript: its last refused Bash call that the pattern covers.
+- `daily_cap` counts a run only once its CLI sends the init event, so starts refused while signed out don't use up the day. A run that dies before init counts as an instant failure instead, and the sign-in guard stops it from restarting in a loop.
 - Every decision is logged as `ev: "auto-perm"` with its reason. The worker's card shows "Auto-approved … for good / for one task".
 - Switch: `"auto_perm": false` in `autopilot.json`.
 
