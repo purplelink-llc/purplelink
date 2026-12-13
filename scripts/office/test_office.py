@@ -1855,3 +1855,90 @@ class DenyCoverageTests(unittest.TestCase):
                   "Bash(python3 -m http.server:*)", "Bash(python3 scripts/social:*)", "Bash(butler:*)",
                   f"Bash({office.QUEUE_CMD} approve:*)"):
             self.assertIn(d, office.DENY)
+
+
+class SigninGuardTests(Base):
+    """2026-12-13: the CLI lost its claude.ai login at about 05:16 and every run failed at once for hours, unseen.
+    The office now marks itself signed out, starts nobody, pushes once, and resumes when the token is back."""
+
+    def setUp(self):
+        super().setUp()
+        self.pushed = []
+        self._push, self._read = ap.push, ap.read_usage
+        ap.push = lambda t, b, priority="high", click=None: self.pushed.append((t, b, click)) or True
+
+    def tearDown(self):
+        ap.push, ap.read_usage = self._push, self._read
+        super().tearDown()
+
+    def no_token(self):
+        def r():
+            raise RuntimeError("no OAuth token (CLI not signed in to the plan)")
+        ap.read_usage = r
+
+    def token_back(self):
+        ap.read_usage = lambda: {"pct": 10.0, "resets_at": None}
+
+    def test_enters_on_the_usage_error_and_shows_the_banner(self):
+        self.no_token()
+        self.o.refresh_usage()
+        so = self.o.snapshot()["signed_out"]
+        self.assertIsNotNone(so)
+        self.assertEqual(so["text"], "Office signed out: run claude auth login on the mini")
+        self.assertIn("no sign-in token", so["why"])
+        self.assertTrue(wait(lambda: len(self.pushed) == 1))
+        self.assertEqual(self.pushed[0][0], "Office signed out")
+        self.assertIn(b'id="banner-signout"', (HERE / "web" / "index.html").read_bytes())
+
+    def test_enters_after_two_instant_failures_only(self):
+        o = self.o
+        o._note_result(False, 1, 0)
+        self.assertIsNone(o.signed_out)
+        o._note_result(True, 5, 300)                 # a real run in between resets the count
+        o._note_result(False, 0, 0)
+        self.assertIsNone(o.signed_out)
+        o._note_result(False, 1, None)
+        self.assertIsNotNone(o.signed_out)
+        self.assertIn("2 worker runs", o.signed_out["why"])
+
+    def test_pushes_once_not_again_even_after_restart_or_flap(self):
+        self.no_token()
+        self.o.refresh_usage()
+        self.o.refresh_usage()                       # still signed out: no second push
+        self.assertTrue(wait(lambda: len(self.pushed) == 1))
+        o2 = office.Office(self.o.roles, home=self.o.home)   # a restart keeps the state and does not push
+        self.assertIsNotNone(o2.signed_out)
+        self.token_back()
+        o2.refresh_usage()
+        self.assertIsNone(o2.signed_out)
+        self.no_token()
+        o2.refresh_usage()                           # signed out again within 6 h: no new push
+        self.assertIsNotNone(o2.signed_out)
+        time.sleep(0.2)
+        self.assertEqual(len(self.pushed), 1)
+
+    def test_clears_when_the_token_returns_and_bens_tasks_queue_meanwhile(self):
+        o = self.o
+        gate_open(o)
+        self.no_token()
+        o.refresh_usage()
+        o.backlog_add("beta", "backlog item")
+        o.assign("alpha", "Ben's task while signed out")
+        time.sleep(0.3)
+        self.assertEqual(o.running_count(), 0)
+        self.assertEqual((o.workers["alpha"].runs, o.workers["beta"].runs), (0, 0))
+        self.assertEqual(list(o.workers["alpha"].inbox), ["Ben's task while signed out"])   # queued, not dropped
+        self.assertEqual(len(o.backlog("beta")), 1)
+        self.token_back()
+        o.refresh_usage()
+        self.assertIsNone(o.signed_out)
+        self.assertIsNone(o.snapshot()["signed_out"])
+        w = o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.last_result and not w.running))
+        self.assertEqual(w.last_result["task"], "Ben's task while signed out")
+
+    def test_digest_names_the_sign_out(self):
+        self.no_token()
+        self.o.refresh_usage()
+        text = self.o.digest_tick(force=True)
+        self.assertIn("Office signed out: run claude auth login on the mini", text)

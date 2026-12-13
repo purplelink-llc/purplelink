@@ -44,6 +44,12 @@ QUEUE_DIR = Path(os.environ.get("OFFICE_QUEUE_DIR", Path.home() / ".purplelink" 
 PROJECTS = Path(os.environ.get("OFFICE_PROJECTS", Path.home() / ".claude" / "projects"))
 CLAUDE = os.environ.get("OFFICE_CLAUDE", "claude")
 CAP = int(os.environ.get("OFFICE_CAP", "2"))
+# sign-in guard
+SIGNOUT_TEXT = "Office signed out: run claude auth login on the mini"
+NO_TOKEN = "no OAuth token"                   # ap.read_usage's error when the keychain holds no sign-in
+INSTANT_FAILS = 2                             # worker runs in a row that end at once (no output, <= 1 turn)
+SIGNOUT_PUSH_GAP_S = 6 * 3600                 # never more than one sign-out push in this window
+AUTH_REFUSALS = ("not on the claude.ai plan", "auth check failed")
 PORT = 8765
 MAX_EVENTS = 300
 SHIFT_ACTIVE_S = 90
@@ -468,6 +474,12 @@ class Office:
         self.lock = threading.RLock()
         self.save_lock = threading.Lock()
         self._auth_ok_until = 0
+        self._auth_logged_in = None       # loggedIn from the last `claude auth status`
+        # Sign-in guard (2026-12-13): the CLI lost its claude.ai login at about 05:16 and every worker run failed at
+        # once for hours with nobody told. signed_out = {since, why, pushed_t} while the office cannot run anyone.
+        self.signed_out = None
+        self.signout_push_t = 0           # last sign-out push (kept across restarts, so a restart never re-pushes)
+        self._instant_fails = 0
         for rid in roles:
             self._apply_grants(roles[rid])
         self.workers = {rid: Worker(r) for rid, r in roles.items()}
@@ -535,6 +547,8 @@ class Office:
         self.self_last = st.get("self_last") or {}
         self.self_any = st.get("self_any") or 0
         self.digest = st.get("digest")
+        self.signed_out = st.get("signed_out")
+        self.signout_push_t = st.get("signout_push_t") or 0
         u = st.get("usage") or {}
         if u.get("ok_t"):
             self.usage.update({k: u.get(k) for k in ("ok_t", "pct", "resets_at")})
@@ -555,6 +569,7 @@ class Office:
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "links": list(self.links),
+                "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
             seen = json.dumps(self.seen)
         with self.save_lock:
@@ -717,11 +732,63 @@ class Office:
                 r = ap.read_usage()
             with self.lock:
                 self.usage.update(ok_t=now(), pct=r["pct"], resets_at=r.get("resets_at"), error=None)
+            if self.signed_out:
+                self._auth_ok_until = 0          # ask the CLI again, not the 10-minute cache
+                ok, _ = self.plan_auth_ok({k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")})
+                if ok:
+                    self.clear_signed_out()
         except Exception as ex:   # noqa: BLE001  any failure means unreadable; the message never holds the token
             with self.lock:
                 self.usage["error"] = str(ex)[:160] or type(ex).__name__
             self.log(ev="usage-error", error=self.usage["error"])
+            if NO_TOKEN in self.usage["error"]:
+                self.enter_signed_out("the usage check found no sign-in token")
         self.schedule()
+
+    # --- sign-in guard ---
+    def enter_signed_out(self, why):
+        """Stop starting anyone (Ben's tasks queue, backlogs and self-starts wait) until the CLI is signed in again.
+        One phone push per episode, and at most one per SIGNOUT_PUSH_GAP_S even if it flaps."""
+        with self.lock:
+            if self.signed_out:
+                return False
+            push_now = now() - (self.signout_push_t or 0) >= SIGNOUT_PUSH_GAP_S
+            if push_now:
+                self.signout_push_t = now()
+            self.signed_out = {"since": now(), "why": why}
+        self.log(ev="signed-out", why=why, push=push_now)
+        if push_now:
+            link = self.page_link("inbox")
+            ok = ap.push("Office signed out", SIGNOUT_TEXT + ". Workers are paused; Ben's messages still queue."
+                         + ("\nTap to open the office." if link else ""), click=link)
+            self.log(ev="push", role="office", ok=ok, why="signed-out")
+        self.save()
+        self.broadcast()
+        return True
+
+    def clear_signed_out(self):
+        """The token is back: resume. Workers held only because the sign-in check refused them are released."""
+        with self.lock:
+            if not self.signed_out:
+                return False
+            was = self.signed_out
+            self.signed_out, self._instant_fails = None, 0
+            for w in self.workers.values():
+                if w.held and not w.running and str(w.error or "").startswith(AUTH_REFUSALS):
+                    w.held, w.error = False, None
+        self.log(ev="signed-in", after_s=round(now() - (was.get("since") or now())))
+        self.save()
+        self.schedule()
+        return True
+
+    def _note_result(self, ok, turns, out_tokens):
+        """Two worker runs in a row that end at once (no output, at most one turn) mean the CLI cannot reach the plan."""
+        instant = (not ok) and (turns or 0) <= 1 and not out_tokens
+        with self.lock:
+            self._instant_fails = self._instant_fails + 1 if instant else 0
+            hit = self._instant_fails >= INSTANT_FAILS
+        if hit:
+            self.enter_signed_out(f"{INSTANT_FAILS} worker runs in a row failed at once (no output)")
 
     def _count_ok(self, rid):
         day = time.strftime("%Y-%m-%d")
@@ -803,6 +870,9 @@ class Office:
     def schedule(self):
         with self.lock:
             if self.paused():
+                return
+            if self.signed_out:     # nothing can run; Ben's tasks stay in their inboxes, backlogs keep their items
+                self.broadcast()
                 return
             # 1. Ben's own tasks, first come first served
             for rid in list(self.order):
@@ -922,6 +992,7 @@ class Office:
             info = json.loads(r.stdout or "{}")
         except (OSError, ValueError, subprocess.TimeoutExpired) as ex:
             return False, f"auth check failed: {ex}"
+        self._auth_logged_in = bool(info.get("loggedIn"))
         if info.get("loggedIn") and info.get("authMethod") == "claude.ai":
             self._auth_ok_until = now() + 600
             return True, ""
@@ -937,6 +1008,9 @@ class Office:
             self.log(ev="refused", role=rid, why=why)
             if item:
                 self._requeue(rid, item)
+            if self._auth_logged_in is False:
+                threading.Thread(target=self.enter_signed_out, args=("the CLI is not signed in (claude auth status)",),
+                                 daemon=True).start()
             return
         if task is None:
             task, origin = self._pop_inbox(w)
@@ -1062,6 +1136,8 @@ class Office:
             self.log(ev="result", role=rid, ok=w.last_result["ok"], turns=e.get("num_turns"),
                      ms=e.get("duration_ms"), out_tokens=usage.get("output_tokens"),
                      note_cost_usd=e.get("total_cost_usd"))
+            threading.Thread(target=self._note_result, daemon=True,
+                             args=(w.last_result["ok"], e.get("num_turns"), usage.get("output_tokens"))).start()
             if w.waiting_ben and not w.recommend and not (w.ask_ctx or {}).get("options") \
                     and w.ask_fix != w.waiting_ben and not w.held and not self.paused():
                 # A bare NEEDS BEN: ask the same worker once for the RECOMMEND/WHY/OPTION block (never again for this
@@ -1946,6 +2022,11 @@ class Office:
             text = ap.render_digest(today, since, done, props, asks, usage, self.gate(), len(self.queue_items),
                                     list(self.unowned), [j for j in self.jobs if j["state"] in
                                                          ("review", "reviewing", "pr_open", "ci_failed", "blocked")])
+            if self.signed_out:
+                head, _, rest = text.partition("\n")
+                text = (head + "\n\n**" + SIGNOUT_TEXT + "** (since "
+                        + time.strftime("%a %H:%M", time.localtime(self.signed_out["since"])) + "; "
+                        + self.signed_out["why"] + "). Nothing has run since.\n" + rest)
             self.digest = {"date": today, "t": now(), "text": text}
         d = self.home / "digest"
         d.mkdir(exist_ok=True)
@@ -2079,6 +2160,7 @@ class Office:
                     "usage": {"pct": self.usage.get("pct"), "limit": self.cfg["usage_limit_pct"],
                               "read_at": self.usage.get("ok_t") or None, "error": self.usage.get("error"),
                               "resets_at": self.usage.get("resets_at")},
+                    "signed_out": dict(self.signed_out, text=SIGNOUT_TEXT) if self.signed_out else None,
                     "gate": g, "self_start": self.cfg["self_start"] and not (self.home / "NO_SELF_START").exists(),
                     "done": [dict(d, suggest=suggest("done", d)) for d in list(self.done)[-60:][::-1]],
                     "proposals": [dict(p, suggest=suggest("proposal", p))
