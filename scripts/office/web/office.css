@@ -68,6 +68,9 @@ code { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; word-break: bre
 .chip-warn::before { background: var(--warn-ink); }
 .chip-bad { background: var(--bad); color: var(--bad-ink); }
 .chip-bad::before { background: var(--bad-ink); }
+.signout { margin: 0; padding: 10px 16px; background: var(--bad); color: var(--bad-ink); font-size: 15px; font-weight: 700;
+  text-align: center; }
+.signout[hidden] { display: none; }
 
 /* ---------- scene: edge to edge, pans sideways on a phone so the dogs stay large ---------- */
 .stage {

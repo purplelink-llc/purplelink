@@ -446,6 +446,9 @@
       chip.setAttribute("aria-label", chip.title);
     }
     $("chip-paused").hidden = !state.paused;
+    // sign-in guard (2026-12-13): one red banner while the CLI has no claude.ai login; nothing starts until it is back
+    const so = $("banner-signout");
+    if (so) { so.hidden = !state.signed_out; so.textContent = state.signed_out ? String(state.signed_out.text || "Office signed out") : ""; }
   }
 
   function portrait(w, size) {
