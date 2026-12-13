@@ -141,6 +141,26 @@ ASK_FIX = ("Add the ask block for your question: RECOMMEND, WHY and 2 to 4 OPTIO
 
 NO_CI = "waiting for Ben: no CI"
 
+ROUTER_PROMPT = """You route one idea from Ben, the CEO, to the workers of his office. Pick the fewest workers who can
+act on it: 1 to 3, only workers whose role covers the work. Write each one a task it can finish in one sitting, inside
+its own role and draft-only: nothing is posted, sent, published, bought, merged or signed up for by the worker; code
+goes on a branch. Be concrete: name the product, the files or channel, and what done looks like. Use partners
+together when the idea spans their roles. If no worker fits, give no assignments and say in "none" what kind of new
+worker would.
+
+Reply with JSON only, no prose and no code fence:
+{{"assignments": [{{"role": "<worker id>", "task": "<the task, written to that worker>", "why": "<one line>"}}],
+ "none": null}}
+
+Idea from Ben:
+{idea}
+
+Workers (id | name | title | floor | partners | role):
+{roster}"""
+
+ROUTER_TOOLS_OFF = ["Bash", "Edit", "Write", "Read", "Grep", "Glob", "WebFetch", "WebSearch", "Task", "NotebookEdit",
+                    "Skill", "TodoWrite"]
+
 SELF_START = """Self-start: your backlog is empty and Ben has nothing waiting for you. Pick the single most useful task
 you can finish in one sitting that sits squarely inside your role brief and the draft-only rules (nothing outward; code
 on a branch). Do it, then report as usual. If the best next step is outside your role or needs Ben, money, an account
@@ -502,6 +522,8 @@ class Office:
         self.seen = {"seeded": {}, "keys": {}}
         self.projects = {}
         self.links = deque(maxlen=200)      # ASK/HANDOFF threads between workers, newest last
+        self.ideas = deque(maxlen=20)       # Ben's ideas: the proposed routing, then where they went
+        self.router_lock = threading.Lock()
         self.load_projects()
         self.log_path.touch(exist_ok=True)
         self._load_state()
@@ -543,6 +565,7 @@ class Office:
                 j["state"] = "review" if j["state"] == "reviewing" else "push"
         self.unowned.extend(st.get("unowned") or [])
         self.links.extend(st.get("links") or [])
+        self.ideas.extend(st.get("ideas") or [])
         self.counts = st.get("counts") or self.counts
         self.self_last = st.get("self_last") or {}
         self.self_any = st.get("self_any") or 0
@@ -568,7 +591,7 @@ class Office:
                 "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "runs": w.runs, "perm_request": w.perm_request} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
-                "self_any": self.self_any, "digest": self.digest, "links": list(self.links),
+                "self_any": self.self_any, "digest": self.digest, "links": list(self.links), "ideas": list(self.ideas),
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
             seen = json.dumps(self.seen)
@@ -829,6 +852,132 @@ class Office:
                 return {"delivered": "now"}
         self.assign(rid, "Message from Ben (CEO): " + text)
         return {"delivered": "queued as next task"}
+
+    # --- ideas: Ben's idea, routed by one plan-billed model call, sent only on his tap ---
+    def roster(self):
+        lines = []
+        for rid, r in self.roles.items():
+            first = next((x.strip().lstrip("#-* ").strip() for x in r["brief"].splitlines()
+                          if x.strip() and not x.strip().startswith("#")), "")
+            lines.append(" | ".join([rid, r["name"], r.get("title") or "", self.room_name(r.get("room")),
+                                     ",".join(self.reachable(rid)) or "-", ap.clip(first, 160)]))
+        return "\n".join(lines)
+
+    def route_idea(self, text):
+        """One short Sonnet call through the plan (same CLI and billing checks as the workers), no tools. The result
+        waits on the page as a proposal; nothing reaches a worker until Ben taps Send (send_idea)."""
+        text = " ".join(str(text or "").split())
+        if not text:
+            raise ValueError("empty idea")
+        if len(text) > 2000:
+            raise ValueError("idea is over 2000 characters")
+        if not self.router_lock.acquire(blocking=False):
+            raise ValueError("another idea is being routed; try again in a moment")
+        try:
+            env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+            ok, why = self.plan_auth_ok(env)
+            if not ok:
+                raise ValueError("cannot route: " + why)
+            prompt = ROUTER_PROMPT.format(idea=text, roster=self.roster())
+            cmd = [CLAUDE, "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", "sonnet",
+                   "--max-turns", "1", "--permission-mode", "default",
+                   "--settings", json.dumps({"outputStyle": "default"}),
+                   "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}}),
+                   "--disallowedTools", *DENY, *ROUTER_TOOLS_OFF]
+            result, on_plan = None, False
+            try:
+                proc = subprocess.Popen(cmd, cwd=str(self.home), env=env, stdin=subprocess.DEVNULL,
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                        start_new_session=True)
+            except OSError as ex:
+                raise ValueError(f"router could not start: {ex}") from None
+            timer = threading.Timer(180, lambda: proc.poll() is None and os.killpg(proc.pid, signal.SIGTERM))
+            timer.start()
+            try:
+                for line in proc.stdout:
+                    try:
+                        e = json.loads(line)
+                    except ValueError:
+                        continue
+                    if e.get("type") == "system" and e.get("subtype") == "init":
+                        on_plan = e.get("apiKeySource") in (None, "none")
+                        if not on_plan:
+                            os.killpg(proc.pid, signal.SIGTERM)
+                    elif e.get("type") == "result":
+                        result = str(e.get("result") or "")
+                proc.wait()
+            finally:
+                timer.cancel()
+            if not on_plan:
+                raise ValueError("router run was not billed to the claude.ai plan")
+            if result is None:
+                raise ValueError("router gave no answer")
+            r = ap.parse_routing(result, {rid: x["name"] for rid, x in self.roles.items()})
+            if not r["routes"] and not r["none"]:
+                raise ValueError("router found no worker" + (": " + "; ".join(r["dropped"]) if r["dropped"] else ""))
+        finally:
+            self.router_lock.release()
+        idea = {"id": ap.new_id(), "text": text, "t": now(), "status": "proposed", "routes": r["routes"],
+                "none": r["none"], "dropped": r["dropped"], "sent": []}
+        with self.lock:
+            self.ideas.append(idea)
+        self.log(ev="idea", id=idea["id"], state="proposed", roles=[x["role"] for x in r["routes"]],
+                 dropped=r["dropped"])
+        self.save()
+        self.broadcast()
+        return idea
+
+    def send_idea(self, idea_id, routes):
+        """Ben's tap: each (maybe edited) task goes to its worker as a message from Ben, tagged with the idea id."""
+        idea = next((x for x in self.ideas if x["id"] == idea_id), None)
+        if not idea:
+            raise KeyError(f"no idea {idea_id!r}")
+        if idea["status"] != "proposed":
+            raise ValueError(f"idea {idea_id} was already {idea['status']}")
+        if not isinstance(routes, list) or not routes:
+            raise ValueError("nothing to send")
+        if len(routes) > ap.ROUTE_MAX:
+            raise ValueError(f"at most {ap.ROUTE_MAX} workers per idea")
+        clean, seen = [], set()
+        for x in routes:
+            rid = str((x or {}).get("role") or "")
+            task = " ".join(str((x or {}).get("task") or "").split())
+            if rid not in self.roles:
+                raise ValueError(f"unknown worker {rid!r}")
+            if rid in seen:
+                raise ValueError(f"{rid} twice")
+            if not task:
+                raise ValueError(f"{rid}: empty task")
+            if len(task) > 2000:
+                raise ValueError(f"{rid}: task is over 2000 characters")
+            seen.add(rid)
+            clean.append({"role": rid, "task": task})
+        with self.lock:
+            if idea["status"] != "proposed":
+                raise ValueError(f"idea {idea_id} was already {idea['status']}")
+            idea["status"] = "sent"
+        for x in clean:
+            # Ben's message, queued as the worker's next task: the same text /api/message queues, but never pushed
+            # into a task already running, which an unrelated idea would only derail.
+            self.assign(x["role"], f"Message from Ben (CEO): [idea {idea_id}] {x['task']}")
+            x["delivered"] = "queued"
+        with self.lock:
+            idea.update(sent=clean, t_sent=now())
+        self.log(ev="idea", id=idea_id, state="sent", roles=[x["role"] for x in clean])
+        self.save()
+        self.broadcast()
+        return idea
+
+    def drop_idea(self, idea_id):
+        idea = next((x for x in self.ideas if x["id"] == idea_id), None)
+        if not idea:
+            raise KeyError(f"no idea {idea_id!r}")
+        if idea["status"] == "proposed":
+            idea["status"] = "dropped"
+            self.log(ev="idea", id=idea_id, state="dropped")
+            self.save()
+            self.broadcast()
+        return idea
 
     def hold(self, rid, on):
         w = self._worker(rid)
@@ -2168,6 +2317,8 @@ class Office:
                     "jobs": [{k: j.get(k) for k in ("id", "role", "branch", "state", "why", "pr_url")}
                              for j in self.jobs if j["state"] not in ("merged", "closed", "cancelled")],
                     "manager_busy": self.manager_proc is not None,
+                    "ideas": list(self.ideas)[::-1],
+                    "router_busy": self.router_lock.locked(),
                     "projects": [{"id": p["id"], "name": p["name"], "members": p["members"],
                                   "backlog": len(self.backlog(f"project:{p['id']}"))} for p in self.projects.values()],
                     # open threads for a day (an item Ben deleted never closes its thread), finished ones 15 min
@@ -2400,7 +2551,8 @@ def make_handler(office, token, port):
         def do_POST(self):
             path = urlparse(self.path).path
             # Approving, granting and growing the office happen only by Ben's click on the page, never over MCP.
-            page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/"))
+            page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/",
+                                                "/api/idea/"))
             if not self._guard(page_only=page_only):
                 return
             try:
@@ -2430,6 +2582,12 @@ def make_handler(office, token, port):
                               "/api/perm/remove"):
                     out = office.perm_action(path.rsplit("/", 1)[-1], body.get("role"), body.get("pattern"),
                                              bool(body.get("confirm")))
+                elif path == "/api/idea/route":
+                    out = office.route_idea(body.get("text"))
+                elif path == "/api/idea/send":
+                    out = office.send_idea(body.get("id"), body.get("routes"))
+                elif path == "/api/idea/drop":
+                    out = office.drop_idea(body.get("id"))
                 elif path == "/api/create/worker":
                     out = office.create_worker(body)
                 elif path == "/api/create/floor":

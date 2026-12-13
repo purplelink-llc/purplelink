@@ -452,3 +452,14 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 @media (prefers-reduced-motion: reduce) { .ctx-more > summary::before, .ctx-full > summary::before { transition: none; } }
 .ctx-found { margin: 4px 0 6px; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.4; }
 .ctx-full .text { margin-top: 4px; }
+
+/* ideas: Ben's idea box and the proposed routing */
+.idea-box { display: grid; gap: 8px; margin-bottom: 12px; }
+.idea-box textarea, .idea-card textarea { width: 100%; }
+.idea-plan { display: grid; gap: 4px; margin-bottom: 12px; }
+.idea-card { padding: 10px 12px; display: grid; gap: 8px; }
+.idea-who { display: flex; align-items: center; gap: 10px; }
+.idea-who .portrait { border-radius: 10px; flex: none; }
+.idea-name { flex: 1; min-width: 0; display: grid; }
+.idea-name small { color: var(--muted); font-size: 13px; }
+.idea-plan > .acts .btn, .idea-box .btn { min-height: 44px; }

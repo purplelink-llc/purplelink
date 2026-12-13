@@ -32,6 +32,19 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
 - **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting (Ben's, backlog, events, self-start and
   the manager's reviews). Run log: `~/.purplelink/office/log.jsonl`.
 
+## Ideas (tap Ben)
+
+Tapping Ben (the Shiba) opens **Ideas**: one box, "Give the office an idea", and **Route**.
+
+- The daemon makes one short Sonnet call through the plan: the same CLI, the same plan-billing checks as the workers, and no tools.
+  - Input: the idea and a one-line roster for every role (id, name, title, floor, partners, the first line of its brief).
+  - Output: JSON with 1 to 3 assignments `{role, task, why}`, or `none` with the kind of worker that would fit.
+- `autopilot.parse_routing` validates the reply. It drops unknown workers, repeats, empty tasks and anything past 3, and cuts tasks to 1500 characters and reasons to 200.
+- The proposed routing waits on the page as cards: portrait, an editable task, why, and a remove button. Nothing reaches a worker until Ben taps **Send**.
+- On Send, each task is queued as that worker's next task, as "Message from Ben (CEO): [idea <id>] …". It is never pushed into a task that is already running.
+- Every step is logged as `ev: "idea"` (proposed, sent, dropped). The last 20 ideas, and where they went, stay in the Ideas list.
+- `/api/idea/route`, `/api/idea/send` and `/api/idea/drop` work only from the page, with the Origin check that Approve uses. There is no MCP tool for them.
+
 ## Projects and partners
 
 - **Partners**: a role's `partners:` line (comma list of role ids) names the co-workers it works with. Each run's prompt

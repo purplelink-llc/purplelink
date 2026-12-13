@@ -1254,6 +1254,122 @@ class AutopilotHttpTests(HttpTests):
         self.assertFalse(st["gate"]["open"])
 
 
+class IdeaPureTests(unittest.TestCase):
+    ROLES = {"alpha": "Alpha", "beta": "Beta", "gamma": "Gamma", "delta": "Delta"}
+
+    def test_parse_routing_validates(self):
+        txt = "Sure:\n" + json.dumps({"assignments": [
+            {"role": "alpha", "task": "Draft  the\nstoryboard", "why": "video"},
+            {"role": "nobody", "task": "x", "why": "?"},
+            {"role": "Beta", "task": "Write the copy " + "y" * 3000, "why": "w" * 500},
+            {"role": "alpha", "task": "again", "why": ""},
+            {"role": "gamma", "task": "", "why": ""},
+            {"role": "gamma", "task": "Check it", "why": ""},
+            {"role": "delta", "task": "One too many", "why": ""}], "none": "ignored when routed"}) + "\nDone."
+        r = ap.parse_routing(txt, self.ROLES)
+        self.assertEqual([x["role"] for x in r["routes"]], ["alpha", "beta", "gamma"])   # names map to ids
+        self.assertEqual(r["routes"][0]["task"], "Draft the storyboard")
+        self.assertEqual(len(r["routes"][1]["task"]), ap.TASK_MAX)
+        self.assertEqual(len(r["routes"][1]["why"]), ap.WHY_MAX)
+        self.assertIsNone(r["none"])
+        self.assertEqual(len(r["dropped"]), 4)          # unknown, repeat, empty task, past the cap
+        self.assertTrue(any("nobody" in d for d in r["dropped"]))
+        none = ap.parse_routing('{"assignments": [], "none": "a video editor"}', self.ROLES)
+        self.assertEqual((none["routes"], none["none"]), ([], "a video editor"))
+        for bad in ("no json here", "{not json}", "[1, 2]"):
+            with self.assertRaises(ValueError):
+                ap.parse_routing(bad, self.ROLES)
+
+
+class IdeaTests(Base):
+    def route(self, payload):
+        os.environ["FAKE_VERDICT"] = payload if isinstance(payload, str) else json.dumps(payload)
+        try:
+            return self.o.route_idea("make a short video showing the new demolition rules")
+        finally:
+            os.environ.pop("FAKE_VERDICT")
+
+    def test_route_then_nothing_queued_until_send(self):
+        log = TMP / f"mgr-{self._testMethodName}.log"
+        os.environ["FAKE_MGR_LOG"] = str(log)
+        try:
+            idea = self.route({"assignments": [{"role": "alpha", "task": "Storyboard it", "why": "video"},
+                                               {"role": "beta", "task": "Write the voice-over", "why": "copy"}]})
+        finally:
+            os.environ.pop("FAKE_MGR_LOG")
+        args = json.loads(log.read_text().splitlines()[0])
+        prompt = args[1]
+        self.assertIn("demolition rules", prompt)
+        self.assertIn("alpha | Alpha | T alpha", prompt)                 # the roster reaches the router
+        self.assertIn("Bash", args[args.index("--disallowedTools"):])     # no tools
+        self.assertNotIn("--allowedTools", args)
+        self.assertEqual(idea["status"], "proposed")
+        time.sleep(0.3)
+        self.assertTrue(all(w.runs == 0 and not w.inbox for w in self.o.workers.values()))   # nothing yet
+        self.assertEqual(self.o.snapshot()["ideas"][0]["id"], idea["id"])
+        sent = self.o.send_idea(idea["id"], [{"role": "alpha", "task": "Storyboard it, 30 seconds"}])   # beta removed
+        self.assertEqual(sent["status"], "sent")
+        a = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: a.last_result and not a.running))
+        self.assertEqual(a.last_result["task"], f"Message from Ben (CEO): [idea {idea['id']}] Storyboard it, 30 seconds")
+        self.assertEqual(self.o.workers["beta"].runs, 0)
+        self.assertEqual(self.o.done[-1]["origin"], "ben")
+        with self.assertRaises(ValueError):
+            self.o.send_idea(idea["id"], [{"role": "alpha", "task": "again"}])      # once only
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        self.assertEqual([e["state"] for e in evs if e["ev"] == "idea"], ["proposed", "sent"])
+
+    def test_send_validates(self):
+        idea = self.route({"assignments": [{"role": "alpha", "task": "t", "why": ""}]})
+        for routes in ([], [{"role": "nobody", "task": "x"}], [{"role": "alpha", "task": " "}],
+                       [{"role": "alpha", "task": "x"}, {"role": "alpha", "task": "y"}],
+                       [{"role": "alpha", "task": "x" * 2001}],
+                       [{"role": r, "task": "x"} for r in ("alpha", "beta", "gamma", "alpha")]):
+            with self.assertRaises(ValueError):
+                self.o.send_idea(idea["id"], routes)
+        with self.assertRaises(KeyError):
+            self.o.send_idea("nope", [{"role": "alpha", "task": "x"}])
+        self.assertTrue(all(not w.inbox and w.runs == 0 for w in self.o.workers.values()))
+        self.o.drop_idea(idea["id"])
+        with self.assertRaises(ValueError):
+            self.o.send_idea(idea["id"], [{"role": "alpha", "task": "x"}])
+
+    def test_router_failures(self):
+        with self.assertRaises(ValueError):
+            self.route("I think alpha should do it.")                        # no JSON
+        with self.assertRaises(ValueError):
+            self.route({"assignments": [{"role": "nobody", "task": "x"}]})   # nothing valid, no "none"
+        none = self.route({"assignments": [], "none": "a level designer"})
+        self.assertEqual((none["routes"], none["none"]), ([], "a level designer"))
+        os.environ["FAKE_SRC"] = "ANTHROPIC_API_KEY"
+        try:
+            with self.assertRaises(ValueError):
+                self.route({"assignments": [{"role": "alpha", "task": "x"}]})   # must bill to the plan
+        finally:
+            os.environ.pop("FAKE_SRC")
+        with self.assertRaises(ValueError):
+            self.o.route_idea("   ")
+        self.assertEqual(len(self.o.ideas), 1)
+
+    def test_ideas_keep_last_twenty_and_survive_restart(self):
+        for i in range(22):
+            self.route({"assignments": [{"role": "alpha", "task": f"t{i}"}]})
+        self.assertEqual(len(self.o.ideas), 20)
+        self.o.save()
+        o2 = office.Office(self.o.roles, home=self.o.home)
+        self.assertEqual([x["routes"][0]["task"] for x in o2.ideas][-1], "t21")
+
+
+class IdeaHttpTests(HttpTests):
+    def test_idea_endpoints_only_from_page(self):
+        tok = {"X-Office-Token": self.token}
+        for path in ("/api/idea/route", "/api/idea/send", "/api/idea/drop"):
+            self.assertEqual(self.req(path, {"text": "x", "id": "x"}, tok)[0], 403, path)
+        page = {**tok, "Origin": f"http://127.0.0.1:{self.port}", "Host": f"127.0.0.1:{self.port}"}
+        self.assertEqual(self.req("/api/idea/send", {"id": "x", "routes": []}, page)[0], 400)
+        self.assertEqual(self.req("/api/idea/route", {"text": ""}, page)[0], 400)
+
+
 class AutopilotMcpTests(unittest.TestCase):
     def test_new_tools_and_still_no_approve(self):
         import mcp_server

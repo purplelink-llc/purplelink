@@ -236,7 +236,8 @@
   // ---------- people ----------
   // Each dog is a group whose origin is its feet. Every pose is its own painted image; a pose change only flips display.
   function makePerson(w) {
-    const g = el("g", { class: "person", tabindex: 0, role: "button", "aria-label": `${w.name}, ${w.title}` }, L.people);
+    const g = el("g", { class: "person", tabindex: 0, role: "button",
+      "aria-label": w.id === "ben" ? `${w.name}, ${w.title}: give the office an idea` : `${w.name}, ${w.title}` }, L.people);
     const flip = el("g", {}, g);
     const breed = breedOf(w);
     const poses = w.id === "ben" ? ["read", "sip", "wave"] : ["sit", "hand", "sleep", "walk"];
@@ -250,7 +251,7 @@
     const badge = el("g", {}, g);
     const say = el("g", {}, g);
     const p = { g, flip, img, hit, badge, say, pos: null, target: null, poseKey: "", walkT: 0, walking: false, shown: null };
-    const open = () => (w.id === "ben" ? openInbox() : openDog(w.id));
+    const open = () => (w.id === "ben" ? openIdea() : openDog(w.id));
     g.addEventListener("click", open);
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
     if (w.id === "ben") {
@@ -635,6 +636,12 @@
       || body.querySelector("button");
     if (first) first.focus({ preventScroll: true });
     loadEvents(rid).then(() => { sheet.sig = ""; renderSheet(); }); }
+  function openIdea() {
+    sheet.removed = new Set();
+    openSheet("idea", null, null);
+    const t = $("sheet-body").querySelector("textarea");
+    if (t) t.focus({ preventScroll: true });
+  }
   function openInbox() {
     openSheet("inbox", null, null);
     const r = $("sheet-body").querySelector(".irow");
@@ -681,7 +688,8 @@
     const top = body.scrollTop;
     const logEl = body.querySelector(".log");
     const logBottom = !logEl || logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
-    const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet() : addSheet();
+    const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet()
+      : sheet.kind === "idea" ? ideaSheet() : addSheet();
     if (!kids) return;
     body.replaceChildren(...kids.flat().filter(Boolean));
     for (const n of body.querySelectorAll("[data-keep]")) {
@@ -708,6 +716,7 @@
     if (sheet.kind === "dog") { const w = workerOf(sheet.arg); return [w, (events[sheet.arg] || []).length]; }
     if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.recommend, w.ask_ctx, w.perm_request, w.queue]), state.done, state.proposals,
       state.jobs, state.unassigned_queue, state.digest && state.digest.t, state.gate];
+    if (sheet.kind === "idea") return [state.ideas, state.router_busy, inboxItems().length, [...(sheet.removed || [])], sheet.routing];
     return [state.rooms];
   }
 
@@ -1209,6 +1218,74 @@
           h("span", { class: "card-text" }, h("span", { class: "clamp1" }, name), h("small", {}, `${n} waiting · ${open ? "hide" : "show"}`))),
         h("div", { class: "acts" }, ...actions)),
       open ? h("div", { class: "igroup-rows" }, ...members.map(row)) : null);
+  }
+
+  // ---------- ideas: Ben gives the office an idea; one plan call proposes who does what; nothing goes until Send ----------
+  function ideaSheet() {
+    const n = inboxItems().length;
+    head(portrait({ id: "ben" }, 56), "Ideas", null,
+      h("button", { class: "btn", type: "button", on: { click: openInbox } }, n ? `Inbox ${n}` : "Inbox"));
+    const ideas = state.ideas || [];
+    const plan = ideas.find((x) => x.status === "proposed");
+    const ta = h("textarea", { rows: 3, maxlength: 2000, "data-keep": "idea-text", "aria-label": "Give the office an idea",
+      placeholder: "Give the office an idea" });
+    const o = out();
+    const go = h("button", { class: "btn btn-primary", type: "button", disabled: sheet.routing || state.router_busy ? "" : null },
+      sheet.routing ? "Routing…" : "Route");
+    const route = async () => {
+      const text = ta.value.trim();
+      if (!text) { o.textContent = "Type an idea first."; ta.focus(); return; }
+      sheet.routing = true; renderSheet();
+      try {
+        await api("POST", "/api/idea/route", { text });
+        const box = $("sheet-body").querySelector('[data-keep="idea-text"]');
+        if (box) box.value = "";
+        sheet.removed = new Set();
+        say("Routing ready. Check it, then send.");
+      } catch (e) { say(e.message); sheet.err = e.message; }
+      sheet.routing = false; sheet.sig = ""; renderSheet();
+    };
+    go.addEventListener("click", route);
+    ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); route(); } });
+    if (sheet.err) { o.textContent = sheet.err; sheet.err = null; }
+    const blocks = [h("div", { class: "idea-box" }, ta, h("div", { class: "acts" }, go), o)];
+    if (plan) blocks.push(ideaPlan(plan));
+    const past = ideas.filter((x) => x !== plan);
+    if (past.length) blocks.push(section("ideas", "Ideas", past.length, ...past.map((x) => card(`idea-${x.id}`, null, x.text,
+      x.status === "sent" ? `Sent to ${x.sent.map((s) => nameOf(s.role)).join(", ")}` : x.status === "dropped" ? "Dropped" : x.status,
+      x.t_sent || x.t, x.status === "sent" ? x.sent.map((s) => h("p", { class: "small" }, h("strong", {}, `${nameOf(s.role)}: `), s.task)) : null))));
+    return blocks;
+  }
+  function ideaPlan(idea) {
+    const keep = idea.routes.filter((r) => !sheet.removed.has(`${idea.id}:${r.role}`));
+    const o = out();
+    const cards = keep.map((r) => {
+      const w = workerOf(r.role) || { id: r.role, name: r.role };
+      const t = h("textarea", { rows: 3, maxlength: 2000, "data-keep": `it-${idea.id}-${r.role}`, "aria-label": `Task for ${w.name}` });
+      t.value = r.task;
+      const x = h("button", { class: "tag-x", type: "button", "aria-label": `Remove ${w.name}`,
+        on: { click: () => { sheet.removed.add(`${idea.id}:${r.role}`); renderSheet(); } } }, svgIcon("M6 6l12 12M18 6L6 18"));
+      return h("div", { class: "card idea-card" },
+        h("div", { class: "idea-who" }, portrait(w, 40), h("div", { class: "idea-name" }, h("strong", {}, w.name),
+          r.why ? h("small", {}, r.why) : null), x), t);
+    });
+    const send = h("button", { class: "btn btn-primary", type: "button", disabled: keep.length ? null : "" },
+      keep.length > 1 ? `Send all ${keep.length}` : "Send");
+    send.addEventListener("click", act(send, o, async () => {
+      const body = $("sheet-body");
+      const routes = keep.map((r) => ({ role: r.role, task: (body.querySelector(`[data-keep="it-${idea.id}-${r.role}"]`) || {}).value || r.task }));
+      const d = await api("POST", "/api/idea/send", { id: idea.id, routes });
+      say(`Sent to ${d.sent.map((s) => nameOf(s.role)).join(", ")}`);
+      return { output: "" };
+    }));
+    const drop = h("button", { class: "btn", type: "button" }, "Drop");
+    drop.addEventListener("click", act(drop, o, async () => { await api("POST", "/api/idea/drop", { id: idea.id }); return { output: "" }; }));
+    return h("div", { class: "idea-plan" },
+      h("p", { class: "muted small" }, clip(idea.text, 160)),
+      ...cards,
+      idea.none ? h("div", { class: "card idea-card" }, h("p", {}, `No worker fits. ${idea.none}`)) : null,
+      !keep.length && !idea.none ? h("p", { class: "muted small" }, "Everyone removed.") : null,
+      h("div", { class: "acts" }, keep.length ? send : null, drop), o);
   }
 
   function inboxSheet() {
