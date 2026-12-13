@@ -486,22 +486,28 @@ class AutopilotPureTests(unittest.TestCase):
 
         class Sink(BaseHTTPRequestHandler):
             def do_POST(self):
-                got.append((self.path, self.headers.get("Title"), self.rfile.read(int(self.headers["Content-Length"]))))
+                got.append((self.path, self.headers.get("Title"), self.rfile.read(int(self.headers["Content-Length"])),
+                            self.headers.get("Click"), self.headers.get("Actions")))
                 self.send_response(200)
                 self.end_headers()
 
             def log_message(self, *a):
                 pass
         srv = HTTPServer(("127.0.0.1", 0), Sink)
-        threading.Thread(target=srv.handle_request, daemon=True).start()
+        threading.Thread(target=lambda: (srv.handle_request(), srv.handle_request()), daemon=True).start()
         env = TMP / "ntfy.env"
         env.write_text(f"NTFY_SERVER=http://127.0.0.1:{srv.server_address[1]}\nNTFY_TOPIC=secret-topic\n")
         os.environ["OFFICE_NTFY_ENV"] = str(env)
         try:
             self.assertTrue(ap.push("Office: Alpha has a question", "which colour?"))
+            link = "https://box.example.ts.net:8443/#dog=alpha"
+            self.assertTrue(ap.push("Office: Alpha has a question", "which colour?", click=link))
         finally:
             os.environ["OFFICE_NTFY_ENV"] = str(TMP / "no-ntfy.env")
         self.assertEqual(got[0][:2], ("/secret-topic", "Office: Alpha has a question"))
+        self.assertIsNone(got[0][3])                                   # no link without phone access
+        self.assertEqual(got[1][3], link)                              # tapping opens that worker's card
+        self.assertEqual(got[1][4], f"view, Open, {link}, clear=true")
         self.assertFalse(ap.push("x", "y"))   # no config: no push, no error
 
 
@@ -635,13 +641,17 @@ class AutopilotWorkerTests(Base):
     def test_hand_raise_pushes_once(self):
         pushed = []
         orig = ap.push
-        ap.push = lambda title, body, priority="high": pushed.append((title, body)) or True
+        ap.push = lambda title, body, priority="high", click=None: pushed.append((title, body, click)) or True
         try:
             self.o.assign("alpha", "QUESTIONME me")
             w = self.o.workers["alpha"]
             self.assertTrue(wait(lambda: w.waiting_ben and not w.running))
             self.assertTrue(wait(lambda: len(pushed) == 1))
             self.assertIn("which colour?", pushed[0][1])
+            self.assertIsNone(pushed[0][2])                               # no phone access set up: no link
+            self.o.cfg["tailnet"] = {"host": "box.example.ts.net:8443", "login": "ben@example"}
+            self.assertEqual(self.o.page_link("dog=alpha"), "https://box.example.ts.net:8443/#dog=alpha")
+            self.o.cfg["tailnet"] = None
             office.Office(self.o.roles, home=self.o.home)               # a restart does not push again
             time.sleep(0.2)
             self.assertEqual(len(pushed), 1)
@@ -950,7 +960,7 @@ class PermissionTests(Base):
         os.environ["FAKE_ARGS_LOG"] = str(log)
         pushed = []
         orig = ap.push
-        ap.push = lambda t, b, priority="high": pushed.append(b) or True
+        ap.push = lambda t, b, priority="high", click=None: pushed.append(b) or True
         try:
             o, w = self.o, self.o.workers["alpha"]
             o.assign("alpha", "DENYME run the tests")

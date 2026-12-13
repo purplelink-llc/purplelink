@@ -395,15 +395,18 @@ def ntfy_target():
     return None
 
 
-def push(title, body, priority="high"):
-    """True when the push was accepted. The topic is never logged or printed."""
+def push(title, body, priority="high", click=None):
+    """True when the push was accepted. The topic is never logged or printed.
+    click: a URL the notification opens when tapped (the office page over the tailnet)."""
     tgt = ntfy_target()
     if not tgt:
         return False
     server, topic = tgt
     req = urllib.request.Request(f"{server}/{topic}", data=body.encode()[:3000], method="POST",
                                  headers={"Title": title.encode("ascii", "replace").decode()[:200],
-                                          "Priority": priority, "Tags": "dog"})
+                                          "Priority": priority, "Tags": "dog",
+                                          **({"Click": click, "Actions": f"view, Open, {click}, clear=true"}
+                                             if click else {})})
     try:
         urllib.request.urlopen(req, timeout=15).read()
         return True

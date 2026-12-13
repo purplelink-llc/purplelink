@@ -1365,6 +1365,34 @@
     if (sheet.kind === "dog" && sheet.arg === rid) renderSheet();
   }
 
+  // Deep links from phone pushes: #dog=<role> opens that worker's floor and card, #inbox opens the inbox.
+  // Applied once the state has arrived, then replaced by the plain floor address so a reload does not reopen it.
+  let route = null;
+  function takeRoute() {
+    const hsh = decodeURIComponent((location.hash || "").slice(1));
+    if (/^dog=[\w-]+$/.test(hsh) || hsh === "inbox") route = hsh;
+  }
+  function followRoute() {
+    if (!route || !state) return;
+    const r = route; route = null;
+    if (r === "inbox") {
+      history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
+      openInbox();
+      return;
+    }
+    const w = state.workers.find((x) => x.id === r.slice(4));
+    if (!w) { history.replaceState(null, "", location.pathname); return; }
+    if (roomOf(w) !== room) goFloor(roomOf(w));
+    history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
+    openDog(w.id);
+  }
+  window.addEventListener("hashchange", () => {
+    takeRoute();
+    if (route) { followRoute(); return; }
+    const id = (location.hash || "").slice(1);
+    if (state && state.rooms && state.rooms.some((x) => x.id === id)) goFloor(id);
+  });
+
   function connect() {
     const es = new EventSource(`/api/stream?token=${encodeURIComponent(TOKEN)}`);
     es.onopen = () => { $("chip-conn").hidden = true; };
@@ -1375,6 +1403,7 @@
         for (const w of state.workers) if (w.events && !events[w.id]) events[w.id] = w.events;
         render();
         settlePending();
+        followRoute();
       } else if (d.type === "event") onEvent(d.role, d.event);
     };
     es.onerror = () => { $("chip-conn").hidden = false; };
@@ -1385,7 +1414,8 @@
 
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {
     ART = m;
-    room = (location.hash || "").slice(1) || "hq";
+    takeRoute();
+    room = route ? "hq" : (location.hash || "").slice(1) || "hq";
     drawRoom();
     setInterval(tickClock, 20000);
     connect();
