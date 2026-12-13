@@ -133,6 +133,8 @@ ASK_FIX = ("Add the ask block for your question: RECOMMEND, WHY and 2 to 4 OPTIO
            "happens>), nothing else.")
 
 
+NO_CI = "waiting for Ben: no CI"
+
 SELF_START = """Self-start: your backlog is empty and Ben has nothing waiting for you. Pick the single most useful task
 you can finish in one sitting that sits squarely inside your role brief and the draft-only rules (nothing outward; code
 on a branch). Do it, then report as usual. If the best next step is outside your role or needs Ben, money, an account
@@ -1573,7 +1575,7 @@ class Office:
             # blocked here instead of after a model review. Without this, every report on such a branch cost a review.
             probs, info = ap.static_problems(j["worktree"], j["branch"], j["role"], self.cfg, WORKTREES, git=GIT)
             if probs:
-                self._block(j, "; ".join(probs)[:600], info.get("head"))
+                self._block(j, "; ".join(probs)[:600], info.get("head"), kind="check")
                 self.log(ev="manager-precheck", job=j["id"], why=j["why"][:300])
                 continue
             env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
@@ -1643,11 +1645,56 @@ class Office:
             threading.Thread(target=self._ship, args=(j,), daemon=True).start()
         self.schedule()
 
-    def _block(self, j, why, head):
+    def _block(self, j, why, head, kind=None):
         """Park a job as blocked. head is the commit it was blocked on: a later report on the same commit keeps it
-        blocked without another review (see _finished)."""
-        j["state"], j["why"], j["blocked_head"] = "blocked", why, head or ""
+        blocked without another review (see _finished). kind "check" marks a block made only of the plain checks
+        (repo list, place, name, authors, private files): recheck_blocked lifts it once those pass, same head or not.
+        A block from the review's own verdict, the PR text or GitHub is never lifted that way."""
+        j["state"], j["why"], j["blocked_head"], j["block"] = "blocked", why, head or "", kind
         self._set_done(j, "not pushed: " + why)
+
+    CHECK_BLOCK = re.compile(r"is not in the manager's repo list|^worktree is |^branch must be office/")
+
+    def _check_block(self, j):
+        """Is this blocked job's reason only plain checks? Jobs blocked before the kind was recorded are read
+        from their reason."""
+        if j.get("block") == "check":
+            return True
+        return "block" not in j and bool(j.get("why")) and all(self.CHECK_BLOCK.search(p.strip())
+                                                               for p in j["why"].split(";"))
+
+    def recheck_blocked(self, force=False):
+        """Lift check-blocks whose reason no longer holds (say the repo was added to autopilot.json). The same
+        commit is fine: the checks, not the commit, made the block. A job never reviewed goes to review; one the
+        manager already passed goes straight to push, but only on the very commit it reviewed. Every 30 min per
+        job, since the push checks fetch."""
+        changed = False
+        for j in [j for j in self.jobs if j["state"] == "blocked" and self._check_block(j)]:
+            if not force and now() - j.get("rechecked", 0) < 1800:
+                continue
+            j["rechecked"] = now()
+            if not Path(j.get("worktree") or "").is_dir():
+                continue
+            code, head, _ = ap.run([GIT, "rev-parse", "HEAD"], j["worktree"])
+            if code or (j.get("blocked_head") and head != j["blocked_head"]):
+                continue                  # a new commit: the next report of it starts a fresh review anyway
+            if j.get("title"):            # reviewed and shipped once: the push checks must all pass now
+                probs, _ = ap.prepush_problems(j["worktree"], j["branch"], j["role"], self.cfg, WORKTREES, git=GIT)
+                probs += ap.text_problems(j.get("title"), j.get("body"))
+                new = "push"
+            else:
+                probs, _ = ap.static_problems(j["worktree"], j["branch"], j["role"], self.cfg, WORKTREES, git=GIT)
+                new = "review"
+            if probs:
+                continue
+            with self.lock:
+                j.update(state=new, why="", blocked_head="", block=None)
+                self._set_done(j, "waiting for review" if new == "review" else "reviewed; pushing")
+                self.log(ev="manager-unblock", job=j["id"], to=new, branch=j["branch"])
+            changed = True
+        if changed:
+            self.save()
+            self.schedule()
 
     def _set_done(self, j, text):
         for d in self.done:
@@ -1693,7 +1740,9 @@ class Office:
             if probs:
                 # a failed push or PR call may pass next time; only the fixed checks pin the block to this commit
                 flaky = any(x.startswith(("push failed", "gh pr create failed")) for x in probs)
-                self._block(j, "; ".join(probs)[:600], None if flaky else info.get("head"))
+                text = any(x.startswith("PR text") for x in probs)
+                self._block(j, "; ".join(probs)[:600], None if flaky else info.get("head"),
+                            kind=None if flaky or text else "check")
             else:
                 j["state"], j["why"] = "pr_open", ""
                 self._set_done(j, "PR open, waiting for checks")
@@ -1705,6 +1754,7 @@ class Office:
         Nothing is pushed or merged while PAUSE is set."""
         if self.paused():
             return
+        self.recheck_blocked()
         for j in [j for j in self.jobs if j["state"] == "push"]:
             threading.Thread(target=self._ship, args=(j,), daemon=True).start()
         for j in [j for j in self.jobs if j["state"] in ("pr_open", "ci_failed") and j.get("pr_url")]:
@@ -1736,6 +1786,13 @@ class Office:
                         new, why = ("merged", "") if not code else ("pr_open", "merge failed: " + err[-200:])
                 elif pr.get("mergeable") == "CONFLICTING":
                     new, why = "blocked", "merge conflict with main"
+                elif not states:
+                    # Never merged without checks. A repo with no CI keeps the PR for Ben (after 10 min, so a run
+                    # that has not registered yet is not mistaken for none).
+                    j.setdefault("nochecks_since", now())
+                    new = "pr_open"
+                    if now() - j["nochecks_since"] >= 600:
+                        why = NO_CI
                 else:
                     new = "pr_open"
             if new == j["state"] and why == j["why"]:

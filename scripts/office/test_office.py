@@ -982,6 +982,49 @@ class ManagerTests(GhBase):
         self.o.poll_prs()
         self.assertEqual(j["state"], "merged")
 
+    def test_repo_block_lifts_when_repo_is_added_same_head(self):
+        self.commit("b.txt")
+        self.o.cfg["repos"] = []
+        self.o.assign("alpha", "BRANCHWORK please")
+        self.assertTrue(wait(lambda: self.o.jobs and self.o.jobs[0]["state"] == "blocked", 15))
+        j = self.o.jobs[0]
+        self.assertIn("not in the manager's repo list", j["why"])
+        self.assertEqual((j["block"], j["blocked_head"]), ("check", git(self.wt, "rev-parse", "HEAD")))
+        self.o.recheck_blocked(force=True)
+        self.assertEqual(j["state"], "blocked")                         # still not in the list: stays
+        self.o.cfg["repos"] = [str(self.repo.resolve())]
+        self.o.recheck_blocked(force=True)                              # same commit, reason gone: reviewed now
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15), j["why"])
+        self.assertEqual(git(self.origin, "rev-parse", "office/alpha/fix"), git(self.wt, "rev-parse", "HEAD"))
+
+    def test_old_repo_block_without_kind_is_lifted_but_verdict_blocks_stay(self):
+        self.commit("b.txt")
+        head = git(self.wt, "rev-parse", "HEAD")
+        base = {"role": "alpha", "branch": "office/alpha/fix", "worktree": str(self.wt), "done_id": "x",
+                "origin": "ben", "state": "blocked", "t": time.time(), "pr_url": None, "blocked_head": head}
+        old = dict(base, id="old1", why="repo /Volumes/X is not in the manager's repo list")
+        verdict = dict(base, id="v1", why="manager: reject the change breaks the build", block=None)
+        mixed = dict(base, id="m1", why="repo /X is not in the manager's repo list; PR text credits Claude")
+        self.o.jobs[:] = [old, verdict, mixed]
+        self.o.recheck_blocked(force=True)
+        self.assertIn(old["state"], ("review", "reviewing"))          # lifted and handed to the manager
+        self.assertEqual(verdict["state"], "blocked")
+        self.assertEqual(mixed["state"], "blocked")
+
+    def test_no_checks_never_merges_and_waits_for_ben(self):
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        self.assertEqual(j["state"], "pr_open", j["why"])
+        (self.gh / "view.json").write_text(json.dumps({"number": 77, "state": "OPEN", "headRefOid": j["sha"],
+                                                       "mergeable": "MERGEABLE", "statusCheckRollup": []}))
+        self.o.poll_prs()
+        self.assertEqual((j["state"], j["why"]), ("pr_open", ""))       # a run may not have registered yet
+        j["nochecks_since"] -= 700
+        self.o.poll_prs()
+        self.assertEqual((j["state"], j["why"]), ("pr_open", office.NO_CI))
+        self.assertEqual(self.o.done[0]["manager"], office.NO_CI)
+        self.assertFalse(any(c[:2] == ["pr", "merge"] for c in self.calls()))
+
     def test_never_merges_a_head_it_did_not_review(self):
         self.commit("b.txt")
         j = self.run_to_review_end()
