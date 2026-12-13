@@ -732,7 +732,10 @@ class TriggerTests(GhBase):
         prs = [{"number": 5, "url": "https://x/pull/5", "headRefName": "office/beta/fix", "headRefOid": "abc",
                 "title": "t", "statusCheckRollup": [{"name": "tests", "status": "COMPLETED", "conclusion": "FAILURE"}]},
                {"number": 6, "url": "https://x/pull/6", "headRefName": "someone-else", "headRefOid": "def",
-                "title": "u", "statusCheckRollup": [{"name": "tests", "status": "COMPLETED", "conclusion": "FAILURE"}]}]
+                "title": "u", "statusCheckRollup": [{"name": "tests", "status": "COMPLETED", "conclusion": "FAILURE"}]},
+               {"number": 7, "url": "https://x/pull/7", "headRefName": "office/beta/fork", "headRefOid": "f7",
+                "isCrossRepository": True, "title": "fork",
+                "statusCheckRollup": [{"name": "tests", "status": "COMPLETED", "conclusion": "FAILURE"}]}]
         self.o.cfg["repos"] = [str(TMP)]
         self.o.poll_ci()                                              # seeds
         (self.gh / "prs.json").write_text(json.dumps(prs))
@@ -741,6 +744,7 @@ class TriggerTests(GhBase):
         bl = self.o.backlog("beta")
         self.assertIn("PR #5", bl[0]["text"])
         self.assertTrue(any("PR #6" in u for u in self.o.unowned))
+        self.assertFalse(any("PR #7" in i["text"] for i in self.o.backlog("beta")))   # forks are never ours
         prs[0]["headRefOid"] = "abd"                                  # a new push that fails again is a new event
         (self.gh / "prs.json").write_text(json.dumps(prs))
         self.assertEqual(self.o.poll_ci(), 1)
@@ -814,7 +818,8 @@ class ManagerTests(GhBase):
         self.assertNotIn("Edit", mgr[mgr.index("--allowedTools") + 1: mgr.index("--disallowedTools")])
         self.assertEqual(git(self.origin, "rev-parse", "office/alpha/fix"), git(self.wt, "rev-parse", "HEAD"))
         self.assertEqual(j["pr_url"], "https://github.com/o/r/pull/77")
-        view = {"number": 77, "state": "OPEN", "headRefOid": "abc", "mergeable": "MERGEABLE", "statusCheckRollup": []}
+        self.assertEqual(j["sha"], git(self.wt, "rev-parse", "HEAD"))
+        view = {"number": 77, "state": "OPEN", "headRefOid": j["sha"], "mergeable": "MERGEABLE", "statusCheckRollup": []}
         (self.gh / "view.json").write_text(json.dumps(view))
         self.o.poll_prs()
         self.assertEqual(j["state"], "pr_open")                       # no checks yet is not green
@@ -828,7 +833,7 @@ class ManagerTests(GhBase):
         self.o.poll_prs()
         merge = next(c for c in self.calls() if c[:2] == ["pr", "merge"])
         self.assertIn("--squash", merge)
-        self.assertEqual(merge[merge.index("--match-head-commit") + 1], "abc")
+        self.assertEqual(merge[merge.index("--match-head-commit") + 1], j["sha"])
         self.assertEqual(merge[merge.index("--subject") + 1], "Fix the thing (#77)")
         self.assertEqual(j["state"], "merged")
         kinds = [d["kind"] for d in self.o.done]
@@ -845,7 +850,7 @@ class ManagerTests(GhBase):
         self.o.schedule()
         self.assertTrue(wait(lambda: self.o.jobs and self.o.jobs[0]["state"] == "pr_open", 15))
         j = self.o.jobs[0]
-        (self.gh / "view.json").write_text(json.dumps({"number": 77, "state": "OPEN", "headRefOid": "abc",
+        (self.gh / "view.json").write_text(json.dumps({"number": 77, "state": "OPEN", "headRefOid": j["sha"],
                                                        "statusCheckRollup": [{"name": "t", "status": "COMPLETED",
                                                                               "conclusion": "SUCCESS"}]}))
         (self.o.home / "PAUSE").write_text("")
@@ -855,6 +860,20 @@ class ManagerTests(GhBase):
         (self.o.home / "PAUSE").unlink()
         self.o.poll_prs()
         self.assertEqual(j["state"], "merged")
+
+    def test_never_merges_a_head_it_did_not_review(self):
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        (self.gh / "view.json").write_text(json.dumps({"number": 77, "state": "OPEN", "headRefOid": "f00d",
+                                                       "statusCheckRollup": [{"name": "t", "status": "COMPLETED",
+                                                                              "conclusion": "SUCCESS"}]}))
+        self.o.poll_prs()
+        self.assertEqual(j["state"], "blocked")
+        self.assertFalse(any(c[:2] == ["pr", "merge"] for c in self.calls()))
+
+    def test_default_repo_is_the_main_checkout_of_a_worktree(self):
+        cfg = ap.load_config(TMP / "no-config", self.wt)      # the live daemon runs from a worktree (jobs-ro)
+        self.assertEqual(cfg["repos"], [str(self.repo.resolve())])
 
     def test_failed_checks_then_reject_closes_pr(self):
         self.commit("b.txt")
@@ -902,18 +921,24 @@ class ManagerTests(GhBase):
 class PermissionTests(Base):
     def test_patterns_and_limits(self):
         self.assertEqual(ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": "gh pr create --x"}}),
-                         "Bash(gh pr:*)")
+                         "Bash(gh pr create:*)")
+        self.assertEqual(ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": "ls /tmp | head -1"}}),
+                         "Bash(ls:*)")
         self.assertEqual(ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": "npm test"}}),
                          "Bash(npm test:*)")
         self.assertEqual(ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": "ls -la"}}), "Bash(ls:*)")
         self.assertEqual(ap.pattern_for_denial({"tool_name": "WebFetch", "tool_input": {"url": "x"}}), "WebFetch")
         for bad in ("Bash(git push:*)", "Bash(python3 scripts/queue/approval_queue.py approve:*)",
-                    "Bash(python3 scripts/social/social.py:*)", "Bash(launchctl kickstart:*)", "Bash(rm PAUSE:*)",
-                    "Bash(python3 send_mail.py:*)", "Bash(sudo ls:*)", "Read; rm", "Bash(a)\nRead"):
+                    "Bash(python3 scripts/social/social.py:*)", "Bash(launchctl kickstart:*)", "Bash(launchctl:*)", "Bash(rm PAUSE:*)",
+                    "Bash(python3 send_mail.py:*)", "Bash(sudo ls:*)", "Read; rm", "Bash(a)\nRead",
+                    "Bash(gh pr create:*)", "Bash(gh pr:*)", "Bash(gh pr merge 5:*)", "Bash(gh api:*)",
+                    "Bash(gh release create:*)", "Bash(curl:*)", "Bash(netlify deploy:*)", "Bash(gh issue comment:*)"):
             self.assertFalse(ap.grant_check(bad)[0], bad)
-        for wide in ("Bash", "Bash(*)", "Bash(git:*)", "Bash(python3:*)", "Bash(sh:*)", "WebFetch(domain:*)"):
+        for wide in ("Bash", "Bash(*)", "Bash(git:*)", "Bash(python3:*)", "Bash(sh:*)", "WebFetch(domain:*)",
+                     "Bash(cat:*)", "Bash(npm:*)"):
             self.assertEqual(ap.grant_check(wide)[:2], (True, True), wide)
-        for narrow in ("Read", "WebFetch", "Bash(npm test:*)", "Bash(git rebase:*)"):
+        for narrow in ("Read", "WebFetch", "Bash(npm test:*)", "Bash(git rebase:*)", "Bash(gh pr view:*)",
+                       "Bash(launchctl list:*)"):
             self.assertEqual(ap.grant_check(narrow)[:2], (True, False), narrow)
 
     def test_denied_tool_raises_hand_then_allow_once(self):
@@ -959,12 +984,17 @@ class PermissionTests(Base):
         self.assertIn("Bash(ls:*)", office.parse_role(path)["tools"])                  # the rest is untouched
         o.assign("beta", "DENYME again")
         self.assertTrue(wait(lambda: w.perm_request and not w.running))
+        self.assertIsNone(w.waiting_ben)                       # a request never holds the role's other work
+        self.assertTrue(o._free(w))
         o.perm_action("deny", "beta")
         self.assertIsNone(w.perm_request)
-        self.assertIsNone(w.waiting_ben)
+        o.assign("beta", "DENYME a third time")
+        self.assertTrue(wait(lambda: w.runs == 4 and not w.running))
+        self.assertIsNone(w.perm_request)                      # a denied pattern is not asked again
         evs = [json.loads(l) for l in (o.home / "log.jsonl").read_text().splitlines()]
-        self.assertEqual([e["ev"] for e in evs if e["ev"].startswith("perm-")][-4:],
-                         ["perm-grant", "perm-remove", "perm-denied", "perm-deny"])
+        self.assertEqual([e["ev"] for e in evs if e["ev"].startswith("perm-")][:4],
+                         ["perm-denied", "perm-grant", "perm-remove", "perm-denied"])
+        self.assertIn("perm-deny", [e["ev"] for e in evs])
 
     def test_wide_needs_second_confirmation_and_repo_roles_use_overlay(self):
         home = TMP / "home-perm-repo"

@@ -65,7 +65,8 @@ itself, in plain code: checks the branch name and worktree, that the repo is in 
 that every commit is authored and committed as the repo's git user with no Claude credit and no deploy-now marker,
 and that no changed file is private (`Outreach/`, `docs/growth-briefs/`, build output and the rest of `CLAUDE.md`'s
 list); pushes the branch (never main, never forced); opens the PR; polls its checks every 2 minutes; and squash-merges
-with `--match-head-commit` once there is at least one check and every check is green. A failed check becomes a fix
+with `--match-head-commit` once there is at least one check and every check is green. Only the commit the
+manager reviewed is pushed and merged: a PR whose head moved is blocked. PRs from forks are ignored everywhere. A failed check becomes a fix
 task for the worker; its next `BRANCH:` report sends the branch back through review. Each merge is its own Done-tray
 entry. A merged site change goes live at the next batched build (06:00 or 17:00 ET), possibly before Ben has seen it.
 
@@ -78,13 +79,18 @@ digest, what waits on Ben, office PRs in flight, unowned events and plan usage. 
 A restart does not push again.
 
 **Permissions.** Granted on the page only, never through chat or MCP. When a run's result lists
-`permission_denials`, the worker raises its hand with "needs permission: <pattern>" (narrowest useful pattern, such as
-`Bash(npm test:*)`) and Ben gets a push. The card offers Allow once (re-runs the blocked task with that pattern for
+`permission_denials` (the CLI reports them even on runs that otherwise finish), the worker shows a hand with
+"needs permission: <pattern>" (narrowest useful pattern, such as `Bash(npm test:*)` or `Bash(gh pr view:*)`) and Ben
+gets one push per new pattern. A request never holds the role's other work, and a denied pattern is remembered
+(`denied` in `grants.json`) and not asked again. The card offers Allow once (re-runs the blocked task with that pattern for
 that run only), Always allow (adds it to the role and re-runs) and Deny. Each worker's panel lists its tools with
 Remove buttons and an Add permission field. Never grantable, even when asked: anything that approves queue items,
-pushes, posts (social.py), sends mail, uploads, touches launchd or PAUSE, plus `sudo`, `rm -rf` and the rest of
-`DENY` (`NEVER` in `autopilot.py`). A wide pattern (`Bash`, `Bash(*)`, `Bash(git:*)`, `Bash(python3:*)` and other
-whole-interpreter or wildcard patterns) needs a second confirmation on the page. A private role's `tools:` line is
+pushes, opens, merges or comments on PRs (`gh pr create/merge/...`, `gh api`, `gh release`), posts (social.py),
+sends mail, uploads, uses `curl`, `wget`, `ssh` or `netlify`, changes launchd jobs or PAUSE, plus `sudo` and `rm -rf`
+(`NEVER` in `autopilot.py`). The runtime `DENY` list also blocks `git push`, `gh pr create/merge/comment`, `gh api`,
+`curl`, `netlify` and launchctl's mutating verbs, so even a confirmed `Bash(git:*)` cannot push. Any pattern
+that covers a whole command (`Bash`, `Bash(*)`, `Bash(git:*)`, `Bash(cat:*)`) or holds a wildcard needs a second
+confirmation on the page. A private role's `tools:` line is
 edited in place; the four repo roles keep their grants in `~/.purplelink/office/grants.json` because their files
 live in a checkout that is reset to origin/main. Roles reload at once; no restart. Every request, grant, removal and
 denial goes to `log.jsonl` (`perm-*`).
@@ -94,7 +100,8 @@ Self-start still only starts when no desk is busy, and the usage gauge is accoun
 
 **Private config** (optional): `~/.purplelink/office/autopilot.json`, for example
 `{"repos": ["/Volumes/Extreme SSD/Purplelink LLC"], "itch": {"role": "community", "pages": ["https://..."]}}`.
-Other keys and defaults: `DEFAULTS` in `autopilot.py`. Without it, only this repo is watched and pushed to.
+Other keys and defaults: `DEFAULTS` in `autopilot.py`. Without it, only this repo's main checkout is watched and
+pushed to (a worktree such as jobs-ro is mapped to its main checkout).
 
 **Test daemon**: run `office.py serve --port 8799` with `OFFICE_HOME`, `OFFICE_QUEUE_DIR`, `OFFICE_PROJECTS` in a
 scratch folder, `OFFICE_CLAUDE` and `OFFICE_GH` pointing at the fakes in `test_office.py`, `OFFICE_USAGE_FILE`

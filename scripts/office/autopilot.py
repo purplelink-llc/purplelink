@@ -38,8 +38,20 @@ def load_config(home, repo):
         cfg.update(json.loads((Path(home) / "autopilot.json").read_text()))
     except (OSError, ValueError):
         pass
-    cfg["repos"] = [str(Path(r).resolve()) for r in (cfg.get("repos") or [str(repo)])]
+    cfg["repos"] = [main_checkout(r) for r in (cfg.get("repos") or [str(repo)])]
     return cfg
+
+
+def main_checkout(path):
+    """The main checkout a worktree belongs to (the live daemon runs from the jobs-ro worktree)."""
+    try:
+        r = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=path,
+                           capture_output=True, text=True, timeout=20)
+        if r.returncode == 0 and r.stdout.strip():
+            return str(Path(r.stdout.strip()).parent.resolve())
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return str(Path(path).resolve())
 
 
 # ---------- backlog file ----------
@@ -496,8 +508,11 @@ def clip(s, n):
 
 # Never grantable, whatever the pattern: approving queue items, pushing, posting, mail, uploads, launchd, the kill
 # switch, and the destructive or privileged commands already in office.DENY.
-NEVER = re.compile(r"approval_queue|push|social\.py|mail|smtp|upload|launchctl|PAUSE|rm\s+-rf|sudo|"
-                   r"netlify\s+api|osascript|security\s+(find|add|delete)|\bcurl\b.*-X\s*POST", re.I)
+NEVER = re.compile(r"approval_queue|push|social\.py|mail|smtp|upload|launchctl\s*(:|\)|$|\*)|launchctl\s+(load|unload|bootstrap|bootout|kickstart|enable|disable|"
+                   r"remove|submit|kill|setenv|start|stop)|PAUSE|rm\s+-rf|sudo|"
+                   r"netlify|osascript|security\s+(find|add|delete)|curl|wget|\bssh\b|\bscp\b|"
+                   r"gh\s+(api|release|repo|secret|workflow|gist|auth|issue\s+(create|comment|close|edit)|"
+                   r"pr\s*(:|\)|$|\s+(create|merge|close|comment|edit|ready|review|reopen)))", re.I)
 WIDE_CMDS = {"git", "gh", "python", "python3", "bash", "sh", "zsh", "node", "npm", "npx", "uv", "pip", "pip3", "env",
              "xargs", "find", "open", "ssh", "scp", "rsync", "make", "swift", "xcodebuild", "perl", "ruby"}
 PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\([^()\n]{1,240}\))?$")
@@ -511,8 +526,11 @@ def pattern_for_denial(d):
         words = str(inp.get("command") or "").strip().split()
         if not words:
             return None
-        n = 2 if len(words) > 1 and not words[1].startswith(("-", "/", ".", "~", "$", "'", '"')) \
-            and words[0] in WIDE_CMDS | {"git", "gh"} else 1
+        n = 1
+        while n < (3 if words[0] == "gh" else 2) and len(words) > n \
+                and not words[n].startswith(("-", "/", ".", "~", "$", "'", '"', "|", ";", "&")) \
+                and words[0] in WIDE_CMDS:
+            n += 1
         return f"Bash({' '.join(words[:n])}:*)"
     return tool or None
 
@@ -532,7 +550,7 @@ def grant_check(pattern):
         base = cmd[:-2] if cmd.endswith(":*") else cmd
         if "*" in base:
             return True, True, "a wildcard inside the command"
-        if cmd.endswith(":*") and len(base.split()) == 1 and base.split()[0] in WIDE_CMDS:
+        if cmd.endswith(":*") and len(base.split()) == 1:
             return True, True, f"every {base} command"
     elif "*" in p:
         return True, True, "a wildcard"

@@ -59,6 +59,11 @@ DENY = [
     "Bash(git push origin main:*)", "Bash(git push -f:*)", "Bash(git push --force:*)",
     "Bash(netlify api:*)", "Bash(rm -rf:*)", "Bash(sudo:*)",
     "Bash(python3 scripts/queue/approval_queue.py approve:*)",
+    # also hard-blocked when Ben grants something wide such as Bash(git:*): pushing, PRs and posting stay closed
+    "Bash(git push:*)", "Bash(gh pr create:*)", "Bash(gh pr merge:*)", "Bash(gh pr comment:*)", "Bash(gh api:*)",
+    "Bash(curl:*)", "Bash(netlify:*)", *(f"Bash(launchctl {v}:*)" for v in (
+        "load", "unload", "bootstrap", "bootout", "kickstart", "enable", "disable", "remove", "submit", "kill",
+        "setenv", "start", "stop")),
 ]
 
 OFFICE_RULES = """
@@ -272,7 +277,7 @@ class Worker:
     def status(self):
         if self.running:
             return "working"
-        if self.waiting_ben:
+        if self.waiting_ben or self.perm_request:
             return "needs_ben"
         if self.inbox:
             return "held" if self.held else "waiting_slot"
@@ -899,23 +904,30 @@ class Office:
         return r
 
     def _denials(self, w, denials):
+        rid = w.role["id"]
+        g = self._grants().get(rid) or {}
         pats, refused = [], []
         for d in denials:
             p = ap.pattern_for_denial(d)
             if not p or p in pats or p in refused:
                 continue
-            (pats if ap.grant_check(p)[0] else refused).append(p)
+            if not ap.grant_check(p)[0]:
+                refused.append(p)          # always reported, even if an old role file lists it
+            elif p not in (g.get("denied") or []) and p not in w.role["tools"] + w.run_tools:
+                pats.append(p)
         if not (pats or refused):
             return
-        rid = w.role["id"]
         self.log(ev="perm-denied", role=rid, patterns=pats, refused=refused)
         if refused:
             self._push_event(rid, {"kind": "error", "text": "refused and never grantable: " + ", ".join(refused)})
         if pats:
+            old = set((w.perm_request or {}).get("patterns") or [])
             w.perm_request = {"id": ap.new_id(), "patterns": pats, "refused": refused, "task": (w.task or "")[:3000],
                               "t": now(), "wide": {p: ap.grant_check(p)[1] for p in pats}}
-            if not w.waiting_ben:
-                w.waiting_ben = "needs permission: " + ", ".join(pats)
+            # A request never holds the role (a run that hit one may still have finished); it waits on the page.
+            if set(pats) - old:
+                threading.Thread(target=self._push_hand, args=(rid, w.role["name"], "needs permission: "
+                                                               + ", ".join(pats)), daemon=True).start()
 
     def _checked(self, pattern, confirm):
         ok, wide, why = ap.grant_check(pattern)
@@ -935,6 +947,7 @@ class Office:
             e["remove"] = [t for t in e.get("remove", []) if t != pattern]
             if pattern not in parse_role(r["path"])["tools"]:
                 e.setdefault("add", []).append(pattern)
+            e["denied"] = [t for t in e.get("denied") or [] if t != pattern]
             self._save_grants(g)
         else:
             ap.set_tools_line(r["path"], parse_role(r["path"])["tools"] + [pattern])
@@ -949,8 +962,10 @@ class Office:
                 raise ValueError("no permission request open")
             if action == "deny":
                 w.perm_request = None
-                if (w.waiting_ben or "").startswith("needs permission"):
-                    w.waiting_ben = None
+                g = self._grants()
+                e = g.setdefault(rid, {"add": [], "remove": []})
+                e["denied"] = sorted(set(e.get("denied") or []) | set(req["patterns"]))   # never asked again
+                self._save_grants(g)
                 self.log(ev="perm-deny", role=rid, patterns=req["patterns"])
             elif action in ("once", "always", "add"):
                 pattern = self._checked(pattern, confirm)
@@ -981,8 +996,6 @@ class Office:
             rerun = action in ("once", "always") and req
             if rerun:
                 w.perm_request = None
-                if (w.waiting_ben or "").startswith("needs permission"):
-                    w.waiting_ben = None
         if rerun:
             self.assign(rid, f"Ben granted {pattern} " + ("for this run" if action == "once" else "for good")
                              + f". Carry on with the task it blocked: {req['task']}")
@@ -1087,13 +1100,15 @@ class Office:
         probs += ap.text_problems(j.get("title"), j.get("body"))
         repo = info.get("repo")
         if not probs:
-            code, out, err = ap.run([GIT, "push", "-u", "origin", f"{j['branch']}:{j['branch']}"], j["worktree"], 300)
+            code, sha, _ = ap.run([GIT, "rev-parse", "HEAD"], j["worktree"])
+            j["sha"] = sha            # the commit the manager reviewed; only this head is ever merged
+            code, out, err = ap.run([GIT, "push", "-u", "origin", f"{sha}:refs/heads/{j['branch']}"], j["worktree"], 300)
             if code:
                 probs.append("push failed: " + err[-300:])
         if not probs and not j.get("pr_url"):
-            code, out, err = ap.run([GH, "pr", "list", "--head", j["branch"], "--state", "open", "--json", "number,url"],
-                                    repo, 60)
-            existing = json.loads(out or "[]") if not code else []
+            code, out, err = ap.run([GH, "pr", "list", "--head", j["branch"], "--state", "open", "--json",
+                                     "number,url,isCrossRepository"], repo, 60)
+            existing = [p for p in (json.loads(out or "[]") if not code else []) if not p.get("isCrossRepository")]
             if existing:
                 j["pr_url"], j["pr_number"] = existing[0]["url"], existing[0]["number"]
             else:
@@ -1139,6 +1154,8 @@ class Office:
                 states = [s for _, s in ap.check_states(pr.get("statusCheckRollup"))]
                 if "failed" in states:
                     new = "ci_failed"
+                elif j.get("sha") and pr.get("headRefOid") != j["sha"]:
+                    new, why = "blocked", "the PR head is not the commit the manager reviewed"
                 elif states and all(s == "green" for s in states) and pr.get("mergeable") != "CONFLICTING":
                     subject = f"{j.get('title') or j['branch']} (#{pr['number']})"
                     probs = ap.text_problems(subject, j.get("body"))
@@ -1147,7 +1164,7 @@ class Office:
                     else:
                         code, out, err = ap.run([GH, "pr", "merge", str(pr["number"]), "--squash", "--subject", subject,
                                                  "--body", (j.get("body") or "")[:3000], "--match-head-commit",
-                                                 pr["headRefOid"]], j.get("repo") or REPO, 180)
+                                                 j.get("sha") or pr["headRefOid"]], j.get("repo") or REPO, 180)
                         new, why = ("merged", "") if not code else ("pr_open", "merge failed: " + err[-200:])
                 elif pr.get("mergeable") == "CONFLICTING":
                     new, why = "blocked", "merge conflict with main"
@@ -1222,11 +1239,13 @@ class Office:
         events = []
         for repo in self.cfg["repos"]:
             code, out, err = ap.run([GH, "pr", "list", "--state", "open", "--limit", "60", "--json",
-                                     "number,title,url,headRefName,headRefOid,statusCheckRollup"], repo, 90)
+                                     "number,title,url,headRefName,headRefOid,statusCheckRollup,isCrossRepository"],
+                                    repo, 90)
             if code:
                 self.log(ev="ci-poll-error", repo=Path(repo).name, error=err[-200:])
                 continue
-            for f in ap.failing_prs(json.loads(out or "[]"), self.owner_of_branch):
+            prs = [p for p in json.loads(out or "[]") if not p.get("isCrossRepository")]   # forks are never ours
+            for f in ap.failing_prs(prs, self.owner_of_branch):
                 events.append({"key": f["key"], "role": f["role"], "top": True, "text":
                                f"CI is failing on PR #{f['number']} ({f['url']}), branch {f['branch']}: "
                                f"{', '.join(f['failed'])}. Find the cause (gh pr checks, gh run view --log-failed), "
@@ -1394,9 +1413,12 @@ class Office:
         r = w.role
         d = {"id": rid, "name": r["name"], "title": r["title"], "hue": r["hue"], "model": r["model"], "room": r["room"],
              "breed": r.get("breed"), "outfit": r.get("outfit"), "persona": r.get("persona"),
-             "status": w.status(), "pose": w.pose if w.running or w.waiting_ben else "idle",
-             "label": w.label if w.running or w.waiting_ben else "at the lounge",
-             "task": w.task, "inbox": list(w.inbox), "held": w.held, "needs_ben": w.waiting_ben,
+             "status": w.status(), "pose": w.pose if w.running or w.waiting_ben else "hand" if w.perm_request
+             else "idle", "label": w.label if w.running or w.waiting_ben else "needs you" if w.perm_request
+             else "at the lounge",
+             "task": w.task, "inbox": list(w.inbox), "held": w.held,
+             "needs_ben": w.waiting_ben or ("needs permission: " + ", ".join(w.perm_request["patterns"])
+                                            if w.perm_request else None),
              "last_result": w.last_result, "session": w.session_id, "runs": w.runs, "error": w.error,
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
