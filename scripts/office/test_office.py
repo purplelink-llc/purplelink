@@ -1349,3 +1349,34 @@ class PhoneCssTests(unittest.TestCase):
             self.assertIn(rule, phone)
         self.assertNotIn("prefers-color-scheme", css)
         self.assertNotIn("style=", (HERE / "web" / "index.html").read_text())
+
+
+class DenyCoverageTests(unittest.TestCase):
+    # one category per alternative in autopilot.NEVER, with the DENY entry that blocks it at run time
+    NEED = {
+        "approval_queue": "approval_queue.py approve", "push": "Bash(git push:*)", "social.py": "scripts/social/social.py",
+        "mail": "scripts/outreach.py", "smtp": "scripts/send-pitches.py", "upload": "scripts/yt-upload.py",
+        "launchctl": "Bash(launchctl load:*)", "PAUSE": "/office/PAUSE", "rm -rf": "Bash(rm -rf:*)",
+        "sudo": "Bash(sudo:*)", "netlify": "Bash(netlify:*)", "osascript": "Bash(osascript:*)",
+        "security": "Bash(security:*)", "curl": "Bash(curl:*)", "wget": "Bash(wget:*)", "ssh": "Bash(ssh:*)",
+        "scp": "Bash(scp:*)", "gh api": "Bash(gh api:*)", "gh release": "Bash(gh release:*)",
+        "gh repo": "Bash(gh repo:*)", "gh secret": "Bash(gh secret:*)", "gh workflow": "Bash(gh workflow:*)",
+        "gh gist": "Bash(gh gist:*)", "gh auth": "Bash(gh auth:*)", "gh issue": "Bash(gh issue comment:*)",
+        "gh pr": "Bash(gh pr merge:*)",
+    }
+
+    def test_every_never_category_has_a_deny_entry(self):
+        src = ap.NEVER.pattern
+        for word in ("approval_queue", "push", "social", "mail", "smtp", "upload", "launchctl", "PAUSE", "rm",
+                     "sudo", "netlify", "osascript", "security", "curl", "wget", "ssh", "scp", "api", "release",
+                     "repo", "secret", "workflow", "gist", "auth", "issue", "pr"):
+            self.assertIn(word, src)                       # NEVER still lists the category
+        deny = " ".join(office.DENY)
+        for cat, entry in self.NEED.items():
+            self.assertIn(entry, deny, cat)
+
+    def test_kit_escapes_are_denied(self):
+        for d in ("Bash(git -C:*)", "Bash(npx:*)", "Bash(npm publish:*)", "Bash(open:*)",
+                  "Bash(python3 -m http.server:*)", "Bash(python3 scripts/social:*)", "Bash(butler:*)",
+                  f"Bash({office.QUEUE_CMD} approve:*)"):
+            self.assertIn(d, office.DENY)

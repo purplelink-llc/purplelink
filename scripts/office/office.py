@@ -66,6 +66,30 @@ DENY = [
     "Bash(curl:*)", "Bash(netlify:*)", *(f"Bash(launchctl {v}:*)" for v in (
         "load", "unload", "bootstrap", "bootout", "kickstart", "enable", "disable", "remove", "submit", "kill",
         "setenv", "start", "stop")),
+    # Ben's standard kit (2026-12-12) grants wide commands such as Bash(python3:*), Bash(node:*) and Bash(npm:*), so
+    # the outward scripts are blocked here by name: --disallowedTools wins over any grant. Prefix rules cannot stop
+    # `python3 -c` making network calls; the briefs, the usage gauge and the Done tray keep that in check.
+    *(f"Bash({py} {path}:*)" for py in ("python3", "python") for path in (
+        # posting and uploads
+        "scripts/social", "scripts/social/social.py", "scripts/social/poster.py", "video/rf-daily/post_daily.py",
+        "scripts/howto-publish.py", "scripts/yt-upload.py", "scripts/yt-api-upload.py", "scripts/yt-visibility.py",
+        "scripts/yt-thumbnail.py", "scripts/yt-describe.py", "scripts/yt-abtest.py", "-m backend.socialpost",
+        "backend/socialpost",
+        # mail senders
+        "scripts/outreach.py", "scripts/photo-pitch.py", "scripts/send-pitches.py", "scripts/undershelf_list.py",
+        "-m backend.digest.mailer", "-m backend.monthly_guide.mailer", "-m backend.research_digest.mailer",
+        # approving or closing queue items, by either path
+        "scripts/queue/approval_queue.py done", "scripts/queue/approval_queue.py reject",
+        # serving files to the network
+        "-m http.server")),
+    *(f"Bash({QUEUE_CMD} {sub}:*)" for sub in ("approve", "done", "reject")),
+    "Bash(sh scripts/yt-abtest-weekly.sh:*)", "Bash(bash scripts/yt-abtest-weekly.sh:*)", "Bash(butler:*)",
+    "Bash(osascript:*)", "Bash(npx:*)", "Bash(npm publish:*)", "Bash(open:*)", "Bash(git -C:*)",
+    "Bash(wget:*)", "Bash(ssh:*)", "Bash(scp:*)", "Bash(security:*)",
+    *(f"Bash(gh {c}:*)" for c in ("release", "repo", "secret", "workflow", "gist", "auth", "issue create",
+                                  "issue comment", "issue close", "issue edit", "pr close", "pr edit", "pr ready",
+                                  "pr review", "pr reopen")),
+    *(f"Bash(rm {f}~/.purplelink/{d}/PAUSE:*)" for f in ("", "-f ") for d in ("office", "social")),
 ]
 
 OFFICE_RULES = """

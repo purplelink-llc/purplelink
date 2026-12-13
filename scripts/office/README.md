@@ -120,7 +120,14 @@ Remove buttons and an Add permission field. Never grantable, even when asked: an
 pushes, opens, merges or comments on PRs (`gh pr create/merge/...`, `gh api`, `gh release`), posts (social.py),
 sends mail, uploads, uses `curl`, `wget`, `ssh` or `netlify`, changes launchd jobs or PAUSE, plus `sudo` and `rm -rf`
 (`NEVER` in `autopilot.py`). The runtime `DENY` list also blocks `git push`, `gh pr create/merge/comment`, `gh api`,
-`curl`, `netlify` and launchctl's mutating verbs, so even a confirmed `Bash(git:*)` cannot push. Any pattern
+`curl`, `netlify` and launchctl's mutating verbs, so even a confirmed `Bash(git:*)` cannot push. Because the
+standard grants include wide commands such as `Bash(python3:*)`, `Bash(node:*)` and `Bash(npm:*)`, `DENY` also names
+each outward script (social posting, mail senders, YouTube and other uploaders, `video/rf-daily/post_daily.py`,
+`butler`), the queue's approve/done/reject by either path, `osascript`, `npx`, `npm publish`, `open`, `git -C`,
+`python3 -m http.server`, `wget`, `ssh`, `scp`, `security`, the other outward `gh` verbs and removing a PAUSE file;
+`--disallowedTools` wins over any grant. A test checks that every `NEVER` category has a matching `DENY` entry.
+Known limit: prefix rules cannot stop `python3 -c` (or a new script) from making network calls. The briefs, the
+usage gauge and the Done tray keep that in check, not the tool list. Any pattern
 that covers a whole command (`Bash`, `Bash(*)`, `Bash(git:*)`, `Bash(cat:*)`) or holds a wildcard needs a second
 confirmation on the page. A private role's `tools:` line is
 edited in place; the four repo roles keep their grants in `~/.purplelink/office/grants.json` because their files
