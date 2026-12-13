@@ -193,16 +193,16 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: several 2025-26 Apple threads on this exact problem; partial built-in fix.",
    "sources": [
-    "https://discussions-jp-prz.apple.com/thread/256101512",
-    "https://discussions-jp-prz.apple.com/thread/256116930"
+    "https://forums.macrumors.com/threads/import-to-html-pages-or.2216139/",
+    "https://forums.macrumors.com/threads/bulk-convert-html-files-to-pdf.1970762/"
    ],
    "manual_fix": "Safari: File > Export as PDF, or Print > PDF",
-   "fix_doc": "https://support.apple.com/guide/safari/ibrw1060/mac",
+   "fix_doc": "https://support.apple.com/guide/mac-help/save-a-document-as-a-pdf-on-mac-mchlp1531/mac",
    "free_mac_fix": true,
    "modernpaper": "File > Open an .html file: it opens as a PDF, offline; File > Save",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 11,

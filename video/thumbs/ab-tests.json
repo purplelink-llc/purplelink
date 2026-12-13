@@ -1041,5 +1041,16 @@
   "started": "2026-12-12",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-12"
+ },
+ {
+  "video": "4_55LCglr10",
+  "variants": {
+   "A": "video/out/howto/html-webpage-to-pdf-mac/html-webpage-to-pdf-mac-thumb-A.jpg",
+   "B": "video/out/howto/html-webpage-to-pdf-mac/html-webpage-to-pdf-mac-thumb-B.jpg",
+   "C": "video/out/howto/html-webpage-to-pdf-mac/html-webpage-to-pdf-mac-thumb-C.jpg"
+  },
+  "started": "2026-12-13",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-13"
  }
 ]
