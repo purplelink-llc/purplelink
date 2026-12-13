@@ -111,6 +111,12 @@
     if (s < 86400) return `${Math.round(s / 3600)} h ago`;
     return `${Math.round(s / 86400)} d ago`;
   }
+  // a task as a title: the self-start prompt is a paragraph, so it gets a short name; others keep their first line
+  function taskTitle(t) {
+    t = String(t || "");
+    if (/^Self-start\b/.test(t)) return "Picked its own task";
+    return t.split("\n")[0];
+  }
   function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
   // long results: keep line breaks, drop markdown marks (bold, code ticks, table rules) so they read as text
   function plain(s, n) {
@@ -195,7 +201,7 @@
       const bg = el("rect", { width: s.w, height: s.h, rx: 3, fill: "transparent" }, screen);
       const lines = el("g", {}, screen);
       const mid = (d.x0 + d.x1) / 2, py = d.top + (lay.twoLinePlate ? 20 : 34);
-      const plate = el("g", {}, F);
+      const plate = el("g", { class: "desk-plate" }, F);
       el("rect", { x: mid - 78, y: py, width: 156, height: 28, rx: 8, class: "plate" }, plate);
       const name = el("text", { x: mid, y: py + 19.5, "text-anchor": "middle", class: "nameplate" }, plate);
       const add = el("g", { class: "free", tabindex: 0, role: "button", "aria-label": "Free desk: add a worker here", display: "none" }, F);
@@ -357,7 +363,7 @@
   function doingLine(w) {
     if (w.perm_request) return `Wants ${w.perm_request.patterns.join(", ")}`;
     if (w.needs_ben) return w.needs_ben;
-    if (w.status === "working") return w.task || w.label || "Working";
+    if (w.status === "working") return w.task ? taskTitle(w.task) : w.label || "Working";
     if (w.pose === "shift") return (w.shift && w.shift.active && w.shift.active.title) || "Scheduled shift";
     if (w.status === "held") return `${w.inbox.length} waiting`;
     if (w.status === "waiting_slot") return "Next free desk";
@@ -424,7 +430,7 @@
   function renderChips() {
     const at = state.workers.filter((w) => w.status === "working").length;
     const c = $("chip-desks");
-    c.textContent = `${at}/${state.cap}`;
+    c.textContent = `${at}/${state.cap} desks`;
     c.className = "chip chip-desks" + (at ? " on" : "");
     c.title = `${at} of ${state.cap} desks at work`;
     c.setAttribute("aria-label", c.title);
@@ -432,7 +438,7 @@
     chip.hidden = !state.usage;
     if (state.usage) {
       const known = u.pct !== null && u.pct !== undefined;
-      chip.textContent = known ? `${Math.round(u.pct)}%` : "?%";
+      chip.textContent = known ? `${Math.round(u.pct)}% plan` : "? plan";
       chip.className = "chip chip-usage " + (g.open ? "ok" : known ? "warn" : "bad");
       chip.title = (known ? `${Math.round(u.pct)}% of the weekly plan used. ` : "Plan usage unknown. ")
         + (g.open ? `Backlogs and self-start run until ${u.limit}%.` : `Backlogs and self-start stopped: ${g.why}.`)
@@ -621,8 +627,10 @@
 
   function openDog(rid) {
     openSheet("dog", rid);
-    const rec = $("sheet-body").querySelector(".card-ask .rec");
-    if (rec) rec.focus({ preventScroll: true });
+    const body = $("sheet-body");
+    const first = body.querySelector(".card-ask .rec") || body.querySelector(".card-ask button, .card-ask textarea, .card-ask input")
+      || body.querySelector("button");
+    if (first) first.focus({ preventScroll: true });
     loadEvents(rid).then(() => { sheet.sig = ""; renderSheet(); }); }
   function openInbox() {
     openSheet("inbox", null, null);
@@ -841,10 +849,10 @@
       h("p", {}, h("strong", {}, "Needs permission")),
       ...req.patterns.map((pat) => h("div", { class: "perm-ask" }, h("code", {}, pat),
         h("div", { class: "acts" },
-          markRec(btn("Once", "", () => permCall("once", w, pat, o)), rec[pat] === "once"),
-          markRec(btn("Always", "btn-good", () => permCall("always", w, pat, o)), rec[pat] === "always")))),
-      req.refused && req.refused.length ? h("p", { class: "muted" }, `Never grantable: ${req.refused.join(", ")}`) : null,
-      h("div", { class: "acts" }, markRec(btn("Deny", "btn-danger", () => permCall("deny", w, null, o)), (req.suggest || {}).action === "deny")), o);
+          markRec(btn("Allow once", "", () => permCall("once", w, pat, o)), rec[pat] === "once"),
+          markRec(btn("Always allow", "", () => permCall("always", w, pat, o)), rec[pat] === "always")))),
+      h("div", { class: "acts" }, markRec(btn("Deny", "btn-danger", () => permCall("deny", w, null, o)), (req.suggest || {}).action === "deny")),
+      req.refused && req.refused.length ? h("p", { class: "muted small" }, `Never grantable: ${req.refused.join(", ")}`) : null, o);
   }
   function permSection(w) {
     const o = out();
@@ -953,7 +961,7 @@
     }
     for (const d of (state.done || []).filter((x) => x.status === "new")) {
       const s = d.suggest || {};
-      it.push({ key: `d-${d.id}`, type: "done", d, w: workerOf(d.role), line: d.task, t: d.t,
+      it.push({ key: `d-${d.id}`, type: "done", d, w: workerOf(d.role), line: taskTitle(d.task), t: d.t,
         meta: `${nameOf(d.role)} · done${d.ok ? "" : " · error"}`, rec: s.action, reason: s.reason || "",
         group: s.action === "approve" && d.ok && !d.needs_ben ? `d:${d.role}` : null, groupName: `${nameOf(d.role)}, finished` });
     }
@@ -1283,7 +1291,8 @@
     }));
     return [
       field("Floor", floor), field("Name", name), field("Job", title), field("What it does", brief),
-      h("div", { class: "field" }, h("span", {}, "Access"), access),
+      h("div", { class: "field" }, h("span", {}, "Access"), access,
+        h("small", { class: "muted" }, "Read looks only. Edit also changes files. Build also runs tests and commits on its own branch.")),
       section("nw-more", "More", null, field("Breed", breed, "Golden until a painting exists"), field("Outfit", outfit),
         field("Persona", persona), h("div", { class: "field" }, h("span", {}, "Tools"), groups),
         h("div", { class: "field" }, h("span", {}, "Skills"), skills), field("First tasks", seeds)),
