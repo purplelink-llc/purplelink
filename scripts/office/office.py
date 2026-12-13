@@ -471,7 +471,15 @@ class Office:
 
     def refresh_usage(self):
         try:
-            r = ap.read_usage()
+            try:
+                r = ap.read_usage()
+            except RuntimeError as ex:
+                if "expired" not in str(ex):
+                    raise
+                # let the CLI renew its own sign-in (no model call), then read once more
+                env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+                subprocess.run([CLAUDE, "auth", "status"], capture_output=True, timeout=30, env=env)
+                r = ap.read_usage()
             with self.lock:
                 self.usage.update(ok_t=now(), pct=r["pct"], resets_at=r.get("resets_at"), error=None)
         except Exception as ex:   # noqa: BLE001  any failure means unreadable; the message never holds the token
