@@ -120,7 +120,14 @@ Remove buttons and an Add permission field. Never grantable, even when asked: an
 pushes, opens, merges or comments on PRs (`gh pr create/merge/...`, `gh api`, `gh release`), posts (social.py),
 sends mail, uploads, uses `curl`, `wget`, `ssh` or `netlify`, changes launchd jobs or PAUSE, plus `sudo` and `rm -rf`
 (`NEVER` in `autopilot.py`). The runtime `DENY` list also blocks `git push`, `gh pr create/merge/comment`, `gh api`,
-`curl`, `netlify` and launchctl's mutating verbs, so even a confirmed `Bash(git:*)` cannot push. Any pattern
+`curl`, `netlify` and launchctl's mutating verbs, so even a confirmed `Bash(git:*)` cannot push. Because the
+standard grants include wide commands such as `Bash(python3:*)`, `Bash(node:*)` and `Bash(npm:*)`, `DENY` also names
+each outward script (social posting, mail senders, YouTube and other uploaders, `video/rf-daily/post_daily.py`,
+`butler`), the queue's approve/done/reject by either path, `osascript`, `npx`, `npm publish`, `open`, `git -C`,
+`python3 -m http.server`, `wget`, `ssh`, `scp`, `security`, the other outward `gh` verbs and removing a PAUSE file;
+`--disallowedTools` wins over any grant. A test checks that every `NEVER` category has a matching `DENY` entry.
+Known limit: prefix rules cannot stop `python3 -c` (or a new script) from making network calls. The briefs, the
+usage gauge and the Done tray keep that in check, not the tool list. Any pattern
 that covers a whole command (`Bash`, `Bash(*)`, `Bash(git:*)`, `Bash(cat:*)`) or holds a wildcard needs a second
 confirmation on the page. A private role's `tools:` line is
 edited in place; the four repo roles keep their grants in `~/.purplelink/office/grants.json` because their files
@@ -148,6 +155,20 @@ From a Claude Code session in this repo (project `.mcp.json` registers `office`)
 
 The daemon binds to 127.0.0.1, checks Host and Origin, and needs the per-launch token in
 `~/.purplelink/office/token` (mode 600) for every API call. Approve and reject only accept requests from the page.
+
+## Phone access (Tailscale)
+
+`tailscale serve --bg --https=8443 http://127.0.0.1:8765` publishes the office on the tailnet only (Funnel stays on 443,
+which is another service; never touch 443). The private config names the host and Ben's login:
+`"tailnet": {"host": "<machine>.<tailnet>.ts.net:8443", "login": "<login>"}` in `~/.purplelink/office/autopilot.json`
+(read the login with `tailscale status --json`, `User.<id>.LoginName`). Through that host every path, the page
+included, needs the `Tailscale-User-Login` header that serve adds to equal that login; anything else gets 403 and a
+`tailnet-refused` line in the log. With only one of the two set, the host is refused. A request that carries proxy
+headers (`Tailscale-User-*`, `X-Forwarded-*`) but claims a local Host is refused too. Localhost works as before: the token
+is still needed for the API, and approve, reject and permission grants still only accept the page's own Origin (the
+phone page's `https://` origin counts as the page). At 600 px and narrower the page switches to a phone layout: the
+floors become one strip you can swipe, the scene runs edge to edge, the roster and trays sit below it, tap targets are at least
+44 px and panels open full screen. Turn phone access off with `tailscale serve --https=8443 off`.
 
 Tests: `python3 -m unittest scripts/office/test_office.py` (a fake CLI, no model calls).
 

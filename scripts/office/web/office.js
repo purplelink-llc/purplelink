@@ -697,6 +697,9 @@
       h("strong", {}, r.name),
       h("span", {}, busy ? `${busy} at work` : n ? "lights down" : "Ben"),
       asks ? h("span", { class: "floor-ask" }, String(asks)) : null)));
+    // on a phone the strip scrolls: keep the current floor in view
+    const here = nav.querySelector(".here");
+    if (here && nav.scrollWidth > nav.clientWidth) here.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   function goFloor(id) {

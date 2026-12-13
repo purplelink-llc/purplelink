@@ -29,6 +29,9 @@ DEFAULTS = {
     "private_paths": ["Outreach/", "docs/growth-briefs/", "docs/organic-traffic/", "docs/photo-licensing/",
                       "site/search-index.json", "site/llms-full.txt", ".env", "credentials", ".claude/settings.local.json"],
     "digest_hour": 8,
+    # Phone access through `tailscale serve` (tailnet only): {"host": "<machine>.<tailnet>.ts.net:8443",
+    # "login": "<Ben's Tailscale-User-Login>"}. Both or nothing: without both, that host is refused.
+    "tailnet": None,
 }
 
 
