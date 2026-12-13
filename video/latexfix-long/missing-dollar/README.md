@@ -1,23 +1,26 @@
 # Missing $ inserted: long video, the five recorded runs
 
-Draft, nothing recorded yet. The long video (working title "LaTeX 'Missing $ inserted': the five causes and fixes")
-follows the five causes on `site/latex-errors/missing-dollar-inserted/`. Every error line it shows must come from a
-real run, as the how-to gate requires, so record them first:
+Real pdfLaTeX runs (TeX Live 2026, `pdflatex -interaction=nonstopmode`, 2026-12-13) of the five causes on
+`site/latex-errors/missing-dollar-inserted/`. Each `cNN-*.tex` is the page's Before example in a minimal document, and
+the matching `fNN-*.tex` is the page's After. The full `.log` files are not in git because they hold local paths; rerun
+`pdflatex -interaction=nonstopmode <file>.tex` to regenerate one.
 
-    bash video/latexfix-long/missing-dollar/record.sh
+| Case | Cause (page order) | Failing run | Fixed run |
+|---|---|---|---|
+| c01 / f01 | underscore in text | `! Missing $ inserted.` at l.3 (after the `_`), again at l.4 | compiles clean |
+| c02 / f02 | math command outside math mode (`\beta`) | at l.3 (after `\beta`), again at l.4 | compiles clean |
+| c03 / f03 | caret typed in text (`m^2`) | at l.3 (after the `^`), again at l.4 | compiles clean |
+| c04 / f04 | dollar sign used as currency | one error, at l.4 `\end{document}`, not at the `$` | compiles clean |
+| c05 / f05 | blank line inside a displayed formula | first error at l.4 (the blank line), then "Display math should end with $$", "Bad math environment delimiter" and more | compiles clean |
 
-That compiles each `cNN-*.tex` with TinyTeX's pdflatex (it needs a shell that may run it) and writes `cNN-*.log`
-next to it, then prints the first lines of each log. Check each log shows `! Missing $ inserted.` (cases 1 to 4) and
-read case 5 by eye. Then copy the log lines into the per-cause storyboards and `src/latexfix/data.js`.
+Cause 4 confirms the page: the log points at the end of the paragraph, not at the dollar sign. In cause 5 the first
+error is the one to fix; the video says so.
 
-| Case | Cause (page order) | Fix shown |
-|---|---|---|
-| c01 | underscore in text | `\_` |
-| c02 | math command outside math mode (`\alpha`) | `$\alpha$` |
-| c03 | caret typed in text | `$R^2$` |
-| c04 | dollar sign used as currency | `\$` |
-| c05 | blank line inside a displayed formula | delete the blank line |
+What exists now: the five per-cause storyboards (`video/storyboards/latex-errors/missing-dollar-*.json`) and the five
+entries in `video/src/latexfix/data.js` (`missing-dollar-underscore`, `-math-command`, `-caret`, `-currency`,
+`-blank-line`). The log lines were compared with these runs, and `check-latexfix.mjs` finds every other string on the
+page. `verify-latexfix.mjs` itself was not run (it needs `pdflatex` on PATH, which my shell cannot set).
 
-Case 1 already exists as the Short (`A8m-t1rPuug`, `video/storyboards/latex-errors/missing-dollar-inserted.json`); the
-long video links it and does not reuse it as the hook. Case 4 is the one where the log points at the paragraph end,
-not at the `$`; the log decides which line the video highlights.
+Not built: the long video itself. `build-latexfix-long.mjs` and `src/LatexLong.jsx` are specific to the File not found
+tutorial and need a Missing $ variant (title card, five cuts, ModernTex card) before a render.
+The long video links the 24-second Short (`A8m-t1rPuug`) as a teaser and does not reuse it as the hook.

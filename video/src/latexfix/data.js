@@ -267,7 +267,67 @@ export const ERRORS = {
     derived: ["! LaTeX Error: File `sections/introduction.tex' not found.", "or enter new name. (Default extension: tex)"],
     ok: { head: "Compiles", sub: "No errors in the log." },
   },
+
+  // ---- The five causes on /latex-errors/missing-dollar-inserted/, for a long tutorial. Cause 1 is the entry above
+  // (the 24-second Short). Causes 2 to 5 use the page's Before/After lines; their log lines are not quoted on the page,
+  // so they sit in `derived`, copied from real pdfLaTeX runs (TeX Live 2026, 2026-12-13, video/latexfix-long/missing-dollar/).
+  // The Before file gives "! Missing $ inserted." and the After file compiles clean in every case.
+  "missing-dollar-math-command": {
+    page: "missing-dollar-inserted",
+    name: "Missing $ inserted (math command)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The coefficient \\beta is positive.", "\\end{document}"],
+    log: ["! Missing $ inserted.", "<inserted text>", "                $", "l.3 The coefficient \\beta", "                          is positive."],
+    mark: { line: 3, token: "\\beta", last: true, beat: 1, cue: "beta" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "\\beta", kind: "bad", beat: 1, cue: "beta" } },
+      { title: SRC, gutter: true, beat: 2, cue: "wrap", lines: ["\\documentclass{article}", "\\begin{document}", "The coefficient $\\beta$ is positive.", "\\end{document}"], hi: { line: 2, token: "$\\beta$", kind: "good" } },
+    ],
+    derived: ["The coefficient $\\beta$ is positive.", "l.3 The coefficient \\beta", "                          is positive."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "missing-dollar-caret": {
+    page: "missing-dollar-inserted",
+    name: "Missing $ inserted (caret)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The plot covers 20 m^2 of floor area.", "\\end{document}"],
+    log: ["! Missing $ inserted.", "<inserted text>", "                $", "l.3 The plot covers 20 m^", "                         2 of floor area."],
+    mark: { line: 3, token: "^", last: true, beat: 1, cue: "caret" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "m^2", kind: "bad", beat: 1, cue: "caret" } },
+      { title: SRC, gutter: true, beat: 2, cue: "exponent", lines: ["\\documentclass{article}", "\\begin{document}", "The plot covers 20 m$^2$ of floor area.", "\\end{document}"], hi: { line: 2, token: "m$^2$", kind: "good" } },
+    ],
+    derived: ["The plot covers 20 m$^2$ of floor area.", "l.3 The plot covers 20 m^", "                         2 of floor area."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "missing-dollar-currency": {
+    page: "missing-dollar-inserted",
+    name: "Missing $ inserted (currency dollar)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The fee is $20 per submission.", "\\end{document}"],
+    log: ["! Missing $ inserted.", "<inserted text>", "                $", "l.4 \\end{document}"],
+    mark: { line: 3, token: "\\end{document}", beat: 1, cue: "document" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "$20", kind: "bad", beat: 1, cue: "lone" } },
+      { title: SRC, gutter: true, beat: 2, cue: "backslash", lines: ["\\documentclass{article}", "\\begin{document}", "The fee is \\$20 per submission.", "\\end{document}"], hi: { line: 2, token: "\\$20", kind: "good" } },
+    ],
+    derived: ["The fee is \\$20 per submission.", "l.4 \\end{document}"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "missing-dollar-blank-line": {
+    page: "missing-dollar-inserted",
+    name: "Missing $ inserted (blank line in a formula)",
+    file: ["\\documentclass{article}", "\\begin{document}", "\\[ y = \\alpha + \\beta x", "", "+ \\varepsilon \\]", "\\end{document}"],
+    log: ["! Missing $ inserted.", "<inserted text>", "                $", "l.4"],
+    mark: { line: 3, token: "l.4", beat: 1, cue: "blank" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "\\[", kind: "bad", beat: 1, cue: "blank" } },
+      { title: SRC, gutter: true, beat: 2, cue: "remove", lines: ["\\[ y = \\alpha + \\beta x", "+ \\varepsilon \\]"], hi: { line: 0, token: "\\[ y = \\alpha + \\beta x", kind: "good" } },
+    ],
+    // The page states the fix as removing the blank line; the real log shows the break on the empty source line.
+    derived: ["l.4"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
 };
+// cause 1 of the long Missing $ video is the existing underscore example
+ERRORS["missing-dollar-underscore"] = { ...ERRORS["missing-dollar-inserted"], page: "missing-dollar-inserted" };
 // cause 2 is the existing graphicsx example
 ERRORS["file-not-found-name"] = { ...ERRORS["file-not-found"], page: "file-not-found" };
 

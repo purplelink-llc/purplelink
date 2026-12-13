@@ -1,0 +1,47 @@
+{
+ "id": "missing-dollar-blank-line",
+ "series": "latex-errors-long",
+ "title": "Fix Missing $ inserted, cause 5: a blank line inside a displayed formula",
+ "source": "https://purplelink.llc/latex-errors/missing-dollar-inserted/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause five: a blank line inside a displayed formula.",
+   "tag": "Cause 5 of 5",
+   "caption": "A blank line inside a formula."
+  },
+  {
+   "narration": "A blank line ends a paragraph, and a paragraph cannot end in the middle of math. The log breaks at the blank line, line four. More messages follow it, but the first one is the one to fix.",
+   "tag": "The log",
+   "caption": "The break is at the blank line."
+  },
+  {
+   "narration": "Remove the blank line, so the formula runs on.",
+   "tag": "The fix",
+   "caption": "Delete the blank line."
+  },
+  {
+   "narration": "Now it compiles.",
+   "tag": "Result",
+   "caption": "Now it compiles."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}
