@@ -112,6 +112,15 @@
     return `${Math.round(s / 86400)} d ago`;
   }
   function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  // long results: keep line breaks, drop markdown marks (bold, code ticks, table rules) so they read as text
+  function plain(s, n) {
+    s = String(s || "").replace(/\r/g, "")
+      .replace(/^[ \t]*\|?[ \t]*:?-{3,}[^\n]*\n?/gm, "")
+      .replace(/^[ \t]*\|([^\n]*)\|[ \t]*$/gm, (_, row) => row.split("|").map((c) => c.trim()).filter(Boolean).join(" · "))
+      .replace(/\*\*|__|`/g, "").replace(/^#{1,6}\s+/gm, "")
+      .replace(/\n{3,}/g, "\n\n").trim();
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  }
   async function api(method, path, body) {
     const r = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined });
@@ -731,7 +740,7 @@
         ? h("ul", { class: "log", "aria-live": "off" }, ...evs.map((e) => h("li", {},
           h("span", { class: `k k-${e.kind}` }, e.kind === "tool" ? e.tool || "tool" : e.kind), clip(e.text, 300))))
         : h("p", { class: "muted" }, "Quiet so far.")),
-      w.last_result ? section("result", `Last result · ${ago(w.last_result.t)}`, null, h("div", { class: "text" }, clip(w.last_result.text, 3000))) : null,
+      w.last_result ? section("result", `Last result · ${ago(w.last_result.t)}`, null, h("div", { class: "text" }, plain(w.last_result.text, 3000))) : null,
       permSection(w),
       skillSection(w),
       (w.partners || []).length ? section("partners", "Partners", w.partners.length, h("p", {}, w.partners.map(nameOf).join(", "))) : null,
@@ -893,7 +902,7 @@
 
   function doneCard(d) {
     const o = out(), w = workerOf(d.role);
-    const more = [h("div", { class: "text" }, clip(d.text, 2000))];
+    const more = [h("div", { class: "text" }, plain(d.text, 2000))];
     if (d.pr) more.push(h("p", {}, h("a", { href: d.pr.url, target: "_blank", rel: "noopener noreferrer" }, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
     if (d.branch) more.push(h("p", { class: "muted small" }, d.branch));
     if (d.manager) more.push(h("p", { class: "muted small" }, `Manager: ${d.manager}`));

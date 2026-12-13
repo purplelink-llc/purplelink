@@ -294,7 +294,10 @@ input::placeholder, textarea::placeholder { color: oklch(48% 0.03 60); }
 }
 /* a phone held sideways: short and wide; keep the scene and the dock both on screen */
 @media (max-width: 1023px) and (max-height: 500px) {
+  .main { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
   #floor { height: calc(100dvh - var(--dock-h) - 60px - env(safe-area-inset-bottom)); }
+  .stage { overflow: hidden; }
+  .roster { max-height: calc(100dvh - var(--dock-h) - 60px - env(safe-area-inset-bottom)); overflow-y: auto; padding-top: 0; }
   .sheet { max-height: 96dvh; }
 }
 
