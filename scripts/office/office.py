@@ -406,6 +406,24 @@ def suggest(kind, item, kit=()):
     return None
 
 
+def perm_cards(req):
+    """One card per pattern for the page's permission queue: the command it came from, whether it can be granted for
+    good, and the narrowed form Ben's one tap offers for a wide pattern. The server checks every tap again."""
+    out = []
+    for p in req.get("patterns") or []:
+        cmd = ((req.get("cmds") or {}).get(p) or "")[:400]
+        ok, wide, why = ap.grant_check(p)
+        # wide on the card: a multi-purpose command (git, python3, bash...), a wildcard, or anything destructive or
+        # outward. A one-tool pattern such as Bash(jq:*) is "wide" to grant_check only because it names no
+        # subcommand: the card offers it for good, and the tap carries the second confirmation the server asks for.
+        m = re.match(r"^Bash\(([^\s:)]*)", p)
+        big = bool(ok and wide and (not m or m.group(1) in ap.WIDE_CMDS or "*" in p.replace(":*)", ")") or p.strip() == "Bash"
+                                    or ap.OUTWARD.search(p)))
+        out.append({"pattern": p, "cmd": cmd, "ok": ok, "wide": big, "confirm": bool(ok and wide), "why": why,
+                    "narrow": ap.narrow_pattern(p, cmd) if big else None})
+    return out
+
+
 def ask_context(text):
     """What Ben sees behind a NEEDS BEN question: the worker's WHY and OPTION lines, plus up to three short findings
     taken from the reply itself (its bold-led bullets, else its opening sentences). Never more than a few lines."""
@@ -1530,8 +1548,9 @@ class Office:
         return f"https://{host}/#{frag}" if host else None
 
     def _push_hand(self, rid, name, q):
-        link = self.page_link(f"dog={rid}")
-        ok = ap.push(f"Office: {name} has a question", ap.clip(q, 300)
+        perm = str(q).startswith("needs permission")
+        link = self.page_link("perms" if perm else f"dog={rid}")
+        ok = ap.push(f"Office: {name} " + ("needs a permission" if perm else "has a question"), ap.clip(q, 300)
                      + ("\nTap to answer." if link else "\nOpen the office page to answer."), click=link)
         self.log(ev="push", role=rid, ok=ok)
 
@@ -1779,6 +1798,47 @@ class Office:
             self.log(ev="ask-auto", role=rid, q=ap.clip(q, 200), reply=ap.clip(rec, 200))
             self.assign(rid, AWAY.format(rec=rec))
 
+    def _perm_card(self, w, action, pattern, confirm, source):
+        rid = w.role["id"]
+        if action not in ("once", "always", "deny"):
+            raise ValueError("bad action")
+        with self.lock:
+            req = w.perm_request
+            if not req or source not in req["patterns"]:
+                raise ValueError("that request is no longer open")
+            if action == "deny":
+                g = self._grants()
+                e = g.setdefault(rid, {"add": [], "remove": []})
+                e["denied"] = sorted(set(e.get("denied") or []) | {source})
+                self._save_grants(g)
+                self.log(ev="perm-deny", role=rid, patterns=[source], via="queue")
+            else:
+                pattern = self._checked(pattern or source, confirm)
+                # the narrowed form must still be inside what the worker asked for
+                inner = re.match(r"^Bash\((.*?)(?::\*)?\)$", source)
+                if pattern != source and not (inner and pattern.startswith(f"Bash({inner.group(1)}")):
+                    raise ValueError(f"{pattern} is not a narrower form of {source}")
+                if action == "once":
+                    w.once_tools.append(pattern)
+                else:
+                    self._grant(rid, pattern)
+                req.setdefault("granted", []).append([pattern, action])
+                self.log(ev="perm-grant", role=rid, pattern=pattern, scope="run" if action == "once" else "role",
+                         via="queue", asked=source)
+            req["patterns"] = [p for p in req["patterns"] if p != source]
+            rerun = None
+            if not req["patterns"]:
+                w.perm_request = None
+                if req.get("granted"):
+                    names = ", ".join(f"{p} ({'for good' if a == 'always' else 'for this run'})"
+                                      for p, a in req["granted"])
+                    rerun = f"Ben granted {names}. Carry on with the task it blocked: {req['task']}"
+        if rerun:
+            self.assign(rid, rerun)
+        self.save()
+        self.broadcast()
+        return {"ok": True, "open": len((w.perm_request or {}).get("patterns") or [])}
+
     def _checked(self, pattern, confirm):
         ok, wide, why = ap.grant_check(pattern)
         if not ok:
@@ -1803,9 +1863,13 @@ class Office:
             ap.set_tools_line(r["path"], parse_role(r["path"])["tools"] + [pattern])
         self.reload_role(rid)
 
-    def perm_action(self, action, rid, pattern=None, confirm=False):
-        """Page only. once / always / deny answer a request; add / remove edit the role's tools directly."""
+    def perm_action(self, action, rid, pattern=None, confirm=False, source=None):
+        """Page only. once / always / deny answer a request; add / remove edit the role's tools directly.
+        With source (the queue's one card per pattern), once / always / deny settle only that pattern of the request:
+        the rest stays open, and the task reruns once nothing is left and something was granted."""
         w = self._worker(rid)
+        if source is not None:
+            return self._perm_card(w, action, pattern, confirm, source)
         with self.lock:
             req = w.perm_request
             if action in ("once", "always", "deny") and not req:
@@ -2477,8 +2541,8 @@ class Office:
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
              "backlog": self.backlog(rid)[:30], "tools": r["tools"],
-             "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()))
-             if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
+             "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()),
+                                  cards=perm_cards(w.perm_request)) if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
              "ask_ctx": (w.ask_ctx or (ask_context((w.last_result or {}).get("text")) if w.last_result else None))
              if w.waiting_ben else None,
              "partners": self.reachable(rid), "item_from": (w.item or {}).get("frm") if w.running else None,
@@ -2577,6 +2641,7 @@ def read_frontmatter(p):
 FILES = {
     "/static/office.css": (HERE / "web" / "office.css", "text/css"),
     "/static/office.js": (HERE / "web" / "office.js", "text/javascript"),
+    "/static/permq.js": (HERE / "web" / "permq.js", "text/javascript"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
     "/static/icon-512.png": (HERE / "web" / "icon-512.png", "image/png"),
@@ -2772,7 +2837,7 @@ def make_handler(office, token, port):
                 elif path in ("/api/perm/once", "/api/perm/always", "/api/perm/deny", "/api/perm/add",
                               "/api/perm/remove"):
                     out = office.perm_action(path.rsplit("/", 1)[-1], body.get("role"), body.get("pattern"),
-                                             bool(body.get("confirm")))
+                                             bool(body.get("confirm")), body.get("source"))
                 elif path == "/api/idea/route":
                     out = office.route_idea(body.get("text"))
                 elif path == "/api/idea/send":

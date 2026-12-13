@@ -3,7 +3,9 @@ Run: python3 -m pytest -q scripts/office  (or python3 -m unittest scripts/office
 """
 import json
 import os
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import threading
@@ -1555,6 +1557,133 @@ class PendingPermTests(Base):
         self.o.cfg["auto_perm"] = False
         self.assertEqual(self.o.review_pending_perms(), [])
         self.assertIsNotNone(w.perm_request)
+
+
+class PermQueueTests(Base):
+    """Ben 2026-12-13: one card per pattern, one tap each, the queue moves on by itself."""
+    def setUp(self):
+        super().setUp()
+        self.o.cfg["auto_perm"] = False
+
+    def req(self, rid, pats, cmds, t=None, task="build it"):
+        w = self.o.workers[rid]
+        w.perm_request = {"id": ap.new_id(), "patterns": pats, "refused": [], "task": task, "t": t or time.time(),
+                          "wide": {}, "cmds": cmds}
+        return w
+
+    def test_narrow_pattern(self):
+        for pat, cmd, want in [
+            ("Bash(git:*)", 'git -C "/V/R" worktree add "/x" -b y', 'Bash(git -C "/V/R" worktree add:*)'),
+            ("Bash(git:*)", "git status -s", "Bash(git status:*)"),
+            ("Bash(hdiutil:*)", "hdiutil attach -readonly a.dmg", "Bash(hdiutil attach:*)"),
+            ("Bash(npm:*)", "npm test --x", "Bash(npm test:*)"),
+            ("Bash(git:*)", "git push origin x", None),             # the narrowed form is never grantable
+            ("Bash(git:*)", "git -C x", None), ("Bash(git:*)", "", None), ("Bash(git:*)", "git --version", None),
+            ("Bash(jq:*)", "jq . a", None),                         # already narrow
+            ("Bash(git:*)", "ls -la", None)]:                       # a command the pattern does not cover
+            self.assertEqual(ap.narrow_pattern(pat, cmd), want, (pat, cmd))
+
+    def test_cards_offer_narrow_for_wide_and_nothing_for_never(self):
+        self.req("alpha", ["Bash(git:*)", "Bash(jq:*)", "Bash(curl:*)", "Bash(rm:*)", "Bash(npm test:*)"],
+                 {"Bash(git:*)": "git worktree add /w/x", "Bash(jq:*)": "jq . a", "Bash(rm:*)": "rm -r x"})
+        cards = {c["pattern"]: c for c in self.o.snapshot_worker("alpha")["perm_request"]["cards"]}
+        self.assertEqual((cards["Bash(git:*)"]["wide"], cards["Bash(git:*)"]["narrow"]), (True, "Bash(git worktree add:*)"))
+        self.assertEqual((cards["Bash(jq:*)"]["wide"], cards["Bash(jq:*)"]["confirm"], cards["Bash(jq:*)"]["cmd"]),
+                         (False, True, "jq . a"))                     # one tool: for good in one tap
+        self.assertEqual((cards["Bash(rm:*)"]["wide"], cards["Bash(rm:*)"]["narrow"]), (True, None))   # destructive
+        self.assertEqual((cards["Bash(npm test:*)"]["wide"], cards["Bash(npm test:*)"]["confirm"]), (False, False))
+        self.assertEqual((cards["Bash(curl:*)"]["ok"], cards["Bash(curl:*)"]["narrow"]), (False, None))
+
+    def test_one_card_at_a_time_and_the_rerun_waits_for_the_last(self):
+        w = self.req("alpha", ["Bash(git:*)", "Bash(jq:*)", "Bash(rm:*)"],
+                     {"Bash(git:*)": "git worktree add /w/x", "Bash(jq:*)": "jq . a"})
+        self.o.perm_action("always", "alpha", "Bash(git worktree add:*)", source="Bash(git:*)")
+        self.assertIn("Bash(git worktree add:*)", self.o.roles["alpha"]["tools"])
+        self.assertNotIn("Bash(git:*)", self.o.roles["alpha"]["tools"])
+        self.assertEqual(w.perm_request["patterns"], ["Bash(jq:*)", "Bash(rm:*)"])        # the rest stays open
+        self.o.perm_action("once", "alpha", "Bash(jq:*)", confirm=True, source="Bash(jq:*)")
+        self.assertEqual(w.runs, 0)                                                        # nothing reruns yet
+        self.o.perm_action("deny", "alpha", source="Bash(rm:*)")
+        self.assertIsNone(w.perm_request)
+        self.assertIn("Bash(rm:*)", self.o._grants()["alpha"]["denied"])
+        self.assertTrue(wait(lambda: w.runs == 1 and not w.running))
+        t = w.last_result["task"]
+        self.assertIn("Bash(git worktree add:*) (for good)", t)
+        self.assertIn("Bash(jq:*) (for this run)", t)
+        self.assertIn("build it", t)
+
+    def test_server_checks_stay(self):
+        self.req("alpha", ["Bash(git:*)", "Bash(curl:*)"], {"Bash(git:*)": "git status"})
+        with self.assertRaises(ValueError):                    # wide without the second confirmation
+            self.o.perm_action("always", "alpha", "Bash(git:*)", source="Bash(git:*)")
+        with self.assertRaises(ValueError):                    # never grantable, even once
+            self.o.perm_action("once", "alpha", "Bash(curl:*)", confirm=True, source="Bash(curl:*)")
+        with self.assertRaises(ValueError):                    # a "narrowed" form outside what was asked
+            self.o.perm_action("always", "alpha", "Bash(jq:*)", source="Bash(git:*)")
+        with self.assertRaises(ValueError):                    # a card that is no longer open
+            self.o.perm_action("always", "alpha", "Bash(jq:*)", source="Bash(jq:*)")
+        self.o.perm_action("always", "alpha", "Bash(git:*)", confirm=True, source="Bash(git:*)")   # the small link
+        self.assertIn("Bash(git:*)", self.o.roles["alpha"]["tools"])
+        self.o.perm_action("deny", "alpha", source="Bash(curl:*)")
+        self.assertIsNone(self.o.workers["alpha"].perm_request)
+
+    def test_permission_pushes_open_the_queue(self):
+        pushed, orig = [], ap.push
+        ap.push = lambda t, b, priority="high", click=None: pushed.append((t, click)) or True
+        self.o.cfg["tailnet"] = {"host": "box.example.ts.net", "login": "x"}
+        try:
+            self.o._push_hand("alpha", "Ada", "needs permission: Bash(jq:*)")
+            self.o._push_hand("alpha", "Ada", "Which first?")
+        finally:
+            ap.push, self.o.cfg["tailnet"] = orig, None
+        self.assertEqual([c for _, c in pushed], ["https://box.example.ts.net/#perms", "https://box.example.ts.net/#dog=alpha"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_queue_order_grouping_and_choices_in_the_page(self):
+        script = r"""
+        require(process.argv[1]);
+        const Q = globalThis.PermQ, out = {};
+        const card = (pattern, o) => Object.assign({ pattern, cmd: "", ok: true, wide: false, narrow: null }, o || {});
+        const ws = [
+          { id: "ada", name: "Ada", perm_request: { t: 20, task: "a", cards: [card("Bash(jq:*)", { confirm: true }),
+            card("Bash(git:*)", { wide: true, narrow: "Bash(git worktree add:*)" })] } },
+          { id: "iris", name: "Iris", perm_request: { t: 10, task: "b", cards: [card("Bash(jq:*)", { confirm: true }), card("Bash(curl:*)", { ok: false })] } },
+          { id: "bo", name: "Bo", perm_request: { t: 30, task: "c", cards: [card("Bash(git:*)", { wide: true })] } },
+          { id: "cy", name: "Cy" }];
+        const q = Q.queue(ws, new Set(), []);
+        out.order = q.map((g) => [g.pattern, g.narrow, g.who.map((x) => x.w.name).join(", ")]);
+        out.gone = Q.queue(ws, new Set(["pq:iris|Bash(jq:*)", "pq:ada|Bash(jq:*)"]), []).map((g) => g.pattern);
+        out.skipped = Q.queue(ws, new Set(), [q[0].key]).map((g) => g.pattern);
+        out.choices = q.map((g) => { const c = Q.choices(g); return [c.primary.slice(0, 3), c.small.map((s) => s[1]), c.wide && c.wide.slice(0, 4)]; });
+        out.jqConfirm = Q.choices(q[0]).primary[3];
+        console.log(JSON.stringify(out));
+        """
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "permq.js")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = json.loads(r.stdout)
+        self.assertEqual(out["order"], [["Bash(jq:*)", None, "Iris, Ada"],                     # oldest first, grouped
+                                        ["Bash(curl:*)", None, "Iris"],
+                                        ["Bash(git:*)", "Bash(git worktree add:*)", "Ada"],   # narrowed forms differ:
+                                        ["Bash(git:*)", None, "Bo"]])                         # two cards
+        self.assertEqual(out["gone"], ["Bash(curl:*)", "Bash(git:*)", "Bash(git:*)"])          # decided cards leave
+        self.assertEqual(out["skipped"], ["Bash(curl:*)", "Bash(git:*)", "Bash(git:*)", "Bash(jq:*)"])
+        self.assertTrue(out["jqConfirm"])
+        self.assertEqual(out["choices"], [
+            [["Always allow", "always", "Bash(jq:*)"], ["once", "deny"], None],
+            [["Deny", "deny"], [], None],                                                     # never: Deny only
+            [["Always allow", "always", "Bash(git worktree add:*)"], ["once", "deny"],
+             ["Allow every git command", "always", "Bash(git:*)", True]],
+            [["Once", "once", "Bash(git:*)"], ["deny"], ["Allow every git command", "always", "Bash(git:*)", True]]])
+
+    def test_page_wiring(self):
+        js = (HERE / "web" / "office.js").read_text()
+        html = (HERE / "web" / "index.html").read_text()
+        self.assertLess(html.index("permq.js"), html.index("office.js"))
+        for needle in ('id="btn-perms"',):
+            self.assertIn(needle, html)
+        for needle in ('hsh === "perms"', "openPerms()", '"All clear"', "setTimeout(flushUndo, 5000)", 'k === "a"',
+                       'k === "o"', 'k === "d"', "permSkip(g)", "source: g.pattern"):
+            self.assertIn(needle, js)
 
 
 class AutonomyTests(Base):
