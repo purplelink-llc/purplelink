@@ -32,6 +32,21 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
 - **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting (Ben's, backlog, events, self-start and
   the manager's reviews). Run log: `~/.purplelink/office/log.jsonl`.
 
+## Permission queue (Ben 2026-12-13: "one tap, a list of all of them that automatically go to the next one")
+
+- A yellow "Allow N" badge in the top bar opens a sheet with one card at a time. It is hidden when nothing waits. Permission pushes link to `#perms`, which opens the sheet directly.
+- One card per pattern. When several workers ask for the same pattern (and the same narrowed form), they share one card, and one tap grants it to all of them.
+- Each card shows the worker's portrait and name, the pattern, the command the worker tried, and the task it is for.
+- The buttons:
+  - A big **Always allow**, with **Once** and **Deny** under it.
+  - For a wide pattern (`git`, `python3`, `bash`…, wildcards, or destructive and outward words), Always grants the narrowed form `autopilot.narrow_pattern` computes from the real command. The wide form sits behind a small "Allow every git command" link.
+  - A never-list pattern shows Deny only.
+  - A one-tool pattern such as `Bash(jq:*)` is offered for good in one tap. The tap carries the second confirmation the server asks for.
+- Taps are optimistic: the next card appears at once, an Undo toast stays for 5 s, and then the call is sent.
+- The server keeps every check (`grant_check`, the never-list, confirmation for wide patterns, and the narrowed form staying inside what was asked). With `source`, each call settles only that pattern, and the task reruns once the last pattern is settled.
+- Keys: A always, O once, D deny, arrows skip, Esc close. On a phone: swipe right for Always, left to skip.
+- The sheet says "All clear" and closes after the last card. The queue logic lives in `web/permq.js`, which is tested with node.
+
 ## Autonomy (Ben 2026-12-13)
 
 Ben asked for workers that run on their own for routine work. The office now answers routine permission requests and routine questions itself. The never-list and anything outward still wait for Ben.
