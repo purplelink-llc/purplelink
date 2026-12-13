@@ -363,6 +363,8 @@ textarea.ghost::placeholder, input.ghost::placeholder { font-style: italic; }
 .nameplate { font: 750 16px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .board-title { font: 750 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .plate { fill: var(--cream); stroke: oklch(32% 0.05 45); stroke-width: 2; }
+/* On a phone the scene is too small to read desk names (6-8 px); the roster below carries them. */
+@media (max-width: 600px), (max-width: 1023px) and (max-height: 500px) { .desk-plate { display: none; } }
 .plate-text { font: 750 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .note-count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }
 .note-text { font: 750 7.5px "Plus Jakarta Sans", sans-serif; fill: var(--cream-ink); }

@@ -201,7 +201,7 @@
       const bg = el("rect", { width: s.w, height: s.h, rx: 3, fill: "transparent" }, screen);
       const lines = el("g", {}, screen);
       const mid = (d.x0 + d.x1) / 2, py = d.top + (lay.twoLinePlate ? 20 : 34);
-      const plate = el("g", {}, F);
+      const plate = el("g", { class: "desk-plate" }, F);
       el("rect", { x: mid - 78, y: py, width: 156, height: 28, rx: 8, class: "plate" }, plate);
       const name = el("text", { x: mid, y: py + 19.5, "text-anchor": "middle", class: "nameplate" }, plate);
       const add = el("g", { class: "free", tabindex: 0, role: "button", "aria-label": "Free desk: add a worker here", display: "none" }, F);
