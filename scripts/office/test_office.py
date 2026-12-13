@@ -672,7 +672,9 @@ class AutopilotWorkerTests(Base):
         w = o.workers["alpha"]
         self.assertTrue(wait(lambda: w.running))
         o.save()
+        o.usage["ok_t"] = 0           # this instance must not feed the item again after its put-back
         w.proc.kill()
+        self.assertTrue(wait(lambda: not w.running and w.task is None))
         o2 = office.Office(o.roles, home=o.home)
         self.assertEqual([i["text"] for i in o2.backlog("alpha")][:2], ["SLOW backlog job", "next one"])
 
