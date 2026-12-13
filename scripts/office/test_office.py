@@ -1274,3 +1274,147 @@ class RndFloorTests(unittest.TestCase):
             (d / f"r{k}.md").write_text(f"---\nid: r{k}\nname: R{k}\ntitle: T\nroom: rnd\ncwd: {TMP}\n---\nB.\n")
         with self.assertRaises(ValueError):
             office.load_roles(d)
+
+
+# ---------- growing the office from the page: workers, floors, skills ----------
+
+SKILLS = TMP / "skills"
+for _n in ("benampel", "impeccable"):
+    (SKILLS / _n).mkdir(parents=True, exist_ok=True)
+    (SKILLS / _n / "SKILL.md").write_text("---\nname: x\n---\n")
+os.environ["OFFICE_SKILL_DIRS"] = str(SKILLS)
+
+
+def new_worker(**kw):
+    body = {"name": "Nova", "title": "Release notes", "room": "video", "brief": "You write release notes.",
+            "breed": "corgi", "outfit": "hoodie", "persona": "Calm.", "preset": "editor"}
+    body.update(kw)
+    return body
+
+
+class GrowTests(Base):
+    def setUp(self):
+        super().setUp()
+        (self.o.home / "grants.json").write_text(json.dumps({
+            "alpha": {"add": ["Read", "Edit", "Bash(ls:*)", "Bash(git commit:*)", "WebFetch", "Bash(git push:*)"]},
+            "beta": {"add": ["Read", "Edit", "Bash(ls:*)", "Bash(git commit:*)", "WebFetch", "Bash(git push:*)"]}}))
+
+    def test_kit_is_common_grants_minus_never_grantable(self):
+        k = office.grow.kit(self.o.home)
+        self.assertEqual(k, ["Read", "Edit", "Bash(ls:*)", "Bash(git commit:*)", "WebFetch"])
+        groups = {g["id"]: g["patterns"] for g in office.grow.kit_groups(k)}
+        self.assertEqual(groups["git"], ["Bash(git commit:*)"])
+        self.assertEqual(groups["edit"], ["Edit"])
+
+    def test_create_worker_loads_live_with_safe_defaults(self):
+        out = self.o.create_worker(new_worker(seeds=["First task", "Second task"], skills=["benampel"]))
+        rid = out["id"]
+        self.assertEqual(rid, "nova")
+        r = self.o.roles[rid]
+        self.assertEqual((r["room"], r["model"], r["self_start"], r["breed"]), ("video", "sonnet", False, "corgi"))
+        self.assertEqual(r["tools"], ["Read", "Edit", "Bash(ls:*)", "WebFetch"])   # editor preset: no git
+        self.assertEqual(r["cwd"], str(office.REPO))
+        self.assertTrue(Path(r["path"]).is_file())
+        self.assertEqual(Path(r["path"]).parent, self.o.home / "roles")
+        self.assertIn(rid, self.o.workers)
+        self.assertEqual([i["text"] for i in self.o.backlog(rid)], ["First task", "Second task"])
+        snap = {w["id"]: w for w in self.o.snapshot()["workers"]}[rid]
+        self.assertEqual((snap["skills"], snap["retirable"]), (["benampel"], True))
+        self.assertIn("Skill", self.o.command(self.o.workers[rid]))
+        self.assertIn("benampel", self.o.command(self.o.workers[rid])[self.o.command(self.o.workers[rid]).index(
+            "--append-system-prompt") + 1])
+        # survives a restart: the file loads like any private role
+        roles = office.load_roles(roles_dir(), self.o.home / "roles", home=self.o.home)
+        self.assertEqual(roles[rid]["name"], "Nova")
+        # the same name again is refused, a different one gets its own id
+        with self.assertRaises(ValueError):
+            self.o.create_worker(new_worker())
+        self.assertEqual(self.o.create_worker(new_worker(name="Nova B"))["id"], "nova-b")
+
+    def test_create_worker_validation(self):
+        bad = [
+            {"name": ""}, {"name": "9lives"}, {"name": "x" * 30}, {"name": "Evil\nid: alpha"},
+            {"title": "ok\ntools: Bash"}, {"title": "a---b"}, {"persona": "pipe | here"}, {"persona": "x y"},
+            {"room": "attic"}, {"room": ""}, {"breed": "cat"}, {"outfit": "cape"}, {"brief": ""},
+            {"brief": "line\n---\ntools: Bash"}, {"brief": "x" * 4001}, {"preset": "root"},
+            {"tools": ["Bash(git push:*)"]}, {"tools": ["Bash(rm -rf:*)"]}, {"tools": ["Bash"]}, {"tools": []},
+            {"skills": ["nope"]}, {"seeds": ["x" * 501]}, {"seeds": ["t"] * 21}, {"name": "Ben"}, {"name": "ben"},
+        ]
+        for kw in bad:
+            with self.assertRaises((ValueError, KeyError), msg=kw):
+                self.o.create_worker(new_worker(**kw))
+        # reserved ids and home folders get a suffix instead of colliding
+        self.assertNotIn(self.o.create_worker(new_worker(name="Digest"))["id"], ("digest",))
+        self.assertEqual(sorted(p.name for p in (self.o.home / "roles").glob("*.md")), ["digest-2.md"])
+        self.assertEqual(list((self.o.home / "roles").glob(".*.tmp")), [])
+
+    def test_full_floor_is_refused(self):
+        for k in range(4):
+            self.o.create_worker(new_worker(name=f"Pup{chr(65 + k)}", room="game"))
+        with self.assertRaises(ValueError):
+            self.o.create_worker(new_worker(name="Fifth", room="game"))
+
+    def test_create_floor_then_put_a_worker_on_it(self):
+        f = self.o.create_floor({"name": "Print shop", "art": "lab"})
+        self.assertEqual((f["id"], f["art"]), ("print-shop", "lab"))
+        rooms = {r["id"]: r for r in self.o.snapshot()["rooms"]}
+        self.assertEqual(rooms["print-shop"]["art"], "lab")
+        self.assertEqual(rooms["hq"]["art"], "hq")
+        for kw in ({"name": "Print shop"}, {"name": "HQ"}, {"name": "x", "art": "../hq"}, {"name": "a|b"}, {"name": ""}):
+            with self.assertRaises(ValueError, msg=kw):
+                self.o.create_floor(kw)
+        self.o.create_worker(new_worker(room="print-shop"))
+        roles = office.load_roles(roles_dir(), self.o.home / "roles", home=self.o.home)
+        self.assertEqual(roles["nova"]["room"], "print-shop")
+        info = self.o.grow_info()
+        self.assertEqual({r["id"]: r["free"] for r in info["rooms"]}["print-shop"], 3)
+        self.assertNotIn("Bash(git push:*)", [p for g in info["kit"] for p in g["patterns"]])
+        self.assertEqual(info["skills"], ["benampel", "impeccable"])
+
+    def test_skills_on_any_role_and_retire(self):
+        self.assertEqual(self.o.set_skills("alpha", ["impeccable"])["skills"], ["impeccable"])
+        self.assertIn("Skill", self.o.command(self.o.workers["alpha"]))
+        with self.assertRaises(ValueError):
+            self.o.set_skills("alpha", ["../../etc"])
+        self.o.set_skills("alpha", [])
+        self.assertNotIn("Skill", self.o.command(self.o.workers["alpha"]))
+        with self.assertRaises(ValueError):     # hand-written roles are not retired from the page
+            self.o.retire("alpha")
+        rid = self.o.create_worker(new_worker())["id"]
+        self.o.retire(rid)
+        self.assertNotIn(rid, self.o.roles)
+        self.assertEqual(list((self.o.home / "roles").glob("*.md")), [])
+        self.assertEqual(len(list((self.o.home / "roles" / "_retired").glob("nova-*.md"))), 1)
+
+
+class GrowHttpTests(HttpTests):
+    def test_create_routes_only_from_page(self):
+        tok = {"X-Office-Token": self.token}
+        for path in ("/api/create/worker", "/api/create/floor", "/api/create/skills", "/api/create/retire"):
+            self.assertEqual(self.req(path, {"name": "Zed"}, tok)[0], 403, path)              # MCP-style: no Origin
+            self.assertEqual(self.req(path, {"name": "Zed"}, {**tok, "Origin": "https://evil.example"})[0], 403)
+        page = {**tok, "Origin": f"http://127.0.0.1:{self.port}"}
+        self.assertEqual(self.req("/api/create/worker", new_worker(), {"Origin": page["Origin"]})[0], 401)
+        code, body = self.req("/api/create/worker", new_worker(name="Zed"), page)
+        self.assertEqual(code, 200, body)
+        self.assertEqual(self.req("/api/create/worker", new_worker(name="Bad\nname"), page)[0], 400)
+        code, body = self.req("/api/grow", headers=tok)
+        self.assertEqual(code, 200)
+        self.assertIn("kit", json.loads(body))
+        self.assertIn("zed", self.o.roles)
+
+    def test_pwa_files_served(self):
+        code, body = self.req("/manifest.webmanifest")
+        self.assertEqual(code, 200)
+        m = json.loads(body)
+        for icon in m["icons"]:
+            self.assertEqual(self.req(icon["src"])[0], 200)
+        self.assertEqual(self.req("/apple-touch-icon.png")[0], 200)
+        html = (HERE / "web" / "index.html").read_text()
+        self.assertIn('rel="manifest"', html)
+        self.assertNotIn("style=", html)
+
+    def test_mcp_has_no_create(self):
+        import mcp_server
+        names = [t["name"] for t in mcp_server.TOOLS]
+        self.assertFalse(any(w in n for n in names for w in ("create", "floor", "retire", "skill", "hire")))
