@@ -32,8 +32,10 @@ SHEETS = {  # source name -> (breed, pose names left to right)
     "pip": ("beagle", POSES4), "juno": ("dachshund", POSES4), "remy": ("poodle", POSES4), "bo": ("pug", POSES4),
     "rook": ("husky", POSES4), "mika": ("jackrussell", POSES4), "oskar": ("bernese", POSES4),
     "luna": ("dalmatian", POSES4), "mabel": ("basset", POSES4), "gus": ("bulldog", POSES4),
+    # R&D floor (3D-printing crew, 2026-12-12)
+    "kit": ("aussie", POSES4), "hugo": ("labrador", POSES4), "nell": ("schnauzer", POSES4), "ziggy": ("samoyed", POSES4),
 }
-ROOMS = ["hq", "marketing", "video", "game", "lab", "back"]   # office-room.png is HQ; the rest office-room-<id>.png
+ROOMS = ["hq", "marketing", "video", "game", "lab", "back", "rnd"]   # office-room.png is HQ; the rest office-room-<id>.png
 SIT_H = 135      # scene units for a sitting dog (the scene is 1200 x 675)
 SLEEP_W = 92     # a sleeping dog is fitted to the bed instead
 EXPORT = 2       # pixels per scene unit in the exported sprites

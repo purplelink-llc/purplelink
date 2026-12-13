@@ -1240,3 +1240,37 @@ class PartnerHttpTests(HttpTests):
         self.assertEqual(json.loads(body)["projects"][0]["backlog"], 1)
         code, _ = self.req("/api/backlog/project:none", headers=h)
         self.assertEqual(code, 404)
+
+
+class RndFloorTests(unittest.TestCase):
+    def test_rnd_floor_and_its_art(self):
+        self.assertIn("rnd", office.ROOM_IDS)
+        self.assertEqual(dict(office.ROOMS)["rnd"], "R&D lab")
+        d = TMP / "roles-rnd"
+        d.mkdir(exist_ok=True)
+        for rid, breed in (("maker", "aussie"), ("tester", "labrador"), ("seller", "schnauzer"), ("poster", "samoyed")):
+            (d / f"{rid}.md").write_text(f"---\nid: {rid}\nname: {rid.title()}\ntitle: T\nroom: rnd\nbreed: {breed}\n"
+                                         f"cwd: {TMP}\ntools: Read\nqueue_jobs: printlab-{rid}\n---\nBrief.\n")
+        roles = office.load_roles(d)
+        self.assertEqual({r["room"] for r in roles.values()}, {"rnd"})
+        self.assertEqual(office.ownership_conflicts(roles), [])
+        m = json.loads((HERE / "web" / "art" / "manifest.json").read_text())
+        self.assertIn("rnd", m["rooms"])
+        for breed in ("aussie", "labrador", "schnauzer", "samoyed"):
+            for pose in ("sit", "hand", "sleep", "walk"):
+                self.assertIn(f"{breed}-{pose}", m)
+                self.assertTrue((HERE / "web" / "art" / f"{breed}-{pose}.webp").exists())
+            self.assertTrue((HERE / "web" / "art" / f"portrait-{breed}.webp").exists())
+        self.assertIn("/static/art/room-rnd.webp", office.FILES)
+        js = (HERE / "web" / "office.js").read_text()
+        self.assertIn("rnd: {}", js)
+        for breed in ("aussie", "labrador", "schnauzer", "samoyed"):
+            self.assertIn(f"{breed}:", js)
+
+    def test_fifth_worker_on_a_floor_is_refused(self):
+        d = TMP / "roles-rnd-full"
+        d.mkdir(exist_ok=True)
+        for k in range(5):
+            (d / f"r{k}.md").write_text(f"---\nid: r{k}\nname: R{k}\ntitle: T\nroom: rnd\ncwd: {TMP}\n---\nB.\n")
+        with self.assertRaises(ValueError):
+            office.load_roles(d)

@@ -14,13 +14,16 @@
   const BREED_LABEL = { shiba: "Shiba Inu", golden: "Golden Retriever", shepherd: "German Shepherd",
     corgi: "Pembroke Welsh Corgi", collie: "Border Collie", beagle: "Beagle", dachshund: "Dachshund",
     poodle: "Standard Poodle", pug: "Pug", husky: "Siberian Husky", jackrussell: "Jack Russell Terrier",
-    bernese: "Bernese Mountain Dog", dalmatian: "Dalmatian", basset: "Basset Hound", bulldog: "English Bulldog" };
+    bernese: "Bernese Mountain Dog", dalmatian: "Dalmatian", basset: "Basset Hound", bulldog: "English Bulldog",
+    aussie: "Australian Shepherd", labrador: "Labrador Retriever", schnauzer: "Miniature Schnauzer", samoyed: "Samoyed" };
   const OUTFIT_LABEL = { quarterzip: "heather quarter-zip and round glasses", turtleneck: "charcoal turtleneck with an ID badge",
     cableknit: "cream cable-knit sweater", argyle: "argyle sweater vest over a white shirt",
     blazer: "navy blazer over a cream turtleneck", cardigan: "red cardigan", mustard: "mustard turtleneck",
     blackturtle: "black turtleneck", henley: "striped henley", flannel: "flannel overshirt", hoodie: "zip hoodie",
     tweed: "tweed blazer with elbow patches", labcoat: "lab coat over a sweater", vest: "knit vest and bow tie",
-    fleece: "fleece vest" };
+    fleece: "fleece vest", apron: "canvas workshop apron over a striped henley",
+    safetyglasses: "grey polo with safety glasses pushed up", lanyard: "light-blue button-down with a lanyard",
+    denim: "denim jacket and a mustard beanie" };
   const BEN = { id: "ben", name: "Ben", title: "CEO", breed: "shiba", outfit: "blazer",
     persona: "Confident, independent, decides fast. Signs off on anything that leaves the building." };
 
@@ -62,6 +65,7 @@
   const LAYOUTS = {
     hq: { front: [[888, 230, 290, 100], [920, 206, 70, 26], [1078, 182, 72, 50]] },   // Ben's desk, tray, plant
     marketing: STUDIO, video: STUDIO, game: STUDIO, lab: STUDIO, back: STUDIO,
+    rnd: {},   // R&D lab: an edit of the HQ painting (print farm where Ben's office is), so HQ's measurements hold
   };
   const layoutFor = (room) => ({ ...BASE, ...(LAYOUTS[room] || {}) });
   const CEO = { cx: 1033, top: 233 };
