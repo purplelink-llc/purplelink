@@ -41,7 +41,7 @@
    "kicker": "One PDF",
    "title": "Preview cannot open a Word file",
    "sub": "So it cannot add one to a PDF.",
-   "narration": "You have a Word report, a spreadsheet and some notes, and you need to send them as one PDF. Preview can join PDFs, but it cannot open the Word or Excel files.",
+   "narration": "You have a Word report, a spreadsheet and notes to send as one PDF. Preview cannot open the Word or Excel files.",
    "img": "video/assets/howto/modernpaper/combine-files-into-one-pdf/before.jpg"
   },
   {
