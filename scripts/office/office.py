@@ -164,7 +164,7 @@ def split_list(v):
 
 # Floors of the building, in elevator order. A role names its floor with `room:`; no room means HQ.
 ROOMS = [("hq", "HQ"), ("marketing", "Marketing floor"), ("video", "Video studio"), ("game", "Game studio"),
-         ("lab", "Research lab"), ("back", "Back office")]
+         ("lab", "Research lab"), ("back", "Back office"), ("rnd", "R&D lab")]
 ROOM_IDS = {r for r, _ in ROOMS}
 DESKS_PER_ROOM = 4
 

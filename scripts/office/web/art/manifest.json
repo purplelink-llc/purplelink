@@ -1,4 +1,24 @@
 {
+ "aussie-hand": {
+  "ax": 45.0,
+  "h": 136.6,
+  "w": 90.3
+ },
+ "aussie-sit": {
+  "ax": 44.4,
+  "h": 135.0,
+  "w": 86.7
+ },
+ "aussie-sleep": {
+  "ax": 47.2,
+  "h": 54.4,
+  "w": 92.0
+ },
+ "aussie-walk": {
+  "ax": 52.2,
+  "h": 137.3,
+  "w": 100.2
+ },
  "basset-hand": {
   "ax": 44.2,
   "h": 137.0,
@@ -219,6 +239,26 @@
   "h": 144.5,
   "w": 99.7
  },
+ "labrador-hand": {
+  "ax": 39.1,
+  "h": 135.0,
+  "w": 88.0
+ },
+ "labrador-sit": {
+  "ax": 38.0,
+  "h": 135.0,
+  "w": 75.9
+ },
+ "labrador-sleep": {
+  "ax": 46.6,
+  "h": 51.8,
+  "w": 92.0
+ },
+ "labrador-walk": {
+  "ax": 44.1,
+  "h": 137.0,
+  "w": 90.8
+ },
  "poodle-hand": {
   "ax": 42.2,
   "h": 135.8,
@@ -265,8 +305,49 @@
   "video",
   "game",
   "lab",
-  "back"
+  "back",
+  "rnd"
  ],
+ "samoyed-hand": {
+  "ax": 41.9,
+  "h": 138.2,
+  "w": 94.6
+ },
+ "samoyed-sit": {
+  "ax": 40.3,
+  "h": 135.0,
+  "w": 80.9
+ },
+ "samoyed-sleep": {
+  "ax": 46.5,
+  "h": 56.5,
+  "w": 92.0
+ },
+ "samoyed-walk": {
+  "ax": 57.0,
+  "h": 137.6,
+  "w": 106.3
+ },
+ "schnauzer-hand": {
+  "ax": 41.4,
+  "h": 136.2,
+  "w": 91.2
+ },
+ "schnauzer-sit": {
+  "ax": 38.9,
+  "h": 135.0,
+  "w": 77.7
+ },
+ "schnauzer-sleep": {
+  "ax": 47.5,
+  "h": 54.8,
+  "w": 92.0
+ },
+ "schnauzer-walk": {
+  "ax": 44.5,
+  "h": 135.8,
+  "w": 91.2
+ },
  "shepherd-hand": {
   "ax": 41.3,
   "h": 135.6,

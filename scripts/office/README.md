@@ -6,12 +6,21 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
   brief, allowed tools, the scheduled tasks it owns ("shifts") and the queue jobs it owns. A worker exists as a
   process only while it has work: a headless `claude -p` run with stream-json in and out, resumed from its own
   session. Notes live in `~/.purplelink/office/<role>/notes.md`.
-- **Floors**: the building has six floors (`ROOMS` in `office.py`): HQ, Marketing floor, Video studio, Game studio,
-  Research lab and Back office, four desks each. The repo roles all sit in HQ. Department roles are private and live
+- **Floors**: the building has seven floors (`ROOMS` in `office.py`): HQ, Marketing floor, Video studio, Game studio,
+  Research lab, Back office and R&D lab (`rnd`), four desks each. The repo roles all sit in HQ. Department roles are private and live
   outside the repo in `~/.purplelink/office/roles/*.md` (same format, plus `room: <floor id>`); a private role with a
   repo role's id replaces it. Two roles claiming the same shift or queue job are logged as `conflict` at start-up.
   The page switches floors with the elevator bar (`#video` etc. in the URL); a floor's button glows when a worker
   there waits on Ben, and a floor with nobody working dims its lights.
+- **R&D lab** (`rnd`, 2026-12-12): the 3D-printing crew, four private draft-only Sonnet roles working in
+  `/Volumes/Extreme SSD/PrintLab` (page-rest, riser-chain, pulse-pad): maker (designs STLs, runs the `patent-scout`
+  skill on each design), tester (print checks and slicing through the machine queue; asks Ben to start any print),
+  seller (Etsy and STL-marketplace listing drafts and pricing, only for designs with a patent-scout report) and poster
+  (social drafts for listings). Their briefs carry Ben's hard limits: no listing or marketplace account action without
+  his click (listing fees are spend), no sign-ups, the P2S printer stays monitor-only, designs are original, and the
+  print-timelapse auto-post approval covers timelapses only. The print-timelapse pipeline is a launchd job, not a
+  scheduled task, so it is nobody's shift. Their queue jobs are `printlab-design`, `printlab-test`, `printlab-listing`
+  and `printlab-social`.
 - **Shifts** are matched by scheduled task title. A task with no title is not seen as anyone's shift.
 - **Cap**: 2 workers at once (`OFFICE_CAP`). Extra work waits in the role's inbox and survives a restart.
 - **Billing**: before any run, `claude auth status` must say `claude.ai`; every run's `init` event must say
@@ -145,11 +154,13 @@ Tests: `python3 -m unittest scripts/office/test_office.py` (a fake CLI, no model
 ## Art
 
 The office and the dogs are painted (ChatGPT image generation, Dec 2026). The full-size sources are outside the repo in
-`~/.purplelink/office/art-src`: `office-room.png` (HQ), `office-room-<floor>.png` for the other floors, a lineup,
+`~/.purplelink/office/art-src`: `office-room.png` (HQ), `office-room-<floor>.png` for the other floors (`office-room-rnd.png` is an edit of the HQ
+painting with a print farm where Ben's office is, so it uses HQ's measurements), a lineup,
 and one transparent pose sheet per dog (sit, paw up,
 sleep, walk; Ben: read, sip, wave). `python3 scripts/office/build_art.py` cuts them into `web/art/*.webp` and
 `manifest.json` (needs Pillow, numpy, scipy). Desk, chair and bed positions in `web/office.js` are measured on
 `office-room.png`; the five department floors share one plan (`STUDIO`), measured on `office-room-video.png`. A
 new room painting needs them measured again. A sheet that comes back on white is keyed to transparent, and two poses
 that touch are split at their thinnest column. Furniture in front of a dog is the same painting
-drawn a second time under a clip path. A role whose breed has no pose sheet is drawn as a Golden Retriever.
+drawn a second time under a clip path. A role whose breed has no pose sheet is drawn as a Golden Retriever. The R&D crew added four breeds (2026-12-12): `aussie`, `labrador`,
+`schnauzer` and `samoyed` (sheets `office-kit/hugo/nell/ziggy.png`).
