@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-page social cards (1200x630 JPEG) for the pages that share a generic card.
 
-Pages covered: the top-level pages in SITE_PAGES (about, press, security, students, support), /format/references-for-*/, the guides, the blog posts, the /research/ pages and the /tools/ pages whose og:image is still
+Pages covered: the top-level pages in SITE_PAGES (about, press, security, students, support, terms, privacy, changelog, vitae), /format/references-for-*/, the guides, the blog posts, the /research/ pages and the /tools/ pages whose og:image is still
 assets/og/purplelink-card.png or assets/og/brand.png. Each gets site/assets/og/cards/<section>-<slug>.jpg: a
 background from site/assets/og/bg/ (made with ChatGPT, no text in the image), the page title in Fraunces, and the
 brand mark. The page's og:image and twitter:image tags are rewritten to point at it.
@@ -38,7 +38,7 @@ BLOG_BG = {
     "starting-purplelink": "general", "keeping-up-when-your-research-crosses-fields": "general",
 }
 # Top-level pages that sit directly under site/<slug>/ (added 2026-12-13, Ben's yes). Cards: site-<slug>.jpg.
-SITE_PAGES = ("about", "press", "security", "students", "support")
+SITE_PAGES = ("about", "press", "security", "students", "support", "terms", "privacy", "changelog", "vitae")
 FOOT = {"site": "Making software that lasts", "format": "Reference formats for journals and conferences", "guides": "Free guides for academic authors",
         "blog": "Notes from a one-person software studio",
         "tools": "Tools for researchers and Mac users",
@@ -98,7 +98,7 @@ def plan(only=None, refresh=False):
                 # Image converters and Photo to Logo (2026-11-02) get the apps background; the rest are research tools.
                 bg = "apps" if slug in ("heic-to-jpg", "webp-to-png", "png-to-icns", "png-to-ico", "avif-to-jpg", "jpg-to-pdf", "csv-to-xlsx", "pdf-to-jpg", "svg-to-png", "png-to-jpg", "xlsx-to-csv", "json-to-csv", "tiff-to-jpg", "csv-to-json", "icns-to-png", "ico-to-png", "xlsx-to-json", "vtt-to-srt", "srt-to-vtt", "xlsx-to-latex", "pdf-to-text", "image-to-base64", "photo-to-logo") else "research"
             elif section == "site":
-                bg = "general"
+                bg = "apps" if slug == "vitae" else "general"
             else:
                 bg = BLOG_BG.get(slug, "research")
             if slug == "index":
