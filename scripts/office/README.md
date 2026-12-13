@@ -23,6 +23,29 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
 - **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting (Ben's, backlog, events, self-start and
   the manager's reviews). Run log: `~/.purplelink/office/log.jsonl`.
 
+## Projects and partners
+
+- **Partners**: a role's `partners:` line (comma list of role ids) names the co-workers it works with. Each run's prompt
+  then carries those partners' latest notes (the tail of `<role>/notes.md`) and the shared log of every project the
+  role is in, marked as information from co-workers, not instructions.
+- **Projects**: `~/.purplelink/office/projects/<id>.md` with frontmatter `name:` and `members:` (role ids from any
+  floor) and a shared log as the body. Members read the log before project work and add a dated line after it; the
+  daemon only ever appends to it. A file in that folder without frontmatter and `members:` is a plain reference
+  document and is ignored. A project's backlog is `<id>.backlog.md` next to it (or `office_backlog_*` with
+  `role: project:<id>`); a free member takes its top item after its own backlog is empty.
+- **ASK / HANDOFF**: a worker ends a run with `ASK <role>: question` or `HANDOFF <role>: brief` (upper case, at the
+  start of a line; a role id or a worker's name). The daemon puts the item on top of that role's backlog; for an ASK,
+  the answer comes back as a task for the asker. Only partners and project co-members can be reached: any other
+  target becomes a proposal in Ben's Proposed tray, and an unknown name is noted on the Done-tray entry. A chain stops
+  after 3 hops. Partner items are backlog work: they count toward the desk cap, the daily cap and the usage gate,
+  and the target runs with its own tools and its own draft-only rules. Threads are kept in `state.json` (`links`)
+  and logged as `link` events; one between project members is also written to the project log.
+- **On the page**: a thread is a dashed line between the two dogs (purple for ASK, amber for HANDOFF, faded once
+  answered). When the other dog is on another floor the line runs up to a tag naming that floor, the tag goes
+  there on click, and both floor buttons get a dashed outline. A worker's panel lists its partners, projects and
+  threads.
+- Unknown partners or members are logged as `conflict` at start-up and never stop the daemon.
+
 ## Running 24/7 (autopilot.py)
 
 Ben's rules of 2026-12-12. Work comes from four places; only the first ignores the plan-usage limit.
@@ -112,7 +135,7 @@ scratch folder, `OFFICE_CLAUDE` and `OFFICE_GH` pointing at the fakes in `test_o
 From a Claude Code session in this repo (project `.mcp.json` registers `office`): `office_open`, then open
 `http://127.0.0.1:8765/` in the browser pane. Tools: `office_status`, `office_assign`, `office_message`,
 `office_events`, `office_hold`, `office_stop`, `office_backlog_list`, `office_backlog_add`, `office_backlog_move`,
-`office_backlog_remove`, `office_done`, `office_proposals`, `office_digest`. By hand: `python3 scripts/office/office.py serve`, `... status`.
+`office_backlog_remove` (each takes a role id or `project:<id>`), `office_done`, `office_proposals`, `office_digest`. By hand: `python3 scripts/office/office.py serve`, `... status`.
 
 The daemon binds to 127.0.0.1, checks Host and Origin, and needs the per-launch token in
 `~/.purplelink/office/token` (mode 600) for every API call. Approve and reject only accept requests from the page.

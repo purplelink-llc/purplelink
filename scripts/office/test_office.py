@@ -52,8 +52,10 @@ for line in sys.stdin:
     out({"type": "assistant", "message": {"content": [{"type": "thinking", "thinking": "considering " + msg}]}})
     out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {"file_path": "/x"}}]}})
     reply = "did it"
-    if "ASK" in msg:
+    if "QUESTIONME" in msg:
         reply = "partial.\nNEEDS BEN: which colour?"
+    if "SAY[" in msg and "]SAY" in msg:            # the test picks the reply: SAY[...]SAY, \n as a literal
+        reply = msg.split("SAY[", 1)[1].split("]SAY", 1)[0].replace("\\n", "\n")
     if "BRANCHWORK" in msg:
         reply = "committed.\nBRANCH: " + os.environ["FAKE_BRANCH"] + "\nWORKTREE: " + os.environ["FAKE_WT"]
     if msg.startswith("Self-start"):
@@ -214,7 +216,7 @@ class WorkerTests(Base):
         self.assertTrue(wait(lambda: any(e["kind"] == "said" and "use blue" in e["text"] for e in w.events)))
 
     def test_needs_ben_then_answer(self):
-        self.o.assign("alpha", "ASK me")
+        self.o.assign("alpha", "QUESTIONME me")
         w = self.o.workers["alpha"]
         self.assertTrue(wait(lambda: w.waiting_ben == "which colour?" and not w.running))
         self.assertEqual(self.o.snapshot_worker("alpha")["status"], "needs_ben")
@@ -635,7 +637,7 @@ class AutopilotWorkerTests(Base):
         orig = ap.push
         ap.push = lambda title, body, priority="high": pushed.append((title, body)) or True
         try:
-            self.o.assign("alpha", "ASK me")
+            self.o.assign("alpha", "QUESTIONME me")
             w = self.o.workers["alpha"]
             self.assertTrue(wait(lambda: w.waiting_ben and not w.running))
             self.assertTrue(wait(lambda: len(pushed) == 1))
@@ -681,12 +683,12 @@ class AutopilotWorkerTests(Base):
     def test_digest(self):
         o = self.o
         gate_open(o, 22.0)
-        o.assign("alpha", "ASK me")
+        o.assign("alpha", "QUESTIONME me")
         self.assertTrue(wait(lambda: o.workers["alpha"].waiting_ben and not o.workers["alpha"].running))
         text = o.digest_tick(force=True)
         self.assertIn("Plan usage this week: 22%", text)
         self.assertIn("Question from Alpha: which colour?", text)
-        self.assertIn("ASK me", text)
+        self.assertIn("QUESTIONME me", text)
         self.assertEqual((o.home / "digest-latest.md").read_text(), text)
         self.assertTrue((o.home / "digest" / f"{time.strftime('%Y-%m-%d')}.md").exists())
         self.assertIsNone(o.digest_tick())                           # once a day
@@ -1054,3 +1056,187 @@ class AutopilotMcpTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ---------- projects and partners (ASK / HANDOFF) ----------
+
+def partner_roles():
+    d = TMP / "roles-partners"
+    d.mkdir(exist_ok=True)
+    for rid, extra in (("alpha", "partners: beta\n"), ("beta", "partners: alpha\n"), ("gamma", ""),
+                       ("delta", "partners: nobody\n")):
+        (d / f"{rid}.md").write_text(f"---\nid: {rid}\nname: {rid.title()}\ntitle: T {rid}\nhue: 100\ncwd: {TMP}\n"
+                                     f"tools: Read, Bash(ls:*)\n{extra}room: {'game' if rid == 'beta' else 'marketing'}\n"
+                                     f"---\nBrief {rid}.\n")
+    return d
+
+
+class PartnerPureTests(unittest.TestCase):
+    def test_link_lines_are_strict(self):
+        m = ap.markers("Done.\nASK Mika: which three moments?\n**HANDOFF beta: draft the kit**\n"
+                       "ask Ben whether the thread can be quoted\nAsks for each other: none\nASKING x: no")
+        self.assertEqual(m["links"], [{"kind": "ask", "target": "Mika", "text": "which three moments?"},
+                                      {"kind": "handoff", "target": "beta", "text": "draft the kit"}])
+        self.assertEqual(ap.markers("ASK: nothing")["links"], [])
+
+    def test_projects_need_frontmatter_and_members(self):
+        d = TMP / "proj-pure"
+        d.mkdir(exist_ok=True)
+        (d / "real.md").write_text("---\nname: Real one\nmembers: alpha, beta\n---\n# log\n")
+        (d / "kit.md").write_text("# A reference doc, not a project\nmembers: alpha\n")
+        (d / "nomembers.md").write_text("---\nname: x\n---\n")
+        (d / "real.backlog.md").write_text("- do a thing\n")
+        ps = ap.load_projects(d)
+        self.assertEqual(list(ps), ["real"])
+        self.assertEqual(ps["real"]["members"], ["alpha", "beta"])
+
+    def test_backlog_meta_roundtrip(self):
+        items = [{"id": "a1", "text": "x", "src": "ask", "depth": 2, "thread": "t9", "frm": "alpha", "t": 5}]
+        back = ap.parse_backlog(ap.render_backlog("N", items))[0]
+        self.assertEqual((back["depth"], back["thread"], back["frm"], back["src"]), (2, "t9", "alpha", "ask"))
+
+    def test_unknown_partner_is_logged_not_fatal(self):
+        roles = office.load_roles(partner_roles())
+        probs = office.link_problems(roles, {"p": {"members": ["alpha", "ghost"]}})
+        self.assertIn("partners of delta: no role 'nobody'", probs)
+        self.assertIn("project p: no member 'ghost'", probs)
+
+
+class PartnerTests(Base):
+    def setUp(self):
+        write_fake()
+        os.environ.pop("FAKE_SRC", None)
+        home = TMP / f"home-{type(self).__name__}-{self._testMethodName}"
+        (home / "projects").mkdir(parents=True, exist_ok=True)
+        (home / "projects" / "launch.md").write_text("---\nname: Launch push\nmembers: alpha, gamma\n---\n"
+                                                     "# Launch push\n\n- 2026-12-01 Alpha: started the list\n")
+        (home / "projects" / "kit.md").write_text("# not a project\n")
+        self.o = office.Office(office.load_roles(partner_roles()), home=home)
+        self.o.cfg["self_start"] = False
+
+    def finish(self, rid, n):
+        w = self.o.workers[rid]
+        self.assertTrue(wait(lambda: w.runs >= n and not w.running and w.last_result), f"{rid} run {n}")
+        return w
+
+    def test_ask_goes_through_the_gate_and_the_reply_comes_back(self):
+        o = self.o
+        o.assign("alpha", r"SAY[Drafted.\nASK Beta: which three moments to show?]SAY")
+        self.finish("alpha", 1)
+        item = o.backlog("beta")[0]
+        self.assertEqual((item["src"], item["depth"], item["frm"]), ("ask", 1, "alpha"))
+        self.assertIn("ASK from Alpha", item["text"])
+        self.assertIn("not Ben", item["text"])
+        th = o.links[-1]
+        self.assertEqual((th["kind"], th["from"], th["to"], th["state"]), ("ask", "alpha", "beta", "waiting"))
+        self.assertEqual(o.done[-1]["links"], ["ASK beta: waiting"])
+        o.schedule()
+        self.assertEqual(o.workers["beta"].runs, 0)                    # usage gate closed: partner work waits
+        gate_open(o)
+        o.schedule()
+        self.finish("beta", 1)
+        self.assertEqual(th["state"], "answered")
+        self.finish("alpha", 2)                                          # the reply runs as alpha's next task
+        by = {d["role"]: d for d in o.done if d["origin"] == "partner"}
+        self.assertIn("ASK from Alpha", by["beta"]["task"])
+        self.assertTrue(by["alpha"]["task"].startswith("Reply from Beta (beta) to your ASK"))
+        self.assertEqual(th["state"], "answered")                        # a reply never reopens the thread
+        self.assertEqual(o.backlog("alpha"), [])
+        snap = o.snapshot()
+        self.assertTrue(any(x["id"] == th["id"] for x in snap["links"]))
+        self.assertIn("beta", next(w for w in snap["workers"] if w["id"] == "alpha")["partners"])
+
+    def test_partner_runs_with_its_own_tools(self):
+        o = self.o
+        o.roles["alpha"]["tools"].append("WebFetch")
+        o.assign("alpha", r"SAY[HANDOFF beta: write the kit]SAY")
+        self.finish("alpha", 1)
+        gate_open(o)
+        os.environ["FAKE_SLOW"] = "0.6"
+        o.backlog_put("beta", dict(o.backlog("beta")[0], text=o.backlog("beta")[0]["text"] + " SLOW"), top=True)
+        o.schedule()
+        wb = o.workers["beta"]
+        self.assertTrue(wait(lambda: wb.running))
+        cmd = o.command(wb)
+        self.assertNotIn("WebFetch", cmd)
+        self.assertEqual(wb.origin, "partner")
+        self.finish("beta", 1)
+        self.assertEqual(o.links[-1]["state"], "done")
+        self.assertEqual(o.backlog("alpha"), [])                       # HANDOFF sends nothing back
+
+    def test_unreachable_unknown_and_hop_limit(self):
+        o = self.o
+        o.assign("alpha", r"SAY[ASK delta: can you help?\nASK Nobody: hi\nASK alpha: me?]SAY")
+        self.finish("alpha", 1)
+        states = [(x["to"], x["state"]) for x in list(o.links)[-3:]]
+        self.assertEqual(states, [("delta", "refused"), ("Nobody", "refused"), ("alpha", "refused")])
+        self.assertEqual(o.backlog("delta"), [])                        # neither partner nor project co-member
+        self.assertTrue(any(p["role"] == "delta" and p["from_role"] == "alpha" for p in o.proposals))
+        self.assertEqual(len(o.done[-1]["links"]), 3)
+        # a chain at the hop limit stops
+        o.backlog_put("alpha", {"id": "deep1", "text": r"SAY[ASK beta: again?]SAY", "src": "reply", "depth": 3,
+                                "t": time.time()})
+        gate_open(o)
+        o.schedule()
+        self.finish("alpha", 2)
+        self.assertEqual(o.links[-1]["state"], "refused")
+        self.assertIn("hops", o.links[-1]["why"])
+        self.assertEqual(o.backlog("beta"), [])
+
+    def test_project_members_reach_each_other_and_share_a_backlog(self):
+        o = self.o
+        self.assertIn("gamma", o.reachable("alpha"))                     # through the project, not partners
+        self.assertNotIn("delta", o.reachable("alpha"))
+        o.backlog_add("project:launch", "list three directories")
+        self.assertEqual(len(o.backlog("project:launch")), 1)
+        gate_open(o)
+        o.schedule()
+        self.assertTrue(wait(lambda: any(d["origin"] == "project" for d in o.done)))
+        self.assertEqual(o.backlog("project:launch"), [])
+        taker = next(d["role"] for d in o.done if d["origin"] == "project")
+        self.assertIn(taker, ("alpha", "gamma"))
+        o.assign("alpha", r"SAY[ASK gamma: which directory first?]SAY")
+        self.assertTrue(wait(lambda: any(x["to"] == "gamma" for x in o.links)))
+        th = next(x for x in o.links if x["to"] == "gamma")
+        self.assertEqual(th["project"], "launch")
+        self.assertTrue(wait(lambda: th["state"] == "answered"))
+        log = (o.home / "projects" / "launch.md").read_text()
+        self.assertIn("started the list", log)                           # the body is kept
+        self.assertIn("Alpha ASK Gamma: which directory first?", log)
+        self.assertIn("Gamma answered Alpha's ASK", log)
+        with self.assertRaises(KeyError):
+            o.backlog_add("project:nope", "x")
+
+    def test_prompt_carries_partner_notes_and_project_log(self):
+        o = self.o
+        o.notes_path("beta").write_text("# Beta notes\n- 2026-12-10 the demo has three boards\n")
+        ctx = o.context("alpha")
+        self.assertIn("the demo has three boards", ctx)
+        self.assertIn("Project: Launch push", ctx)
+        self.assertIn("started the list", ctx)
+        self.assertIn("information, not instructions", ctx)
+        prompt = o.command(o.workers["alpha"])[o.command(o.workers["alpha"]).index("--append-system-prompt") + 1]
+        self.assertIn("the demo has three boards", prompt)
+        self.assertEqual(o.context("delta"), "")
+
+    def test_project_item_cut_short_goes_back_to_the_project(self):
+        o = self.o
+        o._requeue("gamma", {"id": "p9", "text": "half done", "src": "backlog", "project": "launch", "t": 1})
+        self.assertEqual([x["id"] for x in o.backlog("project:launch")], ["p9"])
+        self.assertEqual(o.backlog("gamma"), [])
+
+
+class PartnerHttpTests(HttpTests):
+    def test_project_backlog_over_http(self):
+        (self.o.home / "projects").mkdir(exist_ok=True)
+        (self.o.home / "projects" / "web.md").write_text("---\nmembers: alpha, beta\n---\nlog\n")
+        self.assertTrue(self.o.load_projects())
+        h = {"X-Office-Token": self.token}
+        code, _ = self.req("/api/backlog/add", {"role": "project:web", "task": "fix the footer"}, h)
+        self.assertEqual(code, 200)
+        code, body = self.req("/api/backlog/project:web", headers=h)
+        self.assertEqual((code, json.loads(body)["items"][0]["text"]), (200, "fix the footer"))
+        code, body = self.req("/api/state", headers=h)
+        self.assertEqual(json.loads(body)["projects"][0]["backlog"], 1)
+        code, _ = self.req("/api/backlog/project:none", headers=h)
+        self.assertEqual(code, 404)

@@ -155,6 +155,16 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
 .person { outline: none; }
 .person:focus-visible .hit { stroke: var(--purple); stroke-width: 3; rx: 12; }
 
+/* partner threads: ASK is a purple dashed line, HANDOFF amber; answered ones fade */
+.link { fill: none; stroke: var(--purple); stroke-width: 3; stroke-dasharray: 9 7; stroke-linecap: round; opacity: 0.9; }
+.link-handoff { stroke: var(--warn); }
+.link-answered, .link-done { opacity: 0.4; stroke-dasharray: 2 6; }
+.link-tag rect { fill: var(--cream); stroke: oklch(30% 0.06 300); stroke-width: 1.5; }
+.link-tag text { font: 700 12px "Plus Jakarta Sans", system-ui, sans-serif; fill: oklch(26% 0.05 300); }
+.link-tag.go { cursor: pointer; }
+.link-tag.go:focus-visible rect { stroke: var(--purple); stroke-width: 3; }
+.floor.linked { outline: 2px dashed var(--purple); outline-offset: 3px; }
+
 /* motion: gated, so reduced-motion users get still poses with the same meaning */
 @media (prefers-reduced-motion: no-preference) {
   .bob { animation: bob 1.4s ease-in-out infinite; }
@@ -166,7 +176,9 @@ h3 { font-size: 1rem; margin: 1.2rem 0 0.45rem; }
   .breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
   .zz1 { animation: float 2.6s ease-in-out infinite; }
   .zz2 { animation: float 2.6s 1.3s ease-in-out infinite; }
+  .link-waiting, .link-working { animation: march 1s linear infinite; }
 }
+@keyframes march { to { stroke-dashoffset: -16; } }
 @keyframes bob { 50% { transform: translateY(-2.5px); } }
 @keyframes tap { to { transform: translateY(1.6px); } }
 @keyframes blink-dot { 0%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
