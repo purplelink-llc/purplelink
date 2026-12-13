@@ -70,14 +70,14 @@ image = (
         "idna>=3.15",
         "python-docx==1.1.2",
         "lxml>=6.1.0,<7",
-        "bibtexparser>=1.3,<2",
+        "bibtexparser==1.4.4",
         "httpx==0.27.2",
         "markitdown[pdf,docx,pptx,xlsx]==0.1.6",
         # Paper Review (paid) tool deps
-        "pdfplumber>=0.11,<1",
-        "pdf2image>=1.17,<2",
+        "pdfplumber==0.11.11",
+        "pdf2image==1.17.1",
         "pillow>=13.0.0,<14",
-        "pypdf>=6.19,<7",   # PDF annotation rendering
+        "pypdf==6.21.4",   # PDF annotation rendering
     )
     # Append paranoid hardening to the texmf config via the Debian texmf.d
     # mechanism, then verify it took effect at build time (fail the build if not).
