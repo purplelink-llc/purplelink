@@ -68,6 +68,9 @@ for line in sys.stdin:
         reply = "blocked on two commands"
         denials = [{"tool_name": "Bash", "tool_use_id": "t1", "tool_input": {"command": "npm test --watch=false"}},
                    {"tool_name": "Bash", "tool_use_id": "t2", "tool_input": {"command": "git push origin office/x"}}]
+        if os.environ.get("FAKE_DENIALS"):
+            denials = [{"tool_name": "Bash", "tool_use_id": f"t{i}", "tool_input": {"command": c}}
+                       for i, c in enumerate(json.loads(os.environ["FAKE_DENIALS"]))]
     out({"type": "result", "subtype": "success", "is_error": False, "result": reply, "session_id": sid,
          "num_turns": 2, "duration_ms": 5, "usage": {"output_tokens": 3}, "total_cost_usd": 0.0,
          "permission_denials": denials})
@@ -1133,6 +1136,10 @@ class ManagerTests(GhBase):
 
 
 class PermissionTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.o.cfg["auto_perm"] = False      # Ben's manual flow; the office's own answers are in AutonomyTests
+
     def test_patterns_and_limits(self):
         self.assertEqual(ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": "gh pr create --x"}}),
                          "Bash(gh pr create:*)")
@@ -1368,6 +1375,166 @@ class IdeaHttpTests(HttpTests):
         page = {**tok, "Origin": f"http://127.0.0.1:{self.port}", "Host": f"127.0.0.1:{self.port}"}
         self.assertEqual(self.req("/api/idea/send", {"id": "x", "routes": []}, page)[0], 400)
         self.assertEqual(self.req("/api/idea/route", {"text": ""}, page)[0], 400)
+
+
+class AutonomyPureTests(unittest.TestCase):
+    ROOTS = [Path("/w/_worktrees"), Path("/w/role")]
+
+    def test_auto_perm_decisions(self):
+        cases = [
+            # routine: added for good
+            ("Bash(scripts/check.sh:*)", "scripts/check.sh --fast", "always", "Bash(scripts/check.sh:*)"),
+            ("Bash(bash scripts/check-life-diff.sh:*)", "bash scripts/check-life-diff.sh", "always", None),
+            ("Bash(RUBBLEFRONT_CUT=1:*)", "RUBBLEFRONT_CUT=1 bash scripts/cut.sh a", "always",
+             "Bash(RUBBLEFRONT_CUT=1 bash scripts/cut.sh:*)"),                       # names the command, not the var
+            ("Bash(/Applications/Godot.app/Contents/MacOS/Godot:*)",
+             "/Applications/Godot.app/Contents/MacOS/Godot --headless -s t.gd", "always", None),
+            ("Bash(git ls-tree:*)", "git ls-tree HEAD", "always", None),
+            ("Bash(git count-objects:*)", "git count-objects -v", "always", None),
+            ("Bash(ps:*)", "ps aux", "always", None),
+            ("EnterWorktree", "", "always", None),
+            ("Bash(/w/_worktrees/r/x/scripts/t.sh:*)", "/w/_worktrees/r/x/scripts/t.sh", "always", None),
+            # narrow and local: this task only
+            ("Bash(jq:*)", "jq . a.json", "once", "Bash(jq:*)"),
+            ("Bash(git stash:*)", "git stash list", "once", None),
+            ("Bash(LIFE_DIFF_RULES_OK=1:*)", "LIFE_DIFF_RULES_OK=1 python3 t.py", "once",
+             "Bash(LIFE_DIFF_RULES_OK=1 python3 t.py:*)"),
+            ("NotebookEdit", "", "once", None),
+            # left for Ben
+            ("Bash(rm:*)", "rm a.txt", "ask", None),
+            ("Bash(git reset:*)", "git reset --hard", "ask", None),
+            ("Bash(scripts/post.sh:*)", "scripts/post.sh", "ask", None),
+            ("Bash(node:*)", "node -e x", "ask", None),
+            ("Bash(bash:*)", "bash -c 'echo hi'", "ask", None),
+            ("Bash(tar:*)", "tar xf /etc/x.tar", "ask", None),                      # outside the roots
+            ("Bash(DEVELOPER_DIR=\"/Volumes/Extreme:*)", 'DEVELOPER_DIR="/Volumes/Extreme SSD/X" xcodebuild', "ask", None),
+            ("Bash", "", "ask", None), ("Bash(*)", "", "ask", None), ("WebFetch(domain:*)", "", "ask", None),
+            ("Bash(jq:*)", "jq . a | sh", "ask", None),
+            ("Bash(open:*)", "open https://x", "ask", None),
+            # never
+            ("Bash(git push:*)", "git push origin x", "deny", None),
+            ("Bash(curl:*)", "curl x", "deny", None),
+            ("Bash(launchctl kickstart:*)", "launchctl kickstart x", "deny", None),
+            ("Bash(sudo:*)", "sudo ls", "deny", None),
+            ("Bash(rm PAUSE:*)", "rm PAUSE", "deny", None),
+            ("Bash(python3 scripts/social/social.py:*)", "python3 scripts/social/social.py post", "deny", None),
+            ("Bash(A=1:*)", "A=1 git push origin x", "deny", None),                  # the grant it would make is refused
+        ]
+        for pat, cmd, want, grant in cases:
+            d, why, g = ap.auto_perm(pat, cmd, self.ROOTS)
+            self.assertEqual(d, want, f"{pat} {cmd}: {why}")
+            if grant:
+                self.assertEqual(g, grant)
+            if d in ("always", "once"):
+                self.assertTrue(ap.grant_check(g)[0], g)
+        self.assertEqual(ap.auto_perm("Bash(foo:*)", "foo", self.ROOTS, kit={"Bash(foo:*)"})[0], "always")
+
+    def test_routine_tools_are_safe_and_on_every_worker(self):
+        for t in ap.ROUTINE_TOOLS:
+            self.assertTrue(ap.grant_check(t)[0], t)
+        self.assertIn("Bash(scripts/test.sh:*)", ap.ROUTINE_TOOLS)
+        self.assertIn("Bash(git ls-tree:*)", ap.ROUTINE_TOOLS)
+
+    def test_ask_kind_and_screen(self):
+        self.assertEqual(ap.ask_kind("x\nNEEDS BEN: q\n**ASK-KIND:** routine\nRECOMMEND: a"), "routine")
+        self.assertEqual(ap.ask_kind("NEEDS BEN: q\nASK-KIND: Ben"), "ben")
+        self.assertIsNone(ap.ask_kind("NEEDS BEN: q"))
+        self.assertEqual(ap.can_autoresolve("routine", "Which order first?", "alphabetical")[0], True)
+        self.assertFalse(ap.can_autoresolve("ben", "Which order?", "a")[0])
+        self.assertFalse(ap.can_autoresolve(None, "Which order?", "a")[0])
+        self.assertFalse(ap.can_autoresolve("routine", "Which order?", None)[0])
+        for q, rec in [("Should I post it?", "yes"), ("Which one?", "publish the draft"), ("Email them?", "no"),
+                       ("Send it now?", "yes"), ("Price at $5?", "yes"), ("Use my account?", "yes"),
+                       ("Delete old files?", "yes"), ("Sign in to itch?", "yes"), ("Trademark ok?", "yes"),
+                       ("Pay for the plan?", "yes"), ("Which listing?", "the first"), ("Legal wording?", "keep"),
+                       ("Has the token been rotated?", "rotate it now"), ("Open this URL in a browser?", "yes"),
+                       ("May I run pdflatex in my shell?", "yes, allow it"), ("Can you run the search?", "yes"),
+                       ("Please run the one command above", "run it yourself"), ("Start the print?", "print it"),
+                       ("Which journal should this target?", "TMIS")]:
+            self.assertFalse(ap.can_autoresolve("routine", q, rec)[0], q)
+
+
+class AutonomyTests(Base):
+    def test_denials_are_decided_by_the_office_and_the_task_reruns(self):
+        args_log = TMP / f"args-{self._testMethodName}.log"
+        os.environ.update(FAKE_DENIALS=json.dumps(["scripts/check.sh --fast", "jq . a.json", "git push origin x",
+                                                   "rm a.txt"]), FAKE_ARGS_LOG=str(args_log))
+        try:
+            self.o.assign("alpha", "DENYME please")
+            w = self.o.workers["alpha"]
+            self.assertTrue(wait(lambda: w.runs == 2 and not w.running, 15))
+        finally:
+            os.environ.pop("FAKE_DENIALS"); os.environ.pop("FAKE_ARGS_LOG")
+        self.assertIn("Bash(scripts/check.sh:*)", w.role["tools"])                # always: on the role now
+        self.assertNotIn("Bash(jq:*)", w.role["tools"])                           # once: that run only
+        self.assertEqual(w.perm_request["patterns"], ["Bash(rm:*)"])               # left for Ben
+        self.assertTrue(w.last_result["task"].startswith("The office allowed"))
+        self.assertIn("DENYME please", w.last_result["task"])
+        second = json.loads(args_log.read_text().splitlines()[-1])
+        allowed = second[second.index("--allowedTools") + 1: second.index("--disallowedTools")]
+        for t in ("Bash(jq:*)", "Bash(scripts/check.sh:*)", "Bash(git ls-tree:*)", "Bash(ps:*)"):
+            self.assertIn(t, allowed)
+        self.assertIn("Bash(git push:*)", second[second.index("--disallowedTools"):])   # DENY still wins
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        dec = {e["pattern"]: e["decision"] for e in evs if e["ev"] == "auto-perm"}
+        self.assertEqual(dec, {"Bash(scripts/check.sh:*)": "always", "Bash(jq:*)": "once", "Bash(rm:*)": "ask"})
+        self.assertTrue(any(e["ev"] == "perm-denied" and "Bash(git push:*)" in e["refused"] for e in evs))
+        snap = self.o.snapshot_worker("alpha")
+        self.assertEqual({a["scope"] for a in snap["auto_perms"]}, {"always", "once"})
+        self.assertTrue(any(e["kind"] == "auto-perm" for e in w.events))
+
+    def test_a_grant_that_does_not_take_goes_to_ben(self):
+        w = self.o.workers["alpha"]
+        left = self.o._auto_perms(w, ["Bash(jq:*)"], {"Bash(jq:*)": "jq . a"}, [])
+        self.assertEqual(left, [])
+        left = self.o._auto_perms(w, ["Bash(jq:*)"], {"Bash(jq:*)": "jq . a"}, [])
+        self.assertEqual(left, ["Bash(jq:*)"])
+
+    def test_switch_off_leaves_everything_for_ben(self):
+        self.o.cfg["auto_perm"] = False
+        w = self.o.workers["alpha"]
+        self.assertEqual(self.o._auto_perms(w, ["Bash(scripts/x.sh:*)"], {}, []), ["Bash(scripts/x.sh:*)"])
+
+    def ask(self, block):
+        self.o.assign("alpha", "SAY[partial.\\nNEEDS BEN: which order first?\\n" + block + "]SAY")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.waiting_ben and not w.running and not w.ask_fixing))
+        return w
+
+    def test_routine_ask_is_answered_after_the_wait(self):
+        w = self.ask("ASK-KIND: routine\\nRECOMMEND: alphabetical\\nWHY: either works\\n"
+                     "OPTION: alphabetical :: a\\nOPTION: newest :: b")
+        self.assertEqual(w.ask_kind, "routine")
+        self.o.autoresolve_asks()                             # 20 minutes have not passed
+        self.assertEqual(w.waiting_ben, "which order first?")
+        w.ask_t -= 21 * 60
+        self.o.autoresolve_asks()
+        self.assertTrue(wait(lambda: w.runs == 2 and not w.running))
+        self.assertIsNone(w.waiting_ben)
+        self.assertTrue(w.last_result["task"].startswith("Ben is away: go with your recommendation (alphabetical)"))
+        d = next(x for x in self.o.done if x.get("needs_ben") == "which order first?")
+        self.assertEqual((d["decided"]["reply"], d["status"]), ("alphabetical", "new"))   # stays in Ben's tray
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        self.assertEqual(len([e for e in evs if e["ev"] == "ask-auto"]), 1)
+
+    def test_ben_asks_and_screened_asks_wait(self):
+        for block in ("ASK-KIND: ben\\nRECOMMEND: alphabetical\\nOPTION: a :: b\\nOPTION: c :: d",
+                      "ASK-KIND: routine\\nRECOMMEND: post it alphabetical\\nOPTION: a :: b\\nOPTION: c :: d",
+                      "ASK-KIND: routine\\nOPTION: a :: b\\nOPTION: c :: d"):
+            w = self.ask(block)
+            w.ask_t -= 3600
+            self.o.autoresolve_asks()
+            time.sleep(0.3)
+            self.assertEqual(w.waiting_ben, "which order first?", block)
+            self.o.assign("alpha", "next")                    # Ben answers; clean slate for the next block
+            self.assertTrue(wait(lambda: not w.running and w.last_result["task"] == "next"))
+        self.assertFalse(any(json.loads(l)["ev"] == "ask-auto"
+                             for l in (self.o.home / "log.jsonl").read_text().splitlines()))
+
+    def test_rules_tell_workers_to_decide_routine_choices(self):
+        self.assertIn("Decide routine choices yourself", office.OFFICE_RULES)
+        self.assertIn("ASK-KIND:", office.OFFICE_RULES)
+        self.assertIn("ASK-KIND", office.ASK_FIX)
 
 
 class AutopilotMcpTests(unittest.TestCase):

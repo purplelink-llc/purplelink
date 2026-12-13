@@ -32,6 +32,33 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
 - **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting (Ben's, backlog, events, self-start and
   the manager's reviews). Run log: `~/.purplelink/office/log.jsonl`.
 
+## Autonomy (Ben 2026-12-13)
+
+Ben asked for workers that run on their own for routine work. The office now answers routine permission requests and routine questions itself. The never-list and anything outward still wait for Ben.
+
+**Permissions**
+- `autopilot.ROUTINE_TOOLS` go to every worker on top of its role's tools:
+  - `ps`, `set`, `for`, `mkdir`, `EnterWorktree`;
+  - read-only git subcommands such as `ls-tree`, `cat-file`, `rev-list`, `describe` and `reflog`;
+  - the repo test scripts `scripts/test.sh`, `scripts/test-isolated.sh` and `scripts/check-life-diff.sh`.
+- When a run is denied a tool, `autopilot.auto_perm` decides:
+  - **always** (added to the role): repo scripts run in a worktree or the role's folder, known dev tools (Godot, TinyTeX, xcodebuild, pytest…), read-only git and harmless local commands. For an env-prefixed command, the grant names the command too, for example `Bash(RUBBLEFRONT_CUT=1 bash scripts/cut.sh:*)`, never the variable alone.
+  - **once** (this task only): other narrow local commands that pass `grant_check`.
+  - **deny**: the never-list (push, PR create/merge, curl, netlify, sudo, rm -rf, launchctl changes, PAUSE, social, mail, uploads, queue approve), plus anything whose grant would be refused.
+  - **ask** (stays on the page for Ben): outward, destructive, money or account words; wide patterns (`Bash`, wildcards, a bare `git`/`python3`/`node`…, `bash -c`); environment values with spaces or quotes; absolute paths outside `_worktrees` and the role's folder.
+- After an always or once, the worker reruns the blocked task in a new process, because new tools need a new CLI process.
+- If a pattern the office allowed is refused again within 30 minutes, it goes to Ben, so a grant that doesn't take can never loop.
+- Every decision is logged as `ev: "auto-perm"` with its reason. The worker's card shows "Auto-approved … for good / for one task".
+- Switch: `"auto_perm": false` in `autopilot.json`.
+
+**Questions**
+- The rules tell workers to decide routine choices themselves and note them: scope, order, wording, which item first, whether to carry on.
+- They ask only for money, anything outward, accounts or sign-ins, legal or trademark, deleting user data, pricing or product direction, or something only Ben can do.
+- The ask block gains `ASK-KIND: routine|ben`.
+- A routine ask with a RECOMMEND is answered "Ben is away: go with your recommendation" after `ask_autoresolve_min` minutes (default 20).
+  - It is never answered when it is marked `ben`, has no RECOMMEND, or its question or recommendation hits `autopilot.ASK_SCREEN`. The screen covers money, posting, publishing, email, sending, listings, accounts, passwords, sign-ins, deleting, prices, legal, trademark, tokens and secrets, the browser, permissions, "can you…", "may I…", printing and research direction.
+  - Each answer is logged as `ev: "ask-auto"`. The Done entry stays in Ben's tray marked "decided for you: …", and his follow-up can reverse it.
+
 ## Ideas (tap Ben)
 
 Tapping Ben (the Shiba) opens **Ideas**: one box, "Give the office an idea", and **Route**.
