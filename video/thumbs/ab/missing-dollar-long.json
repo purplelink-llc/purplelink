@@ -1,0 +1,31 @@
+[
+ {
+  "id": "missing-dollar-long-thumb-A",
+  "kind": "long",
+  "msg": "Missing $ inserted",
+  "n": 5,
+  "unit": "causes",
+  "sub": "and the fix for each",
+  "variant": "A"
+ },
+ {
+  "id": "missing-dollar-long-thumb-B",
+  "kind": "diff",
+  "hook": "5 fixes",
+  "before": "! Missing $ inserted.",
+  "after": "PDF builds",
+  "variant": "B"
+ },
+ {
+  "id": "missing-dollar-long-thumb-C",
+  "kind": "focus",
+  "hook": "Which\none?",
+  "lines": [
+   "LaTeX Error:",
+   "Missing $ inserted."
+  ],
+  "hl": "Missing $ inserted",
+  "big": "5",
+  "variant": "C"
+ }
+]
