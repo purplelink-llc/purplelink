@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Underfull \hbox: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX warning 'Underfull \hbox (badness 10000)' means: a real log excerpt, three usual causes (narrow text blocks, hyphenation switched off, phrases that cannot break) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/underfull-hbox/">
+    <meta property="og:title" content="Underfull \hbox: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX warning 'Underfull \hbox (badness 10000)' means: a real log excerpt, three usual causes (narrow text blocks, hyphenation switched off, phrases that cannot break) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/underfull-hbox/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Underfull \hbox: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX warning 'Underfull \hbox (badness 10000)' means: a real log excerpt, three usual causes (narrow text blocks, hyphenation switched off, phrases that cannot break) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Underfull \hbox: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Underfull \\hbox: what it means and how to fix it",
+      "description": "What the LaTeX warning 'Underfull \\hbox (badness 10000)' means: a real log excerpt, three usual causes (narrow text blocks, hyphenation switched off, phrases that cannot break) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/underfull-hbox/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/underfull-hbox/",
+      "inLanguage": "en",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-13",
+      "dateModified": "2026-12-13",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I ignore Underfull \\hbox warnings?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Often, yes. A badness of 1000 to 2000 is a slightly loose line that most readers will not notice. A badness of 10000 can mean a visible gap, so look at that line in the PDF and fix it if the spacing looks wrong."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does badness 10000 mean?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Badness is TeX's score for how far the glue in a line had to stretch, from 0 to 10000. 10000 is the top of the scale: the line was stretched as far as it would go and still did not fill the width."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does an Underfull \\hbox mean text is missing?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The line is complete and sits inside the margins. The warning is about the spacing between its words."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Underfull \\hbox",
+          "item": "https://purplelink.llc/latex-errors/underfull-hbox/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Underfull \hbox</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-13">December 13, 2026</time></p>
+        <p class="post-lede">TeX had to stretch the spaces in a line further than it likes, so the line looks loose. The number in the message, the badness, says how far.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>TeX builds each line of a paragraph from words and the glue between them, and it can stretch that glue a little to make a line reach both margins. Underfull means a line needed more stretch than TeX finds acceptable, so the gaps between its words are wider than they should be. The number in brackets is the badness, a score from 0 to 10000 for how far the glue had to stretch. TeX only reports a line above 1000, and 10000 means the line was stretched as far as it could go and still came up short. It is a warning: the PDF is produced and the line stays inside the margins, it just looks loose.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers the warning. The phrase in <code>\mbox</code> cannot be split, so TeX has no choice about where it goes:</p>
+        <pre><code>\documentclass{article}
+\begin{document}
+\begin{minipage}{6cm}
+We report the effect of \mbox{difference-in-differences estimation} on the outcome measures across all of the sites in the study.
+\end{minipage}
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), it writes this to the <code>.log</code> file:</p>
+        <pre><code>Underfull \hbox (badness 10000) in paragraph at lines 4--5
+[]\OT1/cmr/m/n/10 We re-port the ef-fect of
+ []
+
+Underfull \hbox (badness 10000) in paragraph at lines 4--5
+[]
+ []</code></pre>
+        <p><code>badness 10000</code> is the score. <code>in paragraph at lines 4--5</code> gives the source lines of the whole paragraph, not of the loose line alone. The next line prints the start of the offending line, with the hyphenation points TeX had available marked by hyphens. Here it is <code>We report the effect of</code>, a short line that stops early because the unbreakable phrase did not fit after it. The second message prints only <code>[]</code>: that line holds the <code>\mbox</code> and nothing else.</p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the warning, the After file does not (or, for cause 2, gives far less).</p>
+        <h3>1. A narrow text block</h3>
+        <p>In a narrow <code>minipage</code>, a <code>p{...}</code> table column or a narrow column of any kind, a line holds few words, so one long word or a missing hyphenation point leaves a big gap. Setting the text ragged on the right removes the stretching and the warning with it.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\begin{minipage}{3.2cm}
+Responses were collected anonymously, then pseudonymized, and finally cross-referenced.
+\end{minipage}
+% Underfull \hbox (badness 10000) in paragraph at lines 4--5</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\begin{minipage}{3.2cm}
+\raggedright
+Responses were collected anonymously, then pseudonymized, and finally cross-referenced.
+\end{minipage}</code></pre>
+        <p>A table column set with <code>p{1.6cm}</code> gave the same warning at a milder badness of 2343. The usual fix for a column is to widen it, or to set it ragged with <code>&gt;{\raggedright\arraybackslash}p{1.6cm}</code> from the <code>array</code> package.</p>
+        <h3>2. Hyphenation switched off</h3>
+        <p>Some templates and class files set <code>\hyphenpenalty=10000</code> to stop words from being split. Without hyphens TeX can only change the gaps, so in a narrow measure it reports one warning per line. If you set it yourself, remove it.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\hyphenpenalty=10000
+\exhyphenpenalty=10000
+% five Underfull \hbox (badness 10000) warnings in a 6 cm paragraph</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>% both lines deleted: one warning left, at badness 1325</code></pre>
+        <p>Restoring hyphenation turned five warnings into one, and the one that remains is mild. Look at that line in the PDF before deciding whether it needs more.</p>
+        <h3>3. A phrase TeX cannot break</h3>
+        <p>Anything inside <code>\mbox</code> is one unbreakable box, and so is a <code>\texttt</code> word, which is never hyphenated. When such a phrase does not fit at the end of a line, TeX moves it to the next line and the line before it is left loose. Remove the <code>\mbox</code>, or reword so the phrase falls elsewhere.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>We report the effect of \mbox{difference-in-differences estimation} on the outcome measures
+% Underfull \hbox (badness 10000) in paragraph at lines 4--5</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>We report the effect of difference-in-differences estimation on the outcome measures</code></pre>
+        <p>A long <code>\texttt</code> word in a narrow block can produce this warning together with an Overfull one, because the word is too wide as well. Fix that with the options on the <a href="/latex-errors/overfull-hbox/">Overfull \hbox</a> page.</p>
+
+        <h2>How to find the line</h2>
+        <p>There is no <code>l.</code> marker and no <code>?</code> prompt for a warning. The log gives the line range of the paragraph and prints the words that start the loose line, so search the PDF for them. The <code>draft</code> class option marks overfull lines with a black bar, but it does not mark underfull ones, so you have to find the line by its text.</p>
+        <p>Because this is a warning, TeX does not stop for it even in a terminal run. The message scrolls past and the only record is the <code>.log</code> file, so search that file for <code>Underfull</code>.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: the Build Results panel lists warnings and notes as well as errors, in plain language, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the build does not stop for a warning. Scroll the console window, or open the <code>.log</code> file next to your source, and search for <code>Underfull</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/overfull-hbox/">Overfull \hbox</a>: the opposite warning, when a line is too wide for the text block.</li>
+          <li><a href="/latex-errors/citation-undefined/">Citation `x' undefined</a>: the other warning worth clearing before submission.</li>
+        </ul>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Can I ignore Underfull \hbox warnings?</summary><div class="faq-body">Often, yes. A badness of 1000 to 2000 is a slightly loose line that most readers will not notice. A badness of 10000 can mean a visible gap, so look at that line in the PDF and fix it if the spacing looks wrong.</div></details>
+        <details><summary>What does badness 10000 mean?</summary><div class="faq-body">Badness is TeX's score for how far the glue in a line had to stretch, from 0 to 10000. 10000 is the top of the scale: the line was stretched as far as it would go and still did not fill the width.</div></details>
+        <details><summary>Does an Underfull \hbox mean text is missing?</summary><div class="faq-body">No. The line is complete and sits inside the margins. The warning is about the spacing between its words.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:underfull-hbox:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:underfull-hbox:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
