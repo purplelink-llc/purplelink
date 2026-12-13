@@ -58,6 +58,8 @@ for line in sys.stdin:
         reply = msg.split("SAY[", 1)[1].split("]SAY", 1)[0].replace("\\n", "\n")
     if "BRANCHWORK" in msg:
         reply = "committed.\nBRANCH: " + os.environ["FAKE_BRANCH"] + "\nWORKTREE: " + os.environ["FAKE_WT"]
+    if msg.startswith("Add the ask block"):
+        reply = os.environ.get("FAKE_ASKFIX", "RECOMMEND: blue\nWHY: it is the brand colour\nOPTION: blue :: matches the site\nOPTION: red :: louder")
     if msg.startswith("Self-start"):
         reply = os.environ.get("FAKE_SELF_REPLY", "Wrote notes.\nPROPOSE [beta]: Docs page :: Write the docs page")
     open(os.environ.get("FAKE_ARGS_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
@@ -191,6 +193,12 @@ class WorkerTests(Base):
         cmd = self.o.command(w)
         self.assertEqual(cmd[cmd.index("--add-dir") + 1], str(TMP))     # workers can stay in their worktrees
         self.assertNotIn(str(TMP / "missing"), cmd)                      # a folder that is not there is skipped
+        dirs = [cmd[i + 1] for i, x in enumerate(cmd) if x == "--add-dir"]
+        self.assertIn(str(self.o.home / "alpha"), dirs)                  # its own notes folder is writable
+        if self.o.projects_of("alpha"):
+            self.assertIn(str(self.o.home / "projects"), dirs)
+        else:
+            self.assertNotIn(str(self.o.home / "projects"), dirs)
         self.o.assign("alpha", "two")
         self.assertTrue(wait(lambda: w.runs == 2 and not w.running and w.last_result["task"] == "two"))
         self.assertEqual(w.session_id, sid)
@@ -218,6 +226,54 @@ class WorkerTests(Base):
         self.assertTrue(wait(lambda: w.running and any(e["kind"] == "tool" for e in w.events)))
         self.assertEqual(self.o.message("alpha", "use blue")["delivered"], "now")
         self.assertTrue(wait(lambda: any(e["kind"] == "said" and "use blue" in e["text"] for e in w.events)))
+
+    def _pushes(self):
+        calls = []
+        self.o._push_hand = lambda rid, name, q: calls.append((rid, q))
+        return calls
+
+    def test_bare_question_gets_one_ask_block_follow_up(self):
+        calls = self._pushes()
+        self.o.assign("alpha", "QUESTIONME me")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.recommend == "blue" and not w.running))
+        self.assertEqual(w.waiting_ben, "which colour?")                        # the question is unchanged
+        self.assertEqual(w.ask_ctx["why"], "it is the brand colour")
+        self.assertEqual([x["label"] for x in w.ask_ctx["options"]], ["blue", "red"])
+        self.assertEqual(self.o.snapshot_worker("alpha")["status"], "needs_ben")
+        self.assertEqual(len(calls), 1)                                          # one phone push, not two
+        sent = [e for e in w.events if e["kind"] == "assigned" and e["text"].startswith("Add the ask block")]
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(len([d for d in self.o.done if d["role"] == "alpha"]), 1)   # no second Done entry
+        self.assertEqual(self.o.done[-1]["recommend"], "blue")
+        self.assertEqual(self.o.message("alpha", "blue")["delivered"], "queued as next task")
+
+    def test_ask_block_follow_up_never_loops(self):
+        os.environ["FAKE_ASKFIX"] = "sorry, still unsure"
+        try:
+            calls = self._pushes()
+            self.o.assign("alpha", "QUESTIONME me")
+            w = self.o.workers["alpha"]
+            self.assertTrue(wait(lambda: not w.running and not w.ask_fixing and w.runs == 1
+                                 and any(e["ev"] == "ask-fixed" for e in self._log())))
+            time.sleep(0.5)
+            self.assertEqual(len([e for e in self._log() if e["ev"] == "ask-fix"]), 1)
+            self.assertEqual(w.waiting_ben, "which colour?")
+            self.assertEqual(len(calls), 1)
+        finally:
+            os.environ.pop("FAKE_ASKFIX")
+
+    def test_full_ask_block_gets_no_follow_up(self):
+        self.o.assign("alpha", "SAY[partial.\\nNEEDS BEN: red or blue?\\nRECOMMEND: red\\nOPTION: red :: bold\\nOPTION: blue :: calm]SAY")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.waiting_ben == "red or blue?" and not w.running))
+        time.sleep(0.5)
+        self.assertFalse(any(e["ev"] == "ask-fix" for e in self._log()))
+        self.assertEqual(w.recommend, "red")
+
+    def _log(self):
+        f = self.o.home / "log.jsonl"
+        return [json.loads(l) for l in f.read_text().splitlines()] if f.exists() else []
 
     def test_needs_ben_then_answer(self):
         self.o.assign("alpha", "QUESTIONME me")
@@ -1329,6 +1385,8 @@ class PartnerTests(Base):
         prompt = o.command(o.workers["alpha"])[o.command(o.workers["alpha"]).index("--append-system-prompt") + 1]
         self.assertIn("the demo has three boards", prompt)
         self.assertEqual(o.context("delta"), "")
+        cmd = o.command(o.workers["alpha"])
+        self.assertIn(str(o.home / "projects"), [cmd[i + 1] for i, x in enumerate(cmd) if x == "--add-dir"])
 
     def test_project_item_cut_short_goes_back_to_the_project(self):
         o = self.o
