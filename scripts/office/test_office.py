@@ -1446,6 +1446,9 @@ class RecommendTests(Base):
                       {"kind": "post", "risk": "low", "needs_ben": True}):
             self.assertEqual(s("queue", risky), {"action": None, "reason": "not-now", "by": "office", "batch": False})
         self.assertFalse(s("queue", {"kind": "email", "risk": "low"})["batch"])        # a new recipient: one by one
+        for kind in ("decision", "listing", "submission"):
+            self.assertFalse(s("queue", {"kind": kind, "risk": "low"})["batch"], kind)
+        self.assertIsNone(s("proposal", {"recommend": "approve"})["action"])        # ideas: Ben's call, no default
         p = s("perm", {"patterns": ["Read", "Bash(git:*)", "Bash(npm test:*)", "Bash(git push:*)"]}, kit={"Read"})
         self.assertEqual(p["patterns"], {"Read": "always", "Bash(git:*)": "once", "Bash(npm test:*)": "once",
                                          "Bash(git push:*)": "deny"})

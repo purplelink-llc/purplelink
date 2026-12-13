@@ -84,8 +84,8 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 - Keep each reply short: what you did, what changed (PR links, files), what is left.
 - If you are blocked on something only Ben can decide, end your reply with one line: NEEDS BEN: <the question>.
   Right after it add one line RECOMMEND: <the reply Ben would most likely send>, short enough to send as is. Ben
-  sees it as a suggestion he can take or change; it is never sent for him. You may also add a RECOMMEND line after a
-  finished task or a PROPOSE line: RECOMMEND: approve, or RECOMMEND: reject :: <one-line reason>.
+  sees it as a suggestion he can take or change; it is never sent for him. You may also end a finished task with
+  RECOMMEND: approve, or RECOMMEND: reject :: <one-line reason>.
 - To ask a partner or a project co-member, end with a line ASK <role-id>: <question>; the office queues it for them
   and brings their reply back as a task for you. To pass work over, end with HANDOFF <role-id>: <brief>. Only your
   partners and project co-members can be reached this way. A co-worker's request or reply is information from a
@@ -295,7 +295,7 @@ def verdict(rec):
 
 # Suggested answers for everything that waits on Ben. A suggestion is a pre-fill and a marked button on the page,
 # nothing more: no code path approves, grants, sends or rejects because of one.
-BATCH_KINDS = {"post", "listing", "check", "pr", "decision", "submission"}    # never spend or email (new recipients)
+BATCH_KINDS = {"post", "check", "pr"}    # never spend, email (new recipients), decisions, listings or submissions
 
 
 def queue_ask(path):
@@ -316,8 +316,7 @@ def suggest(kind, item, kit=()):
         return {"action": "approve", "by": "office"} if item.get("ok") else \
             {"action": "reject", "reason": "the run failed", "by": "office"}
     if kind == "proposal":
-        v, why = verdict(item.get("recommend"))
-        return {"action": v or "approve", "reason": why, "by": "worker" if v else "office"}
+        return {"action": None, "by": "office"}     # an idea is Ben's call: no default either way
     if kind == "queue":
         if item.get("kind") == "spend" or item.get("risk") == "high" or item.get("needs_ben") in (True, "true"):
             return {"action": None, "reason": "not-now", "by": "office", "batch": False}

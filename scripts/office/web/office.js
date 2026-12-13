@@ -123,7 +123,7 @@
   }
   async function api(method, path, body) {
     const r = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined });
+      body: body ? JSON.stringify(body) : undefined, keepalive: method === "POST" });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || r.statusText);
     return d;
@@ -665,6 +665,8 @@
     }
     const act0 = document.activeElement;
     const rowFocus = act0 && act0.classList && act0.classList.contains("irow") && body.contains(act0) ? act0.dataset.row : null;
+    const btns0 = [...body.querySelectorAll("button")];
+    const btnFocus = act0 && act0.tagName === "BUTTON" && body.contains(act0) ? [btns0.indexOf(act0), act0.textContent] : null;
     const top = body.scrollTop;
     const logEl = body.querySelector(".log");
     const logBottom = !logEl || logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
@@ -678,6 +680,10 @@
       if (focus === k) { n.focus({ preventScroll: true }); if (n.setSelectionRange && n.value !== undefined) try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) { /* not a text field */ } }
     }
     body.scrollTop = top;
+    if (btnFocus && !focus && !focusKey) {
+      const b = body.querySelectorAll("button")[btnFocus[0]];
+      if (b && b.textContent === btnFocus[1]) b.focus({ preventScroll: true });
+    }
     const want = focusKey || (!focus && rowFocus);
     if (want) {
       const r = [...body.querySelectorAll(".irow")].find((x) => x.dataset.row === want) || (focusKey ? body.querySelector(".irow") : null);
@@ -894,7 +900,7 @@
 
   // ---------- suggestions: a pre-fill only, never sent or approved without Ben's own key, click or tap ----------
   // Ghost text in the box; Tab (or the "Use suggestion" chip on a phone) fills it in; Enter sends; Esc clears.
-  function suggestBox(field, text, onSend) {
+  function suggestBox(field, text, onSend, allowEmpty) {
     const chip = text ? h("button", { type: "button", class: "chip-suggest", on: { click: () => {
       field.value = text; sync(); field.focus(); } } }, "Use suggestion") : null;
     const sync = () => { if (chip) chip.hidden = !!field.value; };
@@ -908,7 +914,7 @@
     field.addEventListener("keydown", (e) => {
       if (e.key === "Tab" && !e.shiftKey && text && !field.value) { e.preventDefault(); field.value = text; sync(); }
       else if (e.key === "Escape" && field.value) { e.preventDefault(); e.stopPropagation(); field.value = ""; sync(); }
-      else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && onSend) { e.preventDefault(); if (field.value.trim()) onSend(); }
+      else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && onSend) { e.preventDefault(); if (field.value.trim() || allowEmpty) onSend(); }
     });
     sync();
     return chip ? h("div", { class: "suggest-wrap" }, chip, field) : field;
@@ -926,6 +932,7 @@
   let undo = null;                 // { keys, run, timer, label }
   let rowItems = new Map();        // row key -> item, rebuilt with the list
   let focusKey = null;             // the row to focus after the next render
+  const runBy = {};                // idea id -> the worker Ben picked to run it
 
   function inboxItems() {
     const it = [];
@@ -952,7 +959,7 @@
     }
     for (const p of state.proposals || []) {
       const s = p.suggest || {};
-      it.push({ key: `p-${p.id}`, type: "idea", p, w: workerOf(p.from_role), line: p.title || "Idea", t: p.t,
+      it.push({ key: `p-${p.id}`, type: "idea", p, runBy: runBy[p.id] || null, w: workerOf(p.from_role), line: p.title || "Idea", t: p.t,
         meta: `idea from ${nameOf(p.from_role)}`, rec: s.action, reason: s.reason || "" });
     }
     const live = it.filter((x) => !gone.has(x.key));
@@ -966,7 +973,7 @@
     if (item.type === "queue") return api("POST", `/api/queue/${action}`, { id: item.q.id, reason })
       .then((d) => { if (!d.ok) throw new Error(clip(d.output, 160) || "Refused"); });
     if (item.type === "done") return api("POST", `/api/done/${action}`, { id: item.d.id, text: reason });
-    if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.p.role });
+    if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.runBy || item.p.role });
     return Promise.reject(new Error("not a decision"));
   }
 
@@ -981,10 +988,15 @@
     list.forEach((i) => gone.add(i.key));
     const verb = action === "approve" ? "Approved" : "Rejected";
     const label = list.length > 1 ? `${verb} ${list.length}` : `${verb}: ${clip(list[0].line, 36)}`;
+    // every call starts at once (keepalive), so a page that hides mid-batch still sends the whole batch
     const run = async () => {
-      for (const i of list) {
-        try { await serverCall(i, action, reason || undefined); }
-        catch (e) { gone.delete(i.key); say(`${clip(i.line, 40)}: ${e.message}`); toast(`Not done: ${clip(e.message, 60)}`, null); }
+      const res = await Promise.allSettled(list.map((i) => serverCall(i, action, reason || undefined)));
+      const bad = list.filter((_, n) => res[n].status === "rejected");
+      bad.forEach((i) => gone.delete(i.key));
+      if (bad.length) {
+        const why = res.find((r) => r.status === "rejected").reason.message;
+        say(`${bad.length} not done: ${why}`);
+        toast(`${bad.length} not done: ${clip(why, 60)}`, null);
       }
       sheet.sig = ""; renderSheet();
     };
@@ -1018,6 +1030,8 @@
   function toast(text, onUndo) {
     const t = $("toast");
     if (!text) { t.hidden = true; return; }
+    const home = dlg.open ? dlg : document.body;
+    if (t.parentNode !== home) home.appendChild(t);
     $("toast-text").textContent = text;
     const b = $("toast-undo");
     b.hidden = !onUndo;
@@ -1028,7 +1042,7 @@
 
   // What Enter does on a row: the suggested action.
   function takeRec(item) {
-    if (item.type === "ask") { if (item.say) sendReply(item, item.say); else expand(item); return; }
+    if (item.type === "ask") { openReply(item); return; }
     if (item.type === "perm") { if (item.one && item.rec) permRow(item, item.rec); else openDog(item.w.id); return; }
     if (item.rec === "approve") decide([item], "approve");
     else if (item.rec === "reject") askReason(item);
@@ -1039,6 +1053,11 @@
     sheet.reject = item.key; focusKey = null; sheet.sig = ""; renderSheet();
     const f = $("sheet-body").querySelector(`[data-keep="why-${item.key}"]`);
     if (f) f.focus();
+  }
+  function openReply(item) {
+    sheet.open.add(item.key); sheet.sig = ""; renderSheet();
+    const ta = $("sheet-body").querySelector(`[data-keep="reply-${item.w.id}"]`);
+    if (ta) ta.focus();
   }
   function expand(item) {
     sheet.open[sheet.open.has(item.key) ? "delete" : "add"](item.key);
@@ -1067,8 +1086,7 @@
     kids.push(line);
     const acts = [];
     if (item.type === "ask") {
-      if (item.say) acts.push(markRec(btn("Send suggestion", "btn-good", () => sendReply(item, item.say)), true));
-      acts.push(btn(item.say ? "Reply" : "Answer", "", () => expand(item)));
+      acts.push(btn("Reply", item.say ? "btn-primary" : "", () => openReply(item)));
     } else if (item.type === "perm") {
       if (item.one) {
         acts.push(markRec(btn("Once", "", () => permRow(item, "once")), item.rec === "once"),
@@ -1086,7 +1104,7 @@
         autocomplete: "off", maxlength: 200 });
       const go = () => decide([item], "reject", f.value.trim());
       f.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sheet.reject = null; focusKey = item.key; sheet.sig = ""; renderSheet(); } });
-      kids.push(h("div", { class: "inline why" }, suggestBox(f, item.reason || "", go), btn("Reject", "btn-danger", go)));
+      kids.push(h("div", { class: "inline why" }, suggestBox(f, item.reason || "", go, true), btn("Reject", "btn-danger", go)));
     }
     const r = h("div", { class: "irow card", "data-row": item.key, tabindex: "-1", role: "group", "aria-label": clip(item.line, 80), "data-rec": item.rec === "approve" || item.rec === "always" || item.rec === "once" || item.rec === "send" ? "right" : item.rec === "reject" || item.rec === "deny" ? "left" : null }, ...kids);
     swipe(r, item);
@@ -1110,7 +1128,10 @@
       more.push(h("div", { class: "inline" }, suggestBox(ta, "", ask), btn("Ask", "", ask)));
       return more;
     }
-    return [h("div", { class: "text" }, clip(item.p.text, 2000)), h("p", { class: "muted small" }, `Runs as ${nameOf(item.p.role)}`)];
+    const sel = h("select", { "aria-label": "Run by", "data-keep": `runby-${item.p.id}`,
+      on: { change: () => { item.runBy = sel.value; runBy[item.p.id] = sel.value; } } },
+      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === (runBy[item.p.id] || item.p.role) ? "" : null }, w.name)));
+    return [h("div", { class: "text" }, clip(item.p.text, 2000)), h("label", { class: "field" }, h("span", {}, "Run by"), sel)];
   }
 
   // Phone: swipe right approves, left rejects (with the suggested reason). The suggested side is hinted.
@@ -1118,7 +1139,7 @@
     if (!["queue", "done", "idea"].includes(item.type)) return;
     let x0 = null, y0 = 0, dx = 0, id = null;
     r.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "mouse" || e.target.closest("button, a, input, textarea, select")) return;
+      if (e.pointerType === "mouse" || e.target.closest(".irow-acts, .card-more, .why, a, input, textarea, select")) return;
       x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
     });
     r.addEventListener("pointermove", (e) => {
@@ -1130,6 +1151,7 @@
     });
     const end = () => {
       if (x0 === null) return;
+      if (Math.abs(dx) > 8) r.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); }, { capture: true, once: true });
       x0 = null; r.classList.remove("dragging"); r.style.removeProperty("--dx"); delete r.dataset.swipe;
       if (dx > 96) decide([item], "approve");
       else if (dx < -96) decide([item], "reject", item.type === "queue" ? "" : item.reason);
