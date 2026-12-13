@@ -1276,6 +1276,251 @@ class RndFloorTests(unittest.TestCase):
             office.load_roles(d)
 
 
+# ---------- growing the office from the page: workers, floors, skills ----------
+
+SKILLS = TMP / "skills"
+for _n in ("benampel", "impeccable"):
+    (SKILLS / _n).mkdir(parents=True, exist_ok=True)
+    (SKILLS / _n / "SKILL.md").write_text("---\nname: x\n---\n")
+os.environ["OFFICE_SKILL_DIRS"] = str(SKILLS)
+
+
+def new_worker(**kw):
+    body = {"name": "Nova", "title": "Release notes", "room": "video", "brief": "You write release notes.",
+            "breed": "corgi", "outfit": "hoodie", "persona": "Calm.", "preset": "editor"}
+    body.update(kw)
+    return body
+
+
+class GrowTests(Base):
+    def setUp(self):
+        super().setUp()
+        (self.o.home / "grants.json").write_text(json.dumps({
+            "alpha": {"add": ["Read", "Edit", "Bash(ls:*)", "Bash(git commit:*)", "WebFetch", "Bash(git push:*)"]},
+            "beta": {"add": ["Read", "Edit", "Bash(ls:*)", "Bash(git commit:*)", "WebFetch", "Bash(git push:*)"]}}))
+
+    def test_kit_is_common_grants_minus_never_grantable(self):
+        k = office.grow.kit(self.o.home)
+        self.assertEqual(k, ["Read", "Edit", "Bash(ls:*)", "Bash(git commit:*)", "WebFetch"])
+        groups = {g["id"]: g["patterns"] for g in office.grow.kit_groups(k)}
+        self.assertEqual(groups["git"], ["Bash(git commit:*)"])
+        self.assertEqual(groups["edit"], ["Edit"])
+
+    def test_create_worker_loads_live_with_safe_defaults(self):
+        out = self.o.create_worker(new_worker(seeds=["First task", "Second task"], skills=["benampel"]))
+        rid = out["id"]
+        self.assertEqual(rid, "nova")
+        r = self.o.roles[rid]
+        self.assertEqual((r["room"], r["model"], r["self_start"], r["breed"]), ("video", "sonnet", False, "corgi"))
+        self.assertEqual(r["tools"], ["Read", "Edit", "Bash(ls:*)", "WebFetch"])   # editor preset: no git
+        self.assertEqual(r["cwd"], str(office.REPO))
+        self.assertTrue(Path(r["path"]).is_file())
+        self.assertEqual(Path(r["path"]).parent, self.o.home / "roles")
+        self.assertIn(rid, self.o.workers)
+        self.assertEqual([i["text"] for i in self.o.backlog(rid)], ["First task", "Second task"])
+        snap = {w["id"]: w for w in self.o.snapshot()["workers"]}[rid]
+        self.assertEqual((snap["skills"], snap["retirable"]), (["benampel"], True))
+        self.assertIn("Skill", self.o.command(self.o.workers[rid]))
+        self.assertIn("benampel", self.o.command(self.o.workers[rid])[self.o.command(self.o.workers[rid]).index(
+            "--append-system-prompt") + 1])
+        # survives a restart: the file loads like any private role
+        roles = office.load_roles(roles_dir(), self.o.home / "roles", home=self.o.home)
+        self.assertEqual(roles[rid]["name"], "Nova")
+        # the same name again is refused, a different one gets its own id
+        with self.assertRaises(ValueError):
+            self.o.create_worker(new_worker())
+        self.assertEqual(self.o.create_worker(new_worker(name="Nova B"))["id"], "nova-b")
+
+    def test_create_worker_validation(self):
+        bad = [
+            {"name": ""}, {"name": "9lives"}, {"name": "x" * 30}, {"name": "Evil\nid: alpha"},
+            {"title": "ok\ntools: Bash"}, {"title": "a---b"}, {"persona": "pipe | here"}, {"persona": "x y"},
+            {"room": "attic"}, {"room": ""}, {"breed": "cat"}, {"outfit": "cape"}, {"brief": ""},
+            {"brief": "line\n---\ntools: Bash"}, {"brief": "x" * 4001}, {"preset": "root"},
+            {"tools": ["Bash(git push:*)"]}, {"tools": ["Bash(rm -rf:*)"]}, {"tools": ["Bash"]}, {"tools": []},
+            {"skills": ["nope"]}, {"seeds": ["x" * 501]}, {"seeds": ["t"] * 21}, {"name": "Ben"}, {"name": "ben"},
+        ]
+        for kw in bad:
+            with self.assertRaises((ValueError, KeyError), msg=kw):
+                self.o.create_worker(new_worker(**kw))
+        # reserved ids and home folders get a suffix instead of colliding
+        self.assertNotIn(self.o.create_worker(new_worker(name="Digest"))["id"], ("digest",))
+        self.assertEqual(sorted(p.name for p in (self.o.home / "roles").glob("*.md")), ["digest-2.md"])
+        self.assertEqual(list((self.o.home / "roles").glob(".*.tmp")), [])
+
+    def test_full_floor_is_refused(self):
+        for k in range(4):
+            self.o.create_worker(new_worker(name=f"Pup{chr(65 + k)}", room="game"))
+        with self.assertRaises(ValueError):
+            self.o.create_worker(new_worker(name="Fifth", room="game"))
+
+    def test_create_floor_then_put_a_worker_on_it(self):
+        f = self.o.create_floor({"name": "Print shop", "art": "lab"})
+        self.assertEqual((f["id"], f["art"]), ("print-shop", "lab"))
+        rooms = {r["id"]: r for r in self.o.snapshot()["rooms"]}
+        self.assertEqual(rooms["print-shop"]["art"], "lab")
+        self.assertEqual(rooms["hq"]["art"], "hq")
+        for kw in ({"name": "Print shop"}, {"name": "HQ"}, {"name": "x", "art": "../hq"}, {"name": "a|b"}, {"name": ""}):
+            with self.assertRaises(ValueError, msg=kw):
+                self.o.create_floor(kw)
+        self.o.create_worker(new_worker(room="print-shop"))
+        roles = office.load_roles(roles_dir(), self.o.home / "roles", home=self.o.home)
+        self.assertEqual(roles["nova"]["room"], "print-shop")
+        info = self.o.grow_info()
+        self.assertEqual({r["id"]: r["free"] for r in info["rooms"]}["print-shop"], 3)
+        self.assertNotIn("Bash(git push:*)", [p for g in info["kit"] for p in g["patterns"]])
+        self.assertEqual(info["skills"], ["benampel", "impeccable"])
+
+    def test_skills_on_any_role_and_retire(self):
+        self.assertEqual(self.o.set_skills("alpha", ["impeccable"])["skills"], ["impeccable"])
+        self.assertIn("Skill", self.o.command(self.o.workers["alpha"]))
+        with self.assertRaises(ValueError):
+            self.o.set_skills("alpha", ["../../etc"])
+        self.o.set_skills("alpha", [])
+        self.assertNotIn("Skill", self.o.command(self.o.workers["alpha"]))
+        with self.assertRaises(ValueError):     # hand-written roles are not retired from the page
+            self.o.retire("alpha")
+        rid = self.o.create_worker(new_worker())["id"]
+        self.o.retire(rid)
+        self.assertNotIn(rid, self.o.roles)
+        self.assertEqual(list((self.o.home / "roles").glob("*.md")), [])
+        self.assertEqual(len(list((self.o.home / "roles" / "_retired").glob("nova-*.md"))), 1)
+
+
+class GrowHttpTests(HttpTests):
+    def test_create_routes_only_from_page(self):
+        tok = {"X-Office-Token": self.token}
+        for path in ("/api/create/worker", "/api/create/floor", "/api/create/skills", "/api/create/retire"):
+            self.assertEqual(self.req(path, {"name": "Zed"}, tok)[0], 403, path)              # MCP-style: no Origin
+            self.assertEqual(self.req(path, {"name": "Zed"}, {**tok, "Origin": "https://evil.example"})[0], 403)
+        page = {**tok, "Origin": f"http://127.0.0.1:{self.port}"}
+        self.assertEqual(self.req("/api/create/worker", new_worker(), {"Origin": page["Origin"]})[0], 401)
+        code, body = self.req("/api/create/worker", new_worker(name="Zed"), page)
+        self.assertEqual(code, 200, body)
+        self.assertEqual(self.req("/api/create/worker", new_worker(name="Bad\nname"), page)[0], 400)
+        code, body = self.req("/api/grow", headers=tok)
+        self.assertEqual(code, 200)
+        self.assertIn("kit", json.loads(body))
+        self.assertIn("zed", self.o.roles)
+
+    def test_pwa_files_served(self):
+        code, body = self.req("/manifest.webmanifest")
+        self.assertEqual(code, 200)
+        m = json.loads(body)
+        for icon in m["icons"]:
+            self.assertEqual(self.req(icon["src"])[0], 200)
+        self.assertEqual(self.req("/apple-touch-icon.png")[0], 200)
+        html = (HERE / "web" / "index.html").read_text()
+        self.assertIn('rel="manifest"', html)
+        self.assertNotIn("style=", html)
+
+    def test_mcp_has_no_create(self):
+        import mcp_server
+        names = [t["name"] for t in mcp_server.TOOLS]
+        self.assertFalse(any(w in n for n in names for w in ("create", "floor", "retire", "skill", "hire")))
+
+
+class RecommendTests(Base):
+    """RECOMMEND lines and computed suggestions: a pre-fill and a marked button, never an action by themselves."""
+
+    def test_parse(self):
+        self.assertEqual(office.recommend("x\nNEEDS BEN: A or B?\nRECOMMEND: Go with A."), "Go with A.")
+        self.assertEqual(office.recommend("**RECOMMEND: yes, ship it**"), "yes, ship it")
+        self.assertEqual(office.recommend("RECOMMEND: old\nmore\nRECOMMEND: new"), "new")
+        self.assertIsNone(office.recommend("all good"))
+        self.assertIsNone(office.recommend("RECOMMEND:   "))
+        self.assertEqual(len(office.recommend("RECOMMEND: " + "a" * 900)), 300)
+        self.assertEqual(office.recommend("RECOMMEND: ok\x07\x1b[31m"), "ok[31m")
+        self.assertEqual(office.verdict("approve"), ("approve", None))
+        self.assertEqual(office.verdict("Reject :: wrong tone"), ("reject", "wrong tone"))
+        self.assertEqual(office.verdict("Use blue"), (None, None))
+
+    def test_suggestions(self):
+        s = office.suggest
+        self.assertEqual(s("done", {"ok": True})["action"], "approve")
+        self.assertEqual(s("done", {"ok": False})["action"], "reject")
+        self.assertEqual(s("done", {"ok": True, "recommend": "reject :: duplicate"}),
+                         {"action": "reject", "reason": "duplicate", "by": "worker"})
+        self.assertEqual(s("queue", {"kind": "post", "risk": "low"})["batch"], True)
+        for risky in ({"kind": "spend", "risk": "low"}, {"kind": "post", "risk": "high"},
+                      {"kind": "post", "risk": "low", "needs_ben": True}):
+            self.assertEqual(s("queue", risky), {"action": None, "reason": "not-now", "by": "office", "batch": False})
+        self.assertFalse(s("queue", {"kind": "email", "risk": "low"})["batch"])        # a new recipient: one by one
+        for kind in ("decision", "listing", "submission"):
+            self.assertFalse(s("queue", {"kind": kind, "risk": "low"})["batch"], kind)
+        self.assertIsNone(s("proposal", {"recommend": "approve"})["action"])        # ideas: Ben's call, no default
+        p = s("perm", {"patterns": ["Read", "Bash(git:*)", "Bash(npm test:*)", "Bash(git push:*)"]}, kit={"Read"})
+        self.assertEqual(p["patterns"], {"Read": "always", "Bash(git:*)": "once", "Bash(npm test:*)": "once",
+                                         "Bash(git push:*)": "deny"})
+        self.assertEqual(s("perm", {"patterns": ["Bash(git push:*)"]})["action"], "deny")
+
+    def test_worker_recommend_is_stored_and_shown(self):
+        self.o.assign("alpha", "SAY[half.\\nNEEDS BEN: blue or red?\\nRECOMMEND: Blue, it matches the site.]SAY")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.waiting_ben == "blue or red?" and not w.running))
+        snap = self.o.snapshot_worker("alpha")
+        self.assertEqual(snap["recommend"], "Blue, it matches the site.")
+        self.o.save()
+        o2 = office.Office(office.load_roles(roles_dir()), home=self.o.home)
+        self.assertEqual(o2.workers["alpha"].recommend, "Blue, it matches the site.")
+
+    def test_a_recommendation_alone_never_acts(self):
+        # The worker recommends approving, granting and replying; nothing happens until Ben acts on the page.
+        self.o.assign("alpha", "SAY[done.\\nNEEDS BEN: merge it?\\nRECOMMEND: approve]SAY")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.waiting_ben and not w.running))
+        time.sleep(0.4)
+        d = self.o.done[-1]
+        self.assertEqual(d["recommend"], "approve")
+        self.assertEqual(d["status"], "new")                          # not approved
+        self.assertEqual(w.runs, 1)                                    # no reply was sent for Ben
+        self.assertEqual(list(w.inbox), [])
+        self.assertEqual(self.o.snapshot_worker("alpha")["status"], "needs_ben")
+        log = (self.o.home / "log.jsonl").read_text()
+        for ev in ('"done-approve"', '"perm-grant"', '"queue"', '"proposal-approve"'):
+            self.assertNotIn(ev, log)
+        # a permission request with a computed "always" suggestion stays open and grants nothing
+        tools = list(self.o.roles["alpha"]["tools"])
+        w.perm_request = {"id": "p1", "patterns": ["Read"], "refused": [], "task": "t", "t": 0, "wide": {}}
+        snap = self.o.snapshot_worker("alpha")
+        self.assertIn("Read", snap["perm_request"]["suggest"]["patterns"])
+        self.assertIsNotNone(w.perm_request)
+        self.assertEqual(self.o.roles["alpha"]["tools"], tools)
+
+    def test_queue_rows_carry_ask_and_suggestion(self):
+        pend = Path(os.environ["OFFICE_QUEUE_DIR"]) / "pending"
+        pend.mkdir(parents=True, exist_ok=True)
+        (pend / "rec-1.md").write_text("---\nid: rec-1\njob: job-a\nkind: post\nrisk: low\ntarget: t\n---\n"
+                                       "## Ask\n\nPost the Tuesday tip on Bluesky.\n\n## Draft\nx\n")
+        (pend / "rec-2.md").write_text("---\nid: rec-2\njob: job-a\nkind: spend\nrisk: low\ntarget: t\n---\nbody\n")
+        self.o.scan_queue()
+        q = {x["id"]: x for x in self.o.queue_items}
+        self.assertEqual(q["rec-1"]["ask"], "Post the Tuesday tip on Bluesky.")
+        self.assertTrue(q["rec-1"]["suggest"]["batch"])
+        self.assertIsNone(q["rec-2"]["suggest"]["action"])
+        self.assertFalse(q["rec-2"]["suggest"]["batch"])
+        self.assertTrue((pend / "rec-1.md").exists())                # scanning never moves an item
+        for f in ("rec-1.md", "rec-2.md"):
+            (pend / f).unlink()
+
+    def test_rules_ask_for_recommend(self):
+        self.assertIn("RECOMMEND:", office.OFFICE_RULES)
+        self.assertIn("never sent for him", office.OFFICE_RULES)
+
+    def test_queue_reject_reason_maps_to_a_code(self):
+        seen = []
+        orig = office.subprocess.run
+        office.subprocess.run = lambda cmd, **kw: seen.append(cmd) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+        try:
+            self.o.queue_action("reject", "q-1", "not now")
+            self.o.queue_action("reject", "q-1", "Wrong tone for LinkedIn")
+            self.o.queue_action("reject", "q-1", None)
+        finally:
+            office.subprocess.run = orig
+        args = [c[c.index("--reason") + 1:] for c in seen]
+        self.assertEqual(args[0][:1], ["not-now"])
+        self.assertEqual(args[1][:3], ["not-now", "--text", "rejected by Ben in the office: Wrong tone for LinkedIn"])
+        self.assertEqual(args[2], ["not-now", "--text", "rejected by Ben in the office"])
 class TailnetHttpTests(HttpTests):
     """Phone access through `tailscale serve`: the tailnet host needs Ben's Tailscale-User-Login on every path."""
     HOST = "mini.example-tailnet.ts.net:8443"      # placeholders; the real values live in the private config
@@ -1342,13 +1587,17 @@ class TailnetHttpTests(HttpTests):
 
 
 class PhoneCssTests(unittest.TestCase):
+    # Phone first: the base rules are the 390 px layout; the desktop is the min-width: 1024px override.
     def test_phone_layout_rules(self):
         css = (HERE / "web" / "office.css").read_text()
-        phone = css[css.index("@media (max-width: 600px)"):]
-        for rule in ("min-height: 44px", ".floors", "scroll-snap", "#floor", ".panel { inset: 0"):
-            self.assertIn(rule, phone)
+        base = css[:css.index("@media (min-width: 1024px)")]
+        for rule in ("min-height: 44px", ".dock", "safe-area-inset-bottom", "#floor", ".sheet", "dvh"):
+            self.assertIn(rule, base)
+        self.assertIn("font-size: 16px", base)          # inputs at 16 px: iOS does not zoom into them
         self.assertNotIn("prefers-color-scheme", css)
-        self.assertNotIn("style=", (HERE / "web" / "index.html").read_text())
+        html = (HERE / "web" / "index.html").read_text()
+        self.assertNotIn("style=", html)
+        self.assertIn("viewport-fit=cover", html)
 
 
 class DenyCoverageTests(unittest.TestCase):

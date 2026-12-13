@@ -2,53 +2,58 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="office-token" content="__OFFICE_TOKEN__">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#251a30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Office">
 <title>Office · Purplelink</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/static/icon-192.png">
 <link rel="stylesheet" href="/static/office.css">
 <script src="/static/office.js" defer></script>
 </head>
 <body>
-<header class="bar">
-  <h1>Purplelink <span>Office</span></h1>
-  <p class="pills" aria-live="polite">
-    <span class="pill" id="pill-desks">Connecting</span>
-    <span class="pill" id="pill-queue"></span>
-    <span class="pill" id="pill-usage" title="Weekly plan usage. Backlog, event and self-started work stops at the limit or when usage cannot be read; your own tasks always run."></span>
-    <span class="pill pill-warn" id="pill-paused" hidden>Paused: no new work starts</span>
-    <span class="pill pill-off" id="pill-conn" hidden>Disconnected, retrying</span>
-  </p>
-  <button class="btn btn-ghost" id="btn-ceo" type="button">Your inbox <span id="ceo-count">0</span></button>
+<header class="top">
+  <h1>Office</h1>
+  <ul class="chips" id="chips" aria-label="Office status">
+    <li class="chip" id="chip-desks" title="Desks at work">Connecting</li>
+    <li class="chip" id="chip-usage" hidden></li>
+    <li class="chip chip-warn" id="chip-paused" hidden title="PAUSE is set: no new work starts">Paused</li>
+    <li class="chip chip-bad" id="chip-conn" hidden>Offline</li>
+  </ul>
+  <p class="vh" id="announce" aria-live="polite"></p>
 </header>
 
-<nav class="floors" id="floors" aria-label="Floors"></nav>
-
-<main class="floor-wrap">
-  <svg id="floor" viewBox="0 0 1200 675" role="img" aria-labelledby="floor-title">
-    <title id="floor-title">Office floor: each worker is a dog at their desk or napping in the break room; Ben the Shiba Inu sits in the glass corner office</title>
-  </svg>
-  <ul class="roster" id="roster" aria-label="Workers"></ul>
+<main class="main">
+  <div class="stage" id="stage">
+    <svg id="floor" viewBox="0 0 1200 675" role="group" aria-labelledby="floor-title">
+      <title id="floor-title">Office floor: each worker is a dog at a desk or napping in the break room</title>
+    </svg>
+  </div>
+  <ul class="roster" id="roster" aria-label="Workers on this floor"></ul>
 </main>
 
-<form class="assign" id="assign">
-  <label for="assign-role">Give a task to</label>
-  <select id="assign-role"></select>
-  <label class="vh" for="assign-task">Task</label>
-  <input id="assign-task" type="text" autocomplete="off" placeholder="Goal, area, and what done looks like">
-  <button class="btn btn-primary" type="submit">Assign</button>
-</form>
+<nav class="dock" aria-label="Office">
+  <button class="dock-btn dock-inbox" id="btn-inbox" type="button" aria-label="Inbox">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l2.5-7h13L21 13v6H3z M3 13h5l1.5 2.5h5L16 13h5"/></svg>
+    <span class="badge" id="inbox-count" hidden></span>
+  </button>
+  <div class="floors" id="floors" role="list" aria-label="Floors"></div>
+  <button class="dock-btn dock-add" id="btn-add" type="button" aria-label="Add a worker, floor or skill">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</nav>
 
-<aside class="panel" id="panel" aria-labelledby="panel-name" hidden>
-  <div class="panel-head">
-    <div class="panel-portrait" id="panel-portrait"></div>
-    <div class="panel-who">
-      <h2 id="panel-name"></h2>
-      <p class="muted" id="panel-title"></p>
-    </div>
-    <button class="btn btn-ghost btn-sm" id="panel-close" type="button" aria-label="Close">Close</button>
-  </div>
-  <div id="panel-body"></div>
-</aside>
+<dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head" id="sheet-head"></div>
+  <div class="sheet-body" id="sheet-body"></div>
+  <div class="toast" id="toast" role="status" hidden><span id="toast-text"></span><button class="btn" type="button" id="toast-undo">Undo</button></div>
+</dialog>
 </body>
 </html>

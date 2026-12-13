@@ -1,5 +1,6 @@
 "use strict";
-// Office page: a painted office floor where each worker is a chibi dog. Where it sits and what it does comes from the
+// Office page: a painted office floor where each worker is a chibi dog.
+// Phone first: the scene pans sideways, the dock (inbox, floors, add) sits in the thumb zone, details open in a sheet. Where it sits and what it does comes from the
 // worker's real state and events; nothing moves for show. Ben (Shiba Inu, CEO) sits in the glass corner office.
 // The art is painted (scripts/office/build_art.py cuts it); live parts (screens, clock, notes, text) are drawn on top.
 (() => {
@@ -67,7 +68,9 @@
     marketing: STUDIO, video: STUDIO, game: STUDIO, lab: STUDIO, back: STUDIO,
     rnd: {},   // R&D lab: an edit of the HQ painting (print farm where Ben's office is), so HQ's measurements hold
   };
-  const layoutFor = (room) => ({ ...BASE, ...(LAYOUTS[room] || {}) });
+  // A floor made on the page borrows a department painting (its art) and that painting's plan.
+  const artOf = (id) => ((state && state.rooms) || []).find((r) => r.id === id)?.art || (ART.rooms || []).find((r) => r === id) || "hq";
+  const layoutFor = (room) => ({ ...BASE, ...(LAYOUTS[room] || LAYOUTS[artOf(room)] || {}) });
   const CEO = { cx: 1033, top: 233 };
   let room = "hq";
   let lay = layoutFor("hq");
@@ -76,8 +79,6 @@
 
   let state = null;
   let ART = {};
-  let openRole = null;
-  let openCeo = false;
   const people = {};
   const events = {};
   const sayings = {};
@@ -111,9 +112,18 @@
     return `${Math.round(s / 86400)} d ago`;
   }
   function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  // long results: keep line breaks, drop markdown marks (bold, code ticks, table rules) so they read as text
+  function plain(s, n) {
+    s = String(s || "").replace(/\r/g, "")
+      .replace(/^[ \t]*\|?[ \t]*:?-{3,}[^\n]*\n?/gm, "")
+      .replace(/^[ \t]*\|([^\n]*)\|[ \t]*$/gm, (_, row) => row.split("|").map((c) => c.trim()).filter(Boolean).join(" · "))
+      .replace(/\*\*|__|`/g, "").replace(/^#{1,6}\s+/gm, "")
+      .replace(/\n{3,}/g, "\n\n").trim();
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  }
   async function api(method, path, body) {
     const r = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined });
+      body: body ? JSON.stringify(body) : undefined, keepalive: method === "POST" });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || r.statusText);
     return d;
@@ -127,7 +137,8 @@
     lay = layoutFor(room);
     for (const k in people) delete people[k];
     svg.replaceChildren(svg.querySelector("title"));
-    const img = ART.rooms && ART.rooms.includes(room) ? `room-${room}.webp` : "room-hq.webp";
+    const art = artOf(room);
+    const img = ART.rooms && ART.rooms.includes(art) ? `room-${art}.webp` : "room-hq.webp";
     const defs = el("defs", {}, svg);
     // The front layer is the same painting again, shown only where furniture stands in front of a dog.
     const clipId = `front-${room}`;
@@ -176,22 +187,25 @@
     const sw = label.length * 7.2 + 26;
     el("rect", { x: lay.sign.x - sw / 2, y: lay.sign.y - 12, width: sw, height: 24, rx: 6, class: "plate" }, B);
     el("text", { x: lay.sign.x, y: lay.sign.y + 5, "text-anchor": "middle", class: "plate-text" }, B).textContent = label;
-    el("text", { x: 925, y: 640, "text-anchor": "middle", class: "area-title" }, B).textContent = "Break room";
 
-    // desks: a live screen, a nameplate and a line saying what the worker does
+    // desks: a live screen and a nameplate. A free desk is a "+" that opens Add for this floor.
     scene.desks = lay.desks.map((d) => {
       const s = d.scr;
       const screen = el("svg", { x: s.x, y: s.y, width: s.w, height: s.h, viewBox: `0 0 ${s.w} ${s.h}` }, B);
       const bg = el("rect", { width: s.w, height: s.h, rx: 3, fill: "transparent" }, screen);
       const lines = el("g", {}, screen);
-      const mid = (d.x0 + d.x1) / 2;
-      // On the department floors the next row's monitors start just below a desk front, so the status line goes
-      // inside a two-line nameplate instead of under it.
-      const two = !!lay.twoLinePlate, py = d.top + (two ? 22 : 36);
-      el("rect", { x: mid - 96, y: py, width: 192, height: two ? 36 : 20, rx: 6, class: "plate" }, F);
-      const name = el("text", { x: mid, y: py + 14.5, "text-anchor": "middle", class: "nameplate" }, F);
-      const doing = el("text", { x: mid, y: two ? py + 30 : d.top + 82, "text-anchor": "middle", class: two ? "doing-in" : "doing" }, F);
-      return { bg, lines, name, doing, w: s.w, h: s.h };
+      const mid = (d.x0 + d.x1) / 2, py = d.top + (lay.twoLinePlate ? 20 : 34);
+      const plate = el("g", {}, F);
+      el("rect", { x: mid - 78, y: py, width: 156, height: 28, rx: 8, class: "plate" }, plate);
+      const name = el("text", { x: mid, y: py + 19.5, "text-anchor": "middle", class: "nameplate" }, plate);
+      const add = el("g", { class: "free", tabindex: 0, role: "button", "aria-label": "Free desk: add a worker here", display: "none" }, F);
+      el("rect", { x: mid - 70, y: d.top - 120, width: 140, height: 150, class: "hit" }, add);
+      el("circle", { cx: mid, cy: d.top - 40, r: 30, class: "free-ring" }, add);
+      el("path", { d: `M${mid - 13} ${d.top - 40}h26M${mid} ${d.top - 53}v26`, class: "free-plus" }, add);
+      const go = () => openAdd("worker", room);
+      add.addEventListener("click", go);
+      add.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      return { bg, lines, name, plate, add, w: s.w, h: s.h };
     });
     // Ben's paper stack and count
     scene.paperStack = el("g", {}, F);
@@ -230,7 +244,7 @@
     const badge = el("g", {}, g);
     const say = el("g", {}, g);
     const p = { g, flip, img, hit, badge, say, pos: null, target: null, poseKey: "", walkT: 0, walking: false, shown: null };
-    const open = () => (w.id === "ben" ? openCeoPanel() : openPanel(w.id));
+    const open = () => (w.id === "ben" ? openInbox() : openDog(w.id));
     g.addEventListener("click", open);
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
     if (w.id === "ben") {
@@ -330,24 +344,42 @@
   }
 
   // ---------- render ----------
+  const STATUS = { working: "Working", idle: "Napping", needs_ben: "Asks", waiting_slot: "Queued", held: "On hold" };
+  const SHORT = { hq: "HQ", marketing: "Marketing", video: "Video", game: "Game", lab: "Lab", back: "Back office", rnd: "R&D" };
+  const ORIGIN = { ben: "you", backlog: "backlog", trigger: "event", self: "self-started", proposal: "proposal",
+    partner: "partner", project: "project" };
+  const nameOf = (rid) => ((state.workers || []).find((w) => w.id === rid) || {}).name || rid;
+  const workerOf = (rid) => (state.workers || []).find((w) => w.id === rid);
+  const statusOf = (w) => (w.pose === "shift" && w.status !== "working" ? "working" : w.status);
+  const desks = () => state.desks || 4;
+
+  // One line saying what a worker is doing. Full text lives in the sheet.
+  function doingLine(w) {
+    if (w.perm_request) return `Wants ${w.perm_request.patterns.join(", ")}`;
+    if (w.needs_ben) return w.needs_ben;
+    if (w.status === "working") return w.task || w.label || "Working";
+    if (w.pose === "shift") return (w.shift && w.shift.active && w.shift.active.title) || "Scheduled shift";
+    if (w.status === "held") return `${w.inbox.length} waiting`;
+    if (w.status === "waiting_slot") return "Next free desk";
+    return w.last_result ? `Done ${ago(w.last_result.t)}` : "Ready";
+  }
+
   function render() {
     if (!state) return;
     if (state.rooms && !state.rooms.some((r) => r.id === room)) { room = "hq"; drawRoom(); }
     else if (!scene.named) drawRoom();   // the floor's sign needs its name from the first state
-    $("pill-desks").textContent = `${state.running} of ${state.cap} at work`;
-    $("pill-queue").textContent = `${state.queue_total} waiting for approval`;
-    $("pill-paused").hidden = !state.paused;
-    renderUsage();
-    const asks = state.workers.filter((w) => w.needs_ben).length;
-    const fresh = (state.done || []).filter((d) => d.status === "new").length;
-    const ceo = asks + state.unassigned_queue.length + (state.proposals || []).length + fresh;
-    $("ceo-count").textContent = ceo;
+    renderChips();
+    const ceo = inboxItems().length;
+    const badge = $("inbox-count");
+    badge.textContent = ceo > 99 ? "99+" : String(ceo);
+    badge.hidden = !ceo;
+    $("btn-inbox").setAttribute("aria-label", ceo ? `Inbox, ${ceo} waiting` : "Inbox");
 
     renderFloors();
     if (room === "hq") {
       const ben = people.ben || makePerson(BEN);
       ben.target = { x: CEO.cx, y: CEO.top + FEET + 8 };
-      setPose(ben, ceo ? "reading" : "content", ceo ? `${ceo} for you` : "");
+      setPose(ben, ceo ? "reading" : "content", ceo ? String(ceo) : "");
     }
     drawStack(room === "hq" ? ceo : 0);
 
@@ -355,7 +387,11 @@
     const here = state.workers.filter((w) => roomOf(w) === room);
     const lit = here.some((w) => w.status === "working" || w.status === "needs_ben" || w.pose === "shift");
     scene.dim.setAttribute("class", lit ? "dim" : "dim on");
-    scene.desks.forEach((desk, i) => { if (!here[i]) { desk.name.textContent = "Free desk"; desk.doing.textContent = ""; } });
+    scene.desks.forEach((desk, i) => {
+      const free = !here[i];
+      desk.plate.setAttribute("display", free ? "none" : "inline");
+      desk.add.setAttribute("display", free && i === here.length ? "inline" : "none");   // one "+" per floor
+    });
     here.forEach((w, i) => {
       const p = people[w.id] || makePerson(w);
       const d = lay.desks[i % lay.desks.length];
@@ -365,13 +401,7 @@
       p.target = atDesk ? { x: d.cx, y: d.top + FEET } : { x: b.x, y: b.y };
       if (!p.walking) setPose(p, atDesk ? (w.needs_ben ? "hand" : w.pose) : "idle");
       const desk = scene.desks[i % scene.desks.length];
-      desk.name.textContent = `${w.name} · ${w.title}`;
-      desk.doing.textContent = clip(w.status === "working" ? w.label
-        : w.needs_ben ? "has a question for you"
-        : w.pose === "shift" ? "on a scheduled shift"
-        : w.status === "waiting_slot" ? `napping until a desk frees up (${w.inbox.length})`
-        : w.status === "held" ? `on hold (${w.inbox.length} waiting)`
-        : w.last_result ? `napping · last done ${ago(w.last_result.t)}` : "napping", 40);
+      desk.name.textContent = w.name;
       const busy = w.status === "working" || w.pose === "shift";
       if (busy !== desk.busy) {
         desk.busy = busy;
@@ -388,8 +418,102 @@
     drawNotes();
     drawLinks();
     renderRoster();
-    if (openRole) renderPanel();
-    else if (openCeo) renderCeo();
+    if (sheet.kind) renderSheet();
+  }
+
+  function renderChips() {
+    const at = state.workers.filter((w) => w.status === "working").length;
+    const c = $("chip-desks");
+    c.textContent = `${at}/${state.cap}`;
+    c.className = "chip chip-desks" + (at ? " on" : "");
+    c.title = `${at} of ${state.cap} desks at work`;
+    c.setAttribute("aria-label", c.title);
+    const u = state.usage || {}, g = state.gate || {}, chip = $("chip-usage");
+    chip.hidden = !state.usage;
+    if (state.usage) {
+      const known = u.pct !== null && u.pct !== undefined;
+      chip.textContent = known ? `${Math.round(u.pct)}%` : "?%";
+      chip.className = "chip chip-usage " + (g.open ? "ok" : known ? "warn" : "bad");
+      chip.title = (known ? `${Math.round(u.pct)}% of the weekly plan used. ` : "Plan usage unknown. ")
+        + (g.open ? `Backlogs and self-start run until ${u.limit}%.` : `Backlogs and self-start stopped: ${g.why}.`)
+        + " Your own tasks always run.";
+      chip.setAttribute("aria-label", chip.title);
+    }
+    $("chip-paused").hidden = !state.paused;
+  }
+
+  function portrait(w, size) {
+    return h("img", { src: `${ARTDIR}portrait-${breedOf(w)}.webp`, width: size, height: size, alt: "", class: "portrait" });
+  }
+  function chip(w) {
+    const s = statusOf(w);
+    return h("span", { class: `st st-${s}` }, STATUS[s] || s);
+  }
+
+  function renderRoster() {
+    const ul = $("roster");
+    const here = state.workers.filter((w) => roomOf(w) === room);
+    const sig = room + here.map((w) => w.id + statusOf(w) + doingLine(w) + w.name).join("|") + here.length;
+    if (ul.dataset.sig === sig) return;
+    ul.dataset.sig = sig;
+    const rows = here.map((w) => h("li", {},
+      h("button", { type: "button", class: "row-btn", on: { click: () => { panTo(w.id); openDog(w.id); } } },
+        portrait(w, 44),
+        h("span", { class: "who" }, h("strong", {}, w.name), h("span", { class: "doing" }, clip(doingLine(w), 28))),
+        chip(w))));
+    if (here.length < desks())
+      rows.push(h("li", {}, h("button", { type: "button", class: "row-btn row-add", on: { click: () => openAdd("worker", room) } },
+        h("span", { class: "plus", "aria-hidden": "true" }, "+"), h("span", { class: "who" }, h("strong", {}, "Add a worker")))));
+    ul.replaceChildren(...rows);
+  }
+
+  // On a phone the scene is wider than the screen: bring a dog into view when its row is tapped.
+  function panTo(rid) {
+    const st = $("stage"), p = people[rid];
+    if (!p || st.scrollWidth <= st.clientWidth) return;
+    const x = (p.target || p.pos || { x: 0 }).x * (svg.clientWidth / 1200);
+    st.scrollTo({ left: Math.max(0, x - st.clientWidth / 2), behavior: REDUCED ? "auto" : "smooth" });
+  }
+
+  // ---------- floors: the dock ----------
+  function renderFloors() {
+    const nav = $("floors");
+    const items = (state.rooms || []).map((r) => {
+      const ws = state.workers.filter((w) => roomOf(w) === r.id);
+      const busy = ws.filter((w) => w.status === "working" || w.pose === "shift").length;
+      const asks = ws.filter((w) => w.needs_ben).length + ws.reduce((n, w) => n + w.queue.length, 0)
+        + (r.id === "hq" ? state.unassigned_queue.length : 0);
+      const linked = liveLinks().some((x) => {
+        const f = workerOf(x.from), t = workerOf(x.to);
+        return f && t && roomOf(f) !== roomOf(t) && [roomOf(f), roomOf(t)].includes(r.id);
+      });
+      return { r, n: ws.length, busy, asks, linked };
+    });
+    const sig = room + items.map((x) => `${x.r.id}${x.r.name}${x.busy}${x.asks}${x.linked}`).join();
+    if (nav.dataset.sig === sig) return;
+    nav.dataset.sig = sig;
+    nav.replaceChildren(...items.map(({ r, n, busy, asks, linked }) => {
+      const label = [r.name, busy ? `${busy} at work` : n ? "" : "empty", asks ? `${asks} waiting for you` : ""].filter(Boolean).join(", ");
+      return h("div", { role: "listitem" }, h("button", {
+        type: "button", class: `floor${r.id === room ? " here" : ""}${busy ? " lit" : ""}${linked ? " linked" : ""}`,
+        "aria-current": r.id === room ? "page" : null, "aria-label": label, on: { click: () => goFloor(r.id) } },
+        h("span", { class: "floor-dot", "aria-hidden": "true" }),
+        h("span", { class: "floor-name" }, SHORT[r.id] || r.name),
+        asks ? h("span", { class: "badge", "aria-hidden": "true" }, String(asks)) : null));
+    }));
+    const here = nav.querySelector(".here");
+    if (here && nav.scrollWidth > nav.clientWidth) here.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function goFloor(id) {
+    if (id === room) return;
+    room = id;
+    history.replaceState(null, "", id === "hq" ? location.pathname : `#${id}`);
+    drawRoom();
+    $("roster").dataset.sig = "";
+    $("stage").scrollLeft = 0;
+    render();
+    $("announce").textContent = roomName(id);
   }
 
   // ---------- partner threads ----------
@@ -452,12 +576,7 @@
     for (let k = 0; k < Math.min(n, 6); k++)
       el("rect", { x: 930 + (k % 2) * 2, y: 210 - k * 3.5, width: 52, height: 4, rx: 1, fill: "oklch(97% 0.01 85)",
         stroke: "oklch(78% 0.01 85)", "stroke-width": 0.6 }, g);
-    const b = scene.ceoBadge;
-    b.replaceChildren();
-    if (n) {
-      el("circle", { cx: 990, cy: 192, r: 13, fill: "oklch(62% 0.2 25)", stroke: "oklch(22% 0.04 30)", "stroke-width": 2 }, b);
-      el("text", { x: 990, y: 196.5, "text-anchor": "middle", class: "count" }, b).textContent = n;
-    }
+    scene.ceoBadge.replaceChildren();   // the count rides on Ben's bubble and the inbox badge
   }
 
   function drawNotes() {
@@ -474,407 +593,795 @@
       el("text", { x: x + 17.5, y: y + 17, "text-anchor": "middle", class: "note-count" }, g).textContent = n;
       el("text", { x: x + 17.5, y: y + 25, "text-anchor": "middle", class: "note-text" }, g).textContent = clip(name, 8);
     });
-    if (!counts.length) el("text", { x: lay.board.x + 61, y: lay.board.y + 48, "text-anchor": "middle", class: "board-title" }, g).textContent = "All clear";
+  }
+  // ---------- sheets: one dialog, a bottom sheet on a phone and a side panel on a desktop ----------
+  const dlg = $("sheet");
+  const sheet = { kind: null, arg: null, tab: null, open: new Set(), compose: false, back: null, sig: "" };
+  let grow = null;          // /api/grow: floors with free desks, the kit, skills
+  let pending = null;       // a worker or floor just made: open it when the state shows it
+
+  function openSheet(kind, arg, tab) {
+    if (!dlg.open) sheet.back = document.activeElement;
+    Object.assign(sheet, { kind, arg, tab: tab || null, compose: false, sig: "" });
+    sheet.open.clear();
+    $("sheet-body").replaceChildren();
+    renderSheet();
+    if (!dlg.open) dlg.showModal();
+    document.documentElement.classList.add("locked");
+    $("sheet-body").scrollTop = 0;
+  }
+  function closeSheet() { if (dlg.open) dlg.close(); }
+  dlg.addEventListener("close", () => {
+    flushUndo();          // leaving the inbox is the next action: a waiting approval goes through now
+    sheet.kind = null; sheet.confirm = null; sheet.reject = null;
+    document.documentElement.classList.remove("locked");
+    if (sheet.back && sheet.back.isConnected) sheet.back.focus();
+  });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSheet(); });   // the backdrop
+
+  function openDog(rid) {
+    openSheet("dog", rid);
+    const rec = $("sheet-body").querySelector(".card-ask .rec");
+    if (rec) rec.focus({ preventScroll: true });
+    loadEvents(rid).then(() => { sheet.sig = ""; renderSheet(); }); }
+  function openInbox() {
+    openSheet("inbox", null, null);
+    const r = $("sheet-body").querySelector(".irow");
+    if (r) r.focus({ preventScroll: true });
+  }
+  function openAdd(tab, floor) {
+    grow = null;   // floors and desks change: never fill the form from an old answer
+    openSheet("add", floor || room, tab || "worker");
+    api("GET", "/api/grow").then((g) => { grow = g; sheet.sig = ""; renderSheet(); }).catch((e) => say(e.message));
   }
 
-  function renderUsage() {
-    const u = state.usage || {}, g = state.gate || {}, pill = $("pill-usage");
-    if (!state.usage) { pill.textContent = ""; return; }
-    const pct = u.pct === null || u.pct === undefined ? "?" : `${Math.round(u.pct)}%`;
-    pill.textContent = `Plan this week ${pct} of ${u.limit}%` + (g.open ? "" : " · self-start stopped");
-    pill.className = "pill " + (g.open ? "pill-ok" : u.pct === null || u.pct === undefined ? "pill-off" : "pill-warn");
-    pill.title = g.open ? "Backlog, event and self-started work runs until weekly usage reaches the limit. Your own tasks always run."
-      : `Stopped: ${g.why}. Your own tasks still run.`;
+  function head(pic, title, sub, extra) {
+    const close = h("button", { class: "icon-btn", type: "button", "aria-label": "Close", on: { click: closeSheet } },
+      svgIcon("M6 6l12 12M18 6L6 18"));
+    $("sheet-head").replaceChildren(pic || h("span"), h("div", { class: "head-who" },
+      h("h2", { id: "sheet-title" }, title), sub ? h("p", { class: "head-sub" }, ...[].concat(sub)) : null), extra || h("span"), close);
+  }
+  function svgIcon(d) {
+    const s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "ico"); s.setAttribute("aria-hidden", "true");
+    const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); s.appendChild(p);
+    return s;
   }
 
-  // Inputs keep their text (and focus) across the re-render that every state update causes.
-  function keepInputs(body, build) {
-    const vals = {};
+  // The sheet rebuilds when its data changes. Typed text, focus, open sections and the scroll position survive.
+  function renderSheet() {
+    if (!sheet.kind || !state) return;
+    const body = $("sheet-body");
+    const sig = sheet.kind + JSON.stringify(sheetData()) + sheet.tab + sheet.compose + [...sheet.open].join() + (grow ? 1 : 0);
+    if (sig === sheet.sig) return;
+    sheet.sig = sig;
+    const vals = {}, opened = {};
     let focus = null;
     for (const n of body.querySelectorAll("[data-keep]")) {
-      vals[n.dataset.keep] = n.value;
+      if (n.tagName === "DETAILS") opened[n.dataset.keep] = n.open;
+      else if (n.type === "checkbox" || n.type === "radio") vals[n.dataset.keep] = n.checked;
+      else vals[n.dataset.keep] = n.value;
       if (document.activeElement === n) focus = n.dataset.keep;
     }
-    build();
+    const act0 = document.activeElement;
+    const rowFocus = act0 && act0.classList && act0.classList.contains("irow") && body.contains(act0) ? act0.dataset.row : null;
+    const btns0 = [...body.querySelectorAll("button")];
+    const btnFocus = act0 && act0.tagName === "BUTTON" && body.contains(act0) ? [btns0.indexOf(act0), act0.textContent] : null;
+    const top = body.scrollTop;
+    const logEl = body.querySelector(".log");
+    const logBottom = !logEl || logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
+    const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet() : addSheet();
+    if (!kids) return;
+    body.replaceChildren(...kids.flat().filter(Boolean));
     for (const n of body.querySelectorAll("[data-keep]")) {
-      if (vals[n.dataset.keep] !== undefined) n.value = vals[n.dataset.keep];
-      if (focus === n.dataset.keep) { n.focus(); if (n.setSelectionRange) n.setSelectionRange(n.value.length, n.value.length); }
+      const k = n.dataset.keep;
+      if (n.tagName === "DETAILS") { if (k in opened) n.open = opened[k]; }
+      else if (k in vals) { if (n.type === "checkbox" || n.type === "radio") n.checked = vals[k]; else n.value = vals[k]; n.dispatchEvent(new Event("restored")); }
+      if (focus === k) { n.focus({ preventScroll: true }); if (n.setSelectionRange && n.value !== undefined) try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) { /* not a text field */ } }
     }
+    body.scrollTop = top;
+    if (btnFocus && !focus && !focusKey) {
+      const b = body.querySelectorAll("button")[btnFocus[0]];
+      if (b && b.textContent === btnFocus[1]) b.focus({ preventScroll: true });
+    }
+    const want = focusKey || (!focus && rowFocus);
+    if (want) {
+      const r = [...body.querySelectorAll(".irow")].find((x) => x.dataset.row === want) || (focusKey ? body.querySelector(".irow") : null);
+      if (r) r.focus({ preventScroll: false });
+      focusKey = null;
+    }
+    const newLog = body.querySelector(".log");
+    if (newLog && logBottom) newLog.scrollTop = newLog.scrollHeight;
+  }
+  function sheetData() {
+    if (sheet.kind === "dog") { const w = workerOf(sheet.arg); return [w, (events[sheet.arg] || []).length]; }
+    if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.recommend, w.perm_request, w.queue]), state.done, state.proposals,
+      state.jobs, state.unassigned_queue, state.digest && state.digest.t, state.gate];
+    return [state.rooms];
   }
 
-  const ORIGIN = { ben: "your task", backlog: "backlog", trigger: "event", self: "self-started", proposal: "approved proposal",
-    partner: "from a partner", project: "project backlog" };
-  const nameOf = (rid) => ((state.workers || []).find((w) => w.id === rid) || {}).name || rid;
-  const link = (url, text) => h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, text);
+  function say(text) { $("announce").textContent = text; }
+  function out() { return h("p", { class: "out", role: "status" }); }
+  function btn(label, cls, onClick, extra) {
+    const b = h("button", { class: `btn ${cls || ""}`, type: "button", ...(extra || {}) }, label);
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  // Runs a call with the button disabled; errors land in the out line.
+  function act(b, o, fn) {
+    return async () => {
+      b.disabled = true;
+      try { const r = await fn(); if (o) o.textContent = (r && (r.status || r.output)) || ""; }
+      catch (e) { if (o) o.textContent = e.message; b.disabled = false; return; }
+      b.disabled = false;
+    };
+  }
+  function section(key, title, count, ...kids) {
+    return h("details", { class: "sec", "data-keep": key },
+      h("summary", {}, h("span", {}, title), count !== null && count !== undefined ? h("span", { class: "count" }, String(count)) : null),
+      h("div", { class: "sec-body" }, ...kids));
+  }
+
+  // ---------- the dog sheet ----------
+  function dogSheet() {
+    const w = workerOf(sheet.arg);
+    if (!w) { closeSheet(); return null; }
+    head(portrait(w, 56), w.name, [w.title, " ", chip(w)]);
+    const o = out();
+    const kids = [w.perm_request || w.needs_ben ? null : h("p", { class: "now" }, clip(w.status === "working" && w.task ? w.task : doingLine(w), 160))];
+    if (w.perm_request) kids.push(permCard(w));
+    else if (w.needs_ben) {
+      const ta = h("textarea", { rows: 2, "data-keep": `reply-${w.id}`, "aria-label": `Answer ${w.name}` });
+      const send = btn("Send", "btn-primary", () => {});
+      const go = act(send, o, async () => {
+        if (!ta.value.trim()) return null;
+        const d = await api("POST", "/api/message", { role: w.id, text: ta.value });
+        ta.value = "";
+        return { status: d.delivered === "now" ? "Sent" : "Queued as the next task" };
+      });
+      send.addEventListener("click", go);
+      kids.push(h("div", { class: "card card-ask" }, h("p", {}, w.needs_ben), suggestBox(ta, w.recommend || "", go),
+        h("div", { class: "acts" }, send)));
+    }
+    for (const q of w.queue) kids.push(queueCard(q));
+
+    const msg = h("textarea", { "data-keep": `msg-${w.id}`, rows: 3, "aria-label": `Message ${w.name}`,
+      placeholder: w.status === "working" ? "Steer now" : "Next task" });
+    const send = btn(w.status === "working" ? "Send now" : "Send", "btn-primary", () => {});
+    send.addEventListener("click", act(send, o, async () => {
+      if (!msg.value.trim()) return null;
+      const d = await api("POST", "/api/message", { role: w.id, text: msg.value });
+      msg.value = ""; sheet.compose = false; sheet.sig = "";
+      setTimeout(renderSheet);
+      return { status: d.delivered === "now" ? "Sent" : "Queued as the next task" };
+    }));
+    kids.push(h("div", { class: "grid" },
+      btn("Message", "btn-big btn-primary span2", () => compose(w), { "aria-expanded": String(sheet.compose) }),
+      btn(w.held ? "Release" : "Hold", "btn-big", () => api("POST", "/api/hold", { role: w.id, on: !w.held }).catch((e) => (o.textContent = e.message))),
+      w.status === "working" ? btn("Stop", "btn-big btn-danger", () => {
+        if (window.confirm(`Stop ${w.name} now?`)) api("POST", "/api/stop", { role: w.id }).catch((e) => (o.textContent = e.message));
+      }) : null,
+      btn(`Permissions`, "btn-big", () => { const d = $("sheet-body").querySelector('[data-keep="perm"]'); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); } })));
+    kids.push(h("div", { class: "composer", hidden: sheet.compose ? null : "" }, msg, h("div", { class: "acts" }, send)), o);
+
+    const evs = (events[w.id] || []).slice(-60);
+    kids.push(
+      backlogSection(w),
+      section("log", "Activity", evs.length || null, evs.length
+        ? h("ul", { class: "log", "aria-live": "off" }, ...evs.map((e) => h("li", {},
+          h("span", { class: `k k-${e.kind}` }, e.kind === "tool" ? e.tool || "tool" : e.kind), clip(e.text, 300))))
+        : h("p", { class: "muted" }, "Quiet so far.")),
+      w.last_result ? section("result", `Last result · ${ago(w.last_result.t)}`, null, h("div", { class: "text" }, plain(w.last_result.text, 3000))) : null,
+      permSection(w),
+      skillSection(w),
+      (w.partners || []).length ? section("partners", "Partners", w.partners.length, h("p", {}, w.partners.map(nameOf).join(", "))) : null,
+      section("about", "About", null,
+        h("p", { class: "muted" }, `${BREED_LABEL[w.breed] || "Golden Retriever"}, ${OUTFIT_LABEL[w.outfit] || "sweater"}.`),
+        w.persona ? h("p", {}, w.persona) : null,
+        h("p", { class: "muted" }, `${roomName(roomOf(w))} · ${w.model} · ${w.runs} runs`),
+        w.retirable ? h("div", { class: "acts" }, retireBtn(w)) : null),
+    );
+    return kids;
+  }
+
+  function compose(w) {
+    sheet.compose = true;
+    const box = $("sheet-body").querySelector(".composer");
+    if (box) { box.hidden = false; const ta = box.querySelector("textarea"); ta.focus(); ta.scrollIntoView({ block: "nearest" }); }
+    sheet.sig = "";
+  }
+
+  function retireBtn(w) {
+    const o = out();
+    const b = btn("Retire", "btn-danger", () => {});
+    b.addEventListener("click", () => {
+      if (!window.confirm(`Retire ${w.name}? The desk frees up; the role file moves to roles/_retired.`)) return;
+      act(b, o, async () => { await api("POST", "/api/create/retire", { role: w.id }); closeSheet(); return null; })();
+    });
+    return h("span", {}, b, o);
+  }
 
   function backlogSection(w) {
-    const out = h("p", { class: "out" });
-    const call = (path, body) => api("POST", path, body).then(() => (out.textContent = "")).catch((e) => (out.textContent = e.message));
+    const o = out();
     const items = w.backlog || [];
-    const list = h("ol", { class: "bl" }, ...items.map((it, i) => h("li", {},
-      h("span", { class: "bl-text" }, clip(it.text, 220), it.src && it.src !== "backlog" ? h("small", {}, ` · ${it.src}`) : null),
-      h("span", { class: "bl-act" },
-        h("button", { class: "btn btn-sm", type: "button", "aria-label": `Move up: ${clip(it.text, 40)}`, disabled: i === 0 ? "" : null,
-          on: { click: () => call("/api/backlog/move", { role: w.id, id: it.id, to: "up" }) } }, "Up"),
-        h("button", { class: "btn btn-sm", type: "button", "aria-label": `Move down: ${clip(it.text, 40)}`, disabled: i === items.length - 1 ? "" : null,
-          on: { click: () => call("/api/backlog/move", { role: w.id, id: it.id, to: "down" }) } }, "Down"),
-        h("button", { class: "btn btn-danger btn-sm", type: "button", "aria-label": `Remove: ${clip(it.text, 40)}`,
-          on: { click: () => call("/api/backlog/remove", { role: w.id, id: it.id }) } }, "Remove")))));
-    const input = h("input", { type: "text", "data-keep": `bl-${w.id}`, "aria-label": `Add to ${w.name}'s backlog`,
-      placeholder: "Add a task: goal, area, what done looks like", autocomplete: "off" });
-    const add = h("button", { class: "btn btn-sm", type: "button" }, "Add to backlog");
-    add.addEventListener("click", async () => {
-      if (!input.value.trim()) return;
-      add.disabled = true;
-      try { await api("POST", "/api/backlog/add", { role: w.id, task: input.value }); input.value = ""; out.textContent = ""; }
-      catch (e) { out.textContent = e.message; }
-      add.disabled = false;
-    });
-    return [h("h3", {}, `Backlog (${items.length})`),
-      h("p", { class: "muted" }, "Runs top first when a desk is free and plan usage is under the limit."),
-      items.length ? list : h("p", { class: "muted" }, "Empty. When it stays empty the worker may pick its own task inside its role."),
-      h("div", { class: "row" }, input, add), out];
+    const call = (path, body) => api("POST", path, body).then(() => (o.textContent = "")).catch((e) => (o.textContent = e.message));
+    const input = h("input", { type: "text", "data-keep": `bl-${w.id}`, "aria-label": `Add to ${w.name}'s backlog`, placeholder: "New task", autocomplete: "off" });
+    const add = btn("Add", "", () => {});
+    add.addEventListener("click", act(add, o, async () => {
+      if (!input.value.trim()) return null;
+      await api("POST", "/api/backlog/add", { role: w.id, task: input.value });
+      input.value = "";
+      return null;
+    }));
+    return section("backlog", "Backlog", items.length,
+      items.length ? h("ol", { class: "list" }, ...items.map((it, i) => h("li", {},
+        h("span", { class: "list-text" }, clip(it.text, 140)),
+        h("span", { class: "list-acts" },
+          h("button", { class: "icon-btn", type: "button", "aria-label": `Move up: ${clip(it.text, 40)}`, disabled: i === 0 ? "" : null,
+            on: { click: () => call("/api/backlog/move", { role: w.id, id: it.id, to: "up" }) } }, svgIcon("M6 15l6-6 6 6")),
+          h("button", { class: "icon-btn", type: "button", "aria-label": `Remove: ${clip(it.text, 40)}`,
+            on: { click: () => call("/api/backlog/remove", { role: w.id, id: it.id }) } }, svgIcon("M6 6l12 12M18 6L6 18"))))))
+        : h("p", { class: "muted" }, "Empty."),
+      h("div", { class: "inline" }, input, add), o);
   }
 
   // Grants: the server says when a pattern is wide; then Ben confirms a second time here.
-  async function permCall(action, w, pattern, out) {
+  async function permCall(action, w, pattern, o) {
     const send = (confirm) => api("POST", `/api/perm/${action}`, { role: w.id, pattern, confirm });
-    try { await send(false); out.textContent = ""; }
+    try { await send(false); o.textContent = ""; }
     catch (e) {
       if (/second time/.test(e.message) && window.confirm(`${pattern}: ${e.message}. Grant it to ${w.name}?`)) {
-        try { await send(true); out.textContent = ""; } catch (e2) { out.textContent = e2.message; }
-      } else out.textContent = e.message;
+        try { await send(true); o.textContent = ""; } catch (e2) { o.textContent = e2.message; }
+      } else o.textContent = e.message;
     }
   }
-
-  function permRequestCard(w) {
-    const req = w.perm_request;
-    if (!req) return null;
-    const out = h("p", { class: "out" });
-    const rows = req.patterns.map((pat) => h("div", { class: "perm-row" },
-      h("code", {}, pat), req.wide && req.wide[pat] ? h("small", {}, " wide: asks twice") : null,
-      h("div", { class: "row" },
-        h("button", { class: "btn btn-sm", type: "button", on: { click: () => permCall("once", w, pat, out) } }, "Allow once"),
-        h("button", { class: "btn btn-good btn-sm", type: "button", on: { click: () => permCall("always", w, pat, out) } }, "Always allow"))));
-    return h("div", { class: "task ask" }, h("strong", {}, "Needs permission"),
-      h("small", {}, `Blocked on: ${clip(req.task, 160)}`), ...rows,
-      req.refused && req.refused.length ? h("small", {}, `Also refused, never grantable: ${req.refused.join(", ")}`) : null,
-      h("div", { class: "row" }, h("button", { class: "btn btn-danger btn-sm", type: "button",
-        on: { click: () => permCall("deny", w, null, out) } }, "Deny")), out);
+  function permCard(w) {
+    const req = w.perm_request, o = out(), rec = (req.suggest || {}).patterns || {};
+    return h("div", { class: "card card-ask" },
+      h("p", {}, h("strong", {}, "Needs permission")),
+      ...req.patterns.map((pat) => h("div", { class: "perm-ask" }, h("code", {}, pat),
+        h("div", { class: "acts" },
+          markRec(btn("Once", "", () => permCall("once", w, pat, o)), rec[pat] === "once"),
+          markRec(btn("Always", "btn-good", () => permCall("always", w, pat, o)), rec[pat] === "always")))),
+      req.refused && req.refused.length ? h("p", { class: "muted" }, `Never grantable: ${req.refused.join(", ")}`) : null,
+      h("div", { class: "acts" }, markRec(btn("Deny", "btn-danger", () => permCall("deny", w, null, o)), (req.suggest || {}).action === "deny")), o);
   }
-
   function permSection(w) {
-    const out = h("p", { class: "out" });
+    const o = out();
     const input = h("input", { type: "text", "data-keep": `perm-${w.id}`, "aria-label": `Add a permission for ${w.name}`,
-      placeholder: "Tool pattern, for example Bash(npm test:*)", autocomplete: "off", spellcheck: "false" });
-    const add = h("button", { class: "btn btn-sm", type: "button" }, "Add permission");
+      placeholder: "Bash(npm test:*)", autocomplete: "off", spellcheck: "false", autocapitalize: "off" });
+    const add = btn("Add", "", () => {});
     add.addEventListener("click", async () => {
       const pat = input.value.trim();
       if (!pat) return;
       add.disabled = true;
-      await permCall("add", w, pat, out);
-      if (!out.textContent) input.value = "";
+      await permCall("add", w, pat, o);
+      if (!o.textContent) input.value = "";
       add.disabled = false;
     });
-    return [h("h3", {}, `Permissions (${(w.tools || []).length})`),
-      h("p", { class: "muted" }, "What this worker may run without asking. Pushing, posting, mail, uploads, approvals, launchd and PAUSE can never be granted."),
-      h("ul", { class: "perms" }, ...(w.tools || []).map((t) => h("li", {}, h("code", {}, t),
-        h("button", { class: "btn btn-danger btn-sm", type: "button", "aria-label": `Remove ${t}`,
-          on: { click: () => permCall("remove", w, t, out) } }, "Remove")))),
-      h("div", { class: "row" }, input, add), out];
+    return section("perm", "Permissions", (w.tools || []).length,
+      h("ul", { class: "tags" }, ...(w.tools || []).map((t) => h("li", {}, h("code", {}, t),
+        h("button", { class: "tag-x", type: "button", "aria-label": `Remove ${t}`, on: { click: () => permCall("remove", w, t, o) } }, svgIcon("M7 7l10 10M17 7L7 17"))))),
+      h("div", { class: "inline" }, input, add),
+      h("p", { class: "muted small" }, "Pushing, posting, mail, uploads, approvals and launchd can never be granted."), o);
   }
 
-  function doneCard(d) {
-    const out = h("p", { class: "out" });
-    const act = async (kind, btn, extra) => {
-      btn.disabled = true;
-      try { const r = await api("POST", `/api/done/${kind}`, { id: d.id, ...(extra || {}) }); out.textContent = r.status || "Done"; }
-      catch (e) { out.textContent = e.message; btn.disabled = false; }
-    };
-    const kids = [
-      h("p", {}, h("strong", {}, nameOf(d.role)), ` · ${ORIGIN[d.origin] || d.origin} · ${ago(d.t)}`, d.ok ? "" : " · ended with an error"),
-      h("small", {}, clip(d.task, 200)),
-      h("div", { class: "task" }, clip(d.text, 700)),
-    ];
-    if (d.links) kids.push(h("small", {}, d.links.join(" · ")));
-    if (d.branch) kids.push(h("small", {}, `Branch ${d.branch}`));
-    if (d.pr) kids.push(h("p", {}, link(d.pr.url, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
-    if (d.manager) kids.push(h("small", { class: "mgr" }, `Manager: ${d.manager}`));
-    if (d.status === "new") {
-      const ok = h("button", { class: "btn btn-good btn-sm", type: "button" }, "Approve");
-      const no = h("button", { class: "btn btn-danger btn-sm", type: "button" }, "Reject");
-      const ta = h("textarea", { "data-keep": `fu-${d.id}`, "aria-label": "Follow-up question", placeholder: "Ask a follow-up: goes to the worker as your task" });
-      const fu = h("button", { class: "btn btn-sm", type: "button" }, "Ask follow-up");
-      ok.addEventListener("click", () => act("approve", ok));
-      no.addEventListener("click", () => act("reject", no));
-      fu.addEventListener("click", () => { if (ta.value.trim()) act("followup", fu, { text: ta.value }); });
-      kids.push(h("div", { class: "row" }, ok, no), ta, h("div", { class: "row" }, fu));
-    } else kids.push(h("small", {}, `You: ${d.status}`));
-    kids.push(out);
-    return h("div", { class: `q done done-${d.status}` }, ...kids);
-  }
-
-  function proposalCard(p) {
-    const out = h("p", { class: "out" });
-    const sel = h("select", { "aria-label": "Worker for this proposal" },
-      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === p.role ? "" : null }, `${w.name} (${w.title})`)));
-    const act = async (kind, btn) => {
-      btn.disabled = true;
-      try { const r = await api("POST", `/api/proposals/${kind}`, { id: p.id, role: sel.value }); out.textContent = r.status; }
-      catch (e) { out.textContent = e.message; btn.disabled = false; }
-    };
-    const ok = h("button", { class: "btn btn-good btn-sm", type: "button" }, "Approve");
-    const no = h("button", { class: "btn btn-danger btn-sm", type: "button" }, "Reject");
-    ok.addEventListener("click", () => act("approve", ok));
-    no.addEventListener("click", () => act("reject", no));
-    return h("div", { class: "q" }, h("p", {}, h("strong", {}, p.title || "Proposal")),
-      h("small", {}, `From ${nameOf(p.from_role)} · ${ago(p.t)}`), h("div", { class: "task" }, clip(p.text, 900)),
-      h("div", { class: "row" }, h("span", { class: "muted" }, "Run by"), sel, ok, no), out);
-  }
-
-  function partnerSection(w) {
-    if (!(w.partners || []).length) return [];
-    const mine = ((state && state.links) || []).filter((x) => x.from === w.id || x.to === w.id);
-    const projs = (state.projects || []).filter((p) => p.members.includes(w.id));
-    return [h("h3", {}, "Partners"),
-      h("p", { class: "muted" }, w.partners.map(nameOf).join(", ") + (projs.length ? ` · projects: ${projs.map((p) => p.name).join(", ")}` : "")),
-      ...mine.map((x) => h("div", { class: "q" },
-        h("p", {}, h("strong", {}, `${x.kind.toUpperCase()} ${nameOf(x.from)} → ${nameOf(x.to)}`), ` · ${LINK_STATE[x.state] || x.state} · ${ago(x.t)}`),
-        h("small", {}, clip(x.text, 300)), x.why ? h("small", {}, x.why) : null,
-        x.reply ? h("div", { class: "task" }, clip(x.reply, 500)) : null))];
-  }
-
-  function statusWord(w) {
-    return { working: "at work", idle: "napping", needs_ben: "question", waiting_slot: "waiting", held: "on hold" }[w.status] || w.status;
-  }
-
-  function portrait(w, size) {
-    return h("img", { src: `${ARTDIR}portrait-${breedOf(w)}.webp`, width: size, height: size, alt: "", class: "portrait" });
-  }
-
-  function renderRoster() {
-    const ul = $("roster");
-    const here = state.workers.filter((w) => roomOf(w) === room);
-    const sig = room + here.map((w) => w.id + w.status).join();
-    if (ul.dataset.sig !== sig) {
-      ul.dataset.sig = sig;
-      ul.replaceChildren(...here.map((w) => h("li", {},
-        h("button", { type: "button", on: { click: () => openPanel(w.id) } },
-          portrait(w, 48),
-          h("span", { class: "who" }, h("strong", {}, w.name), h("span", {}, w.title)),
-          h("span", { class: `st st-${w.status}` }, statusWord(w))))));
-    }
-    const sel = $("assign-role");
-    if (!sel.options.length) for (const r of state.rooms || [{ id: "hq", name: "HQ" }]) {
-      const ws = state.workers.filter((w) => roomOf(w) === r.id);
-      if (ws.length) sel.appendChild(h("optgroup", { label: r.name }, ...ws.map((w) => h("option", { value: w.id }, `${w.name} (${w.title})`))));
-    }
-    const first = state.workers.find((w) => roomOf(w) === room);
-    if (first && sel.dataset.room !== room) { sel.dataset.room = room; sel.value = first.id; }
-  }
-
-  // ---------- floors ----------
-  // The elevator: one button per floor with who is at work and who has a question. A question makes its floor glow.
-  function renderFloors() {
-    const nav = $("floors");
-    const items = (state.rooms || []).map((r) => {
-      const ws = state.workers.filter((w) => roomOf(w) === r.id);
-      const busy = ws.filter((w) => w.status === "working" || w.pose === "shift").length;
-      const asks = ws.filter((w) => w.needs_ben).length + ws.reduce((n, w) => n + w.queue.length, 0)
-        + (r.id === "hq" ? state.unassigned_queue.length : 0);
-      const linked = liveLinks().some((x) => {
-        const f = state.workers.find((w) => w.id === x.from), t = state.workers.find((w) => w.id === x.to);
-        return f && t && roomOf(f) !== roomOf(t) && [roomOf(f), roomOf(t)].includes(r.id);
-      });
-      return { r, n: ws.length, busy, asks, linked };
-    }).filter((x) => x.n || x.r.id === "hq");
-    const sig = room + items.map((x) => `${x.r.id}${x.busy}${x.asks}${x.linked}`).join();
-    if (nav.dataset.sig === sig) return;
-    nav.dataset.sig = sig;
-    nav.replaceChildren(...items.map(({ r, n, busy, asks, linked }) => h("button", {
-      type: "button", class: `floor${r.id === room ? " here" : ""}${asks ? " ask" : ""}${busy ? " lit" : ""}${linked ? " linked" : ""}`,
-      "aria-current": r.id === room ? "page" : null, on: { click: () => goFloor(r.id) } },
-      h("strong", {}, r.name),
-      h("span", {}, busy ? `${busy} at work` : n ? "lights down" : "Ben"),
-      asks ? h("span", { class: "floor-ask" }, String(asks)) : null)));
-    // on a phone the strip scrolls: keep the current floor in view
-    const here = nav.querySelector(".here");
-    if (here && nav.scrollWidth > nav.clientWidth) here.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }
-
-  function goFloor(id) {
-    if (id === room) return;
-    room = id;
-    history.replaceState(null, "", id === "hq" ? location.pathname : `#${id}`);
-    drawRoom();
-    $("roster").dataset.sig = "";
-    render();
-  }
-
-  // ---------- panels ----------
-  function openPanel(rid) {
-    openRole = rid; openCeo = false;
-    $("panel").hidden = false;
-    loadEvents(rid).then(renderPanel);
-    renderPanel();
-  }
-  function openCeoPanel() { openRole = null; openCeo = true; $("panel").hidden = false; renderCeo(); }
-  function closePanel() { openRole = null; openCeo = false; $("panel").hidden = true; }
-
-  async function loadEvents(rid) {
-    try { const d = await api("GET", `/api/events/${rid}?n=80`); events[rid] = d.events || []; } catch (e) { /* the state shows errors */ }
-  }
-
-  function setHead(w, sub) {
-    $("panel-portrait").replaceChildren(portrait(w, 72));
-    $("panel-name").textContent = w.name;
-    $("panel-title").textContent = sub;
+  function skillSection(w) {
+    const mine = w.skills || [];
+    const sec = section("skills", "Skills", mine.length || null,
+      mine.length ? h("ul", { class: "tags" }, ...mine.map((s) => h("li", {}, h("code", {}, s)))) : h("p", { class: "muted" }, "None."),
+      h("div", { class: "acts" }, btn("Change skills", "", () => openAdd("skills", w.id))));
+    return sec;
   }
 
   function queueCard(q) {
-    const out = h("p", { class: "out" });
-    const reason = h("select", { "aria-label": "Reject reason" },
-      ...["not-now", "tone", "wrong-target", "wrong-fact", "no-value", "risk"].map((r) => h("option", { value: r }, r)));
-    const act = async (kind, btn) => {
-      btn.disabled = true;
-      try {
-        const d = await api("POST", `/api/queue/${kind}`, { id: q.id, reason: reason.value });
-        out.textContent = d.output || (d.ok ? "Done" : "Failed");
-      } catch (e) { out.textContent = e.message; btn.disabled = false; }
-    };
-    const ok = h("button", { class: "btn btn-good btn-sm", type: "button" }, "Approve");
-    const no = h("button", { class: "btn btn-danger btn-sm", type: "button" }, "Reject");
-    ok.addEventListener("click", () => act("approve", ok));
-    no.addEventListener("click", () => act("reject", no));
-    return h("div", { class: "q" },
-      h("p", {}, q.target || q.id),
-      h("small", {}, `${q.id} · ${q.kind || ""} · ${q.job || ""}${q.expires ? " · expires " + q.expires : ""}`),
-      h("div", { class: "row" }, ok, reason, no), out);
+    const o = out();
+    const reason = h("select", { "aria-label": "Reason", "data-keep": `why-${q.id}` },
+      ...["not-now", "tone", "wrong-target", "wrong-fact", "no-value", "risk"].map((r) => h("option", { value: r }, r.replace("-", " "))));
+    const ok = btn("Approve", "btn-good", () => {}), no = btn("Reject", "btn-danger", () => {});
+    ok.addEventListener("click", act(ok, o, async () => { const d = await api("POST", "/api/queue/approve", { id: q.id }); return { output: d.ok ? "Approved" : clip(d.output, 200) }; }));
+    no.addEventListener("click", act(no, o, async () => { const d = await api("POST", "/api/queue/reject", { id: q.id, reason: reason.value }); return { output: d.ok ? "Rejected" : clip(d.output, 200) }; }));
+    return card(`q-${q.id}`, null, q.target || q.id, q.kind || q.job || "", null,
+      [h("p", { class: "muted small" }, [q.id, q.job, q.expires ? `expires ${q.expires}` : ""].filter(Boolean).join(" · ")), reason],
+      [ok, no], o);
   }
 
-  function renderPanel() {
-    const w = state && state.workers.find((x) => x.id === openRole);
-    if (!w) return;
-    setHead(w, `${w.title} · ${statusWord(w)}`);
-    const body = $("panel-body");
-    const keepLog = body.querySelector(".log");
-    const atBottom = !keepLog || keepLog.scrollTop + keepLog.clientHeight >= keepLog.scrollHeight - 30;
-    const draft = body.querySelector("textarea");
-    const draftText = draft ? draft.value : "";
-    const hadFocus = draft && document.activeElement === draft;
+  // A compact card: who, one line, age, actions. Tapping the line opens the full text.
+  function card(key, w, line, meta, t, more, actions, o) {
+    const open = sheet.open.has(key);
+    const toggle = h("button", { class: "card-line", type: "button", "aria-expanded": typeof more === "function" ? null : String(open),
+      on: { click: () => { if (typeof more === "function") return more(); sheet.open[open ? "delete" : "add"](key); renderSheet(); } } },
+      w ? portrait(w, 28) : null,
+      h("span", { class: "card-text" }, h("span", { class: open ? "" : "clamp1" }, line),
+        meta || t ? h("small", {}, [meta, t ? ago(t) : ""].filter(Boolean).join(" · ")) : null));
+    return h("div", { class: "card" }, toggle, open && more && typeof more !== "function" ? h("div", { class: "card-more" }, ...[].concat(more)) : null,
+      actions && actions.length ? h("div", { class: "acts" }, ...actions) : null, o || null);
+  }
 
-    const msg = h("textarea", { "aria-label": `Message ${w.name}`, placeholder: w.status === "working"
-      ? "Steer mid-task: delivered now" : "Goes as the next task, resuming where it left off" });
-    msg.value = draftText;
-    const send = h("button", { class: "btn btn-primary btn-sm", type: "button" }, w.status === "working" ? "Send now" : "Send");
-    const fb = h("p", { class: "out" });
-    send.addEventListener("click", async () => {
-      if (!msg.value.trim()) return;
-      send.disabled = true;
-      try { const d = await api("POST", "/api/message", { role: w.id, text: msg.value }); msg.value = ""; fb.textContent = `Delivered: ${d.delivered}`; }
-      catch (e) { fb.textContent = e.message; }
-      send.disabled = false;
+  // ---------- suggestions: a pre-fill only, never sent or approved without Ben's own key, click or tap ----------
+  // Ghost text in the box; Tab (or the "Use suggestion" chip on a phone) fills it in; Enter sends; Esc clears.
+  function suggestBox(field, text, onSend, allowEmpty) {
+    const chip = text ? h("button", { type: "button", class: "chip-suggest", on: { click: () => {
+      field.value = text; sync(); field.focus(); } } }, "Use suggestion") : null;
+    const sync = () => { if (chip) chip.hidden = !!field.value; };
+    if (text) {
+      field.placeholder = text;
+      field.classList.add("ghost");
+      field.setAttribute("aria-description", `Suggested: ${text}. Tab fills it in.`);
+    }
+    field.addEventListener("input", sync);
+    field.addEventListener("restored", sync);
+    field.addEventListener("keydown", (e) => {
+      if (e.key === "Tab" && !e.shiftKey && text && !field.value) { e.preventDefault(); field.value = text; sync(); }
+      else if (e.key === "Escape" && field.value) { e.preventDefault(); e.stopPropagation(); field.value = ""; sync(); }
+      else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && onSend) { e.preventDefault(); if (field.value.trim() || allowEmpty) onSend(); }
     });
-    const hold = h("button", { class: "btn btn-sm", type: "button" }, w.held ? "Release" : "Hold");
-    hold.addEventListener("click", () => api("POST", "/api/hold", { role: w.id, on: !w.held }).catch((e) => (fb.textContent = e.message)));
-    const stop = h("button", { class: "btn btn-danger btn-sm", type: "button", disabled: w.status === "working" ? null : "" }, "Stop now");
-    stop.addEventListener("click", () => api("POST", "/api/stop", { role: w.id }).catch((e) => (fb.textContent = e.message)));
-
-    const evs = (events[w.id] || []).slice(-120);
-    const log = h("ul", { class: "log", "aria-live": "off" }, ...evs.map((e) => h("li", {},
-      h("span", { class: `k k-${e.kind}` }, e.kind + (e.tool ? " " + e.tool : "")), clip(e.text, 900))));
-    const shift = w.shift || {};
-
-    keepInputs(body, () => body.replaceChildren(
-      h("p", { class: "persona" }, `${BREED_LABEL[w.breed] || "Dog"} in a ${OUTFIT_LABEL[w.outfit] || "sweater"}. ${w.persona || ""}`),
-      w.perm_request ? permRequestCard(w) : w.needs_ben ? h("div", { class: "task ask" }, `Question for you: ${w.needs_ben}`) : null,
-      h("h3", {}, "Now"),
-      h("div", { class: "task" }, w.task ? (w.origin && w.origin !== "ben" ? `[${ORIGIN[w.origin] || w.origin}] ` : "") + w.task : (w.pose === "shift" ? `On shift: ${shift.active.title}` : "No task. Napping in the break room.")),
-      w.inbox.length ? h("p", { class: "muted" }, `${w.inbox.length} waiting in the inbox${w.held ? " (held)" : ""}`) : null,
-      h("div", { class: "row" }, hold, stop),
-      h("h3", {}, "Talk to " + w.name), msg, h("div", { class: "row" }, send), fb,
-      ...partnerSection(w),
-      ...backlogSection(w),
-      ...permSection(w),
-      h("h3", {}, "Live"), evs.length ? log : h("p", { class: "muted" }, "Nothing yet this session."),
-      w.last_result ? h("div", {}, h("h3", {}, `Last result, ${ago(w.last_result.t)}`), h("div", { class: "task" }, clip(w.last_result.text, 1500))) : null,
-      h("h3", {}, "Scheduled shifts"),
-      h("p", { class: "muted" }, shift.last ? `Last: ${shift.last.title}, ${ago(shift.last.t)}` : "None seen in the last 36 h."),
-      h("h3", {}, `Waiting for your approval (${w.queue.length})`),
-      ...(w.queue.length ? w.queue.map(queueCard) : [h("p", { class: "muted" }, "Nothing pending.")]),
-    ));
-    const newLog = body.querySelector(".log");
-    if (newLog && atBottom) newLog.scrollTop = newLog.scrollHeight;
-    else if (newLog && keepLog) newLog.scrollTop = keepLog.scrollTop;
-    if (hadFocus) { msg.focus(); msg.setSelectionRange(msg.value.length, msg.value.length); }
+    sync();
+    return chip ? h("div", { class: "suggest-wrap" }, chip, field) : field;
+  }
+  // The suggested button among several: marked, and the one Enter takes.
+  function markRec(b, on) {
+    if (!on) return b;
+    b.classList.add("rec");
+    b.appendChild(h("span", { class: "sr" }, ", suggested"));
+    return b;
   }
 
-  function renderCeo() {
-    setHead(BEN, "CEO · your inbox");
-    const asks = state.workers.filter((w) => w.needs_ben);
-    const body = $("panel-body");
-    const done = state.done || [], props = state.proposals || [], jobs = state.jobs || [];
-    const fresh = done.filter((d) => d.status === "new"), older = done.filter((d) => d.status !== "new").slice(0, 8);
+  // ---------- the inbox: one list, cleared from the row ----------
+  const gone = new Set();          // rows whose action waits out the undo window or is on its way
+  let undo = null;                 // { keys, run, timer, label }
+  let rowItems = new Map();        // row key -> item, rebuilt with the list
+  let focusKey = null;             // the row to focus after the next render
+  const runBy = {};                // idea id -> the worker Ben picked to run it
+
+  function inboxItems() {
+    const it = [];
+    for (const w of state.workers) {
+      if (w.perm_request) {
+        const pr = w.perm_request, s = (pr.suggest || {}).patterns || {};
+        const one = pr.patterns.length === 1 && !(pr.wide || {})[pr.patterns[0]] ? pr.patterns[0] : null;
+        it.push({ key: `perm-${w.id}-${pr.id}`, type: "perm", w, line: `Wants ${pr.patterns.join(", ")}`, t: pr.t,
+          one, rec: one ? s[one] : null });
+      } else if (w.needs_ben) it.push({ key: `ask-${w.id}`, type: "ask", w, line: w.needs_ben, say: w.recommend, rec: w.recommend ? "send" : null });
+    }
+    for (const q of [...state.workers.flatMap((w) => w.queue), ...state.unassigned_queue]) {
+      const s = q.suggest || {};
+      it.push({ key: `q-${q.id}`, type: "queue", q, w: workerOf(q.role), line: q.ask || q.target || q.id,
+        meta: [q.kind, q.target, q.risk && q.risk !== "low" ? `${q.risk} risk` : ""].filter(Boolean).join(" · "),
+        rec: s.action, reason: s.reason && s.reason !== "not-now" ? s.reason : "not now",
+        group: s.batch ? `q:${q.job}` : null, groupName: q.job });
+    }
+    for (const d of (state.done || []).filter((x) => x.status === "new")) {
+      const s = d.suggest || {};
+      it.push({ key: `d-${d.id}`, type: "done", d, w: workerOf(d.role), line: d.task, t: d.t,
+        meta: `${nameOf(d.role)} · done${d.ok ? "" : " · error"}`, rec: s.action, reason: s.reason || "",
+        group: s.action === "approve" && d.ok && !d.needs_ben ? `d:${d.role}` : null, groupName: `${nameOf(d.role)}, finished` });
+    }
+    for (const p of state.proposals || []) {
+      const s = p.suggest || {};
+      it.push({ key: `p-${p.id}`, type: "idea", p, runBy: runBy[p.id] || null, w: workerOf(p.from_role), line: p.title || "Idea", t: p.t,
+        meta: `idea from ${nameOf(p.from_role)}`, rec: s.action, reason: s.reason || "" });
+    }
+    const live = it.filter((x) => !gone.has(x.key));
+    const size = {};
+    for (const x of live) if (x.group) size[x.group] = (size[x.group] || 0) + 1;
+    for (const x of live) if (x.group && size[x.group] < 2) x.group = null;     // a group of one is just a row
+    return live;
+  }
+
+  function serverCall(item, action, reason) {
+    if (item.type === "queue") return api("POST", `/api/queue/${action}`, { id: item.q.id, reason })
+      .then((d) => { if (!d.ok) throw new Error(clip(d.output, 160) || "Refused"); });
+    if (item.type === "done") return api("POST", `/api/done/${action}`, { id: item.d.id, text: reason });
+    if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.runBy || item.p.role });
+    return Promise.reject(new Error("not a decision"));
+  }
+
+  // Approve and reject run on the server only once the 5-second undo window closes, or at once on the next action.
+  function decide(list, action, reason) {
+    list = list.filter((i) => ["queue", "done", "idea"].includes(i.type));
+    if (!list.length) return;
+    flushUndo();
+    const rows = [...$("sheet-body").querySelectorAll(".irow")].map((r) => r.dataset.row);
+    const after = rows.slice(rows.indexOf(list[list.length - 1].key) + 1).find((k) => !list.some((i) => i.key === k))
+      || rows.slice(0, rows.indexOf(list[0].key)).reverse().find((k) => !list.some((i) => i.key === k));
+    list.forEach((i) => gone.add(i.key));
+    const verb = action === "approve" ? "Approved" : "Rejected";
+    const label = list.length > 1 ? `${verb} ${list.length}` : `${verb}: ${clip(list[0].line, 36)}`;
+    // every call starts at once (keepalive), so a page that hides mid-batch still sends the whole batch
+    const run = async () => {
+      const res = await Promise.allSettled(list.map((i) => serverCall(i, action, reason || undefined)));
+      const bad = list.filter((_, n) => res[n].status === "rejected");
+      bad.forEach((i) => gone.delete(i.key));
+      if (bad.length) {
+        const why = res.find((r) => r.status === "rejected").reason.message;
+        say(`${bad.length} not done: ${why}`);
+        toast(`${bad.length} not done: ${clip(why, 60)}`, null);
+      }
+      sheet.sig = ""; renderSheet();
+    };
+    undo = { keys: list.map((i) => i.key), run, timer: setTimeout(flushUndo, 5000) };
+    toast(label, undoNow);
+    say(label);
+    focusKey = after || null;
+    sheet.confirm = null; sheet.reject = null;
+    sheet.sig = ""; renderSheet();
+  }
+  function flushUndo() {
+    if (!undo) return;
+    clearTimeout(undo.timer);
+    const r = undo.run;
+    undo = null;
+    toast(null);
+    r();
+  }
+  function undoNow() {
+    if (!undo) return;
+    clearTimeout(undo.timer);
+    undo.keys.forEach((k) => gone.delete(k));
+    focusKey = undo.keys[0];
+    undo = null;
+    toast(null);
+    say("Undone");
+    sheet.sig = ""; renderSheet();
+  }
+  window.addEventListener("pagehide", flushUndo);
+
+  function toast(text, onUndo) {
+    const t = $("toast");
+    if (!text) { t.hidden = true; return; }
+    const home = dlg.open ? dlg : document.body;
+    if (t.parentNode !== home) home.appendChild(t);
+    $("toast-text").textContent = text;
+    const b = $("toast-undo");
+    b.hidden = !onUndo;
+    b.onclick = onUndo || null;
+    t.hidden = false;
+    if (!onUndo) setTimeout(() => { if ($("toast-text").textContent === text) t.hidden = true; }, 4000);
+  }
+
+  // What Enter does on a row: the suggested action.
+  function takeRec(item) {
+    if (item.type === "ask") { openReply(item); return; }
+    if (item.type === "perm") { if (item.one && item.rec) permRow(item, item.rec); else openDog(item.w.id); return; }
+    if (item.rec === "approve") decide([item], "approve");
+    else if (item.rec === "reject") askReason(item);
+    else expand(item);
+  }
+  function askReason(item) {
+    if (item.type === "idea") return decide([item], "reject");
+    sheet.reject = item.key; focusKey = null; sheet.sig = ""; renderSheet();
+    const f = $("sheet-body").querySelector(`[data-keep="why-${item.key}"]`);
+    if (f) f.focus();
+  }
+  function openReply(item) {
+    sheet.open.add(item.key); sheet.sig = ""; renderSheet();
+    const ta = $("sheet-body").querySelector(`[data-keep="reply-${item.w.id}"]`);
+    if (ta) ta.focus();
+  }
+  function expand(item) {
+    sheet.open[sheet.open.has(item.key) ? "delete" : "add"](item.key);
+    focusKey = item.key; sheet.sig = ""; renderSheet();
+  }
+  async function sendReply(item, text) {
+    flushUndo();
+    try {
+      const d = await api("POST", "/api/message", { role: item.w.id, text });
+      toast(d.delivered === "now" ? `Sent to ${item.w.name}` : `Queued for ${item.w.name}`, null);
+    } catch (e) { toast(e.message, null); }
+  }
+  async function permRow(item, action) {
+    flushUndo();
+    if (action === "deny") await permCall("deny", item.w, null, { set textContent(v) { if (v) toast(v, null); } });
+    else await permCall(action, item.w, item.one, { set textContent(v) { if (v) toast(v, null); } });
+  }
+
+  function row(item) {
+    const open = sheet.open.has(item.key);
+    const kids = [];
+    const line = h("button", { class: "irow-line", type: "button", "aria-expanded": String(open), on: { click: () => expand(item) } },
+      item.w ? portrait(item.w, 32) : h("span", { class: "dot-ben", "aria-hidden": "true" }),
+      h("span", { class: "card-text" }, h("span", { class: open ? "" : "clamp1" }, item.line),
+        h("small", {}, [item.meta || (item.w ? item.w.name : ""), item.t ? ago(item.t) : ""].filter(Boolean).join(" · "))));
+    kids.push(line);
+    const acts = [];
+    if (item.type === "ask") {
+      acts.push(btn("Reply", item.say ? "btn-primary" : "", () => openReply(item)));
+    } else if (item.type === "perm") {
+      if (item.one) {
+        acts.push(markRec(btn("Once", "", () => permRow(item, "once")), item.rec === "once"),
+          markRec(btn("Always", "btn-good", () => permRow(item, "always")), item.rec === "always"),
+          markRec(btn("Deny", "btn-danger", () => permRow(item, "deny")), item.rec === "deny"));
+      } else acts.push(btn("Review", "", () => openDog(item.w.id)));
+    } else {
+      acts.push(markRec(btn("Approve", "btn-good", () => decide([item], "approve")), item.rec === "approve"),
+        markRec(btn("Reject", "btn-danger", () => askReason(item)), item.rec === "reject"));
+    }
+    kids.push(h("div", { class: "acts irow-acts" }, ...acts));
+    if (open) kids.push(h("div", { class: "card-more" }, ...detail(item)));
+    if (sheet.reject === item.key) {
+      const f = h("input", { type: "text", "data-keep": `why-${item.key}`, "aria-label": "Reason (optional)",
+        autocomplete: "off", maxlength: 200 });
+      const go = () => decide([item], "reject", f.value.trim());
+      f.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sheet.reject = null; focusKey = item.key; sheet.sig = ""; renderSheet(); } });
+      kids.push(h("div", { class: "inline why" }, suggestBox(f, item.reason || "", go, true), btn("Reject", "btn-danger", go)));
+    }
+    const r = h("div", { class: "irow card", "data-row": item.key, tabindex: "-1", role: "group", "aria-label": clip(item.line, 80), "data-rec": item.rec === "approve" || item.rec === "always" || item.rec === "once" || item.rec === "send" ? "right" : item.rec === "reject" || item.rec === "deny" ? "left" : null }, ...kids);
+    swipe(r, item);
+    return r;
+  }
+  function detail(item) {
+    if (item.type === "ask") {
+      const ta = h("textarea", { rows: 2, "data-keep": `reply-${item.w.id}`, "aria-label": `Reply to ${item.w.name}` });
+      const send = () => { const v = ta.value.trim(); if (v) { ta.value = ""; sendReply(item, v); } };
+      return [suggestBox(ta, item.say || "", send), h("div", { class: "acts" }, btn("Send", "btn-primary", send), btn("Open", "", () => openDog(item.w.id)))];
+    }
+    if (item.type === "perm") return [h("p", { class: "muted small" }, (item.w.perm_request.task || "").slice(0, 300)),
+      h("div", { class: "acts" }, btn("Open", "", () => openDog(item.w.id)))];
+    if (item.type === "queue") { const q = item.q; return [h("p", { class: "muted small" }, [q.id, q.job, q.expires ? `expires ${q.expires}` : ""].filter(Boolean).join(" · "))]; }
+    if (item.type === "done") {
+      const d = item.d, more = [h("div", { class: "text" }, plain(d.text, 2000))];
+      if (d.pr) more.push(h("p", {}, h("a", { href: d.pr.url, target: "_blank", rel: "noopener noreferrer" }, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
+      if (d.branch) more.push(h("p", { class: "muted small" }, d.branch));
+      const ta = h("textarea", { rows: 2, "data-keep": `fu-${d.id}`, "aria-label": "Follow-up question" });
+      const ask = () => { const v = ta.value.trim(); if (v) api("POST", "/api/done/followup", { id: d.id, text: v }).then(() => toast("Asked", null)).catch((e) => toast(e.message, null)); };
+      more.push(h("div", { class: "inline" }, suggestBox(ta, "", ask), btn("Ask", "", ask)));
+      return more;
+    }
+    const sel = h("select", { "aria-label": "Run by", "data-keep": `runby-${item.p.id}`,
+      on: { change: () => { item.runBy = sel.value; runBy[item.p.id] = sel.value; } } },
+      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === (runBy[item.p.id] || item.p.role) ? "" : null }, w.name)));
+    return [h("div", { class: "text" }, clip(item.p.text, 2000)), h("label", { class: "field" }, h("span", {}, "Run by"), sel)];
+  }
+
+  // Phone: swipe right approves, left rejects (with the suggested reason). The suggested side is hinted.
+  function swipe(r, item) {
+    if (!["queue", "done", "idea"].includes(item.type)) return;
+    let x0 = null, y0 = 0, dx = 0, id = null;
+    r.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || e.target.closest(".irow-acts, .card-more, .why, a, input, textarea, select")) return;
+      x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
+    });
+    r.addEventListener("pointermove", (e) => {
+      if (x0 === null || e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      if (Math.abs(e.clientY - y0) > 24 && Math.abs(dx) < 24) { x0 = null; r.style.removeProperty("--dx"); return; }
+      if (Math.abs(dx) > 8) { try { r.setPointerCapture(id); } catch (err) { /* a pointer the browser no longer tracks */ } r.classList.add("dragging"); r.style.setProperty("--dx", `${dx}px`);
+        r.dataset.swipe = dx > 0 ? "right" : "left"; }
+    });
+    const end = () => {
+      if (x0 === null) return;
+      if (Math.abs(dx) > 8) r.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); }, { capture: true, once: true });
+      x0 = null; r.classList.remove("dragging"); r.style.removeProperty("--dx"); delete r.dataset.swipe;
+      if (dx > 96) decide([item], "approve");
+      else if (dx < -96) decide([item], "reject", item.type === "queue" ? "" : item.reason);
+    };
+    r.addEventListener("pointerup", end);
+    r.addEventListener("pointercancel", () => { x0 = null; r.classList.remove("dragging"); r.style.removeProperty("--dx"); delete r.dataset.swipe; });
+  }
+
+  function groupBlock(key, members) {
+    const open = sheet.open.has(key), n = members.length, sure = sheet.confirm === key;
+    const name = members[0].groupName || "Similar items";
+    const actions = sure
+      ? [btn(`Confirm ${n}`, "btn-good", () => decide(members, "approve")),
+         btn("Cancel", "", () => { sheet.confirm = null; sheet.sig = ""; renderSheet(); })]
+      : [btn(`Approve these ${n}`, "", () => { flushUndo(); sheet.confirm = key; sheet.sig = ""; renderSheet();
+          const c = $("sheet-body").querySelector(`[data-group="${CSS.escape(key)}"] .btn-good`); if (c) c.focus(); })];
+    return h("div", { class: "igroup", "data-group": key },
+      h("div", { class: "igroup-head" },
+        h("button", { class: "irow-line", type: "button", "aria-expanded": String(open), on: { click: () => { sheet.open[open ? "delete" : "add"](key); sheet.sig = ""; renderSheet(); } } },
+          members[0].w ? portrait(members[0].w, 32) : h("span", { class: "dot-ben", "aria-hidden": "true" }),
+          h("span", { class: "card-text" }, h("span", { class: "clamp1" }, name), h("small", {}, `${n} waiting · ${open ? "hide" : "show"}`))),
+        h("div", { class: "acts" }, ...actions)),
+      open ? h("div", { class: "igroup-rows" }, ...members.map(row)) : null);
+  }
+
+  function inboxSheet() {
+    const items = inboxItems();
+    rowItems = new Map(items.map((i) => [i.key, i]));
+    const older = (state.done || []).filter((d) => d.status !== "new").slice(0, 10), jobs = state.jobs || [];
+    head(portrait({ id: "ben" }, 56), "Inbox", items.length ? `${items.length} waiting` : null);
+    const blocks = [], seen = new Set();
+    for (const it of items) {
+      if (!it.group) { blocks.push(row(it)); continue; }
+      if (seen.has(it.group)) continue;
+      seen.add(it.group);
+      blocks.push(groupBlock(it.group, items.filter((x) => x.group === it.group)));
+    }
+    const list = items.length ? h("div", { class: "ilist" }, ...blocks)
+      : h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"));
     const g = state.gate || {};
-    keepInputs(body, () => body.replaceChildren(
-      h("p", { class: "persona" }, `Shiba Inu in a ${OUTFIT_LABEL.blazer}. ${BEN.persona}`),
-      h("h3", {}, `Questions (${asks.length})`),
-      ...(asks.length ? asks.map((w) => h("div", { class: "task ask" }, h("strong", {}, w.name + ": "), w.needs_ben,
-        h("div", { class: "row" }, h("button", { class: "btn btn-sm", type: "button", on: { click: () => openPanel(w.id) } }, "Answer"))))
-        : [h("p", { class: "muted" }, "None.")]),
-      h("h3", {}, `Proposed (${props.length})`),
-      h("p", { class: "muted" }, "Ideas outside a worker's role. Nothing here runs until you approve it."),
-      ...(props.length ? props.map(proposalCard) : [h("p", { class: "muted" }, "None.")]),
-      h("h3", {}, `Done tray (${fresh.length} new)`),
-      ...(fresh.length ? fresh.map(doneCard) : [h("p", { class: "muted" }, "Nothing new.")]),
-      older.length ? h("details", {}, h("summary", {}, `Earlier (${older.length})`), ...older.map(doneCard)) : null,
-      h("h3", {}, `Office PRs in flight (${jobs.length})`),
-      ...(jobs.length ? jobs.map((j) => h("div", { class: "q" }, h("p", {}, h("strong", {}, nameOf(j.role)), ` · ${j.branch}`),
-        h("small", {}, j.state.replace("_", " ") + (j.why ? `: ${j.why}` : "")), j.pr_url ? h("p", {}, link(j.pr_url, "Open PR")) : null))
-        : [h("p", { class: "muted" }, "None. The manager opens a PR for each finished branch and squash-merges it when every check is green.")]),
-      h("h3", {}, `Approvals no worker owns (${state.unassigned_queue.length})`),
-      ...state.unassigned_queue.map(queueCard),
-      h("h3", {}, "Self-started work"),
-      h("p", { class: "muted" }, g.open ? `Running. Backlogs, events and self-start stop at ${(state.usage || {}).limit}% of the weekly plan.`
-        : `Stopped: ${g.why}. Your own tasks still run.`),
-      h("h3", {}, "Morning digest"),
-      state.digest ? h("div", { class: "task digest" }, state.digest.text) : h("p", { class: "muted" }, "The first digest is written at 08:00."),
-    ));
+    return [list,
+      h("p", { class: "keys muted small" }, "J K move · A approve · R reject · Enter suggested · E open"),
+      older.length ? section("earlier", "Earlier", older.length, ...older.map(doneCard)) : null,
+      jobs.length ? section("prs", "Office PRs", jobs.length, ...jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
+        `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
+        j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : []))) : null,
+      section("digest", "Digest", null,
+        h("p", { class: "muted" }, g.open ? `Self-start on until ${(state.usage || {}).limit}% of the plan.` : `Self-start stopped: ${g.why}.`),
+        state.digest ? h("div", { class: "text digest" }, state.digest.text) : h("p", { class: "empty" }, "The first digest is written at 08:00."))];
+  }
+
+  // Keys in the inbox: J/K move, A approves, R rejects, Enter takes the suggestion, E opens. Never while typing.
+  dlg.addEventListener("keydown", (e) => {
+    if (sheet.kind !== "inbox" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest("input, textarea, select")) return;
+    const rows = [...$("sheet-body").querySelectorAll(".irow")];
+    if (!rows.length) return;
+    const cur = e.target.closest(".irow");
+    const i = rows.indexOf(cur), item = cur && rowItems.get(cur.dataset.row);
+    const k = e.key.toLowerCase();
+    if (k === "j" || (k === "arrowdown" && cur === e.target)) { e.preventDefault(); rows[Math.min(i + 1, rows.length - 1)].focus(); }
+    else if (k === "k" || (k === "arrowup" && cur === e.target)) { e.preventDefault(); rows[Math.max(i - 1, 0)].focus(); }
+    else if (!item) return;
+    else if (k === "a") { e.preventDefault(); if (item.type === "perm") takeRec(item); else decide([item], "approve"); }
+    else if (k === "r") { e.preventDefault(); if (item.type === "perm") permRow(item, "deny"); else if (item.type !== "ask") askReason(item); }
+    else if (k === "e") { e.preventDefault(); expand(item); }
+    else if (k === "enter" && e.target === cur) { e.preventDefault(); takeRec(item); }
+  });
+
+  function doneCard(d) {
+    const w = workerOf(d.role);
+    const meta = `${nameOf(d.role)}${d.ok ? "" : " · error"}${d.status !== "new" ? ` · ${d.status}` : ""}`;
+    return card(`d-${d.id}`, w, d.task, meta, d.t, [h("div", { class: "text" }, plain(d.text, 2000))], [], null);
+  }
+
+  // ---------- Add: a worker, a floor, or skills on a worker (page only, like Approve) ----------
+  function addSheet() {
+    head(h("span", { class: "head-ico", "aria-hidden": "true" }, svgIcon("M12 5v14M5 12h14")), "Add", null);
+    const tabs = [["worker", "Worker"], ["floor", "Floor"], ["skills", "Skills"]];
+    const bar = h("div", { class: "tabs", role: "tablist", "aria-label": "Add" }, ...tabs.map(([id, label]) =>
+      h("button", { type: "button", role: "tab", class: "tab", "aria-selected": String(sheet.tab === id),
+        on: { click: () => { sheet.tab = id; renderSheet(); } } }, label)));
+    if (!grow) return [bar, h("p", { class: "empty" }, "Loading")];
+    const panel = sheet.tab === "floor" ? addFloor() : sheet.tab === "skills" ? addSkills() : addWorker();
+    return [bar, h("div", { role: "tabpanel", class: "tabpanel" }, ...panel)];
+  }
+
+  function field(label, input, hint) {
+    return h("label", { class: "field" }, h("span", {}, label), input, hint ? h("small", {}, hint) : null);
+  }
+  function freeOf(id) { return ((grow.rooms || []).find((r) => r.id === id) || {}).free || 0; }
+
+  function addWorker() {
+    const o = out();
+    const rooms = grow.rooms || [];
+    const want = rooms.find((r) => r.id === sheet.arg && r.free > 0) || rooms.find((r) => r.free > 0);
+    const floor = h("select", { "data-keep": "nw-room", required: "" }, ...rooms.map((r) =>
+      h("option", { value: r.id, disabled: r.free > 0 ? null : "", selected: want && r.id === want.id ? "" : null },
+        `${r.name}${r.free > 0 ? "" : " (full)"}`)));
+    const name = h("input", { type: "text", "data-keep": "nw-name", maxlength: 24, autocomplete: "off", autocapitalize: "words", required: "" });
+    const title = h("input", { type: "text", "data-keep": "nw-title", maxlength: 60, autocomplete: "off", required: "" });
+    const brief = h("textarea", { rows: 4, "data-keep": "nw-brief", maxlength: 4000, required: "",
+      placeholder: "What it does, what it must never do, where its work goes." });
+    const access = h("div", { class: "seg", role: "radiogroup", "aria-label": "Access" }, ...[["reader", "Read"], ["editor", "Edit"], ["builder", "Build"]].map(([v, l]) =>
+      h("label", { class: "seg-opt" }, h("input", { type: "radio", name: "nw-preset", value: v, "data-keep": `nw-p-${v}`, checked: v === "builder" ? "" : null,
+        on: { change: () => syncGroups(groups) } }), h("span", {}, l))));
+    const breed = h("select", { "data-keep": "nw-breed" }, ...grow.breeds.map((b) => h("option", { value: b }, BREED_LABEL[b] || b)));
+    const outfit = h("select", { "data-keep": "nw-outfit" }, ...grow.outfits.map((x) => h("option", { value: x }, OUTFIT_LABEL[x] || x)));
+    const persona = h("input", { type: "text", "data-keep": "nw-persona", maxlength: 160, autocomplete: "off", placeholder: "One line of character" });
+    const groups = h("div", { class: "checks" }, ...grow.kit.map((g) => h("label", { class: "check" },
+      h("input", { type: "checkbox", value: g.id, "data-keep": `nw-g-${g.id}` }), h("span", {}, g.label), h("small", {}, String(g.patterns.length)))));
+    const skills = skillPicker("nw", []);
+    const seeds = h("textarea", { rows: 3, "data-keep": "nw-seeds", placeholder: "One task per line" });
+    syncGroups(groups, access);
+    const create = btn("Create worker", "btn-primary btn-wide", () => {});
+    create.addEventListener("click", act(create, o, async () => {
+      const preset = (access.querySelector("input:checked") || {}).value || "builder";
+      const on = [...groups.querySelectorAll("input:checked")].map((c) => c.value);
+      const tools = grow.kit.filter((g) => on.includes(g.id)).flatMap((g) => g.patterns);
+      const r = await api("POST", "/api/create/worker", { room: floor.value, name: name.value, title: title.value,
+        brief: brief.value, preset, tools, breed: breed.value, outfit: outfit.value, persona: persona.value,
+        skills: [...skills.querySelectorAll("input:checked")].map((c) => c.value),
+        seeds: seeds.value.split("\n").map((s) => s.trim()).filter(Boolean) });
+      pending = { worker: r.id, room: r.room };   // the new state may already be here: settle after closing
+      for (const n of $("sheet-body").querySelectorAll("[data-keep^='nw-']")) if (n.type !== "radio" && n.type !== "checkbox") n.value = "";
+      closeSheet();
+      setTimeout(settlePending);
+      return null;
+    }));
+    return [
+      field("Floor", floor), field("Name", name), field("Job", title), field("What it does", brief),
+      h("div", { class: "field" }, h("span", {}, "Access"), access),
+      section("nw-more", "More", null, field("Breed", breed, "Golden until a painting exists"), field("Outfit", outfit),
+        field("Persona", persona), h("div", { class: "field" }, h("span", {}, "Tools"), groups),
+        h("div", { class: "field" }, h("span", {}, "Skills"), skills), field("First tasks", seeds)),
+      create, o];
+  }
+  // The access preset sets the tool groups; the groups can then be changed one by one under More.
+  function syncGroups(groups, access) {
+    access = access || $("sheet-body").querySelector(".seg");
+    const preset = ((access && access.querySelector("input:checked")) || {}).value || "builder";
+    const on = grow.presets[preset] || [];
+    for (const c of groups.querySelectorAll("input")) c.checked = on.includes(c.value);
+  }
+
+  function skillPicker(key, chosen) {
+    const filter = h("input", { type: "search", "aria-label": "Filter skills", placeholder: "Filter", "data-keep": `${key}-filter`, autocomplete: "off", autocapitalize: "off" });
+    const list = h("div", { class: "checks checks-scroll" }, ...grow.skills.map((s) => h("label", { class: "check", "data-name": s },
+      h("input", { type: "checkbox", value: s, "data-keep": `${key}-s-${s}`, checked: chosen.includes(s) ? "" : null }), h("span", {}, s))));
+    const apply = () => { const q = filter.value.trim().toLowerCase(); for (const l of list.children) l.hidden = q && !l.dataset.name.includes(q); };
+    filter.addEventListener("input", apply);
+    setTimeout(apply);
+    return h("div", { class: "skill-pick" }, filter, list);
+  }
+
+  function addFloor() {
+    const o = out();
+    const name = h("input", { type: "text", "data-keep": "nf-name", maxlength: 32, autocomplete: "off", autocapitalize: "words" });
+    const pics = h("div", { class: "pics", role: "radiogroup", "aria-label": "Painting" }, ...Object.entries(grow.templates).map(([id, label], i) =>
+      h("label", { class: "pic" }, h("input", { type: "radio", name: "nf-art", value: id, "data-keep": `nf-a-${id}`, checked: i === 0 ? "" : null }),
+        h("img", { src: `${ARTDIR}room-${id}.webp`, alt: "", width: 160, height: 90, loading: "lazy" }), h("span", {}, label))));
+    const create = btn("Create floor", "btn-primary btn-wide", () => {});
+    create.addEventListener("click", act(create, o, async () => {
+      const art = (pics.querySelector("input:checked") || {}).value;
+      const r = await api("POST", "/api/create/floor", { name: name.value, art });
+      pending = { floor: r.id };
+      name.value = "";
+      closeSheet();
+      setTimeout(settlePending);
+      return null;
+    }));
+    return [field("Name", name), h("div", { class: "field" }, h("span", {}, "Painting"), pics,
+      h("small", {}, "Borrowed until this floor has its own")), create, o];
+  }
+
+  function addSkills() {
+    const o = out();
+    const roles = grow.roles || [];
+    const rid = roles.some((r) => r.id === sheet.arg) ? sheet.arg : (roles[0] || {}).id;
+    const pick = h("select", { "aria-label": "Worker", on: { change: () => { sheet.arg = pick.value; sheet.sig = ""; renderSheet(); } } },
+      ...roles.map((r) => h("option", { value: r.id, selected: r.id === rid ? "" : null }, `${r.name} · ${r.title}`)));
+    const w = workerOf(rid) || {};
+    const chosen = w.skills || (roles.find((r) => r.id === rid) || {}).skills || [];
+    const picker = skillPicker(`sk-${rid}`, chosen);
+    const save = btn("Save skills", "btn-primary btn-wide", () => {});
+    save.addEventListener("click", act(save, o, async () => {
+      const names = [...picker.querySelectorAll("input:checked")].map((c) => c.value);
+      await api("POST", "/api/create/skills", { role: rid, skills: names });
+      return { status: names.length ? `Saved ${names.length}` : "Cleared" };
+    }));
+    return [field("Worker", pick), h("div", { class: "field" }, h("span", {}, "Skills"), picker,
+      h("small", {}, "Its prompt names them and it gets the Skill tool")), save, o];
+  }
+
+  // After a create: go to the new floor or open the new worker once the state shows it.
+  function settlePending() {
+    if (!pending || !state) return;
+    if (pending.floor && state.rooms.some((r) => r.id === pending.floor)) { const f = pending.floor; pending = null; goFloor(f); }
+    else if (pending.worker && workerOf(pending.worker)) { const p = pending; pending = null; goFloor(p.room); openDog(p.worker); }
   }
 
   // ---------- live ----------
+  async function loadEvents(rid) {
+    try { const d = await api("GET", `/api/events/${rid}?n=80`); events[rid] = d.events || []; } catch (e) { /* the state shows errors */ }
+  }
   function onEvent(rid, ev) {
     (events[rid] = events[rid] || []).push(ev);
     if (events[rid].length > 300) events[rid].splice(0, events[rid].length - 300);
     const txt = ev.kind === "tool" ? `${ev.tool}: ${ev.text}` : ["said", "thinking", "ben", "assigned"].includes(ev.kind) ? ev.text : null;
     if (txt) { sayings[rid] = { text: txt, until: Date.now() + 4500 }; setSaying(rid); }
-    if (openRole === rid) renderPanel();
+    if (sheet.kind === "dog" && sheet.arg === rid) renderSheet();
   }
 
   function connect() {
     const es = new EventSource(`/api/stream?token=${encodeURIComponent(TOKEN)}`);
-    es.onopen = () => { $("pill-conn").hidden = true; };
+    es.onopen = () => { $("chip-conn").hidden = true; };
     es.onmessage = (m) => {
       const d = JSON.parse(m.data);
       if (d.type === "state") {
         state = d.state;
         for (const w of state.workers) if (w.events && !events[w.id]) events[w.id] = w.events;
         render();
+        settlePending();
       } else if (d.type === "event") onEvent(d.role, d.event);
     };
-    es.onerror = () => { $("pill-conn").hidden = false; };
+    es.onerror = () => { $("chip-conn").hidden = false; };
   }
 
-  $("panel-close").addEventListener("click", closePanel);
-  $("btn-ceo").addEventListener("click", openCeoPanel);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("panel").hidden) closePanel(); });
-  $("assign").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const task = $("assign-task").value.trim();
-    if (!task) return;
-    try { await api("POST", "/api/assign", { role: $("assign-role").value, task }); $("assign-task").value = ""; }
-    catch (err) { $("pill-conn").hidden = false; $("pill-conn").textContent = err.message; }
-  });
+  $("btn-inbox").addEventListener("click", () => openInbox());
+  $("btn-add").addEventListener("click", () => openAdd("worker", room));
 
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {
     ART = m;
