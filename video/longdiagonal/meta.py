@@ -8,7 +8,7 @@ Everything goes through The Long Diagonal Facebook Page's own token, stored with
 - the live Page name or Instagram username differs from the pins,
   or does not contain "longdiagonal"                             -> that leg blocks (never another brand's account)
 - no Instagram account linked to the Page                        -> the Instagram leg waits (not an error)
-- every Reel is sent with is_ai_generated=true: Ines is an animated host voiced by ElevenLabs
+- every Reel is sent with is_ai_generated=true: Amy (called Ines until 2026-12-13) is an animated host voiced by ElevenLabs
 
 The video goes up as bytes (Instagram resumable upload, Facebook rupload), so no public hosting is needed.
 Standard library only; the token is never printed.
