@@ -21,7 +21,8 @@ DEFAULTS = {
     "usage_max_age_s": 900,        # an older reading counts as unreadable
     "self_start": True,
     "self_start_every_h": 6,       # per role
-    "self_start_gap_min": 30,      # between any two self-starts
+    "self_start_gap_min": 10,      # between any two self-starts
+    "next_max": 5,                 # NEXT: lines refill a role's own backlog up to this many items
     "daily_cap": 6,                # non-Ben tasks per role per day (backlog, trigger, self)
     "stall_grace_h": 3,
     "repos": [],                   # repos the manager may push to and whose PRs are watched; default: this repo
@@ -170,6 +171,7 @@ def tail(path, n):
 
 # ---------- reply markers ----------
 
+NEXT = re.compile(r"^NEXT\s*:\s*(\S.*)$", re.I)
 PROPOSE = re.compile(r"^PROPOSE(?:\s*\[([a-z0-9_-]+)\])?\s*:\s*(.+)$", re.I)
 
 
@@ -183,8 +185,8 @@ LINK = re.compile(r"^(ASK|HANDOFF)\s+([A-Za-z][A-Za-z0-9_-]{0,40})\s*:\s*(\S.*)$
 
 
 def markers(text):
-    """BRANCH:, WORKTREE:, PROPOSE[...]:, ASK/HANDOFF <role>: and NOTHING TO DO lines from a worker's reply."""
-    out = {"branch": None, "worktree": None, "proposals": [], "nothing": False, "links": []}
+    """BRANCH:, WORKTREE:, NEXT:, PROPOSE[...]:, ASK/HANDOFF <role>: and NOTHING TO DO lines from a worker's reply."""
+    out = {"branch": None, "worktree": None, "proposals": [], "nothing": False, "links": [], "next": []}
     for raw in (text or "").splitlines():
         s = _clean(raw)
         up = s.upper()
@@ -197,6 +199,9 @@ def markers(text):
             out["worktree"] = s.split(":", 1)[1].strip().strip("`")
         elif up.startswith("NOTHING TO DO"):
             out["nothing"] = True
+        elif NEXT.match(s):
+            if len(out["next"]) < 3:
+                out["next"].append(NEXT.match(s).group(1).strip().lstrip("* ").strip())
         else:
             m = PROPOSE.match(s)
             if m:

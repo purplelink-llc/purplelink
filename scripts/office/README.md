@@ -74,10 +74,13 @@ Ben's rules of 2026-12-12. Work comes from four places; only the first ignores t
      (read from the app's `scheduled-tasks.json`);
    - a new post on the itch pages listed in the private config (only the post id and address go into the task;
      comment text is untrusted and never reaches a worker's prompt).
-4. **Self-start**: when no desk is busy and nothing is waiting, one idle role with an empty backlog may pick its own
-   task inside its brief (at most every 6 h per role, 30 min apart overall). Ideas outside the role end as
+4. **Self-start**: when a desk is free under the cap and nothing is waiting, one idle role with an empty backlog may
+   pick its own task inside its brief (at most every 6 h per role, 10 min apart overall). Ideas outside the role end as
    `PROPOSE: title :: brief` lines and wait in the **Proposed** tray until Ben approves them on the page. Off switch:
    `touch ~/.purplelink/office/NO_SELF_START`, or `self_start: off` in a role file.
+5. **NEXT lines**: any finished task may end with up to 3 `NEXT: <task>` lines. They go to that worker's own backlog
+   (source `next`, run as backlog work: gated and counted), skipping repeats and stopping at 5 queued items
+   (`next_max`), so a finished task leaves the next one queued.
 
 **Usage limit.** Backlog, trigger and self-started work (and the manager's review of such work) stops at 50% of the
 weekly plan, read the way `/usage` reads it: the CLI's own OAuth token from the login keychain, sent only to
@@ -135,7 +138,7 @@ live in a checkout that is reset to origin/main. Roles reload at once; no restar
 denial goes to `log.jsonl` (`perm-*`).
 
 **Cap.** The code default is 2; Ben raised the live cap to 4 with `OFFICE_CAP=4` in `office-serve.sh` (12-12).
-Self-start still only starts when no desk is busy, and the usage gauge is account-wide, so it counts every worker.
+Self-start fills free desks under the cap, one per gap, and the usage gauge is account-wide, so it counts every worker.
 
 **Private config** (optional): `~/.purplelink/office/autopilot.json`, for example
 `{"repos": ["/Volumes/Extreme SSD/Purplelink LLC"], "itch": {"role": "community", "pages": ["https://..."]}}`.
