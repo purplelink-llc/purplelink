@@ -449,7 +449,11 @@
     $("chip-paused").hidden = !state.paused;
     // sign-in guard (2026-12-13): one red banner while the CLI has no claude.ai login; nothing starts until it is back
     const so = $("banner-signout");
-    if (so) { so.hidden = !state.signed_out; so.textContent = state.signed_out ? String(state.signed_out.text || "Office signed out") : ""; }
+    // out of plan usage (2026-12-13): the same red banner, with the account and when it resets
+    const ban = state.out_of_usage || state.signed_out;
+    if (so) { so.hidden = !ban; so.textContent = ban ? String(ban.text || "Office signed out") : ""; }
+    const ac = $("acct");
+    if (ac) { ac.hidden = !state.account; ac.textContent = state.account ? `Workers run as ${state.account}` : ""; }
   }
 
   function portrait(w, size) {
