@@ -11,7 +11,7 @@
   "kind": "diff",
   "hook": "Loose line",
   "before": "Underfull \\hbox (badness 10000)",
-  "after": "Even spacing",
+  "after": "No warnings",
   "variant": "B"
  },
  {
