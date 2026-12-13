@@ -82,6 +82,29 @@ def count_words(blanked: str) -> int:
     return sum(1 for part in re.split(r"\s+", blanked, flags=re.A) if _ALNUM.search(part))
 
 
+def decode_text(data: bytes) -> str | None:
+    """Text of an uploaded .tex/.txt/.md file, or None when it is not text. UTF-8 (with or without a BOM) first,
+    UTF-16 only with its BOM, then Windows-1252, which is what Notepad and older Word "Plain Text" saves use. The
+    old order tried UTF-16 next, which turns any non-UTF-8 byte string of even length into nonsense characters, so a
+    Windows-1252 draft with one accented letter was refused as "under 150 words of prose"."""
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return data.decode("utf-16")
+        except UnicodeDecodeError:
+            return None
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        pass
+    try:
+        text = data.decode("cp1252")
+    except UnicodeDecodeError:
+        return None
+    # Binary files decode as cp1252 too; real text has almost no control characters besides tab and newlines.
+    ctrl = sum(1 for c in text if ord(c) < 32 and c not in "\t\n\r\f")
+    return None if ctrl > max(2, len(text) // 200) else text
+
+
 def round1(x: float) -> float:
     return math.floor(x * 10 + 0.5) / 10
 

@@ -333,14 +333,19 @@ def validate_prose_upload(filename: str, data: bytes) -> int:
     else:
         if b"\x00" in data[:4096] and not data.startswith((b"\xff\xfe", b"\xfe\xff")):
             raise ValidationError("That file is not text.")
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            try:
-                text = data.decode("utf-16")
-            except UnicodeDecodeError as e:
-                raise ValidationError("Save the file as UTF-8 text and send it again.") from e
-    return prose_tells.count_words(prose_tells.blank(text))
+        text = prose_tells.decode_text(data)
+        if text is None:
+            raise ValidationError("Save the file as UTF-8 text and send it again.")
+    words = prose_tells.count_words(prose_tells.blank(text))
+    if words >= 150:
+        from latextools import prose_review
+
+        paras = prose_review.split_plain(text)
+        if not prose_review.eligible(paras, is_tex=low.endswith(".tex")):
+            raise ValidationError("No paragraph in this file is long enough to edit (each needs a full sentence or "
+                                  "two). If every sentence sits on its own line, join them into paragraphs and "
+                                  "send it again.")
+    return words
 
 
 DOC2MD_ALLOWED_EXTENSIONS = (

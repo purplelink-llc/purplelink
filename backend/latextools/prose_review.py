@@ -140,7 +140,9 @@ def _prose_words(text: str) -> int:
 
 def eligible(paras: list[Paragraph], is_tex: bool = False) -> list[Paragraph]:
     """Paragraphs worth sending: enough prose words, before the reference list, outside a LaTeX preamble."""
-    keep, in_doc, refs = [], not is_tex, False
+    # A LaTeX chapter file (one that a main file pulls in with \input) has no \begin{document}: all of it is body.
+    has_doc = is_tex and any("\\begin{document}" in p.text for p in paras)
+    keep, in_doc, refs = [], not has_doc, False
     for p in paras:
         t = p.text
         if is_tex and "\\begin{document}" in t:
@@ -383,13 +385,9 @@ async def run(data: bytes, filename: str, *, mode: str = "track", model: Optiona
         paras = [Paragraph(p["index"], 0, p["text"]) for p in dparas]
         full = _docx_text(dparas)
     else:
-        try:
-            full = data.decode("utf-8")
-        except UnicodeDecodeError:
-            try:
-                full = data.decode("utf-16")
-            except UnicodeDecodeError:
-                return Result("error", error="unreadable")
+        full = prose_tells.decode_text(data)
+        if full is None:
+            return Result("error", error="unreadable")
         full = full.replace("\r\n", "\n").replace("\r", "\n")
         paras = split_plain(full)
     is_tex = name.lower().endswith(".tex")
@@ -398,6 +396,10 @@ async def run(data: bytes, filename: str, *, mode: str = "track", model: Optiona
         return Result("error", error="too_long", stats={"words": words, "max_words": max_words})
     if words < 150:
         return Result("error", error="too_short", stats={"words": words})
+    if not eligible(paras, is_tex=is_tex):
+        # Nothing long enough to edit (for example one sentence per paragraph): fail so the order is reissued,
+        # rather than charging for an empty report.
+        return Result("error", error="no_paragraphs", stats={"words": words})
     before = score(full)
     outcome = await suggest(paras, is_tex=is_tex, model=model, on_progress=on_progress)
     n_chunks = len(chunks(eligible(paras, is_tex=is_tex)))
