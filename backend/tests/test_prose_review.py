@@ -288,3 +288,49 @@ def test_every_chunk_failing_even_after_a_retry_is_an_error(monkeypatch):
     res = asyncio.run(R.run(AI_TEXT.encode(), "d.txt"))
     assert res.status == "error" and res.error == "model_failed"
     assert len(seen) == 2 * res.stats["chunks"]  # each chunk tried twice
+
+
+# ---------- inputs found by the 2026-12-13 edge-case pass ----------
+
+def test_windows_1252_text_is_read_not_called_too_short(monkeypatch):
+    # One accented letter made the old UTF-8 -> UTF-16 order decode the whole file as nonsense.
+    data = (AI_TEXT + " The caf\xe9 study and the na\xefve baseline \u201cquoted\u201d.").encode("cp1252")
+    assert core.validate_prose_upload("d.txt", data) > 300
+    _fake_model(monkeypatch, lambda p: [])
+    res = asyncio.run(R.run(data, "d.txt", mode="track"))
+    assert res.status == "done", res.error
+    assert "caf\xe9" in R.prose_tells.decode_text(data)
+
+
+def test_utf8_bom_and_utf16_with_bom_still_read():
+    assert R.prose_tells.decode_text(b"\xef\xbb\xbf" + AI_TEXT.encode()) == AI_TEXT
+    assert R.prose_tells.decode_text(AI_TEXT.encode("utf-16")) == AI_TEXT
+
+
+@pytest.mark.parametrize("data", [os.urandom(4000), b"%PDF-1.7\n" + bytes(range(256)) * 12])
+def test_binary_that_is_not_text_is_refused(data):
+    assert R.prose_tells.decode_text(data) is None or "\x00" in data[:4096]
+    with pytest.raises(core.ValidationError):
+        core.validate_prose_upload("d.txt", data)
+
+
+def test_latex_chapter_without_begin_document_is_edited():
+    # Chapter files pulled in with \input have no \begin{document}; all of the file is body text.
+    chapter = "\\section{Method}\n\n" + AI_TEXT + "\n\n" + AI_TEXT
+    sent = R.eligible(R.split_plain(chapter), is_tex=True)
+    assert len(sent) == 2
+    # A full file still skips its preamble.
+    full = "\\documentclass{article}\n" + AI_TEXT + "\n\n\\begin{document}\n\n" + AI_TEXT
+    assert len(R.eligible(R.split_plain(full), is_tex=True)) == 1
+
+
+def test_a_file_with_no_paragraph_long_enough_is_refused_before_the_token_is_used():
+    one_per_para = "\n\n".join(["Short line here."] * 80)
+    with pytest.raises(core.ValidationError, match="long enough to edit"):
+        core.validate_prose_upload("d.txt", one_per_para.encode())
+
+
+def test_run_with_nothing_to_edit_is_an_error_not_an_empty_report(monkeypatch):
+    _fake_model(monkeypatch, lambda p: [])
+    res = asyncio.run(R.run("\n\n".join(["Short line here."] * 80).encode(), "d.txt"))
+    assert res.status == "error" and res.error == "no_paragraphs"
