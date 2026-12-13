@@ -10,8 +10,13 @@ MUST_PIN = ["bibtexparser", "pdfplumber", "pdf2image", "pypdf", "feedparser"]
 def _specs(text):
     """name -> spec for lines like "name==1.2.3" or name>=1,<2 (quotes and extras stripped)."""
     out = {}
-    for m in re.finditer(r"""^\s*["']?([A-Za-z0-9_.\-]+)(?:\[[^\]]*\])?((?:==|>=|<=|<|>)[^"',\s#]*(?:,[<>=]+[^"',\s#]+)?)""", text, re.M):
-        out.setdefault(m.group(1).lower(), m.group(2))
+    for line in text.splitlines():
+        m = re.match(r"""\s*["']?([A-Za-z0-9_.\-]+)(?:\[[^\]]*\])?(\S*)""", line)
+        if not m:
+            continue
+        spec = re.split(r"""["'\s#]""", m.group(2))[0]
+        if spec.startswith(("==", ">=", "<=", "<", ">")):
+            out.setdefault(m.group(1).lower(), spec.rstrip(","))
     return out
 
 
