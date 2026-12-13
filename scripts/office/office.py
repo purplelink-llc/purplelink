@@ -129,6 +129,10 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 """
 
 
+ASK_FIX = ("Add the ask block for your question: RECOMMEND, WHY and 2 to 4 OPTION lines (OPTION: <reply> :: <what "
+           "happens>), nothing else.")
+
+
 SELF_START = """Self-start: your backlog is empty and Ben has nothing waiting for you. Pick the single most useful task
 you can finish in one sitting that sits squarely inside your role brief and the draft-only rules (nothing outward; code
 on a branch). Do it, then report as usual. If the best next step is outside your role or needs Ben, money, an account
@@ -431,6 +435,8 @@ class Worker:
         self.held = False
         self.waiting_ben = None
         self.recommend = None         # the worker's suggested reply to its NEEDS BEN question (a pre-fill only)
+        self.ask_fix = None           # the bare question a one-time ASK_FIX follow-up was sent for
+        self.ask_fixing = False       # that follow-up is running now
         self.ask_ctx = None           # why it asks, its options and what it found (ask_context), shown with the question
         self.last_result = None
         self.last_end = None
@@ -748,7 +754,7 @@ class Office:
         if not text:
             raise ValueError("empty message")
         with self.lock:
-            if w.running and w.task:   # after a result its stdin is closed; then the message becomes the next task
+            if w.running and w.task and not w.ask_fixing:   # after a result its stdin is closed; then the message becomes the next task
                 self._send(w, "Message from Ben (CEO), mid-task: " + text)
                 self._push_event(rid, {"kind": "ben", "text": text[:600]})
                 return {"delivered": "now"}
@@ -896,6 +902,10 @@ class Office:
         # Workers commit in worktrees under _worktrees/<repo>/office-...; without this the shell falls back to the
         # role's folder after every `cd` there, and `cd <worktree> && git ...` is refused, so no branch can be made.
         cmd += [x for d in self.cfg.get("worktree_dirs") or [] if Path(d).is_dir() for x in ("--add-dir", str(d))]
+        # The role's own office folder (notes, drafts) and, for project members, the shared project folder: a worker
+        # whose cwd is another repo could otherwise not append to its own notes file.
+        own = [self.notes_path(r["id"]).parent] + ([self.home / "projects"] if self.projects_of(r["id"]) else [])
+        cmd += [x for d in own if d.is_dir() for x in ("--add-dir", str(d))]
         if w.session_id:
             cmd += ["--resume", w.session_id]
         return cmd
@@ -1032,6 +1042,9 @@ class Office:
             w.pose, w.label = pose
         if typ == "result":
             text = str(e.get("result") or "")
+            if w.ask_fixing:
+                self._ask_fixed(w, text, e)
+                return
             w.last_result = {"text": text[:2000], "task": (w.task or "")[:300], "t": now(),
                              "ok": e.get("subtype") == "success" and not e.get("is_error")}
             asked_before = w.waiting_ben
@@ -1047,6 +1060,16 @@ class Office:
             self.log(ev="result", role=rid, ok=w.last_result["ok"], turns=e.get("num_turns"),
                      ms=e.get("duration_ms"), out_tokens=usage.get("output_tokens"),
                      note_cost_usd=e.get("total_cost_usd"))
+            if w.waiting_ben and not w.recommend and not (w.ask_ctx or {}).get("options") \
+                    and w.ask_fix != w.waiting_ben and not w.held and not self.paused():
+                # A bare NEEDS BEN: ask the same worker once for the RECOMMEND/WHY/OPTION block (never again for this
+                # question). waiting_ben stays; the phone push above already went out and is not repeated.
+                w.ask_fix, w.ask_fixing = w.waiting_ben, True
+                self.log(ev="ask-fix", role=rid, q=ap.clip(w.waiting_ben, 200))
+                self._push_event(rid, {"kind": "assigned", "text": ASK_FIX})
+                self._send(w, ASK_FIX)
+                threading.Thread(target=self.save, daemon=True).start()
+                return
             w.task, w.origin, w.item = None, None, None
             if w.inbox and not w.held and not w.waiting_ben and not self.paused():
                 w.task, w.origin = self._pop_inbox(w)
@@ -1060,6 +1083,38 @@ class Office:
                 except OSError:
                     pass
             threading.Thread(target=self.save, daemon=True).start()
+
+    def _ask_fixed(self, w, text, e):
+        """The reply to ASK_FIX: merge its RECOMMEND / WHY / OPTION lines into the open question. The question,
+        waiting_ben and the Done entry stay; no second push. Then end the run as a normal result would."""
+        rid = w.role["id"]
+        w.ask_fixing = False
+        rec, ctx = recommend(text), ask_context(text)
+        old = w.ask_ctx or {}
+        w.recommend = w.recommend or rec
+        w.ask_ctx = {"why": ctx.get("why") or old.get("why"), "options": ctx.get("options") or old.get("options") or [],
+                     "found": old.get("found") or []}
+        if w.last_result:
+            w.last_result["text"] = (w.last_result["text"] + "\n" + text)[:3000]
+        d = next((x for x in reversed(self.done) if x["role"] == rid and x.get("needs_ben") == w.waiting_ben), None)
+        if d:
+            d["recommend"] = d.get("recommend") or w.recommend
+            d["text"] = (d["text"] + "\n" + text)[:4000]
+        self._denials(w, e.get("permission_denials") or [])
+        self.log(ev="ask-fixed", role=rid, recommend=bool(w.recommend), options=len(w.ask_ctx["options"]))
+        w.task, w.origin, w.item = None, None, None
+        if w.inbox and not w.held and not w.waiting_ben and not self.paused():   # Ben answered meanwhile
+            w.task, w.origin = self._pop_inbox(w)
+            w.pose, w.label = "walking", "picking up the next task"
+            self._push_event(rid, {"kind": "assigned", "text": w.task[:600]})
+            self._send(w, w.task)
+        else:
+            w.pose, w.label = ("hand", "needs you") if w.waiting_ben else ("walking", "heading to the lounge")
+            try:
+                w.proc.stdin.close()
+            except (OSError, AttributeError):
+                pass
+        threading.Thread(target=self.save, daemon=True).start()
 
     def _push_event(self, rid, ent):
         ent = dict(ent, t=round(now(), 1))
