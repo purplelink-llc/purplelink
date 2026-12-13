@@ -1,0 +1,116 @@
+{
+ "id": "howto-whisper-cli-model-file-not-found",
+ "app": "tapefolio",
+ "title": "whisper-cli model file not found on Mac (download a model, pass -m)",
+ "short_title": "whisper-cli: model file not found? Download a model, pass -m",
+ "url": "purplelink.llc/tapefolio",
+ "page": "https://purplelink.llc/tapefolio/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://github.com/ggml-org/whisper.cpp/issues/2211",
+  "https://github.com/ggml-org/whisper.cpp/issues/2922"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && say -o interview.m4a --data-format=aac \"Thanks for talking with me today.\" && afconvert -f WAVE -d LEI16@16000 -c 1 interview.m4a interview.wav && /opt/homebrew/bin/whisper-cli -f interview.wav -np 2>&1 | head -1",
+    "output": "error: model file not found 'models/ggml-base.en.bin'"
+   },
+   {
+    "cmd": "curl -sIL https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin | grep -i '^content-length' | tail -1",
+    "output": "content-length: 1624555275"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && say -o interview.m4a --data-format=aac \"Thanks for talking with me today.\" && afconvert -f WAVE -d LEI16@16000 -c 1 interview.m4a interview.wav && /opt/homebrew/bin/whisper-cli -m ~/whisper-models/ggml-large-v3-turbo.bin -f interview.wav -np -nt 2>/dev/null | sed 's/^ *//;/^$/d'",
+    "output": "Thanks for talking with me today."
+   }
+  ],
+  "docs": [
+   "https://formulae.brew.sh/formula/whisper.cpp",
+   "https://github.com/ggml-org/whisper.cpp#quick-start",
+   "https://purplelink.llc/tapefolio/"
+  ],
+  "notes": "Built 2026-12-13 on Ben's Mac in mktemp folders with whisper.cpp 1.9.5 from Homebrew. The test recording is one sentence made with the built-in say command, converted to 16 kHz mono WAV with afconvert. Run 1 calls whisper-cli without -m: it looks for its default relative path models/ggml-base.en.bin in the current folder, which a Homebrew install never creates, and stops. The Homebrew formula page says the GGML model files are not downloaded by default. Run 2 is a HEAD request (nothing downloaded) confirming the Hugging Face URL shown on screen answers with the 1.6 GB large-v3-turbo file. Run 3 passes an absolute -m path to a large-v3-turbo model downloaded earlier from that URL into ~/whisper-models (read only here) and transcribes the sentence. GitHub issues 2211 (Apple M1) and 2922 show people stopped on the same default path with the older wording, failed to open 'models/ggml-base.en.bin'. Tapefolio claims are from its page: until you download a speech model it uses Apple's on-device speech recognition; Whisper and Parakeet are optional downloads in Settings, once each; nothing you open is uploaded."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "whisper.cpp on a Mac",
+   "title": "model file not found",
+   "sub": "You installed whisper-cli with Homebrew. It will not start.",
+   "narration": "You installed whisper dot c p p with Homebrew, ran whisper C L I on a recording, and it stopped with model file not found. Here is what is missing."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ whisper-cli -f interview.wav -np",
+    "error: model file not found 'models/ggml-base.en.bin'"
+   ],
+   "narration": "Here it is with a short test recording. No transcript, just one line about a models folder you never made."
+  },
+  {
+   "type": "cause",
+   "text": "Homebrew installs the program but no speech model. Without -m, whisper-cli looks for models/ggml-base.en.bin inside the folder you are in.",
+   "narration": "Homebrew installs the program, but not the speech model it needs. Without the dash m option, whisper looks for a file called ggml base dot en, in a models folder inside whatever folder you are in. Older versions say failed to open instead."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ mkdir -p ~/whisper-models",
+    "$ curl -L -o ~/whisper-models/ggml-large-v3-turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
+    "$ whisper-cli -m ~/whisper-models/ggml-large-v3-turbo.bin -f interview.wav -np -nt"
+   ],
+   "narration": "Make one folder for models. Download a model into it once, here large v3 turbo from the project's Hugging Face page. It is about one point six gigabytes. Then give whisper its full path with dash m, every time."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Transcribed",
+   "lines": [
+    "$ whisper-cli -m ~/whisper-models/ggml-large-v3-turbo.bin -f interview.wav -np -nt",
+    "Thanks for talking with me today."
+   ],
+   "narration": "Run it again with the model path, and it prints the sentence from the recording. Because the path is absolute, it works from any folder."
+  },
+  {
+   "type": "app",
+   "name": "Tapefolio",
+   "line": "Transcribes on your Mac with Apple's speech recognition until you add a model. Whisper and Parakeet are optional downloads in Settings, once each.",
+   "url": "purplelink.llc/tapefolio",
+   "img": "site/assets/tapefolio-screens/settings-models.webp",
+   "icon": "site/assets/tapefolio-icon.webp",
+   "narration": "Tapefolio transcribes on your Mac with Apple's on device speech recognition, so it works before you download anything. Whisper and Parakeet are optional downloads in its settings, once each, with no paths to type. Nothing you open is uploaded. Check every transcript against the recording. There is a seven day free trial."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No model?",
+   "before": "error: model file not found",
+   "after": "Thanks for talking with me today."
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "whisper-cli:\nmodel not found?",
+   "lines": [
+    "$ whisper-cli -f interview.wav",
+    "error: model file not found 'models/ggml-base.en.bin'"
+   ],
+   "hl": "error: model file not found 'models/ggml-base.en.bin'"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Tapefolio",
+   "line": "Transcribe on your Mac, no paths",
+   "img": "site/assets/tapefolio-screens/settings-models.webp",
+   "icon": "site/assets/tapefolio-icon.webp"
+  }
+ }
+}

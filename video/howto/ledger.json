@@ -1604,5 +1604,35 @@
    "ok": true,
    "utm_content": "howto-html-webpage-to-pdf-mac-reel"
   }
+ },
+ {
+  "slug": "howto-whisper-cli-model-file-not-found",
+  "app": "tapefolio",
+  "date": "2026-12-13",
+  "title": "whisper-cli model file not found on Mac (download a model, pass -m)",
+  "long_id": "HhzwfbZfzjY",
+  "short_id": "mWBlwav-z44",
+  "link_arm": "A",
+  "link_utm_content": "howto-whisper-cli-model-file-not-found",
+  "short_utm_content": "howto-whisper-cli-model-file-not-found-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/ggml-org/whisper.cpp/issues/2211",
+   "https://github.com/ggml-org/whisper.cpp/issues/2922"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "HhzwfbZfzjY",
+    "caption_id": "AUieDab9oHiyJPbKmgIJ-AepF1PK0P7VeDgbYjWUUaiOdWqORGXwnUKn"
+   },
+   "short": {
+    "video_id": "mWBlwav-z44",
+    "caption_id": "AUieDaYBned4aX7tYVEKQ2ekGjDjwalZKnJinIRUnGdin04S1Cl2gNiI"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-whisper-cli-model-file-not-found-reel"
+  }
  }
 ]
