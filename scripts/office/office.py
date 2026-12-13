@@ -1108,8 +1108,15 @@ class Office:
         if notes:
             d["links"] = notes
 
+    def page_link(self, frag):
+        """The office page over the tailnet, opened at frag (dog=<role> or inbox); None without phone access."""
+        host = (self.cfg.get("tailnet") or {}).get("host")
+        return f"https://{host}/#{frag}" if host else None
+
     def _push_hand(self, rid, name, q):
-        ok = ap.push(f"Office: {name} has a question", ap.clip(q, 300) + "\nOpen the office page to answer.")
+        link = self.page_link(f"dog={rid}")
+        ok = ap.push(f"Office: {name} has a question", ap.clip(q, 300)
+                     + ("\nTap to answer." if link else "\nOpen the office page to answer."), click=link)
         self.log(ev="push", role=rid, ok=ok)
 
     def _done(self, did):
