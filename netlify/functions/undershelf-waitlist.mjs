@@ -31,6 +31,7 @@ import { getStore } from "@netlify/blobs";
 import { signConfirmToken } from "../lib/confirm-token.mjs";
 import { escapeHtml, page } from "../lib/fn-page.mjs";
 import { clientIp, overDailyLimit } from "../lib/ratelimit.mjs";
+import { readJson } from "../lib/body.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -197,7 +198,7 @@ export default async function handler(request) {
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
   if (!origin) return json(403, { error: "forbidden_origin" });
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   if (!body || typeof body !== "object") return json(400, { error: "invalid_json" }, origin);
 
   // Honeypot: a filled "website" field is a bot. Answer exactly as for a person.

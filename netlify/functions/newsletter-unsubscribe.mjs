@@ -13,11 +13,12 @@ import { escapeHtml, page } from "../lib/fn-page.mjs";
 import {
   NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE, unsubscribeNewsletter, verifyNewsletterUnsubscribeToken,
 } from "../lib/newsletter.mjs";
+import { readBodyText } from "../lib/body.mjs";
 
 const JSON_HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store" };
 
 async function isOneClick(request) {
-  const body = await request.text().catch(() => "");
+  const body = (await readBodyText(request)) ?? "";
   return new URLSearchParams(body.slice(0, 2000)).get("List-Unsubscribe") === "One-Click";
 }
 

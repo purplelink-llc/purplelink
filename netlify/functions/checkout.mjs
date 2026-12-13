@@ -55,6 +55,7 @@ import { CHECKOUT_NOTICE } from "../lib/newsletter.mjs";
 import { checkCode, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
 import { REF_RE, FRIEND_COUPON, FRIEND_PERCENT, friendEligible, checkRef, ensureFriendCoupon } from "../lib/referrals.mjs";
 import { checkoutSecretKey, priceEnvName, newAccountActive } from "../lib/stripe-account.mjs";
+import { readJson } from "../lib/body.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 
@@ -384,11 +385,8 @@ export default async function handler(request) {
   }
 
   let body;
-  try {
-    body = await request.json();
-  } catch (_) {
-    return jsonResponse(400, { error: "invalid_request" });
-  }
+  body = await readJson(request, 32 * 1024);
+  if (body === null) return jsonResponse(400, { error: "invalid_request" });
   if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.product !== "string" || !body.product) {
     return jsonResponse(400, { error: "invalid_request" });
   }

@@ -69,6 +69,7 @@ import { getStore } from "@netlify/blobs";
 import { bundleHasPart } from "../lib/bundles.mjs";
 import { configEnvName, isNewKey, keysWith } from "../lib/stripe-account.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
+import { readJson } from "../lib/body.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const PAYLOAD_PRODUCT = "vitae-plus";
@@ -569,7 +570,7 @@ function clientIpOf(request) {
 }
 
 async function handlePost(request, context) {
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   if (typeof body?.recover === "string") {
     const email = body.recover.trim();
     if (!EMAIL_PATTERN.test(email)) {
