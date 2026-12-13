@@ -477,8 +477,9 @@ def run(cmd, cwd, timeout=120, env=None):
     return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
 
 
-def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
-    """Everything that must hold before the daemon pushes a worker's branch. Returns (problems, info)."""
+def static_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
+    """The checks that need no network and no model: worktree place, branch name, HEAD, repo list. The manager runs
+    these before it spends a review, so a branch that can never be pushed is blocked at once. Returns (problems, info)."""
     probs, info = [], {}
     wt = Path(worktree or "")
     try:
@@ -499,8 +500,17 @@ def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
     info["repo"] = repo
     if repo not in cfg["repos"]:
         probs.append(f"repo {repo or '?'} is not in the manager's repo list")
+    code, sha, _ = run([git, "rev-parse", "HEAD"], wt)
+    info["head"] = sha if not code else ""
+    return probs, info
+
+
+def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
+    """Everything that must hold before the daemon pushes a worker's branch. Returns (problems, info)."""
+    probs, info = static_problems(worktree, branch, rid, cfg, worktrees_root, git)
     if probs:
         return probs, info
+    wt, repo = Path(worktree).resolve(), info["repo"]
     run([git, "fetch", "-q", "origin", "main"], wt, timeout=180)
     code, me, _ = run([git, "config", "user.email"], repo)
     code, log, err = run([git, "log", "origin/main..HEAD", "--format=%H%x1f%ae%x1f%ce%x1f%B%x1e"], wt)
