@@ -78,9 +78,13 @@ for line in sys.stdin:
 
 
 def write_fake():
+    # Written beside and renamed over: a worker from the previous test may still be running the old file, and
+    # rewriting a running executable in place fails on Linux ("Text file busy"); a rename never does.
     p = TMP / "fake-claude"
-    p.write_text(FAKE)
-    p.chmod(p.stat().st_mode | stat.S_IEXEC)
+    tmp = TMP / f"fake-claude.{os.getpid()}.{threading.get_ident()}.tmp"
+    tmp.write_text(FAKE)
+    tmp.chmod(tmp.stat().st_mode | stat.S_IEXEC)
+    os.replace(tmp, p)
     office.CLAUDE = str(p)
 
 
