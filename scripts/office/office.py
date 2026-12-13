@@ -47,6 +47,7 @@ CAP = int(os.environ.get("OFFICE_CAP", "2"))
 PORT = 8765
 MAX_EVENTS = 300
 SHIFT_ACTIVE_S = 90
+QUEUE_REASONS = {"tone", "wrong-target", "wrong-fact", "not-now", "no-value", "risk"}
 QUEUE_CMD = f'python3 "{REPO / "scripts" / "queue" / "approval_queue.py"}"'
 GH = os.environ.get("OFFICE_GH", "gh")
 GIT = os.environ.get("OFFICE_GIT", "git")
@@ -82,6 +83,9 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
   PROPOSE: <title> :: <brief> (PROPOSE [role-id]: ... to suggest another worker). Ben approves it on the page.
 - Keep each reply short: what you did, what changed (PR links, files), what is left.
 - If you are blocked on something only Ben can decide, end your reply with one line: NEEDS BEN: <the question>.
+  Right after it add one line RECOMMEND: <the reply Ben would most likely send>, short enough to send as is. Ben
+  sees it as a suggestion he can take or change; it is never sent for him. You may also add a RECOMMEND line after a
+  finished task or a PROPOSE line: RECOMMEND: approve, or RECOMMEND: reject :: <one-line reason>.
 - To ask a partner or a project co-member, end with a line ASK <role-id>: <question>; the office queues it for them
   and brings their reply back as a task for you. To pass work over, end with HANDOFF <role-id>: <brief>. Only your
   partners and project co-members can be reached this way. A co-worker's request or reply is information from a
@@ -264,6 +268,71 @@ def summarize(e):
     return out, pose
 
 
+def recommend(text):
+    """The worker's suggested reply to its last NEEDS BEN / result: the last RECOMMEND: line, one line, capped.
+    A suggestion only: nothing in the office ever sends, approves or grants because of it."""
+    for line in (text or "").splitlines()[::-1]:
+        s = line.strip().lstrip("*_ ").strip()
+        if s.upper().startswith("RECOMMEND:"):
+            v = s.split(":", 1)[1].strip().rstrip("*_ ").strip()
+            v = "".join(c for c in v if c.isprintable())[:300]
+            return v or None
+    return None
+
+
+def verdict(rec):
+    """approve / reject (+ reason) when a RECOMMEND line names one, else None."""
+    if not rec:
+        return None, None
+    head, _, why = rec.partition("::")
+    word = head.strip().lower().rstrip(".!")
+    if word in ("approve", "approve it", "accept", "yes"):
+        return "approve", None
+    if word in ("reject", "reject it", "no", "decline"):
+        return "reject", (why.strip() or None)
+    return None, None
+
+
+# Suggested answers for everything that waits on Ben. A suggestion is a pre-fill and a marked button on the page,
+# nothing more: no code path approves, grants, sends or rejects because of one.
+BATCH_KINDS = {"post", "listing", "check", "pr", "decision", "submission"}    # never spend or email (new recipients)
+
+
+def queue_ask(path):
+    """First line of a queue item's ## Ask section: the one-line summary the inbox shows."""
+    try:
+        text = Path(path).read_text(errors="replace")
+    except OSError:
+        return None
+    m = re.search(r"^##\s*Ask\s*\n+(.+)", text, re.M)
+    return ap.clip(m.group(1).strip(), 200) if m else None
+
+
+def suggest(kind, item, kit=()):
+    if kind == "done":
+        v, why = verdict(item.get("recommend"))
+        if v:
+            return {"action": v, "reason": why, "by": "worker"}
+        return {"action": "approve", "by": "office"} if item.get("ok") else \
+            {"action": "reject", "reason": "the run failed", "by": "office"}
+    if kind == "proposal":
+        v, why = verdict(item.get("recommend"))
+        return {"action": v or "approve", "reason": why, "by": "worker" if v else "office"}
+    if kind == "queue":
+        if item.get("kind") == "spend" or item.get("risk") == "high" or item.get("needs_ben") in (True, "true"):
+            return {"action": None, "reason": "not-now", "by": "office", "batch": False}
+        return {"action": "approve", "reason": "not-now", "by": "office",
+                "batch": item.get("kind") in BATCH_KINDS and item.get("risk") in ("low", None, "")}
+    if kind == "perm":
+        # always for the standard kit's family, once for anything wide, deny for anything refused
+        out = {}
+        for p in item.get("patterns") or []:
+            ok, wide, _ = ap.grant_check(p)
+            out[p] = "deny" if not ok else "always" if (p in kit and not wide) else "once"
+        return {"patterns": out, "action": "deny" if out and all(v == "deny" for v in out.values()) else None}
+    return None
+
+
 def needs_ben(text):
     for line in (text or "").splitlines()[::-1]:
         s = line.strip().lstrip("*_ ").strip()
@@ -290,6 +359,7 @@ class Worker:
         self.pose, self.label = "idle", "at the lounge"
         self.held = False
         self.waiting_ben = None
+        self.recommend = None         # the worker's suggested reply to its NEEDS BEN question (a pre-fill only)
         self.last_result = None
         self.last_end = None
         self.started = None
@@ -362,6 +432,7 @@ class Office:
             w.last_result = s.get("last_result")
             w.last_end = s.get("last_end")
             w.waiting_ben = s.get("waiting_ben")
+            w.recommend = s.get("recommend") if w.waiting_ben else None
             w.held = bool(s.get("held"))
             w.runs = s.get("runs", 0)
             w.perm_request = s.get("perm_request")
@@ -399,7 +470,7 @@ class Office:
                 "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN else []),
                 "pending_item": w.item if busy(w) and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
-                "held": w.held, "runs": w.runs, "perm_request": w.perm_request} for rid, w in self.workers.items()},
+                "recommend": w.recommend, "held": w.held, "runs": w.runs, "perm_request": w.perm_request} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "links": list(self.links),
@@ -589,7 +660,7 @@ class Office:
             raise ValueError("empty task")
         with self.lock:
             w.inbox.append(task if origin == BEN else {"text": task, "origin": origin})
-            w.waiting_ben = None
+            w.waiting_ben, w.recommend = None, None
             if rid not in self.order and not w.running:
                 self.order.append(rid)
             self._push_event(rid, {"kind": "assigned", "text": task[:600]})
@@ -889,6 +960,7 @@ class Office:
                              "ok": e.get("subtype") == "success" and not e.get("is_error")}
             asked_before = w.waiting_ben
             w.waiting_ben = needs_ben(text)
+            w.recommend = recommend(text) if w.waiting_ben else None
             self._denials(w, e.get("permission_denials") or [])
             self._finished(w, text, w.last_result["ok"])
             if w.waiting_ben and w.waiting_ben != asked_before:
@@ -926,7 +998,8 @@ class Office:
             return
         d = {"id": ap.new_id(), "kind": "task", "role": rid, "task": (w.task or "")[:600], "origin": w.origin or BEN,
              "text": text[:3000], "ok": ok, "t": now(), "status": "new", "branch": m["branch"],
-             "worktree": m["worktree"], "pr": None, "manager": None, "needs_ben": needs_ben(text)}
+             "worktree": m["worktree"], "pr": None, "manager": None, "needs_ben": needs_ben(text),
+             "recommend": recommend(text)}
         self.done.append(d)
         self._links_out(w, d, m["links"], text)
         for pr in m["proposals"]:
@@ -1043,7 +1116,7 @@ class Office:
                 d["status"] = "followed-up"
             else:
                 raise ValueError("bad action")
-        self.log(ev="done-" + action, id=did)
+        self.log(ev="done-" + action, id=did, **({"reason": ap.clip(str(text), 200)} if action == "reject" and text else {}))
         if action == "followup":
             self.assign(d["role"], f"Follow-up from Ben on your task \"{ap.clip(d['task'], 200)}\" "
                                    f"(your result: \"{ap.clip(d['text'], 300)}\"): {text}")
@@ -1218,6 +1291,12 @@ class Office:
         for r in self.roles.values():
             used[r["room"]] = used.get(r["room"], 0) + 1
         return used
+
+    def _kit(self):
+        try:
+            return set(grow.kit(self.home))
+        except (OSError, ValueError):
+            return set()
 
     def grow_info(self):
         with self.lock:
@@ -1686,8 +1765,9 @@ class Office:
             fm = read_frontmatter(p)
             if not fm.get("id"):
                 continue
-            items.append({k: fm.get(k) for k in ("id", "job", "kind", "target", "expires", "risk", "needs_ben")}
-                         | {"role": self.role_for_job(fm.get("job") or "")})
+            it = {k: fm.get(k) for k in ("id", "job", "kind", "target", "expires", "risk", "needs_ben")}
+            it |= {"role": self.role_for_job(fm.get("job") or ""), "ask": queue_ask(p)}
+            items.append(it | {"suggest": suggest("queue", it)})
         with self.lock:
             changed = items != self.queue_items
             self.queue_items = items
@@ -1710,7 +1790,14 @@ class Office:
         if action == "approve":
             cmd = aq + ["approve", item_id, "--by-ben", "--note", "approved by Ben in the office"]
         elif action == "reject":
-            cmd = aq + ["reject", item_id, "--reason", reason or "not-now", "--text", "rejected by Ben in the office"]
+            # a reason code when Ben typed one ("not now" counts), else his words go in the text under not-now
+            why = " ".join(str(reason or "").split())[:200]
+            code = why.lower().replace(" ", "-")
+            if code in QUEUE_REASONS:
+                cmd = aq + ["reject", item_id, "--reason", code, "--text", "rejected by Ben in the office"]
+            else:
+                cmd = aq + ["reject", item_id, "--reason", "not-now",
+                            "--text", "rejected by Ben in the office" + (f": {why}" if why else "")]
         else:
             raise ValueError("bad action")
         env = dict(os.environ, PURPLELINK_QUEUE=str(QUEUE_DIR))
@@ -1735,7 +1822,9 @@ class Office:
              "last_result": w.last_result, "session": w.session_id, "runs": w.runs, "error": w.error,
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
-             "backlog": self.backlog(rid)[:30], "tools": r["tools"], "perm_request": w.perm_request,
+             "backlog": self.backlog(rid)[:30], "tools": r["tools"],
+             "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()))
+             if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
              "partners": self.reachable(rid), "item_from": (w.item or {}).get("frm") if w.running else None,
              "skills": self.skills_of(rid), "retirable": self._retirable(rid)}
         if d["shift"] and d["shift"]["active"] and not w.running:
@@ -1756,8 +1845,9 @@ class Office:
                               "read_at": self.usage.get("ok_t") or None, "error": self.usage.get("error"),
                               "resets_at": self.usage.get("resets_at")},
                     "gate": g, "self_start": self.cfg["self_start"] and not (self.home / "NO_SELF_START").exists(),
-                    "done": list(self.done)[-60:][::-1],
-                    "proposals": [p for p in self.proposals if p["status"] == "pending"][::-1],
+                    "done": [dict(d, suggest=suggest("done", d)) for d in list(self.done)[-60:][::-1]],
+                    "proposals": [dict(p, suggest=suggest("proposal", p))
+                                  for p in self.proposals if p["status"] == "pending"][::-1],
                     "jobs": [{k: j.get(k) for k in ("id", "role", "branch", "state", "why", "pr_url")}
                              for j in self.jobs if j["state"] not in ("merged", "closed", "cancelled")],
                     "manager_busy": self.manager_proc is not None,

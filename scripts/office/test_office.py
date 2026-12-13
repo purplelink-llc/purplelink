@@ -1418,3 +1418,103 @@ class GrowHttpTests(HttpTests):
         import mcp_server
         names = [t["name"] for t in mcp_server.TOOLS]
         self.assertFalse(any(w in n for n in names for w in ("create", "floor", "retire", "skill", "hire")))
+
+
+class RecommendTests(Base):
+    """RECOMMEND lines and computed suggestions: a pre-fill and a marked button, never an action by themselves."""
+
+    def test_parse(self):
+        self.assertEqual(office.recommend("x\nNEEDS BEN: A or B?\nRECOMMEND: Go with A."), "Go with A.")
+        self.assertEqual(office.recommend("**RECOMMEND: yes, ship it**"), "yes, ship it")
+        self.assertEqual(office.recommend("RECOMMEND: old\nmore\nRECOMMEND: new"), "new")
+        self.assertIsNone(office.recommend("all good"))
+        self.assertIsNone(office.recommend("RECOMMEND:   "))
+        self.assertEqual(len(office.recommend("RECOMMEND: " + "a" * 900)), 300)
+        self.assertEqual(office.recommend("RECOMMEND: ok\x07\x1b[31m"), "ok[31m")
+        self.assertEqual(office.verdict("approve"), ("approve", None))
+        self.assertEqual(office.verdict("Reject :: wrong tone"), ("reject", "wrong tone"))
+        self.assertEqual(office.verdict("Use blue"), (None, None))
+
+    def test_suggestions(self):
+        s = office.suggest
+        self.assertEqual(s("done", {"ok": True})["action"], "approve")
+        self.assertEqual(s("done", {"ok": False})["action"], "reject")
+        self.assertEqual(s("done", {"ok": True, "recommend": "reject :: duplicate"}),
+                         {"action": "reject", "reason": "duplicate", "by": "worker"})
+        self.assertEqual(s("queue", {"kind": "post", "risk": "low"})["batch"], True)
+        for risky in ({"kind": "spend", "risk": "low"}, {"kind": "post", "risk": "high"},
+                      {"kind": "post", "risk": "low", "needs_ben": True}):
+            self.assertEqual(s("queue", risky), {"action": None, "reason": "not-now", "by": "office", "batch": False})
+        self.assertFalse(s("queue", {"kind": "email", "risk": "low"})["batch"])        # a new recipient: one by one
+        p = s("perm", {"patterns": ["Read", "Bash(git:*)", "Bash(npm test:*)", "Bash(git push:*)"]}, kit={"Read"})
+        self.assertEqual(p["patterns"], {"Read": "always", "Bash(git:*)": "once", "Bash(npm test:*)": "once",
+                                         "Bash(git push:*)": "deny"})
+        self.assertEqual(s("perm", {"patterns": ["Bash(git push:*)"]})["action"], "deny")
+
+    def test_worker_recommend_is_stored_and_shown(self):
+        self.o.assign("alpha", "SAY[half.\\nNEEDS BEN: blue or red?\\nRECOMMEND: Blue, it matches the site.]SAY")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.waiting_ben == "blue or red?" and not w.running))
+        snap = self.o.snapshot_worker("alpha")
+        self.assertEqual(snap["recommend"], "Blue, it matches the site.")
+        self.o.save()
+        o2 = office.Office(office.load_roles(roles_dir()), home=self.o.home)
+        self.assertEqual(o2.workers["alpha"].recommend, "Blue, it matches the site.")
+
+    def test_a_recommendation_alone_never_acts(self):
+        # The worker recommends approving, granting and replying; nothing happens until Ben acts on the page.
+        self.o.assign("alpha", "SAY[done.\\nNEEDS BEN: merge it?\\nRECOMMEND: approve]SAY")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.waiting_ben and not w.running))
+        time.sleep(0.4)
+        d = self.o.done[-1]
+        self.assertEqual(d["recommend"], "approve")
+        self.assertEqual(d["status"], "new")                          # not approved
+        self.assertEqual(w.runs, 1)                                    # no reply was sent for Ben
+        self.assertEqual(list(w.inbox), [])
+        self.assertEqual(self.o.snapshot_worker("alpha")["status"], "needs_ben")
+        log = (self.o.home / "log.jsonl").read_text()
+        for ev in ('"done-approve"', '"perm-grant"', '"queue"', '"proposal-approve"'):
+            self.assertNotIn(ev, log)
+        # a permission request with a computed "always" suggestion stays open and grants nothing
+        tools = list(self.o.roles["alpha"]["tools"])
+        w.perm_request = {"id": "p1", "patterns": ["Read"], "refused": [], "task": "t", "t": 0, "wide": {}}
+        snap = self.o.snapshot_worker("alpha")
+        self.assertIn("Read", snap["perm_request"]["suggest"]["patterns"])
+        self.assertIsNotNone(w.perm_request)
+        self.assertEqual(self.o.roles["alpha"]["tools"], tools)
+
+    def test_queue_rows_carry_ask_and_suggestion(self):
+        pend = Path(os.environ["OFFICE_QUEUE_DIR"]) / "pending"
+        pend.mkdir(parents=True, exist_ok=True)
+        (pend / "rec-1.md").write_text("---\nid: rec-1\njob: job-a\nkind: post\nrisk: low\ntarget: t\n---\n"
+                                       "## Ask\n\nPost the Tuesday tip on Bluesky.\n\n## Draft\nx\n")
+        (pend / "rec-2.md").write_text("---\nid: rec-2\njob: job-a\nkind: spend\nrisk: low\ntarget: t\n---\nbody\n")
+        self.o.scan_queue()
+        q = {x["id"]: x for x in self.o.queue_items}
+        self.assertEqual(q["rec-1"]["ask"], "Post the Tuesday tip on Bluesky.")
+        self.assertTrue(q["rec-1"]["suggest"]["batch"])
+        self.assertIsNone(q["rec-2"]["suggest"]["action"])
+        self.assertFalse(q["rec-2"]["suggest"]["batch"])
+        self.assertTrue((pend / "rec-1.md").exists())                # scanning never moves an item
+        for f in ("rec-1.md", "rec-2.md"):
+            (pend / f).unlink()
+
+    def test_rules_ask_for_recommend(self):
+        self.assertIn("RECOMMEND:", office.OFFICE_RULES)
+        self.assertIn("never sent for him", office.OFFICE_RULES)
+
+    def test_queue_reject_reason_maps_to_a_code(self):
+        seen = []
+        orig = office.subprocess.run
+        office.subprocess.run = lambda cmd, **kw: seen.append(cmd) or type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+        try:
+            self.o.queue_action("reject", "q-1", "not now")
+            self.o.queue_action("reject", "q-1", "Wrong tone for LinkedIn")
+            self.o.queue_action("reject", "q-1", None)
+        finally:
+            office.subprocess.run = orig
+        args = [c[c.index("--reason") + 1:] for c in seen]
+        self.assertEqual(args[0][:1], ["not-now"])
+        self.assertEqual(args[1][:3], ["not-now", "--text", "rejected by Ben in the office: Wrong tone for LinkedIn"])
+        self.assertEqual(args[2], ["not-now", "--text", "rejected by Ben in the office"])

@@ -369,10 +369,7 @@
     if (state.rooms && !state.rooms.some((r) => r.id === room)) { room = "hq"; drawRoom(); }
     else if (!scene.named) drawRoom();   // the floor's sign needs its name from the first state
     renderChips();
-    const asks = state.workers.filter((w) => w.needs_ben).length;
-    const fresh = (state.done || []).filter((d) => d.status === "new").length;
-    const ceo = asks + state.unassigned_queue.length + (state.proposals || []).length + fresh
-      + state.workers.reduce((n, w) => n + w.queue.length, 0);
+    const ceo = inboxItems().length;
     const badge = $("inbox-count");
     badge.textContent = ceo > 99 ? "99+" : String(ceo);
     badge.hidden = !ceo;
@@ -615,14 +612,23 @@
   }
   function closeSheet() { if (dlg.open) dlg.close(); }
   dlg.addEventListener("close", () => {
-    sheet.kind = null;
+    flushUndo();          // leaving the inbox is the next action: a waiting approval goes through now
+    sheet.kind = null; sheet.confirm = null; sheet.reject = null;
     document.documentElement.classList.remove("locked");
     if (sheet.back && sheet.back.isConnected) sheet.back.focus();
   });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSheet(); });   // the backdrop
 
-  function openDog(rid) { openSheet("dog", rid); loadEvents(rid).then(() => { sheet.sig = ""; renderSheet(); }); }
-  function openInbox(tab) { openSheet("inbox", null, tab); }
+  function openDog(rid) {
+    openSheet("dog", rid);
+    const rec = $("sheet-body").querySelector(".card-ask .rec");
+    if (rec) rec.focus({ preventScroll: true });
+    loadEvents(rid).then(() => { sheet.sig = ""; renderSheet(); }); }
+  function openInbox() {
+    openSheet("inbox", null, null);
+    const r = $("sheet-body").querySelector(".irow");
+    if (r) r.focus({ preventScroll: true });
+  }
   function openAdd(tab, floor) {
     grow = null;   // floors and desks change: never fill the form from an old answer
     openSheet("add", floor || room, tab || "worker");
@@ -657,6 +663,8 @@
       else vals[n.dataset.keep] = n.value;
       if (document.activeElement === n) focus = n.dataset.keep;
     }
+    const act0 = document.activeElement;
+    const rowFocus = act0 && act0.classList && act0.classList.contains("irow") && body.contains(act0) ? act0.dataset.row : null;
     const top = body.scrollTop;
     const logEl = body.querySelector(".log");
     const logBottom = !logEl || logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
@@ -666,16 +674,22 @@
     for (const n of body.querySelectorAll("[data-keep]")) {
       const k = n.dataset.keep;
       if (n.tagName === "DETAILS") { if (k in opened) n.open = opened[k]; }
-      else if (k in vals) { if (n.type === "checkbox" || n.type === "radio") n.checked = vals[k]; else n.value = vals[k]; }
+      else if (k in vals) { if (n.type === "checkbox" || n.type === "radio") n.checked = vals[k]; else n.value = vals[k]; n.dispatchEvent(new Event("restored")); }
       if (focus === k) { n.focus({ preventScroll: true }); if (n.setSelectionRange && n.value !== undefined) try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) { /* not a text field */ } }
     }
     body.scrollTop = top;
+    const want = focusKey || (!focus && rowFocus);
+    if (want) {
+      const r = [...body.querySelectorAll(".irow")].find((x) => x.dataset.row === want) || (focusKey ? body.querySelector(".irow") : null);
+      if (r) r.focus({ preventScroll: false });
+      focusKey = null;
+    }
     const newLog = body.querySelector(".log");
     if (newLog && logBottom) newLog.scrollTop = newLog.scrollHeight;
   }
   function sheetData() {
     if (sheet.kind === "dog") { const w = workerOf(sheet.arg); return [w, (events[sheet.arg] || []).length]; }
-    if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.queue]), state.done, state.proposals,
+    if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.recommend, w.perm_request, w.queue]), state.done, state.proposals,
       state.jobs, state.unassigned_queue, state.digest && state.digest.t, state.gate];
     return [state.rooms];
   }
@@ -710,8 +724,19 @@
     const o = out();
     const kids = [w.perm_request || w.needs_ben ? null : h("p", { class: "now" }, clip(w.status === "working" && w.task ? w.task : doingLine(w), 160))];
     if (w.perm_request) kids.push(permCard(w));
-    else if (w.needs_ben) kids.push(h("div", { class: "card card-ask" }, h("p", { class: "clamp2" }, w.needs_ben),
-      h("div", { class: "acts" }, btn("Answer", "btn-primary", () => compose(w)))));
+    else if (w.needs_ben) {
+      const ta = h("textarea", { rows: 2, "data-keep": `reply-${w.id}`, "aria-label": `Answer ${w.name}` });
+      const send = btn("Send", "btn-primary", () => {});
+      const go = act(send, o, async () => {
+        if (!ta.value.trim()) return null;
+        const d = await api("POST", "/api/message", { role: w.id, text: ta.value });
+        ta.value = "";
+        return { status: d.delivered === "now" ? "Sent" : "Queued as the next task" };
+      });
+      send.addEventListener("click", go);
+      kids.push(h("div", { class: "card card-ask" }, h("p", {}, w.needs_ben), suggestBox(ta, w.recommend || "", go),
+        h("div", { class: "acts" }, send)));
+    }
     for (const q of w.queue) kids.push(queueCard(q));
 
     const msg = h("textarea", { "data-keep": `msg-${w.id}`, rows: 3, "aria-label": `Message ${w.name}`,
@@ -805,15 +830,15 @@
     }
   }
   function permCard(w) {
-    const req = w.perm_request, o = out();
+    const req = w.perm_request, o = out(), rec = (req.suggest || {}).patterns || {};
     return h("div", { class: "card card-ask" },
       h("p", {}, h("strong", {}, "Needs permission")),
       ...req.patterns.map((pat) => h("div", { class: "perm-ask" }, h("code", {}, pat),
         h("div", { class: "acts" },
-          btn("Once", "", () => permCall("once", w, pat, o)),
-          btn("Always", "btn-good", () => permCall("always", w, pat, o))))),
+          markRec(btn("Once", "", () => permCall("once", w, pat, o)), rec[pat] === "once"),
+          markRec(btn("Always", "btn-good", () => permCall("always", w, pat, o)), rec[pat] === "always")))),
       req.refused && req.refused.length ? h("p", { class: "muted" }, `Never grantable: ${req.refused.join(", ")}`) : null,
-      h("div", { class: "acts" }, btn("Deny", "btn-danger", () => permCall("deny", w, null, o))), o);
+      h("div", { class: "acts" }, markRec(btn("Deny", "btn-danger", () => permCall("deny", w, null, o)), (req.suggest || {}).action === "deny")), o);
   }
   function permSection(w) {
     const o = out();
@@ -867,69 +892,317 @@
       actions && actions.length ? h("div", { class: "acts" }, ...actions) : null, o || null);
   }
 
-  // ---------- the inbox sheet ----------
-  function inboxSheet() {
-    const asks = state.workers.filter((w) => w.needs_ben);
-    const fresh = (state.done || []).filter((d) => d.status === "new"), older = (state.done || []).filter((d) => d.status !== "new").slice(0, 10);
-    const props = state.proposals || [], jobs = state.jobs || [];
-    const queue = [...state.workers.flatMap((w) => w.queue), ...state.unassigned_queue];
-    const tabs = [["asks", "Asks", asks.length], ["done", "Done", fresh.length], ["ideas", "Ideas", props.length],
-      ["approvals", "Approvals", queue.length], ["prs", "PRs", jobs.length], ["digest", "Digest", null]];
-    if (!sheet.tab) sheet.tab = (tabs.find((t) => t[2]) || ["done"])[0];
-    head(portrait({ id: "ben" }, 56), "Inbox", null);
-    const list = h("div", { class: "tabs", role: "tablist", "aria-label": "Inbox" }, ...tabs.map(([id, label, n]) =>
-      h("button", { type: "button", role: "tab", class: "tab", "aria-selected": String(sheet.tab === id),
-        on: { click: () => { sheet.tab = id; sheet.open.clear(); renderSheet(); $("sheet-body").scrollTop = 0; } } },
-        label, n ? h("span", { class: "count" }, String(n)) : null)));
-    const empty = (t) => h("p", { class: "empty" }, t);
-    let kids;
-    if (sheet.tab === "asks") kids = asks.length ? asks.map((w) => card(`a-${w.id}`, w, w.needs_ben, w.name, null,
-      () => openDog(w.id), [])) : [empty("No questions.")];
-    else if (sheet.tab === "done") kids = [...(fresh.length ? fresh.map(doneCard) : [empty("Nothing new.")]),
-      older.length ? section("earlier", "Earlier", older.length, ...older.map(doneCard)) : null];
-    else if (sheet.tab === "ideas") kids = props.length ? props.map(proposalCard) : [empty("No ideas waiting.")];
-    else if (sheet.tab === "approvals") kids = queue.length ? queue.map(queueCard) : [empty("Nothing to approve.")];
-    else if (sheet.tab === "prs") kids = jobs.length ? jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
-      `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
-      j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : [])) : [empty("No office PRs in flight.")];
-    else {
-      const g = state.gate || {};
-      kids = [h("p", { class: "muted" }, g.open ? `Self-start on until ${(state.usage || {}).limit}% of the plan.` : `Self-start stopped: ${g.why}.`),
-        state.digest ? h("div", { class: "text digest" }, state.digest.text) : empty("The first digest is written at 08:00.")];
+  // ---------- suggestions: a pre-fill only, never sent or approved without Ben's own key, click or tap ----------
+  // Ghost text in the box; Tab (or the "Use suggestion" chip on a phone) fills it in; Enter sends; Esc clears.
+  function suggestBox(field, text, onSend) {
+    const chip = text ? h("button", { type: "button", class: "chip-suggest", on: { click: () => {
+      field.value = text; sync(); field.focus(); } } }, "Use suggestion") : null;
+    const sync = () => { if (chip) chip.hidden = !!field.value; };
+    if (text) {
+      field.placeholder = text;
+      field.classList.add("ghost");
+      field.setAttribute("aria-description", `Suggested: ${text}. Tab fills it in.`);
     }
-    return [list, h("div", { role: "tabpanel", class: "tabpanel" }, ...kids)];
+    field.addEventListener("input", sync);
+    field.addEventListener("restored", sync);
+    field.addEventListener("keydown", (e) => {
+      if (e.key === "Tab" && !e.shiftKey && text && !field.value) { e.preventDefault(); field.value = text; sync(); }
+      else if (e.key === "Escape" && field.value) { e.preventDefault(); e.stopPropagation(); field.value = ""; sync(); }
+      else if (e.key === "Enter" && !e.shiftKey && !e.isComposing && onSend) { e.preventDefault(); if (field.value.trim()) onSend(); }
+    });
+    sync();
+    return chip ? h("div", { class: "suggest-wrap" }, chip, field) : field;
   }
+  // The suggested button among several: marked, and the one Enter takes.
+  function markRec(b, on) {
+    if (!on) return b;
+    b.classList.add("rec");
+    b.appendChild(h("span", { class: "sr" }, ", suggested"));
+    return b;
+  }
+
+  // ---------- the inbox: one list, cleared from the row ----------
+  const gone = new Set();          // rows whose action waits out the undo window or is on its way
+  let undo = null;                 // { keys, run, timer, label }
+  let rowItems = new Map();        // row key -> item, rebuilt with the list
+  let focusKey = null;             // the row to focus after the next render
+
+  function inboxItems() {
+    const it = [];
+    for (const w of state.workers) {
+      if (w.perm_request) {
+        const pr = w.perm_request, s = (pr.suggest || {}).patterns || {};
+        const one = pr.patterns.length === 1 && !(pr.wide || {})[pr.patterns[0]] ? pr.patterns[0] : null;
+        it.push({ key: `perm-${w.id}-${pr.id}`, type: "perm", w, line: `Wants ${pr.patterns.join(", ")}`, t: pr.t,
+          one, rec: one ? s[one] : null });
+      } else if (w.needs_ben) it.push({ key: `ask-${w.id}`, type: "ask", w, line: w.needs_ben, say: w.recommend, rec: w.recommend ? "send" : null });
+    }
+    for (const q of [...state.workers.flatMap((w) => w.queue), ...state.unassigned_queue]) {
+      const s = q.suggest || {};
+      it.push({ key: `q-${q.id}`, type: "queue", q, w: workerOf(q.role), line: q.ask || q.target || q.id,
+        meta: [q.kind, q.target, q.risk && q.risk !== "low" ? `${q.risk} risk` : ""].filter(Boolean).join(" · "),
+        rec: s.action, reason: s.reason && s.reason !== "not-now" ? s.reason : "not now",
+        group: s.batch ? `q:${q.job}` : null, groupName: q.job });
+    }
+    for (const d of (state.done || []).filter((x) => x.status === "new")) {
+      const s = d.suggest || {};
+      it.push({ key: `d-${d.id}`, type: "done", d, w: workerOf(d.role), line: d.task, t: d.t,
+        meta: `${nameOf(d.role)} · done${d.ok ? "" : " · error"}`, rec: s.action, reason: s.reason || "",
+        group: s.action === "approve" && d.ok && !d.needs_ben ? `d:${d.role}` : null, groupName: `${nameOf(d.role)}, finished` });
+    }
+    for (const p of state.proposals || []) {
+      const s = p.suggest || {};
+      it.push({ key: `p-${p.id}`, type: "idea", p, w: workerOf(p.from_role), line: p.title || "Idea", t: p.t,
+        meta: `idea from ${nameOf(p.from_role)}`, rec: s.action, reason: s.reason || "" });
+    }
+    const live = it.filter((x) => !gone.has(x.key));
+    const size = {};
+    for (const x of live) if (x.group) size[x.group] = (size[x.group] || 0) + 1;
+    for (const x of live) if (x.group && size[x.group] < 2) x.group = null;     // a group of one is just a row
+    return live;
+  }
+
+  function serverCall(item, action, reason) {
+    if (item.type === "queue") return api("POST", `/api/queue/${action}`, { id: item.q.id, reason })
+      .then((d) => { if (!d.ok) throw new Error(clip(d.output, 160) || "Refused"); });
+    if (item.type === "done") return api("POST", `/api/done/${action}`, { id: item.d.id, text: reason });
+    if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.p.role });
+    return Promise.reject(new Error("not a decision"));
+  }
+
+  // Approve and reject run on the server only once the 5-second undo window closes, or at once on the next action.
+  function decide(list, action, reason) {
+    list = list.filter((i) => ["queue", "done", "idea"].includes(i.type));
+    if (!list.length) return;
+    flushUndo();
+    const rows = [...$("sheet-body").querySelectorAll(".irow")].map((r) => r.dataset.row);
+    const after = rows.slice(rows.indexOf(list[list.length - 1].key) + 1).find((k) => !list.some((i) => i.key === k))
+      || rows.slice(0, rows.indexOf(list[0].key)).reverse().find((k) => !list.some((i) => i.key === k));
+    list.forEach((i) => gone.add(i.key));
+    const verb = action === "approve" ? "Approved" : "Rejected";
+    const label = list.length > 1 ? `${verb} ${list.length}` : `${verb}: ${clip(list[0].line, 36)}`;
+    const run = async () => {
+      for (const i of list) {
+        try { await serverCall(i, action, reason || undefined); }
+        catch (e) { gone.delete(i.key); say(`${clip(i.line, 40)}: ${e.message}`); toast(`Not done: ${clip(e.message, 60)}`, null); }
+      }
+      sheet.sig = ""; renderSheet();
+    };
+    undo = { keys: list.map((i) => i.key), run, timer: setTimeout(flushUndo, 5000) };
+    toast(label, undoNow);
+    say(label);
+    focusKey = after || null;
+    sheet.confirm = null; sheet.reject = null;
+    sheet.sig = ""; renderSheet();
+  }
+  function flushUndo() {
+    if (!undo) return;
+    clearTimeout(undo.timer);
+    const r = undo.run;
+    undo = null;
+    toast(null);
+    r();
+  }
+  function undoNow() {
+    if (!undo) return;
+    clearTimeout(undo.timer);
+    undo.keys.forEach((k) => gone.delete(k));
+    focusKey = undo.keys[0];
+    undo = null;
+    toast(null);
+    say("Undone");
+    sheet.sig = ""; renderSheet();
+  }
+  window.addEventListener("pagehide", flushUndo);
+
+  function toast(text, onUndo) {
+    const t = $("toast");
+    if (!text) { t.hidden = true; return; }
+    $("toast-text").textContent = text;
+    const b = $("toast-undo");
+    b.hidden = !onUndo;
+    b.onclick = onUndo || null;
+    t.hidden = false;
+    if (!onUndo) setTimeout(() => { if ($("toast-text").textContent === text) t.hidden = true; }, 4000);
+  }
+
+  // What Enter does on a row: the suggested action.
+  function takeRec(item) {
+    if (item.type === "ask") { if (item.say) sendReply(item, item.say); else expand(item); return; }
+    if (item.type === "perm") { if (item.one && item.rec) permRow(item, item.rec); else openDog(item.w.id); return; }
+    if (item.rec === "approve") decide([item], "approve");
+    else if (item.rec === "reject") askReason(item);
+    else expand(item);
+  }
+  function askReason(item) {
+    if (item.type === "idea") return decide([item], "reject");
+    sheet.reject = item.key; focusKey = null; sheet.sig = ""; renderSheet();
+    const f = $("sheet-body").querySelector(`[data-keep="why-${item.key}"]`);
+    if (f) f.focus();
+  }
+  function expand(item) {
+    sheet.open[sheet.open.has(item.key) ? "delete" : "add"](item.key);
+    focusKey = item.key; sheet.sig = ""; renderSheet();
+  }
+  async function sendReply(item, text) {
+    flushUndo();
+    try {
+      const d = await api("POST", "/api/message", { role: item.w.id, text });
+      toast(d.delivered === "now" ? `Sent to ${item.w.name}` : `Queued for ${item.w.name}`, null);
+    } catch (e) { toast(e.message, null); }
+  }
+  async function permRow(item, action) {
+    flushUndo();
+    if (action === "deny") await permCall("deny", item.w, null, { set textContent(v) { if (v) toast(v, null); } });
+    else await permCall(action, item.w, item.one, { set textContent(v) { if (v) toast(v, null); } });
+  }
+
+  function row(item) {
+    const open = sheet.open.has(item.key);
+    const kids = [];
+    const line = h("button", { class: "irow-line", type: "button", "aria-expanded": String(open), on: { click: () => expand(item) } },
+      item.w ? portrait(item.w, 32) : h("span", { class: "dot-ben", "aria-hidden": "true" }),
+      h("span", { class: "card-text" }, h("span", { class: open ? "" : "clamp1" }, item.line),
+        h("small", {}, [item.meta || (item.w ? item.w.name : ""), item.t ? ago(item.t) : ""].filter(Boolean).join(" · "))));
+    kids.push(line);
+    const acts = [];
+    if (item.type === "ask") {
+      if (item.say) acts.push(markRec(btn("Send suggestion", "btn-good", () => sendReply(item, item.say)), true));
+      acts.push(btn(item.say ? "Reply" : "Answer", "", () => expand(item)));
+    } else if (item.type === "perm") {
+      if (item.one) {
+        acts.push(markRec(btn("Once", "", () => permRow(item, "once")), item.rec === "once"),
+          markRec(btn("Always", "btn-good", () => permRow(item, "always")), item.rec === "always"),
+          markRec(btn("Deny", "btn-danger", () => permRow(item, "deny")), item.rec === "deny"));
+      } else acts.push(btn("Review", "", () => openDog(item.w.id)));
+    } else {
+      acts.push(markRec(btn("Approve", "btn-good", () => decide([item], "approve")), item.rec === "approve"),
+        markRec(btn("Reject", "btn-danger", () => askReason(item)), item.rec === "reject"));
+    }
+    kids.push(h("div", { class: "acts irow-acts" }, ...acts));
+    if (open) kids.push(h("div", { class: "card-more" }, ...detail(item)));
+    if (sheet.reject === item.key) {
+      const f = h("input", { type: "text", "data-keep": `why-${item.key}`, "aria-label": "Reason (optional)",
+        autocomplete: "off", maxlength: 200 });
+      const go = () => decide([item], "reject", f.value.trim());
+      f.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sheet.reject = null; focusKey = item.key; sheet.sig = ""; renderSheet(); } });
+      kids.push(h("div", { class: "inline why" }, suggestBox(f, item.reason || "", go), btn("Reject", "btn-danger", go)));
+    }
+    const r = h("div", { class: "irow card", "data-row": item.key, tabindex: "-1", role: "group", "aria-label": clip(item.line, 80), "data-rec": item.rec === "approve" || item.rec === "always" || item.rec === "once" || item.rec === "send" ? "right" : item.rec === "reject" || item.rec === "deny" ? "left" : null }, ...kids);
+    swipe(r, item);
+    return r;
+  }
+  function detail(item) {
+    if (item.type === "ask") {
+      const ta = h("textarea", { rows: 2, "data-keep": `reply-${item.w.id}`, "aria-label": `Reply to ${item.w.name}` });
+      const send = () => { const v = ta.value.trim(); if (v) { ta.value = ""; sendReply(item, v); } };
+      return [suggestBox(ta, item.say || "", send), h("div", { class: "acts" }, btn("Send", "btn-primary", send), btn("Open", "", () => openDog(item.w.id)))];
+    }
+    if (item.type === "perm") return [h("p", { class: "muted small" }, (item.w.perm_request.task || "").slice(0, 300)),
+      h("div", { class: "acts" }, btn("Open", "", () => openDog(item.w.id)))];
+    if (item.type === "queue") { const q = item.q; return [h("p", { class: "muted small" }, [q.id, q.job, q.expires ? `expires ${q.expires}` : ""].filter(Boolean).join(" · "))]; }
+    if (item.type === "done") {
+      const d = item.d, more = [h("div", { class: "text" }, plain(d.text, 2000))];
+      if (d.pr) more.push(h("p", {}, h("a", { href: d.pr.url, target: "_blank", rel: "noopener noreferrer" }, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
+      if (d.branch) more.push(h("p", { class: "muted small" }, d.branch));
+      const ta = h("textarea", { rows: 2, "data-keep": `fu-${d.id}`, "aria-label": "Follow-up question" });
+      const ask = () => { const v = ta.value.trim(); if (v) api("POST", "/api/done/followup", { id: d.id, text: v }).then(() => toast("Asked", null)).catch((e) => toast(e.message, null)); };
+      more.push(h("div", { class: "inline" }, suggestBox(ta, "", ask), btn("Ask", "", ask)));
+      return more;
+    }
+    return [h("div", { class: "text" }, clip(item.p.text, 2000)), h("p", { class: "muted small" }, `Runs as ${nameOf(item.p.role)}`)];
+  }
+
+  // Phone: swipe right approves, left rejects (with the suggested reason). The suggested side is hinted.
+  function swipe(r, item) {
+    if (!["queue", "done", "idea"].includes(item.type)) return;
+    let x0 = null, y0 = 0, dx = 0, id = null;
+    r.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || e.target.closest("button, a, input, textarea, select")) return;
+      x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
+    });
+    r.addEventListener("pointermove", (e) => {
+      if (x0 === null || e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      if (Math.abs(e.clientY - y0) > 24 && Math.abs(dx) < 24) { x0 = null; r.style.removeProperty("--dx"); return; }
+      if (Math.abs(dx) > 8) { try { r.setPointerCapture(id); } catch (err) { /* a pointer the browser no longer tracks */ } r.classList.add("dragging"); r.style.setProperty("--dx", `${dx}px`);
+        r.dataset.swipe = dx > 0 ? "right" : "left"; }
+    });
+    const end = () => {
+      if (x0 === null) return;
+      x0 = null; r.classList.remove("dragging"); r.style.removeProperty("--dx"); delete r.dataset.swipe;
+      if (dx > 96) decide([item], "approve");
+      else if (dx < -96) decide([item], "reject", item.type === "queue" ? "" : item.reason);
+    };
+    r.addEventListener("pointerup", end);
+    r.addEventListener("pointercancel", () => { x0 = null; r.classList.remove("dragging"); r.style.removeProperty("--dx"); delete r.dataset.swipe; });
+  }
+
+  function groupBlock(key, members) {
+    const open = sheet.open.has(key), n = members.length, sure = sheet.confirm === key;
+    const name = members[0].groupName || "Similar items";
+    const actions = sure
+      ? [btn(`Confirm ${n}`, "btn-good", () => decide(members, "approve")),
+         btn("Cancel", "", () => { sheet.confirm = null; sheet.sig = ""; renderSheet(); })]
+      : [btn(`Approve these ${n}`, "", () => { flushUndo(); sheet.confirm = key; sheet.sig = ""; renderSheet();
+          const c = $("sheet-body").querySelector(`[data-group="${CSS.escape(key)}"] .btn-good`); if (c) c.focus(); })];
+    return h("div", { class: "igroup", "data-group": key },
+      h("div", { class: "igroup-head" },
+        h("button", { class: "irow-line", type: "button", "aria-expanded": String(open), on: { click: () => { sheet.open[open ? "delete" : "add"](key); sheet.sig = ""; renderSheet(); } } },
+          members[0].w ? portrait(members[0].w, 32) : h("span", { class: "dot-ben", "aria-hidden": "true" }),
+          h("span", { class: "card-text" }, h("span", { class: "clamp1" }, name), h("small", {}, `${n} waiting · ${open ? "hide" : "show"}`))),
+        h("div", { class: "acts" }, ...actions)),
+      open ? h("div", { class: "igroup-rows" }, ...members.map(row)) : null);
+  }
+
+  function inboxSheet() {
+    const items = inboxItems();
+    rowItems = new Map(items.map((i) => [i.key, i]));
+    const older = (state.done || []).filter((d) => d.status !== "new").slice(0, 10), jobs = state.jobs || [];
+    head(portrait({ id: "ben" }, 56), "Inbox", items.length ? `${items.length} waiting` : null);
+    const blocks = [], seen = new Set();
+    for (const it of items) {
+      if (!it.group) { blocks.push(row(it)); continue; }
+      if (seen.has(it.group)) continue;
+      seen.add(it.group);
+      blocks.push(groupBlock(it.group, items.filter((x) => x.group === it.group)));
+    }
+    const list = items.length ? h("div", { class: "ilist" }, ...blocks)
+      : h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"));
+    const g = state.gate || {};
+    return [list,
+      h("p", { class: "keys muted small" }, "J K move · A approve · R reject · Enter suggested · E open"),
+      older.length ? section("earlier", "Earlier", older.length, ...older.map(doneCard)) : null,
+      jobs.length ? section("prs", "Office PRs", jobs.length, ...jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
+        `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
+        j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : []))) : null,
+      section("digest", "Digest", null,
+        h("p", { class: "muted" }, g.open ? `Self-start on until ${(state.usage || {}).limit}% of the plan.` : `Self-start stopped: ${g.why}.`),
+        state.digest ? h("div", { class: "text digest" }, state.digest.text) : h("p", { class: "empty" }, "The first digest is written at 08:00."))];
+  }
+
+  // Keys in the inbox: J/K move, A approves, R rejects, Enter takes the suggestion, E opens. Never while typing.
+  dlg.addEventListener("keydown", (e) => {
+    if (sheet.kind !== "inbox" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest("input, textarea, select")) return;
+    const rows = [...$("sheet-body").querySelectorAll(".irow")];
+    if (!rows.length) return;
+    const cur = e.target.closest(".irow");
+    const i = rows.indexOf(cur), item = cur && rowItems.get(cur.dataset.row);
+    const k = e.key.toLowerCase();
+    if (k === "j" || (k === "arrowdown" && cur === e.target)) { e.preventDefault(); rows[Math.min(i + 1, rows.length - 1)].focus(); }
+    else if (k === "k" || (k === "arrowup" && cur === e.target)) { e.preventDefault(); rows[Math.max(i - 1, 0)].focus(); }
+    else if (!item) return;
+    else if (k === "a") { e.preventDefault(); if (item.type === "perm") takeRec(item); else decide([item], "approve"); }
+    else if (k === "r") { e.preventDefault(); if (item.type === "perm") permRow(item, "deny"); else if (item.type !== "ask") askReason(item); }
+    else if (k === "e") { e.preventDefault(); expand(item); }
+    else if (k === "enter" && e.target === cur) { e.preventDefault(); takeRec(item); }
+  });
 
   function doneCard(d) {
-    const o = out(), w = workerOf(d.role);
-    const more = [h("div", { class: "text" }, plain(d.text, 2000))];
-    if (d.pr) more.push(h("p", {}, h("a", { href: d.pr.url, target: "_blank", rel: "noopener noreferrer" }, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
-    if (d.branch) more.push(h("p", { class: "muted small" }, d.branch));
-    if (d.manager) more.push(h("p", { class: "muted small" }, `Manager: ${d.manager}`));
-    const actions = [];
-    if (d.status === "new") {
-      const ok = btn("Approve", "btn-good", () => {}), no = btn("Reject", "btn-danger", () => {});
-      ok.addEventListener("click", act(ok, o, () => api("POST", "/api/done/approve", { id: d.id })));
-      no.addEventListener("click", act(no, o, () => api("POST", "/api/done/reject", { id: d.id })));
-      const ta = h("textarea", { rows: 2, "data-keep": `fu-${d.id}`, "aria-label": "Follow-up", placeholder: "Follow-up question" });
-      const fu = btn("Ask", "", () => {});
-      fu.addEventListener("click", act(fu, o, () => (ta.value.trim() ? api("POST", "/api/done/followup", { id: d.id, text: ta.value }) : null)));
-      more.push(h("div", { class: "inline" }, ta, fu));
-      actions.push(ok, no);
-    }
+    const w = workerOf(d.role);
     const meta = `${nameOf(d.role)}${d.ok ? "" : " · error"}${d.status !== "new" ? ` · ${d.status}` : ""}`;
-    return card(`d-${d.id}`, w, d.task, meta, d.t, more, actions, o);
-  }
-
-  function proposalCard(p) {
-    const o = out();
-    const sel = h("select", { "aria-label": "Run by", "data-keep": `pr-${p.id}` },
-      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === p.role ? "" : null }, w.name)));
-    const ok = btn("Approve", "btn-good", () => {}), no = btn("Reject", "btn-danger", () => {});
-    ok.addEventListener("click", act(ok, o, () => api("POST", "/api/proposals/approve", { id: p.id, role: sel.value })));
-    no.addEventListener("click", act(no, o, () => api("POST", "/api/proposals/reject", { id: p.id, role: sel.value })));
-    return card(`p-${p.id}`, workerOf(p.from_role), p.title || "Idea", `from ${nameOf(p.from_role)}`, p.t,
-      [h("div", { class: "text" }, clip(p.text, 2000)), h("label", { class: "field" }, h("span", {}, "Run by"), sel)], [ok, no], o);
+    return card(`d-${d.id}`, w, d.task, meta, d.t, [h("div", { class: "text" }, plain(d.text, 2000))], [], null);
   }
 
   // ---------- Add: a worker, a floor, or skills on a worker (page only, like Approve) ----------
