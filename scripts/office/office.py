@@ -464,6 +464,7 @@ class Worker:
         self.origin = None            # where it came from: ben, backlog, trigger, self, proposal
         self.item = None              # the backlog item behind a non-Ben task
         self.once_tools = []          # granted by Ben (or the office) for the next run only
+        self.held_why = None          # "ben" (hold or stop), "not-plan" (billing kill) or "signed-out" (refused at start)
         self.ask_kind = None          # ASK-KIND of the open question: routine or ben
         self.ask_t = 0                # when the open question was asked
         self.auto_given = {}          # pattern -> time the office last allowed it (a repeat goes to Ben)
@@ -564,6 +565,7 @@ class Office:
             w.ask_t = s.get("ask_t") or 0
             w.auto_perms.extend(s.get("auto_perms") or [])
             w.held = bool(s.get("held"))
+            w.held_why = s.get("held_why") if w.held else None
             w.runs = s.get("runs", 0)
             w.perm_request = s.get("perm_request")
             if w.inbox:
@@ -603,7 +605,8 @@ class Office:
                 "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN else []),
                 "pending_item": w.item if busy(w) and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
-                "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "runs": w.runs, "perm_request": w.perm_request,
+                "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "held_why": w.held_why, "runs": w.runs,
+                "perm_request": w.perm_request,
                 "ask_kind": w.ask_kind, "ask_t": w.ask_t, "auto_perms": list(w.auto_perms)} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
@@ -812,13 +815,36 @@ class Office:
                 return False
             was = self.signed_out
             self.signed_out, self._instant_fails = None, 0
-            for w in self.workers.values():
-                if w.held and not w.running and str(w.error or "").startswith(AUTH_REFUSALS):
-                    w.held, w.error = False, None
         self.log(ev="signed-in", after_s=round(now() - (was.get("since") or now())))
+        self.release_auth_holds(checked=True)
         self.save()
         self.schedule()
         return True
+
+    def release_auth_holds(self, checked=False):
+        """Lift the holds that a sign-in refusal at start put on (held_why "signed-out"; older states: the refusal
+        text in w.error). Never a hold Ben set or the not-plan billing kill. Runs when the sign-in guard clears and
+        every minute while such holds exist, once the plan check passes again (a refusal may come without a
+        signed-out episode, and a restart in between used to lose the reason)."""
+        def auth_held(w):
+            return w.held and not w.running and (w.held_why == "signed-out" or (
+                w.held_why is None and str(w.error or "").startswith(AUTH_REFUSALS)))
+        if self.signed_out or not any(auth_held(w) for w in self.workers.values()):
+            return []
+        if not checked:
+            env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+            if not self.plan_auth_ok(env)[0]:
+                return []
+        with self.lock:
+            freed = [rid for rid, w in self.workers.items() if auth_held(w)]
+            for rid in freed:
+                w = self.workers[rid]
+                w.held, w.held_why, w.error = False, None, None
+        if freed:
+            self.log(ev="unhold-after-signin", roles=freed)
+            self.save()
+            self.schedule()
+        return freed
 
     def _note_result(self, ok, turns, out_tokens):
         """Two worker runs in a row that end at once (no output, at most one turn) mean the CLI cannot reach the plan."""
@@ -999,6 +1025,7 @@ class Office:
         w = self._worker(rid)
         with self.lock:
             w.held = bool(on)
+            w.held_why = "ben" if on else None
         if not on:
             self.schedule()
         self.save()
@@ -1010,7 +1037,7 @@ class Office:
         with self.lock:
             if not w.running:
                 return {"stopped": False, "why": "not running"}
-            w.held = True
+            w.held, w.held_why = True, "ben"
             self._push_event(rid, {"kind": "stopped", "text": "stopped by Ben"})
             try:
                 os.killpg(w.proc.pid, signal.SIGTERM)
@@ -1168,7 +1195,7 @@ class Office:
         env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
         ok, why = self.plan_auth_ok(env)
         if not ok:
-            w.held, w.error = True, why
+            w.held, w.error, w.held_why = True, why, "signed-out"
             self._push_event(rid, {"kind": "error", "text": "refused: " + why})
             self.log(ev="refused", role=rid, why=why)
             if item:
@@ -1269,7 +1296,7 @@ class Office:
                      permissionMode=e.get("permissionMode"), mcp_servers=[m.get("name") for m in e.get("mcp_servers") or []],
                      tools=len(e.get("tools") or []))
             if not on_plan:
-                w.held = True
+                w.held, w.held_why = True, "not-plan"
                 self._push_event(rid, {"kind": "error", "text": "refused: this run is not billed to the claude.ai plan"})
                 try:
                     os.killpg(proc.pid, signal.SIGTERM)
@@ -2712,11 +2739,12 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
-           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks}
+           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
+           "holds": office.release_auth_holds}
     last = {}
     while True:
         for name, fn in fns.items():

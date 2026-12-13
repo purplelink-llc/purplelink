@@ -1531,6 +1531,45 @@ class AutonomyTests(Base):
         self.assertFalse(any(json.loads(l)["ev"] == "ask-auto"
                              for l in (self.o.home / "log.jsonl").read_text().splitlines()))
 
+    def test_sign_in_releases_only_sign_in_holds_even_after_a_restart(self):
+        os.environ["FAKE_AUTH"] = "none"                       # signed out: every start is refused
+        try:
+            self.o.assign("alpha", "one")
+            self.o.assign("beta", "two")
+            self.assertTrue(wait(lambda: self.o.workers["alpha"].held and self.o.workers["beta"].held))
+        finally:
+            os.environ.pop("FAKE_AUTH")
+        self.assertEqual(self.o.workers["alpha"].held_why, "signed-out")
+        self.o.hold("gamma", True)                             # Ben's own hold
+        self.o.workers["beta"].held_why = "not-plan"           # the billing kill
+        self.o._auth_ok_until = 0
+        self.o.save()
+        o2 = office.Office(self.o.roles, home=self.o.home)     # a restart in between used to lose the reason
+        self.o = o2
+        self.assertEqual(o2.workers["alpha"].held_why, "signed-out")
+        o2.signed_out = {"since": time.time() - 60, "why": "x"}
+        self.assertEqual(o2.release_auth_holds(), [])          # still signed out: nothing lifted
+        o2.clear_signed_out()
+        a = o2.workers["alpha"]
+        self.assertFalse(a.held)
+        self.assertTrue(o2.workers["beta"].held)
+        self.assertTrue(o2.workers["gamma"].held)
+        self.assertTrue(wait(lambda: a.last_result and a.last_result["task"] == "one" and not a.running))
+        evs = [json.loads(l) for l in (o2.home / "log.jsonl").read_text().splitlines()]
+        self.assertEqual([e["roles"] for e in evs if e["ev"] == "unhold-after-signin"], [["alpha"]])
+
+    def test_holds_lift_without_a_signed_out_episode_once_the_plan_check_passes(self):
+        w = self.o.workers["alpha"]
+        w.held, w.held_why = True, "signed-out"
+        self.o.assign("alpha", "queued")                       # waits behind the hold
+        time.sleep(0.2)
+        self.assertEqual(w.runs, 0)
+        self.o._auth_ok_until = 0
+        self.assertEqual(self.o.release_auth_holds(), ["alpha"])
+        self.assertTrue(wait(lambda: w.last_result and w.last_result["task"] == "queued" and not w.running))
+        w.held, w.held_why = True, None                        # an old hold with no recorded reason stays
+        self.assertEqual(self.o.release_auth_holds(), [])
+
     def test_rules_tell_workers_to_decide_routine_choices(self):
         self.assertIn("Decide routine choices yourself", office.OFFICE_RULES)
         self.assertIn("ASK-KIND:", office.OFFICE_RULES)
