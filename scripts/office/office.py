@@ -843,6 +843,9 @@ class Office:
         cmd += ["--allowedTools", *r["tools"], *w.run_tools, *(["Skill"] if skills else []),
                 *(f"Bash({QUEUE_CMD} {sub}:*)" for sub in ("new", "list", "lint"))]
         cmd += ["--disallowedTools", *DENY]
+        # Workers commit in worktrees under _worktrees/<repo>/office-...; without this the shell falls back to the
+        # role's folder after every `cd` there, and `cd <worktree> && git ...` is refused, so no branch can be made.
+        cmd += [x for d in self.cfg.get("worktree_dirs") or [] if Path(d).is_dir() for x in ("--add-dir", str(d))]
         if w.session_id:
             cmd += ["--resume", w.session_id]
         return cmd

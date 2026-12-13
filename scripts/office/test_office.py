@@ -187,6 +187,10 @@ class WorkerTests(Base):
         self.assertTrue(wait(lambda: w.last_result and not w.running))
         sid = w.session_id
         self.assertIn("--resume", self.o.command(w))
+        self.o.cfg["worktree_dirs"] = [str(TMP), str(TMP / "missing")]
+        cmd = self.o.command(w)
+        self.assertEqual(cmd[cmd.index("--add-dir") + 1], str(TMP))     # workers can stay in their worktrees
+        self.assertNotIn(str(TMP / "missing"), cmd)                      # a folder that is not there is skipped
         self.o.assign("alpha", "two")
         self.assertTrue(wait(lambda: w.runs == 2 and not w.running and w.last_result["task"] == "two"))
         self.assertEqual(w.session_id, sid)
