@@ -749,6 +749,10 @@
     head(portrait(w, 56), w.name, [w.title, " ", chip(w)]);
     const o = out();
     const kids = [w.perm_request || w.needs_ben ? null : h("p", { class: "now" }, clip(w.status === "working" && w.task ? w.task : doingLine(w), 160))];
+    const ap0 = (w.auto_perms || [])[0];
+    if (ap0 && Date.now() / 1000 - ap0.t < 86400)     // what the office allowed by itself, newest first
+      kids.push(h("p", { class: "muted small auto-line" }, `Auto-approved ${ap0.pattern} ${ap0.scope === "always" ? "for good" : "for one task"}`
+        + ((w.auto_perms || []).length > 1 ? ` · ${w.auto_perms.length - 1} more` : ""), h("span", { class: "sr-only" }, `. ${ap0.why}`)));
     if (w.perm_request) kids.push(permCard(w));
     else if (w.needs_ben) {
       const ta = h("textarea", { rows: 2, "data-keep": `reply-${w.id}`, "aria-label": `Answer ${w.name}` });
@@ -997,7 +1001,8 @@
     for (const d of (state.done || []).filter((x) => x.status === "new")) {
       const s = d.suggest || {};
       it.push({ key: `d-${d.id}`, type: "done", d, w: workerOf(d.role), line: taskTitle(d.task), t: d.t,
-        meta: `${nameOf(d.role)} · done${d.ok ? "" : " · error"}`, rec: s.action, reason: s.reason || "",
+        meta: `${nameOf(d.role)} · ${d.decided ? `decided for you: ${clip(d.decided.reply, 60)}` : "done"}${d.ok ? "" : " · error"}`,
+        rec: s.action, reason: s.reason || "",
         group: s.action === "approve" && d.ok && !d.needs_ben ? `d:${d.role}` : null, groupName: `${nameOf(d.role)}, finished` });
     }
     for (const p of state.proposals || []) {
@@ -1334,7 +1339,7 @@
 
   function doneCard(d) {
     const w = workerOf(d.role);
-    const meta = `${nameOf(d.role)}${d.ok ? "" : " · error"}${d.status !== "new" ? ` · ${d.status}` : ""}`;
+    const meta = `${nameOf(d.role)}${d.decided ? ` · decided for you: ${clip(d.decided.reply, 60)}` : ""}${d.ok ? "" : " · error"}${d.status !== "new" ? ` · ${d.status}` : ""}`;
     return card(`d-${d.id}`, w, d.task, meta, d.t, [h("div", { class: "text" }, plain(d.text, 2000))], [], null);
   }
 

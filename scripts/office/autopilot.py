@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import shlex
 import subprocess
 import time
 import urllib.request
@@ -30,6 +31,8 @@ DEFAULTS = {
     "private_paths": ["Outreach/", "docs/growth-briefs/", "docs/organic-traffic/", "docs/photo-licensing/",
                       "site/search-index.json", "site/llms-full.txt", ".env", "credentials", ".claude/settings.local.json"],
     "digest_hour": 8,
+    "ask_autoresolve_min": 20,     # a routine ask with a RECOMMEND is answered "go with it" after this many minutes
+    "auto_perm": True,             # the office answers routine permission requests itself (Ben 2026-12-13)
     "worktree_dirs": ["/Volumes/Extreme SSD/_worktrees"],   # extra working dirs for every worker run (--add-dir)
     # Phone access through `tailscale serve` (tailnet only): {"host": "<machine>.<tailnet>.ts.net:8443",
     # "login": "<Ben's Tailscale-User-Login>"}. Both or nothing: without both, that host is refused.
@@ -693,6 +696,130 @@ def grant_check(pattern):
     elif "*" in p:
         return True, True, "a wildcard"
     return True, False, ""
+
+
+# ---------- autonomy (Ben 2026-12-13: "they ask for approval for way too much") ----------
+
+# Every worker gets these on top of its role's tools: local, read-only or repo test commands that kept raising hands.
+ROUTINE_TOOLS = ["Bash(ps:*)", "Bash(set:*)", "Bash(for:*)", "Bash(mkdir:*)", "EnterWorktree",
+                 *(f"Bash(git {s}:*)" for s in ("ls-tree", "cat-file", "rev-list", "describe", "shortlog", "reflog",
+                                                 "for-each-ref", "name-rev", "count-objects", "check-ignore")),
+                 *(f"Bash({pre}{s}:*)" for pre in ("", "./", "bash ", "sh ")
+                   for s in ("scripts/test.sh", "scripts/test-isolated.sh", "scripts/check-life-diff.sh"))]
+GIT_READ = {"ls-tree", "cat-file", "rev-list", "describe", "shortlog", "reflog", "for-each-ref", "name-rev",
+            "count-objects", "check-ignore", "status", "log", "show", "diff", "blame", "grep", "ls-files", "rev-parse",
+            "merge-base", "branch", "remote", "config"}
+# Words that make a request outward, destructive or about money or accounts: never decided by the office.
+OUTWARD = re.compile(r"\b(post|publish|send|upload|tweet|deploy|release|submit|webhook|stripe|checkout|pay|payment|"
+                     r"purchase|order|sign-?up|login|log-?in|oauth|token|secret|password|keychain|delete|drop|kill|"
+                     r"reset|clean|prune|force|uninstall|install|chmod|chown|defaults|crontab|ngrok|tailscale|"
+                     r"open|say|mail|sms|notify|ntfy|rm|rmdir|dd|truncate|shred|mkfs|diskutil|tmutil|pkill|killall|"
+                     r"scp|rsync|ssh|nc|ftp)\b|https?:|@|\|\s*(sh|bash|zsh|python3?)\b", re.I)
+DEV_BINARY = re.compile(r"^(/Applications/Godot[^/]*\.app/|.*/TinyTeX/bin/|/usr/bin/xcodebuild$|/usr/bin/xcrun$|"
+                        r"xcodebuild$|xcrun$|swift$|pytest$|godot\w*$|latexmk$|pdflatex$|xelatex$|lualatex$|kpsewhich$|"
+                        r"tlmgr$)")
+ENV = re.compile(r"^[A-Z_][A-Z0-9_]*=[^'\"\s]*$")
+
+
+def _inside(path, roots):
+    try:
+        p = Path(os.path.expanduser(path)).resolve()
+    except (OSError, RuntimeError):
+        return False
+    return any(str(p) == str(r) or str(p).startswith(str(r).rstrip("/") + "/") for r in roots)
+
+
+def auto_perm(pattern, command, roots, kit=()):
+    """The office's own answer to a denied tool -> (decision, why, grant). decision: "always" (added to the role),
+    "once" (this run only), "deny" (never grantable) or "ask" (left for Ben's click on the page). grant is the pattern
+    to allow: for an env-prefixed command it names the command too, never the variable alone. roots: the folders a
+    command may touch by absolute path (the _worktrees root and the role's cwd)."""
+    p = (pattern or "").strip()
+    ok, _, why = grant_check(p)
+    if not ok:
+        return "deny", why, p
+    cmd = str(command or "")
+    if OUTWARD.search(p) or OUTWARD.search(cmd):
+        return "ask", "outward, destructive, money or account words: Ben decides", p
+    if p in ROUTINE_TOOLS or p in kit:
+        return "always", "in the office kit", p
+    m = re.match(r"^Bash\((.*)\)$", p)
+    if p == "Bash" or (m and m.group(1).strip() in ("*", ":*", "")) or (not m and "*" in p):
+        return "ask", "any command or a wildcard: Ben decides", p
+    if not m:
+        return "once", "a non-shell tool outside the kit", p
+    inner = m.group(1)[:-2] if m.group(1).endswith(":*") else m.group(1)
+    if "*" in inner:
+        return "ask", "a wildcard inside the command: Ben decides", p
+    try:
+        toks = shlex.split(cmd) if cmd else inner.split()
+    except ValueError:
+        return "ask", "a command the office cannot read", p
+    env = 0
+    while env < len(toks) and re.match(r"^[A-Z_][A-Z0-9_]*=", toks[env]):
+        env += 1
+    raw_env = cmd.split()[:env] if cmd else inner.split()[:env]
+    if any(not ENV.match(w) for w in raw_env):
+        return "ask", "an environment value with spaces or quotes", p
+    rest = toks[env:]
+    if not rest:
+        return "ask", "an environment prefix with no command", p
+    for t in rest:
+        if t.startswith(("/", "~")) and not DEV_BINARY.match(t) and not _inside(t, roots):
+            return "ask", f"touches {clip(t, 60)}, outside the worktrees and the role's folder", p
+    first = rest[0]
+    if first in WIDE_CMDS and (len(rest) < 2 or rest[1].startswith("-")) and first not in ("bash", "sh"):
+        return "ask", f"every {first} command: Ben decides", p
+    # the grant names the command: env prefix + the command word(s), as narrow as pattern_for_denial makes them
+    sub = pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": " ".join(rest)}}) or ""
+    words = sub[5:-3] if sub.endswith(":*)") else first
+    if first in ("bash", "sh") and len(rest) > 1:
+        words = f"{first} {rest[1]}"
+    grant = f"Bash({' '.join(raw_env + [words])}:*)"
+    if not grant_check(grant)[0]:
+        return "deny", grant_check(grant)[2], grant
+    if first == "git" and len(rest) > 1 and rest[1] in GIT_READ:
+        return "always", f"read-only git ({rest[1]})", grant
+    script = rest[1] if first in ("bash", "sh") and len(rest) > 1 else first
+    if first in ("bash", "sh") and not script.startswith(("scripts/", "./")):
+        return "ask", f"{first} runs whatever it is given: Ben decides", p
+    if (script.startswith(("scripts/", "./scripts/", "./")) and ".." not in script) or \
+            (script.startswith("/") and _inside(script, roots) and "/scripts/" in script):
+        return "always", f"a repo script ({clip(script, 60)}) run in a worktree or the role's folder", grant
+    if DEV_BINARY.match(first):
+        return "always", f"a known dev tool ({clip(first.rsplit('/', 1)[-1], 40)})", grant
+    if first in ("ps", "mkdir", "set", "for", "ls", "cat", "pgrep", "lsof", "top", "uptime", "df", "sw_vers",
+                 "uname", "whoami", "id", "env", "printenv", "true", "false", "sleep", "seq", "printf", "tee", "xxd",
+                 "hexdump", "od", "plutil", "mdls", "sips", "ffprobe", "identify", "pdfinfo", "pdftotext"):
+        return "always", f"a local read-only or harmless command ({first})", grant
+    return "once", "local and narrow, but not a known routine command", grant
+
+
+ASK_SCREEN = re.compile(r"\b(money|payment|pay|paid|post|posting|publish|e-?mail|send|list|listing|account|password|"
+                        r"sign[- ]?in|sign[- ]?up|log[- ]?in|delete|price|pricing|legal|trademark|spend|buy|purchase|"
+                        r"refund|submit|invoice|contract|token|secret|api key|credential|rotate|netlify|browser|"
+                        r"osascript|permission|approve|allow|grant|install|yourself|can you|could you|would you|"
+                        r"may i|please run|by hand|physical|printer|print it|journal|direction|strategy|\$\d)", re.I)
+
+
+def ask_kind(text):
+    """ASK-KIND: routine|ben from a reply's ask block; None when absent."""
+    for raw in (text or "").splitlines()[::-1]:
+        s = _clean(raw)
+        if s.upper().startswith("ASK-KIND:"):
+            v = s.split(":", 1)[1].strip().lower().strip("*_ ")
+            return "routine" if v.startswith("routine") else "ben" if v.startswith("ben") else None
+    return None
+
+
+def can_autoresolve(kind, question, rec):
+    """A routine ask with a recommendation and none of the screen words (money, posting, accounts, deleting...)."""
+    if kind != "routine" or not rec:
+        return False, "not marked routine" if kind != "routine" else "no recommendation"
+    hit = ASK_SCREEN.search(f"{question or ''} {rec}")
+    if hit:
+        return False, f"mentions {hit.group(0).lower()!r}"
+    return True, ""
 
 
 def set_tools_line(path, tools):

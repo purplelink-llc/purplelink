@@ -115,10 +115,16 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 - When a task is done, end with up to 3 lines NEXT: <task> naming the next concrete, in-role, draft-only tasks you
   would do (one sitting each, specific enough to start without asking). They go to your own backlog; anything outward
   or outside your role belongs in a PROPOSE line instead.
+- Run on your own. Decide routine choices yourself (scope, order, wording, which item to do first, whether to carry
+  on), write the choice and why in one dated line in your notes, and keep going. Ask Ben only for money, anything
+  outward (posts, emails, listings, submissions), accounts or sign-ins, legal or trademark questions, deleting user
+  data, pricing or product direction, or something only he can physically do.
 - If you are blocked on something only Ben can decide, your reply ends with this block, in this order, with nothing
   after it but BRANCH and WORKTREE lines. Every line is required: the office page reads them, and an ask without RECOMMEND, WHY and OPTION reaches
   Ben with no suggested reply and no choices.
     NEEDS BEN: <the question, one line>
+    ASK-KIND: <ben, or routine if it is a choice you could make yourself; a routine ask is answered "go with your
+              recommendation" when Ben has not replied within a while>
     RECOMMEND: <the reply Ben would most likely send, short enough to send as is>
     WHY: <what you found that makes this his call, one plain sentence>
     OPTION: <short reply he could send> :: <what happens if he does>
@@ -135,8 +141,9 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 """
 
 
-ASK_FIX = ("Add the ask block for your question: RECOMMEND, WHY and 2 to 4 OPTION lines (OPTION: <reply> :: <what "
-           "happens>), nothing else.")
+ASK_FIX = ("Add the ask block for your question: ASK-KIND (ben or routine), RECOMMEND, WHY and 2 to 4 OPTION lines "
+           "(OPTION: <reply> :: <what happens>), nothing else.")
+AWAY = "Ben is away: go with your recommendation ({rec}). Note the choice in your notes and carry on."
 
 
 NO_CI = "waiting for Ben: no CI"
@@ -417,7 +424,8 @@ def ask_context(text):
             label, _, effect = s.split(":", 1)[1].partition("::")
             if plain(label, 1) and len(options) < 4:
                 options.append({"label": plain(label, 160), "effect": plain(effect, 200) or None})
-        elif up.startswith(("NEEDS BEN:", "RECOMMEND:", "BRANCH:", "WORKTREE:", "PROPOSE", "ASK ", "HANDOFF ")):
+        elif up.startswith(("NEEDS BEN:", "RECOMMEND:", "BRANCH:", "WORKTREE:", "PROPOSE", "ASK ", "HANDOFF ",
+                            "ASK-KIND:")):
             continue
         else:
             body.append(line)
@@ -455,7 +463,12 @@ class Worker:
         self.task = None              # task being worked on
         self.origin = None            # where it came from: ben, backlog, trigger, self, proposal
         self.item = None              # the backlog item behind a non-Ben task
-        self.once_tools = []          # granted by Ben for the next run only
+        self.once_tools = []          # granted by Ben (or the office) for the next run only
+        self.held_why = None          # "ben" (hold or stop), "not-plan" (billing kill) or "signed-out" (refused at start)
+        self.ask_kind = None          # ASK-KIND of the open question: routine or ben
+        self.ask_t = 0                # when the open question was asked
+        self.auto_given = {}          # pattern -> time the office last allowed it (a repeat goes to Ben)
+        self.auto_perms = deque(maxlen=6)   # recent decisions the office made, shown on the worker's card
         self.run_tools = []           # extra tools of the run in progress
         self.perm_request = None      # {id, patterns, refused, task} after a run hit a denied tool
         self.events = deque(maxlen=MAX_EVENTS)
@@ -548,7 +561,11 @@ class Office:
             w.waiting_ben = s.get("waiting_ben")
             w.recommend = s.get("recommend") if w.waiting_ben else None
             w.ask_ctx = s.get("ask_ctx") if w.waiting_ben else None
+            w.ask_kind = s.get("ask_kind") if w.waiting_ben else None
+            w.ask_t = s.get("ask_t") or 0
+            w.auto_perms.extend(s.get("auto_perms") or [])
             w.held = bool(s.get("held"))
+            w.held_why = s.get("held_why") if w.held else None
             w.runs = s.get("runs", 0)
             w.perm_request = s.get("perm_request")
             if w.inbox:
@@ -588,7 +605,9 @@ class Office:
                 "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN else []),
                 "pending_item": w.item if busy(w) and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
-                "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "runs": w.runs, "perm_request": w.perm_request} for rid, w in self.workers.items()},
+                "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "held_why": w.held_why, "runs": w.runs,
+                "perm_request": w.perm_request,
+                "ask_kind": w.ask_kind, "ask_t": w.ask_t, "auto_perms": list(w.auto_perms)} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "links": list(self.links), "ideas": list(self.ideas),
@@ -796,13 +815,36 @@ class Office:
                 return False
             was = self.signed_out
             self.signed_out, self._instant_fails = None, 0
-            for w in self.workers.values():
-                if w.held and not w.running and str(w.error or "").startswith(AUTH_REFUSALS):
-                    w.held, w.error = False, None
         self.log(ev="signed-in", after_s=round(now() - (was.get("since") or now())))
+        self.release_auth_holds(checked=True)
         self.save()
         self.schedule()
         return True
+
+    def release_auth_holds(self, checked=False):
+        """Lift the holds that a sign-in refusal at start put on (held_why "signed-out"; older states: the refusal
+        text in w.error). Never a hold Ben set or the not-plan billing kill. Runs when the sign-in guard clears and
+        every minute while such holds exist, once the plan check passes again (a refusal may come without a
+        signed-out episode, and a restart in between used to lose the reason)."""
+        def auth_held(w):
+            return w.held and not w.running and (w.held_why == "signed-out" or (
+                w.held_why is None and str(w.error or "").startswith(AUTH_REFUSALS)))
+        if self.signed_out or not any(auth_held(w) for w in self.workers.values()):
+            return []
+        if not checked:
+            env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+            if not self.plan_auth_ok(env)[0]:
+                return []
+        with self.lock:
+            freed = [rid for rid, w in self.workers.items() if auth_held(w)]
+            for rid in freed:
+                w = self.workers[rid]
+                w.held, w.held_why, w.error = False, None, None
+        if freed:
+            self.log(ev="unhold-after-signin", roles=freed)
+            self.save()
+            self.schedule()
+        return freed
 
     def _note_result(self, ok, turns, out_tokens):
         """Two worker runs in a row that end at once (no output, at most one turn) mean the CLI cannot reach the plan."""
@@ -831,7 +873,7 @@ class Office:
             raise ValueError("empty task")
         with self.lock:
             w.inbox.append(task if origin == BEN else {"text": task, "origin": origin})
-            w.waiting_ben, w.recommend, w.ask_ctx = None, None, None
+            w.waiting_ben, w.recommend, w.ask_ctx, w.ask_kind = None, None, None, None
             if rid not in self.order and not w.running:
                 self.order.append(rid)
             self._push_event(rid, {"kind": "assigned", "text": task[:600]})
@@ -983,6 +1025,7 @@ class Office:
         w = self._worker(rid)
         with self.lock:
             w.held = bool(on)
+            w.held_why = "ben" if on else None
         if not on:
             self.schedule()
         self.save()
@@ -994,7 +1037,7 @@ class Office:
         with self.lock:
             if not w.running:
                 return {"stopped": False, "why": "not running"}
-            w.held = True
+            w.held, w.held_why = True, "ben"
             self._push_event(rid, {"kind": "stopped", "text": "stopped by Ben"})
             try:
                 os.killpg(w.proc.pid, signal.SIGTERM)
@@ -1117,7 +1160,7 @@ class Office:
                "--append-system-prompt", prompt, "--settings", json.dumps({"outputStyle": "default"}),
                # no MCP servers or connectors (Gmail send, scheduled tasks, artifacts, the office itself)
                "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}})]
-        cmd += ["--allowedTools", *r["tools"], *w.run_tools, *(["Skill"] if skills else []),
+        cmd += ["--allowedTools", *r["tools"], *w.run_tools, *ap.ROUTINE_TOOLS, *(["Skill"] if skills else []),
                 *(f"Bash({QUEUE_CMD} {sub}:*)" for sub in ("new", "list", "lint"))]
         cmd += ["--disallowedTools", *DENY]
         # Workers commit in worktrees under _worktrees/<repo>/office-...; without this the shell falls back to the
@@ -1152,7 +1195,7 @@ class Office:
         env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
         ok, why = self.plan_auth_ok(env)
         if not ok:
-            w.held, w.error = True, why
+            w.held, w.error, w.held_why = True, why, "signed-out"
             self._push_event(rid, {"kind": "error", "text": "refused: " + why})
             self.log(ev="refused", role=rid, why=why)
             if item:
@@ -1253,7 +1296,7 @@ class Office:
                      permissionMode=e.get("permissionMode"), mcp_servers=[m.get("name") for m in e.get("mcp_servers") or []],
                      tools=len(e.get("tools") or []))
             if not on_plan:
-                w.held = True
+                w.held, w.held_why = True, "not-plan"
                 self._push_event(rid, {"kind": "error", "text": "refused: this run is not billed to the claude.ai plan"})
                 try:
                     os.killpg(proc.pid, signal.SIGTERM)
@@ -1276,6 +1319,9 @@ class Office:
             w.waiting_ben = needs_ben(text)
             w.recommend = recommend(text) if w.waiting_ben else None
             w.ask_ctx = ask_context(text) if w.waiting_ben else None
+            w.ask_kind = ap.ask_kind(text) if w.waiting_ben else None
+            if w.waiting_ben and w.waiting_ben != asked_before:
+                w.ask_t = now()
             self._denials(w, e.get("permission_denials") or [])
             self._finished(w, text, w.last_result["ok"])
             if w.waiting_ben and w.waiting_ben != asked_before:
@@ -1319,6 +1365,7 @@ class Office:
         rec, ctx = recommend(text), ask_context(text)
         old = w.ask_ctx or {}
         w.recommend = w.recommend or rec
+        w.ask_kind = w.ask_kind or ap.ask_kind(text)
         w.ask_ctx = {"why": ctx.get("why") or old.get("why"), "options": ctx.get("options") or old.get("options") or [],
                      "found": old.get("found") or []}
         if w.last_result:
@@ -1566,7 +1613,7 @@ class Office:
     def _denials(self, w, denials):
         rid = w.role["id"]
         g = self._grants().get(rid) or {}
-        pats, refused = [], []
+        pats, refused, cmds = [], [], {}
         for d in denials:
             p = ap.pattern_for_denial(d)
             if not p or p in pats or p in refused:
@@ -1575,6 +1622,8 @@ class Office:
                 refused.append(p)          # always reported, even if an old role file lists it
             elif p not in (g.get("denied") or []) and p not in w.role["tools"] + w.run_tools:
                 pats.append(p)
+                cmds[p] = str((d.get("tool_input") or {}).get("command") or "")
+        pats = self._auto_perms(w, pats, cmds, refused)
         if not (pats or refused):
             return
         self.log(ev="perm-denied", role=rid, patterns=pats, refused=refused)
@@ -1588,6 +1637,72 @@ class Office:
             if set(pats) - old:
                 threading.Thread(target=self._push_hand, args=(rid, w.role["name"], "needs permission: "
                                                                + ", ".join(pats)), daemon=True).start()
+
+    def _auto_perms(self, w, pats, cmds, refused):
+        """Ben 2026-12-13: the office answers routine permission requests itself. Repo scripts, test runners, known
+        dev tools and read-only commands are added for good; other narrow local commands are allowed for this task
+        only; the never-list is refused; anything outward, destructive, wide or outside the worktrees and the role's
+        folder stays for Ben. A pattern the office already allowed in the last 30 minutes goes to Ben, so a grant
+        that does not take can never loop. Returns the patterns left for Ben."""
+        if not self.cfg.get("auto_perm", True):
+            return pats
+        rid = w.role["id"]
+        roots = [Path(WORKTREES).resolve(), Path(w.role["cwd"]).expanduser().resolve()]
+        left, given = [], []
+        for p in pats:
+            decision, why, grant = ap.auto_perm(p, cmds.get(p), roots, self._kit())
+            if decision in ("always", "once") and now() - w.auto_given.get(grant, 0) < 1800:
+                decision, why = "ask", "allowed by the office already and still refused: Ben decides"
+            self.log(ev="auto-perm", role=rid, pattern=p, grant=grant, decision=decision, why=why)
+            if decision == "deny":
+                refused.append(p)
+            elif decision == "ask":
+                left.append(p)
+            else:
+                w.auto_given[grant] = now()
+                if decision == "always":
+                    self._grant(rid, grant)
+                else:
+                    w.once_tools.append(grant)
+                given.append((grant, decision))
+                w.auto_perms.append({"pattern": grant, "scope": decision, "why": why, "t": round(now(), 1)})
+                self._push_event(rid, {"kind": "auto-perm", "text": f"auto-approved {grant} "
+                                       + ("for good" if decision == "always" else "for this task") + f": {why}"})
+        if given:
+            names = ", ".join(g for g, _ in given)
+            task = w.task or ""
+            threading.Thread(target=self._rerun_after_exit, args=(rid, f"The office allowed {names}. Carry on with "
+                                                                  f"the task it blocked: {task}"), daemon=True).start()
+        return left
+
+    def _rerun_after_exit(self, rid, text):
+        """New tools take effect only in a new CLI process: wait for this run to end, then queue the rerun."""
+        w = self.workers[rid]
+        end = now() + 120
+        while w.running and now() < end:
+            time.sleep(0.2)
+        if not w.held and not self.paused():
+            self.assign(rid, text, origin=BEN)
+
+    def autoresolve_asks(self):
+        """A routine ask with a RECOMMEND and none of the screen words is answered "go with your recommendation"
+        after ask_autoresolve_min minutes. The Done entry stays in Ben's tray, marked "decided for you"."""
+        mins = self.cfg.get("ask_autoresolve_min", 20)
+        if mins is None or mins < 0 or self.paused():
+            return
+        for rid, w in list(self.workers.items()):
+            if not w.waiting_ben or w.held or w.running or now() - (w.ask_t or now()) < mins * 60:
+                continue
+            ok, why = ap.can_autoresolve(w.ask_kind, w.waiting_ben, w.recommend)
+            if not ok:
+                continue
+            q, rec = w.waiting_ben, w.recommend
+            with self.lock:
+                d = next((x for x in reversed(self.done) if x["role"] == rid and x.get("needs_ben") == q), None)
+                if d:
+                    d["decided"] = {"reply": rec, "t": round(now(), 1)}
+            self.log(ev="ask-auto", role=rid, q=ap.clip(q, 200), reply=ap.clip(rec, 200))
+            self.assign(rid, AWAY.format(rec=rec))
 
     def _checked(self, pattern, confirm):
         ok, wide, why = ap.grant_check(pattern)
@@ -2283,6 +2398,7 @@ class Office:
              "needs_ben": w.waiting_ben or ("needs permission: " + ", ".join(w.perm_request["patterns"])
                                             if w.perm_request else None),
              "last_result": w.last_result, "session": w.session_id, "runs": w.runs, "error": w.error,
+             "ask_kind": w.ask_kind if w.waiting_ben else None, "auto_perms": list(w.auto_perms)[::-1],
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
              "backlog": self.backlog(rid)[:30], "tools": r["tools"],
@@ -2623,11 +2739,12 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
-           "itch": office.poll_itch, "digest": office.digest_tick}
+           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
+           "holds": office.release_auth_holds}
     last = {}
     while True:
         for name, fn in fns.items():

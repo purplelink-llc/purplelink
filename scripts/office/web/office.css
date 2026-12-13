@@ -463,3 +463,6 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .idea-name { flex: 1; min-width: 0; display: grid; }
 .idea-name small { color: var(--muted); font-size: 13px; }
 .idea-plan > .acts .btn, .idea-box .btn { min-height: 44px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.auto-line { margin: 2px 0 6px; }
