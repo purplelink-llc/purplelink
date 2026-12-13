@@ -27,6 +27,7 @@ import { addonPartsOf, entitledParts, isBundleProduct, partsSentence, bundlePart
 import { addonsFromSession } from "../lib/addons.mjs";
 import { revocationFor, paymentIntentOf } from "../lib/refunds.mjs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
+import { readJson } from "../lib/body.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const RESEND_API_URL = "https://api.resend.com/emails";
@@ -304,7 +305,7 @@ async function recover(email, secretKey) {
 
 export default async function handler(request, context) {
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   const email = typeof body?.email === "string" ? body.email.trim() : "";
   if (!EMAIL_PATTERN.test(email)) {
     return json(400, { error: "bad_email", detail: "Enter the email address you used at checkout." });

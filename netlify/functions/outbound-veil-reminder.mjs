@@ -29,6 +29,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
+import { readJson } from "../lib/body.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -261,7 +262,7 @@ export default async function handler(request) {
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
   if (!origin) return json(403, { error: "forbidden_origin" });
 
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   if (!body || typeof body !== "object") return json(400, { error: "invalid_json" }, origin);
   // Honeypot: a filled "website" field is a bot. Answer as if it worked.
   if (typeof body.website === "string" && body.website.trim()) return json(200, { ok: true }, origin);
