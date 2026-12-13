@@ -1574,5 +1574,35 @@
    "ok": true,
    "utm_content": "howto-compress-pdf-mac-reel"
   }
+ },
+ {
+  "slug": "howto-html-webpage-to-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-13",
+  "title": "Save an HTML file as a PDF on Mac (no filter for text/html)",
+  "long_id": "4_55LCglr10",
+  "short_id": "DwMu0mSu0XY",
+  "link_arm": "A",
+  "link_utm_content": "howto-html-webpage-to-pdf-mac",
+  "short_utm_content": "howto-html-webpage-to-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/import-to-html-pages-or.2216139/",
+   "https://forums.macrumors.com/threads/bulk-convert-html-files-to-pdf.1970762/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "4_55LCglr10",
+    "caption_id": "AUieDaZzDW_go_NElGOXCgDT1EwJzM8Llrg6hWK_6bYCS-LoqdTf03U9"
+   },
+   "short": {
+    "video_id": "DwMu0mSu0XY",
+    "caption_id": "AUieDabZiUNvF8b1lpg6WXG3d46SIkrxgDaLZwyil2BolE1zSBlRWets"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-html-webpage-to-pdf-mac-reel"
+  }
  }
 ]

@@ -1,0 +1,122 @@
+{
+ "id": "howto-html-webpage-to-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Save an HTML file as a PDF on Mac (no filter for text/html)",
+ "short_title": "HTML file to PDF on Mac",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/import-to-html-pages-or.2216139/",
+  "https://forums.macrumors.com/threads/bulk-convert-html-files-to-pdf.1970762/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cupsfilter -m application/pdf \"$HOWTO_REPO/video/howto/fixtures/modernpaper/html-webpage-to-pdf-mac/page.html\" 2>&1 >/dev/null",
+    "output": "cupsfilter: No filter to convert from text/html to application/pdf."
+   },
+   {
+    "cmd": "plutil -convert json -o - /System/Applications/Preview.app/Contents/Info.plist | grep -c -i public.html",
+    "output": "0"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO\"'/video/howto/fixtures/modernpaper/html-webpage-to-pdf-mac/page-html.pdf\")).pageAtIndex(0).string.js' | head -2",
+    "output": "Millbrook Allotments Association\nWinter Opening Hours"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); ObjC.unwrap($.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO\"'/video/howto/fixtures/modernpaper/html-webpage-to-pdf-mac/page-html.pdf\")).documentAttributes.objectForKey(\"Creator\"))'",
+    "output": "ModernPaper"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/save-a-document-as-a-pdf-on-mac-mchlp1531/mac"
+  ],
+  "notes": "Run 2026-12-13 on the Mac mini (macOS 27.2.1) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. Run 1: macOS's own print converter, cupsfilter, has no filter from text/html to PDF, so a saved .html file cannot be turned into a PDF without something that lays the page out (cupsfilter's message goes to stderr, hence 2>&1 >/dev/null). Run 2: Preview's Info.plist names no public.html document type (the same pipeline with com.adobe.pdf prints 1), so Preview cannot open the file either; this backs the cause scene's sentence and is not shown on screen. The free route in the steps scene is the Print route from Apple's 'Save a document as a PDF on Mac' (read 2026-12-13: File > Print, open the PDF pop-up menu, Save as PDF, name and location); opening the file in Safari is the 'open the document' step. The topic bank's fix_doc (support.apple.com/guide/safari/ibrw1060/mac) now lands on the Safari guide's front page with no PDF steps, so it is not cited, and no Safari Export as PDF step is shown. Runs 3 and 4 read page-html.pdf, which ModernPaper 1.2.0 wrote by opening page.html the way Finder and the Open panel do and saving it through the document's own Save (RectoDocument save, saveAsOperation), run by the app's --convert-check launch option with an input folder holding only the invented page.html, on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy of the 1.2.0 release app from /Volumes/Extreme SSD/Recto/releases/ModernPaper-1.2.0.dmg (CFBundleShortVersionString 1.2.0; HTML opening since 1.1.0) prepared by scripts/howto_mp_capture.sh, opened in the background. Its report: 'page.html opened untitled true pages>0 true subtitle true notice true', 'page.html free save true', 'page.html original same true', 'page.html copy removed true' (the other lines failed only because the folder holds no other corpus files). page.html is an invented allotment society notice with inline styles and no remote resources; page-html.pdf's metadata is Title page, Creator ModernPaper and the Quartz producer, with no author and no path (strings grep and PDFKit documentAttributes). The app scene claims only what https://purplelink.llc/modernpaper/ (1.2.0 page) states on 2026-12-13: web pages open as a PDF, offline, and saving keeps the PDF; seven-day trial. Sources: the topic bank's two Apple Community threads (discussions-jp-prz.apple.com) answered 502 on 2026-12-13 and Apple Community threads redirect to the support home page for scripted clients, so two MacRumors threads replace them: a PageMaker file exported only as HTML that its owner could not turn into a PDF on an iMac, a request to bulk convert saved .html files to PDF; both answered 200 on 2026-12-13. The hook says only what the runs show: Preview will not open the file and the print converter has no filter for it; Safari is the free route in the steps scene."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "HTML to PDF",
+   "title": "Preview will not open an HTML file",
+   "sub": "And the print converter has no filter for it.",
+   "narration": "Preview will not open an HTML file, and the print converter has no filter for it. So how do you save a web page as a PDF?"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ cupsfilter -m application/pdf page.html",
+    "cupsfilter: No filter to convert from text/html to application/pdf."
+   ],
+   "narration": "Ask the Mac's own print converter to make a PDF from it. It says there is no filter from HTML to PDF."
+  },
+  {
+   "type": "cause",
+   "text": "An HTML file is instructions for a browser. Something has to lay the page out before it can become a PDF.",
+   "narration": "An HTML file is a set of instructions for a browser. Preview cannot open it, so something has to lay the page out first, and then print it to a PDF."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Free on any Mac",
+   "lines": [
+    "Open the .html file in Safari",
+    "File > Print",
+    "PDF pop-up menu > Save as PDF",
+    "Name it and choose where to save"
+   ],
+   "narration": "Open the HTML file in Safari. Choose File, Print. Open the PDF pop-up menu and choose Save as PDF, then give it a name and a place to save it."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Web pages and other files open as a PDF, offline. Save the file to keep the PDF.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/html-webpage-to-pdf-mac/opened.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. Open the HTML file in it and it opens as a PDF, converted on your Mac with no upload. Save it to keep the PDF. Try it free for seven days."
+  },
+  {
+   "type": "check",
+   "short": false,
+   "label": "Terminal: the PDF ModernPaper saved",
+   "ok": "A real PDF",
+   "lines": [
+    "$ osascript -l JavaScript -e '…pageAtIndex(0).string…' page-html.pdf",
+    "Millbrook Allotments Association",
+    "Winter Opening Hours"
+   ],
+   "narration": "Ask the Mac for the text on the first page of the PDF ModernPaper saved. The heading of the web page is there, as real text you can search."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "HTML to PDF?",
+   "before": "No filter to convert from text/html",
+   "after": "Winter Opening Hours"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "No filter\nfor HTML?",
+   "lines": [
+    "$ cupsfilter -m application/pdf page.html",
+    "cupsfilter: No filter to convert from text/html to application/pdf."
+   ],
+   "hl": "No filter to convert from text/html"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Open an HTML file as a PDF",
+   "img": "video/assets/howto/modernpaper/html-webpage-to-pdf-mac/opened.jpg",
+   "zoom": 1.3,
+   "pos": "20% 30%"
+  }
+ }
+}
