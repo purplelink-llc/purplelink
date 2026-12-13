@@ -106,6 +106,9 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 - An idea outside your role, or one that needs Ben, money, an account or anything outward: do not do it. End with
   PROPOSE: <title> :: <brief> (PROPOSE [role-id]: ... to suggest another worker). Ben approves it on the page.
 - Keep each reply short: what you did, what changed (PR links, files), what is left.
+- When a task is done, end with up to 3 lines NEXT: <task> naming the next concrete, in-role, draft-only tasks you
+  would do (one sitting each, specific enough to start without asking). They go to your own backlog; anything outward
+  or outside your role belongs in a PROPOSE line instead.
 - If you are blocked on something only Ben can decide, your reply ends with this block, in this order, with nothing
   after it but BRANCH and WORKTREE lines. Every line is required: the office page reads them, and an ask without RECOMMEND, WHY and OPTION reaches
   Ben with no suggested reply and no choices.
@@ -129,8 +132,9 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 SELF_START = """Self-start: your backlog is empty and Ben has nothing waiting for you. Pick the single most useful task
 you can finish in one sitting that sits squarely inside your role brief and the draft-only rules (nothing outward; code
 on a branch). Do it, then report as usual. If the best next step is outside your role or needs Ben, money, an account
-or anything outward, do not do it: end with PROPOSE: <title> :: <brief: goal, area, what done looks like>. If nothing
-is worth doing, reply with the single line NOTHING TO DO."""
+or anything outward, do not do it: end with PROPOSE: <title> :: <brief: goal, area, what done looks like>. End with up
+to 3 NEXT: lines for the tasks after this one, so your backlog is not empty next time. If nothing is worth doing,
+reply with the single line NOTHING TO DO."""
 
 MANAGER_PROMPT = """You are the office manager. Review one worker's branch before the office opens a PR for it in a
 public repo. Do not edit, commit or push anything; you can only read.
@@ -818,8 +822,8 @@ class Office:
                     it = self._take_item(rid)
                     if it:
                         self._start(w, it["text"], self._origin_of(it), it)
-            # 4. self-start: only when no desk is busy, nobody is waiting and the role's backlog is empty
-            if self.running_count() == 0 and gate["open"] and self.cfg["self_start"] \
+            # 4. self-start: a free desk under the cap, nobody waiting, the role's backlog empty, one per gap
+            if self.running_count() < CAP and gate["open"] and self.cfg["self_start"] \
                     and not (self.home / "NO_SELF_START").exists() \
                     and now() - self.self_any >= self.cfg["self_start_gap_min"] * 60 \
                     and not any(w.inbox for w in self.workers.values()):
@@ -1066,6 +1070,7 @@ class Office:
     def _finished(self, w, text, ok):
         rid = w.role["id"]
         m = ap.markers(text)
+        self._refill(rid, m["next"])
         if w.origin == "self" and m["nothing"] and not m["proposals"]:
             self.log(ev="self-idle", role=rid)
             return
@@ -1103,6 +1108,18 @@ class Office:
             d["manager"] = d["manager"] or "waiting for review"
             self.jobs = self.jobs[-100:]
         self.log(ev="done", role=rid, id=d["id"], origin=d["origin"], branch=m["branch"], proposals=len(m["proposals"]))
+
+    def _refill(self, rid, tasks):
+        """NEXT: lines go to the worker's own backlog (in-role by the rules; gated and counted like any backlog item),
+        skipping repeats and stopping at next_max items so a worker cannot flood its own queue."""
+        for t in tasks:
+            have = {" ".join(i["text"].lower().split()) for i in self.backlog(rid)}
+            if len(have) >= self.cfg.get("next_max", 5) or " ".join(t.lower().split()) in have:
+                continue
+            try:
+                self.backlog_add(rid, t, src="next")
+            except (ValueError, KeyError):
+                pass
 
     # --- partners: ASK / HANDOFF ---
     def _thread(self, item):

@@ -611,7 +611,7 @@ class AutopilotWorkerTests(Base):
         gate_open(o)
         o.schedule()
         starters = [w for w in o.workers.values() if w.runs]
-        self.assertEqual(len(starters), 1)                            # one at a time, only when the office is empty
+        self.assertEqual(len(starters), 1)                            # one self-start per gap
         w = starters[0]
         self.assertTrue(wait(lambda: w.last_result and not w.running))
         self.assertEqual(o.done[-1]["origin"], "self")
@@ -624,6 +624,34 @@ class AutopilotWorkerTests(Base):
         self.assertTrue(wait(lambda: b.last_result and "Docs page" in b.last_result["task"] and not b.running))
         with self.assertRaises(ValueError):
             o.proposal_action("approve", p["id"])
+
+    def test_next_lines_refill_own_backlog(self):
+        m = ap.markers("Done.\nNEXT: a\n**NEXT:** b\nnext: a\nNEXT: c\nNEXT: d\nPROPOSE: x :: y")
+        self.assertEqual(m["next"], ["a", "b", "a"])                     # three at most
+        self.assertEqual(len(m["proposals"]), 1)
+        os.environ["FAKE_SELF_REPLY"] = "Wrote notes.\nNEXT: Draft the FAQ\nNEXT: draft  the faq\nNEXT: Fix typos"
+        try:
+            o = self.o
+            o.cfg.update(self_start=True, self_start_gap_min=0, next_max=5)
+            gate_open(o)
+            o.backlog_add("alpha", "SLOW busy work")          # alpha is busy, so self-start must use another desk
+            o.schedule()
+            self.assertTrue(o.workers["alpha"].running)
+            starters = [w for w in o.workers.values() if w.runs and w.role["id"] != "alpha"]
+            self.assertEqual(len(starters), 1)                            # a free desk self-starts while one is busy
+            w = starters[0]
+            o.usage["pct"] = 99.0              # gate shut: the refilled items stay queued to be read
+            self.assertTrue(wait(lambda: w.last_end and not w.running))
+            texts = [i["text"] for i in o.backlog(w.role["id"])]
+            self.assertEqual(texts, ["Draft the FAQ", "Fix typos"])        # repeats dropped
+            self.assertEqual({i["src"] for i in o.backlog(w.role["id"])}, {"next"})
+            self.assertEqual(office.Office._origin_of(o.backlog(w.role["id"])[0]), "backlog")   # gated like backlog
+            for i in range(5):                                             # full backlog: no more refills
+                o.backlog_add("gamma", f"item {i}")
+            o._refill("gamma", ["one more"])
+            self.assertEqual(len(o.backlog("gamma")), 5)
+        finally:
+            os.environ.pop("FAKE_SELF_REPLY")
 
     def test_self_start_nothing_to_do_and_switch(self):
         os.environ["FAKE_SELF_REPLY"] = "NOTHING TO DO"
