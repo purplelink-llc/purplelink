@@ -59,6 +59,7 @@ def main_checkout(path):
 # source and dedup key; Ben can edit the file by hand and lines without the comment still work.
 
 META = re.compile(r"\s*<!--\s*(.*?)\s*-->\s*$")
+EXTRA_META = ("depth", "thread", "frm")
 
 
 def new_id():
@@ -83,8 +84,12 @@ def parse_backlog(text):
                     meta[k] = v
         text_ = body.strip().replace("\\n", "\n")
         if text_:
-            items.append({"id": meta.get("id") or new_id(), "text": text_, "src": meta.get("src", "backlog"),
-                          "key": meta.get("key"), "t": float(meta.get("t") or 0)})
+            it = {"id": meta.get("id") or new_id(), "text": text_, "src": meta.get("src", "backlog"),
+                  "key": meta.get("key"), "t": float(meta.get("t") or 0)}
+            for k in EXTRA_META:      # partner threads: hop count and thread id
+                if meta.get(k):
+                    it[k] = int(meta[k]) if k == "depth" and meta[k].isdigit() else meta[k]
+            items.append(it)
     return items
 
 
@@ -97,8 +102,66 @@ def render_backlog(name, items):
             meta += f" key={it['key']}"
         if it.get("t"):
             meta += f" t={int(it['t'])}"
+        for k in EXTRA_META:
+            if it.get(k):
+                meta += f" {k}={it[k]}"
         lines.append(f"- {it['text'].replace(chr(10), ' ').strip()} <!-- {meta} -->")
     return "\n".join(lines) + "\n"
+
+
+# ---------- projects ----------
+# ~/.purplelink/office/projects/<id>.md with frontmatter (name, members) and a shared log as the body. A file without
+# frontmatter or members (a plain reference document in the same folder) is not a project and is skipped quietly.
+# The project's backlog is <id>.backlog.md next to it; any member may take its top item.
+
+PROJECT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}$")
+
+
+def parse_project(path):
+    path = Path(path)
+    try:
+        text = path.read_text()
+    except OSError:
+        return None
+    if not text.startswith("---"):
+        return None
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return None
+    fm = {}
+    for line in parts[1].strip().splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            fm[k.strip()] = v.strip()
+    members = [m.strip() for m in fm.get("members", "").split(",") if m.strip()]
+    pid = fm.get("id") or path.stem
+    if not members or not PROJECT_ID.match(pid):
+        return None
+    return {"id": pid, "name": fm.get("name") or pid, "members": members, "path": str(path)}
+
+
+def load_projects(folder):
+    out = {}
+    folder = Path(folder)
+    for p in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+        if p.name.endswith(".backlog.md"):
+            continue
+        pr = parse_project(p)
+        if pr:
+            out[pr["id"]] = pr
+    return out
+
+
+def tail(path, n):
+    """The last n characters of a text file, cut at a line start; empty when missing."""
+    try:
+        text = Path(path).read_text()
+    except OSError:
+        return ""
+    if len(text) <= n:
+        return text.strip()
+    cut = text[-n:]
+    return ("[...]\n" + cut[cut.find("\n") + 1:] if "\n" in cut else cut).strip()
 
 
 # ---------- reply markers ----------
@@ -110,13 +173,21 @@ def _clean(line):
     return line.strip().lstrip("*_>` ").rstrip("*_` ").strip()
 
 
+# ASK <role>: question / HANDOFF <role>: brief. Upper-case keyword at the start of a line only, so prose such as
+# "ask Ben whether..." never matches. The target is a role id or a worker's name.
+LINK = re.compile(r"^(ASK|HANDOFF)\s+([A-Za-z][A-Za-z0-9_-]{0,40})\s*:\s*(\S.*)$")
+
+
 def markers(text):
-    """BRANCH:, WORKTREE:, PROPOSE[...]: and NOTHING TO DO lines from a worker's reply."""
-    out = {"branch": None, "worktree": None, "proposals": [], "nothing": False}
+    """BRANCH:, WORKTREE:, PROPOSE[...]:, ASK/HANDOFF <role>: and NOTHING TO DO lines from a worker's reply."""
+    out = {"branch": None, "worktree": None, "proposals": [], "nothing": False, "links": []}
     for raw in (text or "").splitlines():
         s = _clean(raw)
         up = s.upper()
-        if up.startswith("BRANCH:"):
+        lk = LINK.match(s)
+        if lk:
+            out["links"].append({"kind": lk.group(1).lower(), "target": lk.group(2), "text": lk.group(3).strip()})
+        elif up.startswith("BRANCH:"):
             out["branch"] = s.split(":", 1)[1].strip().strip("`")
         elif up.startswith("WORKTREE:"):
             out["worktree"] = s.split(":", 1)[1].strip().strip("`")

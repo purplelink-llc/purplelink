@@ -20,6 +20,8 @@ HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"
 PORT = int(os.environ.get("OFFICE_PORT", "8765"))
 ROLE = {"type": "string", "description": "Role id (office_status lists them)"}
 ITEM = {"type": "string", "description": "Backlog item id (office_backlog_list shows them)"}
+BL = {"type": "string", "description": "Role id, or project:<id> for a project's shared backlog (any member may take "
+                                       "its top item; office_status lists projects)"}
 
 TOOLS = [
     {"name": "office_open", "description": "Start the office if needed and return the page URL (open it with the "
@@ -44,16 +46,16 @@ TOOLS = [
          "role": ROLE, "on": {"type": "boolean", "default": True}}, "required": ["role"]}},
     {"name": "office_backlog_list", "description": "A worker's ranked backlog (top runs first when a desk is free and "
      "the weekly plan usage is under the limit), or every backlog when role is left out.",
-     "inputSchema": {"type": "object", "properties": {"role": ROLE}}},
+     "inputSchema": {"type": "object", "properties": {"role": BL}}},
     {"name": "office_backlog_add", "description": "Add a task to a worker's backlog (bottom, or top=true). Backlog "
      "work is self-started: it stops when plan usage passes the limit. For work that must run now, use office_assign.",
-     "inputSchema": {"type": "object", "properties": {"role": ROLE, "task": {"type": "string"},
+     "inputSchema": {"type": "object", "properties": {"role": BL, "task": {"type": "string"},
                                                       "top": {"type": "boolean", "default": False}},
                      "required": ["role", "task"]}},
     {"name": "office_backlog_remove", "description": "Remove one item from a worker's backlog.",
-     "inputSchema": {"type": "object", "properties": {"role": ROLE, "id": ITEM}, "required": ["role", "id"]}},
+     "inputSchema": {"type": "object", "properties": {"role": BL, "id": ITEM}, "required": ["role", "id"]}},
     {"name": "office_backlog_move", "description": "Re-rank a backlog item: to = top, up, down or bottom.",
-     "inputSchema": {"type": "object", "properties": {"role": ROLE, "id": ITEM, "to": {
+     "inputSchema": {"type": "object", "properties": {"role": BL, "id": ITEM, "to": {
          "type": "string", "enum": ["top", "up", "down", "bottom"]}}, "required": ["role", "id", "to"]}},
     {"name": "office_done", "description": "The Done tray: finished tasks with result, origin, branch and PR state, "
      "newest first. Approve, Reject and Follow-up happen on the page.",
@@ -136,7 +138,13 @@ def brief_state(st):
             s += f"; {len(w['queue'])} queue items"
         if w.get("backlog"):
             s += f"; backlog {len(w['backlog'])}"
+        if w.get("partners"):
+            s += f"; partners {', '.join(w['partners'])}"
         lines.append(s)
+    for p in st.get("projects") or []:
+        lines.append(f"Project {p['id']} ({p['name']}): members {', '.join(p['members'])}; backlog {p['backlog']}")
+    for x in st.get("links") or []:
+        lines.append(f"{x['kind'].upper()} {x['from']} -> {x['to']}: {x['state']}; {x['text'][:160]}")
     return "\n".join(lines)
 
 

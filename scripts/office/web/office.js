@@ -144,6 +144,8 @@
     el("image", { href: ARTDIR + img, width: 1200, height: 675, preserveAspectRatio: "none", "clip-path": `url(#${clipId})` }, L.front);
     // lights down when nobody on this floor is working
     scene.dim = el("rect", { width: 1200, height: 675, class: "dim" }, L.front);
+    // partner threads (ASK / HANDOFF) are drawn above everything else
+    L.links = el("g", { class: "links", "aria-hidden": "true" }, svg);
     const B = L.back, F = L.front;
 
     // windows: the painting is daytime, so tint the glass by the real hour
@@ -319,6 +321,7 @@
       p.flip.setAttribute("transform", moving && dx < 0 ? "scale(-1 1)" : "");
       if (sayings[rid] && sayings[rid].until < nowMs && p.say.firstChild) p.say.replaceChildren();
     }
+    if (linksMoving()) drawLinks();
     requestAnimationFrame(step);
   }
 
@@ -379,9 +382,64 @@
       }
     });
     drawNotes();
+    drawLinks();
     renderRoster();
     if (openRole) renderPanel();
     else if (openCeo) renderCeo();
+  }
+
+  // ---------- partner threads ----------
+  // An ASK or HANDOFF between two workers is a dashed line between the two dogs. When the other dog is on another
+  // floor, the line runs up to the elevator bar with a tag naming that floor; clicking the tag goes there.
+  const LINK_WORD = { ask: "asks", handoff: "hands to" };
+  const LINK_STATE = { waiting: "waiting", working: "on it", answered: "answered", done: "done" };
+  const liveLinks = () => ((state && state.links) || []).filter((x) => x.state !== "refused");
+  function linksMoving() {
+    return liveLinks().some((x) => (people[x.from] && people[x.from].walking) || (people[x.to] && people[x.to].walking));
+  }
+  function headOf(rid) {
+    const p = people[rid];
+    const at = p && (p.pos || p.target);
+    if (!at) return null;
+    return { x: at.x, y: at.y - (p.shown === "sleep" ? 60 : 150) };   // just above the head
+  }
+  function drawLinks() {
+    const g = L.links;
+    if (!g || !state) return;
+    g.replaceChildren();
+    const byId = Object.fromEntries(state.workers.map((w) => [w.id, w]));
+    for (const x of liveLinks()) {
+      const a = byId[x.from], b = byId[x.to];
+      if (!a || !b) continue;
+      const aHere = roomOf(a) === room, bHere = roomOf(b) === room;
+      if (!aHere && !bHere) continue;
+      const cls = `link link-${x.kind} link-${x.state}`;
+      const label = `${a.name} ${LINK_WORD[x.kind] || x.kind} ${b.name} · ${LINK_STATE[x.state] || x.state}`;
+      if (aHere && bHere) {
+        const p = headOf(a.id), q = headOf(b.id);
+        if (!p || !q) continue;
+        const mx = (p.x + q.x) / 2, my = Math.min(p.y, q.y) - 60;
+        el("path", { d: `M${p.x} ${p.y} Q${mx} ${my} ${q.x} ${q.y}`, class: cls }, g);
+        tag(g, mx, my + 26, label, null);
+      } else {
+        const here = aHere ? a : b, other = aHere ? b : a;
+        const p = headOf(here.id);
+        if (!p) continue;
+        el("path", { d: `M${p.x} ${p.y} C${p.x} ${p.y - 90} ${p.x + 40} 40 ${p.x + 60} 8`, class: cls }, g);
+        tag(g, p.x + 60, 30, `${label} · ${roomName(roomOf(other))}`, roomOf(other));
+      }
+    }
+  }
+  function tag(g, x, y, text, floor) {
+    const t = clip(text, 52), wdt = t.length * 6.6 + 22;
+    const left = Math.max(4, Math.min(1196 - wdt, x - wdt / 2));
+    const grp = el("g", floor ? { class: "link-tag go", tabindex: 0, role: "button", "aria-label": `Go to ${roomName(floor)}` } : { class: "link-tag" }, g);
+    el("rect", { x: left, y: y - 15, width: wdt, height: 24, rx: 12 }, grp);
+    el("text", { x: left + wdt / 2, y: y + 2, "text-anchor": "middle" }, grp).textContent = t;
+    if (floor) {
+      grp.addEventListener("click", () => goFloor(floor));
+      grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goFloor(floor); } });
+    }
   }
 
   function drawStack(n) {
@@ -440,7 +498,8 @@
     }
   }
 
-  const ORIGIN = { ben: "your task", backlog: "backlog", trigger: "event", self: "self-started", proposal: "approved proposal" };
+  const ORIGIN = { ben: "your task", backlog: "backlog", trigger: "event", self: "self-started", proposal: "approved proposal",
+    partner: "from a partner", project: "project backlog" };
   const nameOf = (rid) => ((state.workers || []).find((w) => w.id === rid) || {}).name || rid;
   const link = (url, text) => h("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, text);
 
@@ -533,6 +592,7 @@
       h("small", {}, clip(d.task, 200)),
       h("div", { class: "task" }, clip(d.text, 700)),
     ];
+    if (d.links) kids.push(h("small", {}, d.links.join(" · ")));
     if (d.branch) kids.push(h("small", {}, `Branch ${d.branch}`));
     if (d.pr) kids.push(h("p", {}, link(d.pr.url, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
     if (d.manager) kids.push(h("small", { class: "mgr" }, `Manager: ${d.manager}`));
@@ -566,6 +626,18 @@
     return h("div", { class: "q" }, h("p", {}, h("strong", {}, p.title || "Proposal")),
       h("small", {}, `From ${nameOf(p.from_role)} · ${ago(p.t)}`), h("div", { class: "task" }, clip(p.text, 900)),
       h("div", { class: "row" }, h("span", { class: "muted" }, "Run by"), sel, ok, no), out);
+  }
+
+  function partnerSection(w) {
+    if (!(w.partners || []).length) return [];
+    const mine = ((state && state.links) || []).filter((x) => x.from === w.id || x.to === w.id);
+    const projs = (state.projects || []).filter((p) => p.members.includes(w.id));
+    return [h("h3", {}, "Partners"),
+      h("p", { class: "muted" }, w.partners.map(nameOf).join(", ") + (projs.length ? ` · projects: ${projs.map((p) => p.name).join(", ")}` : "")),
+      ...mine.map((x) => h("div", { class: "q" },
+        h("p", {}, h("strong", {}, `${x.kind.toUpperCase()} ${nameOf(x.from)} → ${nameOf(x.to)}`), ` · ${LINK_STATE[x.state] || x.state} · ${ago(x.t)}`),
+        h("small", {}, clip(x.text, 300)), x.why ? h("small", {}, x.why) : null,
+        x.reply ? h("div", { class: "task" }, clip(x.reply, 500)) : null))];
   }
 
   function statusWord(w) {
@@ -606,13 +678,17 @@
       const busy = ws.filter((w) => w.status === "working" || w.pose === "shift").length;
       const asks = ws.filter((w) => w.needs_ben).length + ws.reduce((n, w) => n + w.queue.length, 0)
         + (r.id === "hq" ? state.unassigned_queue.length : 0);
-      return { r, n: ws.length, busy, asks };
+      const linked = liveLinks().some((x) => {
+        const f = state.workers.find((w) => w.id === x.from), t = state.workers.find((w) => w.id === x.to);
+        return f && t && roomOf(f) !== roomOf(t) && [roomOf(f), roomOf(t)].includes(r.id);
+      });
+      return { r, n: ws.length, busy, asks, linked };
     }).filter((x) => x.n || x.r.id === "hq");
-    const sig = room + items.map((x) => `${x.r.id}${x.busy}${x.asks}`).join();
+    const sig = room + items.map((x) => `${x.r.id}${x.busy}${x.asks}${x.linked}`).join();
     if (nav.dataset.sig === sig) return;
     nav.dataset.sig = sig;
-    nav.replaceChildren(...items.map(({ r, n, busy, asks }) => h("button", {
-      type: "button", class: `floor${r.id === room ? " here" : ""}${asks ? " ask" : ""}${busy ? " lit" : ""}`,
+    nav.replaceChildren(...items.map(({ r, n, busy, asks, linked }) => h("button", {
+      type: "button", class: `floor${r.id === room ? " here" : ""}${asks ? " ask" : ""}${busy ? " lit" : ""}${linked ? " linked" : ""}`,
       "aria-current": r.id === room ? "page" : null, on: { click: () => goFloor(r.id) } },
       h("strong", {}, r.name),
       h("span", {}, busy ? `${busy} at work` : n ? "lights down" : "Ben"),
@@ -710,6 +786,7 @@
       w.inbox.length ? h("p", { class: "muted" }, `${w.inbox.length} waiting in the inbox${w.held ? " (held)" : ""}`) : null,
       h("div", { class: "row" }, hold, stop),
       h("h3", {}, "Talk to " + w.name), msg, h("div", { class: "row" }, send), fb,
+      ...partnerSection(w),
       ...backlogSection(w),
       ...permSection(w),
       h("h3", {}, "Live"), evs.length ? log : h("p", { class: "muted" }, "Nothing yet this session."),
