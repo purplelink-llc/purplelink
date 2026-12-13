@@ -75,6 +75,7 @@ import { handleExpired, markBought, STORE as RECOVERY_STORE } from "../lib/check
 import { sendRedditPurchase } from "../lib/reddit-capi.mjs";
 import { issueCode, markUsed, crossSellOffer, expiryText, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
 import { registerBuyer, saveReferral, referralText } from "../lib/referrals.mjs";
+import { readBodyText } from "../lib/body.mjs";
 import { currentSecretKey, runWithAccount, setRequestAccount, webhookSecrets } from "../lib/stripe-account.mjs";
 import { enrollBuyer, FOLLOWUP_SUPPRESSED_STORE, NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE } from "../lib/newsletter.mjs";
 
@@ -140,6 +141,7 @@ const MODAL_LIFECYCLE_URL =
 const LIFECYCLE_PRODUCTS = new Set(["moderntex"]);
 const MODAL_BASE = "https://ben-ampel--purplelink-latextools-web.modal.run";
 const ANNUAL_PRODUCT = "paper-review-annual";
+export const MAX_WEBHOOK_BYTES = 1024 * 1024;
 // Lab plans: subscriptions owned by Modal (backend lab routes). Checkout stamps metadata.product on the session and on
 // the subscription (subscription_data[metadata][product]).
 export const LAB_PRODUCTS = new Set(["lab-monthly", "lab-annual", "lab-plus-monthly", "lab-plus-annual"]);
@@ -1044,7 +1046,13 @@ async function handleStripeEvent(request, context, trace = {}) {
   }
 
   // Stripe signature verification requires the raw request body.
-  const rawBody = await request.text();
+  // Capped before the signature check so an unsigned caller cannot make this buffer a multi-megabyte body.
+  // Real events are tens of KB; 1 MB leaves a wide margin. Stripe retries a 413, and the cap is logged.
+  const rawBody = await readBodyText(request, MAX_WEBHOOK_BYTES);
+  if (rawBody === null) {
+    console.error("stripe-webhook: body over the size cap, refused");
+    return jsonResponse(413, { error: "too_large" });
+  }
   const signature = request.headers.get("stripe-signature");
   const verified = stripeSecrets.find((s) => verifyStripeSignature(rawBody, signature, s.secret));
   if (!verified) {
