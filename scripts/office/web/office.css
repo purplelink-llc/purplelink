@@ -427,3 +427,25 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 @keyframes scroll { from { transform: translateY(0); } to { transform: translateY(-12px); } }
 @keyframes breathe { 50% { transform: scale(1.025, 1.05); } }
 @keyframes float { 0% { opacity: 0; transform: translate(0, 4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+
+/* ---------- the context behind a question: why, options, findings ---------- */
+.ctx { display: grid; gap: 8px; margin: 2px 0 8px; }
+.ctx-why { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+.ctx-opts { display: grid; gap: 6px; }
+.ctx-opt {
+  display: grid; gap: 2px; text-align: left; padding: 9px 12px; border-radius: 12px; min-height: 44px;
+  background: var(--panel); color: var(--ink); border: 1px solid transparent; font: inherit; cursor: pointer;
+}
+.ctx-opt .ctx-label { font-weight: 700; font-size: 14.5px; }
+.ctx-opt small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.ctx-opt.rec { border-color: var(--good); }
+.ctx-opt:hover { background: var(--raise); }
+.ctx-opt:focus-visible { outline: 2px solid var(--good); outline-offset: 2px; }
+.ctx-more > summary, .ctx-full > summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+.ctx-more > summary, .ctx-full > summary { list-style: none; gap: 6px; }
+.ctx-more > summary::-webkit-details-marker, .ctx-full > summary::-webkit-details-marker { display: none; }
+.ctx-more > summary::before, .ctx-full > summary::before { content: "\203A"; font-size: 17px; line-height: 1; transition: transform 0.15s; }
+.ctx-more[open] > summary::before, .ctx-full[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .ctx-more > summary::before, .ctx-full > summary::before { transition: none; } }
+.ctx-found { margin: 4px 0 6px; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.4; }
+.ctx-full .text { margin-top: 4px; }
