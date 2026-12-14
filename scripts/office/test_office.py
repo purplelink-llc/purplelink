@@ -3172,9 +3172,24 @@ class SwarmTests(Base):
         with self.assertRaisesRegex(ValueError, "cannot be read"):
             self.o.swarm_start("alpha", "Audit the pages", "fanout", 12)
         self.o.usage.update(ok_t=time.time(), pct=79.0)
-        self.o.workers["alpha"].held = True                    # accepted, then waits for the lead
+        self.o.workers["alpha"].held = True
+        with self.assertRaisesRegex(ValueError, "on hold"):
+            self.o.swarm_start("alpha", "Audit the pages", "fanout", 12)
+        self.o.workers["alpha"].held = False
+        os.environ["FAKE_SLOW"] = "3"
+        self.o.assign("alpha", "SLOW Ben's own task")          # the lead is busy: accepted, then waits for it
+        self.assertTrue(wait(lambda: self.o.workers["alpha"].running))
         s = self.o.swarm_start("alpha", "Audit the pages", "fanout", 12)
         self.assertEqual(s["state"], "waiting")
+        self.o.workers["alpha"].held = True                    # a held member ends a waiting swarm: desks come back
+        self.o.swarm_tick()
+        self.assertEqual((self.swarm(s["id"])["state"], self.o._reserved()), ("stopped", 0))
+        self.o.workers["alpha"].held = False
+        s2 = self.o.swarm_start("alpha", "Audit again", "fanout", 12)
+        self.swarm(s2["id"])["t"] -= sw.WAIT_MAX_S + 1          # and so does waiting past 2 hours
+        self.o.swarm_tick()
+        self.assertEqual(self.swarm(s2["id"])["why"], "waited 2 hours for desks")
+        os.environ.pop("FAKE_SLOW", None)
         self.assertEqual(self.o.swarm_start("beta", "small", "solo", 0)["id"], "beta")   # solo is a plain assign
 
     def test_desks_are_reserved_until_a_swarm_can_start(self):
@@ -3209,6 +3224,8 @@ class SwarmTests(Base):
             self.assertFalse(Path(sv["wts"][k]["path"]).exists())
             self.assertNotIn(sv["wts"][k]["branch"], git(self.repo, "branch", "--list"))
         self.assertTrue(Path(win["path"]).exists())
+        probs, _ = ap.static_problems(win["path"], win["branch"], win["rid"], o.cfg, office.WORKTREES, git="git")
+        self.assertEqual(probs, [])                            # the manager's own checks accept a swarm branch
         self.assertIn("try-2.txt", os.listdir(win["path"]))
         self.assertIn("swarm-judge", Path(o.log_path).read_text())
         for rid in sv["members"]:                               # the roles' own sessions come back
@@ -3277,13 +3294,16 @@ class SwarmTests(Base):
         self.assertEqual(o.workers["alpha"].session_id, "alpha-own")
         self.assertTrue(any(d["role"] == "alpha" and "12 items" in d["text"] for d in o.done))   # Ben gets the report
 
-    def test_a_restart_ends_active_swarms_and_frees_their_desks(self):
+    def test_a_restart_ends_active_swarms_and_never_reruns_a_fan_out(self):
         o = self.o
-        o.workers["alpha"].held = True
-        s = o.swarm_start("alpha", "Fix", "best", 2)
-        o.save()
+        os.environ["FAKE_SLOW"] = "5"
+        s = o.swarm_start("alpha", "SLOW check 12 guides", "fanout", 12)
+        self.assertTrue(wait(lambda: o.workers["alpha"].running))
+        o.save()                                               # a restart mid-run
         o2 = office.Office(office.load_roles(roles_dir()), home=o.home)
         self.assertEqual((o2._swarm(s["id"])["state"], o2._reserved()), ("stopped", 0))
+        self.assertEqual(list(o2.workers["alpha"].inbox), [])  # its prompt never comes back as a plain task
+        os.environ.pop("FAKE_SLOW", None)
 
     def test_hourly_lists_swarms(self):
         t = time.time()

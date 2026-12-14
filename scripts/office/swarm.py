@@ -25,6 +25,7 @@ FANOUT_AGENTS_MAX = 8     # hard ceiling on parallel subagents in one run
 BEST_SIZES = (2, 3)
 SQUAD_SIZES = (1, 2, 3)   # teammates besides the lead
 RUN_MAX_S = 60 * 60       # a squad or best-of-N is stopped after 60 minutes
+WAIT_MAX_S = 2 * 3600     # a swarm still waiting for desks after 2 hours gives them back
 JUDGE_SHARE = 0.5         # a judge run reads diffs only: about half a normal task
 ACTIVE = ("waiting", "planning", "plan_ready", "running", "judging")
 
