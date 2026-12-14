@@ -586,7 +586,8 @@ def parse_routing(text, roles):
             routes.append({"role": rid, "task": task[:TASK_MAX], "why": why[:WHY_MAX]})
     none = data.get("none")
     none = " ".join(str(none).split())[:300] if none and not routes else None
-    return {"routes": routes, "none": none, "dropped": dropped}
+    hire = data.get("hire") if isinstance(data.get("hire"), dict) else None
+    return {"routes": routes, "none": none, "dropped": dropped, "hire": hire}
 
 
 def text_problems(*texts):

@@ -1387,8 +1387,8 @@ class IdeaTests(Base):
             self.route("I think alpha should do it.")                        # no JSON
         with self.assertRaises(ValueError):
             self.route({"assignments": [{"role": "nobody", "task": "x"}]})   # nothing valid, no "none"
-        none = self.route({"assignments": [], "none": "a level designer"})
-        self.assertEqual((none["routes"], none["none"]), ([], "a level designer"))
+        with self.assertRaises(ValueError):
+            self.route({"assignments": [], "none": "a level designer"})       # a bare "none fits" is not an answer
         os.environ["FAKE_SRC"] = "ANTHROPIC_API_KEY"
         try:
             with self.assertRaises(ValueError):
@@ -1397,7 +1397,7 @@ class IdeaTests(Base):
             os.environ.pop("FAKE_SRC")
         with self.assertRaises(ValueError):
             self.o.route_idea("   ")
-        self.assertEqual(len(self.o.ideas), 1)
+        self.assertEqual(len(self.o.ideas), 0)
 
     def test_ideas_keep_last_twenty_and_survive_restart(self):
         for i in range(22):
@@ -1411,7 +1411,7 @@ class IdeaTests(Base):
 class IdeaHttpTests(HttpTests):
     def test_idea_endpoints_only_from_page(self):
         tok = {"X-Office-Token": self.token}
-        for path in ("/api/idea/route", "/api/idea/send", "/api/idea/drop"):
+        for path in ("/api/idea/route", "/api/idea/send", "/api/idea/drop", "/api/idea/hire"):
             self.assertEqual(self.req(path, {"text": "x", "id": "x"}, tok)[0], 403, path)
         page = {**tok, "Origin": f"http://127.0.0.1:{self.port}", "Host": f"127.0.0.1:{self.port}"}
         self.assertEqual(self.req("/api/idea/send", {"id": "x", "routes": []}, page)[0], 400)
@@ -2051,8 +2051,6 @@ class AutopilotMcpTests(unittest.TestCase):
         self.assertFalse(any(w in n for n in names for w in ("approve", "reject", "perm", "grant", "allow")))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 # ---------- projects and partners (ASK / HANDOFF) ----------
@@ -2729,3 +2727,82 @@ class SigninGuardTests(Base):
         self.o.refresh_usage()
         text = self.o.digest_tick(force=True)
         self.assertIn("Office signed out: run claude auth login on the mini", text)
+
+
+class IdeaHireTests(GrowTests):
+    """Ben 2026-12-13: "No worker fits" is not an answer; the router delegates harder or proposes a hire, and one tap
+    hires the worker and sends it the idea."""
+    IDEA = "make a short video showing the new demolition rules"
+
+    def hire(self, **kw):
+        h = {"name": "Fern", "title": "Photographer", "room": "video", "breed": "corgi", "outfit": "denim",
+             "persona": "Patient and exact", "brief": "Owns the stock photo uploads.\nKeeps a tracker.",
+             "preset": "editor", "seeds": ["Check the upload rules"], "why": "photography is nobody's job"}
+        h.update(kw)
+        return h
+
+    def route(self, payload):
+        os.environ["FAKE_VERDICT"] = json.dumps(payload)
+        try:
+            return self.o.route_idea(self.IDEA)
+        finally:
+            os.environ.pop("FAKE_VERDICT")
+
+    def test_router_prompt_never_allows_a_bare_none(self):
+        log = TMP / f"mgr-{self._testMethodName}.log"
+        os.environ["FAKE_MGR_LOG"] = str(log)
+        try:
+            self.route({"assignments": [{"role": "alpha", "task": "t", "why": "closest"}]})
+        finally:
+            os.environ.pop("FAKE_MGR_LOG")
+        prompt = json.loads(log.read_text().splitlines()[0])[1]
+        self.assertIn("Never answer that nothing fits", prompt)
+        self.assertIn("Floors with free desks", prompt)
+        self.assertIn("corgi", prompt)
+
+    def test_hire_body_is_checked_like_create_worker(self):
+        h = self.o.check_hire(self.hire(), self.IDEA)
+        self.assertEqual(h["seeds"][0], self.IDEA)                              # the idea is always the first seed
+        self.assertIn("Never post, publish, send, sign up for anything, spend money", h["brief"])
+        while self.o._desks_used().get("video", 0) < office.DESKS_PER_ROOM:   # fill the video floor
+            self.o.create_worker(new_worker(name=f"Pup{chr(65 + self.o._desks_used().get('video', 0))}", room="video"))
+        bad = [self.hire(), self.hire(room="game", name="Ben"), self.hire(room="game", name="Manager"),
+               self.hire(room="game", name="9lives"), self.hire(room="game", name="Alpha"),
+               self.hire(room="game", tools=["Bash(git push:*)"]), self.hire(room="game", tools=["Bash(curl:*)"]),
+               self.hire(room="game", breed="cat"), self.hire(room="attic")]
+        for b in bad:
+            with self.assertRaises((ValueError, KeyError), msg=b):
+                self.o.check_hire(b, self.IDEA)
+        nf = self.o.check_hire(self.hire(room="new", floor_name="Photo studio"), self.IDEA)
+        self.assertEqual((nf["room"], nf["floor"]["name"]), ("photo-studio", "Photo studio"))   # full floors: a new one
+
+    def test_hire_and_send_makes_one_worker_and_queues_one_task(self):
+        idea = self.route({"assignments": [{"role": "alpha", "task": "Storyboard it", "why": "closest"}],
+                           "hire": self.hire()})
+        self.assertEqual((len(idea["routes"]), idea["hire"]["name"]), (1, "Fern"))      # both shown; Ben picks
+        before = set(self.o.workers)
+        out = self.o.hire_idea(idea["id"], name="Juniper")                              # the name was edited
+        self.assertEqual(set(self.o.workers) - before, {"juniper"})
+        w = self.o.workers["juniper"]
+        task = f"Message from Ben (CEO): [idea {idea['id']}] {self.IDEA}"
+        self.assertTrue(wait(lambda: w.runs == 1 or len(w.inbox) == 1))
+        self.assertEqual(sum(1 for x in self.o.workers.values() if x.runs or x.inbox), 1)   # only the new worker
+        self.assertTrue(wait(lambda: w.last_result and not w.running))
+        self.assertEqual(w.last_result["task"], task)
+        self.assertEqual([i["text"] for i in self.o.backlog("juniper")], ["Check the upload rules"])
+        self.assertEqual((out["id"], idea["status"], idea["sent"][0]["role"]), ("juniper", "sent", "juniper"))
+        with self.assertRaises(ValueError):
+            self.o.hire_idea(idea["id"])                                                  # once only
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        self.assertEqual([e["role"] for e in evs if e["ev"] == "idea-hire"], ["juniper"])
+
+    def test_a_bad_hire_is_dropped_and_the_delegation_kept(self):
+        idea = self.route({"assignments": [{"role": "alpha", "task": "t"}], "hire": self.hire(tools=["Bash(curl:*)"])})
+        self.assertIsNone(idea["hire"])
+        self.assertTrue(any("new worker" in d for d in idea["dropped"]))
+        with self.assertRaises(ValueError):
+            self.o.hire_idea(idea["id"])
+
+
+if __name__ == "__main__":
+    unittest.main()

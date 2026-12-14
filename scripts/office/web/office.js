@@ -1297,8 +1297,33 @@
       h("p", { class: "muted small" }, clip(idea.text, 160)),
       ...cards,
       idea.none ? h("div", { class: "card idea-card" }, h("p", {}, `No worker fits. ${idea.none}`)) : null,
-      !keep.length && !idea.none ? h("p", { class: "muted small" }, "Everyone removed.") : null,
-      h("div", { class: "acts" }, keep.length ? send : null, drop), o);
+      !keep.length && !idea.none && !idea.hire ? h("p", { class: "muted small" }, "Everyone removed.") : null,
+      keep.length ? h("div", { class: "acts" }, send) : null,
+      idea.hire ? hireCard(idea) : null,
+      h("div", { class: "acts" }, drop), o);
+  }
+  // Ben 2026-12-13: when nobody fits, the router proposes a new worker; one tap hires it and sends the idea.
+  function hireCard(idea) {
+    const hr = idea.hire, o = out();
+    const name = h("input", { type: "text", maxlength: 24, "data-keep": `hire-${idea.id}`, "aria-label": "New worker's name",
+      class: "hire-name", autocomplete: "off" });
+    name.value = hr.name;
+    const lines = hr.brief.split("\n").map((x) => x.replace(/^[-*#\s]+/, "").trim()).filter((x) => x && !/^Hard limits/.test(x));
+    const go = h("button", { class: "btn btn-primary", type: "button" }, "Hire and send");
+    go.addEventListener("click", act(go, o, async () => {
+      const v = (($("sheet-body").querySelector(`[data-keep="hire-${idea.id}"]`) || {}).value || hr.name).trim();
+      const d = await api("POST", "/api/idea/hire", { id: idea.id, name: v });
+      say(`Hired ${v}. The idea is their first task.`);
+      setTimeout(() => openDog(d.id), 600);
+      return { output: "" };
+    }));
+    return h("div", { class: "card idea-card hire-card" },
+      h("p", { class: "hire-kicker" }, idea.routes.length ? "Or hire someone new" : "Nobody fits well. Hire someone new"),
+      h("div", { class: "idea-who" }, portrait({ id: "new", breed: hr.breed }, 56),
+        h("div", { class: "idea-name" }, name, h("small", {}, `${hr.title} · ${hr.floor ? `new floor: ${hr.room_name}` : hr.room_name}`))),
+      h("p", { class: "hire-brief small" }, lines.slice(0, 2).join(" ")),
+      hr.why ? h("p", { class: "muted small" }, hr.why) : null,
+      h("div", { class: "acts" }, go), o);
   }
 
   function inboxSheet() {

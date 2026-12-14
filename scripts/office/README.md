@@ -61,6 +61,19 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
 
 The 08:00 morning digest is unchanged.
 
+## Ideas: delegate harder, or hire (Ben 2026-12-13: "No worker fits" is "not super helpful, it should create a photography worker or delegate accordingly")
+
+**Routing**
+- The router never answers with a bare "none". It picks the closest workers and writes each one a part they can do.
+- When nobody reasonably covers the idea, it also proposes a new worker: name, title, a floor with a free desk (or a new floor when every fitting one is full), breed, outfit, persona, brief, preset, and seeds whose first item is the idea.
+- The office checks the hire with `create_worker`'s own rules before showing it. It also refuses reserved names and never-list tools, appends the standard hard limits to the brief, and makes the idea the first seed.
+- A hire that fails the checks is dropped, with the reason, and the delegation stays.
+
+**The page**
+- The hire shows as a card: the dog, an editable name, title and floor, two lines of the brief, and the reason.
+- "Hire and send" checks everything again, creates the worker (and the new floor if one was proposed), queues the idea as the worker's first task as Ben's, and puts the other seeds in its backlog. It logs `idea-hire`.
+- When a delegation and a hire both make sense, both show and Ben picks one.
+
 ## Out of plan usage (2026-12-13)
 
 When the signed-in plan account runs out, Ben switches the worker CLI to another plan account with `claude auth login`, and switches back after the weekly reset.
