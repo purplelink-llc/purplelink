@@ -244,6 +244,7 @@ input::placeholder, textarea::placeholder { color: oklch(48% 0.03 60); }
 .list { margin: 0; padding: 0 0 0 20px; }
 .list li { display: flex; align-items: center; gap: 4px; padding: 2px 0; border-bottom: 1px solid color-mix(in oklch, var(--line) 50%, transparent); }
 .list-text { flex: 1; min-width: 0; font-size: 14.5px; overflow-wrap: anywhere; }
+.wait-note { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .list-acts { display: flex; flex: none; }
 .tags { list-style: none; margin: 0; padding: 0; max-height: 40dvh; overflow-y: auto; }
 .tags li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; border-bottom: 1px solid color-mix(in oklch, var(--line) 50%, transparent); }

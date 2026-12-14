@@ -28,6 +28,7 @@ os.environ["OFFICE_REPO_RO"] = ""     # tests never run the real repo-ro.sh; Pul
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import office  # noqa: E402
+import quiet as qt
 import swarm as sw  # noqa: E402
 
 FAKE = r'''#!/usr/bin/env python3
@@ -69,6 +70,8 @@ for line in sys.stdin:
         reply = "partial.\nNEEDS BEN: which colour?"
     if "SAY[" in msg and "]SAY" in msg:            # the test picks the reply: SAY[...]SAY, \n as a literal
         reply = msg.split("SAY[", 1)[1].split("]SAY", 1)[0].replace("\\n", "\n")
+    if msg.startswith("This backlog item waits") and os.environ.get("FAKE_WAIT_REPLY"):
+        reply = os.environ["FAKE_WAIT_REPLY"]
     if "BRANCHWORK" in msg:
         reply = "committed.\nBRANCH: " + os.environ["FAKE_BRANCH"] + "\nWORKTREE: " + os.environ["FAKE_WT"]
     if msg.startswith("Add the ask block"):
@@ -3451,6 +3454,145 @@ class MeterTests(Base):
         self.assertEqual(calib, {"fanout": round(2.0 / before, 3)})
         self.assertEqual(sw.estimate("fanout", 12, calib)["x"], 2.0)            # the next estimate matches what it used
         self.assertNotIn("alpha", o.meter["solo"])                             # swarm runs never feed the baseline
+
+
+class QuietPureTests(unittest.TestCase):
+    def test_conditions_paths_duplicates_and_blocked(self):
+        c = qt.condition("Draft `pulse-pad/listing/` once the tester's handoff, the trademark result and the IP "
+                         "decision are recorded, then queue it")
+        self.assertEqual(c, "the tester's handoff, the trademark result and the IP decision are recorded")
+        self.assertEqual(qt.condition("After the 17:00 ET build, re-run the live check"), "the 17:00 ET build")
+        self.assertEqual(qt.condition("When Kit names the next STL, copy the template"), "Kit names the next STL")
+        self.assertEqual(qt.paths(qt.condition("Write the post once `notes/flag.md` exists")), ["notes/flag.md"])
+        for now_task in ("Read stats.md once more and check", "Re-run the demolition script", "Fix it at once",
+                         "Run the weekly audit once a week"):
+            self.assertIsNone(qt.condition(now_task), now_task)
+        self.assertIsNotNone(qt.date_of(qt.condition("On or after 2027-01-22: re-run the certificate check")))
+        self.assertTrue(qt.near_dup("Draft pulse-pad/listing/ once the tester's handoff is recorded, then queue it",
+                                    "draft  pulse-pad/listing/ once the tester's handoff is recorded then queue it"))
+        self.assertFalse(qt.near_dup("Repeat the run-layer measurement at Heat 3",
+                                     "Repeat the run-layer measurement at Heat 9"))   # different numbers: two tasks
+        self.assertFalse(qt.near_dup("Draft the FAQ page", "Fix the broken links on the pricing page"))
+        self.assertTrue(qt.blocked("Still blocked: the tester has not handed off."))
+        self.assertTrue(qt.blocked("Nothing has changed since my last reply, so I haven't done this."))
+        self.assertFalse(qt.blocked("I fixed the three links and the gate passed."))
+
+    def test_session_limit_reset_is_the_next_clock_time(self):
+        from zoneinfo import ZoneInfo
+        import datetime as _dt
+        ny = ZoneInfo("America/New_York")
+        base = _dt.datetime(2026, 12, 13, 22, 3, tzinfo=ny).timestamp()
+        at = ap.clock_epoch("11pm (America/New_York)", base)
+        self.assertEqual(at - base, 57 * 60)
+        self.assertEqual(ap.clock_epoch("9am (America/New_York)", base) - base, 10 * 3600 + 57 * 60)  # next morning
+        self.assertIsNone(ap.clock_epoch("Dec 17"))
+
+
+class QuietTests(Base):
+    """2026-12-14: the overnight log had 201 of 310 runs under 15 s (a third of the night's usage): conditional items
+    re-run every few minutes, near-copies re-added by NEXT lines, and retries into the 5-hour limit."""
+
+    def setUp(self):
+        super().setUp()
+        gate_open(self.o, 10.0)
+
+    def evs(self, name):
+        return [json.loads(l) for l in Path(self.o.log_path).read_text().splitlines() if f'"ev": "{name}"' in l]
+
+    def test_a_waiting_item_never_starts_until_something_wakes_it(self):
+        o, w = self.o, self.o.workers["alpha"]
+        it = o.backlog_add("alpha", "Draft the listing once Beta's handoff is recorded, then queue it")
+        self.assertTrue(it["wait"])
+        o.schedule()
+        self.assertEqual(w.runs, 0)                                  # never started
+        snap = next(x for x in o.snapshot()["workers"] if x["id"] == "alpha")
+        self.assertEqual((snap["backlog"][0]["waits"], snap["backlog"][0]["ready"]), ("Beta's handoff is recorded", False))
+        o.backlog_add("alpha", "Here is the handoff: the box is built and measured.", src="handoff")
+        self.assertEqual(self.evs("backlog-wake")[-1]["why"], "handoff from a co-worker")
+        self.assertTrue(all(x.get("woke") for x in o.backlog("alpha") if o._waits(x)))
+
+    def test_a_named_file_a_related_done_a_date_and_the_daily_check_wake_it(self):
+        o = self.o
+        flag = TMP / f"flag-{self._testMethodName}.md"
+        flag.unlink(missing_ok=True)
+        it = o.backlog_add("alpha", f"Write the post once `{flag.name}` exists")
+        self.assertFalse(o._ready("alpha", it))
+        flag.write_text("go")                                        # the role's cwd is TMP: the file appeared
+        os.utime(flag, (time.time() + 5, time.time() + 5))
+        self.assertTrue(o._ready("alpha", it))
+        it2 = o.backlog_add("alpha", "Check the totals once Beta's export lands, then report")
+        o.assign("beta", "Export the totals")                         # a related Done item: Beta finished a task
+        self.assertTrue(wait(lambda: any(e["role"] == "alpha" and e["why"] == "Beta finished a task"
+                                         for e in self.evs("backlog-wake"))))
+        it3 = o.backlog_add("gamma", "On or after 2099-01-01: renew the certificate")
+        it3["wait"] = 0
+        self.assertFalse(o._ready("gamma", it3))                     # a dated item sleeps until its day, even daily
+        it4 = o.backlog_add("gamma", "When the audit closes, file the summary")
+        self.assertFalse(o._ready("gamma", it4))
+        it4["wait"] = time.time() - qt.RECHECK_S - 1
+        self.assertTrue(o._ready("gamma", it4))                      # at most a daily re-check
+
+    def test_a_woken_item_checks_its_condition_first_and_waits_again_quietly(self):
+        o, w = self.o, self.o.workers["alpha"]
+        task = "Draft the listing once Beta's handoff is recorded"
+        os.environ["FAKE_WAIT_REPLY"] = "WAITING: no handoff yet\nNEXT: " + task
+        self.addCleanup(os.environ.pop, "FAKE_WAIT_REPLY", None)
+        o.backlog_add("alpha", task)
+        o.wake("alpha", "test")
+        o.schedule()
+        self.assertTrue(wait(lambda: w.last_result and not w.running))
+        self.assertIn("waits on a condition", self.evs("start")[-1]["task"])
+        self.assertEqual(self.evs("still-waiting")[-1]["why"], "no handoff yet")
+        self.assertFalse(any(d["role"] == "alpha" for d in o.done))  # no Done item for a check that found nothing
+        back = o.backlog("alpha")
+        self.assertEqual(len(back), 1)                                # back as waiting, not run again at once
+        self.assertFalse(o._ready("alpha", back[0]))
+
+    def test_near_copies_are_dropped_and_different_numbers_are_kept(self):
+        o = self.o
+        o.backlog_add("alpha", "Repeat the run-layer measurement at Heat 3", src="next")
+        self.assertIsNone(o.backlog_add("alpha", "repeat the  run-layer measurement at heat 3.", src="next"))
+        self.assertIsNotNone(o.backlog_add("alpha", "Repeat the run-layer measurement at Heat 9", src="next"))
+        o._remember("beta", "Re-run the balance script with air and naval on")
+        self.assertIsNone(o.backlog_add("beta", "Re-run the balance script with naval and air on", src="next"))
+        self.assertEqual(self.evs("backlog-dup")[-1]["of"], "recent")
+        self.assertIsNotNone(o.backlog_add("beta", "Re-run the balance script with naval and air on"))  # Ben's own add
+
+    def test_a_quick_or_blocked_run_cools_the_role_but_ben_and_co_workers_still_run(self):
+        o, w = self.o, self.o.workers["alpha"]
+        o.backlog_add("alpha", "tidy the notes")
+        o.backlog_add("alpha", "write the changelog")
+        o.schedule()
+        self.assertTrue(wait(lambda: o.cooled("alpha")))             # ended in a second: 2 h cooldown
+        self.assertEqual(self.evs("cooldown")[-1]["role"], "alpha")
+        o.schedule()
+        time.sleep(0.5)
+        self.assertEqual(w.runs, 1)
+        self.assertEqual([x["text"] for x in o.backlog("alpha")], ["write the changelog"])
+        o.backlog_add("alpha", "Does the plate need its thickness?", src="ask")    # a co-worker's ask still runs
+        o.schedule()
+        self.assertTrue(wait(lambda: w.runs == 2 and not w.running))
+        o.assign("alpha", "a message from Ben")                       # and Ben's message always runs
+        self.assertTrue(wait(lambda: w.runs == 3 and not w.running))
+        self.assertEqual([x["text"] for x in o.backlog("alpha")], ["write the changelog"])
+        o.cool["alpha"] = time.time() - 1                             # cooldown over: the backlog moves again
+        o.schedule()
+        self.assertTrue(wait(lambda: o.backlog("alpha") == []))
+
+    def test_a_session_limit_backs_off_until_its_reset_not_the_next_usage_poll(self):
+        o = self.o
+        o.enter_out_of_usage("Rook's run hit the plan limit", time.time() + 3000, "11pm", kind="session")
+        usage = TMP / "usage-quiet.json"
+        usage.write_text(json.dumps({"seven_day": {"utilization": 66, "resets_at": "2026-12-20T15:00:00+00:00"}}))
+        os.environ["OFFICE_USAGE_FILE"] = str(usage)
+        try:
+            o.refresh_usage()
+        finally:
+            os.environ.pop("OFFICE_USAGE_FILE")
+        self.assertTrue(o.out_of_usage)                               # 66% weekly says nothing about the 5-hour limit
+        o.out_of_usage["resets_at"] = time.time() - 1
+        o.check_account()
+        self.assertIsNone(o.out_of_usage)                             # the reset time passed: back to work
 
 
 if __name__ == "__main__":

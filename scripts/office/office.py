@@ -41,6 +41,7 @@ sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import grow  # noqa: E402
 import hourly  # noqa: E402
+import quiet as qt  # noqa: E402
 import swarm as sw  # noqa: E402
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
 REPO = Path(os.environ.get("OFFICE_REPO", HERE.parent.parent))
@@ -74,6 +75,7 @@ FAST = os.environ.get("OFFICE_FAST") == "1"     # test daemon: poll every few se
 BEN = "ben"                                      # origin of tasks Ben gives himself; never gated
 MAX_HOPS = 3                                     # ASK/HANDOFF chain length before the office stops passing it on
 PARTNER_SRC = ("ask", "handoff", "reply")        # backlog items another worker sent
+WAKE_SRC = PARTNER_SRC + ("trigger",)            # news for a role: never waits, wakes its waiting items
 MANAGER_TOOLS = ["Read", "Grep", "Glob", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
                  "Bash(git status:*)"]
 
@@ -206,6 +208,11 @@ Hard limits (the office adds these to every worker it hires):
 
 ROUTER_TOOLS_OFF = ["Bash", "Edit", "Write", "Read", "Grep", "Glob", "WebFetch", "WebSearch", "Task", "NotebookEdit",
                     "Skill", "TodoWrite"]
+
+WAIT_CHECK = ("This backlog item waits on a condition: {cond}. First check only whether that has happened (read the "
+              "file, log or note it depends on). If it has not, stop at once: do nothing else and end with one line "
+              "WAITING: <what is still missing>, plus the line NEXT: followed by the task unchanged, so it waits again. "
+              "If it has, do the task.\n\nTask: {task}")
 
 SELF_START = """Self-start: your backlog is empty and Ben has nothing waiting for you. Pick the single most useful task
 you can finish in one sitting that sits squarely inside your role brief and the draft-only rules (nothing outward; code
@@ -570,6 +577,7 @@ class Worker:
         self.last_result = None
         self.last_end = None
         self.started = None
+        self.quiet = None             # (origin, started, last result text) for the cooldown check at exit
         self.error = None
         self.runs = 0
 
@@ -639,6 +647,10 @@ class Office:
         # sess keeps each session's last figures so a run's own share is the difference; solo keeps recent per-run
         # costs per role (the baseline for a swarm's measured multiplier); calib keeps measured/formula per shape.
         self.meter = {"sess": {}, "solo": {}, "calib": {}}
+        # quiet backlog (2026-12-14): what each role added or ran in the last day (near-duplicate check) and roles
+        # cooling down after a run that ended at once or blocked: {rid: until}
+        self.recent = {}
+        self.cool = {}
         self.swarms = []                    # swarm mode (2026-12-13): one task run by several workers at once
         self.judge_proc = None              # a best-of-N judge run (takes one of the swarm's reserved desks)
         self.router_lock = threading.Lock()
@@ -691,6 +703,8 @@ class Office:
         self.ideas.extend(st.get("ideas") or [])
         self.auto_recent.extend(st.get("auto_recent") or [])
         self.swarms = st.get("swarms") or []
+        self.recent = st.get("recent") or {}
+        self.cool = {k: v for k, v in (st.get("cool") or {}).items() if v > now()}
         m = st.get("meter") or {}
         self.meter = {"sess": m.get("sess") or {}, "solo": m.get("solo") or {}, "calib": m.get("calib") or {}}
         for s in self.swarms:      # no member survives a restart: end the swarm so its desks come back
@@ -731,6 +745,7 @@ class Office:
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "links": list(self.links), "ideas": list(self.ideas),
                 "auto_recent": list(self.auto_recent), "swarms": self.swarms[-30:], "meter": self.meter,
+                "recent": self.recent, "cool": self.cool,
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
@@ -840,10 +855,103 @@ class Office:
         if not text:
             raise ValueError("empty task")
         item = {"id": ap.new_id(), "text": text[:4000], "src": src, "key": key, "t": now()}
+        waits = self._waits(item)
+        if src not in WAKE_SRC and src != "backlog" and not rid.startswith("project:"):
+            # a worker's own add (NEXT, proposal): drop a near-copy of what is queued, or of what it added or ran in
+            # the last day; a waiting near-copy of a recent run goes back as waiting (checked again tomorrow)
+            toks = qt.tokens(text)
+            if any(qt.near_dup(toks, x["text"]) for x in self.backlog(rid)):
+                self.log(ev="backlog-dup", role=rid, src=src, text=ap.clip(text, 160), of="queued")
+                return None
+            if any(now() - t < qt.DEDUPE_S and qt.near_dup(toks, x) for t, x in self.recent.get(rid, [])):
+                if not waits:
+                    self.log(ev="backlog-dup", role=rid, src=src, text=ap.clip(text, 160), of="recent")
+                    return None
+                item["wait"] = int(now())
+        if waits:
+            item.setdefault("wait", int(now()))
+        self._remember(rid, text)
         self.backlog_put(rid, item, top=top)
-        self.log(ev="backlog-add", role=rid, src=src, key=key, id=item["id"])
+        self.log(ev="backlog-add", role=rid, src=src, key=key, id=item["id"],
+                 wait=ap.clip(waits, 160) if waits else None)
+        if src in WAKE_SRC and not rid.startswith("project:"):
+            self.wake(rid, f"{src} from a co-worker" if src in PARTNER_SRC else "a trigger fired")
         self.broadcast()
         return item
+
+    # --- quiet backlog: waiting items, near-duplicates, cooldown (2026-12-14) ---
+    @staticmethod
+    def _waits(it):
+        """The condition a backlog item waits on, or None. Items from co-workers and triggers are news, never waits."""
+        return None if it.get("src") in WAKE_SRC else qt.condition(it.get("text"))
+
+    def _remember(self, rid, text):
+        r = [x for x in self.recent.get(rid, []) if now() - x[0] < qt.DEDUPE_S]
+        r.append([now(), ap.clip(text, 600)])
+        self.recent[rid] = r[-60:]
+
+    def _ready(self, rid, it):
+        """A waiting item may run: something woke it, its date came, or a day passed since it was last checked."""
+        cond = self._waits(it)
+        if not cond:
+            return True
+        if it.get("woke"):
+            return True
+        day = qt.date_of(cond)
+        if day:
+            return now() >= day
+        if now() - float(it.get("wait") or it.get("t") or 0) >= qt.RECHECK_S:
+            return True
+        cwd = Path(os.path.expanduser(self.roles[rid].get("cwd") or str(self.home / rid))) if rid in self.roles else self.home
+        since = float(it.get("wait") or it.get("t") or 0)
+        for p in qt.paths(cond):
+            f = Path(os.path.expanduser(p))
+            f = f if f.is_absolute() else cwd / f
+            try:
+                if f.stat().st_mtime > since:        # the file it names appeared or changed
+                    return True
+            except OSError:
+                pass
+        return False
+
+    def wake(self, rid, why, only=None):
+        """Mark a role's waiting items ready (all, or those `only` picks) so the next free desk runs them."""
+        if rid not in self.roles:
+            return 0
+        with self.lock:
+            items, n = self.backlog(rid), 0
+            for it in items:
+                if self._waits(it) and not it.get("woke") and (only is None or only(it)):
+                    it["woke"], n = "1", n + 1
+            if n:
+                self._backlog_write(rid, items)
+        if n:
+            self.log(ev="backlog-wake", role=rid, why=why, n=n)
+        return n
+
+    def _wake_related(self, rid):
+        """A finished run of `rid`: wake other roles' items whose condition names it (by id or name)."""
+        names = {rid.lower(), self.roles[rid]["name"].lower()} if rid in self.roles else {rid.lower()}
+        pat = re.compile(r"\b(?:" + "|".join(re.escape(x) for x in names) + r")(?:'s)?\b", re.I)
+        for other in self.roles:
+            if other != rid:
+                self.wake(other, f"{self.roles.get(rid, {}).get('name', rid)} finished a task",
+                          only=lambda it: bool(pat.search(self._waits(it) or "")))
+
+    def cooled(self, rid):
+        return self.cool.get(rid, 0) > now()
+
+    def _cool_check(self, w, origin, started, text):
+        """A backlog or self-started run that ended in under 30 s, or said it was blocked or waiting: the role takes
+        no backlog item or self-start for 2 hours. Ben's messages, co-workers' items and triggers still run."""
+        if origin not in ("backlog", "self", "project") or not started:
+            return
+        dur = now() - started
+        if dur < qt.SHORT_S or qt.blocked(text):
+            rid = w.role["id"]
+            self.cool[rid] = now() + qt.COOLDOWN_S
+            self.log(ev="cooldown", role=rid, secs=round(dur, 1), blocked=qt.blocked(text),
+                     until=round(self.cool[rid]))
 
     def backlog_remove(self, rid, item_id):
         self._bl_check(rid)
@@ -897,7 +1005,9 @@ class Office:
                 self.usage.update(ok_t=now(), pct=r["pct"], resets_at=r.get("resets_at"), error=None)
             if r["pct"] is not None and r["pct"] >= 100:
                 self.enter_out_of_usage(f"weekly plan usage {r['pct']:.0f}%", resets_at=iso_epoch(r.get("resets_at")))
-            elif self.out_of_usage:
+            elif self.out_of_usage and (self.out_of_usage.get("kind") != "session"
+                                        or now() >= (self.out_of_usage.get("resets_at") or 0)):
+                # a 5-hour session limit is not visible in the weekly figure: it ends at its own reset time only
                 self.clear_out_of_usage(f"weekly plan usage is back to {r['pct']:.0f}%")
             if self.signed_out:
                 self._auth_ok_until = 0          # ask the CLI again, not the 10-minute cache
@@ -978,7 +1088,7 @@ class Office:
         until = time.strftime("%a %H:%M", time.localtime(when)) if when else (u.get("resets_text") or "the weekly reset")
         return USAGE_TEXT.format(who=u.get("email") or "The signed-in account", until=until)
 
-    def enter_out_of_usage(self, why, resets_at=None, resets_text=None):
+    def enter_out_of_usage(self, why, resets_at=None, resets_text=None, kind="weekly"):
         """The signed-in plan account is spent: nothing new starts (Ben's tasks wait in their inboxes, backlogs keep
         their items), one push per episode, a red banner. Ends when the account changes, usage drops under 100% or
         the reset time passes."""
@@ -987,13 +1097,13 @@ class Office:
                 if resets_at and not self.out_of_usage.get("resets_at"):
                     self.out_of_usage["resets_at"] = resets_at
                 return False
-            if not resets_at and self.usage.get("resets_at"):
+            if not resets_at and self.usage.get("resets_at") and kind != "session":
                 resets_at = iso_epoch(self.usage["resets_at"])
             push_now = now() - (self.usage_push_t or 0) >= SIGNOUT_PUSH_GAP_S
             if push_now:
                 self.usage_push_t = now()
             self.out_of_usage = {"since": now(), "why": why, "email": self.account, "resets_at": resets_at,
-                                 "resets_text": resets_text}
+                                 "resets_text": resets_text, "kind": kind}
             self._instant_fails = 0
         self.log(ev="out-of-usage", why=why, account=self.account, resets_at=resets_at, push=push_now)
         if push_now:
@@ -1072,6 +1182,8 @@ class Office:
             raise ValueError("empty task")
         with self.lock:
             w.inbox.append(task if origin == BEN else {"text": task, "origin": origin})
+            if origin == BEN:
+                threading.Thread(target=self.wake, args=(rid, "a message from Ben"), daemon=True).start()
             w.waiting_ben, w.recommend, w.ask_ctx, w.ask_kind = None, None, None, None
             if rid not in self.order and not w.running:
                 self.order.append(rid)
@@ -1999,7 +2111,10 @@ class Office:
                         continue
                     it = self._take_item(rid)
                     if it:
-                        self._start(w, it["text"], self._origin_of(it), it)
+                        cond = self._waits(it)
+                        task = WAIT_CHECK.format(cond=cond, task=it["text"]) if cond else it["text"]
+                        self._remember(rid, it["text"])
+                        self._start(w, task, self._origin_of(it), it)
             # 4. self-start: a free desk under the cap, nobody waiting, the role's backlog empty, one per gap
             if self.running_count() + self._reserved() < CAP and gate["open"] and self.cfg["self_start"] \
                     and not (self.home / "NO_SELF_START").exists() \
@@ -2007,6 +2122,7 @@ class Office:
                     and not any(w.inbox for w in self.workers.values()):
                 every = self.cfg["self_start_every_h"] * 3600
                 idle = sorted((w for w in self.workers.values() if self._free(w) and w.role["self_start"]
+                               and not self.cooled(w.role["id"])
                                and now() - self.self_last.get(w.role["id"], 0) >= every
                                and self._count_ok(w.role["id"]) and not self.backlog(w.role["id"])),
                               key=lambda w: self.self_last.get(w.role["id"], 0))
@@ -2023,11 +2139,15 @@ class Office:
     def _take_item(self, rid):
         """Pop the next backlog item for a free role: its own backlog (partner asks sit on top), then the backlogs
         of its projects in name order. Removed under the lock, so two members never take the same project item."""
+        cooled = self.cooled(rid)
         for bl in [rid] + [f"project:{p['id']}" for p in self.projects_of(rid)]:
             items = self.backlog(bl)
-            if items:
-                it = items[0]
-                self._backlog_write(bl, items[1:])
+            for i, it in enumerate(items):
+                if not self._ready(rid, it):
+                    continue                     # waiting on its condition: never started until something wakes it
+                if cooled and it.get("src") not in WAKE_SRC and not it.get("woke"):
+                    continue                     # cooling down: only news from co-workers or triggers runs
+                self._backlog_write(bl, items[:i] + items[i + 1:])
                 if bl != rid:
                     it["project"] = bl.split(":", 1)[1]
                 return it
@@ -2200,6 +2320,9 @@ class Office:
                 if w.inbox and rid not in self.order:
                     self.order.append(rid)
             self.log(ev="exit", role=rid, code=proc.returncode)
+            if w.quiet and w.proc is None:
+                self._cool_check(w, *w.quiet)
+                w.quiet = None
         self.save()
         self.schedule()
 
@@ -2284,6 +2407,7 @@ class Office:
                 self._send(w, ASK_FIX)
                 threading.Thread(target=self.save, daemon=True).start()
                 return
+            w.quiet = (w.origin, w.started, text)        # judged when the process exits (background turns count)
             w.task, w.origin, w.item = None, None, None
             if w.swarm_next:          # a squad member's next claimed task, in the same session
                 w.task, w.origin, w.swarm_next = w.swarm_next, "swarm", None
@@ -2318,8 +2442,11 @@ class Office:
         self._push_event(rid, {"kind": "error", "text": "out of plan usage: " + ap.clip(text, 200)})
         self.log(ev="usage-limited", role=rid, text=ap.clip(text, 200))
         at, txt = ap.usage_reset(text)
+        session = bool(re.search(r"session limit|5-hour", text or "", re.I))
+        if session and not at:
+            at = now() + 3600                  # unreadable reset time: wait an hour, never the weekly date
         threading.Thread(target=self.enter_out_of_usage, args=(f"{w.role['name']}'s run hit the plan limit", at, txt),
-                         daemon=True).start()
+                         kwargs={"kind": "session" if session else "weekly"}, daemon=True).start()
         try:
             proc.stdin.close()
         except OSError:
@@ -2375,6 +2502,12 @@ class Office:
         if w.origin == "self" and m["nothing"] and not m["proposals"]:
             self.log(ev="self-idle", role=rid)
             return
+        still = re.search(r"^\W*WAITING:\s*(.+)$", text or "", re.M)
+        if still and w.origin not in (BEN, None):
+            self.log(ev="still-waiting", role=rid, why=ap.clip(still.group(1), 200))   # no Done item: nothing done
+            return
+        if ok and not qt.blocked(text):
+            self._wake_related(rid)
         d = {"id": ap.new_id(), "kind": "task", "role": rid, "task": (w.task or "")[:600], "origin": w.origin or BEN,
              "text": text[:3000], "ok": ok, "t": now(), "status": "new", "branch": m["branch"],
              "worktree": m["worktree"], "pr": None, "manager": None, "needs_ben": needs_ben(text),
@@ -3675,7 +3808,8 @@ class Office:
              "ask_kind": w.ask_kind if w.waiting_ben else None, "auto_perms": list(w.auto_perms)[::-1],
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
-             "backlog": self.backlog(rid)[:30], "tools": r["tools"],
+             "backlog": [dict(x, waits=self._waits(x), ready=self._ready(rid, x)) for x in self.backlog(rid)[:30]],
+             "cooldown_until": self.cool.get(rid) if self.cooled(rid) else None, "tools": r["tools"],
              "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()),
                                   cards=perm_cards(w.perm_request)) if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
              "ask_ctx": (w.ask_ctx or (ask_context((w.last_result or {}).get("text")) if w.last_result else None))
