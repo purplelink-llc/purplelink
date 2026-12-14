@@ -325,6 +325,76 @@ export const ERRORS = {
     derived: ["l.4"],
     ok: { head: "Compiles", sub: "No errors in the log." },
   },
+
+  // ---- The five causes on /latex-errors/tex-capacity-exceeded/, for a long tutorial. Each log excerpt was recorded from
+  // a real pdfLaTeX run (TeX Live 2026, 2026-12-14, video/latexfix-long/tex-capacity/): the Before file gives the capacity
+  // error shown, the After file compiles clean. The log lines the page does not quote sit in `derived`.
+  "tex-capacity-self-redefinition": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (input stack)",
+    file: ["\\documentclass{article}", "\\newcommand{\\term}{effect size}", "\\renewcommand{\\term}{\\term\\ (ES)}", "\\begin{document}", "The \\term{} is large.", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [input stack size=10000].", "\\term ->\\term", "              \\ (ES)", "l.5 The \\term", "             {} is large."],
+    mark: { line: 0, token: "input stack size=10000", beat: 1, cue: "stack" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "{\\term\\ (ES)}", kind: "bad", beat: 1, cue: "itself" } },
+      { title: SRC, gutter: true, beat: 2, cue: "copy", lines: ["\\newcommand{\\term}{effect size}", "\\NewCommandCopy{\\oldterm}{\\term}", "\\renewcommand{\\term}{\\oldterm\\ (ES)}"], hi: { line: 2, token: "\\oldterm", kind: "good" } },
+    ],
+    derived: ["\\term ->\\term", "l.5 The \\term"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "tex-capacity-group-levels": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (grouping levels)",
+    file: ["\\documentclass{article}", "\\newcommand{\\term}{effect size}", "\\renewcommand{\\term}{\\textit{\\term}}", "\\begin{document}", "The \\term{} is large.", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [grouping levels=255].", "\\maybe@load@fontshape ->\\begingroup", "                                    \\let \\typeout \\@font@info \\try@load@font...", "l.5 The \\term", "             {} is large."],
+    mark: { line: 1, token: "\\maybe@load@fontshape", beat: 1, cue: "internal" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "\\textit{\\term}", kind: "bad", beat: 1, cue: "group" } },
+      { title: SRC, gutter: true, beat: 2, cue: "copy", lines: ["\\NewCommandCopy{\\oldterm}{\\term}", "\\renewcommand{\\term}{\\textit{\\oldterm}}"], hi: { line: 1, token: "\\oldterm", kind: "good" } },
+    ],
+    derived: ["! TeX capacity exceeded, sorry [grouping levels=255].", "\\maybe@load@fontshape ->\\begingroup", "                                    \\let \\typeout \\@font@info \\try@load@font...", "l.5 The \\term", "             {} is large."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "tex-capacity-loop": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (number of strings)",
+    // the page's loop line needs plain TeX's \loop, \repeat and a counter; the full file defines them, the screen shows the loop line
+    file: ["\\documentclass{article}", "\\newcount\\n", "\\def\\loop#1\\repeat{\\def\\body{#1}\\iterate}", "\\def\\iterate{\\body\\let\\next\\iterate\\else\\let\\next\\relax\\fi\\next}", "\\let\\repeat=\\fi", "\\begin{document}", "\\loop\\advance\\n by 1 \\expandafter\\def\\csname item\\the\\n\\endcsname{x}\\ifnum\\n<2000000 \\repeat", "Done.", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [number of strings=468979].", "\\body ...fter \\def \\csname item\\the \\n \\endcsname", "                                                  {x}\\ifnum \\n <2000000", "l.7 ...\\the\\n\\endcsname{x}\\ifnum\\n<2000000 \\repeat"],
+    mark: { line: 0, token: "number of strings", beat: 1, cue: "strings" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: ["\\loop\\advance\\n by 1 \\expandafter\\def\\csname item\\the\\n\\endcsname{x}\\ifnum\\n<2000000 \\repeat"], hi: { line: 0, token: "\\ifnum\\n<2000000", kind: "bad", beat: 1, cue: "name" } },
+      { title: SRC, gutter: true, beat: 2, cue: "stop", lines: ["\\loop\\advance\\n by 1 \\expandafter\\def\\csname item\\the\\n\\endcsname{x}\\ifnum\\n<200 \\repeat"], hi: { line: 0, token: "\\ifnum\\n<200", kind: "good" } },
+    ],
+    derived: ["! TeX capacity exceeded, sorry [number of strings=468979].", "\\body ...fter \\def \\csname item\\the \\n \\endcsname", "                                                  {x}\\ifnum \\n <2000000", "l.7 ...\\the\\n\\endcsname{x}\\ifnum\\n<2000000 \\repeat"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "tex-capacity-growing-macro": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (main memory)",
+    file: ["\\documentclass{article}", "\\def\\a{x\\a}", "\\edef\\b{\\a}", "\\begin{document}", "Done.", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "\\a ->x", "      \\a", "l.3 \\edef\\b{\\a", "              }"],
+    mark: { line: 0, token: "main memory size", beat: 1, cue: "memory" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 1, token: "x\\a", kind: "bad", beat: 1, cue: "adds" } },
+      { title: SRC, gutter: true, beat: 2, cue: "stop", lines: ["\\def\\a{x}", "\\edef\\b{\\a}"], hi: { line: 0, token: "\\def\\a{x}", kind: "good" } },
+    ],
+    derived: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "Done.", "\\a ->x", "      \\a", "l.3 \\edef\\b{\\a", "              }"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "tex-capacity-big-plot": {
+    page: "tex-capacity-exceeded",
+    name: "TeX capacity exceeded (a very large plot)",
+    file: ["\\documentclass{article}", "\\usepackage{pgfplots}", "\\pgfplotsset{compat=1.18}", "\\begin{document}", "\\begin{tikzpicture}", "\\begin{axis}", "\\addplot[samples=200000, domain=0:100] {sin(deg(x))};", "\\end{axis}", "\\end{tikzpicture}", "\\end{document}"],
+    log: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "\\pgfplotsapplistXXpushback@smallbufoverfl ...toka", "l.7 ...amples=200000, domain=0:100] {sin(deg(x))};"],
+    mark: { line: 0, token: "main memory size", beat: 1, cue: "memory" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: ["\\addplot[samples=200000, domain=0:100] {sin(deg(x))};"], hi: { line: 0, token: "samples=200000", kind: "bad", beat: 1, cue: "points" } },
+      { title: SRC, gutter: true, beat: 2, cue: "fewer", lines: ["\\addplot[samples=2000, domain=0:100] {sin(deg(x))};"], hi: { line: 0, token: "samples=2000", kind: "good" } },
+    ],
+    derived: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "\\pgfplotsapplistXXpushback@smallbufoverfl ...toka", "l.7 ...amples=200000, domain=0:100] {sin(deg(x))};"],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
 };
 // cause 1 of the long Missing $ video is the existing underscore example
 ERRORS["missing-dollar-underscore"] = { ...ERRORS["missing-dollar-inserted"], page: "missing-dollar-inserted" };

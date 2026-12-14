@@ -1,0 +1,47 @@
+{
+ "id": "tex-capacity-growing-macro",
+ "series": "latex-errors-long",
+ "title": "Fix TeX capacity exceeded, cause 4: a macro that grows without end",
+ "source": "https://purplelink.llc/latex-errors/tex-capacity-exceeded/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause four: a macro that grows without end.",
+   "tag": "Cause 4 of 5",
+   "caption": "A macro that grows without end."
+  },
+  {
+   "narration": "The log says main memory size is full. The macro a adds an x every time it expands, and edef expands everything at once, so it never stops.",
+   "tag": "The log",
+   "caption": "Main memory is full."
+  },
+  {
+   "narration": "Give the macro a way to stop. Here it is just an x.",
+   "tag": "The fix",
+   "caption": "Give it a way to stop."
+  },
+  {
+   "narration": "Now it compiles.",
+   "tag": "Result",
+   "caption": "Now it compiles."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}

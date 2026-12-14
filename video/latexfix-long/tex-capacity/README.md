@@ -1,0 +1,31 @@
+# TeX capacity exceeded: the five recorded runs
+
+Real pdfLaTeX runs (TeX Live 2026, `pdflatex -interaction=nonstopmode`, 2026-12-14) behind
+`site/latex-errors/tex-capacity-exceeded/`. The full `.log` files are not in git because they hold local paths; rerun
+`pdflatex -interaction=nonstopmode <file>.tex` to regenerate one.
+
+| Case | Cause on the page | Failing run | Fixed run |
+|---|---|---|---|
+| c1 / f1 | command redefined in terms of itself | `[input stack size=10000]`, l.5 | compiles clean |
+| c2 / f2 | the same mistake inside a group (`\textit`) | `[grouping levels=255]`, names the internal `\maybe@load@fontshape`, l.5 | compiles clean |
+| c3 / f3 | loop that makes too much | `[number of strings=468979]`, l.7 | stops at 200: compiles clean |
+| c4 / f4 | macro that grows without end | `[main memory size=5000000]`, l.3 `\edef\b{\a}` | `\def\a{x}`: compiles clean |
+| c5 / f5 | very large pgfplots plot | `[main memory size=5000000]` inside pgfplots, l.7 | `samples=2000`: compiles clean |
+
+`c3-loop.tex` defines plain TeX's `\loop`, `\repeat` and `\n` first; the page's example is the loop line alone.
+
+## One page claim was wrong, and is corrected
+The page said externalizing a large figure (`\tikzexternalize` with `-shell-escape`) fixes cause 5. It does not:
+`c5b-externalize-still-fails.tex` (the same 200,000-sample plot, externalized, built with the path set so the
+sub-run can start) still ends with `TeX capacity exceeded [main memory size=5000000]`, and the externalized figure's own
+run stops with an emergency stop. Plotting fewer points does fix it (`f5-fewer-samples.tex`, 2,000 samples). The page's
+cause 5 now says that, shows the `samples` change as the After, and keeps externalizing as a compile-time saver. NOT run:
+LuaLaTeX (not allowed for my shell), so "LuaLaTeX allocates memory as it needs it" stays as the page's existing,
+unchecked claim, in both cause 5 and the FAQ.
+
+What exists: the five storyboards (`video/storyboards/latex-errors/tex-capacity-*.json`) and entries in
+`video/src/latexfix/data.js` (`tex-capacity-self-redefinition`, `-group-levels`, `-loop`, `-growing-macro`, `-big-plot`).
+`verify-latexfix.mjs` reports every log line matching the real log for all five; `check-latexfix.mjs` finds every
+string on the (corrected) page. The After blocks on screen are partial, so the verifier does not recompile them; the
+fixed files above were compiled by hand.
+Not built: the long video (needs the `--series tex-capacity` plan, a title card and a ModernTex card).
