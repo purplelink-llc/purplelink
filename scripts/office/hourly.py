@@ -36,6 +36,9 @@ def hour_start(key):
     return time.mktime(time.strptime(key, "%Y-%m-%dT%H"))
 
 
+SWARM_LABEL = {"fanout": "Fan-out", "best": "Best-of-N", "squad": "Squad"}
+
+
 def build(key, events, done=(), waiting=None):
     """One hour -> {key, date, hour, runs, sections: [{title, lines: [{role, text, url}]}]}, or None when empty.
     events: that hour's log entries. done: Done-tray items (looked up by id for older done events without a task).
@@ -43,7 +46,7 @@ def build(key, events, done=(), waiting=None):
     waiting = waiting or {}
     by_id = {d.get("id"): d for d in done}
     runs = sum(1 for e in events if e.get("ev") == "start")
-    fin, prs, asks, perms, errs, ideas = [], {}, [], [], {}, []
+    fin, prs, asks, perms, errs, ideas, swarms, claims = [], {}, [], [], {}, [], [], {}
     for e in events:
         ev, rid = e.get("ev"), e.get("role")
         if ev == "done":
@@ -87,6 +90,21 @@ def build(key, events, done=(), waiting=None):
                 what = (what + " " if what else "") + "released " + ", ".join(e["roles"])
             k = (ev, rid, clip(what, 90))
             errs[k] = errs.get(k, 0) + 1
+        elif ev == "swarm-claim":
+            claims[e.get("id")] = claims.get(e.get("id"), 0) + 1
+        elif ev in ("swarm-start", "swarm-judge", "swarm-stop", "swarm-done"):
+            shape = SWARM_LABEL.get(e.get("shape"), "Swarm")
+            if ev == "swarm-start":
+                text = f"{shape} started ({e.get('size')}, about {e.get('est')}x a task): {clip(e.get('task'), 80)}"
+            elif ev == "swarm-judge":
+                text = f"Judge picked try {e.get('winner')}: {clip(e.get('why'), 90)}" if e.get("winner") \
+                    else f"Judge: {clip(e.get('why'), 90)}"
+            elif ev == "swarm-stop":
+                text = f"{shape} stopped: {clip(e.get('why'), 90)}"
+            else:
+                text = f"{shape} done: {e.get('runs')} runs, {e.get('mins')} min" \
+                    + (f", {e.get('jobs')} branch{'es' if e.get('jobs') != 1 else ''} to review" if e.get("jobs") else "")
+            swarms.append({"role": e.get("lead") or rid, "text": f"[{e.get('id')}] {text}"})
         elif ev == "idea":
             roles = e.get("roles") or []
             ideas.append({"role": None, "text": f"Idea {e.get('state') or 'routed'}"
@@ -96,7 +114,9 @@ def build(key, events, done=(), waiting=None):
     sections = [s for s in (
         {"title": "Finished", "lines": fin}, {"title": "Pull requests", "lines": list(prs.values())},
         {"title": "Asks", "lines": asks}, {"title": "Permissions", "lines": perms},
-        {"title": "Errors and holds", "lines": err_lines}, {"title": "Ideas", "lines": ideas}) if s["lines"]]
+        {"title": "Errors and holds", "lines": err_lines}, {"title": "Ideas", "lines": ideas},
+        {"title": "Swarms", "lines": swarms + [{"role": None, "text": f"[{k}] {n} task{'s' if n != 1 else ''} claimed"}
+                                                for k, n in claims.items()]}) if s["lines"]]
     if not sections and not runs:
         return None
     return {"key": key, "date": key[:10], "hour": int(key[11:13]), "runs": runs, "sections": sections}

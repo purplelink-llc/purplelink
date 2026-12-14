@@ -19,6 +19,7 @@ HOMEDIR = Path.home()
 
 DEFAULTS = {
     "usage_limit_pct": 50,         # self-started work stops at this share of the weekly plan
+    "swarm_usage_limit_pct": 80,   # no swarm (fan-out, best-of-N, squad) starts at or over this share
     "usage_max_age_s": 900,        # an older reading counts as unreadable
     "self_start": True,
     "self_start_every_h": 6,       # per role

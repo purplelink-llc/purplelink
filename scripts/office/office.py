@@ -40,6 +40,7 @@ sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import grow  # noqa: E402
 import hourly  # noqa: E402
+import swarm as sw  # noqa: E402
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
 REPO = Path(os.environ.get("OFFICE_REPO", HERE.parent.parent))
 QUEUE_DIR = Path(os.environ.get("OFFICE_QUEUE_DIR", Path.home() / ".purplelink" / "queue"))
@@ -170,8 +171,15 @@ floor is full); a breed and an outfit from the lists; a one-line persona; a brie
 it owns and how it works (the office adds the hard limits); a preset (reader, editor or builder); and up to 4 seeds,
 the first one being the idea itself written as a task for the new worker.
 
+When the idea suits more than one worker at once, you may add "shape" (a suggestion only; Ben decides):
+"fanout" for 10 or more independent read-only items such as audits or research across many pages or files (size =
+the number of items), "best" for one high-stakes coding change worth trying 2 or 3 ways (size = 2 or 3), "squad" for
+work that splits into parallel parts touching different files (size = 1 to 3 teammates). Never for sequential work,
+same-file edits or small jobs; leave "shape" null then.
+
 Reply with JSON only, no prose and no code fence:
 {{"assignments": [{{"role": "<worker id>", "task": "<the task, written to that worker>", "why": "<one line>"}}],
+ "shape": null or {{"name": "fanout|best|squad", "size": 0, "why": "<one line>"}},
  "hire": null or {{"name": "", "title": "", "room": "<floor id or new>", "floor_name": "", "breed": "", "outfit": "",
           "persona": "", "brief": "", "preset": "", "seeds": ["<the idea, as a task>"], "why": "<one line>"}}}}
 
@@ -498,6 +506,17 @@ def ask_context(text):
     return {"why": why, "options": options, "found": [f for f in found if f]}
 
 
+def model_usage(e):
+    """A result's per-model use, short: {model: {in, out, cost}} (shows whether subagent runs are counted)."""
+    out = {}
+    for m, u in (e.get("modelUsage") or {}).items():
+        if isinstance(u, dict):
+            out[str(m)[:40]] = {"in": int(u.get("inputTokens") or 0) + int(u.get("cacheReadInputTokens") or 0)
+                                + int(u.get("cacheCreationInputTokens") or 0), "out": int(u.get("outputTokens") or 0),
+                                "cost": round(float(u.get("costUSD") or 0), 4)}
+    return out
+
+
 def needs_ben(text):
     for line in (text or "").splitlines()[::-1]:
         s = line.strip().lstrip("*_ ").strip()
@@ -527,6 +546,14 @@ class Worker:
         self.streak = 0               # runs in a row that hit a denial or a block; 3 holds the worker (DENIAL_CAP)
         self.auto_perms = deque(maxlen=6)   # recent decisions the office made, shown on the worker's card
         self.run_tools = []           # extra tools of the run in progress
+        self.swarm = None             # the swarm this run belongs to (set at its start, cleared when it exits)
+        self.swarm_saved = None       # the role's own session, put back when the swarm run exits
+        self.swarm_task = None        # the board task this squad member works on
+        self.swarm_next = None        # the next claimed task, sent in the same process after a result
+        self.cwd_override = None      # a swarm member's own worktree
+        self.swarm_ro = False         # a squad lead's planning run: read only
+        self.fanout = None            # {"n": max subagents, "items": n, "used": started so far}
+        self.swarm_cost = 0.0         # the session's cost figure at its last result (the CLI's is cumulative)
         self.perm_request = None      # {id, patterns, refused, task} after a run hit a denied tool
         self.events = deque(maxlen=MAX_EVENTS)
         self.pose, self.label = "idle", "at the lounge"
@@ -603,6 +630,8 @@ class Office:
         self.links = deque(maxlen=200)      # ASK/HANDOFF threads between workers, newest last
         self.ideas = deque(maxlen=20)       # Ben's ideas: the proposed routing, then where they went
         self.auto_recent = deque(maxlen=300)  # what the office approved by itself (perms, asks, proposals): undoable
+        self.swarms = []                    # swarm mode (2026-12-13): one task run by several workers at once
+        self.judge_proc = None              # a best-of-N judge run (takes one of the swarm's reserved desks)
         self.router_lock = threading.Lock()
         self.load_projects()
         self.log_path.touch(exist_ok=True)
@@ -652,6 +681,12 @@ class Office:
         self.links.extend(st.get("links") or [])
         self.ideas.extend(st.get("ideas") or [])
         self.auto_recent.extend(st.get("auto_recent") or [])
+        self.swarms = st.get("swarms") or []
+        for s in self.swarms:      # no member survives a restart: end the swarm so its desks come back
+            if s["state"] in sw.ACTIVE:
+                s.update(state="stopped", why="the office restarted", t_end=now())
+                self._swarm_cleanup(s, "stopped")
+                self.log(ev="swarm-stop", id=s["id"], lead=s["lead"], shape=s["shape"], why="the office restarted")
         self.counts = st.get("counts") or self.counts
         self.self_last = st.get("self_last") or {}
         self.self_any = st.get("self_any") or 0
@@ -675,7 +710,7 @@ class Office:
             busy = lambda w: w.task and w.running
             st = {"workers": {rid: {
                 "session_id": w.session_id,
-                "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN else []),
+                "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN and not w.swarm else []),
                 "pending_item": w.item if busy(w) and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
                 "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "held_why": w.held_why, "runs": w.runs, "streak": w.streak,
@@ -684,7 +719,7 @@ class Office:
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "links": list(self.links), "ideas": list(self.ideas),
-                "auto_recent": list(self.auto_recent),
+                "auto_recent": list(self.auto_recent), "swarms": self.swarms[-30:],
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
@@ -1125,7 +1160,7 @@ class Office:
         finally:
             self.router_lock.release()
         idea = {"id": ap.new_id(), "text": text, "t": now(), "status": "proposed", "routes": r["routes"],
-                "none": None, "hire": hire, "dropped": r["dropped"], "sent": []}
+                "none": None, "hire": hire, "dropped": r["dropped"], "sent": [], "shape": sw.suggestion(result)}
         with self.lock:
             self.ideas.append(idea)
         self.log(ev="idea", id=idea["id"], state="proposed", roles=[x["role"] for x in r["routes"]],
@@ -1289,6 +1324,506 @@ class Office:
         self.save()
         return {"stopped": True, "held": True}
 
+    # --- swarm mode (2026-12-13): fan-out, best-of-N and squads, started by Ben from the page only ---
+    def _swarm(self, sid):
+        return next((s for s in self.swarms if s["id"] == sid), None) if sid else None
+
+    def _in_swarm(self, rid):
+        """The active swarm a role belongs to (its lead from the start, other members once launched)."""
+        return next((s for s in self.swarms if s["state"] in sw.ACTIVE and rid in s["members"]), None)
+
+    def _reserved(self, before=None):
+        """Desks held for swarms but not in use yet: a waiting swarm holds all its desks so routine work cannot
+        take them; a running one holds the desks of members that are between runs. Ben's own tasks ignore this.
+        before: count only running swarms and the waiting ones older than this one (launch order)."""
+        n = 0
+        for s in self.swarms:
+            if s["state"] not in sw.ACTIVE or s["shape"] == "fanout" and s["state"] != "waiting":
+                continue
+            if before is not None and s["state"] == "waiting" and s["t"] >= before["t"]:
+                continue
+            live = sum(1 for rid in s["members"] if rid in self.workers and self.workers[rid].running
+                       and self.workers[rid].swarm == s["id"])
+            if s["state"] == "judging" and self.judge_proc is not None:
+                live += 1
+            n += max(0, s["desks"] - live)
+        return n
+
+    def _swarm_badge(self, rid):
+        s = self._in_swarm(rid)
+        return {"id": s["id"], "color": s["color"], "shape": s["shape"], "lead": s["lead"] == rid} if s else None
+
+    def _swarm_view(self, s):
+        v = {k: s.get(k) for k in ("id", "shape", "size", "lead", "task", "state", "why", "t", "t_launch", "t_end",
+                                   "members", "desks", "est", "runs", "cost", "color", "judge", "tries", "jobs",
+                                   "kept", "blocked", "items", "agents")}
+        v["tasks"] = sw.Board(s["board"]).read() if s.get("board") else []
+        v["running"] = [rid for rid in s["members"] if rid in self.workers and self.workers[rid].running
+                        and self.workers[rid].swarm == s["id"]]
+        return v
+
+    def swarm_start(self, rid, task, shape, size):
+        """Ben's Swarm toggle. Solo is a plain assign. The others wait for their desks (holding them meanwhile)."""
+        w = self._worker(rid)
+        task = str(task or "").strip()
+        if not task:
+            raise ValueError("empty task")
+        size = sw.check(shape, size)
+        if shape == "solo":
+            return self.assign(rid, task)
+        pct, limit = self.usage.get("pct"), self.cfg.get("swarm_usage_limit_pct", 80)
+        if pct is None or not self.usage.get("ok_t") or now() - self.usage["ok_t"] > self.cfg["usage_max_age_s"]:
+            raise ValueError("weekly plan usage cannot be read right now, so no swarm starts. Assign it solo.")
+        if pct >= limit:
+            raise ValueError(f"weekly plan usage is {pct:.0f}%, at or over the swarm limit of {limit}%. "
+                             "Assign it solo, or wait for the reset.")
+        if self.signed_out or self.out_of_usage:
+            raise ValueError("the office cannot run anything now (signed out or out of plan usage)")
+        if sw.desks(shape, size) > CAP:
+            raise ValueError(f"this needs {sw.desks(shape, size)} desks; the office has {CAP}")
+        if shape in ("best", "squad"):
+            repo = self._repo_of(rid)
+            if not repo:
+                raise ValueError(f"{w.role['name']}'s folder is not a repo the manager can review")
+        if w.held:
+            raise ValueError(f"{w.role['name']} is on hold; release them first")
+        with self.lock:
+            if self._in_swarm(rid):
+                raise ValueError(f"{w.role['name']} is already in a swarm")
+            used = {s["color"] for s in self.swarms if s["state"] in sw.ACTIVE}
+            s = {"id": ap.new_id()[:8], "shape": shape, "size": size, "lead": rid, "task": task[:4000],
+                 "state": "waiting", "why": "waiting for free desks", "t": now(), "t_launch": None, "t_end": None,
+                 "members": [rid], "desks": sw.desks(shape, size), "est": sw.estimate(shape, size), "runs": 0,
+                 "cost": 0.0, "models": {}, "color": next((c for c in range(6) if c not in used), 0), "wts": {},
+                 "tries": [], "jobs": [], "kept": [], "blocked": [], "judge": None, "board": None,
+                 "items": size if shape == "fanout" else None, "pushed": False}
+            self.swarms.append(s)
+            self.swarms = self.swarms[-30:]
+        self.log(ev="swarm-start", id=s["id"], lead=rid, shape=shape, size=size, est=s["est"]["x"],
+                 usage=pct, task=ap.clip(task, 200))
+        self.schedule()
+        self.save()
+        return self._swarm_view(s)
+
+    def _repo_of(self, rid):
+        try:
+            code, out, _ = ap.run([GIT, "rev-parse", "--show-toplevel"], self.roles[rid]["cwd"], timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        repo = str(Path(out).resolve()) if not code and out else None
+        return repo if repo and repo in self.cfg.get("repos", []) else None
+
+    def _swarm_launch(self):
+        """Called by schedule() under the lock, after Ben's own tasks: start the oldest waiting swarm whose desks
+        and members are free. A swarm that cannot start keeps holding its desks."""
+        for s in [x for x in self.swarms if x["state"] == "waiting"]:
+            free = CAP - self.running_count() - self._reserved(before=s)
+            if free < s["desks"]:
+                s["why"] = f"waiting for {s['desks']} free desk{'s' if s['desks'] > 1 else ''}"
+                continue
+            lead = self.workers.get(s["lead"])
+            if not lead or lead.running or lead.held:
+                s["why"] = "waiting for the lead to be free"
+                continue
+            need = {"fanout": 0, "best": s["size"] - 1, "squad": s["size"]}[s["shape"]]
+            mates = self._swarm_pick(s, need)
+            if mates is None:
+                s["why"] = f"waiting for {need} free worker{'s' if need > 1 else ''}"
+                continue
+            s["members"] = [s["lead"]] + mates
+            s["t_launch"], s["why"] = now(), ""
+            try:
+                if s["shape"] == "fanout":
+                    s["state"] = "running"
+                    n = sw.agents_for(s["size"])
+                    self._swarm_run(lead, s, sw.FANOUT_PROMPT.format(items=s["size"], task=s["task"],
+                                                                     per=sw.FANOUT_PER_AGENT, agents=n),
+                                    fanout={"n": n, "items": s["size"], "used": 0})
+                elif s["shape"] == "best":
+                    s["state"] = "running"
+                    for k, rid in enumerate(s["members"], 1):
+                        wt = self._swarm_wt(s, k, rid)
+                        self._swarm_run(self.workers[rid], s, sw.BEST_PROMPT.format(
+                            n=s["size"], k=k, sid=s["id"], task=s["task"], wt=wt["path"], branch=wt["branch"]), wt=wt)
+                else:
+                    s["state"] = "planning"
+                    mates_names = ", ".join(self.roles[m]["name"] for m in mates)
+                    self._swarm_run(lead, s, sw.PLAN_PROMPT.format(
+                        members=len(s["members"]), mates=mates_names, task=s["task"], limit=12,
+                        repo=self._repo_of(s["lead"])), readonly=True)
+            except (OSError, ValueError, subprocess.SubprocessError) as ex:
+                self._swarm_end(s, "stopped", f"could not start: {ex}")
+
+    def _swarm_pick(self, s, need):
+        if need <= 0:
+            return []
+        room = self.roles[s["lead"]].get("room")
+        ok = [w for rid, w in self.workers.items() if rid != s["lead"] and not w.running and not w.held
+              and not w.waiting_ben and not w.inbox and not w.perm_request and not self._in_swarm(rid)
+              and self._count_ok(rid)]
+        ok.sort(key=lambda w: (w.role.get("room") != room, w.last_end or 0))
+        return [w.role["id"] for w in ok[:need]] if len(ok) >= need else None
+
+    def _swarm_wt(self, s, k, rid):
+        """A fresh worktree for member k: _worktrees/<repo>/office-swarm-<id>-<k>, branch office/<rid>/swarm-<id>-<k>."""
+        repo = self._repo_of(s["lead"])
+        if not repo:
+            raise ValueError("the lead's folder is not a repo the manager can review")
+        base = "origin/main"
+        if ap.run([GIT, "rev-parse", "--verify", "-q", base], repo, timeout=20)[0]:
+            base = "HEAD"
+        path = WORKTREES / Path(repo).name / f"office-swarm-{s['id']}-{k}"
+        branch = f"office/{rid}/swarm-{s['id']}-{k}"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        code, _, err = ap.run([GIT, "worktree", "add", "-q", "-b", branch, str(path), base], repo, timeout=120)
+        if code:
+            raise ValueError(f"git worktree add failed: {err[:200]}")
+        base_sha = ap.run([GIT, "rev-parse", base], repo, timeout=20)[1]
+        wt = {"k": k, "rid": rid, "path": str(path), "branch": branch, "base": base_sha, "repo": repo}
+        s["wts"][str(k)] = wt
+        return wt
+
+    def _swarm_run(self, w, s, text, wt=None, readonly=False, fanout=None):
+        """One swarm run on a fresh session (the role's own session comes back when the run exits)."""
+        if w.swarm != s["id"]:
+            w.swarm_saved, w.session_id = w.session_id, None
+        w.swarm, w.cwd_override, w.swarm_ro, w.fanout = s["id"], (wt or {}).get("path"), readonly, fanout
+        w.swarm_cost = 0.0
+        s["runs"] += 1
+        self._start(w, text, BEN if s["shape"] == "fanout" else "swarm", None)
+        if w.proc is None or not w.running:       # refused at start (signed out) or could not spawn
+            self._swarm_release(w)
+            raise ValueError(w.error or "the run did not start")
+
+    def _swarm_release(self, w):
+        if w.swarm:
+            w.session_id = w.swarm_saved
+        w.swarm = w.swarm_saved = w.swarm_task = w.swarm_next = w.cwd_override = w.fanout = None
+        w.swarm_ro = False
+
+    def _swarm_note(self, w, e):
+        """Each result: count its plan usage (the CLI's own cost figure; on the plan it is a measure, not a bill)."""
+        s = self._swarm(w.swarm)
+        if not s:
+            return
+        c = float(e.get("total_cost_usd") or 0)      # the CLI's figure is cumulative within one session
+        s["cost"] = round(s["cost"] + (c - w.swarm_cost if c >= w.swarm_cost else c), 4)
+        w.swarm_cost = c
+        for m, u in model_usage(e).items():
+            t = s["models"].setdefault(m, {"in": 0, "out": 0, "cost": 0.0})
+            t["in"] += u["in"]
+            t["out"] += u["out"]
+            t["cost"] = round(t["cost"] + u["cost"], 4)
+        if w.fanout:
+            s["agents"] = w.fanout["used"]
+
+    def _wt_of(self, s, rid):
+        return next((wt for wt in s["wts"].values() if wt["rid"] == rid), None)
+
+    def _changed(self, wt):
+        files = set()
+        for cmd in ([GIT, "diff", "--name-only", wt["base"]], [GIT, "diff", "--name-only", "--cached"],
+                    [GIT, "ls-files", "--others", "--exclude-standard"]):
+            code, out, _ = ap.run(cmd, wt["path"], timeout=60)
+            files |= {x.strip() for x in out.splitlines() if x.strip()} if not code else set()
+        return files
+
+    def _ahead(self, wt):
+        code, out, _ = ap.run([GIT, "rev-list", "--count", f"{wt['base']}..{wt['branch']}"], wt["repo"], timeout=30)
+        return int(out) if not code and out.isdigit() else 0
+
+    def _swarm_result(self, w, s, text, ok):
+        rid = w.role["id"]
+        if s["state"] == "planning" and rid == s["lead"]:
+            tasks = sw.parse_plan(text)
+            if not tasks:
+                self._swarm_end(s, "stopped", "the lead's plan named no tasks with files")
+                return
+            s["board"] = str(self.home / "swarms" / s["id"] / "tasks.json")
+            sw.Board(s["board"]).write(tasks)
+            s["state"], s["why"], s["plan_t"] = "plan_ready", "waiting for your OK on the plan", now()
+            self.log(ev="swarm-plan", id=s["id"], lead=rid, tasks=len(tasks))
+            if not s["pushed"]:
+                s["pushed"] = True
+                link = self.page_link(f"swarm={s['id']}")
+                threading.Thread(target=ap.push, daemon=True, args=(
+                    f"Office: {w.role['name']}'s squad plan is ready",
+                    f"{len(tasks)} tasks for {len(s['members'])} workers. Approve it to start."
+                    + ("\nTap to look." if link else ""),), kwargs={"click": link}).start()
+            return
+        if s["state"] != "running":
+            return
+        state, why = sw.outcome(text) if ok else ("blocked", "the run failed")
+        if s["shape"] == "best":
+            wt = self._wt_of(s, rid)
+            s["tries"].append({"k": wt["k"] if wt else None, "rid": rid, "state": state, "why": why,
+                               "text": text[:1500]})
+            return
+        board, tid = sw.Board(s["board"]), w.swarm_task
+        wt = self._wt_of(s, rid)
+        stray = sorted(self._changed(wt) - board.files_of(rid)) if wt else []
+        if stray:
+            state, why = "blocked", "changed files outside its claim: " + ", ".join(stray[:6])
+            s["blocked"].append(rid)
+        if tid:
+            board.finish(tid, rid, state, why)
+            s.setdefault("reports", {}).setdefault(rid, []).append(text[:800])
+        if rid in s["blocked"] or not self._count_ok(rid) or now() - s["t_launch"] > sw.RUN_MAX_S or self.paused():
+            return
+        nxt = board.claim(rid)
+        if nxt:
+            w.swarm_task = nxt["id"]
+            w.swarm_next = sw.MEMBER_PROMPT.format(tid=nxt["id"], sid=s["id"], whole=ap.clip(s["task"], 600),
+                                                   text=nxt["text"], files=", ".join(nxt["files"]),
+                                                   wt=wt["path"], branch=wt["branch"])
+            s["runs"] += 1
+            self._count(rid)          # each further task counts against the member's daily cap
+            self.log(ev="swarm-claim", id=s["id"], role=rid, task=nxt["id"], files=nxt["files"])
+
+    def _swarm_exit(self, w):
+        """A member's process ended (after its last result, on Stop, or cut short). Give the worker back."""
+        s = self._swarm(w.swarm)
+        if s and s["state"] == "running" and s["shape"] == "squad" and w.swarm_task:
+            t = next((x for x in sw.Board(s["board"]).read() if x["id"] == w.swarm_task), None)
+            if t and t["state"] == "claimed":
+                sw.Board(s["board"]).finish(t["id"], w.role["id"], "blocked", "the run ended early")
+        self._swarm_release(w)
+        if s:
+            self._swarm_check(s)
+
+    def _swarm_check(self, s):
+        if s["state"] not in sw.ACTIVE:
+            return
+        live = [rid for rid in s["members"] if self.workers.get(rid) and self.workers[rid].running
+                and self.workers[rid].swarm == s["id"]]
+        if live:
+            return
+        if s["state"] == "planning":
+            self._swarm_end(s, "stopped", "the lead's planning run ended without a plan")
+        elif s["state"] == "running" and s["shape"] == "fanout":
+            self._swarm_end(s, "done", "")
+        elif s["state"] == "running" and s["shape"] == "best":
+            self._swarm_judge(s)
+        elif s["state"] == "running" and s["shape"] == "squad":
+            board = sw.Board(s["board"])
+            for t in board.read():
+                if t["state"] in ("open", "claimed"):
+                    board.finish(t["id"], t["by"], "blocked", "no teammate could take it (its files belong to two "
+                                 "teammates, or the time or the daily cap ran out)")
+            for wt in s["wts"].values():
+                if wt["rid"] not in s["blocked"] and self._ahead(wt):
+                    note = "\n\n".join(s.get("reports", {}).get(wt["rid"], [])) or "Squad work."
+                    self._swarm_job(s, wt, note)
+            self._swarm_end(s, "done", "")
+
+    def _swarm_job(self, s, wt, note):
+        """A member's branch goes to the manager like any finished branch (one job; the manager reviews it)."""
+        d = {"id": ap.new_id(), "kind": "swarm", "role": wt["rid"], "task": f"[{sw.LABEL[s['shape']]} {s['id']}] "
+             + s["task"][:560], "origin": BEN, "text": note[:3000], "ok": True, "t": now(), "status": "auto",
+             "branch": wt["branch"], "worktree": wt["path"], "pr": None, "manager": "waiting for review",
+             "needs_ben": None, "recommend": None, "swarm": s["id"]}
+        self.done.append(d)
+        job = {"id": ap.new_id(), "role": wt["rid"], "branch": wt["branch"], "worktree": wt["path"],
+               "done_id": d["id"], "origin": BEN, "state": "review", "why": "", "t": now(), "pr_url": None,
+               "pr_number": None, "swarm": s["id"]}
+        self.jobs.append(job)
+        self.jobs = self.jobs[-100:]
+        s["jobs"].append({"rid": wt["rid"], "branch": wt["branch"], "job": job["id"]})
+
+    def _swarm_judge(self, s):
+        """All tries are in: a clean-context Sonnet run sees only the diffs and picks one. Only the winner goes to
+        the manager; the other worktrees are removed. With one usable try there is nothing to judge."""
+        tries, k_ok = [], []
+        for wt in sorted(s["wts"].values(), key=lambda x: x["k"]):
+            t = next((x for x in s["tries"] if x["rid"] == wt["rid"]), {"state": "blocked", "why": "no result"})
+            if t["state"] == "done" and self._ahead(wt):
+                diff = ap.run([GIT, "diff", f"{wt['base']}..{wt['branch']}"], wt["repo"], timeout=60)[1]
+                tries.append(f"## Try {wt['k']}\nNotes: {ap.clip(t.get('text'), 600)}\n```diff\n{diff[:8000]}\n```")
+                k_ok.append(wt["k"])
+        if not k_ok:
+            s["judge"] = {"winner": None, "why": "no try produced a usable change"}
+            self.log(ev="swarm-judge", id=s["id"], winner=None, why=s["judge"]["why"])
+            self._swarm_end(s, "done", s["judge"]["why"])
+            return
+        if len(k_ok) == 1:
+            self._swarm_judged(s, {"winner": k_ok[0], "why": "the only try with a usable change"})
+            return
+        env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+        ok, why = self.plan_auth_ok(env)
+        if not ok:
+            self._swarm_end(s, "stopped", "judge could not run: " + why)
+            return
+        prompt = sw.JUDGE_PROMPT.format(n=len(s["wts"]), task=s["task"], tries="\n\n".join(tries))
+        cmd = [CLAUDE, "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", "sonnet",
+               "--max-turns", "1", "--permission-mode", "default", "--settings", json.dumps({"outputStyle": "default"}),
+               "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}}),
+               "--disallowedTools", *DENY, *ROUTER_TOOLS_OFF]
+        try:
+            self.judge_proc = subprocess.Popen(cmd, cwd=str(self.home), env=env, stdin=subprocess.DEVNULL,
+                                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                               start_new_session=True)
+        except OSError as ex:
+            self._swarm_end(s, "stopped", f"judge could not start: {ex}")
+            return
+        s["state"], s["why"] = "judging", "the judge is comparing the tries"
+        s["runs"] += 1
+        threading.Thread(target=self._judge_read, args=(s, self.judge_proc), daemon=True).start()
+
+    def _judge_read(self, s, proc):
+        result, on_plan, cost = None, False, 0.0
+        for line in proc.stdout:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if e.get("type") == "system" and e.get("subtype") == "init":
+                on_plan = e.get("apiKeySource") in (None, "none")
+                if not on_plan:
+                    try:
+                        os.killpg(proc.pid, signal.SIGTERM)
+                    except (ProcessLookupError, PermissionError):
+                        pass
+            elif e.get("type") == "result":
+                result, cost = str(e.get("result") or ""), float(e.get("total_cost_usd") or 0)
+        proc.wait()
+        with self.lock:
+            if self.judge_proc is proc:
+                self.judge_proc = None
+            if s["state"] != "judging":       # stopped meanwhile
+                pass
+            elif not on_plan or result is None:
+                self._swarm_end(s, "stopped", "the judge gave no verdict" if on_plan else "judge run was not on the plan")
+            else:
+                s["cost"] = round(s["cost"] + cost, 4)
+                v = sw.parse_judge(result, len(s["wts"]))
+                if v["winner"] is None:
+                    self._swarm_end(s, "stopped", "the judge named no valid winner")
+                else:
+                    self._swarm_judged(s, v)
+        self.save()
+        self.schedule()
+
+    def _swarm_judged(self, s, v):
+        s["judge"] = v
+        self.log(ev="swarm-judge", id=s["id"], winner=v["winner"], why=ap.clip(v["why"], 300))
+        win = s["wts"].get(str(v["winner"]))
+        t = next((x for x in s["tries"] if win and x["rid"] == win["rid"]), {})
+        if win:
+            self._swarm_job(s, win, f"Best-of-{len(s['wts'])} winner (try {v['winner']}). Judge: {v['why']}\n\n"
+                            + (t.get("text") or ""))
+        self._swarm_end(s, "done", "")
+
+    def _swarm_end(self, s, state, why):
+        s.update(why=why, t_end=now())
+        self._swarm_cleanup(s, state)
+        if state == "done":
+            self.log(ev="swarm-done", id=s["id"], lead=s["lead"], shape=s["shape"], runs=s["runs"],
+                     cost=s["cost"], est=s["est"]["x"], agents=s.get("agents"), jobs=len(s["jobs"]),
+                     mins=round((now() - (s["t_launch"] or s["t"])) / 60, 1), why=why or None, models=s["models"])
+        else:
+            self.log(ev="swarm-stop", id=s["id"], lead=s["lead"], shape=s["shape"], why=why, runs=s["runs"],
+                     cost=s["cost"])
+        s["state"] = state           # last: a reader that sees "done" also sees the log and the cleanup
+
+    def _swarm_cleanup(self, s, state=None):
+        """Remove the worktrees nothing will use: best-of-N losers, empty ones, and all of a stopped best-of-N.
+        A squad keeps any other worktree with commits (a stopped squad's, a blocked member's), listed in "kept"."""
+        keep = {j["branch"] for j in s["jobs"]}
+        for wt in s.get("wts", {}).values():
+            if wt["branch"] in keep or wt.get("gone"):
+                continue
+            try:
+                if s["shape"] == "squad" and self._ahead(wt):
+                    s["kept"].append(wt["path"])
+                    continue
+                ap.run([GIT, "worktree", "remove", "--force", wt["path"]], wt["repo"], timeout=120)
+                ap.run([GIT, "branch", "-D", wt["branch"]], wt["repo"], timeout=30)
+                wt["gone"] = True
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+    def swarm_approve(self, sid):
+        """Ben's OK on a squad plan: every member gets its own worktree and claims its first task."""
+        with self.lock:
+            s = self._swarm(sid)
+            if not s or s["state"] != "plan_ready":
+                raise ValueError("no squad plan waiting for an OK")
+            s["state"], s["why"] = "running", ""
+            board = sw.Board(s["board"])
+            try:
+                for k, rid in enumerate(s["members"], 1):
+                    w = self.workers[rid]
+                    if w.running or w.held:
+                        continue
+                    wt = self._swarm_wt(s, k, rid)
+                    t = board.claim(rid)
+                    if not t:
+                        continue
+                    w.swarm_task = t["id"]
+                    self.log(ev="swarm-claim", id=s["id"], role=rid, task=t["id"], files=t["files"])
+                    self._swarm_run(w, s, sw.MEMBER_PROMPT.format(
+                        tid=t["id"], sid=s["id"], whole=ap.clip(s["task"], 600), text=t["text"],
+                        files=", ".join(t["files"]), wt=wt["path"], branch=wt["branch"]), wt=wt)
+            except (OSError, ValueError, subprocess.SubprocessError) as ex:
+                self.swarm_stop(sid, f"could not start: {ex}")
+                raise ValueError(f"could not start the squad: {ex}") from None
+            self.log(ev="swarm-approve", id=sid)
+            self._swarm_check(s)
+        self.save()
+        self.broadcast()
+        return self._swarm_view(s)
+
+    def swarm_stop(self, sid, why="stopped by Ben"):
+        """The hard Stop: every member's process group and the judge, at once. Members are not held: they go back
+        to normal work. The swarm cannot restart."""
+        with self.lock:
+            s = self._swarm(sid)
+            if not s or s["state"] not in sw.ACTIVE:
+                raise ValueError("no active swarm with that id")
+            killed = []
+            for rid in s["members"]:
+                w = self.workers.get(rid)
+                if w and w.running and w.swarm == sid:
+                    w.swarm_next = None
+                    try:
+                        os.killpg(w.proc.pid, signal.SIGTERM)
+                        killed.append(rid)
+                    except (ProcessLookupError, PermissionError):
+                        pass
+            if self.judge_proc is not None and s["state"] == "judging":
+                try:
+                    os.killpg(self.judge_proc.pid, signal.SIGTERM)
+                except (ProcessLookupError, PermissionError):
+                    pass
+            self._swarm_end(s, "stopped", why)
+        self.save()
+        self.schedule()
+        return {"stopped": True, "killed": killed}
+
+    def swarm_tick(self):
+        """Every 30 s: the 60-minute cap, and stop when the plan runs out, the CLI signs out or a member is held."""
+        for s in [x for x in self.swarms if x["state"] in sw.ACTIVE]:
+            held = [r for r in s["members"] if self.workers.get(r) and self.workers[r].held]
+            if s["state"] == "waiting":       # a waiting swarm holds desks: it must not wait forever
+                why = (f"{self.roles[held[0]]['name']} was put on hold" if held
+                       else "waited 2 hours for desks" if now() - s["t"] > sw.WAIT_MAX_S else None)
+                if why:
+                    with self.lock:
+                        self._swarm_end(s, "stopped", why)
+                    self.save()
+                continue
+            why = ("the 60-minute cap" if s["t_launch"] and now() - s["t_launch"] > sw.RUN_MAX_S and s["shape"] != "fanout"
+                   else "out of plan usage" if self.out_of_usage else "the office is signed out" if self.signed_out
+                   else f"{self.roles[held[0]]['name']} was put on hold" if held else None)
+            if why:
+                try:
+                    self.swarm_stop(s["id"], why)
+                except ValueError:
+                    pass
+            else:
+                with self.lock:
+                    self._swarm_check(s)
+
     def _worker(self, rid):
         if rid not in self.workers:
             raise KeyError(f"no role {rid!r}; roles: {', '.join(self.workers)}")
@@ -1296,11 +1831,12 @@ class Office:
 
     def running_count(self):
         mgr = 1 if self.manager_proc is not None and self.manager_proc.poll() is None else 0
-        return sum(1 for w in self.workers.values() if w.running) + mgr
+        judge = 1 if self.judge_proc is not None and self.judge_proc.poll() is None else 0
+        return sum(1 for w in self.workers.values() if w.running) + mgr + judge
 
     def _free(self, w):
         sh = self.shifts.get(w.role["id"]) or {}
-        return not (w.running or w.held or w.waiting_ben or w.inbox or sh.get("active"))
+        return not (w.running or w.held or w.waiting_ben or w.inbox or sh.get("active") or self._in_swarm(w.role["id"]))
 
     # --- updates (2026-12-13): new office code in the checkout -> start nothing new, restart when idle ---
     def code_head(self):
@@ -1343,7 +1879,7 @@ class Office:
             cut = []
             for rid, w in self.workers.items():
                 if w.running and w.proc is not None:
-                    if w.origin == BEN and w.task:
+                    if w.origin == BEN and w.task and not w.swarm:
                         w.inbox.appendleft(w.task)      # Ben's own task runs again first after the restart
                     cut.append(rid)
             self.save()                                 # cut-short backlog items are saved as pending_item
@@ -1376,20 +1912,22 @@ class Office:
                 if self.running_count() >= CAP:
                     break
                 w = self.workers[rid]
-                if w.running or not w.inbox or w.held:
+                if w.running or not w.inbox or w.held or self._in_swarm(rid):
                     if not w.inbox:
                         self.order.remove(rid)
                     continue
                 self.order.remove(rid)
                 self._start(w)
+            # 1b. swarms Ben started, once their desks are free (until then they hold them: see _reserved)
+            self._swarm_launch()
             # 2. the manager's reviews of finished branches
             self._manager_start()
             gate = self.gate()
             # 3. backlogs (events land here too), longest-idle role first
-            if self.running_count() < CAP and gate["open"]:
+            if self.running_count() + self._reserved() < CAP and gate["open"]:
                 idle = sorted((w for w in self.workers.values() if self._free(w)), key=lambda w: w.last_end or 0)
                 for w in idle:
-                    if self.running_count() >= CAP:
+                    if self.running_count() + self._reserved() >= CAP:
                         break
                     rid = w.role["id"]
                     if not self._count_ok(rid):
@@ -1398,7 +1936,7 @@ class Office:
                     if it:
                         self._start(w, it["text"], self._origin_of(it), it)
             # 4. self-start: a free desk under the cap, nobody waiting, the role's backlog empty, one per gap
-            if self.running_count() < CAP and gate["open"] and self.cfg["self_start"] \
+            if self.running_count() + self._reserved() < CAP and gate["open"] and self.cfg["self_start"] \
                     and not (self.home / "NO_SELF_START").exists() \
                     and now() - self.self_any >= self.cfg["self_start_gap_min"] * 60 \
                     and not any(w.inbox for w in self.workers.values()):
@@ -1467,10 +2005,13 @@ class Office:
                "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}})]
         cmd += ["--allowedTools", *r["tools"], *w.run_tools, *ap.ROUTINE_TOOLS, *(["Skill"] if skills else []),
                 *(f"Bash({QUEUE_CMD} {sub}:*)" for sub in ("new", "list", "lint"))]
-        cmd += ["--disallowedTools", *DENY]
+        if w.fanout:                    # the subagent tool, under both of its names
+            cmd[cmd.index("--allowedTools") + 1:cmd.index("--allowedTools") + 1] = ["Agent", "Task"]
+        cmd += ["--disallowedTools", *DENY, *(["Edit", "Write", "NotebookEdit"] if w.fanout or w.swarm_ro else [])]
         # Workers commit in worktrees under _worktrees/<repo>/office-...; without this the shell falls back to the
         # role's folder after every `cd` there, and `cd <worktree> && git ...` is refused, so no branch can be made.
-        cmd += [x for d in self.cfg.get("worktree_dirs") or [] if Path(d).is_dir() for x in ("--add-dir", str(d))]
+        if not w.cwd_override:          # a swarm member writes only in its own worktree (its cwd)
+            cmd += [x for d in self.cfg.get("worktree_dirs") or [] if Path(d).is_dir() for x in ("--add-dir", str(d))]
         # The role's own office folder (notes, drafts) and, for project members, the shared project folder: a worker
         # whose cwd is another repo could otherwise not append to its own notes file.
         own = [self.notes_path(r["id"]).parent] + ([self.home / "projects"] if self.projects_of(r["id"]) else [])
@@ -1515,7 +2056,7 @@ class Office:
         env["PURPLELINK_OFFICE_ROLE"] = rid
         w.run_tools, w.once_tools = list(w.once_tools), []
         try:
-            w.proc = subprocess.Popen(self.command(w), cwd=w.role["cwd"], env=env, stdin=subprocess.PIPE,
+            w.proc = subprocess.Popen(self.command(w), cwd=w.cwd_override or w.role["cwd"], env=env, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
                                       start_new_session=True)
         except OSError as ex:
@@ -1577,7 +2118,7 @@ class Office:
                 w.pose, w.label = ("hand", "needs you") if w.waiting_ben else ("idle", "at the lounge")
                 w.last_end = now()
                 if w.task:   # exited before a result: put the task back unless Ben stopped it
-                    if not w.held:
+                    if not w.held and not w.swarm:
                         if w.origin == BEN:
                             w.inbox.appendleft(w.task)
                         elif w.item:
@@ -1589,6 +2130,8 @@ class Office:
                         threading.Thread(target=self._note_result, args=(False, 0, 0), daemon=True).start()
                 w.task, w.origin, w.item = None, None, None
                 w.run_tools = []
+                if w.swarm:
+                    self._swarm_exit(w)
                 if w.inbox and rid not in self.order:
                     self.order.append(rid)
             self.log(ev="exit", role=rid, code=proc.returncode)
@@ -1618,6 +2161,10 @@ class Office:
                     pass
             return
         entries, pose = summarize(e)
+        if w.fanout and typ == "assistant":
+            for c in (e.get("message") or {}).get("content") or []:
+                if isinstance(c, dict) and c.get("type") == "tool_use" and c.get("name") in ("Agent", "Task"):
+                    w.fanout["used"] += 1
         for ent in entries:
             self._push_event(rid, ent)
         if pose:
@@ -1630,6 +2177,8 @@ class Office:
             if w.ask_fixing:
                 self._ask_fixed(w, text, e)
                 return
+            if w.swarm:
+                self._swarm_note(w, e)
             w.last_result = {"text": text[:2000], "task": (w.task or "")[:300], "t": now(),
                              "ok": e.get("subtype") == "success" and not e.get("is_error")}
             asked_before = w.waiting_ben
@@ -1648,7 +2197,8 @@ class Office:
             usage = e.get("usage") or {}
             self.log(ev="result", role=rid, ok=w.last_result["ok"], turns=e.get("num_turns"),
                      ms=e.get("duration_ms"), out_tokens=usage.get("output_tokens"),
-                     note_cost_usd=e.get("total_cost_usd"))
+                     note_cost_usd=e.get("total_cost_usd"), session=w.session_id, swarm=w.swarm,
+                     models=model_usage(e))
             threading.Thread(target=self._note_result, daemon=True,
                              args=(w.last_result["ok"], e.get("num_turns"), usage.get("output_tokens"))).start()
             if w.waiting_ben and not w.recommend and not (w.ask_ctx or {}).get("options") \
@@ -1662,7 +2212,12 @@ class Office:
                 threading.Thread(target=self.save, daemon=True).start()
                 return
             w.task, w.origin, w.item = None, None, None
-            if w.inbox and not w.held and not w.waiting_ben and not self.paused():
+            if w.swarm_next:          # a squad member's next claimed task, in the same session
+                w.task, w.origin, w.swarm_next = w.swarm_next, "swarm", None
+                w.pose, w.label = "walking", "picking up the next squad task"
+                self._push_event(rid, {"kind": "assigned", "text": w.task[:600]})
+                self._send(w, w.task)
+            elif w.inbox and not w.held and not w.waiting_ben and not self.paused() and not w.swarm:
                 w.task, w.origin = self._pop_inbox(w)
                 w.pose, w.label = "walking", "picking up the next task"
                 self._push_event(rid, {"kind": "assigned", "text": w.task[:600]})
@@ -1738,6 +2293,10 @@ class Office:
     # --- finished tasks: Done tray, proposals, manager jobs ---
     def _finished(self, w, text, ok):
         rid = w.role["id"]
+        s = self._swarm(w.swarm)
+        if s and s["shape"] != "fanout":   # squad and best-of-N results go to the swarm, never straight to the manager
+            self._swarm_result(w, s, text, ok)
+            return
         m = ap.markers(text)
         self._refill(rid, m["next"])
         if w.origin == "self" and m["nothing"] and not m["proposals"]:
@@ -2481,7 +3040,7 @@ class Office:
 
     # --- manager: review (claude -p, read-only), then push, PR, checks, squash-merge (plain code) ---
     def _manager_start(self):
-        if self.manager_proc is not None or self.running_count() >= CAP:
+        if self.manager_proc is not None or self.running_count() + self._reserved() >= CAP:
             return
         gate_open = None
         for j in self.jobs:
@@ -3049,7 +3608,8 @@ class Office:
              "ask_ctx": (w.ask_ctx or (ask_context((w.last_result or {}).get("text")) if w.last_result else None))
              if w.waiting_ben else None,
              "partners": self.reachable(rid), "item_from": (w.item or {}).get("frm") if w.running else None,
-             "skills": self.skills_of(rid), "retirable": self._retirable(rid)}
+             "skills": self.skills_of(rid), "retirable": self._retirable(rid),
+             "swarm": self._swarm_badge(rid), "fanout": dict(w.fanout) if w.fanout and w.running else None}
         if d["shift"] and d["shift"]["active"] and not w.running:
             d["pose"], d["label"] = "shift", "on a scheduled shift"
         if n_events:
@@ -3061,6 +3621,8 @@ class Office:
             g = self.gate()
             return {"t": now(), "cap": CAP, "running": self.running_count(), "paused": self.paused(),
                     "draining": bool(self.draining), "code": (self.code_sha or "")[:9],
+                    "swarms": [self._swarm_view(s) for s in self.swarms[-8:][::-1]],
+                    "swarm_limit": self.cfg.get("swarm_usage_limit_pct", 80),
                     "workers": [self.snapshot_worker(rid, n_events) for rid in self.roles],
                     "rooms": all_rooms(self.home), "desks": DESKS_PER_ROOM,
                     "unassigned_queue": [q for q in self.queue_items if not q["role"]],
@@ -3150,6 +3712,7 @@ FILES = {
     "/static/office.js": (HERE / "web" / "office.js", "text/javascript"),
     "/static/permq.js": (HERE / "web" / "permq.js", "text/javascript"),
     "/static/inbox.js": (HERE / "web" / "inbox.js", "text/javascript"),
+    "/static/swarm.js": (HERE / "web" / "swarm.js", "text/javascript"),
     "/static/hours.js": (HERE / "web" / "hours.js", "text/javascript"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
@@ -3327,7 +3890,7 @@ def make_handler(office, token, port):
             path = urlparse(self.path).path
             # Approving, granting and growing the office happen only by Ben's click on the page, never over MCP.
             page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/",
-                                                "/api/idea/", "/api/auto/"))
+                                                "/api/idea/", "/api/auto/", "/api/swarm/"))
             if not self._guard(page_only=page_only):
                 return
             try:
@@ -3363,6 +3926,12 @@ def make_handler(office, token, port):
                     out = office.send_idea(body.get("id"), body.get("routes"))
                 elif path == "/api/idea/hire":
                     out = office.hire_idea(str(body.get("id") or ""), body.get("name"))
+                elif path == "/api/swarm/start":
+                    out = office.swarm_start(body.get("role"), body.get("task"), body.get("shape"), body.get("size"))
+                elif path == "/api/swarm/approve":
+                    out = office.swarm_approve(str(body.get("id") or ""))
+                elif path == "/api/swarm/stop":
+                    out = office.swarm_stop(str(body.get("id") or ""))
                 elif path == "/api/auto/undo":
                     out = office.undo_auto(str(body.get("id") or ""))
                 elif path == "/api/idea/drop":
@@ -3402,14 +3971,14 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
            "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
            "holds": office.release_auth_holds, "perms": office.review_pending_perms,
            "account": office.check_account, "hourly": office.hourly_tick, "update": office.update_tick,
-           "drain": office.drain_tick}
+           "drain": office.drain_tick, "swarm": office.swarm_tick}
     last = {}
     while True:
         for name, fn in fns.items():
