@@ -105,6 +105,42 @@ On 2026-12-13 the office ran old code for hours: "restart when 0 are busy" never
 - After 45 minutes it restarts anyway. Running workers are stopped, Ben's own task goes back to the front of the queue, and a cut-short backlog item goes back on top of its backlog.
 - Log events: `drain` and `drain-restart`. Merging an office PR is enough; nobody has to kickstart the office.
 
+## Inbox order, escalation, batch approval, help desk (2026-12-13, from the agent-office research)
+
+**Inbox**
+- Sections, in this order:
+  - Ready for review: a PR or branch waiting on Ben, one row each, with an Open PR button.
+  - Needs you.
+  - Working.
+  - Done: accepted by the office.
+- Every row has a one-line "waiting for" summary.
+- A PR badge shows CI waiting, CI passed, CI failed, Merged, No CI or Draft. The office records each PR's check state as it polls.
+- A merged or closed PR is accepted and leaves the review list.
+- The tab title carries the Needs-you count, for example "(3) Office · Purplelink".
+- The rules live in `web/inbox.js`, which the tests run with node.
+
+**Escalation**
+- After 3 runs in a row that hit a denial or a block, the worker is held (`held_why` "denials") and Ben gets one push. Log `denial-hold`.
+- What counts:
+  - a refused or missing tool, including the office's own grants;
+  - Ben's deny;
+  - a manager block from a review. A block that comes only from the plain checks does not count.
+- A clean run resets the count, and so does Ben releasing the hold.
+
+**Recently auto-approved**
+- The inbox lists the office's own permission grants, auto-answered questions and auto-started proposals from the last 48 h.
+- "Take back" (`/api/auto/undo`, page only) undoes one, logged as `auto-undo`:
+  - a permission is removed, and the office asks Ben for that pattern from then on (`ask_only` in grants.json);
+  - an auto-answered question goes back to the worker as Ben's correction;
+  - a proposal that has not started leaves the backlog.
+
+**Batch approval**
+- Permission cards whose allowed form is the same command with different paths or arguments form one family, for example `git -C <repo> worktree add` for three repos.
+- The first card of a family offers "Allow all N", with one undo.
+
+**Help desk**
+- A worker whose last run failed sits at the help desk, in the aisle so it shows on a phone, until Ben opens it. "Seen" is kept in `localStorage`.
+
 ## Out of plan usage (2026-12-13)
 
 When the signed-in plan account runs out, Ben switches the worker CLI to another plan account with `claude auth login`, and switches back after the weekly reset.
