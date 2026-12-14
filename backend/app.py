@@ -3811,6 +3811,8 @@ def web():
                 customer_lifecycle_dict[trial_key] = trial
         if lifecycle_optout_dict.get(_email_key(email)):
             return {"status": "opted_out"}
+        if product == "moderntex":
+            customer_lifecycle_dict[_owner_marker_key(email)] = _owner_marker(email, _time_module.time())
         if customer_lifecycle_dict.get(session_id):
             return {"status": "exists"}
         customer_lifecycle_dict[session_id] = {
@@ -3928,11 +3930,16 @@ def web():
         key = _trial_lifecycle_key(email)
         if lifecycle_optout_dict.get(_email_key(email)) or customer_lifecycle_dict.get(key):
             return {"status": "ok"}
-        lowered = email.lower()
-        for _sid, other in list(customer_lifecycle_dict.items()):
-            if (isinstance(other, dict) and other.get("product") == "moderntex"
-                    and (other.get("email") or "").strip().lower() == lowered):
+        if customer_lifecycle_dict.get(_OWNER_READY_KEY):
+            if customer_lifecycle_dict.get(_owner_marker_key(email)):
                 return {"status": "ok"}  # already owns ModernTex
+        else:
+            # The sweep has not built the owner markers yet: ask the long way, as before.
+            lowered = email.lower()
+            for _sid, other in list(customer_lifecycle_dict.items()):
+                if (isinstance(other, dict) and other.get("product") == "moderntex"
+                        and (other.get("email") or "").strip().lower() == lowered):
+                    return {"status": "ok"}  # already owns ModernTex
 
         now = _time_module.time()
         entry = {
@@ -6490,7 +6497,8 @@ LIFECYCLE_STAGES_BY_PRODUCT = {
     "deadline-reminder": DEADLINE_LIFECYCLE_STAGES,
 }
 # Lifecycle entries that record interest, not a purchase.
-NON_PURCHASE_LIFECYCLE_PRODUCTS = {"moderntex-trial", "deadline-reminder"}
+MODERNTEX_OWNER_PRODUCT = "moderntex-owner"
+NON_PURCHASE_LIFECYCLE_PRODUCTS = {"moderntex-trial", "deadline-reminder", MODERNTEX_OWNER_PRODUCT}
 
 
 def _trial_lifecycle_key(email: str) -> str:
@@ -6499,6 +6507,49 @@ def _trial_lifecycle_key(email: str) -> str:
 
 def _deadline_lifecycle_key(email: str) -> str:
     return "deadline:" + _email_key(email)
+
+
+# "Owns ModernTex" markers, so /lifecycle/trial can ask by key instead of reading every lifecycle entry. One marker per
+# address, kept exactly as long as that address has an active ModernTex purchase entry: /lifecycle/register adds it, the
+# daily sweep adds any that are missing and removes the ones whose entry finished or opted out. It holds nothing the
+# entry did not already hold. "owner-index:ready" says the sweep has built the markers once; until then the trial route
+# still asks the long way, so the first day after this ships behaves as before.
+_OWNER_PREFIX = "owner:moderntex:"
+_OWNER_READY_KEY = "owner-index:ready"
+
+
+def _owner_marker_key(email: str) -> str:
+    return _OWNER_PREFIX + _email_key(email)
+
+
+def _owner_marker(email: str, now: float) -> dict:
+    return {"email": _email_key(email), "product": MODERNTEX_OWNER_PRODUCT, "purchased_at": now,
+            "last_stage_sent": None, "last_sent_at": None}
+
+
+def _reconcile_owner_markers(store, entries, optouts, now: float) -> dict:
+    """Make the owner markers in `store` match `entries` (a snapshot of store.items()). Idempotent."""
+    active = set()
+    for _key, entry in entries:
+        if isinstance(entry, dict) and entry.get("product") == "moderntex" and entry.get("email"):
+            em = _email_key(entry["email"])
+            if not optouts.get(em) and not _lifecycle_entry_finished(entry, now):
+                active.add(em)
+    added = removed = 0
+    for em in active:
+        if not store.get(_OWNER_PREFIX + em):
+            store[_OWNER_PREFIX + em] = _owner_marker(em, now)
+            added += 1
+    for key, _entry in entries:
+        if isinstance(key, str) and key.startswith(_OWNER_PREFIX) and key[len(_OWNER_PREFIX):] not in active:
+            try:
+                del store[key]
+                removed += 1
+            except KeyError:
+                pass
+    if not store.get(_OWNER_READY_KEY):
+        store[_OWNER_READY_KEY] = {"email": "", "product": MODERNTEX_OWNER_PRODUCT, "purchased_at": now}
+    return {"added": added, "removed": removed}
 
 
 DEADLINE_MIN_DAYS_AHEAD = 2
@@ -6604,6 +6655,8 @@ def lifecycle_summary(entries, optouts: int = 0) -> dict:
         if not isinstance(entry, dict):
             continue
         product = entry.get("product") or "paper-review"
+        if product == MODERNTEX_OWNER_PRODUCT:
+            continue
         by_product[product] = by_product.get(product, 0) + 1
         stage = entry.get("last_stage_sent")
         if stage:
@@ -6803,6 +6856,10 @@ def lifecycle_email_sweep() -> dict:
     async def _run():
         nonlocal skipped_optout
         all_entries = list(customer_lifecycle_dict.items())
+        try:
+            _reconcile_owner_markers(customer_lifecycle_dict, all_entries, lifecycle_optout_dict, now)
+        except Exception:
+            logger.exception("owner marker reconcile failed")
         bought_again = _sessions_with_later_purchase(all_entries)
         async with httpx.AsyncClient(timeout=10.0) as client:
             for session_id, entry in all_entries:
