@@ -44,6 +44,16 @@ def test_shards_rebuild_trimmed_bundle(tmp_path):
     assert json.loads((root / "data/fused_summary.json").read_text()) == {"rows": {"r": "z" * 3000}}
 
 
+def test_big_undated_list_is_cut_in_order(tmp_path):
+    big = {"pt_fills": [{"s": f"z{i % 7}", "v": "p" * 200} for i in range(1500)]}
+    root = _build(tmp_path / "c", big)
+    ds.shard(root)
+    m = json.loads((root / "data/index.json").read_text())
+    assert len(m["pt_fills"]) > 1 and all(p.startswith("s/pt_fills/part-") for p in m["pt_fills"])
+    assert ds.load_shards(root) == big
+    assert all((root / "data" / p).stat().st_size <= ds.PART_MAX + 5000 for p in m["pt_fills"])
+
+
 def test_trim_rules():
     t = ds.trim(_bundle())
     assert [r["item"] for r in t["social_posts"]] == ["a"]

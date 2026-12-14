@@ -27,6 +27,7 @@ from pathlib import Path
 LINE_MAX = 1500          # characters per line in every file this writes
 BATCH_BYTES = 200_000    # one reader reads at most this much in full
 MONTH_SPLIT_MIN = 12_000 # a dated series smaller than this stays one file
+PART_MAX = 150_000       # an undated list bigger than this is cut into consecutive parts (order kept)
 ID_RE = re.compile(r"^[a-z0-9_]+$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 
@@ -134,6 +135,20 @@ def shard(root):
             for m, rows in months.items():
                 write_json_lines(data / "s" / i / f"{m}.json", rows)
             manifest[i] = paths
+        elif isinstance(v, list) and len(_c(v)) > PART_MAX:
+            parts, cur, size = [], [], 0
+            for r in v:
+                n = len(_c(r)) + 2
+                if cur and size + n > PART_MAX:
+                    parts.append(cur)
+                    cur, size = [], 0
+                cur.append(r)
+                size += n
+            parts.append(cur)
+            manifest[i] = []
+            for k, rows in enumerate(parts, 1):
+                write_json_lines(data / "s" / i / f"part-{k:02d}.json", rows)
+                manifest[i].append(f"s/{i}/part-{k:02d}.json")
         else:
             write_json_lines(data / "s" / f"{i}.json", v)
             manifest[i] = [f"s/{i}.json"]
