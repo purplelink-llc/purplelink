@@ -899,6 +899,19 @@ def usage_reset(text):
     return None, (m.group(1).strip() if m else None)
 
 
+def proposal_screen(title, text, from_role, role):
+    """Ben 2026-12-13 ("I get asked to approve hundreds of items every hour"): a worker's proposed task goes into its
+    own backlog without him when it stays inside that worker's role and touches nothing outward, no money,
+    accounts, deletion, pricing, legal or trademark. -> (ok, why)."""
+    if role != from_role:
+        return False, "proposed for another worker"
+    blob = f"{title or ''} {text or ''}"
+    m = ASK_SCREEN.search(blob) or OUTWARD.search(blob)
+    if m:
+        return False, f"mentions {m.group(0).strip()!r}"
+    return True, "inside the worker's own role, nothing outward"
+
+
 def ask_kind(text):
     """ASK-KIND: routine|ben from a reply's ask block; None when absent."""
     for raw in (text or "").splitlines()[::-1]:

@@ -606,7 +606,7 @@ class AutopilotWorkerTests(Base):
         self.assertTrue(wait(lambda: w.last_result and not w.running))
         self.assertEqual(o.backlog("alpha"), [])
         d = o.done[-1]
-        self.assertEqual((d["origin"], d["task"], d["status"]), ("backlog", "tidy the notes", "new"))
+        self.assertEqual((d["origin"], d["task"], d["status"]), ("backlog", "tidy the notes", "auto"))   # accepted
 
     def test_ben_tasks_ignore_the_gate(self):
         self.o.usage.update(ok_t=time.time(), pct=99.0)
@@ -1752,7 +1752,7 @@ class AutonomyTests(Base):
         self.assertIsNone(w.waiting_ben)
         self.assertTrue(w.last_result["task"].startswith("Ben is away: go with your recommendation (alphabetical)"))
         d = next(x for x in self.o.done if x.get("needs_ben") == "which order first?")
-        self.assertEqual((d["decided"]["reply"], d["status"]), ("alphabetical", "new"))   # stays in Ben's tray
+        self.assertEqual((d["decided"]["reply"], d["status"]), ("alphabetical", "answered"))   # settled; listed in Recent as "decided for you"
         evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
         self.assertEqual(len([e for e in evs if e["ev"] == "ask-auto"]), 1)
 
@@ -1923,6 +1923,61 @@ class OutOfUsageTests(Base):
         js = (HERE / "web" / "office.js").read_text()
         self.assertIn("state.out_of_usage", js)
         self.assertIn('id="acct"', (HERE / "web" / "index.html").read_text())
+
+
+class AutoApproveTests(Base):
+    """Ben 2026-12-13: "I get asked to approve hundreds of items every hour." A Done approve changed nothing, so
+    clean results are accepted by the office; only what really needs Ben stays in the tray."""
+
+    def test_clean_result_is_accepted_and_a_question_stays(self):
+        o = self.o
+        o.assign("alpha", "tidy the notes")
+        w = o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.last_result and not w.running))
+        self.assertEqual(o.done[-1]["status"], "auto")
+        o.assign("alpha", "QUESTIONME me")
+        self.assertTrue(wait(lambda: len(o.done) == 2 and not w.running))
+        self.assertEqual(o.done[-1]["status"], "new")                     # an ask is Ben's
+        o.assign("alpha", "tidy again")
+        self.assertTrue(wait(lambda: len(o.done) == 3 and not w.running))
+        self.assertEqual(o.done[1]["status"], "answered")                  # the worker moved past its question
+        o.done_action("reject", o.done[0]["id"])                           # reject still works from Recent
+        self.assertEqual(o.done[0]["status"], "rejected")
+
+    def test_failed_runs_and_prs_waiting_on_ben_stay_or_come_back(self):
+        o = self.o
+        o.done.extend([{"id": "ok1", "role": "alpha", "task": "t", "text": "x", "ok": True, "status": "new", "needs_ben": None},
+                       {"id": "bad", "role": "alpha", "task": "t", "text": "x", "ok": False, "status": "new", "needs_ben": None},
+                       {"id": "ask", "role": "gamma", "task": "t", "text": "x", "ok": True, "status": "new", "needs_ben": "which?"},
+                       {"id": "pr", "role": "alpha", "task": "t", "text": "x", "ok": True, "status": "new", "needs_ben": None}])
+        o.jobs.append({"id": "j", "role": "alpha", "branch": "b", "state": "rejected", "why": "too big", "done_id": "pr"})
+        o.done.append({"id": "lim", "role": "beta", "task": "t", "text": "You've hit your session limit", "ok": False,
+                       "status": "new", "needs_ben": None})
+        self.assertEqual(o.accept_routine_done(), 2)
+        self.assertEqual({d["id"]: d["status"] for d in o.done},
+                         {"ok1": "auto", "bad": "new", "ask": "new", "pr": "new", "lim": "auto"})
+        o._set_done({"done_id": "ok1", "state": "waiting_ben", "why": office.NO_CI}, office.NO_CI)
+        self.assertEqual(o.done[0]["status"], "new")                       # a PR with no CI is Ben's again
+
+    def test_proposal_screen(self):
+        ok = lambda t, frm="alpha", to="alpha": ap.proposal_screen(t, t, frm, to)[0]
+        self.assertTrue(ok("Tidy the README section on tests"))
+        self.assertFalse(ok("Tidy the README", to="beta"))                # another worker's lane: Ben decides
+        for bad in ("Post the clip to Reddit", "Delete the old drafts", "Raise the pricing", "Check the trademark",
+                    "Sign up for the directory", "Send the newsletter", "Spend $20 on ads"):
+            self.assertFalse(ok(bad), bad)
+
+    def test_safe_proposal_goes_to_the_backlog_and_unsafe_waits(self):
+        o = self.o
+        safe = {"id": "p1", "from_role": "alpha", "role": "alpha", "title": "Tidy the notes", "text": "Tidy the notes",
+                "t": time.time(), "status": "pending"}
+        risky = dict(safe, id="p2", title="Publish the notes", text="Publish the notes")
+        o.proposals.extend([safe, risky])
+        self.assertTrue(o._proposal_auto(safe))
+        self.assertFalse(o._proposal_auto(risky))
+        self.assertEqual([i["text"] for i in o.backlog("alpha")], ["Tidy the notes"])
+        self.assertEqual([p["id"] for p in o.snapshot()["proposals"]], ["p2"])
+        self.assertIn('"ev": "proposal-auto"', Path(o.log_path).read_text())
 
 
 class AutopilotMcpTests(unittest.TestCase):

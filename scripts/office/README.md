@@ -32,6 +32,27 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
 - **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting (Ben's, backlog, events, self-start and
   the manager's reviews). Run log: `~/.purplelink/office/log.jsonl`.
 
+## Auto-approve (Ben 2026-12-13: "I get asked to approve hundreds of items every hour")
+
+**Done tray**
+- A finished item is accepted by the office (status `auto`), because approving it changed nothing.
+- These stay with Ben:
+  - a failed run;
+  - a question (`NEEDS BEN`);
+  - a PR waiting on him (no CI, or the manager said no). Such an item comes back to the tray when its PR stalls.
+- A question is settled (`answered`) once the worker has run again. A live question shows once, as the worker's ask, not again as a Done item.
+- A run stopped by the plan limit is accepted, since the out-of-usage banner covers it.
+- At start, routine items still marked new are accepted.
+- Accepted items are listed under "Recent, accepted by the office", where Reject (it closes an open PR) and the follow-up box still work.
+
+**Proposals**
+- A worker's proposed task goes straight into its own backlog (log `proposal-auto`) when it is for that worker and passes the ask screen: nothing outward, no money, accounts, deletion, pricing, legal or trademark.
+- Anything else waits for Ben. Turn this off with `"proposal_auto": false` in `autopilot.json`.
+
+**Needs you**
+- The top bar shows one "N need you" count: asks, permission cards, proposals left for Ben, PRs and runs waiting on him, and approval-queue items. It opens the inbox.
+- The inbox starts with "Allow N one by one" when more than one permission waits.
+
 ## Out of plan usage (2026-12-13)
 
 When the signed-in plan account runs out, Ben switches the worker CLI to another plan account with `claude auth login`, and switches back after the weekly reset.

@@ -1560,13 +1560,21 @@ class Office:
              "text": text[:3000], "ok": ok, "t": now(), "status": "new", "branch": m["branch"],
              "worktree": m["worktree"], "pr": None, "manager": None, "needs_ben": needs_ben(text),
              "recommend": recommend(text)}
+        if (ok and not d["needs_ben"]) or (not ok and ap.usage_limited(text, True)):
+            d["status"] = "auto"           # accepted by the office; Ben can still reject or follow up from Recent
+        for old in self.done:              # an earlier question this worker has moved past is settled
+            if old["role"] == rid and old.get("status") == "new" and old.get("needs_ben") and old.get("ok") \
+                    and old["needs_ben"] != d["needs_ben"]:
+                old["status"] = "answered"
         self.done.append(d)
         self._links_out(w, d, m["links"], text)
         for pr in m["proposals"]:
             title, _, brief = pr["text"].partition("::")
             target = pr["role"] if pr["role"] in self.roles else rid
-            self.proposals.append({"id": ap.new_id(), "from_role": rid, "role": target, "title": title.strip()[:200],
-                                   "text": (brief.strip() or title.strip())[:3000], "t": now(), "status": "pending"})
+            p = {"id": ap.new_id(), "from_role": rid, "role": target, "title": title.strip()[:200],
+                 "text": (brief.strip() or title.strip())[:3000], "t": now(), "status": "pending"}
+            self.proposals.append(p)
+            self._proposal_auto(p)
         if m["branch"] and m["worktree"]:
             job = next((j for j in self.jobs if j["branch"] == m["branch"] and j["state"] not in ("merged", "closed",
                                                                                                    "cancelled")), None)
@@ -1713,6 +1721,46 @@ class Office:
         self.save()
         self.broadcast()
         return {"ok": True, "status": d["status"]}
+
+    def _proposal_auto(self, p):
+        """A safe in-role proposal goes straight into the proposing worker's backlog (gated and counted like any
+        backlog item); anything else stays for Ben."""
+        if not self.cfg.get("proposal_auto", True):
+            return False
+        ok, why = ap.proposal_screen(p["title"], p["text"], p["from_role"], p["role"])
+        if not ok:
+            p["held_why"] = why
+            return False
+        try:
+            self.backlog_add(p["role"], f"{p['title']}. {p['text']}" if p["text"] != p["title"] else p["title"],
+                             src="proposal")
+        except (KeyError, ValueError) as ex:
+            p["held_why"] = str(ex)[:120]
+            return False
+        p["status"] = "auto"
+        self.log(ev="proposal-auto", id=p["id"], role=p["role"], title=ap.clip(p["title"], 120), why=why)
+        return True
+
+    def accept_routine_done(self):
+        """Once at start: Done items still "new" that need nothing from Ben (a clean run, no question, no PR waiting
+        on him) are accepted, so the tray holds only what is really his."""
+        n = 0
+        waiting = {j.get("done_id") for j in self.jobs if j.get("state") == "rejected" or NO_CI in str(j.get("why"))}
+        items = list(self.done)
+        for i, d in enumerate(items):
+            if d.get("status") != "new" or d["id"] in waiting:
+                continue
+            later = any(x["role"] == d["role"] for x in items[i + 1:])
+            if d.get("ok") and not d.get("needs_ben") or not d.get("ok") and ap.usage_limited(d.get("text"), True):
+                d["status"] = "auto"
+            elif d.get("ok") and d.get("needs_ben") and later:
+                d["status"] = "answered"           # the worker has run again since: the question is past
+            else:
+                continue
+            n += 1
+        if n:
+            self.log(ev="done-auto", n=n)
+        return n
 
     def proposal_action(self, action, pid, role=None):
         """Page only. Approve turns a proposal into a task for the chosen worker; it runs as Ben's (he clicked)."""
@@ -2304,6 +2352,8 @@ class Office:
         for d in self.done:
             if d["id"] == j.get("done_id"):
                 d["manager"] = text
+                if d.get("status") == "auto" and (j.get("state") == "rejected" or NO_CI in str(text) + str(j.get("why"))):
+                    d["status"] = "new"        # a PR that waits on Ben (manager said no, or no CI) is his again
                 if j.get("pr_url"):
                     d["pr"] = {"url": j["pr_url"], "number": j.get("pr_number"), "state": j["state"]}
         self.broadcast()
@@ -3039,6 +3089,8 @@ def serve(port):
     tmp.replace(tok)
     for c in ownership_conflicts(office.roles):
         office.log(ev="conflict", text=c)
+    office.accept_routine_done()
+    office.save()
     office.scan_queue()
     office.scan_shifts()
     threading.Thread(target=poll_loop, args=(office,), daemon=True).start()

@@ -1004,7 +1004,8 @@
         rec: s.action, reason: s.reason && s.reason !== "not-now" ? s.reason : "not now",
         group: s.batch ? `q:${q.job}` : null, groupName: q.job });
     }
-    for (const d of (state.done || []).filter((x) => x.status === "new")) {
+    const asking = new Map(state.workers.filter((w) => w.needs_ben).map((w) => [w.id, w.needs_ben]));
+    for (const d of (state.done || []).filter((x) => x.status === "new" && !(x.needs_ben && asking.get(x.role) === x.needs_ben))) {
       const s = d.suggest || {};
       it.push({ key: `d-${d.id}`, type: "done", d, w: workerOf(d.role), line: taskTitle(d.task), t: d.t,
         meta: `${nameOf(d.role)} · ${d.decided ? `decided for you: ${clip(d.decided.reply, 60)}` : "done"}${d.ok ? "" : " · error"}`,
@@ -1302,7 +1303,8 @@
   function inboxSheet() {
     const items = inboxItems();
     rowItems = new Map(items.map((i) => [i.key, i]));
-    const older = (state.done || []).filter((d) => d.status !== "new").slice(0, 10), jobs = state.jobs || [];
+    const older = (state.done || []).filter((d) => d.status !== "new").slice(0, 20), jobs = state.jobs || [];
+    const np = permQueue().length;
     head(portrait({ id: "ben" }, 56), "Inbox", items.length ? `${items.length} waiting` : null);
     const blocks = [], seen = new Set();
     for (const it of items) {
@@ -1314,9 +1316,9 @@
     const list = items.length ? h("div", { class: "ilist" }, ...blocks)
       : h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"));
     const g = state.gate || {};
-    return [list,
+    return [np > 1 ? h("div", { class: "acts" }, btn(`Allow ${np} one by one`, "btn-primary", () => openPerms())) : null, list,
       h("p", { class: "keys muted small" }, "J K move · A approve · R reject · Enter suggested · E open"),
-      older.length ? section("earlier", "Earlier", older.length, ...older.map(doneCard)) : null,
+      older.length ? section("recent", "Recent, accepted by the office", older.length, ...older.map(doneCard)) : null,
       jobs.length ? section("prs", "Office PRs", jobs.length, ...jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
         `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
         j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : []))) : null,
@@ -1331,11 +1333,11 @@
   function permQueue() {
     return state ? PermQ.queue(state.workers, gone, (sheet.pq && sheet.pq.skipped) || []) : [];
   }
-  function permBadge() {           // counts cards, so a tap lowers it at once
-    const np = permQueue().length, pb = $("btn-perms");
-    pb.hidden = !np;
-    pb.textContent = `Allow ${np}`;
-    pb.setAttribute("aria-label", `${np} permission ${np === 1 ? "request" : "requests"} waiting. Open the queue.`);
+  function permBadge() {           // one "Needs you" count in the top bar (Ben 2026-12-13); a tap lowers it at once
+    const n = inboxItems().length, pb = $("btn-perms");
+    pb.hidden = !n;
+    pb.textContent = `${n > 99 ? "99+" : n} need you`;
+    pb.setAttribute("aria-label", `${n} ${n === 1 ? "item needs" : "items need"} you. Open the inbox.`);
   }
   function openPerms() {
     sheet.pq = { done: 0, skipped: [], dir: 0, cleared: false };
@@ -1456,8 +1458,12 @@
 
   function doneCard(d) {
     const w = workerOf(d.role);
-    const meta = `${nameOf(d.role)}${d.decided ? ` · decided for you: ${clip(d.decided.reply, 60)}` : ""}${d.ok ? "" : " · error"}${d.status !== "new" ? ` · ${d.status}` : ""}`;
-    return card(`d-${d.id}`, w, d.task, meta, d.t, [h("div", { class: "text" }, plain(d.text, 2000))], [], null);
+    const st = { auto: "accepted", answered: "answered", approved: "approved", rejected: "rejected", "followed-up": "followed up" }[d.status] || d.status;
+    const meta = `${nameOf(d.role)}${d.decided ? ` · decided for you: ${clip(d.decided.reply, 60)}` : ""}${d.ok ? "" : " · error"}${d.status !== "new" ? ` · ${st}` : ""}`;
+    // Recent is read-only except for what can still change something: reject (closes an open PR) and follow up.
+    const acts = d.status === "rejected" ? [] : [btn("Reject", "", () => api("POST", "/api/done/reject", { id: d.id })
+      .then(() => toast("Rejected", null)).catch((e) => toast(e.message, null)))];
+    return card(`d-${d.id}`, w, d.task, meta, d.t, detail({ type: "done", d }), acts, null);
   }
 
   // ---------- Add: a worker, a floor, or skills on a worker (page only, like Approve) ----------
@@ -1644,7 +1650,7 @@
   }
 
   $("btn-inbox").addEventListener("click", () => openInbox());
-  $("btn-perms").addEventListener("click", () => openPerms());
+  $("btn-perms").addEventListener("click", () => openInbox());
   $("btn-add").addEventListener("click", () => openAdd("worker", room));
 
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {
