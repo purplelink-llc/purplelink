@@ -26,6 +26,7 @@ import queue
 import re
 import secrets
 import signal
+import statistics
 import subprocess
 import sys
 import threading
@@ -557,7 +558,6 @@ class Worker:
         self.cwd_override = None      # a swarm member's own worktree
         self.swarm_ro = False         # a squad lead's planning run: read only
         self.fanout = None            # {"n": max subagents, "items": n, "used": started so far}
-        self.swarm_cost = 0.0         # the session's cost figure at its last result (the CLI's is cumulative)
         self.perm_request = None      # {id, patterns, refused, task} after a run hit a denied tool
         self.events = deque(maxlen=MAX_EVENTS)
         self.pose, self.label = "idle", "at the lounge"
@@ -635,6 +635,10 @@ class Office:
         self.links = deque(maxlen=200)      # ASK/HANDOFF threads between workers, newest last
         self.ideas = deque(maxlen=20)       # Ben's ideas: the proposed routing, then where they went
         self.auto_recent = deque(maxlen=300)  # what the office approved by itself (perms, asks, proposals): undoable
+        # The meter (2026-12-13): the CLI's cost and modelUsage add up over a session, resumes and restarts included.
+        # sess keeps each session's last figures so a run's own share is the difference; solo keeps recent per-run
+        # costs per role (the baseline for a swarm's measured multiplier); calib keeps measured/formula per shape.
+        self.meter = {"sess": {}, "solo": {}, "calib": {}}
         self.swarms = []                    # swarm mode (2026-12-13): one task run by several workers at once
         self.judge_proc = None              # a best-of-N judge run (takes one of the swarm's reserved desks)
         self.router_lock = threading.Lock()
@@ -687,6 +691,8 @@ class Office:
         self.ideas.extend(st.get("ideas") or [])
         self.auto_recent.extend(st.get("auto_recent") or [])
         self.swarms = st.get("swarms") or []
+        m = st.get("meter") or {}
+        self.meter = {"sess": m.get("sess") or {}, "solo": m.get("solo") or {}, "calib": m.get("calib") or {}}
         for s in self.swarms:      # no member survives a restart: end the swarm so its desks come back
             if s["state"] in sw.ACTIVE:
                 s.update(state="stopped", why="the office restarted", t_end=now())
@@ -724,7 +730,7 @@ class Office:
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "links": list(self.links), "ideas": list(self.ideas),
-                "auto_recent": list(self.auto_recent), "swarms": self.swarms[-30:],
+                "auto_recent": list(self.auto_recent), "swarms": self.swarms[-30:], "meter": self.meter,
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
@@ -1361,7 +1367,7 @@ class Office:
     def _swarm_view(self, s):
         v = {k: s.get(k) for k in ("id", "shape", "size", "lead", "task", "state", "why", "t", "t_launch", "t_end",
                                    "members", "desks", "est", "runs", "cost", "color", "judge", "tries", "jobs",
-                                   "kept", "blocked", "items", "agents")}
+                                   "kept", "blocked", "items", "agents", "measured")}
         v["tasks"] = sw.Board(s["board"]).read() if s.get("board") else []
         v["running"] = [rid for rid in s["members"] if rid in self.workers and self.workers[rid].running
                         and self.workers[rid].swarm == s["id"]]
@@ -1398,7 +1404,7 @@ class Office:
             used = {s["color"] for s in self.swarms if s["state"] in sw.ACTIVE}
             s = {"id": ap.new_id()[:8], "shape": shape, "size": size, "lead": rid, "task": task[:4000],
                  "state": "waiting", "why": "waiting for free desks", "t": now(), "t_launch": None, "t_end": None,
-                 "members": [rid], "desks": sw.desks(shape, size), "est": sw.estimate(shape, size), "runs": 0,
+                 "members": [rid], "desks": sw.desks(shape, size), "est": sw.estimate(shape, size, self._calib()), "runs": 0,
                  "cost": 0.0, "models": {}, "color": next((c for c in range(6) if c not in used), 0), "wts": {},
                  "tries": [], "jobs": [], "kept": [], "blocked": [], "judge": None, "board": None,
                  "items": size if shape == "fanout" else None, "pushed": False}
@@ -1493,7 +1499,6 @@ class Office:
         if w.swarm != s["id"]:
             w.swarm_saved, w.session_id = w.session_id, None
         w.swarm, w.cwd_override, w.swarm_ro, w.fanout = s["id"], (wt or {}).get("path"), readonly, fanout
-        w.swarm_cost = 0.0
         s["runs"] += 1
         self._start(w, text, BEN if s["shape"] == "fanout" else "swarm", None)
         if w.proc is None or not w.running:       # refused at start (signed out) or could not spawn
@@ -1506,24 +1511,51 @@ class Office:
         w.swarm = w.swarm_saved = w.swarm_task = w.swarm_next = w.cwd_override = w.fanout = None
         w.swarm_ro = False
 
-    def _swarm_note(self, w, e):
-        """Each result: count its plan usage (the CLI's own cost figure; on the plan it is a measure, not a bill)."""
+    def _meter(self, w, e):
+        """This run's own plan usage: the result's cumulative figures minus the session's figures at its last result.
+        Keyed by session, not worker: a fan-out runs its lead in a fresh session and then swaps back."""
+        sid = e.get("session_id") or w.session_id or ""
+        prev = self.meter["sess"].get(sid) or {}
+        total, models = float(e.get("total_cost_usd") or 0), model_usage(e)
+        pc = float(prev.get("cost") or 0)
+        cost = total - pc if prev and total >= pc else total            # a lower total means a new session
+        run = {}
+        for m, u in models.items():
+            p = (prev.get("m") or {}).get(m) or {}
+            fresh = not prev or u["cost"] < p.get("cost", 0)
+            run[m] = {k: round(u[k] - (0 if fresh else p.get(k, 0)), 4) if k == "cost" else u[k] - (0 if fresh else p.get(k, 0))
+                      for k in ("in", "out", "cost")}
+        if sid:
+            self.meter["sess"][sid] = {"cost": total, "m": models, "t": now()}
+            if len(self.meter["sess"]) > 80:                  # keep the newest 80 sessions
+                for k in sorted(self.meter["sess"], key=lambda k: self.meter["sess"][k].get("t", 0))[:-80]:
+                    self.meter["sess"].pop(k, None)
+        return {"cost": round(cost, 4), "in": sum(u["in"] for u in run.values()),
+                "out": sum(u["out"] for u in run.values()), "models": run}
+
+    def _baseline(self, rid):
+        """The median per-run cost of recent solo runs: the lead's own if it has 5, otherwise every role's."""
+        own = self.meter["solo"].get(rid) or []
+        pool = own if len(own) >= 5 else [c for v in self.meter["solo"].values() for c in v]
+        if len(pool) < 5:
+            return None, len(pool), None
+        return statistics.median(pool), len(pool), ("own" if pool is own else "all roles")
+
+    def _calib(self):
+        return {k: f for k, v in self.meter["calib"].items() if (f := sw.factor(v))}
+
+    def _swarm_note(self, w, run):
+        """Each result: add this run's own plan usage (the CLI's cost figure; on the plan it is a measure, not a
+        bill) to the swarm, per model so subagents show."""
         s = self._swarm(w.swarm)
         if not s:
             return
-        c = float(e.get("total_cost_usd") or 0)      # the CLI's figure is cumulative within one session
-        s["cost"] = round(s["cost"] + (c - w.swarm_cost if c >= w.swarm_cost else c), 4)
-        w.swarm_cost = c
-        # modelUsage is cumulative within a session too: keep each member's latest figure and sum those
-        s.setdefault("mm", {})[w.role["id"]] = model_usage(e) or s.get("mm", {}).get(w.role["id"], {})
-        tot = {}
-        for per in s["mm"].values():
-            for m, u in per.items():
-                t = tot.setdefault(m, {"in": 0, "out": 0, "cost": 0.0})
-                t["in"] += u["in"]
-                t["out"] += u["out"]
-                t["cost"] = round(t["cost"] + u["cost"], 4)
-        s["models"] = tot
+        s["cost"] = round(s["cost"] + run["cost"], 4)
+        for m, u in run["models"].items():
+            t = s["models"].setdefault(m, {"in": 0, "out": 0, "cost": 0.0})
+            t["in"] += u["in"]
+            t["out"] += u["out"]
+            t["cost"] = round(t["cost"] + u["cost"], 4)
         if w.fanout:
             s["agents"] = w.fanout["used"]
 
@@ -1727,8 +1759,16 @@ class Office:
         s.update(why=why, t_end=now())
         self._swarm_cleanup(s, state)
         if state == "done":
+            base, n, src = self._baseline(s["lead"])
+            if base and s["cost"] > 0:              # measured: this swarm's usage over one normal task's
+                s["measured"] = round(s["cost"] / base, 2)
+                k = self.meter["calib"].setdefault(s["shape"], [])
+                k.append(round(s["measured"] / (s["est"].get("base") or s["est"]["x"]), 3))
+                del k[:-sw.CALIB_KEEP]
             self.log(ev="swarm-done", id=s["id"], lead=s["lead"], shape=s["shape"], runs=s["runs"],
-                     cost=s["cost"], est=s["est"]["x"], agents=s.get("agents"), jobs=len(s["jobs"]),
+                     cost=s["cost"], est=s["est"]["x"], measured=s.get("measured"),
+                     baseline=round(base, 4) if base else None, baseline_n=n, baseline_of=src,
+                     agents=s.get("agents"), jobs=len(s["jobs"]),
                      mins=round((now() - (s["t_launch"] or s["t"])) / 60, 1), why=why or None, models=s["models"])
         else:
             self.log(ev="swarm-stop", id=s["id"], lead=s["lead"], shape=s["shape"], why=why, runs=s["runs"],
@@ -2202,8 +2242,9 @@ class Office:
             if w.ask_fixing:
                 self._ask_fixed(w, text, e)
                 return
+            run = self._meter(w, e)
             if w.swarm:
-                self._swarm_note(w, e)
+                self._swarm_note(w, run)
             w.last_result = {"text": text[:2000], "task": (w.task or "")[:300], "t": now(),
                              "ok": e.get("subtype") == "success" and not e.get("is_error")}
             asked_before = w.waiting_ben
@@ -2220,10 +2261,17 @@ class Office:
                 q, name = w.waiting_ben, w.role["name"]
                 threading.Thread(target=self._push_hand, args=(rid, name, q), daemon=True).start()
             usage = e.get("usage") or {}
+            if not w.swarm and w.last_result["ok"] and run["out"] > 0 and run["cost"] > 0:
+                solo = self.meter["solo"].setdefault(rid, [])
+                solo.append(run["cost"])
+                del solo[:-40]
+            # run_*: this run alone; session_cost: the CLI's running total (note_cost_usd, same figure, kept for
+            # older readers). out_tokens is the lead's last turn only; run_in/run_out include subagents.
             self.log(ev="result", role=rid, ok=w.last_result["ok"], turns=e.get("num_turns"),
                      ms=e.get("duration_ms"), out_tokens=usage.get("output_tokens"),
-                     note_cost_usd=e.get("total_cost_usd"), session=w.session_id, swarm=w.swarm,
-                     models=model_usage(e))
+                     run_cost=run["cost"], run_in=run["in"], run_out=run["out"],
+                     session_cost=e.get("total_cost_usd"), note_cost_usd=e.get("total_cost_usd"),
+                     session=w.session_id, swarm=w.swarm, models=run["models"])
             threading.Thread(target=self._note_result, daemon=True,
                              args=(w.last_result["ok"], e.get("num_turns"), usage.get("output_tokens"))).start()
             if w.waiting_ben and not w.recommend and not (w.ask_ctx or {}).get("options") \
@@ -3647,7 +3695,7 @@ class Office:
             return {"t": now(), "cap": CAP, "running": self.running_count(), "paused": self.paused(),
                     "draining": bool(self.draining), "code": (self.code_sha or "")[:9],
                     "swarms": [self._swarm_view(s) for s in self.swarms[-8:][::-1]],
-                    "swarm_limit": self.cfg.get("swarm_usage_limit_pct", 80),
+                    "swarm_limit": self.cfg.get("swarm_usage_limit_pct", 80), "swarm_calib": self._calib(),
                     "workers": [self.snapshot_worker(rid, n_events) for rid in self.roles],
                     "rooms": all_rooms(self.home), "desks": DESKS_PER_ROOM,
                     "unassigned_queue": [q for q in self.queue_items if not q["role"]],
