@@ -105,6 +105,17 @@ On 2026-12-13 the office ran old code for hours: "restart when 0 are busy" never
 - After 45 minutes it restarts anyway. Running workers are stopped, Ben's own task goes back to the front of the queue, and a cut-short backlog item goes back on top of its backlog.
 - Log events: `drain` and `drain-restart`. Merging an office PR is enough; nobody has to kickstart the office.
 
+## Pacing (2026-12-14)
+
+The weekly plan is spread over the days left until the reset.
+
+- **Daily budget:** what was left at local midnight, divided by the days from midnight to the reset. It never drops below `pace_floor_pct` (default 1.0%).
+- **Today's use** is the weekly % now minus the first reading of the day, which is kept in state.
+- **Over budget:** backlogs (triggers included), self-starts and new swarms wait until midnight. The gate says `pacing: 2.5% left for today, used 3.4%`. Ben's own messages always run.
+- **On the page:** the top-bar chip reads "90% of week · resets Thu · today's budget 2.5%", shortened on a phone.
+- **Switching it off:** set `pace_enabled: false`.
+- **Account switch:** a new account restarts today's count at its first reading.
+
 ## Quiet backlog (2026-12-14)
 
 The overnight log of 2026-12-13/14 had 200 of 308 results ending in under 15 s. Workers took a conditional item ("Draft X once the tester's handoff is recorded"), found the condition unmet, re-added a near-copy with a NEXT line, and came back minutes later. A 5-hour session limit was also retried every 5 minutes. The helpers are in `quiet.py`.

@@ -651,6 +651,7 @@ class Office:
         # cooling down after a run that ended at once or blocked: {rid: until}
         self.recent = {}
         self.cool = {}
+        self.pace_base = {}                 # pacing (2026-12-14): {"day": local date, "pct": weekly % at its start}
         self.swarms = []                    # swarm mode (2026-12-13): one task run by several workers at once
         self.judge_proc = None              # a best-of-N judge run (takes one of the swarm's reserved desks)
         self.router_lock = threading.Lock()
@@ -704,6 +705,7 @@ class Office:
         self.auto_recent.extend(st.get("auto_recent") or [])
         self.swarms = st.get("swarms") or []
         self.recent = st.get("recent") or {}
+        self.pace_base = st.get("pace_base") or {}
         self.cool = {k: v for k, v in (st.get("cool") or {}).items() if v > now()}
         m = st.get("meter") or {}
         self.meter = {"sess": m.get("sess") or {}, "solo": m.get("solo") or {}, "calib": m.get("calib") or {}}
@@ -745,7 +747,7 @@ class Office:
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "links": list(self.links), "ideas": list(self.ideas),
                 "auto_recent": list(self.auto_recent), "swarms": self.swarms[-30:], "meter": self.meter,
-                "recent": self.recent, "cool": self.cool,
+                "recent": self.recent, "cool": self.cool, "pace_base": self.pace_base,
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
@@ -992,7 +994,24 @@ class Office:
             return {"open": False, "why": "plan usage not readable (" + (u.get("error") or "stale") + ")"}
         if u["pct"] >= self.cfg["usage_limit_pct"]:
             return {"open": False, "why": f"weekly plan usage {u['pct']:.0f}% is at or over {self.cfg['usage_limit_pct']}%"}
+        p = self.pace()
+        if p and p["used"] > p["budget"]:
+            return {"open": False, "why": f"pacing: {p['budget']:.1f}% left for today, used {p['used']:.1f}%; "
+                                          "back at midnight"}
         return {"open": True, "why": ""}
+
+    def pace(self):
+        """Today's share of the weekly plan: what was left at local midnight spread over the days to the reset, never
+        under pace_floor_pct. None when pacing is off or usage, the reset or today's start reading is unknown."""
+        b, u = self.pace_base, self.usage
+        reset = iso_epoch(u.get("resets_at"))
+        if not self.cfg.get("pace_enabled", True) or u.get("pct") is None or b.get("day") != time.strftime("%Y-%m-%d") \
+                or b.get("pct") is None or not reset:
+            return None
+        midnight = time.mktime(time.strptime(b["day"], "%Y-%m-%d"))
+        days = max(1.0, (reset - midnight) / 86400)
+        budget = max(float(self.cfg.get("pace_floor_pct", 1.0)), (100 - b["pct"]) / days)
+        return {"budget": round(budget, 2), "used": round(max(0.0, u["pct"] - b["pct"]), 2), "reset": reset}
 
     def refresh_usage(self):
         try:
@@ -1007,6 +1026,8 @@ class Office:
                 r = ap.read_usage()
             with self.lock:
                 self.usage.update(ok_t=now(), pct=r["pct"], resets_at=r.get("resets_at"), error=None)
+                if r["pct"] is not None and self.pace_base.get("day") != time.strftime("%Y-%m-%d"):
+                    self.pace_base = {"day": time.strftime("%Y-%m-%d"), "pct": r["pct"]}   # first reading of the day
             if r["pct"] is not None and r["pct"] >= 100:
                 self.enter_out_of_usage(f"weekly plan usage {r['pct']:.0f}%", resets_at=iso_epoch(r.get("resets_at")))
             elif self.out_of_usage and (self.out_of_usage.get("kind") != "session"
@@ -1154,6 +1175,8 @@ class Office:
         with self.lock:
             old, self.account = self.account, email
         if old != email:
+            if old:                   # a switch (not the first sighting after a start): a new account has its own
+                self.pace_base = {}   # week, so the next reading starts today's count
             self.log(ev="account-change", old=old, new=email)
             self.broadcast()
 
@@ -1507,6 +1530,10 @@ class Office:
                              "Assign it solo, or wait for the reset.")
         if self.signed_out or self.out_of_usage:
             raise ValueError("the office cannot run anything now (signed out or out of plan usage)")
+        p = self.pace()
+        if p and p["used"] > p["budget"]:
+            raise ValueError(f"today's plan budget is used ({p['used']:.1f}% of {p['budget']:.1f}%). Assign it solo, "
+                             "or start the swarm after midnight.")
         if sw.desks(shape, size) > CAP:
             raise ValueError(f"this needs {sw.desks(shape, size)} desks; the office has {CAP}")
         if shape in ("best", "squad"):
@@ -3851,7 +3878,7 @@ class Office:
                     "queue_total": len(self.queue_items),
                     "usage": {"pct": self.usage.get("pct"), "limit": self.cfg["usage_limit_pct"],
                               "read_at": self.usage.get("ok_t") or None, "error": self.usage.get("error"),
-                              "resets_at": self.usage.get("resets_at")},
+                              "resets_at": self.usage.get("resets_at"), "pace": self.pace()},
                     "signed_out": dict(self.signed_out, text=SIGNOUT_TEXT) if self.signed_out else None,
                     "out_of_usage": dict(self.out_of_usage, text=self.usage_text()) if self.out_of_usage else None,
                     "account": self.account,

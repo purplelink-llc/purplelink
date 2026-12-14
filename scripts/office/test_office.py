@@ -3639,5 +3639,58 @@ class QuietMoreTests(Base):
         self.assertFalse(qt.near_dup("Draft the FAQ", "Draft the FAQ page and fix the pricing links on the store"))
 
 
+class PaceTests(Base):
+    """2026-12-14: at 90% on Monday with the reset on Thursday the office ran flat out to 100% and stopped for days.
+    Pacing spreads what is left over the days to the reset; Ben's own messages always run."""
+
+    def read(self, pct, days_to_reset=3.5):
+        f = TMP / f"usage-{self._testMethodName}.json"
+        at = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() + days_to_reset * 86400))
+        f.write_text(json.dumps({"seven_day": {"utilization": pct, "resets_at": at}}))
+        os.environ["OFFICE_USAGE_FILE"] = str(f)
+        try:
+            self.o.refresh_usage()
+        finally:
+            os.environ.pop("OFFICE_USAGE_FILE")
+
+    def test_todays_growth_over_the_pace_closes_the_gate_until_midnight(self):
+        o = self.o
+        o.cfg["usage_limit_pct"] = o.cfg["swarm_usage_limit_pct"] = 101
+        self.read(90.0)                                   # the first reading of the day is the start
+        p = o.pace()
+        self.assertEqual(o.pace_base["pct"], 90.0)
+        self.assertTrue(2.0 < p["budget"] < 3.5)          # 10% over the days left, from midnight
+        self.assertTrue(o.gate()["open"])
+        self.read(90.0 + p["budget"] + 0.4)
+        g = o.gate()
+        self.assertFalse(g["open"])
+        self.assertRegex(g["why"], r"^pacing: \d+\.\d% left for today, used \d+\.\d%")
+        o.backlog_add("alpha", "tidy the notes")
+        o.schedule()
+        self.assertEqual(o.workers["alpha"].runs, 0)      # backlog waits
+        o.assign("alpha", "a message from Ben")           # Ben's own message runs
+        self.assertTrue(wait(lambda: o.workers["alpha"].runs == 1))
+        with self.assertRaisesRegex(ValueError, "budget is used"):
+            o.swarm_start("beta", "Audit the pages", "fanout", 12)
+        snap = o.snapshot()["usage"]["pace"]
+        self.assertEqual((snap["budget"], snap["used"]), (p["budget"], round(p["budget"] + 0.4, 2)))
+
+    def test_floor_off_switch_new_day_and_account_change(self):
+        o = self.o
+        o.cfg["usage_limit_pct"] = 101
+        self.read(99.5, days_to_reset=3)
+        self.assertEqual(o.pace()["budget"], 1.0)         # 0.5% over 3 days would be 0.17: the floor holds
+        o.cfg["pace_enabled"] = False
+        self.assertIsNone(o.pace())
+        o.cfg["pace_enabled"] = True
+        o.pace_base["day"] = "2000-01-01"                 # yesterday's start: the next reading starts today
+        self.read(99.6)
+        self.assertEqual(o.pace_base, {"day": time.strftime("%Y-%m-%d"), "pct": 99.6})
+        o._note_account("first@example.com")
+        o._note_account("second@example.com")
+        self.assertEqual(o.pace_base, {})                 # a new account: no baseline until its first reading
+        self.assertIsNone(o.pace())
+
+
 if __name__ == "__main__":
     unittest.main()
