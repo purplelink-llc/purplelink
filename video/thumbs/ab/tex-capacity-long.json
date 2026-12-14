@@ -11,7 +11,7 @@
  {
   "id": "tex-capacity-long-thumb-B",
   "kind": "diff",
-  "hook": "A command that\ncalls itself",
+  "hook": "Calls itself",
   "before": "\\renewcommand{\\term}{\\term\\ (ES)}",
   "after": "\\renewcommand{\\term}{\\oldterm\\ (ES)}",
   "variant": "B"

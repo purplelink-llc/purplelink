@@ -345,6 +345,7 @@ export const ERRORS = {
   "tex-capacity-group-levels": {
     page: "tex-capacity-exceeded",
     name: "TeX capacity exceeded (grouping levels)",
+    size16: 30, // the internal command's log line is long and wraps at the default size, which clips the panels
     file: ["\\documentclass{article}", "\\newcommand{\\term}{effect size}", "\\renewcommand{\\term}{\\textit{\\term}}", "\\begin{document}", "The \\term{} is large.", "\\end{document}"],
     log: ["! TeX capacity exceeded, sorry [grouping levels=255].", "\\maybe@load@fontshape ->\\begingroup", "                                    \\let \\typeout \\@font@info \\try@load@font...", "l.5 The \\term", "             {} is large."],
     mark: { line: 1, token: "\\maybe@load@fontshape", beat: 1, cue: "internal" },
