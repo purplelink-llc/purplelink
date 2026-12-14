@@ -30,7 +30,7 @@ finds every `data.js` cue in its narration and plans about 139 s of content (abo
 will differ).
 Rendered 2026-12-14 with Ben's yes: narration through `narrate.py` (ElevenLabs), then `node build-latexfix-long.mjs
 --series missing-dollar --skip-narrate`: 135.6 s, 11.2 MB, `video/out/latex-errors/missing-dollar-long/` (mp4, poster,
-9 frames, thumbnails A/B/C). Frames and thumbnails were viewed; loudness and silence were not measured (ffmpeg needs
-approval for my shell). The render is local and unpublished. Thumbnail C first read "! LaTeX Error: Missing $ inserted."
+9 frames, thumbnails A/B/C). Frames and thumbnails were viewed. Measured with ffmpeg: integrated loudness -17.8 LUFS
+(range 3.9 LU), true peak -4.4 dBFS, no silent stretch of 3 s or more at -45 dB. The render is local and unpublished. Thumbnail C first read "! LaTeX Error: Missing $ inserted."
 (wrong prefix, the real log line is "! Missing $ inserted."); the spec now has just the real text.
 The long video links the 24-second Short (`A8m-t1rPuug`) as a teaser and does not reuse it as the hook.
