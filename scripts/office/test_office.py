@@ -3806,6 +3806,12 @@ class CmdRunTests(Base):
         self.assertEqual(self.tap(d, 0)["rc"], 0)                      # cp X X.bak itself is never blocked
         self.assertEqual(self.tap(d, 1)["rc"], 0)
         self.assertEqual((tgt.read_text(), Path(f"{tgt}.bak").read_text()), ("new\n", "old\n"))
+        # 2026-12-14: the backup step run again after the overwrite would save the new file over the old one's backup
+        with self.assertRaisesRegex(ValueError, "already replaced"):
+            self.tap(d, 0)
+        self.assertEqual(Path(f"{tgt}.bak").read_text(), "old\n")
+        # a dated backup name counts as the backup step
+        self.assertIsNone(bencmd.refusal(f"cp {src} {tgt}", ran_ok=[f"cp {tgt} {tgt}.bak-2026-12-14"]))
         # every cp in a chain is checked, and $HOME and relative targets resolve against $HOME (where it runs)
         self.assertIn("no .bak", bencmd.refusal(f"cp {src} /tmp/x-new && cp {src} {tgt}"))
         home = str(TMP)
