@@ -29,6 +29,12 @@ console went stale while the jobs logged "done". Publishing is back in two deskt
   `publish-pending.json` with a hash of the whole tree. The task runs `dashboard_stage.py prep <scratchpad>/dash`
   (copy under the lock, hash checked), publishes, then `dashboard_stage.py record` (bookkeeping, status file, and
   clears the pending flag only if no newer build arrived meanwhile).
+- Since 2026-12-14 the publish tool sends only files the publishing session has read in full, and the 2.8 MB
+  `data/all.json` changed every night. `stage` now runs `dashboard_shard.py` after the build: the four owner-approved
+  trims (`analysis_causal`, `pt_series`, `sg_videos`, `social_posts`), one short-lined file per dataset under
+  `data/s/` (long dated series one file per month), listed in `data/index.json`; `all.json` is gone. `prep` prints a
+  plan against `published-files.json` (what was last published): data batches of at most 200 KB, each read in full
+  and published by one Sonnet reader, then a final batch with the page code, which switches the page over.
 - `cost-console-refresh` (04:55) publishes `~/.purplelink/cost-console/index.html` built at 04:42 and writes
   `published-at`; the 04:42 job notifies when that is more than 30 hours old.
 - `dashboard-live-gate.sh` is now a watchdog (`dashboard_stage.py watchdog`), one notification per problem per day.

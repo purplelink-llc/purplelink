@@ -1,0 +1,75 @@
+"""dashboard_shard: the shards must rebuild the trimmed bundle exactly, keep every line short, and plan only changes."""
+import importlib.util
+import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("dashboard_shard", HERE.parent / "scripts/gated-tasks/dashboard_shard.py")
+ds = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ds)
+
+
+def _bundle():
+    daily = [{"date": f"2026-{m:02d}-{d:02d}", "views": m * 100 + d, "note": "x" * 40} for m in (10, 11, 12) for d in (1, 15, 28)]
+    return {
+        "traffic_daily": sorted(daily * 20, key=lambda r: r["date"]),                                 # dated, in order, big enough to split by month
+        "unordered": [{"date": "2026-12-01", "v": 1}, {"date": "2026-10-01", "v": 2}, {"date": "2026-11-01", "v": 3}] * 200,
+        "scorecard": {"asOf": "2026-12-14", "tabs": {"a": {"rows": [{"t": "y" * 300}] * 20}}},
+        "social_posts": [{"date": "2026-12-13", "item": "a"}, {"date": "2026-10-01", "item": "old"}],
+        "sg_videos": [{"id": "A|YouTube", "views": v} for v in range(25)],
+        "pt_series": [{"s": "x", "d": "2026-12-01", "split": "oos"}, {"s": "x", "d": "2026-12-01", "split": "is"}],
+        "analysis_causal": [{"id": 1, "date": "2026-12-10", "verdict": "Not measurable here", "reason": "r" * 50},
+                            {"id": 2, "date": "2026-09-01", "verdict": "Not measurable here", "reason": "r"},
+                            {"id": 3, "date": "2026-09-01", "verdict": "No clear shift", "reason": "kept"}],
+    }
+
+
+def _build(tmp, bundle):
+    (tmp / "data").mkdir(parents=True)
+    (tmp / "data/all.json").write_text(json.dumps(bundle))
+    (tmp / "data/fused_summary.json").write_text(json.dumps({"rows": {"r": "z" * 3000}}))
+    (tmp / "data/traffic_daily.json").write_text("[]")
+    (tmp / "index.html").write_text("<!doctype html><p>x</p>")
+    return tmp
+
+
+def test_shards_rebuild_trimmed_bundle(tmp_path):
+    root = _build(tmp_path / "b", _bundle())
+    ds.shard(root)
+    got = ds.load_shards(root)
+    assert got == ds.trim(_bundle())
+    assert not (root / "data/all.json").exists() and not (root / "data/traffic_daily.json").exists()
+    m = json.loads((root / "data/index.json").read_text())
+    assert len(m["traffic_daily"]) == 3 and m["unordered"] == ["s/unordered.json"]
+    assert json.loads((root / "data/fused_summary.json").read_text()) == {"rows": {"r": "z" * 3000}}
+
+
+def test_trim_rules():
+    t = ds.trim(_bundle())
+    assert [r["item"] for r in t["social_posts"]] == ["a"]
+    assert len(t["sg_videos"]) == 10 and t["sg_videos"][0]["views"] == 24
+    assert [r["split"] for r in t["pt_series"]] == ["oos"]
+    assert [r["id"] for r in t["analysis_causal"]] == [1, 3] and "reason" not in t["analysis_causal"][0]
+
+
+def test_lines_short_and_valid():
+    v = {"k": [{"a": "q" * 900, "b": list(range(400))}] * 5, "s": "w" * 5000}
+    text = ds.dumps_lines(v)
+    assert json.loads(text) == v
+    assert all(len(line) <= ds.LINE_MAX or line.lstrip().startswith('"') for line in text.splitlines())
+
+
+def test_plan_sends_only_changes(tmp_path):
+    a = _build(tmp_path / "a", _bundle())
+    ds.shard(a)
+    state = ds.build_files(a)
+    b2 = _bundle()
+    b2["traffic_daily"] = b2["traffic_daily"] + [{"date": "2026-12-30", "views": 1, "note": "n"}]
+    b = _build(tmp_path / "b", b2)
+    ds.shard(b)
+    p = ds.plan(b, state)
+    sent = [f for x in p["dataBatches"] for f in x["files"]]
+    assert sent == ["data/s/traffic_daily/2026-12.json"]           # closed months did not change
+    assert p["final"]["files"] == ["index.html"] and p["final"]["remove"] == []
+    state["data/all.json"] = "old"
+    assert ds.plan(b, state)["final"]["remove"] == ["data/all.json"]
