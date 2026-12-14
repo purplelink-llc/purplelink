@@ -203,7 +203,8 @@ FANOUT_PROMPT = """Fan-out task from Ben ({items} independent items, read-only).
 How to run it:
 - Split the items into batches of about {per} and run each batch in a subagent: the Task tool (called Agent in newer
   versions), subagent_type general-purpose, model "sonnet". Start at most {agents} subagents in all, several in
-  parallel in one message. Never more.
+  parallel in one message. Never more. Run them in the foreground (never run_in_background) and wait for all of
+  them: answer once, at the end, with the merged report. Do not report a batch on its own.
 - Read only. No edits, no commits, no network beyond what the task names. Subagents follow the same rules.
 - Merge the subagents' findings into one report: a short summary first, then one line per finding with the item it
   is about. Say how many items were checked and how many had problems."""
