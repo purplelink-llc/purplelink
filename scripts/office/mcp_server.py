@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -63,7 +64,12 @@ TOOLS = [
     {"name": "office_proposals", "description": "Pending worker proposals (ideas outside their role). Only Ben "
      "approves them, on the page.", "inputSchema": {"type": "object", "properties": {}}},
     {"name": "office_digest", "description": "The latest morning digest (written at 08:00): what ran overnight, what "
-     "waits on Ben, plan usage.", "inputSchema": {"type": "object", "properties": {}}},
+     "waits on Ben, plan usage. With hourly: true, the stored hourly digests instead (newest first; never pushed): "
+     "what finished, PRs, asks and how they were settled, permission decisions, errors and holds.",
+     "inputSchema": {"type": "object", "properties": {
+         "hourly": {"type": "boolean", "description": "Read the hourly digests instead of the morning one."},
+         "since": {"type": "string", "description": "Only hours after this: YYYY-MM-DD or YYYY-MM-DDTHH (local)."},
+         "limit": {"type": "integer", "description": "Most hours to return (default 24)."}}}},
     {"name": "office_stop", "description": "Stop a running worker now (kills its process; it is put on hold; its "
      "session can resume later).", "inputSchema": {"type": "object", "properties": {"role": ROLE},
                                                    "required": ["role"]}},
@@ -213,6 +219,20 @@ def call(name, a):
             return json.dumps(d)
         return "\n".join(f"[{p['id']}] {p['from_role']} -> {p['role']}: {p['title']} :: {p['text'][:400]}"
                          for p in d["proposals"]) or "No pending proposals."
+    if name == "office_digest" and a.get("hourly"):
+        qs = {"limit": str(int(a.get("limit") or 24))}
+        if a.get("since"):
+            qs["since"] = str(a["since"])
+        hours = api("GET", "/api/digest/hours?" + urllib.parse.urlencode(qs)).get("hours") or []
+        if not hours:
+            return "No hourly digests stored for that range."
+        out = []
+        for h in hours:
+            out.append(f"## {h['date']} {h['hour']:02d}:00 ({h['runs']} runs)")
+            for s in h["sections"]:
+                out += [f"{s['title']}:"] + [f"- {(ln.get('role') + ': ') if ln.get('role') else ''}{ln['text']}"
+                                             + (f" ({ln['url']})" if ln.get('url') else "") for ln in s["lines"]]
+        return "\n".join(out)
     if name == "office_digest":
         d = api("GET", "/api/digest")
         return d.get("text") or json.dumps(d)

@@ -498,3 +498,19 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 }
 @keyframes pq-in-right { from { transform: translateX(28px); opacity: 0.4; } }
 @keyframes pq-in-left { from { transform: translateX(-28px); opacity: 0.4; } }
+
+/* the Log: hourly digests */
+.log-btn { position: relative; flex: none; }
+.log-btn .badge { position: absolute; top: -2px; right: -2px; }
+.log-day { margin: 0 0 10px; }
+.log-day > summary { cursor: pointer; padding: 10px 0; font-weight: 700; list-style-position: inside; min-height: 44px; }
+.hour { padding: 12px 14px; margin: 0 0 10px; border-radius: 14px; background: var(--raise); border: 1.5px solid var(--edge); }
+.hour h4 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+.hour-sec + .hour-sec { margin-top: 8px; }
+.hour-title { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.hour-lines { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.hour-lines .who { min-height: 0; padding: 0; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.hour-lines .who:hover, .hour-lines .who:focus-visible { text-decoration: underline; }
+.pr-link { color: var(--ink); font-weight: 650; }
+.seen-mark { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; color: var(--warn); font-size: 13px; font-weight: 700; }
+.seen-mark::before, .seen-mark::after { content: ""; flex: 1; height: 1.5px; background: currentColor; opacity: 0.5; }
