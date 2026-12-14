@@ -76,22 +76,65 @@ def greeting_name(name: str) -> str:
     return n or name
 
 
-def first_touch(name: str, facts: list, content: str, settings: dict):
-    subject = "RubbleFront: a free tactics roguelike demo"
+# Turn-based tactics games a creator may have played recently. Only these are named in a pitch: naming an RTS or an
+# RPG as "close to RubbleFront" would be wrong. Keys are lowercase; values are how the game writes its own name.
+TACTICS_GAMES = {
+    "menace": "MENACE", "into the breach": "Into the Breach", "xcom": "XCOM", "fire emblem": "Fire Emblem",
+    "advance wars": "Advance Wars", "battle brothers": "Battle Brothers", "warhounds": "Warhounds",
+    "showgunners": "Showgunners", "tactical breach wizards": "Tactical Breach Wizards", "wildfrost": "Wildfrost",
+    "shardpunk": "Shardpunk", "jagged alliance": "Jagged Alliance", "phoenix point": "Phoenix Point",
+    "gears tactics": "Gears Tactics", "wartales": "Wartales", "mechabellum": "Mechabellum", "triangle strategy": "Triangle Strategy",
+}
+
+
+def pick_game(signals: list):
+    """The tactics game named in the creator's most recent dated video titles, or None. Only verified titles count,
+    so the pitch never claims a game the creator has not actually put on the channel."""
+    vids = sorted([s for s in signals if s.get("date") and s.get("url") and s.get("kind") == "video"],
+                  key=lambda s: s["date"], reverse=True)[:5]
+    for s in vids:
+        for subject in game_subjects(s["title"]):
+            for key, display in TACTICS_GAMES.items():
+                if subject.startswith(key) and not subject[len(key):len(key) + 1].isalnum():
+                    return display
+    return None
+
+
+def game_subjects(title: str) -> list:
+    """The parts of a video title that can name the game it is about. YouTube titles usually put the game after a "|"
+    ("Deathball! | Menace | Ep 2"), so every part after the first counts; with no "|", only the start of the title
+    counts ("MENACE: Campaign Explained"). A game named inside the first part is a comparison ("Could this be the
+    Next XCOM? | End State") and is never read as the subject."""
+    parts = [p.strip().lower() for p in title.split("|") if p.strip()]
+    return parts[1:] if len(parts) > 1 else parts
+
+
+def first_touch(name: str, facts: list, content: str, settings: dict, game=None):
+    """A short note from one developer to one creator. The two facts stay in the evidence block for Ben's review;
+    the email itself names at most one game, and only one the creator has really been playing."""
+    subject = "RubbleFront, a turn-based tactics game (free demo)"
     sender = settings.get("sender_name", "Ben Ampel")
+    first = sender.split()[0]
+    if game:
+        fit = f"You've had {game} on the channel lately, so I thought it might be up your alley."
+    else:
+        fit = "You cover a lot of strategy games, so I thought it might be up your alley."
+    if settings.get("ea_date_public"):
+        steam = f"It comes out in Early Access on Steam on January 12, 2027, for $4.99: {steam_link(content)}"
+    else:
+        steam = f"The Steam page is here, $4.99: {steam_link(content)}"
     body = (
         f"Hi {greeting_name(name)},\n\n"
-        f"The free RubbleFront demo for Mac and Windows is here: {config.DEMO_URL}\n\n"
-        f"{facts[0][0]} {facts[1][0]}\n\n"
-        "RubbleFront is a turn-based tactics roguelike I make alone. Every shot shows its real hit chance, and cover breaks. "
-        "The art is AI-generated, and the Steam page says so in full.\n\n"
-        f"Steam page ($4.99): {steam_link(content)}\n\n"
-        "No reply needed.\n\n"
-        f"{sender}\n{config.POSTAL}\n"
-        'If you would rather not hear from me, reply "no" and I will not write again.\n'
+        f"I'm {first}, and I'm making a turn-based tactics game called RubbleFront, mostly on my own. {fit} "
+        "You lead a small squad across isometric maps, every shot shows its real hit chance, and most cover can be "
+        "shot down to rubble.\n\n"
+        f"There's a free demo for Mac and Windows if you want to try it: {config.DEMO_URL}\n\n"
+        f"{steam}\n\n"
+        "Heads up: the art is AI-generated, and the Steam page says so.\n\n"
+        "No need to reply if it's not your thing.\n\n"
+        f"{first}\n{config.POSTAL}\n"
+        'If you\'d rather I didn\'t write again, reply "no" and I won\'t.\n'
     )
-    if settings.get("ea_date_public"):
-        body = body.replace("Steam page ($4.99)", "Early Access starts January 12, 2027. Steam page ($4.99)")
     return subject, body
 
 

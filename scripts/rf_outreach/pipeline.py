@@ -99,7 +99,7 @@ def build_drafts(db, passing, today, assume_list_activity, settings, limit) -> t
             extra[c["id"]] = [("too_few_facts", "fewer than two checkable facts")]
             continue
         content = draft.utm_content(c["handle"])
-        subject, body = draft.first_touch(c["name"], facts, content, settings)
+        subject, body = draft.first_touch(c["name"], facts, content, settings, game=draft.pick_game([dict(s) for s in sig]))
         probs = draft.own_checks(body, subject=subject)
         if not probs:
             probs = draft.guard_check(subject, body)

@@ -130,7 +130,7 @@ def test_ea_date_only_when_public():
 
 def test_stray_links_fail_both_layers():
     subject, body = draft.first_touch("Chan", facts(), "rf-cr-chan", config.settings())
-    bad = body.replace("No reply needed.", "More at https://example-test.org/x")
+    bad = body.replace("No need to reply if it's not your thing.", "More at https://example-test.org/x")
     assert any("link not allowed" in p for p in draft.own_checks(bad))
     assert draft.guard_check(subject, bad)   # the guard still sees the unmasked link
     two = body + "\n" + draft.steam_link("rf-cr-other")
@@ -139,11 +139,28 @@ def test_stray_links_fail_both_layers():
 
 def test_banned_and_missing_parts():
     _, body = draft.first_touch("Chan", facts(), "rf-cr-chan", config.settings())
-    assert draft.own_checks(body.replace("I make alone", "I make alone, a game-changer"))
+    assert draft.own_checks(body.replace("mostly on my own", "mostly on my own, a game-changer"))
     assert draft.own_checks(body.replace('reply "no"', "tell me"))
     assert draft.own_checks(body.replace(config.POSTAL, "somewhere"))
-    assert draft.own_checks(body.replace("No reply needed.", "I watched your video."))
-    assert draft.own_checks(body.replace("No reply needed.", "Great — really."))
+    assert draft.own_checks(body.replace("No need to reply if it's not your thing.", "I watched your video."))
+    assert draft.own_checks(body.replace("No need to reply if it's not your thing.", "Great — really."))
+
+
+def test_pitch_names_only_a_real_tactics_game():
+    sig = [{"kind": "video", "title": "MENACE: Campaign Explained", "date": "2026-12-03", "url": "u1"},
+           {"kind": "video", "title": "Defilade tips", "date": "2026-12-10", "url": "u2"}]
+    assert draft.pick_game(sig) == "MENACE"   # the RTS is newer but is not named
+    assert draft.pick_game([{"kind": "video", "title": "Endless Legend 2 guide", "date": "2026-12-01", "url": "u"}]) is None
+    assert draft.pick_game([{"kind": "video", "title": "MENACE run", "date": "", "url": "u"}]) is None   # undated
+    comparison = [{"kind": "video", "title": "Could this be the Next XCOM or Jagged Alliance? | End State", "date": "2026-11-30", "url": "u"}]
+    assert draft.pick_game(comparison) is None   # XCOM is a comparison, the video is about End State
+    assert draft.pick_game([{"kind": "video", "title": "Dancer is Here | Fire Emblem Fortune's Weave HARD MODE", "date": "2026-12-14", "url": "u"}]) == "Fire Emblem"
+    assert draft.pick_game([{"kind": "video", "title": "Deathball! | Menace | 200% Enemy Supply | Ep 2", "date": "2026-12-01", "url": "u"}]) == "MENACE"
+    _, body = draft.first_touch("Chan", facts(), "rf-cr-chan", config.settings(), game="MENACE")
+    assert "You've had MENACE on the channel lately" in body
+    _, body = draft.first_touch("Chan", facts(), "rf-cr-chan", config.settings())
+    assert "You cover a lot of strategy games" in body
+    assert 'went up on' not in body and "Before that" not in body   # no listed video titles in the email
 
 
 def test_facts_two_required_and_gap():
