@@ -1354,7 +1354,7 @@
     const shapes = ["fanout", "best", "squad"].map((s) => pill(Swarm.LABEL[s], sel.shape === s, () => {
       sel.shape = s; sel.size = Swarm.SIZES[s][0]; redo(); }));
     const est = h("p", { class: "swarm-est" });
-    const showEst = () => { est.textContent = Swarm.estimate(sel.shape, sel.size).text; };
+    const showEst = () => { est.textContent = Swarm.estimate(sel.shape, sel.size, state.swarm_calib).text; };
     let sizes;
     if (sel.shape === "fanout") {
       const n = h("input", { type: "number", min: 10, max: 200, value: sel.size, class: "swarm-items", "aria-label": "Number of items" });

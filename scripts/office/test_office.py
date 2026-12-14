@@ -3082,9 +3082,16 @@ class OversightTests(Base):
 
 class SwarmPureTests(unittest.TestCase):
     def test_shapes_sizes_and_estimates(self):
-        self.assertEqual(sw.estimate("fanout", 10)["x"], 2.0)
+        self.assertEqual(sw.estimate("fanout", 10)["x"], 2.5)           # per subagent plus the lead, not per item
+        self.assertEqual(sw.estimate("fanout", 12)["x"], 3.5)
         self.assertEqual(sw.estimate("fanout", 40)["text"],
-                         "About 8× a normal task's plan usage (40 items over up to 8 Sonnet subagents); uses 1 desk.")
+                         "About 8.5× a normal task's plan usage (40 items over up to 8 Sonnet subagents); uses 1 desk.")
+        self.assertIsNone(sw.factor([1.4, 1.2]))                         # too few measured swarms: formula only
+        self.assertEqual(sw.factor([1.4, 1.2, 2.0]), 1.4)
+        e = sw.estimate("fanout", 12, {"fanout": 1.4})
+        self.assertEqual((e["x"], e["base"]), (4.9, 3.5))
+        self.assertIn("adjusted to measured swarms", e["text"])
+        self.assertEqual(sw.estimate("best", 2, {"fanout": 1.4})["x"], 2.5)   # each shape has its own factor
         self.assertEqual((sw.estimate("best", 3)["x"], sw.estimate("best", 3)["desks"]), (3.5, 3))
         self.assertEqual((sw.estimate("squad", 2)["x"], sw.estimate("squad", 2)["desks"]), (3.0, 3))
         for shape, size in (("fanout", 9), ("best", 4), ("best", 1), ("squad", 4), ("swarm", 2)):
@@ -3338,11 +3345,13 @@ class SwarmTests(Base):
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_page_estimate_matches_the_office(self):
         cases = [("fanout", 10), ("fanout", 37), ("best", 2), ("best", 3), ("squad", 1), ("squad", 3)]
-        script = "require(process.argv[1]); console.log(JSON.stringify(JSON.parse(process.argv[2]).map(([s, n]) => globalThis.Swarm.estimate(s, n))))"
-        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "swarm.js"), json.dumps(cases)],
-                           capture_output=True, text=True, timeout=30)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(json.loads(r.stdout), [sw.estimate(a, b) for a, b in cases])
+        for calib in (None, {"fanout": 1.37, "squad": 0.8}):
+            script = ("require(process.argv[1]); const c = JSON.parse(process.argv[3]); console.log(JSON.stringify("
+                      "JSON.parse(process.argv[2]).map(([s, n]) => globalThis.Swarm.estimate(s, n, c))))")
+            r = subprocess.run(["node", "-e", script, str(HERE / "web" / "swarm.js"), json.dumps(cases), json.dumps(calib)],
+                               capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(json.loads(r.stdout), [sw.estimate(a, b, calib) for a, b in cases])
 
 
 class PullTests(Base):
@@ -3393,6 +3402,55 @@ class PullTests(Base):
         o.pull_t = 0
         o.update_tick()
         self.assertEqual(len(self.calls.read_text().split()), 2)
+
+
+class MeterTests(Base):
+    """2026-12-13: the CLI's total_cost_usd and modelUsage add up over a session (resumes and restarts too), so the
+    log's figures could not give one run's cost. The office now records each run's own share."""
+
+    @staticmethod
+    def ev(sid, cost, tin, tout):
+        return {"session_id": sid, "total_cost_usd": cost,
+                "modelUsage": {"claude-sonnet-x": {"inputTokens": tin, "outputTokens": tout, "costUSD": cost}}}
+
+    def test_each_run_is_its_own_share_per_session(self):
+        o, w = self.o, self.o.workers["alpha"]
+        self.assertEqual(o._meter(w, self.ev("A", 0.5, 100, 10))["cost"], 0.5)
+        r = o._meter(w, self.ev("A", 0.8, 160, 14))
+        self.assertEqual((r["cost"], r["in"], r["out"]), (0.3, 60, 4))
+        self.assertEqual(o._meter(w, self.ev("B", 0.2, 50, 5))["cost"], 0.2)   # a fan-out's fresh session
+        self.assertEqual(o._meter(w, self.ev("A", 1.0, 200, 20))["cost"], 0.2)  # back on A: B does not leak in
+        o.save()                                                                 # the totals survive a restart
+        o2 = office.Office(office.load_roles(roles_dir()), home=o.home)
+        self.assertEqual(o2._meter(o2.workers["alpha"], self.ev("A", 1.25, 250, 25))["cost"], 0.25)
+
+    def test_the_log_carries_run_and_session_figures_and_solo_runs_feed_the_baseline(self):
+        o = self.o
+        o.assign("alpha", "a message from Ben")
+        self.assertTrue(wait(lambda: o.workers["alpha"].runs and not o.workers["alpha"].running))
+        res = [json.loads(l) for l in Path(o.log_path).read_text().splitlines() if '"ev": "result"' in l][-1]
+        for k in ("run_cost", "run_in", "run_out", "session_cost"):
+            self.assertIn(k, res)
+        self.assertEqual(o.meter["solo"]["alpha"], [res["run_cost"]])
+        self.assertEqual(o._baseline("alpha"), (None, 1, None))                  # fewer than 5: no baseline yet
+
+    def test_a_done_swarm_records_its_multiplier_and_three_adjust_the_estimate(self):
+        o = self.o
+        o.usage.update(ok_t=time.time(), pct=10.0)
+        o.meter["solo"] = {"beta": [0.04, 0.05, 0.05, 0.06, 0.05]}             # alpha has none: every role's median
+        before = sw.estimate("fanout", 12)["x"]
+        for i in range(3):
+            s = o.swarm_start("alpha", f"Check links on these 12 guides ({i})", "fanout", 12)
+            self.assertTrue(wait(lambda: o._swarm(s["id"])["state"] == "done", 10), o._swarm(s["id"]))
+            self.assertEqual(o._swarm(s["id"])["measured"], 2.0)             # 0.1 over a 0.05 median
+        done = [json.loads(l) for l in Path(o.log_path).read_text().splitlines() if '"ev": "swarm-done"' in l][-1]
+        self.assertEqual((done["measured"], done["baseline"], done["baseline_n"], done["baseline_of"]),
+                         (2.0, 0.05, 5, "all roles"))
+        self.assertEqual(o.meter["calib"]["fanout"], [round(2.0 / before, 3)] * 3)
+        calib = o.snapshot()["swarm_calib"]
+        self.assertEqual(calib, {"fanout": round(2.0 / before, 3)})
+        self.assertEqual(sw.estimate("fanout", 12, calib)["x"], 2.0)            # the next estimate matches what it used
+        self.assertNotIn("alpha", o.meter["solo"])                             # swarm runs never feed the baseline
 
 
 if __name__ == "__main__":

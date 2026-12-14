@@ -24,6 +24,9 @@ FANOUT_PER_AGENT = 5      # items per subagent; also the usage estimate (items /
 FANOUT_AGENTS_MAX = 8     # hard ceiling on parallel subagents in one run
 BEST_SIZES = (2, 3)
 SQUAD_SIZES = (1, 2, 3)   # teammates besides the lead
+LEAD_SHARE = 0.5          # a fan-out's lead reads, splits and merges: about half a task on top of its subagents
+CALIB_MIN = 3             # measured swarms of a shape needed before they adjust its estimate
+CALIB_KEEP = 10           # the rolling window of measured/formula ratios kept per shape
 RUN_MAX_S = 60 * 60       # a squad or best-of-N is stopped after 60 minutes
 WAIT_MAX_S = 2 * 3600     # a swarm still waiting for desks after 2 hours gives them back
 JUDGE_SHARE = 0.5         # a judge run reads diffs only: about half a normal task
@@ -62,20 +65,34 @@ def desks(shape, size):
     return {"solo": 1, "fanout": 1, "best": size, "squad": size + 1}[shape]
 
 
-def estimate(shape, size):
-    """Plan usage as a multiple of one normal task (the report's multipliers), in plain words."""
+def factor(ratios):
+    """The calibration factor for a shape: the median of its last measured/formula ratios, once there are enough."""
+    r = sorted(float(x) for x in (ratios or [])[-CALIB_KEEP:] if x)
+    if len(r) < CALIB_MIN:
+        return None
+    m = len(r) // 2
+    return round(r[m] if len(r) % 2 else (r[m - 1] + r[m]) / 2, 3)
+
+
+def estimate(shape, size, calib=None):
+    """Plan usage as a multiple of one normal task, in plain words. The formula (the report's multipliers; a fan-out
+    costs per subagent, not per item) is scaled by calib = {shape: factor}, the median of measured swarms."""
     size = check(shape, size)
     if shape == "solo":
         x, how = 1.0, "one worker"
     elif shape == "fanout":
-        x, how = max(1.0, size / FANOUT_PER_AGENT), f"{size} items over up to {agents_for(size)} Sonnet subagents"
+        a = agents_for(size)
+        x, how = a + LEAD_SHARE, f"{size} items over up to {a} Sonnet subagents"
     elif shape == "best":
         x, how = size + JUDGE_SHARE, f"{size} tries plus a judge"
     else:
         x, how = size + 1.0, f"a lead and {size} teammate{'s' if size > 1 else ''}"
+    base, f = x, (calib or {}).get(shape) if shape != "solo" else None
+    if f:
+        x, how = round(base * f, 1), how + "; adjusted to measured swarms"
     n = desks(shape, size)
     xs = f"{x:.1f}".rstrip("0").rstrip(".")
-    return {"x": x, "desks": n,
+    return {"x": x, "base": base, "desks": n,
             "text": f"About {xs}× a normal task's plan usage ({how}); uses {n} desk{'s' if n > 1 else ''}."}
 
 
