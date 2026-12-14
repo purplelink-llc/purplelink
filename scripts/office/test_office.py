@@ -1925,6 +1925,122 @@ class OutOfUsageTests(Base):
         self.assertIn('id="acct"', (HERE / "web" / "index.html").read_text())
 
 
+import hourly  # noqa: E402
+
+
+class HourlyDigestTests(Base):
+    """Ben 2026-12-13: a digest written each hour, stored and never pushed, read later on the page or over MCP."""
+    KEY = "2026-12-13T14"
+
+    def events(self):
+        t = hourly.hour_start(self.KEY) + 60
+        pr = "https://github.com/purplelink-llc/purplelink/pull/1190"
+        return [{"ev": "start", "role": "alpha", "t": t}, {"ev": "start", "role": "beta", "t": t},
+                {"ev": "done", "role": "alpha", "id": "d1", "task": "Fix the page", "line": "Fixed the header.", "ok": True, "t": t},
+                {"ev": "done", "role": "beta", "id": "d2", "task": "Pick a colour", "line": "partial.", "ok": True,
+                 "needs_ben": "which colour?", "t": t},
+                {"ev": "done", "role": "gamma", "id": "d3", "t": t},                       # an old event: from the tray
+                {"ev": "manager-ship", "job": "j", "role": "alpha", "state": "pr_open", "pr": pr, "why": "", "t": t},
+                {"ev": "manager-pr", "job": "j", "role": "alpha", "state": "merged", "pr": pr, "why": "", "t": t + 1},
+                {"ev": "ask-auto", "role": "gamma", "q": "which order?", "reply": "alphabetical", "t": t},
+                {"ev": "auto-perm", "role": "alpha", "pattern": "Bash(jq:*)", "grant": "Bash(jq:*)", "decision": "once", "why": "narrow", "t": t},
+                {"ev": "perm-grant", "role": "beta", "pattern": "Bash(ps:*)", "scope": "role", "t": t},
+                {"ev": "ci-poll-error", "error": "tls: failed", "t": t}, {"ev": "ci-poll-error", "error": "tls: failed", "t": t},
+                {"ev": "idea", "state": "sent", "roles": ["alpha"], "t": t}, {"ev": "push", "role": "beta", "t": t}]
+
+    def test_grouping(self):
+        done = [{"id": "d3", "task": "Old task", "text": "**Wrote** the notes.\nNEEDS BEN: x", "ok": False,
+                 "pr": {"url": "https://github.com/o/r/pull/7", "number": 7, "state": "merged"}}]
+        h = hourly.build(self.KEY, self.events(), done, waiting={"beta": "which colour?"})
+        self.assertEqual((h["date"], h["hour"], h["runs"]), ("2026-12-13", 14, 2))
+        sec = {s["title"]: s["lines"] for s in h["sections"]}
+        self.assertEqual([l["text"] for l in sec["Finished"]],
+                         ["Fixed the header.", "partial.", "Wrote the notes. (failed)"])
+        self.assertEqual(hourly.build(self.KEY, [{"ev": "done", "role": "a", "task": "Self-start: pick one", "t": 1}])
+                         ["sections"][0]["lines"][0]["text"], "pick one")
+        self.assertEqual(sec["Finished"][2]["url"], "https://github.com/o/r/pull/7")      # the tray's {url, ...}
+        self.assertEqual([l["text"] for l in sec["Pull requests"]], ["PR 1190 merged"])        # one line per PR, last state
+        self.assertEqual(sec["Pull requests"][0]["url"], "https://github.com/purplelink-llc/purplelink/pull/1190")
+        self.assertEqual([l["text"] for l in sec["Asks"]],
+                         ["which colour? (still open)", "which order? (decided for you: alphabetical)"])
+        self.assertEqual([l["text"] for l in sec["Permissions"]],
+                         ["Bash(jq:*) allowed once: narrow", "You allowed Bash(ps:*) for good"])
+        self.assertEqual([l["text"] for l in sec["Errors and holds"]], ["ci-poll-error: tls: failed (x2)"])
+        self.assertEqual([l["text"] for l in sec["Ideas"]], ["Idea sent to alpha"])
+        md = hourly.to_md(h, {"alpha": "Ada"})
+        self.assertIn("# 2026-12-13 14:00", md)
+        self.assertIn("- Ada: PR 1190 merged (https://github.com/purplelink-llc/purplelink/pull/1190)", md)
+
+    def test_empty_hours_write_nothing(self):
+        self.assertIsNone(hourly.build(self.KEY, [], []))
+        self.assertIsNone(hourly.build(self.KEY, [{"ev": "push", "t": 1}, {"ev": "backlog-add", "t": 1}], []))
+
+    def test_tick_writes_finished_hours_skips_empty_ones_and_never_pushes(self):
+        o = self.o
+        pushed, orig = [], ap.push
+        ap.push = lambda *a, **k: pushed.append(a) or True
+        try:
+            prev = hourly.hour_key(time.time() - 3600)
+            three = hourly.hour_key(time.time() - 3 * 3600)
+            o.hourly_last = hourly.hour_key(time.time() - 4 * 3600)
+            with open(o.log_path, "a") as f:
+                for k in (three, prev):
+                    f.write(json.dumps({"ev": "start", "role": "alpha", "t": hourly.hour_start(k) + 5}) + "\n")
+                f.write(json.dumps({"ev": "start", "role": "alpha", "t": time.time()}) + "\n")   # this hour: not yet
+            wrote = o.hourly_tick()
+        finally:
+            ap.push = orig
+        self.assertEqual(wrote, [three, prev])                         # the hour between had nothing: no file
+        self.assertEqual(o.hourly_last, prev)
+        self.assertEqual(o.hourly_tick(), [])                          # once per hour
+        files = sorted(p.name for p in hourly.root(o.home).rglob("*.json"))
+        self.assertEqual(len(files), 2)
+        self.assertEqual(pushed, [])
+        self.assertTrue(any(p.suffix == ".md" for p in hourly.root(o.home).rglob("*")))
+        got = hourly.read(o.home)
+        self.assertEqual([h["key"] for h in got], [prev, three])        # newest first
+        self.assertEqual([h["key"] for h in hourly.read(o.home, since=three)], [prev])
+
+    def test_prune_keeps_thirty_days_and_only_day_folders(self):
+        r = hourly.root(self.o.home)
+        for name in ("2026-10-01", "2026-11-14", "2026-11-13", "notes"):
+            (r / name).mkdir(parents=True, exist_ok=True)
+        now_t = time.mktime(time.strptime("2026-12-13 12", "%Y-%m-%d %H"))
+        self.assertEqual(hourly.prune(self.o.home, now=now_t), ["2026-10-01", "2026-11-13"])
+        self.assertEqual(sorted(p.name for p in r.iterdir()), ["2026-11-14", "notes"])
+
+    def test_api_and_mcp(self):
+        hourly.write(self.o.home, hourly.build(self.KEY, self.events(), []))
+        self.assertEqual([h["key"] for h in hourly.read(self.o.home, since="2026-12-13")], [self.KEY])
+        self.assertEqual(hourly.read(self.o.home, since=self.KEY), [])
+        src = (HERE / "office.py").read_text()
+        self.assertIn('"/api/digest/hours"', src)
+        mcp = (HERE / "mcp_server.py").read_text()
+        self.assertIn('"hourly": {"type": "boolean"', mcp)
+        self.assertIn("/api/digest/hours?", mcp)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_unread_count_and_days_in_the_page(self):
+        script = r"""
+        require(process.argv[1]);
+        const H = globalThis.Hours;
+        const hs = [{ key: "2026-12-13T14", date: "2026-12-13" }, { key: "2026-12-12T09", date: "2026-12-12" },
+                    { key: "2026-12-13T09", date: "2026-12-13" }];
+        console.log(JSON.stringify({ none: H.unread([], "x"), first: H.unread(hs, null), some: H.unread(hs, "2026-12-13T09"),
+          all: H.unread(hs, "2026-12-13T14"), days: H.days(hs).map((d) => [d.date, d.hours.map((h) => h.key)]) }));
+        """
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "hours.js")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {"none": 0, "first": 1, "some": 1, "all": 0, "days": [
+            ["2026-12-13", ["2026-12-13T14", "2026-12-13T09"]], ["2026-12-12", ["2026-12-12T09"]]]})
+        html = (HERE / "web" / "index.html").read_text()
+        self.assertLess(html.index("hours.js"), html.index("office.js"))
+        self.assertIn('id="btn-log"', html)
+        js = (HERE / "web" / "office.js").read_text()
+        for needle in ("Since you last looked", "office.logSeen", "openDog(who.id)", 'rel: "noopener noreferrer"'):
+            self.assertIn(needle, js)
+
+
 class AutopilotMcpTests(unittest.TestCase):
     def test_new_tools_and_still_no_approve(self):
         import mcp_server

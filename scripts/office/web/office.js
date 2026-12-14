@@ -694,6 +694,7 @@
     const logEl = body.querySelector(".log");
     const logBottom = !logEl || logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
     const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet() : sheet.kind === "perms" ? permsSheet()
+      : sheet.kind === "log" ? logSheet()
       : sheet.kind === "idea" ? ideaSheet() : addSheet();
     if (!kids) return;
     body.replaceChildren(...kids.flat().filter(Boolean));
@@ -722,6 +723,7 @@
     if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.recommend, w.ask_ctx, w.perm_request, w.queue]), state.done, state.proposals,
       state.jobs, state.unassigned_queue, state.digest && state.digest.t, state.gate];
     if (sheet.kind === "perms") { permBadge(); return [permQueue().map((c) => c.key), [...gone].filter((k) => k.startsWith("pq:")), sheet.pq]; }
+    if (sheet.kind === "log") return [hoursList.length, hoursList[0] && hoursList[0].key, sheet.logSeen];
     if (sheet.kind === "idea") return [state.ideas, state.router_busy, inboxItems().length, [...(sheet.removed || [])], sheet.routing];
     return [state.rooms];
   }
@@ -1436,6 +1438,67 @@
     else if (["arrowright", "arrowleft", "arrowdown", "arrowup"].includes(k) && !e.target.closest(".pq-small")) { e.preventDefault(); permSkip(g); }
   });
 
+  // ---------- the Log (Ben 2026-12-13): an hourly digest, stored and never pushed. Newest first; today open, older
+  // days folded; a marker where Ben last looked; an unread count on the clock in the top bar.
+  let hoursList = [];
+  const SEEN = "office.logSeen";
+  function logBadge() {
+    let seen = null;
+    try { seen = localStorage.getItem(SEEN); } catch (e) { /* private mode: no memory, no badge */ }
+    const n = Hours.unread(hoursList, seen), b = $("log-count");
+    b.textContent = n > 99 ? "99+" : String(n);
+    b.hidden = !n;
+    $("btn-log").setAttribute("aria-label", n ? `Log, ${n} new ${n === 1 ? "hour" : "hours"}` : "Log: what happened each hour");
+  }
+  function loadHours() {
+    return api("GET", "/api/digest/hours?limit=720").then((d) => {
+      hoursList = d.hours || [];
+      logBadge();
+      if (sheet.kind === "log") { sheet.sig = ""; renderSheet(); }
+    }).catch(() => {});
+  }
+  function openLog() {
+    let seen = null;
+    try { seen = localStorage.getItem(SEEN); } catch (e) { /* no memory */ }
+    sheet.logSeen = seen;
+    openSheet("log", null, null);
+    loadHours().then(() => {
+      try { if (hoursList[0]) localStorage.setItem(SEEN, hoursList[0].key); } catch (e) { /* no memory */ }
+      logBadge();
+    });
+  }
+  function logLine(ln) {
+    const who = ln.role ? workerOf(ln.role) : null;
+    return h("li", {},
+      who ? h("button", { class: "linkish who", type: "button", on: { click: () => openDog(who.id) } }, who.name) : null,
+      who ? " " : null, ln.text,
+      typeof ln.url === "string" && /^https:\/\//.test(ln.url) ? h("a", { class: "pr-link", href: ln.url, target: "_blank", rel: "noopener noreferrer" }, ` PR ${ln.url.split("/").pop()}`) : null);
+  }
+  function hourCard(hr) {
+    return h("article", { class: "hour" },
+      h("h4", {}, `${String(hr.hour).padStart(2, "0")}:00`, h("span", { class: "muted small" }, ` · ${hr.runs} ${hr.runs === 1 ? "run" : "runs"}`)),
+      ...hr.sections.map((s) => h("div", { class: "hour-sec" }, h("p", { class: "hour-title" }, s.title),
+        h("ul", { class: "hour-lines" }, ...s.lines.slice(0, 12).map(logLine),
+          s.lines.length > 12 ? h("li", { class: "muted" }, `and ${s.lines.length - 12} more`) : null))));
+  }
+  function logSheet() {
+    head(h("span", { class: "head-ico" }, svgIcon("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3.5 2")), "Log",
+      hoursList.length ? `${hoursList.length} hours stored, 30 days kept` : null);
+    if (!hoursList.length) return [h("p", { class: "empty" }, "Nothing yet. Each hour with activity is written here a minute after it ends.")];
+    const today = new Date().toLocaleDateString("en-CA"), seen = sheet.logSeen;
+    let marked = !seen;
+    return Hours.days(hoursList).map((d) => {
+      const kids = [];
+      for (const hr of d.hours) {
+        if (!marked && hr.key <= seen) { marked = true; kids.push(h("p", { class: "seen-mark" }, "Since you last looked")); }
+        kids.push(hourCard(hr));
+      }
+      const label = d.date === today ? "Today" : new Date(d.date + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      return h("details", { class: "log-day", "data-keep": `log-${d.date}`, ...(d.date === today ? { open: "" } : {}) },
+        h("summary", {}, label, h("span", { class: "muted small" }, ` · ${d.hours.length} ${d.hours.length === 1 ? "hour" : "hours"}`)), ...kids);
+    });
+  }
+
   // Keys in the inbox: J/K move, A approves, R rejects, Enter takes the suggestion, E opens. Never while typing.
   dlg.addEventListener("keydown", (e) => {
     if (sheet.kind !== "inbox" || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -1645,6 +1708,7 @@
 
   $("btn-inbox").addEventListener("click", () => openInbox());
   $("btn-perms").addEventListener("click", () => openPerms());
+  $("btn-log").addEventListener("click", () => openLog());
   $("btn-add").addEventListener("click", () => openAdd("worker", room));
 
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {
@@ -1654,6 +1718,8 @@
     drawRoom();
     setInterval(tickClock, 20000);
     connect();
+    loadHours();
+    setInterval(loadHours, 5 * 60 * 1000);
     requestAnimationFrame(step);
   });
 })();
