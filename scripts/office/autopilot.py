@@ -972,3 +972,45 @@ def set_tools_line(path, tools):
     tmp = Path(path).with_name(f".{Path(path).name}.tmp")
     tmp.write_text(head + sep + "\n".join(lines) + sep2 + body)
     tmp.replace(path)
+
+
+# ---------- commands a worker asks Ben to run (2026-12-14) ----------
+# Ben thought he had run two cp commands and had not. The page shows each command with a Copy button, and a
+# "Done, check it" button starts a read-only check. The office never runs these commands itself.
+_CMD_START = re.compile(r"^\s*(?:\$\s*)?(?:sudo\s+)?(?:cp|mv|ln|chmod|chown|mkdir|brew|launchctl|defaults|xattr|codesign|"
+                        r"open|git|npm|pip3?|python3?|bash|sh|zsh|cat|tee|rsync|touch|install|plutil|security)\s+\S")
+
+
+def ben_commands(text, limit=8):
+    """Shell commands in a worker's reply for Ben to run: each fenced block is one command (its lines joined), and a
+    bare line that starts with a shell command outside a fence is one more. CHECK: lines are not commands."""
+    out, fence, block = [], None, []
+    for line in str(text or "").splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            if fence is None:
+                fence, block = s[3:].strip().lower(), []
+            else:
+                cmd = "\n".join(x for x in block if x.strip() and not x.strip().startswith("#")).strip()
+                if cmd and fence in ("", "bash", "sh", "zsh", "shell", "console", "command"):
+                    out.append(cmd.removeprefix("$ ")[:600])
+                fence = None
+            continue
+        if fence is not None:
+            block.append(line.rstrip())
+        elif _CMD_START.match(s) and not s.upper().startswith("CHECK:"):
+            out.append(s.strip("`").removeprefix("$ ")[:600])
+    seen = []
+    for c in out:
+        if c not in seen:
+            seen.append(c)
+    return seen[:limit]
+
+
+def check_line(text):
+    """The read-only command a worker gives to confirm Ben ran its commands: the last 'CHECK: <command>' line."""
+    for raw in str(text or "").splitlines()[::-1]:
+        s = _clean(raw)
+        if s.upper().startswith("CHECK:"):
+            return s.split(":", 1)[1].strip().strip("`")[:400] or None
+    return None

@@ -1022,6 +1022,20 @@
   }
   // The context behind a question, compact: one "why" line, the worker's options as tap-to-fill choices with what
   // each one does, and up to three things it found. The full report stays one tap away.
+  // Commands a worker asks Ben to run: one block each with Copy, and "Done, check it" (the worker then checks,
+  // read-only). The office never runs them itself.
+  function cmdBlocks(cmds, check, doneId) {
+    if (!cmds || !cmds.length) return null;
+    const copy = (c) => navigator.clipboard.writeText(c).then(() => toast("Copied", null)).catch(() => toast("Copy failed: select the text", null));
+    const done = btn("Done, check it", "btn-primary", () => api("POST", "/api/done/ran", { id: doneId })
+      .then(() => { toast("Sent: it will check and report back", null); done.disabled = true; }).catch((e) => toast(e.message, null)));
+    return h("div", { class: "cmds" },
+      h("p", { class: "muted small" }, cmds.length > 1 ? `Run these ${cmds.length} commands in Terminal, in order:` : "Run this in Terminal:"),
+      ...cmds.map((c) => h("div", { class: "cmd" }, h("pre", {}, h("code", {}, c)), btn("Copy", "", () => copy(c)))),
+      check ? h("p", { class: "muted small" }, "It will check with: ", h("code", {}, check)) : null,
+      h("div", { class: "acts" }, done));
+  }
+
   function askContext(w, field) {
     const c = w.ask_ctx;
     if (!c || !(c.why || (c.options || []).length || (c.found || []).length)) return null;
@@ -1040,6 +1054,7 @@
       h("div", { class: "text" }, plain(w.last_result.text, 3000))));
     if (more.length) kids.push(h("details", { class: "ctx-more", "data-keep": `ctx-more-${w.id}`, open: !(c.options || []).length ? "" : null },
       h("summary", {}, "What it found"), ...more));
+    if (w.ask_cmds) kids.unshift(cmdBlocks(w.ask_cmds.commands, w.ask_cmds.check, w.ask_cmds.done));
     return h("div", { class: "ctx" }, ...kids);
   }
 
@@ -1255,6 +1270,8 @@
     if (item.type === "queue") { const q = item.q; return [h("p", { class: "muted small" }, [q.id, q.job, q.expires ? `expires ${q.expires}` : ""].filter(Boolean).join(" · "))]; }
     if (item.type === "done") {
       const d = item.d, more = [h("div", { class: "text" }, plain(d.text, 2000))];
+      if (d.commands && d.commands.length && d.status !== "ran") more.unshift(cmdBlocks(d.commands, d.check, d.id));
+      else if (d.status === "ran") more.unshift(h("p", { class: "muted small" }, "You ran its commands; it is checking."));
       if (d.pr) more.push(h("p", {}, h("a", { href: d.pr.url, target: "_blank", rel: "noopener noreferrer" }, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
       if (d.branch) more.push(h("p", { class: "muted small" }, d.branch));
       const ta = h("textarea", { rows: 2, "data-keep": `fu-${d.id}`, "aria-label": "Follow-up question" });
