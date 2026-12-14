@@ -39,6 +39,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import grow  # noqa: E402
+import hourly  # noqa: E402
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
 REPO = Path(os.environ.get("OFFICE_REPO", HERE.parent.parent))
 QUEUE_DIR = Path(os.environ.get("OFFICE_QUEUE_DIR", Path.home() / ".purplelink" / "queue"))
@@ -568,6 +569,7 @@ class Office:
         self.self_last = {}                 # role -> last self-start
         self.self_any = 0
         self.digest = None                  # {date, t, text}
+        self.hourly_last = None             # the last hour key the hourly digest looked at
         self.manager_proc = None
         self.seen = {"seeded": {}, "keys": {}}
         self.projects = {}
@@ -624,6 +626,7 @@ class Office:
         self.self_last = st.get("self_last") or {}
         self.self_any = st.get("self_any") or 0
         self.digest = st.get("digest")
+        self.hourly_last = st.get("hourly_last")     # the last hour key the hourly digest looked at
         self.signed_out = st.get("signed_out")
         self.signout_push_t = st.get("signout_push_t") or 0
         self.out_of_usage = st.get("out_of_usage")
@@ -650,7 +653,7 @@ class Office:
                 "ask_kind": w.ask_kind, "ask_t": w.ask_t, "auto_perms": list(w.auto_perms)} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
-                "self_any": self.self_any, "digest": self.digest, "links": list(self.links), "ideas": list(self.ideas),
+                "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "links": list(self.links), "ideas": list(self.ideas),
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
@@ -1589,7 +1592,9 @@ class Office:
                 self.jobs.append(job)
             d["manager"] = d["manager"] or "waiting for review"
             self.jobs = self.jobs[-100:]
-        self.log(ev="done", role=rid, id=d["id"], origin=d["origin"], branch=m["branch"], proposals=len(m["proposals"]))
+        self.log(ev="done", role=rid, id=d["id"], origin=d["origin"], branch=m["branch"], proposals=len(m["proposals"]),
+                 task=ap.clip(d["task"], 160), line=ap.clip(hourly.first_line(text), 160), ok=ok,
+                 needs_ben=ap.clip(d["needs_ben"], 200) if d["needs_ben"] else None)
 
     def _refill(self, rid, tasks):
         """NEXT: lines go to the worker's own backlog (in-role by the rules; gated and counted like any backlog item),
@@ -2534,6 +2539,51 @@ class Office:
         return self._trigger("queue", events)
 
     # --- morning digest ---
+    def hourly_tick(self):
+        """At each new hour: the hours not yet looked at (at most a day back) are grouped from log.jsonl and stored
+        under digest/hourly. Never pushed. Empty hours write nothing. Folders older than 30 days are pruned."""
+        cur = hourly.hour_key(now())
+        last = getattr(self, "hourly_last", None) or hourly.hour_key(now() - 7200)   # first run: the hour just ended
+        if last >= hourly.hour_key(now() - 3600):
+            return []
+        keys, t = [], max(hourly.hour_start(last) + 3600, now() - 25 * 3600)
+        while hourly.hour_key(t) < cur:
+            keys.append(hourly.hour_key(t))
+            t = hourly.hour_start(hourly.hour_key(t)) + 3600
+        if not keys:
+            return []
+        lo, hi = hourly.hour_start(keys[0]), hourly.hour_start(keys[-1]) + 3600
+        per = {k: [] for k in keys}
+        jobs = {j.get("id"): j for j in self.jobs}
+        try:
+            with open(self.log_path) as f:
+                for line in f:
+                    try:
+                        e = json.loads(line)
+                    except ValueError:
+                        continue
+                    if lo <= e.get("t", 0) < hi:
+                        if not e.get("role") and e.get("job") in jobs:
+                            e["role"] = jobs[e["job"]].get("role")
+                        per.setdefault(hourly.hour_key(e["t"]), []).append(e)
+        except OSError:
+            return []
+        names = {rid: r["name"] for rid, r in self.roles.items()}
+        waiting = {rid: w.waiting_ben for rid, w in self.workers.items() if w.waiting_ben}
+        wrote = []
+        for k in keys:
+            h = hourly.build(k, per.get(k, []), list(self.done), waiting)
+            if h:
+                hourly.write(self.home, h, names)
+                wrote.append(k)
+        self.hourly_last = keys[-1]
+        hourly.prune(self.home)
+        if wrote:
+            self.log(ev="hourly", hours=wrote)
+            self.broadcast()
+        self.save()
+        return wrote
+
     def digest_tick(self, force=False):
         lt = time.localtime()
         today = time.strftime("%Y-%m-%d", lt)
@@ -2769,6 +2819,7 @@ FILES = {
     "/static/office.css": (HERE / "web" / "office.css", "text/css"),
     "/static/office.js": (HERE / "web" / "office.js", "text/javascript"),
     "/static/permq.js": (HERE / "web" / "permq.js", "text/javascript"),
+    "/static/hours.js": (HERE / "web" / "hours.js", "text/javascript"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
     "/static/icon-512.png": (HERE / "web" / "icon-512.png", "image/png"),
@@ -2903,6 +2954,16 @@ def make_handler(office, token, port):
                 return self._send(200, {"done": office.snapshot()["done"]})
             if path == "/api/proposals":
                 return self._send(200, {"proposals": office.snapshot()["proposals"]})
+            if path == "/api/digest/hours":
+                q = parse_qs(urlparse(self.path).query)
+                since = (q.get("since") or [None])[0]
+                try:
+                    limit = max(1, min(720, int((q.get("limit") or ["240"])[0])))
+                except ValueError:
+                    limit = 240
+                if since and not re.fullmatch(r"\d{4}-\d{2}-\d{2}(T\d{2})?", since):
+                    return self._send(400, {"error": "since is YYYY-MM-DD or YYYY-MM-DDTHH"})
+                return self._send(200, {"hours": hourly.read(office.home, since, limit)})
             if path == "/api/digest":
                 return self._send(200, office.digest or {"text": "No digest yet; the first one is written at "
                                                                  f"{office.cfg['digest_hour']:02d}:00."})
@@ -3006,13 +3067,13 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
            "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
            "holds": office.release_auth_holds, "perms": office.review_pending_perms,
-           "account": office.check_account}
+           "account": office.check_account, "hourly": office.hourly_tick}
     last = {}
     while True:
         for name, fn in fns.items():

@@ -32,6 +32,35 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
 - **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting (Ben's, backlog, events, self-start and
   the manager's reviews). Run log: `~/.purplelink/office/log.jsonl`.
 
+## Hourly log (Ben 2026-12-13: "a digest is written each hour that is not sent to me but is stored for me to read through later")
+
+**Writing**
+- A minute after each hour ends, `hourly.py` groups that hour of `log.jsonl` with no model call. It writes `~/.purplelink/office/digest/hourly/YYYY-MM-DD/HH.json`, which the page and the API read, and `HH.md`, the same as text.
+- An hour with nothing in it writes nothing.
+- Missed hours are caught up, at most a day back.
+- Day folders older than 30 days are pruned.
+- Nothing is ever pushed.
+
+**Each hour lists:**
+- the runs started;
+- what finished, as one line from each reply, with its PR;
+- PRs opened, merged or blocked;
+- asks, and how each was settled (still open, answered by Ben, or decided for him);
+- permission decisions (the office's and Ben's);
+- errors and holds, with repeats counted;
+- ideas routed.
+
+**The page**
+- The clock in the top bar opens the Log: hours newest first, today open and older days folded.
+- Worker names open that worker's card, and PR links open the PR.
+- A "Since you last looked" marker shows where Ben stopped. The last hour he opened is kept in `localStorage`, and the clock's badge counts the hours since then.
+
+**API and MCP**
+- `GET /api/digest/hours?since=YYYY-MM-DD[THH]&limit=N` returns hours newest first.
+- `office_digest` with `hourly: true` (plus `since` and `limit`) returns the same as text.
+
+The 08:00 morning digest is unchanged.
+
 ## Out of plan usage (2026-12-13)
 
 When the signed-in plan account runs out, Ben switches the worker CLI to another plan account with `claude auth login`, and switches back after the weekly reset.
