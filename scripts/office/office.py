@@ -41,6 +41,7 @@ sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import grow  # noqa: E402
 import hourly  # noqa: E402
+import bencmd  # noqa: E402
 import quiet as qt  # noqa: E402
 import swarm as sw  # noqa: E402
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
@@ -129,8 +130,10 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 - A command only Ben can run (outside your allowlist, such as copying into ~/Library): write each one as its own
   fenced ```bash block, one command per block, with absolute paths, and when it overwrites a file put a .bak copy
   first (cp /a/x.sh /a/x.sh.bak). Then add one line CHECK: <a read-only command that shows it worked>, for example
-  CHECK: grep -c NEW_LINE /Users/benampel/Library/Scripts/x.sh. The page gives Ben a Copy button for each block and a
-  "Done, check it" button that sends you back to run the check.
+  CHECK: grep -c NEW_LINE /Users/benampel/Library/Scripts/x.sh (one read-only command, no pipes). Ben can run each
+  block from the page after confirming it; the office refuses sudo, rm -r, launchctl, ssh, git push and the like, and
+  a cp or mv onto an existing file unless its .bak copy ran first. When all ran, the office runs your CHECK line and
+  sends you back to confirm.
 - When a task is done, end with up to 3 lines NEXT: <task> naming the next concrete, in-role, draft-only tasks you
   would do (one sitting each, specific enough to start without asking). They go to your own backlog; anything outward
   or outside your role belongs in a PROPOSE line instead.
@@ -214,6 +217,7 @@ Hard limits (the office adds these to every worker it hires):
 ROUTER_TOOLS_OFF = ["Bash", "Edit", "Write", "Read", "Grep", "Glob", "WebFetch", "WebSearch", "Task", "NotebookEdit",
                     "Skill", "TodoWrite"]
 
+CMD_OPEN_S = 3 * 86400        # a worker's commands can run from the page for 3 days, while they are its newest ask
 RAN_CHECK = ("Ben says done: he ran the commands you gave for your task \"{task}\":\n{cmds}\n\nCheck only that they "
              "worked, read-only (do not run them again or change anything): {check}. If everything is in place, reply "
              "one line CHECK OK: <what you saw>. If not, reply NEEDS BEN: the check failed: <exactly what is missing "
@@ -611,6 +615,7 @@ class Office:
         self.home = Path(home)
         self.home.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
+        self.cmd_lock = threading.Lock()     # one of Ben's commands at a time
         self.save_lock = threading.Lock()
         self._auth_ok_until = 0
         self._auth_logged_in = None       # loggedIn from the last `claude auth status`
@@ -2561,7 +2566,8 @@ class Office:
         d = {"id": ap.new_id(), "kind": "task", "role": rid, "task": (w.task or "")[:600], "origin": w.origin or BEN,
              "text": text[:3000], "ok": ok, "t": now(), "status": "new", "branch": m["branch"],
              "worktree": m["worktree"], "pr": None, "manager": None, "needs_ben": needs_ben(text),
-             "recommend": recommend(text), "commands": ap.ben_commands(text), "check": ap.check_line(text)}
+             "recommend": recommend(text), "commands": ap.ben_commands(text), "check": ap.check_line(text),
+             "runnable": ap.ben_commands(text, fenced_only=True)}     # only a command in its own block can run here
         if (ok and not d["needs_ben"]) or (not ok and ap.usage_limited(text, True)):
             d["status"] = "auto"           # accepted by the office; Ben can still reject or follow up from Recent
         for old in self.done:              # an earlier question this worker has moved past is settled
@@ -2701,7 +2707,91 @@ class Office:
 
     def _ask_cmds(self, rid):
         d = next((x for x in reversed(self.done) if x["role"] == rid and x.get("needs_ben")), None)
-        return {"done": d["id"], "commands": d["commands"], "check": d.get("check")} if d and d.get("commands") else None
+        return dict(self._cmd_view(d), done=d["id"]) if d and d.get("commands") else None
+
+    def _cmd_refusal(self, d, i, ok):
+        newest = next((x for x in reversed(self.done) if x["role"] == d["role"] and x.get("commands")), None)
+        if not d.get("needs_ben") or d.get("status") == "rejected" or newest is not d \
+                or now() - float(d.get("t") or 0) > CMD_OPEN_S:
+            return "it is not an open question any more"
+        cmd = d["commands"][i]
+        if cmd not in (d.get("runnable") or []):
+            return "it was not written in its own code block"
+        return bencmd.refusal(cmd, ok)
+
+    def _cmd_ok(self, d):
+        runs, cmds = d.get("cmd_runs") or {}, d.get("commands") or []
+        return [c for k, c in enumerate(cmds) if (runs.get(str(k)) or {}).get("rc") == 0]
+
+    def _check_auto(self, d):
+        written = [p for c in d.get("commands") or [] for p in bencmd.writes(c)]
+        return bool(d.get("check")) and bencmd.readonly_check(d["check"], written)
+
+    def _cmd_view(self, d):
+        """What the page shows per command: the text verbatim, its hash (the confirm must echo it), the paths it
+        writes, why it must go to Terminal (if so) and its last run here."""
+        runs, cmds, ok = d.get("cmd_runs") or {}, d.get("commands") or [], self._cmd_ok(d)
+        return {"commands": cmds, "check": d.get("check"), "check_run": d.get("check_run"),
+                "check_auto": self._check_auto(d),
+                "items": [{"cmd": c, "sha": bencmd.sha(c), "writes": bencmd.writes(c),
+                           "refuse": self._cmd_refusal(d, i, ok), "run": runs.get(str(i))}
+                          for i, c in enumerate(cmds)]}
+
+    def cmd_run(self, ask_id, idx, sha, confirm):
+        """Page only, Ben's tap after the confirm sheet: run one command stored with that open ask (never text from
+        the request) as Ben's user, /bin/zsh -c in $HOME, 120 s. When every command of the ask has run with exit 0 the
+        first time, run its CHECK line if it only reads files those commands wrote, and send the worker back to
+        confirm (read-only). One command at a time."""
+        if confirm is not True:
+            raise ValueError("confirm it on the sheet first")
+        d = self._done(ask_id)
+        cmds = d.get("commands") or []
+        try:
+            i = int(idx)
+        except (TypeError, ValueError):
+            raise ValueError("no such command") from None
+        if not 0 <= i < len(cmds):
+            raise ValueError("no such command")
+        cmd = cmds[i]
+        if sha != bencmd.sha(cmd):
+            raise ValueError("the command changed since the sheet showed it; open it again")
+        with self.cmd_lock:
+            why = self._cmd_refusal(d, i, self._cmd_ok(d))
+            if why:
+                self.log(ev="cmd-refused", role=d["role"], ask=ask_id, idx=i, sha=bencmd.sha(cmd), why=why)
+                raise ValueError(f"run this in Terminal yourself: {why}")
+            r = self._shell(cmd, bencmd.TIMEOUT_S)
+            runs = d.setdefault("cmd_runs", {})
+            runs[str(i)] = dict(r, t=now())
+            self.log(ev="cmd-run", role=d["role"], ask=ask_id, idx=i, sha=bencmd.sha(cmd), rc=r["rc"])
+            first_all_ok = d.get("status") != "ran" and len(self._cmd_ok(d)) == len(cmds)
+            if first_all_ok and self._check_auto(d):
+                d["check_run"] = dict(self._shell(d["check"], bencmd.CHECK_TIMEOUT_S), t=now())
+                self.log(ev="cmd-check", role=d["role"], ask=ask_id, sha=bencmd.sha(d["check"]), rc=d["check_run"]["rc"])
+        if first_all_ok:
+            self.done_action("ran", ask_id)      # one verify run per ask, not one per "Run again"
+        self.save()
+        self.broadcast()
+        return {"rc": r["rc"], "out": r["out"], "view": self._cmd_view(d)}
+
+    @staticmethod
+    def _shell(cmd, timeout):
+        env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+        path = env.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin").split(":")
+        env["PATH"] = ":".join([p for p in ("/opt/homebrew/bin", "/usr/local/bin") if p not in path] + path)  # brew
+        p = subprocess.Popen(["/bin/zsh", "-c", cmd], cwd=str(Path.home()), env=env, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        try:
+            out, _ = p.communicate(timeout=timeout)
+            rc = p.returncode
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)       # the shell and everything it started
+            except OSError:
+                pass
+            out, _ = p.communicate()
+            out, rc = (out or "") + f"\n(stopped after {timeout} s)", "timeout"
+        return {"rc": rc, "out": (out or "")[-2000:]}
 
     def done_action(self, action, did, text=None):
         """Page only: approve (accept), reject (closes an open PR, stops the manager) or follow up (a task for Ben)."""
@@ -2731,8 +2821,12 @@ class Office:
         self.log(ev="done-" + action, id=did, **({"reason": ap.clip(str(text), 200)} if action == "reject" and text else {}))
         if action == "ran":     # Ben ran them: the worker only checks (read-only), the office runs nothing itself
             cmds = "\n".join(f"- {c}" for c in d["commands"])
-            self.assign(d["role"], RAN_CHECK.format(task=ap.clip(d["task"], 200), cmds=cmds,
-                                                    check=d.get("check") or "(none given: check the files these touch)"))
+            task = RAN_CHECK.format(task=ap.clip(d["task"], 200), cmds=cmds,
+                                    check=d.get("check") or "(none given: check the files these touch)")
+            cr = d.get("check_run")
+            if cr:
+                task += f"\n\nThe office already ran your CHECK line: exit {cr['rc']}, output:\n{ap.clip(cr['out'], 1200)}"
+            self.assign(d["role"], task)
         if action == "followup":
             self.assign(d["role"], f"Follow-up from Ben on your task \"{ap.clip(d['task'], 200)}\" "
                                    f"(your result: \"{ap.clip(d['text'], 300)}\"): {text}")
@@ -3905,7 +3999,8 @@ class Office:
                     "out_of_usage": dict(self.out_of_usage, text=self.usage_text()) if self.out_of_usage else None,
                     "account": self.account,
                     "gate": g, "self_start": self.cfg["self_start"] and not (self.home / "NO_SELF_START").exists(),
-                    "done": [dict(d, suggest=suggest("done", d)) for d in list(self.done)[-60:][::-1]],
+                    "done": [dict(d, suggest=suggest("done", d), cmd_view=self._cmd_view(d) if d.get("commands") else None)
+                             for d in list(self.done)[-60:][::-1]],
                     "proposals": [dict(p, suggest=suggest("proposal", p))
                                   for p in self.proposals if p["status"] == "pending"][::-1],
                     "jobs": [{k: j.get(k) for k in ("id", "role", "branch", "state", "why", "pr_url", "done_id", "checks")}
@@ -4161,7 +4256,7 @@ def make_handler(office, token, port):
             path = urlparse(self.path).path
             # Approving, granting and growing the office happen only by Ben's click on the page, never over MCP.
             page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/",
-                                                "/api/idea/", "/api/auto/", "/api/swarm/"))
+                                                "/api/idea/", "/api/auto/", "/api/swarm/", "/api/cmd/"))
             if not self._guard(page_only=page_only):
                 return
             try:
@@ -4185,6 +4280,8 @@ def make_handler(office, token, port):
                     out = office.backlog_remove(body.get("role"), body.get("id"))
                 elif path == "/api/backlog/move":
                     out = office.backlog_move(body.get("role"), body.get("id"), body.get("to"))
+                elif path == "/api/cmd/run":       # page only (Origin + token), after the confirm sheet
+                    out = office.cmd_run(body.get("ask_id"), body.get("idx"), body.get("sha"), body.get("confirm"))
                 elif path in ("/api/done/approve", "/api/done/reject", "/api/done/followup", "/api/done/ran"):
                     out = office.done_action(path.rsplit("/", 1)[-1], body.get("id"), body.get("text"))
                 elif path in ("/api/perm/once", "/api/perm/always", "/api/perm/deny", "/api/perm/add",
