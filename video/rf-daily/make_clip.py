@@ -54,6 +54,7 @@ SEASON = "Full game Spring 2027"
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from crop_fit import fit_crop  # noqa: E402
 from rf_lint import lint  # noqa: E402
 from rf_voice import OUTRO, make_voice, spoken_intro  # noqa: E402
 
@@ -357,7 +358,12 @@ def main() -> int:
         print("GATE lint:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 4
 
-    x, y, cw, ch = L["crop"]
+    iw, ih = (int(v) for v in subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+         "-of", "csv=p=0:s=x", str(a.clip)], capture_output=True, text=True, check=True).stdout.strip().split("x"))
+    x, y, cw, ch = fit_crop(L["crop"], iw, ih)
+    if (x, y, cw, ch) != tuple(L["crop"]):
+        print(f"crop {L['crop']} does not fit the {iw}x{ih} capture; using {(x, y, cw, ch)}", file=sys.stderr)
     inputs = ["-ss", f"{start:.3f}", "-t", f"{body:.3f}", "-i", str(a.clip),
               "-ss", f"{start:.3f}", "-t", f"{body:.3f}", "-i", str(a.clip.with_suffix(".wav"))]
     for _, _, png in segs:
