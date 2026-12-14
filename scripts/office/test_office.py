@@ -2922,5 +2922,129 @@ class DrainTests(Base):
             os.environ.pop("FAKE_SLOW")
 
 
+class OversightTests(Base):
+    """2026-12-13, from the agent-office research: a hold after repeated denials, an undoable list of what the office
+    approved by itself, PR check states for the badges, batch approval, the inbox order and the help desk."""
+
+    def setUp(self):
+        super().setUp()
+        self.pushed = []
+        self._push, ap.push = ap.push, lambda *a, **k: self.pushed.append(a) or True
+
+    def tearDown(self):
+        ap.push = self._push
+        super().tearDown()
+
+    def test_three_denials_in_a_row_hold_the_worker_and_push_once(self):
+        w = self.o.workers["alpha"]
+        self.o._streak(w, True)
+        self.o._streak(w, False, ok=True)                      # a clean run resets
+        for _ in range(2):
+            self.o._streak(w, True)
+        self.assertFalse(w.held)
+        self.o._streak(w, True)
+        self.assertEqual((w.held, w.held_why), (True, "denials"))
+        self.o._streak(w, True)                                 # already held: no second push
+        self.assertTrue(wait(lambda: len(self.pushed) == 1))
+        time.sleep(0.2)
+        self.assertEqual(len(self.pushed), 1)
+        self.o.hold("alpha", False)
+        self.assertEqual((w.held, w.streak), (False, 0))
+        self.assertIn('"ev": "denial-hold"', Path(self.o.log_path).read_text())
+
+    def test_bens_deny_and_a_manager_block_count(self):
+        w = self.o.workers["beta"]
+        w.perm_request = {"id": "r", "patterns": ["Bash(jq:*)"], "task": "t", "t": time.time()}
+        self.o.perm_action("deny", "beta")
+        self.assertEqual(w.streak, 1)
+        self.o._block({"id": "j", "role": "beta", "done_id": None}, "the review said no", "abc")
+        self.assertEqual(w.streak, 2)
+        self.o._block({"id": "j2", "role": "beta", "done_id": None}, "repo list", "abc", kind="check")
+        self.assertEqual(w.streak, 2)                           # a plain check is not the worker's denial
+
+    def test_undo_an_auto_permission_and_the_office_asks_next_time(self):
+        o = self.o
+        o.cfg["auto_perm"] = True
+        o._grant("alpha", "Bash(jq:*)")
+        o._auto_note("perm", "alpha", "Bash(jq:*) for good", grant="Bash(jq:*)", scope="always", asked="Bash(jq:*)")
+        a = o.snapshot()["auto_recent"][0]
+        self.assertEqual(o.undo_auto(a["id"])["ok"], True)
+        self.assertNotIn("Bash(jq:*)", o.roles["alpha"]["tools"])
+        with self.assertRaises(ValueError):
+            o.undo_auto(a["id"])                                # once only
+        left = o._auto_perms(o.workers["alpha"], ["Bash(jq:*)"], {"Bash(jq:*)": "jq . x.json"}, [])
+        self.assertEqual(left, ["Bash(jq:*)"])                  # Ben decides from now on
+
+    def test_undo_an_auto_proposal_and_an_auto_answer(self):
+        o = self.o
+        p = {"id": "p1", "from_role": "alpha", "role": "alpha", "title": "Tidy the notes", "text": "Tidy the notes",
+             "t": time.time(), "status": "pending"}
+        o.proposals.append(p)
+        o.workers["alpha"].held = True                          # keep it from running during the test
+        self.assertTrue(o._proposal_auto(p))
+        a = next(x for x in o.auto_recent if x["kind"] == "proposal")
+        o.undo_auto(a["id"])
+        self.assertEqual(o.backlog("alpha"), [])
+        o._auto_note("ask", "beta", "which? -> A", q="which?", reply="A")
+        b = o.auto_recent[-1]
+        o.workers["beta"].held = True
+        o.undo_auto(b["id"])
+        self.assertIn("I take that back", list(o.workers["beta"].inbox)[0])
+        old = dict(o.auto_recent[-1], id="old", t=time.time() - office.AUTO_RECENT_S - 5)
+        o.auto_recent.append(old)
+        self.assertNotIn("old", [x["id"] for x in o.snapshot()["auto_recent"]])   # the list keeps 48 h
+
+    def test_pr_checks_reach_the_done_item(self):
+        o = self.o
+        o.done.append({"id": "d1", "role": "alpha", "task": "t", "text": "x", "ok": True, "status": "auto",
+                       "pr": {"url": "https://github.com/o/r/pull/7", "number": 7, "state": "pr_open"}})
+        o._set_done({"done_id": "d1", "checks": "passed"}, None)
+        self.assertEqual(o.done[-1]["pr"]["checks"], "passed")
+        self.assertEqual(o.done[-1].get("manager"), None)
+        o.done[-1]["status"] = "new"
+        o._set_done({"done_id": "d1", "state": "merged", "pr_url": "https://github.com/o/r/pull/7"}, "merged")
+        self.assertEqual(o.done[-1]["status"], "auto")                    # merged: nothing left to review
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_page_rules(self):
+        script = r"""
+        require(process.argv[1]); require(process.argv[2]);
+        const I = globalThis.Inbox, P = globalThis.PermQ;
+        const items = [{ type: "ask", key: "a" }, { type: "done", key: "d1", d: { ok: true, pr: { url: "u", number: 7 } } },
+          { type: "done", key: "dm", d: { ok: true, pr: { url: "u", number: 8, state: "merged" } } },
+          { type: "done", key: "d2", d: { ok: false, branch: "b" } }, { type: "perm", key: "p" }];
+        const s = I.sections(items);
+        const g = (p, n) => ({ key: p + (n || ""), pattern: p, narrow: n || null, ok: true, wide: !!n, who: [], t: 0 });
+        const q = [g("Bash(git:*)", 'Bash(git -C "/a/RubbleFront" worktree add:*)'),
+                   g("Bash(git:*)", 'Bash(git -C "/b/Tapefolio" worktree add:*)'), g("Bash(jq:*)"),
+                   g("Bash(git:*)", 'Bash(git -C "/c/X" log:*)')];
+        const ws = [{ id: "a", status: "idle", last_result: { ok: false, t: 5 } }, { id: "b", status: "working", last_result: { ok: false, t: 5 } },
+                    { id: "c", status: "idle", last_result: { ok: true, t: 5 } }, { id: "d", status: "idle", last_result: { ok: false, t: 9 } }];
+        console.log(JSON.stringify({
+          review: s.review.map((x) => x.key), needs: s.needs.map((x) => x.key),
+          waits: items.map(I.waitFor),
+          badges: [{ state: "merged" }, { checks: "failed", url: "u" }, { checks: "passed", url: "u" }, { url: "u" }, {}, null]
+            .map((p) => (I.prBadge(p) || {}).label || null),
+          batch: P.batch(q, q[0]).length, single: P.batch(q, q[2]).length, other: P.batch(q, q[3]).length,
+          help: I.helpDesk(ws, { d: 9 }) }));
+        """
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "inbox.js"), str(HERE / "web" / "permq.js")],
+                           capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {
+            "review": ["d1"], "needs": ["a", "dm", "d2", "p"],
+            "waits": ["Waiting for your answer", "Waiting for your review of PR #7", "Waiting for your review of PR #8",
+                      "Waiting for you: the run failed",
+                      "Waiting for your permission"],
+            "badges": ["Merged", "CI failed", "CI passed", "CI waiting", "Draft", None],
+            "batch": 2, "single": 1, "other": 1, "help": ["a"]})
+        html = (HERE / "web" / "index.html").read_text()
+        self.assertLess(html.index("inbox.js"), html.index("office.js"))
+        js = (HERE / "web" / "office.js").read_text()
+        for needle in ("Ready for review", "Needs you", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
+                       "document.title"):
+            self.assertIn(needle, js)
+
+
 if __name__ == "__main__":
     unittest.main()

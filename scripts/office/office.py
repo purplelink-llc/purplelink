@@ -153,6 +153,8 @@ AWAY = "Ben is away: go with your recommendation ({rec}). Note the choice in you
 
 
 NO_CI = "waiting for Ben: no CI"
+DENIAL_CAP = 3               # runs in a row that hit a denial or a block: the worker is held and Ben gets one push
+AUTO_RECENT_S = 48 * 3600    # the "Recently auto-approved" list on the page
 
 ROUTER_PROMPT = """You route one idea from Ben, the CEO, to the workers of his office. Pick the fewest workers who can
 act on it: 1 to 3, only workers whose role covers the work. Write each one a task it can finish in one sitting, inside
@@ -522,6 +524,7 @@ class Worker:
         self.ask_kind = None          # ASK-KIND of the open question: routine or ben
         self.ask_t = 0                # when the open question was asked
         self.auto_given = {}          # pattern -> time the office last allowed it (a repeat goes to Ben)
+        self.streak = 0               # runs in a row that hit a denial or a block; 3 holds the worker (DENIAL_CAP)
         self.auto_perms = deque(maxlen=6)   # recent decisions the office made, shown on the worker's card
         self.run_tools = []           # extra tools of the run in progress
         self.perm_request = None      # {id, patterns, refused, task} after a run hit a denied tool
@@ -599,6 +602,7 @@ class Office:
         self.projects = {}
         self.links = deque(maxlen=200)      # ASK/HANDOFF threads between workers, newest last
         self.ideas = deque(maxlen=20)       # Ben's ideas: the proposed routing, then where they went
+        self.auto_recent = deque(maxlen=300)  # what the office approved by itself (perms, asks, proposals): undoable
         self.router_lock = threading.Lock()
         self.load_projects()
         self.log_path.touch(exist_ok=True)
@@ -630,6 +634,7 @@ class Office:
             w.held = bool(s.get("held"))
             w.held_why = s.get("held_why") if w.held else None
             w.runs = s.get("runs", 0)
+            w.streak = s.get("streak", 0)
             w.perm_request = s.get("perm_request")
             if w.inbox:
                 self.order.append(rid)
@@ -646,6 +651,7 @@ class Office:
         self.unowned.extend(st.get("unowned") or [])
         self.links.extend(st.get("links") or [])
         self.ideas.extend(st.get("ideas") or [])
+        self.auto_recent.extend(st.get("auto_recent") or [])
         self.counts = st.get("counts") or self.counts
         self.self_last = st.get("self_last") or {}
         self.self_any = st.get("self_any") or 0
@@ -672,12 +678,13 @@ class Office:
                 "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN else []),
                 "pending_item": w.item if busy(w) and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
-                "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "held_why": w.held_why, "runs": w.runs,
+                "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "held_why": w.held_why, "runs": w.runs, "streak": w.streak,
                 "perm_request": w.perm_request,
                 "ask_kind": w.ask_kind, "ask_t": w.ask_t, "auto_perms": list(w.auto_perms)} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "links": list(self.links), "ideas": list(self.ideas),
+                "auto_recent": list(self.auto_recent),
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
@@ -1260,6 +1267,8 @@ class Office:
         with self.lock:
             w.held = bool(on)
             w.held_why = "ben" if on else None
+            if not on:
+                w.streak = 0
         if not on:
             self.schedule()
         self.save()
@@ -1630,7 +1639,8 @@ class Office:
             w.ask_kind = ap.ask_kind(text) if w.waiting_ben else None
             if w.waiting_ben and w.waiting_ben != asked_before:
                 w.ask_t = now()
-            self._denials(w, e.get("permission_denials") or [])
+            hit = self._denials(w, e.get("permission_denials") or [])
+            self._streak(w, hit, w.last_result["ok"])
             self._finished(w, text, w.last_result["ok"])
             if w.waiting_ben and w.waiting_ben != asked_before:
                 q, name = w.waiting_ben, w.role["name"]
@@ -1911,12 +1921,13 @@ class Office:
             p["held_why"] = why
             return False
         try:
-            self.backlog_add(p["role"], f"{p['title']}. {p['text']}" if p["text"] != p["title"] else p["title"],
-                             src="proposal")
+            item = self.backlog_add(p["role"], f"{p['title']}. {p['text']}" if p["text"] != p["title"] else p["title"],
+                                    src="proposal")
         except (KeyError, ValueError) as ex:
             p["held_why"] = str(ex)[:120]
             return False
         p["status"] = "auto"
+        self._auto_note("proposal", p["role"], ap.clip(p["title"], 160), item=(item or {}).get("id"), pid=p["id"])
         self.log(ev="proposal-auto", id=p["id"], role=p["role"], title=ap.clip(p["title"], 120), why=why)
         return True
 
@@ -1940,6 +1951,52 @@ class Office:
         if n:
             self.log(ev="done-auto", n=n)
         return n
+
+    def _auto_note(self, kind, rid, text, **kw):
+        self.auto_recent.append({"id": ap.new_id(), "kind": kind, "role": rid, "text": text, "t": round(now(), 1),
+                                 "undone": None, **kw})
+
+    def undo_auto(self, aid):
+        """Page only: one tap takes back something the office approved by itself. A permission is removed (and
+        from then on always asks Ben); an auto-answered question goes back to the worker as Ben's correction; an
+        auto-approved proposal leaves the backlog if it has not started."""
+        a = next((x for x in self.auto_recent if x["id"] == aid), None)
+        if not a:
+            raise KeyError(f"no auto decision {aid!r}")
+        if a.get("undone"):
+            raise ValueError("already taken back")
+        rid = a["role"]
+        w = self._worker(rid)
+        if a["kind"] == "perm":
+            grant = a["grant"]
+            with self.lock:
+                if grant in w.once_tools:
+                    w.once_tools.remove(grant)
+                g = self._grants()
+                e = g.setdefault(rid, {"add": [], "remove": []})
+                e["ask_only"] = sorted(set(e.get("ask_only") or []) | {grant})
+                self._save_grants(g)
+            if a.get("scope") == "always" and grant in self.roles[rid]["tools"]:
+                self.perm_action("remove", rid, grant)
+            out = "permission taken back; the office will ask you next time"
+        elif a["kind"] == "ask":
+            self.assign(rid, f"Message from Ben (CEO): the office answered your question \"{a.get('q')}\" for me with "
+                             f"\"{a.get('reply')}\". I take that back. Undo what you did because of it if you can, then "
+                             "ask me again with NEEDS BEN.")
+            out = "the worker was told to undo it and ask you again"
+        elif a["kind"] == "proposal":
+            try:
+                self.backlog_remove(rid, a.get("item"))
+                out = "removed from the backlog"
+            except (KeyError, ValueError):
+                raise ValueError("it already started; reject its result in Recent instead") from None
+        else:
+            raise ValueError("unknown kind")
+        a["undone"] = round(now(), 1)
+        self.log(ev="auto-undo", id=aid, kind=a["kind"], role=rid)
+        self.save()
+        self.broadcast()
+        return {"ok": True, "result": out}
 
     def proposal_action(self, action, pid, role=None):
         """Page only. Approve turns a proposal into a task for the chosen worker; it runs as Ben's (he clicked)."""
@@ -1991,7 +2048,28 @@ class Office:
         self.workers[rid].role = r
         return r
 
+    def _streak(self, w, hit, ok=True):
+        """Ben 2026-12-13 (from the agent-office research): after DENIAL_CAP runs in a row that hit a denial or a
+        block (the office's own grants included), the worker is held (held_why "denials") and Ben gets one push.
+        A clean run resets the count; so does Ben releasing the hold."""
+        rid = w.role["id"]
+        if not hit:
+            if ok:
+                w.streak = 0
+            return
+        w.streak += 1
+        if w.streak < DENIAL_CAP or (w.held and w.held_why == "denials"):
+            return
+        w.held, w.held_why = True, "denials"
+        self.log(ev="denial-hold", role=rid, streak=w.streak)
+        self._push_event(rid, {"kind": "error", "text": f"held: {w.streak} runs in a row were denied or blocked"})
+        link = self.page_link(f"dog={rid}")
+        threading.Thread(target=lambda: self.log(ev="push", role=rid, ok=ap.push(
+            f"Office: {w.role['name']} is on hold", f"{w.streak} runs in a row hit a denial or a block. Have a look, "
+            "then release the hold." + ("\nTap to open." if link else ""), click=link)), daemon=True).start()
+
     def _denials(self, w, denials):
+        """-> True when the run hit a real denial (a never-list tool, or a pattern the role does not have)."""
         rid = w.role["id"]
         g = self._grants().get(rid) or {}
         pats, refused, cmds = [], [], {}
@@ -2004,9 +2082,10 @@ class Office:
             elif p not in (g.get("denied") or []) and p not in w.role["tools"] + w.run_tools:
                 pats.append(p)
                 cmds[p] = str((d.get("tool_input") or {}).get("command") or "")
+        hit = bool(pats or refused)
         pats = self._auto_perms(w, pats, cmds, refused)
         if not (pats or refused):
-            return
+            return hit
         self.log(ev="perm-denied", role=rid, patterns=pats, refused=refused)
         if refused:
             self._push_event(rid, {"kind": "error", "text": "refused and never grantable: " + ", ".join(refused)})
@@ -2019,6 +2098,7 @@ class Office:
             if set(pats) - old:
                 threading.Thread(target=self._push_hand, args=(rid, w.role["name"], "needs permission: "
                                                                + ", ".join(pats)), daemon=True).start()
+        return True
 
     def _auto_perms(self, w, pats, cmds, refused):
         """Ben 2026-12-13: the office answers routine permission requests itself. Repo scripts, test runners, known
@@ -2031,10 +2111,13 @@ class Office:
         rid = w.role["id"]
         roots = [Path(WORKTREES).resolve(), Path(w.role["cwd"]).expanduser().resolve(), Path("/private/tmp")]
         left, given = [], []
+        ask_only = set((self._grants().get(rid) or {}).get("ask_only") or [])
         for p in pats:
             decision, why, grant = ap.auto_perm(p, cmds.get(p), roots, self._kit(), self.cfg.get("repos") or ())
             if decision in ("always", "once") and now() - w.auto_given.get(grant, 0) < 1800:
                 decision, why = "ask", "allowed by the office already and still refused: Ben decides"
+            if decision in ("always", "once") and (grant in ask_only or p in ask_only):
+                decision, why = "ask", "Ben took this back once: he decides"
             self.log(ev="auto-perm", role=rid, pattern=p, grant=grant, decision=decision, why=why)
             if decision == "deny":
                 refused.append(p)
@@ -2048,6 +2131,8 @@ class Office:
                     w.once_tools.append(grant)
                 given.append((grant, decision))
                 w.auto_perms.append({"pattern": grant, "scope": decision, "why": why, "t": round(now(), 1)})
+                self._auto_note("perm", rid, f"{grant} " + ("for good" if decision == "always" else "for one task"),
+                                grant=grant, scope=decision, asked=p)
                 self._push_event(rid, {"kind": "auto-perm", "text": f"auto-approved {grant} "
                                        + ("for good" if decision == "always" else "for this task") + f": {why}"})
         if given:
@@ -2148,6 +2233,8 @@ class Office:
                 if d:
                     d["decided"] = {"reply": rec, "t": round(now(), 1)}
             self.log(ev="ask-auto", role=rid, q=ap.clip(q, 200), reply=ap.clip(rec, 200))
+            self._auto_note("ask", rid, f"{ap.clip(q, 140)} -> {ap.clip(rec, 100)}", q=ap.clip(q, 400),
+                            reply=ap.clip(rec, 400))
             self.assign(rid, AWAY.format(rec=rec))
 
     def _perm_card(self, w, action, pattern, confirm, source):
@@ -2164,6 +2251,7 @@ class Office:
                 e["denied"] = sorted(set(e.get("denied") or []) | {source})
                 self._save_grants(g)
                 self.log(ev="perm-deny", role=rid, patterns=[source], via="queue")
+                self._streak(w, True)
             else:
                 pattern = self._checked(pattern or source, confirm)
                 # the narrowed form must still be inside what the worker asked for
@@ -2233,6 +2321,7 @@ class Office:
                 e["denied"] = sorted(set(e.get("denied") or []) | set(req["patterns"]))   # never asked again
                 self._save_grants(g)
                 self.log(ev="perm-deny", role=rid, patterns=req["patterns"])
+                self._streak(w, True)
             elif action in ("once", "always", "add"):
                 pattern = self._checked(pattern, confirm)
                 if action == "once":
@@ -2483,6 +2572,8 @@ class Office:
         A block from the review's own verdict, the PR text or GitHub is never lifted that way."""
         j["state"], j["why"], j["blocked_head"], j["block"] = "blocked", why, head or "", kind
         self._set_done(j, "not pushed: " + why)
+        if kind != "check" and j.get("role") in self.workers:   # a review that says no counts toward the hold
+            self._streak(self.workers[j["role"]], True)
 
     CHECK_BLOCK = re.compile(r"is not in the manager's repo list|^worktree is |^branch must be office/")
 
@@ -2530,11 +2621,19 @@ class Office:
     def _set_done(self, j, text):
         for d in self.done:
             if d["id"] == j.get("done_id"):
+                if text is None:                       # only the PR's checks changed
+                    if d.get("pr"):
+                        d["pr"]["checks"] = j.get("checks")
+                    continue
                 d["manager"] = text
-                if d.get("status") == "auto" and (j.get("state") == "rejected" or NO_CI in str(text) + str(j.get("why"))):
+                if j.get("state") in ("merged", "closed") and d.get("status") == "new" and d.get("ok") \
+                        and not d.get("needs_ben"):
+                    d["status"] = "auto"       # merged or closed: nothing left to review
+                elif d.get("status") == "auto" and (j.get("state") == "rejected" or NO_CI in str(text) + str(j.get("why"))):
                     d["status"] = "new"        # a PR that waits on Ben (manager said no, or no CI) is his again
                 if j.get("pr_url"):
-                    d["pr"] = {"url": j["pr_url"], "number": j.get("pr_number"), "state": j["state"]}
+                    d["pr"] = {"url": j["pr_url"], "number": j.get("pr_number"), "state": j["state"],
+                               "checks": j.get("checks")}
         self.broadcast()
 
     def _ship(self, j):
@@ -2603,6 +2702,11 @@ class Office:
                 new = "closed"
             else:
                 states = [s for _, s in ap.check_states(pr.get("statusCheckRollup"))]
+                checks = "failed" if "failed" in states else "passed" if states and all(s == "green" for s in states) \
+                    else "waiting" if states else "none"
+                if checks != j.get("checks"):
+                    j["checks"] = checks
+                    self._set_done(j, None)
                 if "failed" in states:
                     new = "ci_failed"
                 elif j.get("sha") and pr.get("headRefOid") != j["sha"]:
@@ -2639,7 +2743,7 @@ class Office:
                     self.done.append({"id": ap.new_id(), "kind": "merge", "role": j["role"], "origin": j["origin"],
                                       "task": f"Merge {j['branch']}", "text": f"Squash-merged {j['pr_url']} "
                                       f"({j.get('title') or ''}). It goes live at the next batched build if it "
-                                      "touches the site.", "ok": True, "t": now(), "status": "new",
+                                      "touches the site.", "ok": True, "t": now(), "status": "auto",
                                       "branch": j["branch"], "worktree": j["worktree"],
                                       "pr": {"url": j["pr_url"], "number": j.get("pr_number"), "state": "merged"},
                                       "manager": "merged", "needs_ben": None})
@@ -2971,10 +3075,11 @@ class Office:
                     "done": [dict(d, suggest=suggest("done", d)) for d in list(self.done)[-60:][::-1]],
                     "proposals": [dict(p, suggest=suggest("proposal", p))
                                   for p in self.proposals if p["status"] == "pending"][::-1],
-                    "jobs": [{k: j.get(k) for k in ("id", "role", "branch", "state", "why", "pr_url")}
+                    "jobs": [{k: j.get(k) for k in ("id", "role", "branch", "state", "why", "pr_url", "done_id", "checks")}
                              for j in self.jobs if j["state"] not in ("merged", "closed", "cancelled")],
                     "manager_busy": self.manager_proc is not None,
                     "ideas": list(self.ideas)[::-1],
+                    "auto_recent": [a for a in list(self.auto_recent)[::-1] if now() - a["t"] < AUTO_RECENT_S],
                     "router_busy": self.router_lock.locked(),
                     "projects": [{"id": p["id"], "name": p["name"], "members": p["members"],
                                   "backlog": len(self.backlog(f"project:{p['id']}"))} for p in self.projects.values()],
@@ -3044,6 +3149,7 @@ FILES = {
     "/static/office.css": (HERE / "web" / "office.css", "text/css"),
     "/static/office.js": (HERE / "web" / "office.js", "text/javascript"),
     "/static/permq.js": (HERE / "web" / "permq.js", "text/javascript"),
+    "/static/inbox.js": (HERE / "web" / "inbox.js", "text/javascript"),
     "/static/hours.js": (HERE / "web" / "hours.js", "text/javascript"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
@@ -3221,7 +3327,7 @@ def make_handler(office, token, port):
             path = urlparse(self.path).path
             # Approving, granting and growing the office happen only by Ben's click on the page, never over MCP.
             page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/",
-                                                "/api/idea/"))
+                                                "/api/idea/", "/api/auto/"))
             if not self._guard(page_only=page_only):
                 return
             try:
@@ -3257,6 +3363,8 @@ def make_handler(office, token, port):
                     out = office.send_idea(body.get("id"), body.get("routes"))
                 elif path == "/api/idea/hire":
                     out = office.hire_idea(str(body.get("id") or ""), body.get("name"))
+                elif path == "/api/auto/undo":
+                    out = office.undo_auto(str(body.get("id") or ""))
                 elif path == "/api/idea/drop":
                     out = office.drop_idea(body.get("id"))
                 elif path == "/api/create/worker":

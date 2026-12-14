@@ -45,6 +45,7 @@
     clock: { x: 484, y: 74 },
     board: { x: 448, y: 136 },
     sign: { x: 1033, y: 54 },
+    help: { x: 402, y: 648 },      // the help desk, in the aisle (visible on a phone): a failed run waits here until seen
     front: [],
   };
   // The department floors were painted from one plan, measured on office-room-video.png.
@@ -60,6 +61,7 @@
     clock: { x: 392, y: 78, r: 36 },
     board: { x: 326, y: 140 },
     sign: { x: 1000, y: 30 },
+    help: { x: 418, y: 648 },
     bedClip: [136, 48],
     twoLinePlate: true,
   };
@@ -194,6 +196,10 @@
     el("rect", { x: lay.sign.x - sw / 2, y: lay.sign.y - 12, width: sw, height: 24, rx: 6, class: "plate" }, B);
     el("text", { x: lay.sign.x, y: lay.sign.y + 5, "text-anchor": "middle", class: "plate-text" }, B).textContent = label;
 
+    // the help desk (2026-12-13): shown while a failed worker on this floor waits to be seen
+    scene.help = el("g", { display: "none", class: "help-sign" }, svg);     // above the dogs and the furniture
+    el("rect", { x: lay.help.x - 46, y: lay.help.y + 2, width: 92, height: 22, rx: 6, class: "plate help-plate" }, scene.help);
+    el("text", { x: lay.help.x, y: lay.help.y + 17.5, "text-anchor": "middle", class: "plate-text help-text" }, scene.help).textContent = "Help desk";
     // desks: a live screen and a nameplate. A free desk is a "+" that opens Add for this floor.
     scene.desks = lay.desks.map((d) => {
       const s = d.scr;
@@ -377,6 +383,7 @@
     else if (!scene.named) drawRoom();   // the floor's sign needs its name from the first state
     renderChips();
     const ceo = inboxItems().length;
+    document.title = ceo ? `(${ceo > 99 ? "99+" : ceo}) Office · Purplelink` : "Office · Purplelink";
     const badge = $("inbox-count");
     badge.textContent = ceo > 99 ? "99+" : String(ceo);
     badge.hidden = !ceo;
@@ -400,14 +407,19 @@
       desk.plate.setAttribute("display", free ? "none" : "inline");
       desk.add.setAttribute("display", free && i === here.length ? "inline" : "none");   // one "+" per floor
     });
+    const help = new Set(Inbox.helpDesk(here, helpSeen()));
+    let hn = 0;
+    scene.help.setAttribute("display", help.size ? "inline" : "none");
     here.forEach((w, i) => {
       const p = people[w.id] || makePerson(w);
       const d = lay.desks[i % lay.desks.length];
       const atDesk = ["working", "needs_ben"].includes(w.status) || w.pose === "shift";
+      const atHelp = !atDesk && help.has(w.id);
       const b = lay.beds[bed % lay.beds.length];
-      if (!atDesk) bed++;
-      p.target = atDesk ? { x: d.cx, y: d.top + FEET } : { x: b.x, y: b.y };
-      if (!p.walking) setPose(p, atDesk ? (w.needs_ben ? "hand" : w.pose) : "idle");
+      if (!atDesk && !atHelp) bed++;
+      p.target = atDesk ? { x: d.cx, y: d.top + FEET } : atHelp ? { x: lay.help.x + (hn++ - (help.size - 1) / 2) * 64, y: lay.help.y }
+        : { x: b.x, y: b.y };
+      if (!p.walking) setPose(p, atDesk ? (w.needs_ben ? "hand" : w.pose) : atHelp ? "hand" : "idle");
       const desk = scene.desks[i % scene.desks.length];
       desk.name.textContent = w.name;
       const busy = w.status === "working" || w.pose === "shift";
@@ -635,7 +647,18 @@
   });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSheet(); });   // the backdrop
 
+  const HELP = "office.helpSeen";
+  function helpSeen() {
+    try { return JSON.parse(localStorage.getItem(HELP) || "{}"); } catch (e) { return {}; }
+  }
   function openDog(rid) {
+    const w = workerOf(rid);
+    if (w && Inbox.failed(w)) {      // seen: the dog leaves the help desk
+      const s = helpSeen();
+      s[rid] = (w.last_result || {}).t || w.error;
+      try { localStorage.setItem(HELP, JSON.stringify(s)); } catch (e) { /* no memory */ }
+      render();                      // the dog walks back from the help desk now, not at the next update
+    }
     openSheet("dog", rid);
     const body = $("sheet-body");
     const first = body.querySelector(".card-ask .rec") || body.querySelector(".card-ask button, .card-ask textarea, .card-ask input")
@@ -1134,13 +1157,19 @@
     else await permCall(action, item.w, item.one, { set textContent(v) { if (v) toast(v, null); } });
   }
 
+  function prBadgeEl(pr) {
+    const b = Inbox.prBadge(pr);
+    return b ? h("span", { class: `prb prb-${b.cls}` }, b.label) : null;
+  }
   function row(item) {
     const open = sheet.open.has(item.key);
     const kids = [];
     const line = h("button", { class: "irow-line", type: "button", "aria-expanded": String(open), on: { click: () => expand(item) } },
       item.w ? portrait(item.w, 32) : h("span", { class: "dot-ben", "aria-hidden": "true" }),
       h("span", { class: "card-text" }, h("span", { class: open ? "" : "clamp1" }, item.line),
-        h("small", {}, [item.meta || (item.w ? item.w.name : ""), item.t ? ago(item.t) : ""].filter(Boolean).join(" · "))));
+        h("small", { class: "wait" }, Inbox.waitFor(item)),
+        h("small", {}, [item.meta || (item.w ? item.w.name : ""), item.t ? ago(item.t) : ""].filter(Boolean).join(" · "))),
+      prBadgeEl(item.d && (item.d.pr || (item.d.branch ? {} : null))));
     kids.push(line);
     const acts = [];
     if (item.type === "ask") {
@@ -1152,6 +1181,8 @@
           markRec(btn("Deny", "btn-danger", () => permRow(item, "deny")), item.rec === "deny"));
       } else acts.push(btn("Review", "", () => openDog(item.w.id)));
     } else {
+      if (item.d && item.d.pr && item.d.pr.url)
+        acts.push(h("a", { class: "btn", href: item.d.pr.url, target: "_blank", rel: "noopener noreferrer" }, "Open PR"));
       acts.push(markRec(btn("Approve", "btn-good", () => decide([item], "approve")), item.rec === "approve"),
         markRec(btn("Reject", "btn-danger", () => askReason(item)), item.rec === "reject"));
     }
@@ -1328,25 +1359,46 @@
       h("div", { class: "acts" }, go), o);
   }
 
+  // What the office approved by itself in the last 48 h; one tap takes it back.
+  function autoCard(a) {
+    const kind = { perm: "Permission", ask: "Answered for you", proposal: "Started a proposal" }[a.kind] || a.kind;
+    const acts = a.undone ? [] : [btn("Take back", "", (e) => api("POST", "/api/auto/undo", { id: a.id })
+      .then((d) => { say(d.result); toast(clip(d.result, 60), null); }).catch((ex) => toast(ex.message, null)))];
+    return card(`auto-${a.id}`, workerOf(a.role), `${kind}: ${a.text}`,
+      `${nameOf(a.role)}${a.undone ? " · taken back" : ""}`, a.t, null, acts, null);
+  }
   function inboxSheet() {
-    const items = inboxItems();
+    const sec = Inbox.sections(inboxItems()), items = [...sec.review, ...sec.needs];   // the display order: J/K follow it
     rowItems = new Map(items.map((i) => [i.key, i]));
     const older = (state.done || []).filter((d) => d.status !== "new").slice(0, 20), jobs = state.jobs || [];
+    const working = state.workers.filter((w) => w.status === "working");
     const np = permQueue().length;
     head(portrait({ id: "ben" }, 56), "Inbox", items.length ? `${items.length} waiting` : null);
-    const blocks = [], seen = new Set();
-    for (const it of items) {
-      if (!it.group) { blocks.push(row(it)); continue; }
-      if (seen.has(it.group)) continue;
-      seen.add(it.group);
-      blocks.push(groupBlock(it.group, items.filter((x) => x.group === it.group)));
-    }
-    const list = items.length ? h("div", { class: "ilist" }, ...blocks)
+    const blocksOf = (list0) => {
+      const blocks = [], seen = new Set();
+      for (const it of list0) {
+        if (!it.group) { blocks.push(row(it)); continue; }
+        if (seen.has(it.group)) continue;
+        seen.add(it.group);
+        blocks.push(groupBlock(it.group, list0.filter((x) => x.group === it.group)));
+      }
+      return blocks;
+    };
+    const head2 = (t, n) => h("h3", { class: "ihead" }, t, h("span", { class: "count" }, String(n)));
+    const list = items.length ? h("div", { class: "ilist" },
+      ...(sec.review.length ? [head2("Ready for review", sec.review.length), ...sec.review.map(row)] : []),   // one row per PR
+      ...(sec.needs.length ? [head2("Needs you", sec.needs.length), ...blocksOf(sec.needs)] : []))
       : h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"));
+    const workingList = working.length ? h("div", { class: "ilist" }, head2("Working", working.length),
+      ...working.map((w) => card(`wk-${w.id}`, w, taskTitle(w.task || ""), `Waiting for the run to finish · ${w.label || "working"}`,
+        w.started, () => openDog(w.id), [], null))) : null;
+    const auto = state.auto_recent || [];
     const g = state.gate || {};
     return [np > 1 ? h("div", { class: "acts" }, btn(`Allow ${np} one by one`, "btn-primary", () => openPerms())) : null, list,
       h("p", { class: "keys muted small" }, "J K move · A approve · R reject · Enter suggested · E open"),
-      older.length ? section("recent", "Recent, accepted by the office", older.length, ...older.map(doneCard)) : null,
+      workingList,
+      older.length ? section("recent", "Done, accepted by the office", older.length, ...older.map(doneCard)) : null,
+      auto.length ? section("auto", "Recently auto-approved", auto.length, ...auto.map(autoCard)) : null,
       jobs.length ? section("prs", "Office PRs", jobs.length, ...jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
         `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
         j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : []))) : null,
@@ -1402,6 +1454,25 @@
     const b = $("sheet-body").querySelector(".pq-primary");
     if (b) b.focus({ preventScroll: true });
   }
+  function permBatch(groups) {      // "Allow all N": every card of one family, always, with one undo
+    flushUndo();
+    const calls = groups.flatMap((g) => { const ch = permChoices(g); return g.who.map((x) => ({ g, x, ch })); });
+    const keys = calls.map(({ g, x }) => `pq:${x.w.id}|${g.pattern}`);
+    keys.forEach((k) => gone.add(k));
+    sheet.pq.done += groups.length; sheet.pq.dir = 1;
+    const run = async () => {
+      const res = await Promise.allSettled(calls.map(({ g, x, ch }) => api("POST", "/api/perm/always",
+        { role: x.w.id, pattern: ch.primary[2], source: g.pattern, confirm: !!ch.primary[3] })));
+      res.forEach((r, n) => { if (r.status === "rejected") gone.delete(keys[n]); });
+      const bad = res.filter((r) => r.status === "rejected");
+      if (bad.length) { say(`Not done: ${bad[0].reason.message}`); toast(`Not done: ${clip(bad[0].reason.message, 60)}`, null); }
+      sheet.sig = ""; renderSheet();
+    };
+    undo = { keys, run, timer: setTimeout(flushUndo, 5000) };
+    toast(`Always allowed ${groups.length}`, () => { sheet.pq.done = Math.max(0, sheet.pq.done - groups.length); sheet.pq.dir = 0; undoNow(); });
+    say(`Always allowed ${groups.length} permissions`);
+    sheet.sig = ""; renderSheet();
+  }
   function permSkip(g) {             // to the back of the queue; it comes round again
     if (!g || permQueue().length < 2) return;
     sheet.pq.dir = -1;
@@ -1417,7 +1488,7 @@
       return [h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"))];
     }
     pq.cleared = false;
-    const g = q[0], c = permChoices(g), x = g.who[0];
+    const g = q[0], c = permChoices(g), x = g.who[0], fam = PermQ.batch(q, g);
     const card = h("article", { class: `pq-card${pq.dir > 0 ? " in-right" : pq.dir < 0 ? " in-left" : ""}`, "aria-labelledby": "pq-who" },
       h("div", { class: "pq-who" }, h("div", { class: "pq-pics" }, ...g.who.slice(0, 3).map((y) => portrait(y.w, 64))),
         h("h3", { id: "pq-who" }, g.who.map((y) => y.w.name).join(", "))),
@@ -1428,7 +1499,9 @@
       h("div", { class: "pq-acts" },
         btn(c.primary[0], `btn-big pq-primary ${c.primary[1] === "deny" ? "btn-danger" : "btn-good"}`, () => permDecide(g, c.primary)),
         c.small.length ? h("div", { class: "pq-small" }, ...c.small.map((s) => btn(s[0], s[1] === "deny" ? "btn-danger" : "", () => permDecide(g, s)))) : null,
-        c.wide ? h("button", { class: "linkish", type: "button", on: { click: () => permDecide(g, c.wide) } }, c.wide[0]) : null));
+        c.wide ? h("button", { class: "linkish", type: "button", on: { click: () => permDecide(g, c.wide) } }, c.wide[0]) : null,
+        fam.length > 1 ? btn(`Allow all ${fam.length}`, "btn-good pq-all", () => permBatch(fam)) : null),
+      fam.length > 1 ? h("p", { class: "muted small" }, `Same command for ${fam.length} cards: ${fam.map((x) => clip(PermQ.choices(x).primary[2] || x.pattern, 48)).join(", ")}`) : null);
     pq.dir = 0;
     permSwipe(card, g, c);
     return [card, h("p", { class: "keys muted small" }, "A always · O once · D deny · arrows skip · Esc close")];

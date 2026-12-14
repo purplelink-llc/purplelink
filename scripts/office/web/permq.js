@@ -34,5 +34,16 @@
     if (g.narrow) return { primary: ["Always allow", "always", g.narrow], small: [["Once", "once", g.narrow], ["Deny", "deny"]], wide };
     return { primary: ["Once", "once", g.pattern, true], small: [["Deny", "deny"]], wide };
   }
-  root.PermQ = { queue, choices };
+  // Batch approval (Ben 2026-12-13): cards whose allowed form is the same command with different paths or quoted
+  // arguments (three "git -C <repo> worktree add" for three repos) are one family; the first card offers "Allow all".
+  function family(g) {
+    const c = choices(g);
+    if (c.primary[1] !== "always") return null;
+    return String(c.primary[2] || g.pattern).replace(/"[^"]*"|'[^']*'/g, "<arg>").replace(/(^|[\s(=])\/[^\s:)]*/g, "$1<path>");
+  }
+  function batch(q, g) {
+    const f = family(g);
+    return f ? (q || []).filter((x) => family(x) === f) : [g];
+  }
+  root.PermQ = { queue, choices, family, batch };
 })(typeof window !== "undefined" ? window : globalThis);
