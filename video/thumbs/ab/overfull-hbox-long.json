@@ -1,0 +1,34 @@
+[
+ {
+  "id": "overfull-hbox-long-thumb-A",
+  "kind": "long",
+  "msg": "Overfull \\hbox",
+  "n": 4,
+  "unit": "causes",
+  "sub": "and the fix for each",
+  "pill": "LaTeX warning",
+  "bang": false,
+  "variant": "A"
+ },
+ {
+  "id": "overfull-hbox-long-thumb-B",
+  "kind": "diff",
+  "hook": "Too wide",
+  "before": "Overfull \\hbox (345.63582pt too wide)",
+  "after": "No overfull boxes",
+  "variant": "B"
+ },
+ {
+  "id": "overfull-hbox-long-thumb-C",
+  "kind": "focus",
+  "hook": "Which\none?",
+  "lines": [
+    "Overfull \\hbox",
+    "(345.63582pt too wide)"
+  ],
+  "hl": "too wide",
+  "big": "4",
+  "bang": false,
+  "variant": "C"
+ }
+]

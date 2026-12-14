@@ -1,0 +1,47 @@
+{
+ "id": "overfull-hbox-url",
+ "series": "latex-errors-long",
+ "title": "Fix Overfull hbox, cause 1: a long URL or path",
+ "source": "https://purplelink.llc/latex-errors/overfull-hbox/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause one: a long URL or path.",
+   "tag": "Cause 1 of 4",
+   "caption": "A long URL or path."
+  },
+  {
+   "narration": "The log says 345 points too wide. The address sits in texttt, and text in texttt is never hyphenated, so the line cannot break.",
+   "tag": "The log",
+   "caption": "texttt never breaks a URL."
+  },
+  {
+   "narration": "Load xurl, and use backslash url. Backslash url alone still left this line eight points too wide.",
+   "tag": "The fix",
+   "caption": "\\usepackage{xurl} and \\url{...}"
+  },
+  {
+   "narration": "The warning is gone.",
+   "tag": "Result",
+   "caption": "The warning is gone."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}
