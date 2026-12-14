@@ -59,7 +59,7 @@ def upsert_creator(db, r: dict) -> int:
         db.execute(f"UPDATE creator SET {sets} WHERE id=?", list(vals.values()) + [cid])
     for it in r.get("items", []):
         db.execute("INSERT OR IGNORE INTO signal(creator_id, kind, title, date, url, source) VALUES(?,?,?,?,?,?)",
-                   (cid, "video" if it.get("quoted") else "topic", it["title"], it["date"] or "", it["url"], "list:" + r["source"]))
+                   (cid, "video" if it.get("quoted") else "topic", it["title"], "" if it.get("approx") else (it["date"] or ""), it["url"], "list:" + r["source"]))
     return cid
 
 

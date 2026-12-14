@@ -38,45 +38,49 @@ def fmt_date(iso: str) -> str:
 
 
 def clean_title(t: str) -> str:
-    t = t.replace("\\", "").replace('"', "'").replace("!", "").replace("\u2014", "-").replace("\u2013", "-").strip()
-    return t if len(t) <= 80 else t[:77].rstrip() + "..."
+    return t.strip()
+
+
+def exact_ok(t: str) -> bool:
+    """A title is quoted exactly or not at all: skip any that holds a character the copy rules forbid or a hashtag."""
+    return 3 <= len(t.strip()) <= 100 and not re.search(r'["!#\\\u2014\u2013]', t)
 
 
 def _fact(s, first: bool):
     d = fmt_date(s["date"])
-    src = s["url"] or f"listed {s['date']}"
-    if s["kind"] == "video":
-        t = clean_title(s["title"])
-        return (f'Your video "{t}" went up on {d}.' if first else f'Before that there was "{t}" on {d}.'), src
     t = clean_title(s["title"])
-    return (f"You posted about {t} on {d}." if first else f"Before that you posted about {t} on {d}."), src
+    if s["kind"] == "video":
+        return (f'Your video "{t}" went up on {d}.' if first else f'Before that there was "{t}" on {d}.'), s["url"]
+    return (f"You posted about {t} on {d}." if first else f"Before that you posted about {t} on {d}."), s["url"]
 
 
 def pick_facts(signals: list):
-    """Two checkable facts. Each is (sentence, evidence_url_or_note). Returns [] when fewer than two exist.
-    Preferred: the two most recent dated items. A quoted title is a video title; an unquoted one is a topic named in the
-    research list, so the sentence says the creator posted about it rather than quoting a title that may not be real.
-    Fallback second fact: comparable games named in the titles of their other listed items."""
-    vids = sorted([s for s in signals if s["date"] and s["kind"] in ("video", "topic")], key=lambda s: s["date"], reverse=True)
-    if not vids:
+    """Two checkable facts, each (sentence, evidence_url). A fact needs an exact date and a URL: approximate dates
+    ("about 4 months ago") are stored with no date and never reach a sentence. A quoted title is a video title; an
+    unquoted one is a topic named in the research list, so the sentence says the creator posted about it. The two
+    items must be within 120 days of each other. Fewer than two returns [] (the row is dropped as too_few_facts)."""
+    vids = sorted([s for s in signals if s["date"] and s["url"] and s["kind"] in ("video", "topic") and exact_ok(s["title"])],
+                  key=lambda s: s["date"], reverse=True)
+    if len(vids) < 2:
         return []
-    a = vids[0]
-    f1 = _fact(a, True)
-    gap = (dt.date.fromisoformat(a["date"]) - dt.date.fromisoformat(vids[1]["date"])).days if len(vids) >= 2 else 999
-    if len(vids) >= 2 and vids[1]["title"] != a["title"] and gap <= 120:
-        return [f1, _fact(vids[1], False)]
-    named = parse.comparable_games(" ".join(s["title"] for s in vids[1:]))
-    gs = [("XCOM" if g in ("xcom", "x-com") else "MENACE" if g == "menace" else g.title()) for g in named if g not in a["title"].lower()][:2]
-    if gs:
-        return [f1, (f"The channel has also covered {' and '.join(gs)}.", "named in the research list's coverage column")]
-    return []
+    a, b = vids[0], vids[1]
+    gap = (dt.date.fromisoformat(a["date"]) - dt.date.fromisoformat(b["date"])).days
+    if a["title"] == b["title"] or gap > 120:
+        return []
+    return [_fact(a, True), _fact(b, False)]
+
+
+def greeting_name(name: str) -> str:
+    n = re.sub(r"\s*\(.*?\)", "", name).strip()
+    n = re.sub(r"^The\s+", "", n)
+    return n or name
 
 
 def first_touch(name: str, facts: list, content: str, settings: dict):
-    subject = "RubbleFront: a free demo of a turn-based tactics roguelike"
+    subject = "RubbleFront: a free tactics roguelike demo"
     sender = settings.get("sender_name", "Ben Ampel")
     body = (
-        f"Hi {name},\n\n"
+        f"Hi {greeting_name(name)},\n\n"
         f"The free RubbleFront demo for Mac and Windows is here: {config.DEMO_URL}\n\n"
         f"{facts[0][0]} {facts[1][0]}\n\n"
         "RubbleFront is a turn-based tactics roguelike I make alone. Every shot shows its real hit chance, and cover breaks. "
@@ -94,7 +98,7 @@ def first_touch(name: str, facts: list, content: str, settings: dict):
 def follow_up(name: str, note: str, content: str, original_subject: str, settings: dict):
     sender = settings.get("sender_name", "Ben Ampel")
     body = (
-        f"Hi {name},\n\n"
+        f"Hi {greeting_name(name)},\n\n"
         f"One follow-up, then I will leave it. {note.strip()}\n\n"
         f"The demo is still free: {config.DEMO_URL}\n\n"
         f"{sender}\n{config.POSTAL}\n"
@@ -103,10 +107,10 @@ def follow_up(name: str, note: str, content: str, original_subject: str, setting
     return "Re: " + original_subject, body
 
 
-def own_checks(body: str, first: bool = True) -> list:
+def own_checks(body: str, first: bool = True, subject: str = "") -> list:
     """Checks that do not need the guard. Returns problem strings."""
     p = []
-    n = len(re.findall(r"\S+", body))
+    n = len(re.findall(r"\S+", f"Subject: {subject}\n\n{body}" if subject else body))   # the queue counts the Subject line too
     if n >= config.WORD_CAP:
         p.append(f"{n} words (cap under {config.WORD_CAP})")
     urls = [u.rstrip(".,;)") for u in URL_FIND_RE.findall(body)]

@@ -16,8 +16,10 @@ NEGATIVE_NOTE_RE = re.compile(r"critical line|will not (?:knowingly )?cover|not 
 NO_CONTACT_TEXT_RE = re.compile(r"georgia state|(?<![a-z0-9])gsu(?![a-z0-9])|\bprofessor\b|\bph\.?d\b|\bacademic\b|"
                                 r"\bresearcher\b|\bdepartment of\b|information systems", re.I)
 
+GENRE_RE = re.compile(r"tactic|turn[- ]based|strategy|roguelike|roguelite|xcom|x-com|\bsrpg\b|tactical rpg", re.I)
+
 ORDER = ["suppressed", "ai_policy", "mobile_list", "long_shot_or_lead", "twitch_needs_credentials", "language", "size_band",
-         "inactive_or_unverified", "no_contact_route", "no_contact_text", "guard", "too_few_facts"]
+         "inactive_or_unverified", "no_contact_route", "no_contact_text", "guard", "off_genre", "too_few_facts"]
 
 
 def ai_reason(creator) -> str:
@@ -95,3 +97,12 @@ def fit_score(creator, signals) -> float:
     dated = [s for s in signals if s["date"]]
     score += min(len(dated), 4) * 5.0
     return round(score, 1)
+
+
+def off_genre(creator, signals) -> bool:
+    """For channels with verified (API) uploads: none of the latest titles mentions the genre or a comparable game.
+    Pitching a tactics game to a channel whose last uploads are about something else is a poor fit and reads as a blast."""
+    if creator["last_active_src"] != "api":
+        return False
+    titles = [s["title"] for s in signals if s["source"].endswith("-api")]
+    return bool(titles) and not any(GENRE_RE.search(t) or parse.comparable_games(t) for t in titles)

@@ -44,7 +44,7 @@ def cmd_status(a, db):
     n = db.execute("SELECT COUNT(*) FROM creator").fetchone()[0]
     print(f"state {config.state_dir()}\nPAUSE: {'ON' if config.paused() else 'off'}\ncreators {n}\n"
           f"caps today {d}/{config.DAY_CAP}, 7 days {w}/{config.WEEK_CAP}\n"
-          f"youtube key: {'yes' if creds['youtube'] else 'MISSING'}\ntwitch credentials: {'yes' if creds['twitch'] else 'MISSING'}\n"
+          f"youtube read access: {creds['youtube'] if creds['youtube'] else 'MISSING (no API key, no usable OAuth token)'}\ntwitch credentials: {'yes' if creds['twitch'] else 'MISSING'}\n"
           f"guard: {'found' if config.guard_path().is_file() else 'MISSING'} ({config.guard_path()})")
 
 
@@ -55,13 +55,16 @@ def cmd_enrich(a, db):
         return 0
     res = {}
     if creds["youtube"]:
-        yt = enrich.YouTube(config.secret("RF_YOUTUBE_API_KEY", "youtube_api_key"), budget=a.max_calls)
-        for c in db.execute("SELECT * FROM creator WHERE platform='youtube' AND list_kind IN ('wave1','wave2','mobile') AND language='english' "
-                            "AND contact_kind IN ('email','form') ORDER BY list_fit DESC, size DESC").fetchall():
+        yt = enrich.youtube_client(budget=a.max_calls)
+        for c in db.execute("SELECT * FROM creator WHERE platform='youtube' AND list_kind IN ('wave1','wave2') AND language='english' "
+                            "AND contact_kind IN ('email','form') AND size BETWEEN ? AND ? ORDER BY list_fit DESC, size DESC",
+                            (config.MIN_SIZE, config.MAX_SIZE)).fetchall():
             try:
                 res[c["handle"]] = enrich.enrich_youtube(db, c, yt, a.today)
             except RuntimeError:
                 break
+            except Exception as e:   # one bad channel must not stop the rest
+                res[c["handle"]] = f"error: {type(e).__name__}"
     if creds["twitch"]:
         tw = enrich.Twitch(config.secret("RF_TWITCH_CLIENT_ID", "twitch_client_id"), config.secret("RF_TWITCH_CLIENT_SECRET", "twitch_client_secret"))
         for c in db.execute("SELECT * FROM creator WHERE platform='twitch' AND contact_kind IN ('email','form')").fetchall():

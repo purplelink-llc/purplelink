@@ -5,6 +5,8 @@ Credentials: RF_YOUTUBE_API_KEY or state/youtube_api_key; RF_TWITCH_CLIENT_ID an
 twitch_client_id and twitch_client_secret in the state folder. Nothing here creates a key or an account."""
 import datetime as dt
 import json
+import sys
+from pathlib import Path
 import urllib.parse
 import urllib.request
 
@@ -19,9 +21,26 @@ def http_json(url, headers=None, data=None, timeout=20):
         return json.loads(r.read().decode())
 
 
+def oauth_service(channel_key: str = "rubblefront"):
+    """A read-only YouTube client from the stored OAuth token of one registered channel (scripts/yt-channels.json),
+    loaded the way scripts/yt_guard.py loads it: in memory, refreshed in memory, the token file is never rewritten, and
+    only channels.list and playlistItems.list are ever called with it. Returns None when the registry entry, the token
+    file or the Google client libraries are missing. Nothing is printed."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        import yt_guard
+        ch = yt_guard.get_channel(channel_key)
+        if ch.get("confirmed") is not True or not yt_guard.token_path(ch).exists():
+            return None
+        return yt_guard.build_service(yt_guard.token_path(ch))
+    except Exception:
+        return None
+
+
 def credentials() -> dict:
+    key = bool(config.secret("RF_YOUTUBE_API_KEY", "youtube_api_key"))
     return {
-        "youtube": bool(config.secret("RF_YOUTUBE_API_KEY", "youtube_api_key")),
+        "youtube": key or ("oauth" if oauth_service() is not None else False),
         "twitch": bool(config.secret("RF_TWITCH_CLIENT_ID", "twitch_client_id") and
                        config.secret("RF_TWITCH_CLIENT_SECRET", "twitch_client_secret")),
     }
@@ -53,7 +72,39 @@ class YouTube:
         return out
 
 
-def enrich_youtube(db, creator, yt: YouTube, today: dt.date) -> str:
+class YouTubeOAuth:
+    """Same two calls as YouTube, through an authorised client. Used only when no API key exists."""
+
+    def __init__(self, service, budget: int = 200):
+        self.service, self.budget, self.used = service, budget, 0
+
+    def _tick(self):
+        if self.used >= self.budget:
+            raise RuntimeError("call budget used up")
+        self.used += 1
+
+    def channel(self, handle: str):
+        self._tick()
+        items = self.service.channels().list(part="snippet,contentDetails,statistics", forHandle="@" + handle.lstrip("@")).execute().get("items") or []
+        return items[0] if items else None
+
+    def uploads(self, playlist_id: str, n: int = 5) -> list:
+        self._tick()
+        r = self.service.playlistItems().list(part="snippet", playlistId=playlist_id, maxResults=n).execute()
+        return [{"title": i["snippet"]["title"], "date": i["snippet"]["publishedAt"][:10],
+                 "url": "https://www.youtube.com/watch?v=" + i["snippet"].get("resourceId", {}).get("videoId", "")}
+                for i in r.get("items", [])]
+
+
+def youtube_client(budget: int = 200):
+    key = config.secret("RF_YOUTUBE_API_KEY", "youtube_api_key")
+    if key:
+        return YouTube(key, budget=budget)
+    svc = oauth_service()
+    return YouTubeOAuth(svc, budget=budget) if svc is not None else None
+
+
+def enrich_youtube(db, creator, yt, today: dt.date) -> str:
     ch = yt.channel(creator["handle"])
     if not ch:
         return "channel not found"
@@ -61,8 +112,10 @@ def enrich_youtube(db, creator, yt: YouTube, today: dt.date) -> str:
     subs = ch.get("statistics", {})
     size = int(subs["subscriberCount"]) if "subscriberCount" in subs else creator["size"]
     last = max((u["date"] for u in ups), default=None)
+    # No uploads returned means activity is unknown, not "as old as the list said": last_active stays empty and the
+    # activity filter fails closed.
     db.execute("UPDATE creator SET size=?, size_kind='subscribers', last_active=?, last_active_src='api', verified_at=?, about_text=? WHERE id=?",
-               (size, last or creator["last_active"], today.isoformat(), ch["snippet"].get("description", ""), creator["id"]))
+               (size, last, today.isoformat(), ch["snippet"].get("description", ""), creator["id"]))
     for u in ups:
         db.execute("INSERT OR IGNORE INTO signal(creator_id, kind, title, date, url, source) VALUES(?,?,?,?,?,?)",
                    (creator["id"], "video", u["title"], u["date"], u["url"], "youtube-api"))
@@ -98,7 +151,7 @@ def enrich_twitch(db, creator, tw: Twitch, today: dt.date) -> str:
         return "user not found"
     last = max((v["date"] for v in vids), default=None)
     db.execute("UPDATE creator SET last_active=?, last_active_src='api', verified_at=?, about_text=? WHERE id=?",
-               (last or creator["last_active"], today.isoformat(), user.get("description", ""), creator["id"]))
+               (last, today.isoformat(), user.get("description", ""), creator["id"]))
     for v in vids:
         db.execute("INSERT OR IGNORE INTO signal(creator_id, kind, title, date, url, source) VALUES(?,?,?,?,?,?)",
                    (creator["id"], "video", v["title"], v["date"], v["url"], "twitch-api"))

@@ -18,6 +18,17 @@ def db():
     return d
 
 
+def verify(db, *handles):
+    """Stand in for an API refresh: mark verified and add two current API signals per creator."""
+    for h in handles:
+        c = creator(db, h)
+        db.execute("UPDATE creator SET last_active='2026-12-10', last_active_src='api', verified_at=? WHERE id=?", (TODAY.isoformat(), c["id"]))
+        for i, d in enumerate(("2026-12-10", "2026-12-03")):
+            db.execute("INSERT INTO signal(creator_id, kind, title, date, url, source) VALUES(?,?,?,?,?,?)",
+                       (c["id"], "video", f"Tactics video {i} of {h}", d, f"https://www.youtube.com/watch?v=ZZZZZZZZZZ{i}", "youtube-api"))
+    db.commit()
+
+
 def creator(db, handle):
     return db.execute("SELECT * FROM creator WHERE lower(handle)=?", (handle.lower(),)).fetchone()
 
@@ -139,8 +150,7 @@ def test_facts_two_required_and_gap():
     sig = [{"kind": "video", "title": "Only", "date": "2026-10-01", "url": "u"}]
     assert draft.pick_facts(sig) == []
     old = sig + [{"kind": "video", "title": "XCOM Old", "date": "2026-01-01", "url": "u2"}]
-    f = draft.pick_facts(old)
-    assert len(f) == 2 and "Old" not in f[1][0] and "XCOM" in f[1][0]   # too far apart: falls back to games in titles
+    assert draft.pick_facts(old) == []   # too far apart, and no "also covered" fallback any more
     assert draft.pick_facts(sig + [{"kind": "video", "title": "Plain", "date": "2026-01-01", "url": "u3"}]) == []
     near = sig + [{"kind": "video", "title": "Near", "date": "2026-09-20", "url": "u4"}]
     assert "Near" in draft.pick_facts(near)[1][0]
@@ -181,9 +191,7 @@ def test_override_refused_with_queue(db):
 
 def test_queue_mode_adds_pending_items_and_respects_caps(sandbox, db):
     # live-verified rows only (no override): mark two creators as API-verified
-    for h in ("AlphaTactics", "BetaPlays"):
-        db.execute("UPDATE creator SET last_active='2026-12-10', last_active_src='api', verified_at=? WHERE handle=?", (TODAY.isoformat(), h))
-    db.commit()
+    verify(db, "AlphaTactics", "BetaPlays")
     r = pipeline.run(db, TODAY, queue=True, assume_list_activity=False, limit=1)
     assert len(r["queued"]) == 1 and r["queued"][0][1].startswith("q-")
     assert store.counts_for_caps(db, TODAY) == (1, 1)
@@ -197,9 +205,7 @@ def test_queue_mode_adds_pending_items_and_respects_caps(sandbox, db):
 
 
 def test_followup_after_seven_days_once_and_never_after_reply(sandbox, db):
-    for h in ("AlphaTactics", "BetaPlays"):
-        db.execute("UPDATE creator SET last_active='2026-12-10', last_active_src='api', verified_at=? WHERE handle=?", (TODAY.isoformat(), h))
-    db.commit()
+    verify(db, "AlphaTactics", "BetaPlays")
     pipeline.run(db, TODAY, queue=True, assume_list_activity=False)
     ids = [r[0] for r in db.execute("SELECT id FROM message ORDER BY id")]
     for i in ids:
@@ -279,3 +285,100 @@ def test_no_real_addresses_or_handles_in_repo_files():
     here = Path(__file__).resolve().parents[1]
     text = "".join(p.read_text() for p in here.rglob("*") if p.is_file() and p.suffix in (".py", ".plist"))
     assert not re.search(r"[\w.]+@(?:gmail|hotmail|yahoo|outlook)\.com", text)
+
+
+# ------------------------------------------------------------------ review fixes
+def test_facts_need_exact_date_and_url():
+    no_url = [{"kind": "video", "title": "Alpha one", "date": "2026-10-01", "url": ""}, {"kind": "video", "title": "Beta two", "date": "2026-09-30", "url": "u"}]
+    assert draft.pick_facts(no_url) == []
+    no_date = [{"kind": "video", "title": "Alpha one", "date": "", "url": "u1"}, {"kind": "video", "title": "Beta two", "date": "2026-09-30", "url": "u"}]
+    assert draft.pick_facts(no_date) == []
+    ok = [{"kind": "video", "title": "Alpha one", "date": "2026-10-01", "url": "u1"}, {"kind": "topic", "title": "Beta two", "date": "2026-09-30", "url": "u2"}]
+    f = draft.pick_facts(ok)
+    assert [x[1] for x in f] == ["u1", "u2"] and "Oct 1, 2026" in f[0][0]
+
+
+def test_approximate_dates_are_stored_without_a_date(db):
+    items = parse.parse_items("Foo preview, ~2 weeks ago https://www.youtube.com/watch?v=ABCDEFGHIJK", dt.date(2026, 10, 11))
+    assert items[0]["approx"] and items[0]["date"] == "2026-09-27"
+    row = {"source": "x.md", "list_kind": "wave1", "name": "Rel", "platform": "youtube", "handle": "Rel", "url": "u", "size": 5000,
+           "size_kind": "subscribers", "language": "english", "last_active": "2026-09-27", "list_as_of": "2026-10-11",
+           "contact_kind": "email", "contact_route": "r@example-test.org", "list_fit": 3, "ai_note": "", "notes": "",
+           "raw_coverage": "", "items": items, "games": [], "raw_row": ""}
+    cid = store.upsert_creator(db, row)
+    assert db.execute("SELECT date FROM signal WHERE creator_id=?", (cid,)).fetchone()["date"] == ""
+
+
+def test_greeting_names():
+    assert draft.greeting_name("Taktikfuchs (Tactical Gaming)") == "Taktikfuchs"
+    assert draft.greeting_name("The Singleplayer Squad") == "Singleplayer Squad"
+
+
+def test_empty_run_keeps_previous_drafts(sandbox, db):
+    pipeline.run(db, TODAY, queue=False, assume_list_activity=True)
+    before = sorted(p.name for p in (config.state_dir() / "drafts").glob("*.md"))
+    r = pipeline.run(db, TODAY, queue=False, assume_list_activity=False)   # fails closed: zero drafts
+    assert r["drafts"] == 0 and "kept" in r["note"]
+    assert sorted(p.name for p in (config.state_dir() / "drafts").glob("*.md")) == before
+
+
+def test_empty_uploads_fail_closed(db):
+    def fake(url, headers=None):
+        if "/channels?" in url:
+            return {"items": [{"snippet": {"description": ""}, "statistics": {}, "contentDetails": {"relatedPlaylists": {"uploads": "UUx"}}}]}
+        return {"items": []}
+    enrich.enrich_youtube(db, creator(db, "AlphaTactics"), enrich.YouTube("k", get=fake), TODAY)
+    c = creator(db, "AlphaTactics")
+    assert c["last_active"] is None and c["last_active_src"] == "api"
+    assert "inactive_or_unverified" in reasons(db, "AlphaTactics")
+
+
+def test_oauth_adapter_and_api_only_facts(db):
+    class Call:
+        def __init__(self, r): self.r = r
+        def execute(self): return self.r
+
+    class Svc:
+        def channels(self): return self
+        def playlistItems(self): return self
+        def list(self, **kw):
+            if "forHandle" in kw:
+                assert kw["forHandle"] == "@AlphaTactics"
+                return Call({"items": [{"snippet": {"description": "tactics"}, "statistics": {"subscriberCount": "15000"},
+                                        "contentDetails": {"relatedPlaylists": {"uploads": "UUx"}}}]})
+            return Call({"items": [{"snippet": {"title": "Fresh A tactics", "publishedAt": "2026-12-10T00:00:00Z", "resourceId": {"videoId": "AAAAAAAAAAA"}}},
+                                   {"snippet": {"title": "Fresh B tactics", "publishedAt": "2026-12-03T00:00:00Z", "resourceId": {"videoId": "BBBBBBBBBBB"}}}]})
+
+    assert enrich.enrich_youtube(db, creator(db, "AlphaTactics"), enrich.YouTubeOAuth(Svc()), TODAY) == "ok"
+    r = pipeline.run(db, TODAY, queue=False, assume_list_activity=False)
+    assert [d["creator"]["handle"] for d in r["_drafts"]] == ["AlphaTactics"]
+    text = (config.state_dir() / "drafts" / r["files"][0]).read_text()
+    assert "Fresh A tactics" in text and "Gridfall" not in text and "verified 2026-12-14" in text
+
+
+def test_oauth_loader_returns_none_without_a_token(sandbox):
+    assert enrich.oauth_service() is None   # temp HOME has no token file
+
+
+def test_titles_quoted_exactly_or_not_at_all():
+    assert not draft.exact_ok('Big news!') and not draft.exact_ok("Run #3") and not draft.exact_ok("A \u2014 B") and not draft.exact_ok("x" * 101)
+    sig = [{"kind": "video", "title": "Run #3", "date": "2026-10-02", "url": "u1"},
+           {"kind": "video", "title": "Plain one", "date": "2026-10-01", "url": "u2"},
+           {"kind": "video", "title": "Plain two", "date": "2026-09-30", "url": "u3"}]
+    f = draft.pick_facts(sig)
+    assert "Run #3" not in f[0][0] and "Plain one" in f[0][0]
+
+
+def test_off_genre_channels_are_dropped(db):
+    verify(db, "AlphaTactics", "BetaPlays")
+    db.execute("UPDATE signal SET title='Cooking dungeon game' WHERE source='youtube-api' AND creator_id=?", (creator(db, "BetaPlays")["id"],))
+    r = pipeline.run(db, TODAY, queue=False, assume_list_activity=False)
+    assert [d["creator"]["handle"] for d in r["_drafts"]] == ["AlphaTactics"]
+    assert r["first_reason"]["off_genre"] == 1
+
+
+def test_agency_routes_are_not_creator_routes():
+    assert parse.contact_from('About prints only a "Chinese Business" address, x@example-test.org; nothing for general game submissions')[0] == "none"
+    assert parse.contact_from("For business enquiries contact me here: x@some.agency")[0] == "none"
+    assert parse.contact_from("Their contact page is about advertising: x@example-test.org")[0] == "none"
+    assert parse.contact_from('Description: "Business: x@example-test.org"') == ("email", "x@example-test.org")

@@ -62,8 +62,13 @@ def deobfuscate(text: str) -> str:
     return t
 
 
+AGENCY_RE = re.compile(r"agency|advertis|chinese business|nothing for general|do not use|not for (?:game|general)", re.I)
+
+
 def contact_from(route: str):
     """(kind, value). Email wins; a contact form or site contact page is kind form; anything else is none."""
+    if AGENCY_RE.search(route):
+        return "none", ""   # an agency or advertising desk is not the creator's own route for game submissions
     t = deobfuscate(route)
     emails = EMAIL_RE.findall(t)
     emails = [e for e in emails if not e.lower().endswith(("@example.com",))]
@@ -94,16 +99,18 @@ def parse_items(cell: str, as_of: dt.date) -> list:
         title = re.sub(r"(?:https?://)?(?:www\.)?youtube\.com/\S*", "", title)
         title = title.replace("\\|", "|").strip(' .~')
         date = d.group(1) if d else None
+        approx = False
         if not date:
             r = REL_RE.search(seg)
             if r:
                 n, unit = int(r.group(1)), r.group(2).lower()
                 date = (as_of - dt.timedelta(days=n * {"day": 1, "week": 7, "month": 30}[unit])).isoformat()
+                approx = True   # good enough for the activity filter, never printed as a fact
         if title and (date or url):
             u = url.group(0) if url else ""
             if u and not u.startswith("http"):
                 u = "https://" + u
-            items.append({"title": title, "date": date, "url": u, "quoted": quoted})
+            items.append({"title": title, "date": date, "url": u, "quoted": quoted, "approx": approx})
     return items
 
 

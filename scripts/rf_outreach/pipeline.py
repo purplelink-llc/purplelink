@@ -80,12 +80,17 @@ def evaluate(db, today: dt.date, assume_list_activity: bool) -> dict:
 
 def build_drafts(db, passing, today, assume_list_activity, settings, limit) -> tuple:
     """Score and draft. Returns (drafts, extra_drops) where drafts are dicts sorted by fit score."""
-    scored = []
+    scored, extra_off = [], {}
     for c in passing:
         sig = db.execute("SELECT * FROM signal WHERE creator_id=?", (c["id"],)).fetchall()
+        if c["last_active_src"] == "api":   # verified rows draft from current API titles only, never from the stale list
+            sig = [s for s in sig if s["source"].endswith("-api")]
+        if filters.off_genre(c, sig):
+            extra_off[c["id"]] = [("off_genre", "latest uploads are not about tactics, strategy or roguelikes")]
+            continue
         scored.append((filters.fit_score(c, sig), c, sig))
     scored.sort(key=lambda t: (-t[0], t[1]["handle"].lower()))
-    out, extra = [], {}
+    out, extra = [], dict(extra_off)
     for score, c, sig in scored:
         if len(out) >= limit:
             break
@@ -95,7 +100,7 @@ def build_drafts(db, passing, today, assume_list_activity, settings, limit) -> t
             continue
         content = draft.utm_content(c["handle"])
         subject, body = draft.first_touch(c["name"], facts, content, settings)
-        probs = draft.own_checks(body)
+        probs = draft.own_checks(body, subject=subject)
         if not probs:
             probs = draft.guard_check(subject, body)
         if probs:
@@ -168,6 +173,11 @@ def queue_item_text(d, today: dt.date) -> str:
     )
 
 
+def queue_offline() -> bool:
+    """RF_QUEUE_OFFLINE=1 skips the queue lint's URL resolution (tests). A real --queue leaves it off."""
+    return os.environ.get("RF_QUEUE_OFFLINE") == "1"
+
+
 def queue_lint_offline(d, today) -> list:
     """Run the queue's own lint on a draft against an empty temporary queue (read-only, offline). Returns problems."""
     with tempfile.TemporaryDirectory() as td:
@@ -189,7 +199,8 @@ def queue_drafts(db, drafts, today) -> list:
         with tempfile.TemporaryDirectory() as td:
             f = Path(td) / "item.md"
             f.write_text(text, encoding="utf-8")
-            p = subprocess.run([sys.executable, str(config.queue_script()), "new", str(f)], capture_output=True, text=True, timeout=120)
+            p = subprocess.run([sys.executable, str(config.queue_script()), "new", str(f)] + (["--offline"] if queue_offline() else []),
+                               capture_output=True, text=True, timeout=120)
         m = re.search(r"(q-[\w\-]+) -> (\w[\w\-]*)", p.stdout)
         if not m or m.group(2) != "pending":
             out.append((c["handle"], "queue refused: " + (p.stdout + p.stderr)[:200]))
@@ -259,7 +270,11 @@ def run(db, today: dt.date, queue: bool, assume_list_activity: bool, limit: int 
         for d in drafts:
             problems += [(d["creator"]["handle"], p) for p in queue_lint_offline(d, today)]
         result["queue_lint_problems"] = problems
-        result["files"] = write_drafts(drafts, today)
+        if drafts:
+            result["files"] = write_drafts(drafts, today)
+        else:   # an empty run must not wipe the previous drafts
+            result["files"] = []
+            result["note"] = "no drafts this run; previous drafts kept"
         result["followups_due"] = len(due_followups(db, today))
     names = {c["id"]: c["handle"] for c in db.execute("SELECT id, handle FROM creator")}
     (config.ensure_state() / "reports" / f"drops-{today.isoformat()}.json").write_text(
@@ -277,7 +292,7 @@ def draft_followups(db, today: dt.date, settings: dict) -> list:
     for r in due_followups(db, today):
         c = db.execute("SELECT * FROM creator WHERE id=?", (r["creator_id"],)).fetchone()
         subject, body = draft.follow_up(c["name"], note, draft.utm_content(c["handle"], True), r["subject"], settings)
-        if draft.own_checks(body, first=False) or draft.guard_check(subject, body, followup=True):
+        if draft.own_checks(body, first=False, subject=subject) or draft.guard_check(subject, body, followup=True):
             continue
         name = f"{today.isoformat()}-followup-{draft.slug(c['handle'])}.md"
         (ddir / name).write_text(f"---\nrecipient: @{c['handle']}\nto: {c['contact_route']}\nsubject: {subject}\n"

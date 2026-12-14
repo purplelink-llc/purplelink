@@ -90,6 +90,7 @@ def sandbox(tmp_path, monkeypatch):
     g.write_text(STUB_GUARD)
     monkeypatch.setenv("RF_GUARD_PATH", str(g))
     monkeypatch.setenv("PURPLELINK_QUEUE", str(tmp_path / "queue"))
+    monkeypatch.setenv("RF_QUEUE_OFFLINE", "1")   # the queue lint must not resolve URLs: no network in tests
     for k in ("RF_YOUTUBE_API_KEY", "RF_TWITCH_CLIENT_ID", "RF_TWITCH_CLIENT_SECRET"):
         monkeypatch.delenv(k, raising=False)
     return tmp_path
