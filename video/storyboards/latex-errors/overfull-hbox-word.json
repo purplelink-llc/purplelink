@@ -14,7 +14,7 @@
   {
    "narration": "The log says 111 points too wide. Text in texttt is never hyphenated, so a long identifier at the end of a line has nowhere to break.",
    "tag": "The log",
-   "caption": "texttt words never hyphenate."
+   "caption": "\\texttt words never hyphenate."
   },
   {
    "narration": "Set emergency stretch in the preamble, and TeX picks a loose line instead of an overfull one.",

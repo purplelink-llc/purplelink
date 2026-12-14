@@ -441,7 +441,7 @@ export const ERRORS = {
     log: ["Overfull \\hbox (111.24887pt too wide) in paragraph at lines 3--5", "[]\\OT1/cmr/m/n/10 We split the sam-ple by firm and pass each fold to the func-tion \\OT1/cmtt/m/n/10 StratifiedGroupKFoldCrossValidator", " []"],
     mark: { line: 0, token: "111.24887pt too wide", beat: 1, cue: "111" },
     stages: [
-      { title: SRC, gutter: true, start: 3, beat: 1, dt: 0, lines: "file", hi: { line: 3, token: "\\texttt{StratifiedGroupKFoldCrossValidator}", kind: "note", beat: 1, cue: "texttt" } },
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 3, token: "\\texttt{StratifiedGroupKFoldCrossValidator}", kind: "note", beat: 1, cue: "texttt" } },
       { title: SRC, gutter: false, beat: 2, cue: "emergency", label: "After", lines: ["\\emergencystretch=3em % in the preamble", "\\texttt{StratifiedGroupKFoldCrossValidator} before fitting the model."], hi: { line: 0, token: "\\emergencystretch=3em", kind: "good" } },
     ],
     derived: ["Overfull \\hbox (111.24887pt too wide) in paragraph at lines 3--5", "[]\\OT1/cmr/m/n/10 We split the sam-ple by firm and pass each fold to the func-tion \\OT1/cmtt/m/n/10 StratifiedGroupKFoldCrossValidator", " []"],

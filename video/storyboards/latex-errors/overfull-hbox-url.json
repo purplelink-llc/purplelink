@@ -14,7 +14,7 @@
   {
    "narration": "The log says 345 points too wide. The address sits in texttt, and text in texttt is never hyphenated, so the line cannot break.",
    "tag": "The log",
-   "caption": "texttt never breaks a URL."
+   "caption": "\\texttt never breaks a URL."
   },
   {
    "narration": "Load xurl, and use backslash url. Backslash url alone still left this line eight points too wide.",

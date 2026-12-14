@@ -29,4 +29,9 @@ What exists: the four storyboards (`video/storyboards/latex-errors/overfull-hbox
 real log for url, table and word. The figure entry is marked `noVerify` (the verifier does not write the image file);
 its log was recorded by hand above. The After blocks on screen are partial, so the verifier does not recompile them;
 the fixed files were compiled by hand.
-Not built: the long video (needs a `--series overfull-hbox` plan, title card, ModernTex card and thumbnails).
+The long video: `node build-latexfix-long.mjs --series overfull-hbox` (title card, four cuts, ModernTex card).
+Rendered 2026-12-14 with Ben's yes to narration (ElevenLabs): 149.6 s, 12.1 MB, `video/out/latex-errors/overfull-hbox-long/`.
+Frame review caught three things, all fixed and re-rendered: two captions lacked the backslash (`\texttt`), and the word cut
+numbered its source lines from 3 although the log says lines 3 to 5 (now from 1). Thumbnails A, B and C were viewed; A and
+C carry no "!" marker because an Overfull line is a warning. Loudness and silence were NOT measured (ffmpeg needed approval).
+Local and unpublished.
