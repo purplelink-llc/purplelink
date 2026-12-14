@@ -244,6 +244,7 @@
   function makePerson(w) {
     const g = el("g", { class: "person", tabindex: 0, role: "button",
       "aria-label": w.id === "ben" ? `${w.name}, ${w.title}: give the office an idea` : `${w.name}, ${w.title}` }, L.people);
+    const ring = el("ellipse", { cx: 0, cy: 0, rx: 46, ry: 13, class: "team-ring", display: "none" }, g);   // a squad's color
     const flip = el("g", {}, g);
     const breed = breedOf(w);
     const poses = w.id === "ben" ? ["read", "sip", "wave"] : ["sit", "hand", "sleep", "walk"];
@@ -256,7 +257,8 @@
     const hit = el("rect", { x: -48, y: -140, width: 96, height: 146, class: "hit" }, g);
     const badge = el("g", {}, g);
     const say = el("g", {}, g);
-    const p = { g, flip, img, hit, badge, say, pos: null, target: null, poseKey: "", walkT: 0, walking: false, shown: null };
+    const fan = el("g", { class: "fan" }, g);      // "fanning out to N" under the feet of a fan-out run
+    const p = { g, flip, img, hit, badge, say, ring, fan, fanKey: "", pos: null, target: null, poseKey: "", walkT: 0, walking: false, shown: null };
     const open = () => (w.id === "ben" ? openIdea() : openDog(w.id));
     g.addEventListener("click", open);
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
@@ -315,6 +317,19 @@
     }
   }
 
+  // Swarm marks (2026-12-13): a ring in the squad's color under each member; one pill for a fan-out run.
+  function teamMark(p, w) {
+    p.ring.setAttribute("display", w.swarm ? "inline" : "none");
+    if (w.swarm) p.ring.setAttribute("class", `team-ring team-${w.swarm.color % 6}`);
+    const f = w.fanout, key = f ? String(f.used || f.n) : "";
+    if (key === p.fanKey) return;
+    p.fanKey = key;
+    p.fan.replaceChildren();
+    if (!f) return;
+    const text = `fanning out to ${key}`, wdt = text.length * 6.6 + 22;
+    el("rect", { x: -wdt / 2, y: 6, width: wdt, height: 22, rx: 11, class: "fan-pill" }, p.fan);
+    el("text", { x: 0, y: 21.5, "text-anchor": "middle", class: "fan-text" }, p.fan).textContent = text;
+  }
   function setSaying(rid) {
     const p = people[rid];
     if (!p) return;
@@ -420,6 +435,7 @@
       p.target = atDesk ? { x: d.cx, y: d.top + FEET } : atHelp ? { x: lay.help.x + (hn++ - (help.size - 1) / 2) * 64, y: lay.help.y }
         : { x: b.x, y: b.y };
       if (!p.walking) setPose(p, atDesk ? (w.needs_ben ? "hand" : w.pose) : atHelp ? "hand" : "idle");
+      teamMark(p, w);
       const desk = scene.desks[i % scene.desks.length];
       desk.name.textContent = w.name;
       const busy = w.status === "working" || w.pose === "shift";
@@ -461,6 +477,16 @@
     }
     $("chip-paused").hidden = !state.paused;
     $("chip-update").hidden = !state.draining;
+    const live = (state.swarms || []).filter(Swarm.active);
+    const sb = $("btn-swarm");
+    sb.hidden = !live.length;
+    if (live.length) {
+      const s0 = live.find((x) => x.state === "plan_ready") || live[0];
+      sb.textContent = `${Swarm.LABEL[s0.shape]} ${Swarm.SHORT[s0.state]}` + (live.length > 1 ? ` +${live.length - 1}` : "");
+      sb.setAttribute("aria-label", `${Swarm.LABEL[s0.shape]}: ${Swarm.STATE[s0.state]}. Open it`);
+      sb.className = "chip chip-swarm" + (s0.state === "plan_ready" ? " chip-warn" : "");
+      sb.dataset.id = s0.id;
+    }
     // sign-in guard (2026-12-13): one red banner while the CLI has no claude.ai login; nothing starts until it is back
     const so = $("banner-signout");
     // out of plan usage (2026-12-13): the same red banner, with the account and when it resets
@@ -718,7 +744,7 @@
     const logEl = body.querySelector(".log");
     const logBottom = !logEl || logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
     const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet() : sheet.kind === "perms" ? permsSheet()
-      : sheet.kind === "log" ? logSheet()
+      : sheet.kind === "log" ? logSheet() : sheet.kind === "swarm" ? swarmSheet()
       : sheet.kind === "idea" ? ideaSheet() : addSheet();
     if (!kids) return;
     body.replaceChildren(...kids.flat().filter(Boolean));
@@ -748,6 +774,7 @@
       state.jobs, state.unassigned_queue, state.digest && state.digest.t, state.gate];
     if (sheet.kind === "perms") { permBadge(); return [permQueue().map((c) => c.key), [...gone].filter((k) => k.startsWith("pq:")), sheet.pq]; }
     if (sheet.kind === "log") return [hoursList.length, hoursList[0] && hoursList[0].key, sheet.logSeen];
+    if (sheet.kind === "swarm") return [(state.swarms || []).find((x) => x.id === sheet.arg), state.workers.map((w) => w.status)];
     if (sheet.kind === "idea") return [state.ideas, state.router_busy, inboxItems().length, [...(sheet.removed || [])], sheet.routing];
     return [state.rooms];
   }
@@ -803,9 +830,17 @@
 
     const msg = h("textarea", { "data-keep": `msg-${w.id}`, rows: 3, "aria-label": `Message ${w.name}`,
       placeholder: w.status === "working" ? "Steer now" : "Next task" });
-    const send = btn(w.status === "working" ? "Send now" : "Send", "btn-primary", () => {});
+    const pick = w.status === "working" || w.swarm ? null : swarmPicker(`dog-${w.id}`);
+    const sv = pick && pick.get();
+    const send = btn(sv ? `Start ${Swarm.LABEL[sv.shape].toLowerCase()}` : w.status === "working" ? "Send now" : "Send", "btn-primary", () => {});
     send.addEventListener("click", act(send, o, async () => {
       if (!msg.value.trim()) return null;
+      const v = pick && pick.get();     // read now: the item count may have changed since this was drawn
+      if (v) {
+        await startSwarm(`dog-${w.id}`, w.id, msg.value, v);
+        msg.value = ""; sheet.compose = false;
+        return { status: "Swarm started" };
+      }
       const d = await api("POST", "/api/message", { role: w.id, text: msg.value });
       msg.value = ""; sheet.compose = false; sheet.sig = "";
       setTimeout(renderSheet);
@@ -818,7 +853,9 @@
         if (window.confirm(`Stop ${w.name} now?`)) api("POST", "/api/stop", { role: w.id }).catch((e) => (o.textContent = e.message));
       }) : null,
       btn(`Permissions`, "btn-big", () => { const d = $("sheet-body").querySelector('[data-keep="perm"]'); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); } })));
-    kids.push(h("div", { class: "composer", hidden: sheet.compose ? null : "" }, msg, h("div", { class: "acts" }, send)), o);
+    kids.push(h("div", { class: "composer", hidden: sheet.compose ? null : "" }, msg, pick ? pick.node : null, h("div", { class: "acts" }, send)), o);
+    if (w.swarm) kids.splice(1, 0, h("button", { class: `card swarm-link team-edge-${w.swarm.color % 6}`, type: "button",
+      on: { click: () => openSwarm(w.swarm.id) } }, w.swarm.lead ? "Leading a swarm" : "In a swarm", h("small", {}, " · open")));
 
     const evs = (events[w.id] || []).slice(-60);
     kids.push(
@@ -1302,6 +1339,110 @@
       x.t_sent || x.t, x.status === "sent" ? x.sent.map((s) => h("p", { class: "small" }, h("strong", {}, `${nameOf(s.role)}: `), s.task)) : null))));
     return blocks;
   }
+  // ---------- swarm mode (2026-12-13) ----------
+  // The Swarm toggle is off by default and per box. Shape and size chips; the estimate shows before anything starts.
+  const swarmSel = {};
+  function swarmPicker(key, hint) {
+    const sel = swarmSel[key] || (swarmSel[key] = { on: false, shape: hint ? hint.name : "fanout", size: hint ? hint.size : 10 });
+    const redo = () => { sheet.sig = ""; renderSheet(); };
+    const tog = h("label", { class: "swarm-toggle" }, h("input", { type: "checkbox", checked: sel.on ? "" : null,
+      on: { change: (e) => { sel.on = e.target.checked; redo(); } } }), "Swarm");
+    const tip = hint ? h("small", { class: "muted swarm-hint" }, `Suggested: ${Swarm.LABEL[hint.name]}. ${hint.why}`) : null;
+    if (!sel.on) return { node: h("div", { class: "swarm-pick" }, tog, tip), get: () => null };
+    const pill = (label, on, click) => h("button", { class: `chip-btn${on ? " on" : ""}`, type: "button", "aria-pressed": String(on),
+      on: { click } }, label);
+    const shapes = ["fanout", "best", "squad"].map((s) => pill(Swarm.LABEL[s], sel.shape === s, () => {
+      sel.shape = s; sel.size = Swarm.SIZES[s][0]; redo(); }));
+    const est = h("p", { class: "swarm-est" });
+    const showEst = () => { est.textContent = Swarm.estimate(sel.shape, sel.size).text; };
+    let sizes;
+    if (sel.shape === "fanout") {
+      const n = h("input", { type: "number", min: 10, max: 200, value: sel.size, class: "swarm-items", "aria-label": "Number of items" });
+      n.addEventListener("input", () => { sel.size = Math.max(10, Math.min(200, Math.round(+n.value || 10))); showEst(); });
+      sizes = h("label", { class: "swarm-size" }, n, " items");
+    } else {
+      sizes = h("div", { class: "chip-row", role: "group", "aria-label": "Size" }, ...Swarm.SIZES[sel.shape].map((n) =>
+        pill(Swarm.SIZE_LABEL[sel.shape](n), sel.size === n, () => { sel.size = n; redo(); })));
+    }
+    showEst();
+    const u = state.usage || {};
+    const over = u.pct === null || u.pct === undefined || u.pct >= state.swarm_limit;
+    return {
+      node: h("div", { class: "swarm-pick on" }, tog, tip,
+        h("div", { class: "chip-row", role: "group", "aria-label": "Shape" }, ...shapes), sizes, est,
+        h("p", { class: "muted small" }, Swarm.HINT[sel.shape]),
+        over ? h("p", { class: "swarm-over" }, u.pct === null || u.pct === undefined ? "Plan usage cannot be read now, so a swarm will not start."
+          : `Plan usage is ${Math.round(u.pct)}%, at or over the swarm limit of ${state.swarm_limit}%. A swarm will not start.`) : null),
+      get: () => ({ shape: sel.shape, size: sel.size }),
+    };
+  }
+  async function startSwarm(key, role, task, v) {
+    const d = await api("POST", "/api/swarm/start", { role, task, shape: v.shape, size: v.size });
+    swarmSel[key].on = false;
+    say(`${Swarm.LABEL[v.shape]} started. ${Swarm.STATE[d.state] || ""}`);
+    setTimeout(() => openSwarm(d.id), 300);
+    return d;
+  }
+  function openSwarm(id) { if (id) openSheet("swarm", id); }
+  function swarmSheet() {
+    const s = (state.swarms || []).find((x) => x.id === sheet.arg);
+    if (!s) { closeSheet(); return null; }
+    const lead = workerOf(s.lead) || { id: s.lead, name: s.lead };
+    head(portrait(lead, 56), `${Swarm.LABEL[s.shape]}${s.shape === "best" ? ` of ${s.size}` : ""}`,
+      [Swarm.STATE[s.state] || s.state, s.why && ["waiting", "stopped", "done"].includes(s.state) ? ` · ${s.why}` : ""]);
+    const o = out();
+    const end = s.t_end || Date.now() / 1000;
+    const mins = s.t_launch ? Math.max(0, Math.round((end - s.t_launch) / 60)) : 0;
+    const counter = h("p", { class: "swarm-counter", "aria-live": "off" },
+      h("strong", {}, `${s.runs} run${s.runs === 1 ? "" : "s"}`),
+      ` · ${mins} min${s.shape === "fanout" ? "" : " of 60"}`,
+      s.agents ? ` · ${s.agents} subagent${s.agents === 1 ? "" : "s"}` : "",
+      s.running && s.running.length ? ` · ${s.running.length} working now` : "");
+    const kids = [h("div", { class: `card swarm-card team-edge-${s.color % 6}` },
+      h("p", {}, clip(s.task, 500)), counter, h("p", { class: "muted small" }, s.est.text))];
+    kids.push(h("h3", { class: "ihead" }, s.shape === "fanout" ? "Worker" : "Members"),
+      h("ul", { class: "swarm-members" }, ...s.members.map((rid) => {
+        const w = workerOf(rid) || { id: rid, name: rid };
+        return h("li", {}, h("span", { class: `team-dot team-${s.color % 6}`, "aria-hidden": "true" }), portrait(w, 32),
+          h("span", {}, w.name, rid === s.lead && s.shape === "squad" ? " (lead)" : ""),
+          h("small", { class: "muted" }, (s.running || []).includes(rid) ? "working" : Swarm.active(s) ? "between tasks" : ""));
+      })));
+    if (s.tasks && s.tasks.length) {
+      kids.push(h("h3", { class: "ihead" }, s.state === "plan_ready" ? "The lead's plan" : "Task list",
+        h("span", { class: "count" }, String(s.tasks.length))), h("ul", { class: "swarm-tasks" }, ...s.tasks.map((t) =>
+        h("li", { class: `sw-${t.state}` }, h("span", { class: "sw-state" }, t.state === "claimed" ? `${nameOf(t.by)} on it` :
+          t.state === "done" ? `Done · ${nameOf(t.by)}` : t.state === "blocked" ? "Blocked" : "Open"),
+          h("span", {}, t.text), h("small", { class: "muted" }, t.files.join(", ")),
+          t.why ? h("small", { class: "sw-why" }, t.why) : null))));
+    }
+    if (s.shape === "best" && (s.tries || []).length) {
+      kids.push(h("h3", { class: "ihead" }, "Tries"), h("ul", { class: "swarm-tasks" }, ...s.tries.map((t) =>
+        h("li", { class: `sw-${t.state}` }, h("span", { class: "sw-state" }, `Try ${t.k} · ${nameOf(t.rid)}`),
+          h("span", {}, t.state === "done" ? clip(t.text, 200) : `Blocked: ${t.why}`)))));
+    }
+    if (s.judge) kids.push(h("div", { class: "card" }, h("p", {}, h("strong", {}, s.judge.winner ? `Judge picked try ${s.judge.winner}` : "No winner")),
+      h("p", { class: "small" }, s.judge.why)));
+    if ((s.jobs || []).length) kids.push(h("p", { class: "small" }, `Sent to the manager's review: ${s.jobs.map((j) => `${j.branch} (${nameOf(j.rid)})`).join(", ")}`));
+    if ((s.kept || []).length) kids.push(h("p", { class: "muted small" }, `Kept for you to look at: ${s.kept.join(", ")}`));
+    const acts = [];
+    if (s.state === "plan_ready") {
+      const ok = btn("Approve the plan", "btn-good btn-big span2", () => {});
+      ok.addEventListener("click", act(ok, o, async () => { await api("POST", "/api/swarm/approve", { id: s.id }); return { status: "Started" }; }));
+      acts.push(ok);
+    }
+    if (Swarm.active(s)) {
+      const stop = btn("Stop the whole swarm", "btn-danger btn-big span2", () => {});
+      stop.addEventListener("click", act(stop, o, async () => {
+        if (!window.confirm(`Stop every member of this ${Swarm.LABEL[s.shape].toLowerCase()} now?`)) return null;
+        await api("POST", "/api/swarm/stop", { id: s.id });
+        return { status: "Stopped" };
+      }));
+      acts.push(stop);
+    }
+    if (acts.length) kids.push(h("div", { class: "grid" }, ...acts));
+    kids.push(o);
+    return kids;
+  }
   function ideaPlan(idea) {
     const keep = idea.routes.filter((r) => !sheet.removed.has(`${idea.id}:${r.role}`));
     const o = out();
@@ -1315,11 +1456,19 @@
         h("div", { class: "idea-who" }, portrait(w, 40), h("div", { class: "idea-name" }, h("strong", {}, w.name),
           r.why ? h("small", {}, r.why) : null), x), t);
     });
+    const pick = keep.length ? swarmPicker(`idea-${idea.id}`, idea.shape) : null;
+    const sv = pick && pick.get();
     const send = h("button", { class: "btn btn-primary", type: "button", disabled: keep.length ? null : "" },
-      keep.length > 1 ? `Send all ${keep.length}` : "Send");
+      sv ? `Start ${Swarm.LABEL[sv.shape].toLowerCase()} with ${nameOf(keep[0].role)}` : keep.length > 1 ? `Send all ${keep.length}` : "Send");
     send.addEventListener("click", act(send, o, async () => {
       const body = $("sheet-body");
       const routes = keep.map((r) => ({ role: r.role, task: (body.querySelector(`[data-keep="it-${idea.id}-${r.role}"]`) || {}).value || r.task }));
+      const v = pick && pick.get();
+      if (v) {         // the router only suggested it; Ben starts it here, led by the first worker
+        await startSwarm(`idea-${idea.id}`, routes[0].role, routes[0].task, v);
+        await api("POST", "/api/idea/drop", { id: idea.id });
+        return { output: "" };
+      }
       const d = await api("POST", "/api/idea/send", { id: idea.id, routes });
       say(`Sent to ${d.sent.map((s) => nameOf(s.role)).join(", ")}`);
       return { output: "" };
@@ -1331,6 +1480,7 @@
       ...cards,
       idea.none ? h("div", { class: "card idea-card" }, h("p", {}, `No worker fits. ${idea.none}`)) : null,
       !keep.length && !idea.none && !idea.hire ? h("p", { class: "muted small" }, "Everyone removed.") : null,
+      pick ? pick.node : null,
       keep.length ? h("div", { class: "acts" }, send) : null,
       idea.hire ? hireCard(idea) : null,
       h("div", { class: "acts" }, drop), o);
@@ -1772,7 +1922,7 @@
   let route = null;
   function takeRoute() {
     const hsh = decodeURIComponent((location.hash || "").slice(1));
-    if (/^dog=[\w-]+$/.test(hsh) || hsh === "inbox" || hsh === "perms") route = hsh;
+    if (/^(dog|swarm)=[\w-]+$/.test(hsh) || hsh === "inbox" || hsh === "perms") route = hsh;
   }
   function followRoute() {
     if (!route || !state) return;
@@ -1780,6 +1930,11 @@
     if (r === "inbox" || r === "perms") {
       history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
       if (r === "inbox") openInbox(); else openPerms();
+      return;
+    }
+    if (r.startsWith("swarm=")) {
+      history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
+      openSwarm(r.slice(6));
       return;
     }
     const w = state.workers.find((x) => x.id === r.slice(4));
@@ -1814,6 +1969,7 @@
   $("btn-inbox").addEventListener("click", () => openInbox());
   $("btn-perms").addEventListener("click", () => openInbox());
   $("btn-log").addEventListener("click", () => openLog());
+  $("btn-swarm").addEventListener("click", (e) => openSwarm(e.currentTarget.dataset.id));
   $("btn-add").addEventListener("click", () => openAdd("worker", room));
 
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {

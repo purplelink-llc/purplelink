@@ -105,6 +105,53 @@ On 2026-12-13 the office ran old code for hours: "restart when 0 are busy" never
 - After 45 minutes it restarts anyway. Running workers are stopped, Ben's own task goes back to the front of the queue, and a cut-short backlog item goes back on top of its backlog.
 - Log events: `drain` and `drain-restart`. Merging an office PR is enough; nobody has to kickstart the office.
 
+## Swarm mode (2026-12-13, items 5-8 of the agent-office research)
+
+**Shapes.** Ben picks a shape per task, never globally, with the Swarm toggle on a worker's message box or on a routed idea:
+- Solo: the default.
+- Fan-out: 10 or more independent read-only items.
+- Best of N: the same coding task tried 2 or 3 ways.
+- Squad: a lead plus 1 to 3 teammates.
+
+**Router.** The idea router may suggest a shape with a one-line reason. It never starts one.
+
+**Estimate.** Shown before launch, from `swarm.estimate`, with the same rules in `web/swarm.js`:
+
+| Shape | Plan usage, in normal tasks | Desks |
+|---|---|---|
+| Solo | 1× | 1 |
+| Fan-out | items / 5 | 1 |
+| Best of N | N + 0.5 (the judge) | N |
+| Squad | teammates + 1 | teammates + 1 |
+
+**Refusals.** A swarm is refused at or over `swarm_usage_limit_pct` (default 80) of the weekly plan, and also when usage cannot be read.
+
+**Desks.**
+- Best of N and squads borrow desks from the cap. Until they are free, the swarm waits and holds them: no backlog, self-start or manager review takes a held desk. Ben's own tasks still go first.
+- Desks come back when the swarm ends: done, Stop, the 60-minute cap, a member held, out of usage, signed out, or a restart. A restart ends any active swarm.
+- Members are existing workers. Each run uses a fresh session, and the role's own session comes back afterwards. Members count against the daily cap.
+
+**Fan-out.**
+- One run of the lead with the subagent tool (`Task`, called `Agent` in newer CLIs), Sonnet subagents, at most items / 5 of them (ceiling 8).
+- Edit, Write and NotebookEdit are refused for the run.
+- On the floor it is one dog with a "fanning out to N" pill. The report goes to the Done tray as usual.
+
+**Squad.**
+- The lead plans read-only, with one `TASK: ... :: FILES: ...` line per task.
+- Ben approves the plan on the squad sheet; the office's own answers cannot approve it.
+- Every member gets `_worktrees/<repo>/office-swarm-<id>-<n>` on `office/<role>/swarm-<id>-<n>`.
+- Members claim tasks from `swarms/<id>/tasks.json` under an exclusive file lock. A file belongs to the first member that claims it, so two worktrees never change the same file.
+- A member that changes a file outside its claims is blocked. Its branch is kept for Ben and not reviewed.
+- Each clean branch goes to the manager as now.
+
+**Best of N.**
+- After the tries, a clean-context Sonnet judge sees only the diffs and names one winner with a paragraph of reasoning.
+- Only the winner becomes a manager job. The other worktrees and branches are removed, so at most one result can ever be merged.
+
+**Stop.** The squad sheet shows the members, the task list (open, claimed, done, blocked), a run counter and minutes. Its Stop kills every member's process group and the judge at once.
+
+**Logs.** Events `swarm-start`, `swarm-plan`, `swarm-claim`, `swarm-judge`, `swarm-stop`, `swarm-done`. The hourly digest has a Swarms section. Result lines now carry `session`, `swarm` and per-model usage.
+
 ## Inbox order, escalation, batch approval, help desk (2026-12-13, from the agent-office research)
 
 **Inbox**

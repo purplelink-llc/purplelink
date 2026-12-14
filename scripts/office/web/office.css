@@ -537,3 +537,43 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .pq-all { margin-top: 6px; }
 .help-plate { fill: oklch(55% 0.17 25); }
 .help-text { fill: oklch(98% 0.01 25); }
+
+/* swarm mode (2026-12-13) */
+.swarm-pick { display: grid; gap: 8px; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2, oklch(30% 0.03 280)); }
+.swarm-pick.on { outline: 1.5px solid oklch(72% 0.12 300); }
+.swarm-toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; min-height: 32px; }
+.swarm-toggle input { width: 20px; height: 20px; accent-color: oklch(72% 0.12 300); }
+.swarm-hint { display: block; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--muted); background: transparent;
+  color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.chip-btn.on { background: oklch(72% 0.12 300); border-color: oklch(72% 0.12 300); color: oklch(20% 0.04 300); font-weight: 700; }
+.chip-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.swarm-size { display: inline-flex; align-items: center; gap: 8px; }
+.swarm-items { width: 88px; min-height: 36px; font: inherit; padding: 4px 8px; border-radius: 8px; }
+.swarm-est { margin: 0; font-weight: 600; }
+.swarm-over { margin: 0; color: oklch(78% 0.15 25); font-weight: 600; }
+.swarm-counter { margin: 6px 0 2px; }
+.swarm-members { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.swarm-members li { display: flex; align-items: center; gap: 10px; }
+.swarm-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.swarm-tasks li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--card-2, oklch(30% 0.03 280));
+  border-left: 4px solid var(--muted); overflow-wrap: anywhere; }
+.swarm-tasks .sw-state { font-size: 12px; font-weight: 700; color: var(--muted); }
+.swarm-tasks .sw-done { border-left-color: oklch(80% 0.15 150); }
+.swarm-tasks .sw-claimed { border-left-color: oklch(84% 0.13 85); }
+.swarm-tasks .sw-blocked { border-left-color: oklch(72% 0.17 25); }
+.swarm-tasks .sw-why { color: oklch(78% 0.15 25); }
+.swarm-link { display: block; width: 100%; text-align: left; font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); }
+.swarm-card, .swarm-link { border-left: 5px solid var(--team, oklch(72% 0.12 300)); }
+.team-ring { fill: none; stroke-width: 4; stroke: var(--team); opacity: 0.95; }
+.team-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--team); flex: none; }
+.team-0, .team-edge-0 { --team: oklch(72% 0.14 300); }
+.team-1, .team-edge-1 { --team: oklch(78% 0.13 200); }
+.team-2, .team-edge-2 { --team: oklch(80% 0.14 130); }
+.team-3, .team-edge-3 { --team: oklch(82% 0.13 80); }
+.team-4, .team-edge-4 { --team: oklch(72% 0.16 20); }
+.team-5, .team-edge-5 { --team: oklch(76% 0.12 250); }
+.fan-pill { fill: oklch(30% 0.06 300); stroke: oklch(72% 0.14 300); stroke-width: 1.5; }
+.fan-text { fill: oklch(94% 0.03 300); font-size: 13px; font-weight: 700; }
+.chip-swarm { cursor: pointer; border: 0; font: inherit; white-space: nowrap; }

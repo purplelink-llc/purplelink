@@ -27,6 +27,7 @@ os.environ["OFFICE_WORKTREES"] = str(TMP / "_worktrees")
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import office  # noqa: E402
+import swarm as sw  # noqa: E402
 
 FAKE = r'''#!/usr/bin/env python3
 import json, sys, time, os
@@ -42,6 +43,11 @@ def out(e): print(json.dumps(e), flush=True)
 if os.environ.get("FAKE_NOINIT"):                      # signed out: the CLI exits before its init event
     sys.exit(1)
 out({"type": "system", "subtype": "init", "session_id": sid, "apiKeySource": src, "model": "fake"})
+if args[0] == "-p" and args[1].startswith("You are the judge"):    # a best-of-N judge
+    open(os.environ.get("FAKE_MGR_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
+    out({"type": "result", "subtype": "success", "is_error": False, "session_id": sid, "total_cost_usd": 0.05,
+         "result": os.environ.get("FAKE_JUDGE", "WINNER: 2\nWHY: the smallest correct diff.")})
+    sys.exit(0)
 if args[0] == "-p" and not args[1].startswith("--"):      # the manager's one-shot review
     open(os.environ.get("FAKE_MGR_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
     out({"type": "result", "subtype": "success", "is_error": False, "session_id": sid,
@@ -66,6 +72,27 @@ for line in sys.stdin:
         reply = "committed.\nBRANCH: " + os.environ["FAKE_BRANCH"] + "\nWORKTREE: " + os.environ["FAKE_WT"]
     if msg.startswith("Add the ask block"):
         reply = os.environ.get("FAKE_ASKFIX", "RECOMMEND: blue\nWHY: it is the brand colour\nOPTION: blue :: matches the site\nOPTION: red :: louder")
+    if msg.startswith("Squad lead, planning only"):
+        reply = os.environ.get("FAKE_PLAN", "Plan:\nTASK: one :: FILES: one.txt\nTASK: two :: FILES: two.txt\n"
+                                            "TASK: three STRAY :: FILES: one.txt, three.txt")
+    if msg.startswith(("Squad task", "Best-of-")):          # write in the cwd (the member's worktree) and commit
+        import subprocess as sp, re as _re
+        if msg.startswith("Squad task"):
+            files = _re.search(r"only these\): (.+)", msg).group(1).split(", ")
+            if "STRAY" in msg.split("Your task:", 1)[1].split("\n", 1)[0]:
+                files.append("stray.txt")
+        else:
+            files = ["try-" + _re.search(r"try (\d+)", msg).group(1) + ".txt"]
+        for f in files:
+            open(f, "w").write(msg[:40] + "\n")
+        sp.run(["git", "add", *files], capture_output=True)
+        sp.run(["git", "commit", "-qm", "member work"], capture_output=True)
+        reply = "changed " + ", ".join(files)
+    if msg.startswith("Fan-out task"):
+        for i in range(3):
+            out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Agent",
+                                                                 "input": {"model": "sonnet", "prompt": f"batch {i}"}}]}})
+        reply = "Checked 12 items, 1 problem."
     if msg.startswith("Self-start"):
         reply = os.environ.get("FAKE_SELF_REPLY", "Wrote notes.\nPROPOSE [beta]: Docs page :: Write the docs page")
     open(os.environ.get("FAKE_ARGS_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
@@ -83,7 +110,8 @@ for line in sys.stdin:
             denials = [{"tool_name": "Bash", "tool_use_id": f"t{i}", "tool_input": {"command": c}}
                        for i, c in enumerate(json.loads(os.environ["FAKE_DENIALS"]))]
     out({"type": "result", "subtype": "success", "is_error": False, "result": reply, "session_id": sid,
-         "num_turns": 2, "duration_ms": 5, "usage": {"output_tokens": 3}, "total_cost_usd": 0.0,
+         "num_turns": 2, "duration_ms": 5, "usage": {"output_tokens": 3}, "total_cost_usd": 0.1,
+         "modelUsage": {"claude-sonnet-x": {"inputTokens": 5, "outputTokens": 3, "costUSD": 0.1}},
          "permission_denials": denials})
 '''
 
@@ -711,6 +739,7 @@ class AutopilotWorkerTests(Base):
         gate_open(o)
         o.workers["beta"].held = True        # beta must not be the starter: its own proposal would be auto-approved
         o.schedule()
+        o.cfg["self_start"] = False          # and the starter's exit must not self-start beta (gap 0): flaked 1 in 40
         o.workers["beta"].held = False
         starters = [w for w in o.workers.values() if w.runs]
         self.assertEqual(len(starters), 1)                            # one self-start per gap
@@ -3044,6 +3073,238 @@ class OversightTests(Base):
         for needle in ("Ready for review", "Needs you", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
                        "document.title"):
             self.assertIn(needle, js)
+
+
+class SwarmPureTests(unittest.TestCase):
+    def test_shapes_sizes_and_estimates(self):
+        self.assertEqual(sw.estimate("fanout", 10)["x"], 2.0)
+        self.assertEqual(sw.estimate("fanout", 40)["text"],
+                         "About 8× a normal task's plan usage (40 items over up to 8 Sonnet subagents); uses 1 desk.")
+        self.assertEqual((sw.estimate("best", 3)["x"], sw.estimate("best", 3)["desks"]), (3.5, 3))
+        self.assertEqual((sw.estimate("squad", 2)["x"], sw.estimate("squad", 2)["desks"]), (3.0, 3))
+        for shape, size in (("fanout", 9), ("best", 4), ("best", 1), ("squad", 4), ("swarm", 2)):
+            with self.assertRaises(ValueError):
+                sw.check(shape, size)
+        self.assertEqual(sw.agents_for(200), sw.FANOUT_AGENTS_MAX)
+
+    def test_parsing(self):
+        plan = sw.parse_plan("x\nTASK: a :: FILES: a.py, `b.md`\nTASK: no files :: FILES: \nTASK: c :: FILES: /etc/x, ../y, c.py")
+        self.assertEqual([(t["id"], t["files"]) for t in plan], [("t1", ["a.py", "b.md"]), ("t2", ["c.py"])])
+        self.assertEqual(sw.parse_judge("WINNER: 2\nWHY: smaller.", 3), {"winner": 2, "why": "smaller."})
+        self.assertIsNone(sw.parse_judge("WINNER: 4\nWHY: x", 3)["winner"])
+        self.assertEqual(sw.outcome("tried\nBLOCKED: no access"), ("blocked", "no access"))
+        self.assertEqual(sw.suggestion('{"assignments": [], "shape": {"name": "fanout", "size": 30, "why": "30 pages"}}'),
+                         {"name": "fanout", "size": 30, "why": "30 pages"})
+        self.assertIsNone(sw.suggestion('{"shape": {"name": "fanout", "size": 3}}'))   # under 10 items: no hint
+        self.assertIsNone(sw.suggestion('{"shape": null}'))
+
+    def test_board_claims_are_disjoint_and_locked(self):
+        b = sw.Board(TMP / "board-a" / "tasks.json")
+        b.write([{"id": "t1", "text": "", "files": ["one"], "state": "open", "by": None, "why": ""},
+                 {"id": "t2", "text": "", "files": ["two"], "state": "open", "by": None, "why": ""},
+                 {"id": "t3", "text": "", "files": ["one", "three"], "state": "open", "by": None, "why": ""}])
+        self.assertEqual(b.claim("m1")["id"], "t1")
+        self.assertEqual(b.claim("m1")["id"], "t1")            # one task at a time
+        self.assertEqual(b.claim("m2")["id"], "t2")
+        b.finish("t2", "m2", "done")
+        self.assertIsNone(b.claim("m2"))                       # t3 touches m1's file
+        b.finish("t1", "m1", "done")
+        self.assertEqual(b.claim("m1")["id"], "t3")
+        # many claimers at once, each with its own open file: no task is handed out twice
+        big = sw.Board(TMP / "board-b" / "tasks.json")
+        big.write([{"id": f"t{i}", "text": "", "files": [f"f{i}"], "state": "open", "by": None, "why": ""}
+                   for i in range(40)])
+        got = []
+        def worker(n):
+            bb = sw.Board(TMP / "board-b" / "tasks.json")
+            while True:
+                t = bb.claim(f"m{n}")
+                if not t:
+                    return
+                got.append(t["id"])
+                bb.finish(t["id"], f"m{n}", "done")
+        ths = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
+        [t.start() for t in ths]
+        [t.join() for t in ths]
+        self.assertEqual(sorted(got), sorted(f"t{i}" for i in range(40)))
+
+
+class SwarmTests(Base):
+    """Swarm mode with the fake CLI: desks, the judge, squads, Stop, the usage limit and fan-out."""
+
+    def setUp(self):
+        super().setUp()
+        root = TMP / f"sw-{self._testMethodName}"
+        self.origin, self.repo = root / "origin.git", root / "repo"
+        root.mkdir()
+        git(root, "init", "-q", "--bare", "-b", "main", str(self.origin))
+        git(root, "clone", "-q", str(self.origin), str(self.repo))
+        git(self.repo, "config", "user.email", "ben@example.test")
+        git(self.repo, "config", "user.name", "Ben")
+        (self.repo / "a.txt").write_text("a\n")
+        git(self.repo, "add", "a.txt")
+        git(self.repo, "commit", "-qm", "init")
+        git(self.repo, "push", "-q", "origin", "main")
+        office.WORKTREES = Path(os.environ["OFFICE_WORKTREES"]) / self._testMethodName
+        self.o.cfg["repos"] = [str(self.repo.resolve())]
+        for r in self.o.roles.values():
+            r["cwd"] = str(self.repo)
+        self.o.usage.update(ok_t=time.time(), pct=10.0)
+        self.cap, office.CAP = office.CAP, 3
+        self.pushed = []
+        self._push, ap.push = ap.push, lambda *a, **k: self.pushed.append(a) or True
+        self.mgr_log = root / "mgr.log"
+        os.environ["FAKE_MGR_LOG"] = str(self.mgr_log)
+
+    def tearDown(self):
+        office.CAP = self.cap
+        ap.push = self._push
+        super().tearDown()
+
+    def swarm(self, sid):
+        return self.o._swarm(sid)
+
+    def test_refused_over_the_usage_limit(self):
+        self.o.usage["pct"] = 80.0
+        with self.assertRaisesRegex(ValueError, "80%, at or over the swarm limit of 80%"):
+            self.o.swarm_start("alpha", "Audit the pages", "fanout", 12)
+        self.o.usage["ok_t"] = 0                               # unreadable counts as over
+        with self.assertRaisesRegex(ValueError, "cannot be read"):
+            self.o.swarm_start("alpha", "Audit the pages", "fanout", 12)
+        self.o.usage.update(ok_t=time.time(), pct=79.0)
+        self.o.workers["alpha"].held = True                    # accepted, then waits for the lead
+        s = self.o.swarm_start("alpha", "Audit the pages", "fanout", 12)
+        self.assertEqual(s["state"], "waiting")
+        self.assertEqual(self.o.swarm_start("beta", "small", "solo", 0)["id"], "beta")   # solo is a plain assign
+
+    def test_desks_are_reserved_until_a_swarm_can_start(self):
+        o = self.o
+        os.environ["FAKE_SLOW"] = "1.5"
+        o.assign("beta", "SLOW Ben's own task")
+        self.assertTrue(wait(lambda: o.workers["beta"].running))
+        s = o.swarm_start("alpha", "Fix the header", "best", 3)   # needs 3 desks: beta holds one
+        self.assertEqual((self.swarm(s["id"])["state"], o._reserved()), ("waiting", 3))
+        o.backlog_add("gamma", "routine backlog work")
+        o.schedule()
+        self.assertFalse(o.workers["gamma"].running)            # routine work does not take a reserved desk
+        self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] in ("running", "judging", "done"), 10))
+        self.assertEqual(set(self.swarm(s["id"])["members"]), {"alpha", "beta", "gamma"})
+        self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "done", 15), self.swarm(s["id"]))
+        self.assertEqual(o._reserved(), 0)
+        os.environ.pop("FAKE_SLOW", None)
+        self.assertTrue(wait(lambda: o.backlog("gamma") == [], 10))   # and then the routine item gets its desk
+
+    def test_best_of_n_judge_picks_one_and_the_rest_are_removed(self):
+        o = self.o
+        s = o.swarm_start("alpha", "Fix the header", "best", 3)
+        self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "done", 15), self.swarm(s["id"]))
+        sv = self.swarm(s["id"])
+        self.assertEqual(sv["judge"]["winner"], 2)
+        jobs = [j for j in o.jobs if j.get("swarm") == s["id"]]
+        self.assertEqual(len(jobs), 1)                         # never more than one best-of-N result
+        win = sv["wts"]["2"]
+        self.assertEqual(jobs[0]["branch"], win["branch"])
+        self.assertTrue(win["branch"].startswith(f"office/{win['rid']}/swarm-{s['id']}-2"))
+        for k in ("1", "3"):
+            self.assertFalse(Path(sv["wts"][k]["path"]).exists())
+            self.assertNotIn(sv["wts"][k]["branch"], git(self.repo, "branch", "--list"))
+        self.assertTrue(Path(win["path"]).exists())
+        self.assertIn("try-2.txt", os.listdir(win["path"]))
+        self.assertIn("swarm-judge", Path(o.log_path).read_text())
+        for rid in sv["members"]:                               # the roles' own sessions come back
+            self.assertIsNone(o.workers[rid].swarm)
+
+    def test_squad_plan_needs_ben_then_claims_stay_disjoint(self):
+        o = self.o
+        s = o.swarm_start("alpha", "Split the docs", "squad", 1)
+        self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "plan_ready", 10), self.swarm(s["id"]))
+        self.assertEqual(len(self.pushed), 1)                  # one push: the plan waits for Ben
+        o.autoresolve_asks()                                    # the office's own answers never approve a plan
+        self.assertEqual(self.swarm(s["id"])["state"], "plan_ready")
+        self.assertEqual(o._reserved(), 2)
+        o.swarm_approve(s["id"])
+        self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "done", 15), self.swarm(s["id"]))
+        v = o._swarm_view(self.swarm(s["id"]))
+        by = {t["id"]: (t["by"], t["state"]) for t in v["tasks"]}
+        self.assertEqual(by["t1"][0], by["t3"][0])             # t3 shares one.txt: only t1's owner may take it
+        self.assertNotEqual(by["t1"][0], by["t2"][0])
+        self.assertEqual(by["t3"][1], "blocked")                # it wrote stray.txt, outside its claim
+        stray_rid = by["t3"][0]
+        jobs = [j for j in o.jobs if j.get("swarm") == s["id"]]
+        self.assertEqual([j["role"] for j in jobs], [by["t2"][0]])   # the member that strayed sends nothing
+        self.assertIn(stray_rid, v["blocked"])
+        self.assertEqual(len(v["kept"]), 1)                   # its commits stay on disk for Ben, not reviewed
+        for wt in self.swarm(s["id"])["wts"].values():
+            self.assertTrue(Path(wt["path"]).name.startswith(f"office-swarm-{s['id']}-"))
+        log = Path(o.log_path).read_text()
+        self.assertEqual(log.count('"ev": "swarm-claim"'), 3)
+        self.assertIn('"ev": "swarm-done"', log)
+
+    def test_stop_kills_every_member_and_nothing_restarts(self):
+        o = self.o
+        os.environ["FAKE_SLOW"] = "30"
+        s = o.swarm_start("alpha", "SLOW Fix the header", "best", 3)
+        self.assertTrue(wait(lambda: all(o.workers[r].running for r in ("alpha", "beta", "gamma")), 10))
+        out = o.swarm_stop(s["id"])
+        self.assertEqual(sorted(out["killed"]), ["alpha", "beta", "gamma"])
+        self.assertTrue(wait(lambda: not any(w.running for w in o.workers.values()), 8))
+        o.schedule()
+        time.sleep(0.5)
+        self.assertFalse(any(w.running for w in o.workers.values()))
+        self.assertEqual((self.swarm(s["id"])["state"], o._reserved()), ("stopped", 0))
+        self.assertFalse(any(w.held for w in o.workers.values()))
+        self.assertFalse(any(Path(wt["path"]).exists() for wt in self.swarm(s["id"])["wts"].values()))
+        with self.assertRaises(ValueError):
+            o.swarm_stop(s["id"])
+        os.environ.pop("FAKE_SLOW", None)
+
+    def test_fan_out_is_one_worker_with_subagents(self):
+        o = self.o
+        args_log = TMP / f"args-{self._testMethodName}.jsonl"
+        os.environ["FAKE_ARGS_LOG"] = str(args_log)
+        o.workers["alpha"].session_id = "alpha-own"
+        s = o.swarm_start("alpha", "Check links on these 12 guides", "fanout", 12)
+        self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "done", 10), self.swarm(s["id"]))
+        os.environ.pop("FAKE_ARGS_LOG", None)
+        argv = json.loads(args_log.read_text().splitlines()[-1])
+        allowed = argv[argv.index("--allowedTools") + 1:argv.index("--disallowedTools")]
+        self.assertIn("Agent", allowed)
+        self.assertIn("Edit", argv[argv.index("--disallowedTools"):])
+        self.assertNotIn("--resume", argv)                     # a fresh session, measured on its own
+        sv = self.swarm(s["id"])
+        self.assertEqual((sv["agents"], sv["cost"], sv["members"]), (3, 0.1, ["alpha"]))
+        self.assertIn("claude-sonnet-x", sv["models"])
+        self.assertEqual(o.workers["alpha"].session_id, "alpha-own")
+        self.assertTrue(any(d["role"] == "alpha" and "12 items" in d["text"] for d in o.done))   # Ben gets the report
+
+    def test_a_restart_ends_active_swarms_and_frees_their_desks(self):
+        o = self.o
+        o.workers["alpha"].held = True
+        s = o.swarm_start("alpha", "Fix", "best", 2)
+        o.save()
+        o2 = office.Office(office.load_roles(roles_dir()), home=o.home)
+        self.assertEqual((o2._swarm(s["id"])["state"], o2._reserved()), ("stopped", 0))
+
+    def test_hourly_lists_swarms(self):
+        t = time.time()
+        evs = [{"ev": "swarm-start", "id": "ab", "lead": "alpha", "shape": "best", "size": 2, "est": 2.5, "task": "Fix", "t": t},
+               {"ev": "swarm-claim", "id": "ab", "role": "beta", "t": t},
+               {"ev": "swarm-judge", "id": "ab", "winner": 2, "why": "smaller", "t": t},
+               {"ev": "swarm-done", "id": "ab", "lead": "alpha", "shape": "best", "runs": 3, "mins": 4.0, "jobs": 1, "t": t}]
+        h = hourly.build("2026-12-13T21", evs)
+        sec = next(x for x in h["sections"] if x["title"] == "Swarms")
+        self.assertEqual([ln["text"] for ln in sec["lines"]], [
+            "[ab] Best-of-N started (2, about 2.5x a task): Fix", "[ab] Judge picked try 2: smaller",
+            "[ab] Best-of-N done: 3 runs, 4.0 min, 1 branch to review", "[ab] 1 task claimed"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_page_estimate_matches_the_office(self):
+        cases = [("fanout", 10), ("fanout", 37), ("best", 2), ("best", 3), ("squad", 1), ("squad", 3)]
+        script = "require(process.argv[1]); console.log(JSON.stringify(JSON.parse(process.argv[2]).map(([s, n]) => globalThis.Swarm.estimate(s, n))))"
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "swarm.js"), json.dumps(cases)],
+                           capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [sw.estimate(a, b) for a, b in cases])
 
 
 if __name__ == "__main__":
