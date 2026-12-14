@@ -21,6 +21,16 @@ entries in `video/src/latexfix/data.js` (`missing-dollar-underscore`, `-math-com
 `-blank-line`). The log lines were compared with these runs, and `check-latexfix.mjs` finds every other string on the
 page. `verify-latexfix.mjs` itself was not run (it needs `pdflatex` on PATH, which my shell cannot set).
 
-Not built: the long video itself. `build-latexfix-long.mjs` and `src/LatexLong.jsx` are specific to the File not found
-tutorial and need a Missing $ variant (title card, five cuts, ModernTex card) before a render.
+The render path now exists: `node build-latexfix-long.mjs --series missing-dollar` (from `video/`) builds title card,
+the five cuts and a ModernTex card (`storyboards/latex-errors-long/title-missing-dollar.json` and
+`moderntex-missing-dollar.json`; no footage clips, unlike File not found) into `out/latex-errors/missing-dollar-long/`.
+`src/LatexLong.jsx` takes a `variant` prop, default `file-not-found`, so that render is unchanged.
+Checked without rendering: the JSX parses (esbuild), the builder parses, and a synthetic-timing run of `buildLong`
+finds every `data.js` cue in its narration and plans about 139 s of content (about 144 s with bumpers; real timings
+will differ).
+Rendered 2026-12-14 with Ben's yes: narration through `narrate.py` (ElevenLabs), then `node build-latexfix-long.mjs
+--series missing-dollar --skip-narrate`: 135.6 s, 11.2 MB, `video/out/latex-errors/missing-dollar-long/` (mp4, poster,
+9 frames, thumbnails A/B/C). Frames and thumbnails were viewed. Measured with ffmpeg: integrated loudness -17.8 LUFS
+(range 3.9 LU), true peak -4.4 dBFS, no silent stretch of 3 s or more at -45 dB. The render is local and unpublished. Thumbnail C first read "! LaTeX Error: Missing $ inserted."
+(wrong prefix, the real log line is "! Missing $ inserted."); the spec now has just the real text.
 The long video links the 24-second Short (`A8m-t1rPuug`) as a teaser and does not reuse it as the hook.

@@ -16,15 +16,45 @@ const PURPLE = "oklch(50% 0.24 310)";
 const up = (p, d = 26) => ({ opacity: p, transform: `translateY(${(1 - p) * d}px)` });
 const fr = (s) => Math.round(s * brand.fps);
 
-const CAUSES = [
-  "The package is not installed",
-  "The package name is misspelled",
-  "A style file from a template is not in the project folder",
-  "The class name is wrong",
-  "An \\input path does not match the file on disk",
-];
+// One entry per long tutorial. `variant` comes in through the composition's input props; the default keeps the File not
+// found render unchanged. Each cause list is the heading list of the matching page under site/latex-errors/.
+const VARIANTS = {
+  "file-not-found": {
+    heading: "File not found",
+    url: "purplelink.llc/latex-errors/file-not-found",
+    causes: [
+      "The package is not installed",
+      "The package name is misspelled",
+      "A style file from a template is not in the project folder",
+      "The class name is wrong",
+      "An \\input path does not match the file on disk",
+    ],
+    mtPoints: [
+      "Lists each build error in plain language",
+      "Offers an Install button with the package name when one is missing",
+      "Free 7-day trial, no account",
+    ],
+  },
+  "missing-dollar": {
+    heading: "Missing $ inserted",
+    url: "purplelink.llc/latex-errors/missing-dollar-inserted",
+    causes: [
+      "An underscore in ordinary text",
+      "A math command outside math mode",
+      "A caret typed in text",
+      "A dollar sign used as a currency symbol",
+      "A blank line inside a displayed formula",
+    ],
+    // from the page's "How to find the line": the Build Results panel, Compile > Next Issue and Raw Log
+    mtPoints: [
+      "Lists each build error in plain language",
+      "Steps through the errors one by one, and Raw Log shows the full log",
+      "Free 7-day trial, no account",
+    ],
+  },
+};
 
-function TitleCard({ timing }) {
+function TitleCard({ timing, v }) {
   const frame = useCurrentFrame();
   const t = frame / brand.fps;
   const rv = (d, len = 0.7) => expoOut(clamp01((t - d) / len));
@@ -33,10 +63,10 @@ function TitleCard({ timing }) {
       <Backdrop px={0} py={0} />
       <AbsoluteFill style={{ padding: "0 160px", justifyContent: "center", gap: 30 }}>
         <div style={{ fontFamily: FONT_BODY, fontWeight: 700, fontSize: 34, letterSpacing: "0.1em", textTransform: "uppercase", color: PURPLE, ...up(rv(0.1)) }}>LaTeX error</div>
-        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 118, letterSpacing: "-0.02em", lineHeight: 1.04, color: INK, ...up(rv(0.25), 34) }}>File not found</div>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 118, letterSpacing: "-0.02em", lineHeight: 1.04, color: INK, ...up(rv(0.25), 34) }}>{v.heading}</div>
         <div style={{ fontFamily: FONT_BODY, fontWeight: 500, fontSize: 44, color: MUTED, ...up(rv(0.5)) }}>The five usual causes, most likely first, and the fix for each.</div>
         <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
-          {CAUSES.map((c, i) => {
+          {v.causes.map((c, i) => {
             const p = rv(3.2 + i * 1.0, 0.6);
             return (
               <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 22, ...up(p, 18) }}>
@@ -52,13 +82,7 @@ function TitleCard({ timing }) {
   );
 }
 
-const MT_POINTS = [
-  "Lists each build error in plain language",
-  "Offers an Install button with the package name when one is missing",
-  "Free 7-day trial, no account",
-];
-
-function ModernTexCard({ timing }) {
+function ModernTexCard({ timing, v }) {
   const frame = useCurrentFrame();
   const t = frame / brand.fps;
   const rv = (d, len = 0.7) => expoOut(clamp01((t - d) / len));
@@ -69,7 +93,7 @@ function ModernTexCard({ timing }) {
         <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 104, letterSpacing: "-0.02em", color: INK, lineHeight: 1.04, ...up(rv(0.15), 30) }}>ModernTex</div>
         <div style={{ fontFamily: FONT_BODY, fontWeight: 500, fontSize: 42, color: MUTED, ...up(rv(0.35)) }}>A native LaTeX editor for the Mac</div>
         <div style={{ display: "grid", gap: 20, marginTop: 14 }}>
-          {MT_POINTS.map((m, i) => (
+          {v.mtPoints.map((m, i) => (
             <div key={i} style={{ fontFamily: FONT_BODY, fontWeight: 600, fontSize: 38, color: INK, lineHeight: 1.25, ...up(rv(1.2 + i * 0.7, 0.6), 18) }}>{m}</div>
           ))}
         </div>
@@ -101,18 +125,20 @@ function ClipCard({ id, timing }) {
   );
 }
 
-export function LatexLong({ parts, bumper = BUMPER }) {
+export function LatexLong({ parts, bumper = BUMPER, variant = "file-not-found" }) {
   useFonts();
+  const v = VARIANTS[variant];
+  if (!v) throw new Error(`LatexLong: unknown variant ${variant}`);
   const { segs, total } = buildLong(parts);
   return (
-    <Bumpered format="16x9" total={total} url="purplelink.llc/latex-errors/file-not-found" bumper={bumper}>
+    <Bumpered format="16x9" total={total} url={v.url} bumper={bumper}>
       <AbsoluteFill>
         {segs.map((s, i) => (
           <Sequence key={i} from={fr(s.t0)} durationInFrames={fr(s.dur)}>
-            {s.kind === "title" && <TitleCard timing={s.timing} />}
+            {s.kind === "title" && <TitleCard timing={s.timing} v={v} />}
             {s.kind === "cut" && <Cut id={s.id} format="16x9" timing={s.timing} storyboard={s.storyboard} showEnd={false} />}
             {s.kind === "clip" && <ClipCard id={s.id} timing={s.timing} />}
-            {s.kind === "moderntex" && <ModernTexCard timing={s.timing} />}
+            {s.kind === "moderntex" && <ModernTexCard timing={s.timing} v={v} />}
           </Sequence>
         ))}
       </AbsoluteFill>
