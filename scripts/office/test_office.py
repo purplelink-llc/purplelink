@@ -104,6 +104,10 @@ for line in sys.stdin:
             out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Agent",
                                                                  "input": {"model": "sonnet", "prompt": f"batch {i}"}}]}})
         reply = "Checked 12 items, 1 problem."
+    if "BGTURN" in msg:          # the task's own report, then a later turn when its background job ends
+        out({"type": "result", "subtype": "success", "is_error": False, "result": "Started the long run.",
+             "session_id": sid, "num_turns": 1, "usage": {"output_tokens": 3}, "total_cost_usd": 0.05})
+        reply = "The long run finished."
     if msg.startswith("Self-start"):
         reply = os.environ.get("FAKE_SELF_REPLY", "Wrote notes.\nPROPOSE [beta]: Docs page :: Write the docs page")
     open(os.environ.get("FAKE_ARGS_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
@@ -3332,6 +3336,17 @@ class SwarmTests(Base):
         self.assertEqual(o.workers["alpha"].session_id, "alpha-own")
         self.assertTrue(any(d["role"] == "alpha" and "12 items" in d["text"] for d in o.done))   # Ben gets the report
 
+
+    def test_a_background_turn_keeps_its_tasks_origin(self):
+        o = self.o
+        o.assign("alpha", "BGTURN measure the thing", origin="backlog")
+        o.schedule()
+        self.assertTrue(wait(lambda: sum(d["role"] == "alpha" for d in o.done) >= 2, 10), o.done)
+        mine = [d for d in o.done if d["role"] == "alpha"]
+        self.assertEqual([d["origin"] for d in mine], ["backlog", "backlog"])     # was ["backlog", "ben"]
+        self.assertTrue(all("measure the thing" in d["task"] for d in mine))
+        self.assertTrue(wait(lambda: not o.workers["alpha"].running))
+        self.assertIsNone(o.workers["alpha"].bg)                                   # cleared when the process ends
 
     def test_fan_out_cost_and_model_usage_are_not_double_counted(self):
         os.environ["FAKE_FAN_INTERIM"] = "1"                   # two results in one session, cumulative figures
