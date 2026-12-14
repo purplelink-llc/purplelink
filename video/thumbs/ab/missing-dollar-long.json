@@ -21,8 +21,8 @@
   "kind": "focus",
   "hook": "Which\none?",
   "lines": [
-   "LaTeX Error:",
-   "Missing $ inserted."
+   "Missing $",
+   "inserted."
   ],
   "hl": "Missing $ inserted",
   "big": "5",
