@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-11-30",
-      "dateModified": "2026-11-30",
+      "dateModified": "2026-12-14",
       "image": "https://purplelink.llc/assets/og/brand.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/delete-node-modules-mac/"
     },
@@ -209,7 +209,7 @@
         </ul>
 
         <h2 id="legroom">Where Legroom fits</h2>
-        <p>Legroom is the app I make. Three parts of version 1.15.0 deal with these folders, and they behave differently.</p>
+        <p>Legroom is the app I make. Three parts of Legroom deal with these folders, and they behave differently. I read the details below in the 1.15.0 source. Version 1.15.1 (December 7, 2026) only changed how rules that compress files work.</p>
         <ul>
           <li><strong>Developer leftovers.</strong> It lists project build and dependency folders, one line per project, with the longest unchanged first. Folders unchanged for 90 days or more start ticked and newer ones start unticked. Only what is ticked goes to the Trash.</li>
           <li><strong>The project scan rule.</strong> It starts with no folders, so it does nothing until you add your code folder. It counts a <code>node_modules</code> only when a <code>package.json</code> written by npm, Yarn, pnpm or Bun sits beside it. The defaults are 30 untouched days and the Trash.</li>
