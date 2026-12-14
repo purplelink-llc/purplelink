@@ -1024,8 +1024,44 @@
   // each one does, and up to three things it found. The full report stays one tap away.
   // Commands a worker asks Ben to run: one block each with Copy, and "Done, check it" (the worker then checks,
   // read-only). The office never runs them itself.
-  function cmdBlocks(cmds, check, doneId) {
+  // Run from the page (Ben 2026-12-14): each Run tap opens a confirm sheet with the command verbatim, who asked and
+  // what it writes; only Confirm runs it, one command at a time, and the server checks everything again.
+  function cmdRunBlocks(v, doneId, who) {
+    const copy = (c) => navigator.clipboard.writeText(c).then(() => toast("Copied", null)).catch(() => toast("Copy failed: select the text", null));
+    const rows = v.items.map((it, i) => {
+      const box = h("div", { class: "cmd-box" });
+      const res = it.run ? h("div", { class: "cmd-out" }, h("p", { class: "small" }, it.run.rc === 0 ? "Ran: exit 0" : `Ran: exit ${it.run.rc}`),
+        it.run.out ? h("pre", {}, it.run.out) : null) : null;
+      const confirmSheet = () => {
+        box.replaceChildren(h("div", { class: "cmd-confirm", role: "group", "aria-label": "Confirm the command" },
+          h("p", { class: "small" }, `${who || "A worker"} asks you to run this on the Mac, as you, in your home folder:`),
+          h("pre", {}, h("code", {}, it.cmd)),
+          it.writes.length ? h("p", { class: "small" }, "Writes: ", ...it.writes.flatMap((p, k) => [k ? ", " : "", h("code", {}, p)])) : h("p", { class: "small" }, "Writes: nothing that a plain reading shows."),
+          h("div", { class: "acts" },
+            btn("Confirm and run", "btn-primary", (e) => { e.target.disabled = true; e.target.textContent = "Running";
+              api("POST", "/api/cmd/run", { ask_id: doneId, idx: i, sha: it.sha, confirm: true })
+                .then((r) => toast(r.rc === 0 ? "Ran: exit 0" : `Exit ${r.rc}`, null)).catch((er) => { toast(er.message, null); box.replaceChildren(); }); }),
+            btn("Cancel", "", () => box.replaceChildren()))));
+      };
+      return h("div", { class: "cmd-row" },
+        h("div", { class: "cmd" }, h("pre", {}, h("code", {}, it.cmd)), btn("Copy", "", () => copy(it.cmd)),
+          it.refuse ? null : btn(it.run && it.run.rc === 0 ? "Run again" : "Run", "", confirmSheet)),
+        it.refuse ? h("p", { class: "small cmd-refuse" }, /no \.bak copy/.test(it.refuse) && v.items.some((x, k) => k < i && !x.refuse && !(x.run && x.run.rc === 0))
+          ? "Run the .bak step above first." : `Run this in Terminal yourself: ${it.refuse}.`) : null, res, box);
+    });
+    const cr = v.check_run;
+    return h("div", { class: "cmds" },
+      h("p", { class: "muted small" }, v.items.length > 1 ? `${v.items.length} commands, in order. Each runs only after you confirm it.` : "Runs only after you confirm it."),
+      ...rows,
+      v.check ? h("p", { class: "muted small" }, "Check: ", h("code", {}, v.check), cr ? ` · exit ${cr.rc}` : "") : null,
+      cr && cr.out ? h("pre", { class: "cmd-out" }, cr.out) : null,
+      h("div", { class: "acts" }, btn("I ran them in Terminal, check it", "", (e) => api("POST", "/api/done/ran", { id: doneId })
+        .then(() => { toast("Sent: it will check and report back", null); e.target.disabled = true; }).catch((er) => toast(er.message, null)))));
+  }
+
+  function cmdBlocks(cmds, check, doneId, view, who) {
     if (!cmds || !cmds.length) return null;
+    if (view && view.items) return cmdRunBlocks(view, doneId, who);
     const copy = (c) => navigator.clipboard.writeText(c).then(() => toast("Copied", null)).catch(() => toast("Copy failed: select the text", null));
     const done = btn("Done, check it", "btn-primary", () => api("POST", "/api/done/ran", { id: doneId })
       .then(() => { toast("Sent: it will check and report back", null); done.disabled = true; }).catch((e) => toast(e.message, null)));
@@ -1054,7 +1090,7 @@
       h("div", { class: "text" }, plain(w.last_result.text, 3000))));
     if (more.length) kids.push(h("details", { class: "ctx-more", "data-keep": `ctx-more-${w.id}`, open: !(c.options || []).length ? "" : null },
       h("summary", {}, "What it found"), ...more));
-    if (w.ask_cmds) kids.unshift(cmdBlocks(w.ask_cmds.commands, w.ask_cmds.check, w.ask_cmds.done));
+    if (w.ask_cmds) kids.unshift(cmdBlocks(w.ask_cmds.commands, w.ask_cmds.check, w.ask_cmds.done, w.ask_cmds, w.name));
     return h("div", { class: "ctx" }, ...kids);
   }
 
@@ -1270,8 +1306,8 @@
     if (item.type === "queue") { const q = item.q; return [h("p", { class: "muted small" }, [q.id, q.job, q.expires ? `expires ${q.expires}` : ""].filter(Boolean).join(" · "))]; }
     if (item.type === "done") {
       const d = item.d, more = [h("div", { class: "text" }, plain(d.text, 2000))];
-      if (d.commands && d.commands.length && d.status !== "ran") more.unshift(cmdBlocks(d.commands, d.check, d.id));
-      else if (d.status === "ran") more.unshift(h("p", { class: "muted small" }, "You ran its commands; it is checking."));
+      if (d.cmd_view) more.unshift(cmdBlocks(d.commands, d.check, d.id, d.cmd_view, nameOf(d.role)));
+      if (d.status === "ran") more.unshift(h("p", { class: "muted small" }, "You ran its commands; it is checking."));
       if (d.pr) more.push(h("p", {}, h("a", { href: d.pr.url, target: "_blank", rel: "noopener noreferrer" }, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
       if (d.branch) more.push(h("p", { class: "muted small" }, d.branch));
       const ta = h("textarea", { rows: 2, "data-keep": `fu-${d.id}`, "aria-label": "Follow-up question" });

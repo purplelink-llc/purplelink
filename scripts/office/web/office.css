@@ -584,3 +584,8 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .cmd { display: flex; gap: 8px; align-items: flex-start; }
 .cmd pre { flex: 1; min-width: 0; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--raise); border: 1px solid var(--line);
   font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmd-row { display: grid; gap: 6px; }
+.cmd-confirm { display: grid; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--warn); background: var(--panel); }
+.cmd-confirm pre, .cmd-out pre, pre.cmd-out { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--raise);
+  font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow: auto; }
+.cmd-refuse { color: var(--warn); }
