@@ -75,5 +75,59 @@ class Day(unittest.TestCase):
         self.assertFalse(self.ledger.exists())
 
 
+class Clips(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.dir = Path(t.name)
+        self.root, self.ledger = self.dir / "q", self.dir / "ledger.json"
+        old = td.TTP
+        self.addCleanup(setattr, td, "TTP", old)
+        td.TTP = self.dir
+        (self.dir / "weekly").mkdir()
+        led = {"clip-ep01-trap": {"video": "a", "publishAt": "2026-12-09T17:00:00Z"},
+               "clip-ep01-mistakes": {"video": "b", "publishAt": "2026-12-11T17:00:00Z"},
+               "clip-ep00-old": {"video": "z", "publishAt": "2026-12-01T17:00:00Z"},
+               "clip-ep02-trap": {"video": "c", "publishAt": "2026-12-20T17:00:00Z"},
+               "2026-12-14": {"video": "d", "publishAt": "2026-12-14T22:00:00Z"}}
+        (self.dir / "weekly" / "ledger.json").write_text(json.dumps(led))
+        for ep, k in [("ep01", "trap"), ("ep01", "mistakes")]:
+            p = self.dir / "episodes" / ep / "clips" / k / "out"
+            p.mkdir(parents=True)
+            (p / "L2dLongTall.mp4").write_bytes(b"v")
+        self.calls = []
+
+    def upload(self, d, root):
+        q = json.loads((root / "output" / "post_queue.json").read_text())
+        self.calls.append(q["candidates"][0])
+        q["posted_ids"] = [q["candidates"][0]["id"]]
+        (root / "output" / "post_queue.json").write_text(json.dumps(q))
+        return 0
+
+    def test_due_clips_oldest_first_and_never_before_the_rebrand_or_the_future(self):
+        keys = [k for k, _, _ in td.clip_jobs("2026-12-13", root=self.dir)]
+        self.assertEqual(keys, ["clip-ep01-trap", "clip-ep01-mistakes"])
+
+    def test_one_clip_per_run_with_clip_caption_and_ai_label(self):
+        jobs = td.clip_jobs("2026-12-13", root=self.dir)
+        yt = lambda v: {"snippet": {"channelId": td.pd.CHANNEL, "title": "The Legal trap in the Italian Game #shorts"},
+                        "status": {"privacyStatus": "public"}}
+        for _ in range(3):
+            td.do_clip("2026-12-13", False, jobs=jobs, yt=yt, upload=self.upload, root=self.root, ledger=self.ledger)
+        self.assertEqual([c["id"] for c in self.calls], ["ld_clip-ep01-trap", "ld_clip-ep01-mistakes"])
+        c = self.calls[0]
+        self.assertTrue(c["synthetic_media"])
+        self.assertTrue(c["description"].startswith("The Legal trap in the Italian Game\n\nFrom this week's opening video"))
+        self.assertNotIn("Pause and find", c["description"])
+        q = json.loads((self.root / "output" / "post_queue.json").read_text())
+        self.assertEqual(q["date"], "2026-12-13")
+
+    def test_private_clip_waits(self):
+        jobs = td.clip_jobs("2026-12-13", root=self.dir)
+        yt = lambda v: {"snippet": {"channelId": td.pd.CHANNEL, "title": "x"}, "status": {"privacyStatus": "private"}}
+        td.do_clip("2026-12-13", False, jobs=jobs, yt=yt, upload=self.upload, root=self.root, ledger=self.ledger)
+        self.assertEqual(self.calls, [])
+
+
 if __name__ == "__main__":
     unittest.main()
