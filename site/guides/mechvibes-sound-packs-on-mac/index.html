@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-10-08",
-      "dateModified": "2026-12-01",
+      "dateModified": "2026-12-08",
       "image": "https://purplelink.llc/assets/og/keyfeel.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/"
     },
@@ -145,7 +145,7 @@
       "name": "Does Mechvibes work on macOS 27?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The Mechvibes macOS readme says version 3.5.7 was tested on an Apple silicon Mac running macOS 27.3, and that the Intel build has not been tried on a real Mac yet. Klack's changelog says version 2.2.0 was updated for macOS 27. Keyfeel's stated requirement is macOS 13 or later, and I tested version 1.5.3 on macOS 27.2 on October 16, 2026. Key, mouse-click and scroll sounds played."
+        "text": "The Mechvibes macOS readme says version 3.5.7 was tested on an Apple silicon Mac running macOS 27.3, and that the Intel build has not been tried on a real Mac yet. Klack's changelog says its site build 2.2.0 was updated for macOS 27. Keyfeel's stated requirement is macOS 13 or later, and I tested version 1.5.3 on macOS 27.2 on October 16, 2026. Key, mouse-click and scroll sounds played."
       }
     },
     {
@@ -196,7 +196,7 @@
       <div class="post-hero">
         <p class="post-date">How-to</p>
         <h1 class="post-title">Use Mechvibes sound packs on a Mac</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-08">October 8, 2026</time> · Updated <time datetime="2026-12-01">December 1, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-08">October 8, 2026</time> · Updated <time datetime="2026-12-08">December 8, 2026</time></p>
         <p class="post-lede">A Mechvibes sound pack is a folder with a config.json and some audio. Keyfeel, the Mac app I make, imports packs in the original Mechvibes format and, from version 1.10.0, in the newer Mechvibes 3 (V2) format. This guide shows how to tell which you have, how to import a pack, what does not carry over, why an import can fail, and what else can play packs on a Mac.</p>
       </div>
 
@@ -316,14 +316,14 @@
               <tr><td class="u-cell">Mechvibes 2.3.4 (Electron, archived)</td><td class="u-cell">Free, MIT</td><td class="u-cell">Native format</td><td class="u-cell">Homebrew cask is Intel and disabled. Site lists .dmg files without saying which chip</td></tr>
               <tr><td class="u-cell">Mechvibes 3.5 (was MechvibesDX)</td><td class="u-cell">Free, MIT</td><td class="u-cell">Reads classic and V2</td><td class="u-cell">Apple silicon and Intel .dmg, experimental, not notarized, Accessibility and Input Monitoring</td></tr>
               <tr><td class="u-cell">Keyfeel</td><td class="u-cell">$9.99 once, 7-day trial</td><td class="u-cell">Classic and V2 keyboard packs</td><td class="u-cell">macOS 13 or later, Apple silicon and Intel, notarized, Input Monitoring</td></tr>
-              <tr><td class="u-cell">Klack</td><td class="u-cell">$4.99, Mac App Store</td><td class="u-cell">Not stated</td><td class="u-cell">macOS 15 or later per the listing. macOS 27 support in 2.2.0</td></tr>
+              <tr><td class="u-cell">Klack</td><td class="u-cell">$4.99 on the Mac App Store (2.1.5); also sold on its site (2.2.1), price not read</td><td class="u-cell">Not stated. Version 2.1.5 changed the permission it asks for; the listing does not say which</td><td class="u-cell">macOS 15 or later per the App Store listing. macOS 27 support in site build 2.2.0</td></tr>
               <tr><td class="u-cell">Thock</td><td class="u-cell">Free, MIT</td><td class="u-cell">Not stated. Its own JSON profiles</td><td class="u-cell">macOS 13.5 or later</td></tr>
               <tr><td class="u-cell">KeyOpera</td><td class="u-cell">$3</td><td class="u-cell">Not stated. Its own .keypak packs</td><td class="u-cell">Not stated</td></tr>
             </tbody>
           </table>
         </div>
         <ul>
-          <li><strong>Klack</strong> plays keys with up and down sounds and switch sets you choose. Its <a href="https://tryklack.com/changelog" rel="noopener">changelog</a> lists mouse click sounds since version 1.7 (January 29, 2025) and, in version 2.2 (July 21, 2026), scroll sounds with haptic ticks and macOS 27 support. I found no mention of importing your own sounds or Mechvibes packs on its site, changelog or <a href="https://apps.apple.com/app/klack/id6446206067" rel="noopener">Mac App Store listing</a>, which shows $4.99 and no data collected. Pick it for a polished keyboard app and not for packs.</li>
+          <li><strong>Klack</strong> plays keys with up and down sounds and switch sets you choose. Its <a href="https://tryklack.com/changelog" rel="noopener">changelog</a> lists mouse click sounds since version 1.7 (January 29, 2025) and, in version 2.2 (July 21, 2026), scroll sounds with haptic ticks and macOS 27 support. Those entries are for its site build, now 2.2.1. The Mac App Store listing shows version 2.1.5 at $4.99 (December 3, 2026) and does not mention scroll sounds. I found no mention of importing your own sounds or Mechvibes packs on its site, changelog or <a href="https://apps.apple.com/app/klack/id6446206067" rel="noopener">Mac App Store listing</a>, which shows no data collected. Pick it for a polished keyboard app and not for packs.</li>
           <li><strong>Thock</strong> is open source with a command line and a Raycast extension. Its <a href="https://github.com/kamillobinski/thock" rel="noopener">README</a> describes custom switch profiles written in its own JSON structure and does not mention Mechvibes packs. Its latest release when I read it was 1.23.0, from March 28, 2026.</li>
           <li><strong>KeyOpera</strong> installs <code>.keypak</code> packs from its Sound Effects panel, per the <a href="https://mbirang.com/keyopera/" rel="noopener">developer's page</a>, which does not mention Mechvibes packs.</li>
           <li><strong>Keyfeel</strong> is the paid one here that reads classic and Mechvibes 3 (V2) packs and also plays mouse click sounds, scroll ticks and optional trackpad haptics. It is new and costs the most of these. The <a href="/guides/best-keyboard-sound-apps-for-mac/">full comparison</a> says where each of the others is the better choice.</li>
@@ -352,7 +352,7 @@
         <h3>Why is Mechvibes silent on my Mac?</h3>
         <p>Check that the app is switched on under System Settings, Privacy &amp; Security, Input Monitoring, and that the output device and volume are right. Mechvibes 3 also needs Accessibility, and its permissions can stop working after an update until you remove and re-add the app in both lists. The original Electron app is archived as mechvibes-electron, and I did not find a report that ties its silence to a macOS version.</p>
         <h3>Does Mechvibes work on macOS 27?</h3>
-        <p>The Mechvibes macOS readme says version 3.5.7 was tested on an Apple silicon Mac running macOS 27.3, and that the Intel build has not been tried on a real Mac yet. Klack's changelog says version 2.2.0 was updated for macOS 27. Keyfeel's stated requirement is macOS 13 or later, and I tested version 1.5.3 on macOS 27.2 on October 16, 2026. Key, mouse-click and scroll sounds played.</p>
+        <p>The Mechvibes macOS readme says version 3.5.7 was tested on an Apple silicon Mac running macOS 27.3, and that the Intel build has not been tried on a real Mac yet. Klack's changelog says its site build 2.2.0 was updated for macOS 27. Keyfeel's stated requirement is macOS 13 or later, and I tested version 1.5.3 on macOS 27.2 on October 16, 2026. Key, mouse-click and scroll sounds played.</p>
         <h3>Can Klack or Thock use Mechvibes packs?</h3>
         <p>I found no statement that either does. Thock describes its own JSON switch profiles, and Klack's pages mention no way to add your own sounds.</p>
         <h3>Is Keyfeel free?</h3>
