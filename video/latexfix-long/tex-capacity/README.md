@@ -19,9 +19,11 @@ The page said externalizing a large figure (`\tikzexternalize` with `-shell-esca
 `c5b-externalize-still-fails.tex` (the same 200,000-sample plot, externalized, built with the path set so the
 sub-run can start) still ends with `TeX capacity exceeded [main memory size=5000000]`, and the externalized figure's own
 run stops with an emergency stop. Plotting fewer points does fix it (`f5-fewer-samples.tex`, 2,000 samples). The page's
-cause 5 now says that, shows the `samples` change as the After, and keeps externalizing as a compile-time saver. NOT run:
-LuaLaTeX (not allowed for my shell), so "LuaLaTeX allocates memory as it needs it" stays as the page's existing,
-unchecked claim, in both cause 5 and the FAQ.
+cause 5 now says that, shows the `samples` change as the After, and keeps externalizing as a compile-time saver.
+LuaLaTeX, checked 2026-12-14 once it was allowed: `lualatex` builds the same 200,000-sample plot (`c5-big-plot.tex`,
+1-page PDF, no capacity error), and the self-redefinition file (`c1`) still fails there with
+`input stack size=10000`. Both the page's cause 5 and its FAQ ("a command that calls itself still fails in LuaLaTeX with
+the same input stack message") are therefore confirmed.
 
 What exists: the five storyboards (`video/storyboards/latex-errors/tex-capacity-*.json`) and entries in
 `video/src/latexfix/data.js` (`tex-capacity-self-redefinition`, `-group-levels`, `-loop`, `-growing-macro`, `-big-plot`).
