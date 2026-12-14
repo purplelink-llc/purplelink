@@ -2804,5 +2804,66 @@ class IdeaHireTests(GrowTests):
             self.o.hire_idea(idea["id"])
 
 
+class DrainTests(Base):
+    """2026-12-13: the office ran old code for hours because "restart when 0 are busy" never came. Now it drains
+    itself: new office code in its checkout -> nothing new starts -> it exits when idle (launchd restarts it)."""
+
+    def setUp(self):
+        super().setUp()
+        self.exits = []
+        self.o.exit_fn = lambda: self.exits.append(time.time())
+        self.o.code_sha = "a" * 40
+        self.o.code_head = lambda: "b" * 40
+
+    def test_unrelated_commits_do_not_drain(self):
+        self.o.office_changed = lambda a, b: False
+        self.o.update_tick()
+        self.assertIsNone(self.o.draining)
+        self.assertEqual(self.o.code_sha, "b" * 40)
+
+    def test_drain_holds_new_work_then_restarts_when_idle(self):
+        o = self.o
+        o.office_changed = lambda a, b: True
+        os.environ["FAKE_SLOW"] = "1.5"
+        try:
+            o.assign("alpha", "SLOW job")
+            w = o.workers["alpha"]
+            self.assertTrue(wait(lambda: w.running))
+            o.update_tick()
+            self.assertEqual(o.draining["to"], "b" * 9)
+            self.assertTrue(o.snapshot()["draining"])
+            o.assign("beta", "a message from Ben")                    # queued, not started
+            o.backlog_add("gamma", "tidy")
+            o.drain_tick()
+            self.assertEqual(self.exits, [])                          # alpha still works
+            self.assertTrue(wait(lambda: not w.running, 6))
+            self.assertEqual((o.workers["beta"].runs, o.workers["gamma"].runs), (0, 0))
+            self.assertEqual(list(o.workers["beta"].inbox), ["a message from Ben"])
+            o.drain_tick()
+            self.assertEqual(len(self.exits), 1)
+        finally:
+            os.environ.pop("FAKE_SLOW")
+        evs = [json.loads(l)["ev"] for l in Path(o.log_path).read_text().splitlines()]
+        self.assertIn("drain", evs)
+        self.assertIn("drain-restart", evs)
+
+    def test_a_long_drain_restarts_anyway_and_puts_bens_task_back(self):
+        o = self.o
+        o.office_changed = lambda a, b: True
+        os.environ["FAKE_SLOW"] = "5"
+        try:
+            o.assign("alpha", "SLOW long job")
+            w = o.workers["alpha"]
+            self.assertTrue(wait(lambda: w.running))
+            o.update_tick()
+            o.draining["t"] -= office.DRAIN_MAX + 1
+            o.drain_tick()
+            self.assertEqual(len(self.exits), 1)
+            self.assertEqual(list(w.inbox)[0], "SLOW long job")       # Ben's task runs again first
+            self.assertTrue(wait(lambda: not w.running, 6))           # its process was stopped
+        finally:
+            os.environ.pop("FAKE_SLOW")
+
+
 if __name__ == "__main__":
     unittest.main()
