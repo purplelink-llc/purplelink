@@ -396,7 +396,60 @@ export const ERRORS = {
     derived: ["! TeX capacity exceeded, sorry [main memory size=5000000].", "\\pgfplotsapplistXXpushback@smallbufoverfl ...toka", "l.7 ...amples=200000, domain=0:100] {sin(deg(x))};"],
     ok: { head: "Compiles", sub: "No errors in the log." },
   },
+
+  // ---- The four causes on /latex-errors/overfull-hbox/, for a long tutorial. Cause 1 is the Short's entry above (aliased
+  // below). Causes 2 to 4 were recorded from real pdfLaTeX runs (TeX Live 2026, 2026-12-14, video/latexfix-long/overfull-hbox/):
+  // each Before file gives the warning shown, each After file is clean of overfull boxes (a mild Underfull can remain).
+  "overfull-hbox-table": {
+    page: "overfull-hbox",
+    name: "Overfull \\hbox (a wide table)",
+    warning: true,
+    cps: 95,
+    file: ["\\documentclass{article}", "\\begin{document}", "\\begin{tabular}{lll}", "Baseline & Wikipedia and newswire articles collected before 2020 & Reported by the original authors on the public test split \\\\", "\\end{tabular}", "\\end{document}"],
+    log: ["Overfull \\hbox (224.8343pt too wide) in paragraph at lines 3--6", "[][]", " []"],
+    mark: { line: 0, token: "224.8343pt too wide", beat: 1, cue: "224" },
+    stages: [
+      { title: SRC, gutter: true, start: 3, beat: 1, dt: 0, lines: ["\\begin{tabular}{lll}", "Baseline & Wikipedia and newswire articles collected before 2020 & Reported by the original authors on the public test split \\\\"], hi: { line: 0, token: "{lll}", kind: "note", beat: 1, cue: "columns" } },
+      { title: SRC, gutter: false, beat: 2, cue: "fixed", label: "After", lines: ["\\begin{tabular}{lp{4cm}p{4.5cm}}", "Baseline & Wikipedia and newswire articles collected before 2020 & Reported by the original authors on the public test split \\\\"], hi: { line: 0, token: "p{4cm}p{4.5cm}", kind: "good" } },
+    ],
+    derived: ["Overfull \\hbox (224.8343pt too wide) in paragraph at lines 3--6", "[][]", " []"],
+    ok: { head: "Compiles", sub: "No overfull boxes." },
+  },
+  "overfull-hbox-figure": {
+    page: "overfull-hbox",
+    noVerify: "the example includes wide-chart.pdf, an image file the verifier does not write; the run was recorded by hand with that file beside the source",
+    name: "Overfull \\hbox (a wide figure)",
+    warning: true,
+    cps: 95,
+    file: ["\\documentclass{article}", "\\usepackage{graphicx}", "\\begin{document}", "\\begin{figure}", "\\centering", "\\includegraphics{wide-chart.pdf}", "\\end{figure}", "\\end{document}"],
+    log: ["Overfull \\hbox (394.76996pt too wide) in paragraph at lines 6--7", "[][]", " []"],
+    mark: { line: 0, token: "394.76996pt too wide", beat: 1, cue: "394" },
+    stages: [
+      { title: SRC, gutter: true, start: 4, beat: 1, dt: 0, lines: ["\\begin{figure}", "\\centering", "\\includegraphics{wide-chart.pdf}", "\\end{figure}"], hi: { line: 2, token: "\\includegraphics{wide-chart.pdf}", kind: "note", beat: 1, cue: "natural" } },
+      { title: SRC, gutter: false, beat: 2, cue: "scale", label: "After", lines: ["\\begin{figure}", "\\centering", "\\includegraphics[width=\\linewidth]{wide-chart.pdf}", "\\end{figure}"], hi: { line: 2, token: "[width=\\linewidth]", kind: "good" } },
+    ],
+    derived: ["Overfull \\hbox (394.76996pt too wide) in paragraph at lines 6--7", "[][]", " []"],
+    ok: { head: "Compiles", sub: "No overfull boxes." },
+  },
+  "overfull-hbox-word": {
+    page: "overfull-hbox",
+    name: "Overfull \\hbox (a word that cannot be hyphenated)",
+    warning: true,
+    cps: 95,
+    size16: 30,
+    file: ["\\documentclass{article}", "\\begin{document}", "We split the sample by firm and pass each fold to the function", "\\texttt{StratifiedGroupKFoldCrossValidator} before fitting the model.", "\\end{document}"],
+    log: ["Overfull \\hbox (111.24887pt too wide) in paragraph at lines 3--5", "[]\\OT1/cmr/m/n/10 We split the sam-ple by firm and pass each fold to the func-tion \\OT1/cmtt/m/n/10 StratifiedGroupKFoldCrossValidator", " []"],
+    mark: { line: 0, token: "111.24887pt too wide", beat: 1, cue: "111" },
+    stages: [
+      { title: SRC, gutter: true, start: 3, beat: 1, dt: 0, lines: "file", hi: { line: 3, token: "\\texttt{StratifiedGroupKFoldCrossValidator}", kind: "note", beat: 1, cue: "texttt" } },
+      { title: SRC, gutter: false, beat: 2, cue: "emergency", label: "After", lines: ["\\emergencystretch=3em % in the preamble", "\\texttt{StratifiedGroupKFoldCrossValidator} before fitting the model."], hi: { line: 0, token: "\\emergencystretch=3em", kind: "good" } },
+    ],
+    derived: ["Overfull \\hbox (111.24887pt too wide) in paragraph at lines 3--5", "[]\\OT1/cmr/m/n/10 We split the sam-ple by firm and pass each fold to the func-tion \\OT1/cmtt/m/n/10 StratifiedGroupKFoldCrossValidator", " []"],
+    ok: { head: "Compiles", sub: "No overfull boxes." },
+  },
 };
+// cause 1 of the long Overfull hbox video is the Short's example (a long URL)
+ERRORS["overfull-hbox-url"] = { ...ERRORS["overfull-hbox"], page: "overfull-hbox" };
 // cause 1 of the long Missing $ video is the existing underscore example
 ERRORS["missing-dollar-underscore"] = { ...ERRORS["missing-dollar-inserted"], page: "missing-dollar-inserted" };
 // cause 2 is the existing graphicsx example
