@@ -61,8 +61,8 @@ def build(key, events, done=(), waiting=None):
             q = e.get("needs_ben") or d.get("needs_ben")
             if q:
                 settled = ("decided for you: " + clip(d["decided"].get("reply"), 60)) if d.get("decided") else \
-                    "still open" if waiting.get(rid) == q else "answered by Ben" if d.get("status") not in (None, "new") \
-                    else "answered"
+                    "still open" if waiting.get(rid) == q else "answered by Ben" if d.get("status") in \
+                    ("approved", "rejected", "followed-up") else "answered"
                 asks.append({"role": rid, "text": f"{clip(q, 120)} ({settled})"})
         elif ev in ("manager-ship", "manager-pr") and e.get("pr"):
             st = PR_STATES.get(e.get("state"), e.get("state") or "updated")
