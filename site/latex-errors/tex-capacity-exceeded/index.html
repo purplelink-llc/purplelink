@@ -216,15 +216,12 @@ Here is how much of TeX's memory you used:
         <pre><code>\def\a{x}
 \edef\b{\a}</code></pre>
         <h3>5. A very large TikZ or pgfplots figure</h3>
-        <p>A plot with many thousands of points can fill main memory in pdfLaTeX even when nothing is wrong with the code. Plot fewer points with pgfplots' <code>each nth point</code> key, externalize the figure so it is built once as its own PDF, or compile with LuaLaTeX, which allocates memory as it needs it. Externalizing needs shell escape, the <code>-shell-escape</code> option to pdflatex.</p>
+        <p>A plot with very many points can fill main memory in pdfLaTeX even when nothing is wrong with the code. The fix that works is to plot fewer points: lower <code>samples</code> for a plotted function, or thin a data table with pgfplots' <code>each nth point</code> key. Compiling with LuaLaTeX, which allocates memory as it needs it, is the other way out. Externalizing the figure with <code>\tikzexternalize</code> and <code>-shell-escape</code> builds it once as its own PDF, which saves compile time, but it does not lift the limit: the figure is built in a run with the same memory, and a plot that overflows here still overflows there.</p>
         <p><strong>Before</strong></p>
-        <pre><code>\usepackage{pgfplots}
-% a plot of 200,000 data points</code></pre>
+        <pre><code>\addplot[samples=200000, domain=0:100] {sin(deg(x))};
+% ! TeX capacity exceeded, sorry [main memory size=5000000].</code></pre>
         <p><strong>After</strong></p>
-        <pre><code>\usepackage{pgfplots}
-\usetikzlibrary{external}
-\tikzexternalize
-% compile with: pdflatex -shell-escape main.tex</code></pre>
+        <pre><code>\addplot[samples=2000, domain=0:100] {sin(deg(x))};</code></pre>
 
         <h2>Raising the limits</h2>
         <p>The sizes come from <code>texmf.cnf</code>, and they can be raised. That is rarely the right fix. A command that calls itself fills any size, so the error only takes longer to arrive. A changed <code>texmf.cnf</code> also applies only to your own computer, so co-authors and a journal's build system still fail on the same file. Raise a limit only when you know the document is large and nothing in it repeats without end.</p>
