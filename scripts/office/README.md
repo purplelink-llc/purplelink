@@ -105,6 +105,24 @@ On 2026-12-13 the office ran old code for hours: "restart when 0 are busy" never
 - After 45 minutes it restarts anyway. Running workers are stopped, Ben's own task goes back to the front of the queue, and a cut-short backlog item goes back on top of its backlog.
 - Log events: `drain` and `drain-restart`. Merging an office PR is enough; nobody has to kickstart the office.
 
+## Quiet backlog (2026-12-14)
+
+The overnight log of 2026-12-13/14 had 200 of 308 results ending in under 15 s. Workers took a conditional item ("Draft X once the tester's handoff is recorded"), found the condition unmet, re-added a near-copy with a NEXT line, and came back minutes later. A 5-hour session limit was also retried every 5 minutes. The helpers are in `quiet.py`.
+
+- **Waiting items.** A backlog item whose text says *once / when / after / as soon as / on or after <condition>* waits; the page shows "Waiting for: …". It does not start until one of these happens:
+  - another worker sends that role a handoff, ask or reply;
+  - a trigger fires;
+  - Ben messages that role;
+  - a role named in the condition finishes a task;
+  - a file the condition names appears or changes;
+  - its date comes, for "on or after 2027-01-22";
+  - a day passes, for the at-most-daily re-check.
+
+  A woken item first checks only its condition. If the condition is still not met, the worker answers `WAITING: …` and the item goes back to waiting: no Done item, and no new run until the next wake.
+- **Near-duplicates.** A worker's own NEXT or proposal add is dropped when it repeats something already queued, or something it added or ran in the last 24 hours. "Repeats" means about 80% of the content words of the shorter text, with the same numbers, so "Heat 3" and "Heat 9" stay two tasks. A waiting near-copy goes back as waiting instead. Ben's own adds are never dropped.
+- **Cooldown.** A backlog or self-started run that ends within 30 s, or whose result says it is blocked, waiting or unchanged, puts the role in a 2-hour cooldown with no backlog items and no self-starts (`ev: cooldown`). Ben's messages, co-workers' items and triggers still run. The cooldown time is shown on the worker's backlog.
+- **Session limit.** "You've hit your session limit · resets 11pm (America/New_York)" now stops all new starts until that clock time. Before, the 5-minute weekly-usage poll saw 66% and released the office into the limit again.
+
 ## The office pulls its own code (2026-12-13)
 
 Every 5 minutes, before it compares HEADs (`update_tick`), the office runs `~/.purplelink/bin/repo-ro.sh update`, which moves the jobs-ro worktree to origin/main. It is lock-safe and never fails the run.

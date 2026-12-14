@@ -68,7 +68,7 @@ def main_checkout(path):
 # source and dedup key; Ben can edit the file by hand and lines without the comment still work.
 
 META = re.compile(r"\s*<!--\s*(.*?)\s*-->\s*$")
-EXTRA_META = ("depth", "thread", "frm")
+EXTRA_META = ("depth", "thread", "frm", "wait", "woke")   # wait: when a waiting item was last checked
 
 
 def new_id():
@@ -898,7 +898,27 @@ def usage_reset(text):
     if m:
         return int(m.group(1)), None
     m = re.search(r"resets?\s+(?:at\s+)?([^.\n]{1,60})", s, re.I)
-    return None, (m.group(1).strip() if m else None)
+    txt = m.group(1).strip() if m else None
+    return clock_epoch(txt), txt
+
+
+def clock_epoch(txt, now_=None):
+    """"11pm (America/New_York)", "9:30am" -> the next time the clock shows it (the session limit's reset), as epoch
+    seconds; None when the text is not a bare time of day."""
+    m = re.match(r"(\d{1,2})(?::(\d{2}))?\s*([ap]m)\b\s*(?:\(([\w/+-]+)\))?", str(txt or ""), re.I)
+    if not m:
+        return None
+    h, mi = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "pm" else 0), int(m.group(2) or 0)
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(m.group(4)) if m.group(4) else None
+    except Exception:
+        tz = None
+    cur = dt.datetime.fromtimestamp(now_ if now_ is not None else time.time(), tz)
+    at = cur.replace(hour=h, minute=mi, second=0, microsecond=0)
+    if at <= cur:
+        at += dt.timedelta(days=1)
+    return at.timestamp()
 
 
 def proposal_screen(title, text, from_role, role):

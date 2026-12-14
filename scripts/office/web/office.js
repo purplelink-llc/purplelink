@@ -906,9 +906,12 @@
       input.value = "";
       return null;
     }));
-    return section("backlog", "Backlog", items.length,
+    const cool = w.cooldown_until ? h("p", { class: "muted" }, `Cooling down until ${new Date(w.cooldown_until * 1000)
+      .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}: its last run ended at once or was blocked. Your messages still run.`) : null;
+    return section("backlog", "Backlog", items.length, cool,
       items.length ? h("ol", { class: "list" }, ...items.map((it, i) => h("li", {},
-        h("span", { class: "list-text" }, clip(it.text, 140)),
+        h("span", { class: "list-text" }, clip(it.text, 140),
+          it.waits && !it.ready ? h("span", { class: "wait-note" }, `Waiting for: ${clip(it.waits, 90)}`) : null),
         h("span", { class: "list-acts" },
           h("button", { class: "icon-btn", type: "button", "aria-label": `Move up: ${clip(it.text, 40)}`, disabled: i === 0 ? "" : null,
             on: { click: () => call("/api/backlog/move", { role: w.id, id: it.id, to: "up" }) } }, svgIcon("M6 15l6-6 6 6")),
