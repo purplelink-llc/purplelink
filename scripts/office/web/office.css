@@ -514,3 +514,10 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .pr-link { color: var(--ink); font-weight: 650; }
 .seen-mark { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; color: var(--warn); font-size: 13px; font-weight: 700; }
 .seen-mark::before, .seen-mark::after { content: ""; flex: 1; height: 1.5px; background: currentColor; opacity: 0.5; }
+
+/* the idea box's hire card */
+.hire-kicker { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.hire-name { width: 100%; font: inherit; font-weight: 700; font-size: 17px; color: var(--ink); background: var(--bg);
+  border: 1.5px solid var(--edge); border-radius: 10px; padding: 6px 10px; min-height: 40px; }
+.hire-name:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.hire-brief { margin: 8px 0 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

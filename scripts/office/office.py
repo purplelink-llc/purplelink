@@ -155,18 +155,36 @@ ROUTER_PROMPT = """You route one idea from Ben, the CEO, to the workers of his o
 act on it: 1 to 3, only workers whose role covers the work. Write each one a task it can finish in one sitting, inside
 its own role and draft-only: nothing is posted, sent, published, bought, merged or signed up for by the worker; code
 goes on a branch. Be concrete: name the product, the files or channel, and what done looks like. Use partners
-together when the idea spans their roles. If no worker fits, give no assignments and say in "none" what kind of new
-worker would.
+together when the idea spans their roles.
+
+Never answer that nothing fits. Try hard to delegate: pick the closest workers and write each task so it works for
+them (split the idea into the parts each one can do). When no worker reasonably covers the idea, also propose a new
+worker in "hire" (you may do both; Ben picks). A hire needs: a first name not used below and not one of {reserved};
+a short job title; a floor from the free-desk list that fits the work (or "new" with "floor_name" when every fitting
+floor is full); a breed and an outfit from the lists; a one-line persona; a brief of 3 to 8 short lines saying what
+it owns and how it works (the office adds the hard limits); a preset (reader, editor or builder); and up to 4 seeds,
+the first one being the idea itself written as a task for the new worker.
 
 Reply with JSON only, no prose and no code fence:
 {{"assignments": [{{"role": "<worker id>", "task": "<the task, written to that worker>", "why": "<one line>"}}],
- "none": null}}
+ "hire": null or {{"name": "", "title": "", "room": "<floor id or new>", "floor_name": "", "breed": "", "outfit": "",
+          "persona": "", "brief": "", "preset": "", "seeds": ["<the idea, as a task>"], "why": "<one line>"}}}}
 
 Idea from Ben:
 {idea}
 
 Workers (id | name | title | floor | partners | role):
-{roster}"""
+{roster}
+
+Floors with free desks (id | name | free desks): {floors}
+Breeds: {breeds}
+Outfits: {outfits}"""
+
+HIRE_LIMITS = """
+Hard limits (the office adds these to every worker it hires):
+- Draft only. Never post, publish, send, sign up for anything, spend money or merge.
+- Code and content go on a branch or in your notes folder; Ben approves anything outward.
+- Ask Ben (NEEDS BEN) before anything that touches money, accounts, pricing, legal or other people."""
 
 ROUTER_TOOLS_OFF = ["Bash", "Edit", "Write", "Read", "Grep", "Glob", "WebFetch", "WebSearch", "Task", "NotebookEdit",
                     "Skill", "TodoWrite"]
@@ -1042,7 +1060,12 @@ class Office:
             ok, why = self.plan_auth_ok(env)
             if not ok:
                 raise ValueError("cannot route: " + why)
-            prompt = ROUTER_PROMPT.format(idea=text, roster=self.roster())
+            used = self._desks_used()
+            floors = "; ".join(f"{r['id']} | {r['name']} | {DESKS_PER_ROOM - used.get(r['id'], 0)}"
+                               for r in all_rooms(self.home) if used.get(r["id"], 0) < DESKS_PER_ROOM) or "none free"
+            prompt = ROUTER_PROMPT.format(idea=text, roster=self.roster(), floors=floors,
+                                          breeds=", ".join(grow.BREEDS), outfits=", ".join(grow.OUTFITS),
+                                          reserved=", ".join(sorted(grow.RESERVED)))
             cmd = [CLAUDE, "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", "sonnet",
                    "--max-turns", "1", "--permission-mode", "default",
                    "--settings", json.dumps({"outputStyle": "default"}),
@@ -1077,12 +1100,19 @@ class Office:
             if result is None:
                 raise ValueError("router gave no answer")
             r = ap.parse_routing(result, {rid: x["name"] for rid, x in self.roles.items()})
-            if not r["routes"] and not r["none"]:
-                raise ValueError("router found no worker" + (": " + "; ".join(r["dropped"]) if r["dropped"] else ""))
+            hire = None
+            if isinstance(r.get("hire"), dict):
+                try:
+                    hire = self.check_hire(r["hire"], text)
+                except ValueError as ex:
+                    r["dropped"].append(f"the new worker it suggested: {ex}")
+            if not r["routes"] and not hire:
+                raise ValueError("the router gave neither a worker nor a hire" +
+                                 (": " + "; ".join(r["dropped"]) if r["dropped"] else "") + ". Try rewording the idea.")
         finally:
             self.router_lock.release()
         idea = {"id": ap.new_id(), "text": text, "t": now(), "status": "proposed", "routes": r["routes"],
-                "none": r["none"], "dropped": r["dropped"], "sent": []}
+                "none": None, "hire": hire, "dropped": r["dropped"], "sent": []}
         with self.lock:
             self.ideas.append(idea)
         self.log(ev="idea", id=idea["id"], state="proposed", roles=[x["role"] for x in r["routes"]],
@@ -1090,6 +1120,82 @@ class Office:
         self.save()
         self.broadcast()
         return idea
+
+    def check_hire(self, h, idea_text):
+        """A hire the router proposed -> a create_worker body, checked with the same rules (without writing
+        anything). The hard limits are always appended to the brief, and the idea is always the first seed."""
+        h = h or {}
+        name = " ".join(str(h.get("name") or "").split())
+        if name and (name.lower() in grow.RESERVED or grow.slug(name) in grow.RESERVED):
+            raise ValueError(f"{name} is a reserved name")
+        brief = str(h.get("brief") or "").replace("\r\n", "\n").strip()
+        if brief and "Hard limits" not in brief:
+            brief += "\n" + HIRE_LIMITS
+        seeds = [str(s).strip() for s in (h.get("seeds") or []) if str(s).strip()][:4]
+        idea_text = ap.clip(idea_text, 480)
+        if not seeds or seeds[0] != idea_text:
+            seeds = [idea_text] + [s for s in seeds if s != idea_text][:3]
+        body = {"name": name, "title": h.get("title"), "room": str(h.get("room") or ""), "breed": h.get("breed"),
+                "outfit": h.get("outfit"), "persona": h.get("persona"), "brief": brief,
+                "preset": h.get("preset") or "editor", "seeds": seeds}
+        if "tools" in h:
+            body["tools"] = h["tools"]
+        floor = None
+        with self.lock:
+            used = self._desks_used()
+            rooms = all_rooms(self.home)
+            if body["room"] == "new":
+                floor = grow.check_floor({"name": h.get("floor_name"), "art": h.get("floor_art") or "video"},
+                                         {r["id"] for r in rooms}, {r["name"].lower() for r in rooms})
+                used = {**used, floor["id"]: 0}
+                body["room"] = floor["id"]
+            ctx = {"roles": self.roles, "rooms": used, "desks": DESKS_PER_ROOM, "kit": grow.kit(self.home),
+                   "skills": grow.available_skills(REPO), "repo": REPO,
+                   "taken": {p.name.lower() for p in self.home.iterdir()}}
+            grow.check_worker(body, ctx)
+        return {**body, "floor": floor, "why": ap.clip(h.get("why"), 160),
+                "room_name": floor["name"] if floor else self.room_name(body["room"])}
+
+    def hire_idea(self, idea_id, name=None):
+        """Ben's tap on "Hire and send": the worker is made through create_worker (all its checks), then the idea is
+        queued as its first task, as Ben's. The idea is then closed like a sent one."""
+        idea = next((x for x in self.ideas if x["id"] == idea_id), None)
+        if not idea:
+            raise KeyError(f"no idea {idea_id!r}")
+        if idea["status"] != "proposed":
+            raise ValueError(f"idea {idea_id} was already {idea['status']}")
+        if not idea.get("hire"):
+            raise ValueError("this idea has no hire")
+        h = dict(idea["hire"])
+        if name is not None:
+            h["name"] = name
+        if h.get("floor"):
+            h.update(room="new", floor_name=h["floor"]["name"], floor_art=h["floor"]["art"])
+        body = self.check_hire(h, idea["text"])        # again: names and desks may have changed since routing
+        with self.lock:
+            if idea["status"] != "proposed":
+                raise ValueError(f"idea {idea_id} was already {idea['status']}")
+            idea["status"] = "hiring"
+        try:
+            if body.get("floor"):
+                self.create_floor({"name": body["floor"]["name"], "art": body["floor"]["art"]})
+            seeds = body["seeds"]
+            res = self.create_worker({k: v for k, v in body.items() if k not in ("floor", "why", "room_name")}
+                                     | {"seeds": seeds[1:]})
+        except Exception:
+            idea["status"] = "proposed"
+            raise
+        rid = res["id"]
+        task = f"Message from Ben (CEO): [idea {idea_id}] {seeds[0]}"
+        self.assign(rid, task)
+        with self.lock:
+            idea.update(status="sent", sent=[{"role": rid, "task": seeds[0], "delivered": "queued", "hired": True}],
+                        t_sent=now())
+        self.log(ev="idea-hire", id=idea_id, role=rid, name=body["name"], room=res["room"],
+                 floor=body["floor"]["id"] if body.get("floor") else None)
+        self.save()
+        self.broadcast()
+        return {"ok": True, "id": rid, "idea": idea}
 
     def send_idea(self, idea_id, routes):
         """Ben's tap: each (maybe edited) task goes to its worker as a message from Ben, tagged with the idea id."""
@@ -3030,6 +3136,8 @@ def make_handler(office, token, port):
                     out = office.route_idea(body.get("text"))
                 elif path == "/api/idea/send":
                     out = office.send_idea(body.get("id"), body.get("routes"))
+                elif path == "/api/idea/hire":
+                    out = office.hire_idea(str(body.get("id") or ""), body.get("name"))
                 elif path == "/api/idea/drop":
                     out = office.drop_idea(body.get("id"))
                 elif path == "/api/create/worker":
