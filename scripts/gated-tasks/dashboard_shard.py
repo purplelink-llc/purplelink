@@ -226,6 +226,32 @@ def plan(root, state):
             "totalBytes": sizes(changed)}
 
 
+READ_CHUNK = 34_000      # bytes per Read call: about 22K tokens, under the Read tool's 25K-token cap per call
+
+
+def reads(plan_doc, batch):
+    """The exact Read calls for one batch: [{file_path, offset, limit}], every line of every file covered once.
+    A reader issues them all in one message, so the batch costs one round of context instead of one per file."""
+    root = Path(plan_doc["root"])
+    pl = plan_doc["plan"]
+    files = pl["final"]["files"] if batch == "final" else pl["dataBatches"][int(batch) - 1]["files"]
+    out = []
+    for f in files:
+        lines = (root / f).read_bytes().split(b"\n")
+        if lines and lines[-1] == b"":
+            lines.pop()
+        start, size = 1, 0
+        for n, line in enumerate(lines, 1):
+            size += len(line) + 1
+            if size >= READ_CHUNK or n == len(lines):
+                out.append({"file_path": str(root / f), "offset": start, "limit": n - start + 1})
+                start, size = n + 1, 0
+        if not lines:
+            out.append({"file_path": str(root / f), "offset": 1, "limit": 1})
+    return {"root": str(root), "buildId": plan_doc["buildId"], "files": files, "reads": out,
+            "longLines": [f for f in files if any(len(l) > 1900 for l in (root / f).read_bytes().split(b"\n"))]}
+
+
 def main(argv):
     if len(argv) >= 3 and argv[1] == "shard":
         print(json.dumps(shard(argv[2])))
@@ -233,6 +259,9 @@ def main(argv):
     if len(argv) >= 4 and argv[1] == "plan":
         state = json.loads(Path(argv[3]).read_text()) if Path(argv[3]).is_file() else {}
         print(json.dumps(plan(argv[2], state), indent=1))
+        return 0
+    if len(argv) >= 4 and argv[1] == "reads":
+        print(json.dumps(reads(json.loads(Path(argv[2]).read_text()), argv[3])))
         return 0
     if len(argv) >= 3 and argv[1] == "check":
         check(argv[2])
