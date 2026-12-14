@@ -592,6 +592,7 @@ class Worker:
         self.last_end = None
         self.started = None
         self.quiet = None             # (origin, started, last result text) for the cooldown check at exit
+        self.bg = None                # (task, origin) of this process's task: background turns after its first result
         self.error = None
         self.runs = 0
 
@@ -2304,7 +2305,7 @@ class Office:
         # counted against daily_cap at the init event: a start the CLI refuses (signed out) uses none of the day
         w.counted, w.inited = origin in (BEN, "proposal"), False
         w.task, w.started, w.error, w.held = task, now(), None, False
-        w.origin, w.item = origin, item
+        w.origin, w.item, w.bg = origin, item, None
         th = self._thread(item)
         if th and th["to"] == rid and th["state"] == "waiting":
             th.update(state="working", t_start=now())
@@ -2362,7 +2363,7 @@ class Office:
                         # the CLI died before init (signed out): no daily_cap is used, so the sign-in guard is what
                         # stops the put-back task from restarting in a loop
                         threading.Thread(target=self._note_result, args=(False, 0, 0), daemon=True).start()
-                w.task, w.origin, w.item = None, None, None
+                w.task, w.origin, w.item, w.bg = None, None, None, None
                 w.run_tools = []
                 if w.swarm:
                     self._swarm_exit(w)
@@ -2456,7 +2457,9 @@ class Office:
                 self._send(w, ASK_FIX)
                 threading.Thread(target=self.save, daemon=True).start()
                 return
-            w.quiet = (w.origin, w.started, text)        # judged when the process exits (background turns count)
+            if w.origin is not None:   # a background turn later in this process still belongs to this task
+                w.bg = (w.task, w.origin)
+            w.quiet = (w.origin or (w.bg or (None, None))[1], w.started, text)   # judged at exit (background turns count)
             w.task, w.origin, w.item = None, None, None
             if w.swarm_next:          # a squad member's next claimed task, in the same session
                 w.task, w.origin, w.swarm_next = w.swarm_next, "swarm", None
@@ -2563,7 +2566,10 @@ class Office:
             return
         if ok and not qt.blocked(text):
             self._wake_related(rid)
-        d = {"id": ap.new_id(), "kind": "task", "role": rid, "task": (w.task or "")[:600], "origin": w.origin or BEN,
+        # A background turn (its task already reported) keeps the task's origin: before 2026-12-14 it fell back to
+        # BEN, so a backlog task's later turns skipped the usage gate in manager review and read as Ben's work.
+        task, origin = (w.task, w.origin) if w.origin is not None or not w.bg else w.bg
+        d = {"id": ap.new_id(), "kind": "task", "role": rid, "task": (task or "")[:600], "origin": origin or BEN,
              "text": text[:3000], "ok": ok, "t": now(), "status": "new", "branch": m["branch"],
              "worktree": m["worktree"], "pr": None, "manager": None, "needs_ben": needs_ben(text),
              "recommend": recommend(text), "commands": ap.ben_commands(text), "check": ap.check_line(text),
