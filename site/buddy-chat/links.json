@@ -218,6 +218,7 @@
 "/latex-errors/infinite-glue-shrinkage/",
 "/latex-errors/misplaced-alignment-tab/",
 "/latex-errors/missing-begin-document/",
+"/latex-errors/missing-brace-inserted/",
 "/latex-errors/missing-dollar-inserted/",
 "/latex-errors/missing-number/",
 "/latex-errors/overfull-hbox/",
