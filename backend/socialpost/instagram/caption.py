@@ -39,6 +39,42 @@ def app_tags_for_link(link: str) -> list[str]:
     return [APP_TAGS[m.group(1)]] if m and m.group(1) in APP_TAGS else []
 
 
+class CaptionError(ValueError):
+    """A Reel caption that would carry a link, #shorts or a shell command; the entry is skipped, not posted."""
+
+
+# A command is a lowercase program name at the start of a line that is not a sentence (no closing . ? !),
+# or a "$ " / "> " prompt. Capitalized prose such as "Open System Settings." never matches.
+COMMANDS = ("mkdir cd ls cp mv rm cat echo curl wget git brew pip pip3 python python3 npm npx node sudo chmod chown "
+            "export defaults open killall mdfind mdutil launchctl plutil osascript xcrun xcodebuild codesign spctl "
+            "softwareupdate tccutil whisper-cli diskutil tmutil du df kill ps pmset caffeinate say ffmpeg ssh scp "
+            "rsync tar unzip zip find grep sed awk ln touch").split()
+PROMPT_RE = re.compile(r"^\s*[$>]\s+\S")
+
+
+def is_command_line(line: str) -> bool:
+    s = line.strip()
+    if not s:
+        return False
+    if PROMPT_RE.match(s):
+        return True
+    first = s.split()[0]
+    return first in COMMANDS and not s.endswith((".", "?", "!"))
+
+
+def caption_problems(text: str) -> list[str]:
+    """What a finished Reel caption must not contain: #shorts, a link, or a line that is a shell command.
+    The first paragraph is the video title, so command words that open a title are not flagged there."""
+    out = []
+    if "#shorts" in text.lower():
+        out.append("#shorts")
+    if "http" in text.lower() or URL_RE.search(text):
+        out.append("a link")
+    for para in text.split("\n\n")[1:]:
+        out += [f"a shell command line: {ln.strip()[:40]}" for ln in para.splitlines() if is_command_line(ln)]
+    return out
+
+
 def clean_title(t: str) -> str:
     return re.sub(r"\s+", " ", (t or "").replace("#shorts", "")).strip()
 
@@ -52,7 +88,9 @@ def _prose_paragraphs(description: str) -> list[str]:
             continue
         if p.lower().startswith(("where this comes up", "full walkthrough", "the fix, in terminal")):
             continue
-        out.append(re.sub(r"\s+", " ", p))
+        if any(is_command_line(ln) for ln in p.splitlines()):
+            continue
+        out.append(re.sub(r"\s+", " ", p.replace("#shorts", "")))
     return out
 
 
@@ -97,7 +135,11 @@ def reel_caption(title: str, description: str, trimmed: bool = False, extra_tags
     tags = tags_from(description, extra_tags, fallback=[])
     tags += [t for t in FALLBACK_TAGS if t not in tags][:max(0, 3 - len(tags))]   # at least 3, at most 5
     parts.append(hashtag_line(tags[:MAX_TAGS]))
-    return "\n\n".join(parts)
+    text = "\n\n".join(parts)
+    bad = caption_problems(text)
+    if bad:
+        raise CaptionError("Reel caption not built, it would contain " + "; ".join(bad))
+    return text
 
 
 def companion_caption(linkedin_text: str, extra_tags: list[str] | None = None) -> str:
