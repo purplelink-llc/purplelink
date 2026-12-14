@@ -3473,6 +3473,8 @@ class QuietPureTests(unittest.TestCase):
         self.assertFalse(qt.near_dup("Repeat the run-layer measurement at Heat 3",
                                      "Repeat the run-layer measurement at Heat 9"))   # different numbers: two tasks
         self.assertFalse(qt.near_dup("Draft the FAQ page", "Fix the broken links on the pricing page"))
+        self.assertFalse(qt.near_dup("Draft the week of Mon 02-22: Vitae, Keyfeel, with link checks",
+                                     "Draft the week of Mon 02-08: Vitae, Keyfeel, with link checks"))
         self.assertTrue(qt.blocked("Still blocked: the tester has not handed off."))
         self.assertTrue(qt.blocked("Nothing has changed since my last reply, so I haven't done this."))
         self.assertFalse(qt.blocked("I fixed the three links and the gate passed."))
@@ -3500,16 +3502,19 @@ class QuietTests(Base):
         return [json.loads(l) for l in Path(self.o.log_path).read_text().splitlines() if f'"ev": "{name}"' in l]
 
     def test_a_waiting_item_never_starts_until_something_wakes_it(self):
+        self.o = office.Office(office.load_roles(partner_roles()), home=TMP / f"home-quiet-{self._testMethodName}")
+        self.o.cfg["self_start"] = False                               # alpha and beta are partners here
+        gate_open(self.o, 10.0)
         o, w = self.o, self.o.workers["alpha"]
-        it = o.backlog_add("alpha", "Draft the listing once Beta's handoff is recorded, then queue it")
+        it = o.backlog_add("alpha", "Draft the listing once the box is measured, then queue it")
         self.assertTrue(it["wait"])
         o.schedule()
         self.assertEqual(w.runs, 0)                                  # never started
         snap = next(x for x in o.snapshot()["workers"] if x["id"] == "alpha")
-        self.assertEqual((snap["backlog"][0]["waits"], snap["backlog"][0]["ready"]), ("Beta's handoff is recorded", False))
-        o.backlog_add("alpha", "Here is the handoff: the box is built and measured.", src="handoff")
-        self.assertEqual(self.evs("backlog-wake")[-1]["why"], "handoff from a co-worker")
-        self.assertTrue(all(x.get("woke") for x in o.backlog("alpha") if o._waits(x)))
+        self.assertEqual((snap["backlog"][0]["waits"], snap["backlog"][0]["ready"]), ("the box is measured", False))
+        o.assign("beta", r"SAY[Built and measured.\nHANDOFF alpha: the box is built and measured]SAY")
+        self.assertTrue(wait(lambda: any(e["role"] == "alpha" and e["why"] == "handoff from a co-worker"
+                                         for e in self.evs("backlog-wake"))))  # the real HANDOFF path wakes it
 
     def test_a_named_file_a_related_done_a_date_and_the_daily_check_wake_it(self):
         o = self.o
@@ -3535,7 +3540,7 @@ class QuietTests(Base):
     def test_a_woken_item_checks_its_condition_first_and_waits_again_quietly(self):
         o, w = self.o, self.o.workers["alpha"]
         task = "Draft the listing once Beta's handoff is recorded"
-        os.environ["FAKE_WAIT_REPLY"] = "WAITING: no handoff yet\nNEXT: " + task
+        os.environ["FAKE_WAIT_REPLY"] = "WAITING: no handoff yet"           # no NEXT line: the office keeps it
         self.addCleanup(os.environ.pop, "FAKE_WAIT_REPLY", None)
         o.backlog_add("alpha", task)
         o.wake("alpha", "test")
@@ -3590,9 +3595,48 @@ class QuietTests(Base):
         finally:
             os.environ.pop("OFFICE_USAGE_FILE")
         self.assertTrue(o.out_of_usage)                               # 66% weekly says nothing about the 5-hour limit
+        self.assertEqual(o.out_of_usage["kind"], "session")
         o.out_of_usage["resets_at"] = time.time() - 1
         o.check_account()
         self.assertIsNone(o.out_of_usage)                             # the reset time passed: back to work
+
+
+class QuietMoreTests(Base):
+    def setUp(self):
+        super().setUp()
+        gate_open(self.o, 10.0)
+
+    def test_a_real_session_limit_result_stops_until_its_clock_time(self):
+        o = self.o
+        os.environ["FAKE_LIMIT_TEXT"] = "You've hit your session limit · resets 11pm (America/New_York)"
+        self.addCleanup(os.environ.pop, "FAKE_LIMIT_TEXT", None)
+        o.assign("alpha", "USAGELIMIT please")
+        self.assertTrue(wait(lambda: o.out_of_usage))
+        u = o.out_of_usage
+        self.assertEqual(u["kind"], "session")
+        self.assertTrue(time.time() < u["resets_at"] <= time.time() + 6 * 3600 + 5)    # never a day or a week away
+
+    def test_dated_items_ignore_wakes_and_parked_items_leave_room(self):
+        o = self.o
+        it = o.backlog_add("gamma", "On or after 2099-01-01: renew the certificate")
+        o.wake("gamma", "test")
+        self.assertFalse(o._ready("gamma", next(x for x in o.backlog("gamma") if x["id"] == it["id"])))
+        for i in range(5):
+            o.backlog_add("alpha", f"Draft post {i} once Beta's export number {i} lands", src="next")
+        o._refill("alpha", ["Fix the footer links"])                   # five parked items do not fill the queue
+        self.assertIn("Fix the footer links", [x["text"] for x in o.backlog("alpha")])
+
+    def test_a_duplicate_proposal_is_dropped_without_an_error(self):
+        o = self.o
+        o.backlog_add("alpha", "Docs page. Write the docs page", src="next")
+        p = {"id": "p1", "from_role": "alpha", "role": "alpha", "title": "Docs page", "text": "Write the docs page",
+             "t": time.time(), "status": "pending"}
+        o.proposals.append(p)
+        o._proposal_auto(p)
+        self.assertEqual(len(o.backlog("alpha")), 1)
+
+    def test_short_task_words_do_not_swallow_a_longer_task(self):
+        self.assertFalse(qt.near_dup("Draft the FAQ", "Draft the FAQ page and fix the pricing links on the store"))
 
 
 if __name__ == "__main__":

@@ -114,7 +114,7 @@ def render_backlog(name, items):
         for k in EXTRA_META:
             if it.get(k):
                 meta += f" {k}={it[k]}"
-        lines.append(f"- {it['text'].strip().replace(chr(10), chr(92) + 'n')} <!-- {meta} -->")   # parse turns \\n back
+        lines.append(f"- {it['text'].replace(chr(10), ' ').strip()} <!-- {meta} -->")
     return "\n".join(lines) + "\n"
 
 

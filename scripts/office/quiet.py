@@ -2,7 +2,7 @@
 night's plan usage. A worker took a conditional item ("Draft X once the tester's handoff is recorded"), saw the
 condition unmet, ended in seconds with a NEXT line re-adding a near-copy, and came back minutes later.
 
-Pure helpers the office uses (and the replay in test_office.py): spotting a waiting item and its condition, the file
+Pure helpers the office uses: spotting a waiting item and its condition, the file
 paths a condition names, near-duplicate task text, and a result that says the worker is blocked or waiting.
 """
 import re
@@ -74,10 +74,11 @@ def near_dup(a, b, overlap=DUP_OVERLAP):
     ta, tb = (x if isinstance(x, set) else tokens(x) for x in (a, b))
     if not ta or not tb:
         return False
-    num = lambda t: {w for w in t if re.fullmatch(r"[\d.]+", w)}
+    num = lambda t: {w for w in t if any(c.isdigit() for c in w)}      # 3, 02-22, rf07, v1.2: all must match
     if num(ta) != num(tb):
         return False
-    return len(ta & tb) / min(len(ta), len(tb)) >= overlap
+    both = len(ta & tb)
+    return both / min(len(ta), len(tb)) >= overlap and both / max(len(ta), len(tb)) >= 0.6   # not a short subset
 
 
 def blocked(text):
