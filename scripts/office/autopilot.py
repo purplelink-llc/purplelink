@@ -981,7 +981,7 @@ _CMD_START = re.compile(r"^\s*(?:\$\s*)?(?:sudo\s+)?(?:cp|mv|ln|chmod|chown|mkdi
                         r"open|git|npm|pip3?|python3?|bash|sh|zsh|cat|tee|rsync|touch|install|plutil|security)\s+\S")
 
 
-def ben_commands(text, limit=8):
+def ben_commands(text, limit=8, fenced_only=False):
     """Shell commands in a worker's reply for Ben to run: each fenced block is one command (its lines joined), and a
     bare line that starts with a shell command outside a fence is one more. CHECK: lines are not commands."""
     out, fence, block = [], None, []
@@ -998,7 +998,7 @@ def ben_commands(text, limit=8):
             continue
         if fence is not None:
             block.append(line.rstrip())
-        elif _CMD_START.match(s) and not s.upper().startswith("CHECK:"):
+        elif not fenced_only and _CMD_START.match(s) and not s.upper().startswith("CHECK:"):
             out.append(s.strip("`").removeprefix("$ ")[:600])
     seen = []
     for c in out:
