@@ -1,6 +1,6 @@
 # Unicode character not set up: recorded runs
 
-Real pdfLaTeX runs (TeX Live 2026, 2026-12-14) behind `site/latex-errors/unicode-character-not-set-up/`. Run each file from this
+Real pdfLaTeX runs (TeX Live 2026, 2026-12-14) behind `site/latex-errors/unicode-character/`. Run each file from this
 folder with `pdflatex -interaction=nonstopmode -output-directory=out <file>.tex` (create `out/` first). The `.log` files are kept
 out of git because they hold local paths. TeX exits 1 on an error, which is expected.
 
