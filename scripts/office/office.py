@@ -2779,7 +2779,7 @@ class Office:
         env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
         path = env.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin").split(":")
         env["PATH"] = ":".join([p for p in ("/opt/homebrew/bin", "/usr/local/bin") if p not in path] + path)  # brew
-        p = subprocess.Popen(["/bin/zsh", "-c", cmd], cwd=str(Path.home()), env=env, stdin=subprocess.DEVNULL,
+        p = subprocess.Popen([("/bin/zsh" if os.path.exists("/bin/zsh") else "/bin/sh"), "-c", cmd], cwd=str(Path.home()), env=env, stdin=subprocess.DEVNULL,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
         try:
             out, _ = p.communicate(timeout=timeout)
