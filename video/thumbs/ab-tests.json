@@ -1052,5 +1052,16 @@
   "started": "2026-12-13",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-13"
+ },
+ {
+  "video": "Ew_OwBoB0c8",
+  "variants": {
+   "A": "video/out/howto/natbib-author-undefined-citet-plain-style/natbib-author-undefined-citet-plain-style-thumb-A.jpg",
+   "B": "video/out/howto/natbib-author-undefined-citet-plain-style/natbib-author-undefined-citet-plain-style-thumb-B.jpg",
+   "C": "video/out/howto/natbib-author-undefined-citet-plain-style/natbib-author-undefined-citet-plain-style-thumb-C.jpg"
+  },
+  "started": "2026-12-14",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-14"
  }
 ]
