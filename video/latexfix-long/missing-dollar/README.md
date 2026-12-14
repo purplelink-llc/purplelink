@@ -27,6 +27,10 @@ the five cuts and a ModernTex card (`storyboards/latex-errors-long/title-missing
 `src/LatexLong.jsx` takes a `variant` prop, default `file-not-found`, so that render is unchanged.
 Checked without rendering: the JSX parses (esbuild), the builder parses, and a synthetic-timing run of `buildLong`
 finds every `data.js` cue in its narration and plans about 139 s of content (about 144 s with bumpers; real timings
-will differ). NOT done: narration (`narrate.py` sends the text to the TTS service, so I did not run it), the bundle
-and the render, and viewing a frame.
+will differ).
+Rendered 2026-12-14 with Ben's yes: narration through `narrate.py` (ElevenLabs), then `node build-latexfix-long.mjs
+--series missing-dollar --skip-narrate`: 135.6 s, 11.2 MB, `video/out/latex-errors/missing-dollar-long/` (mp4, poster,
+9 frames, thumbnails A/B/C). Frames and thumbnails were viewed; loudness and silence were not measured (ffmpeg needs
+approval for my shell). The render is local and unpublished. Thumbnail C first read "! LaTeX Error: Missing $ inserted."
+(wrong prefix, the real log line is "! Missing $ inserted."); the spec now has just the real text.
 The long video links the 24-second Short (`A8m-t1rPuug`) as a teaser and does not reuse it as the hook.
