@@ -1677,9 +1677,33 @@ def web():
                 raise _UploadTooLarge()
         return b"".join(chunks)
 
+    _JSON_BODY_MAX = 16 * 1024
+    _MULTIPART_SLACK = 64 * 1024   # form fields and part headers around the file bytes
+
+    async def _read_json_capped(request: Request, max_bytes: int = _JSON_BODY_MAX) -> dict:
+        """The JSON object in a request body, read in bounded chunks. Raises ValueError when the body is over max_bytes,
+        is not valid JSON, or is not an object, so the caller's existing invalid_json answer covers all three."""
+        import json as _json
+        if _too_large(request, max_bytes):
+            raise ValueError("body too large")
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError("body too large")
+            chunks.append(chunk)
+        data = _json.loads(b"".join(chunks))
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+        return data
+
     async def _read_upload(upload: UploadFile) -> tuple[str | None, bytes | None]:
         """Return (tex_source, zip_bytes); exactly one is non-None."""
-        data = await upload.read()
+        try:
+            data = await _read_capped(upload, core.MAX_ZIP_UPLOAD_BYTES)
+        except _UploadTooLarge:
+            raise core.ValidationError(f"File is too large (max {core.MAX_ZIP_UPLOAD_BYTES // (1024 * 1024)} MB).")
         fname = upload.filename or ""
         if fname.lower().endswith(".zip"):
             core.validate_zip_upload(fname, len(data))
@@ -1737,6 +1761,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "compile"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         try:
             tex, zip_bytes = await _read_upload(file)
         except core.ValidationError as e:
@@ -1766,6 +1792,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "diff"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, 2 * core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         try:
             old_tex, old_zip = await _read_upload(old)
             new_tex, new_zip = await _read_upload(new)
@@ -1831,6 +1859,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "convert"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         if style not in ("manuscript", "preprint"):
             style = "manuscript"
         try:
@@ -3852,7 +3882,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "feedback"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         payload = payload if isinstance(payload, dict) else {}
@@ -3915,7 +3945,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "trial-signup"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         email = str((payload or {}).get("email", "")).strip()[:254]
@@ -3987,7 +4017,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "deadline-signup"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         payload = payload if isinstance(payload, dict) else {}
@@ -4112,7 +4142,7 @@ def web():
         if not _ok:
             return _rate_limited(_to_next_hour)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return _miss({"error": "invalid_json"}, 400)
         session_id = (payload or {}).get("session_id", "")
@@ -5503,7 +5533,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "revision-free-claim"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            body = await request.json()
+            body = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         raw = str((body or {}).get("email") or "").strip() if isinstance(body, dict) else ""
@@ -5880,11 +5910,11 @@ def web():
         if not await _enforce_rate_limit_async(request, "paper-review-invoice"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         session_id = (payload or {}).get("session_id", "")
-        tax_id_line = (payload or {}).get("tax_id_line", "")[:200]
+        tax_id_line = str(payload.get("tax_id_line") or "")[:200]
         token = (payload or {}).get("token", "")
         if not session_id or not isinstance(session_id, str):
             return JSONResponse({"error": "missing_session_id"}, status_code=400)
