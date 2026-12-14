@@ -52,6 +52,24 @@ const VARIANTS = {
       "Free 7-day trial, no account",
     ],
   },
+  "overfull-hbox": {
+    heading: "Overfull \\hbox",
+    pill: "LaTeX warning",
+    lede: "The four usual causes, most likely first, and the fix for each.",
+    url: "purplelink.llc/latex-errors/overfull-hbox",
+    causes: [
+      "A long URL or path",
+      "A table wider than the text block",
+      "A figure wider than the text block",
+      "A word TeX cannot hyphenate",
+    ],
+    // from the page's "How to find the line": the Build Results panel lists warnings and notes as well as errors
+    mtPoints: [
+      "Lists warnings as well as errors, in plain language",
+      "Raw Log shows the full LaTeX log",
+      "Free 7-day trial, no account",
+    ],
+  },
   "tex-capacity": {
     heading: "TeX capacity exceeded",
     url: "purplelink.llc/latex-errors/tex-capacity-exceeded",
@@ -78,9 +96,9 @@ function TitleCard({ timing, v }) {
     <AbsoluteFill>
       <Backdrop px={0} py={0} />
       <AbsoluteFill style={{ padding: "0 160px", justifyContent: "center", gap: 30 }}>
-        <div style={{ fontFamily: FONT_BODY, fontWeight: 700, fontSize: 34, letterSpacing: "0.1em", textTransform: "uppercase", color: PURPLE, ...up(rv(0.1)) }}>LaTeX error</div>
+        <div style={{ fontFamily: FONT_BODY, fontWeight: 700, fontSize: 34, letterSpacing: "0.1em", textTransform: "uppercase", color: PURPLE, ...up(rv(0.1)) }}>{v.pill || "LaTeX error"}</div>
         <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 118, letterSpacing: "-0.02em", lineHeight: 1.04, color: INK, ...up(rv(0.25), 34) }}>{v.heading}</div>
-        <div style={{ fontFamily: FONT_BODY, fontWeight: 500, fontSize: 44, color: MUTED, ...up(rv(0.5)) }}>The five usual causes, most likely first, and the fix for each.</div>
+        <div style={{ fontFamily: FONT_BODY, fontWeight: 500, fontSize: 44, color: MUTED, ...up(rv(0.5)) }}>{v.lede || "The five usual causes, most likely first, and the fix for each."}</div>
         <div style={{ display: "grid", gap: 14, marginTop: 18 }}>
           {v.causes.map((c, i) => {
             const p = rv(3.2 + i * 1.0, 0.6);
