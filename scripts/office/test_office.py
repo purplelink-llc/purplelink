@@ -24,6 +24,7 @@ os.environ["OFFICE_CAP"] = "2"
 os.environ["OFFICE_SCHED_FILE"] = str(TMP / "sched.json")
 os.environ["OFFICE_NTFY_ENV"] = str(TMP / "no-ntfy.env")
 os.environ["OFFICE_WORKTREES"] = str(TMP / "_worktrees")
+os.environ["OFFICE_REPO_RO"] = ""     # tests never run the real repo-ro.sh; PullTests use a fake one
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import office  # noqa: E402
@@ -3325,6 +3326,56 @@ class SwarmTests(Base):
                            capture_output=True, text=True, timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout), [sw.estimate(a, b) for a, b in cases])
+
+
+class PullTests(Base):
+    """2026-12-13: a merge sat unused until some other job ran repo-ro.sh. The office now runs it itself, every
+    5 minutes, before comparing HEADs."""
+
+    def setUp(self):
+        super().setUp()
+        root = TMP / f"pull-{self._testMethodName}"
+        root.mkdir()
+        self.calls = root / "calls"
+        self.fake = root / "repo-ro.sh"
+        self.fake.write_text(f"#!/bin/sh\necho \"$@\" >> '{self.calls}'\necho moved > '{root / 'head'}'\nexit ${{FAKE_RO_EXIT:-0}}\n")
+        self.fake.chmod(0o755)
+        self.root = root
+        self.ro, office.REPO_RO = office.REPO_RO, str(self.fake)
+        self.o.code_sha = "a" * 40
+        self.o.code_head = lambda: "b" * 40 if (root / "head").exists() else "a" * 40
+        self.o.office_changed = lambda a, b: True
+        self.o.exit_fn = lambda: None
+
+    def tearDown(self):
+        office.REPO_RO = self.ro
+        super().tearDown()
+
+    def test_update_pulls_first_then_drains_on_the_new_head(self):
+        o = self.o
+        o.update_tick()
+        self.assertEqual(self.calls.read_text().split(), ["update"])
+        self.assertEqual(o.draining["to"], "b" * 9)          # the pull moved HEAD, so the drain starts at once
+
+    def test_at_most_every_five_minutes_and_a_failure_never_stops_the_check(self):
+        o = self.o
+        (self.root / "head").write_text("x")
+        o.code_head = lambda: "a" * 40                         # nothing new: no drain
+        os.environ["FAKE_RO_EXIT"] = "3"
+        try:
+            o.update_tick()
+            o.update_tick()
+        finally:
+            os.environ.pop("FAKE_RO_EXIT")
+        self.assertEqual(len(self.calls.read_text().split()), 1)
+        self.assertIn('"ev": "pull-error"', Path(o.log_path).read_text())
+        o.pull_t -= office.PULL_EVERY + 1
+        o.update_tick()
+        self.assertEqual(len(self.calls.read_text().split()), 2)
+        office.REPO_RO = ""                                    # off: never runs
+        o.pull_t = 0
+        o.update_tick()
+        self.assertEqual(len(self.calls.read_text().split()), 2)
 
 
 if __name__ == "__main__":

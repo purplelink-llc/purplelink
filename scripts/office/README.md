@@ -105,6 +105,12 @@ On 2026-12-13 the office ran old code for hours: "restart when 0 are busy" never
 - After 45 minutes it restarts anyway. Running workers are stopped, Ben's own task goes back to the front of the queue, and a cut-short backlog item goes back on top of its backlog.
 - Log events: `drain` and `drain-restart`. Merging an office PR is enough; nobody has to kickstart the office.
 
+## The office pulls its own code (2026-12-13)
+
+Every 5 minutes, before it compares HEADs (`update_tick`), the office runs `~/.purplelink/bin/repo-ro.sh update`, which moves the jobs-ro worktree to origin/main. It is lock-safe and never fails the run.
+
+A merge under `scripts/office/` now drains and restarts the office within about 10 minutes, with nothing else needed. Failures are logged as `pull-error`, and the check goes ahead anyway. An empty `OFFICE_REPO_RO` turns this off; the tests do that.
+
 ## Swarm mode (2026-12-13, items 5-8 of the agent-office research)
 
 **Shapes.** Ben picks a shape per task, never globally, with the Swarm toggle on a worker's message box or on a routed idea:

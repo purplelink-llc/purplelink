@@ -63,6 +63,10 @@ GH = os.environ.get("OFFICE_GH", "gh")
 GIT = os.environ.get("OFFICE_GIT", "git")
 # The checkout this daemon runs from (live: the jobs-ro worktree). New office code there means: drain, then restart.
 CODE_DIR = Path(os.environ.get("OFFICE_CODE_DIR", HERE.parent.parent))
+# The office pulls its own code (2026-12-13): before comparing HEADs it moves the jobs-ro worktree to origin/main
+# with repo-ro.sh (lock-safe; never fails the run), at most every PULL_EVERY seconds. Empty OFFICE_REPO_RO turns it off.
+REPO_RO = os.environ.get("OFFICE_REPO_RO", str(Path.home() / ".purplelink" / "bin" / "repo-ro.sh"))
+PULL_EVERY = 5 * 60
 DRAIN_MAX = 45 * 60          # a drain longer than this restarts anyway; cut-short items go back on top
 WORKTREES = Path(os.environ.get("OFFICE_WORKTREES", "/Volumes/Extreme SSD/_worktrees"))
 FAST = os.environ.get("OFFICE_FAST") == "1"     # test daemon: poll every few seconds
@@ -622,6 +626,7 @@ class Office:
         self.digest = None                  # {date, t, text}
         self.code_sha = self.code_head()    # the commit this process started from
         self.draining = None                # {t, to}: new office code is waiting; nothing new starts
+        self.pull_t = 0                     # when repo-ro.sh update last ran
         self.exit_fn = lambda: os._exit(0)  # launchd (KeepAlive) starts the new code
         self.hourly_last = None             # the last hour key the hourly digest looked at
         self.manager_proc = None
@@ -1853,12 +1858,27 @@ class Office:
             return True
         return code != 0 or bool(out)
 
+    def pull(self):
+        """Move the code checkout to origin/main (every 5 minutes), so a merge goes live in under 10 minutes without
+        waiting for another job to run repo-ro.sh. Any failure is logged and the comparison goes ahead as before."""
+        if not REPO_RO or not Path(REPO_RO).is_file() or now() - self.pull_t < PULL_EVERY:
+            return
+        self.pull_t = now()
+        try:
+            r = subprocess.run([REPO_RO, "update"], capture_output=True, text=True, timeout=180,
+                               stdin=subprocess.DEVNULL)
+            if r.returncode:
+                self.log(ev="pull-error", code=r.returncode, error=ap.clip(r.stderr, 200))
+        except (OSError, subprocess.SubprocessError) as ex:
+            self.log(ev="pull-error", error=str(ex)[:200])
+
     def update_tick(self):
         """Every 2 minutes: has the checkout moved past the code this process runs, with changes under
         scripts/office/? Then drain: Ben's messages stay queued, nothing else starts, and the office restarts as soon
         as no worker is running (drain_tick)."""
         if self.draining:
             return
+        self.pull()
         head = self.code_head()
         if not head or not self.code_sha or head == self.code_sha:
             return
