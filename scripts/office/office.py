@@ -126,6 +126,11 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 - An idea outside your role, or one that needs Ben, money, an account or anything outward: do not do it. End with
   PROPOSE: <title> :: <brief> (PROPOSE [role-id]: ... to suggest another worker). Ben approves it on the page.
 - Keep each reply short: what you did, what changed (PR links, files), what is left.
+- A command only Ben can run (outside your allowlist, such as copying into ~/Library): write each one as its own
+  fenced ```bash block, one command per block, with absolute paths, and when it overwrites a file put a .bak copy
+  first (cp /a/x.sh /a/x.sh.bak). Then add one line CHECK: <a read-only command that shows it worked>, for example
+  CHECK: grep -c NEW_LINE /Users/benampel/Library/Scripts/x.sh. The page gives Ben a Copy button for each block and a
+  "Done, check it" button that sends you back to run the check.
 - When a task is done, end with up to 3 lines NEXT: <task> naming the next concrete, in-role, draft-only tasks you
   would do (one sitting each, specific enough to start without asking). They go to your own backlog; anything outward
   or outside your role belongs in a PROPOSE line instead.
@@ -208,6 +213,11 @@ Hard limits (the office adds these to every worker it hires):
 
 ROUTER_TOOLS_OFF = ["Bash", "Edit", "Write", "Read", "Grep", "Glob", "WebFetch", "WebSearch", "Task", "NotebookEdit",
                     "Skill", "TodoWrite"]
+
+RAN_CHECK = ("Ben says done: he ran the commands you gave for your task \"{task}\":\n{cmds}\n\nCheck only that they "
+             "worked, read-only (do not run them again or change anything): {check}. If everything is in place, reply "
+             "one line CHECK OK: <what you saw>. If not, reply NEEDS BEN: the check failed: <exactly what is missing "
+             "or different, and the one command that fixes it>.")
 
 WAIT_CHECK = ("This backlog item waits on a condition: {cond}. First check only whether that has happened (read the "
               "file, log or note it depends on). If it has not, stop at once: do nothing else, write no NEXT lines, and "
@@ -2551,7 +2561,7 @@ class Office:
         d = {"id": ap.new_id(), "kind": "task", "role": rid, "task": (w.task or "")[:600], "origin": w.origin or BEN,
              "text": text[:3000], "ok": ok, "t": now(), "status": "new", "branch": m["branch"],
              "worktree": m["worktree"], "pr": None, "manager": None, "needs_ben": needs_ben(text),
-             "recommend": recommend(text)}
+             "recommend": recommend(text), "commands": ap.ben_commands(text), "check": ap.check_line(text)}
         if (ok and not d["needs_ben"]) or (not ok and ap.usage_limited(text, True)):
             d["status"] = "auto"           # accepted by the office; Ben can still reject or follow up from Recent
         for old in self.done:              # an earlier question this worker has moved past is settled
@@ -2689,6 +2699,10 @@ class Office:
             raise KeyError(f"no done item {did!r}")
         return d
 
+    def _ask_cmds(self, rid):
+        d = next((x for x in reversed(self.done) if x["role"] == rid and x.get("needs_ben")), None)
+        return {"done": d["id"], "commands": d["commands"], "check": d.get("check")} if d and d.get("commands") else None
+
     def done_action(self, action, did, text=None):
         """Page only: approve (accept), reject (closes an open PR, stops the manager) or follow up (a task for Ben)."""
         with self.lock:
@@ -2708,9 +2722,17 @@ class Office:
                 if not text:
                     raise ValueError("empty follow-up")
                 d["status"] = "followed-up"
+            elif action == "ran":
+                if not d.get("commands"):
+                    raise ValueError("this result has no commands to check")
+                d["status"], d["ran_t"] = "ran", now()
             else:
                 raise ValueError("bad action")
         self.log(ev="done-" + action, id=did, **({"reason": ap.clip(str(text), 200)} if action == "reject" and text else {}))
+        if action == "ran":     # Ben ran them: the worker only checks (read-only), the office runs nothing itself
+            cmds = "\n".join(f"- {c}" for c in d["commands"])
+            self.assign(d["role"], RAN_CHECK.format(task=ap.clip(d["task"], 200), cmds=cmds,
+                                                    check=d.get("check") or "(none given: check the files these touch)"))
         if action == "followup":
             self.assign(d["role"], f"Follow-up from Ben on your task \"{ap.clip(d['task'], 200)}\" "
                                    f"(your result: \"{ap.clip(d['text'], 300)}\"): {text}")
@@ -3847,7 +3869,7 @@ class Office:
              "needs_ben": w.waiting_ben or ("needs permission: " + ", ".join(w.perm_request["patterns"])
                                             if w.perm_request else None),
              "last_result": w.last_result, "session": w.session_id, "runs": w.runs, "error": w.error,
-             "ask_kind": w.ask_kind if w.waiting_ben else None, "auto_perms": list(w.auto_perms)[::-1],
+             "ask_kind": w.ask_kind if w.waiting_ben else None, "ask_cmds": self._ask_cmds(rid) if w.waiting_ben else None, "auto_perms": list(w.auto_perms)[::-1],
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
              "backlog": [dict(x, waits=self._waits(x), ready=self._ready(rid, x)) for x in self.backlog(rid)[:30]],
@@ -4163,7 +4185,7 @@ def make_handler(office, token, port):
                     out = office.backlog_remove(body.get("role"), body.get("id"))
                 elif path == "/api/backlog/move":
                     out = office.backlog_move(body.get("role"), body.get("id"), body.get("to"))
-                elif path in ("/api/done/approve", "/api/done/reject", "/api/done/followup"):
+                elif path in ("/api/done/approve", "/api/done/reject", "/api/done/followup", "/api/done/ran"):
                     out = office.done_action(path.rsplit("/", 1)[-1], body.get("id"), body.get("text"))
                 elif path in ("/api/perm/once", "/api/perm/always", "/api/perm/deny", "/api/perm/add",
                               "/api/perm/remove"):

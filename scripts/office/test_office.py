@@ -72,6 +72,8 @@ for line in sys.stdin:
         reply = msg.split("SAY[", 1)[1].split("]SAY", 1)[0].replace("\\n", "\n")
     if msg.startswith("This backlog item waits") and os.environ.get("FAKE_WAIT_REPLY"):
         reply = os.environ["FAKE_WAIT_REPLY"]
+    if msg.startswith("Ben says done") and os.environ.get("FAKE_CHECK_REPLY"):
+        reply = os.environ["FAKE_CHECK_REPLY"]
     if "BRANCHWORK" in msg:
         reply = "committed.\nBRANCH: " + os.environ["FAKE_BRANCH"] + "\nWORKTREE: " + os.environ["FAKE_WT"]
     if msg.startswith("Add the ask block"):
@@ -3690,6 +3692,54 @@ class PaceTests(Base):
         o._note_account("second@example.com")
         self.assertEqual(o.pace_base, {})                 # a new account: no baseline until its first reading
         self.assertIsNone(o.pace())
+
+
+class BenCommandTests(Base):
+    """2026-12-14: Gus asked Ben for two cp commands; Ben thought he had run them and had not. The page shows each
+    with Copy, and "Done, check it" sends the worker back to check, read-only. The office runs none of them."""
+
+    REPLY = ("The scripts are ready, but ~/Library/Scripts is outside my allowlist.\n"
+             "```bash\ncp /Users/benampel/Library/Scripts/claude-backup.sh /Users/benampel/Library/Scripts/claude-backup.sh.bak\n```\n"
+             "```bash\ncp /tmp/new/claude-backup.sh /Users/benampel/Library/Scripts/claude-backup.sh\n```\n"
+             "chmod +x /Users/benampel/Library/Scripts/claude-backup.sh\n"
+             "CHECK: grep -c vanished /Users/benampel/Library/Scripts/claude-backup.sh\n"
+             "NEEDS BEN: run the three commands above")
+
+    def test_commands_and_check_line_are_found(self):
+        cmds = ap.ben_commands(self.REPLY)
+        self.assertEqual(len(cmds), 3)
+        self.assertTrue(cmds[0].endswith(".bak") and cmds[2].startswith("chmod +x"))
+        self.assertEqual(ap.check_line(self.REPLY), "grep -c vanished /Users/benampel/Library/Scripts/claude-backup.sh")
+        self.assertEqual(ap.ben_commands("```python\nprint(1)\n```\nI copied the file."), [])   # not shell, not a command
+        self.assertIsNone(ap.check_line("no check here"))
+
+    def test_done_check_it_sends_a_read_only_check_and_a_failure_comes_back_to_ben(self):
+        o = self.o
+        o.assign("alpha", "SAY[" + self.REPLY.replace("\n", "\\n") + "]SAY")
+        w = o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.runs == 1 and not w.running and w.waiting_ben))
+        d = o.done[-1]
+        self.assertEqual((len(d["commands"]), d["check"][:7]), (3, "grep -c"))
+        snap = next(x for x in o.snapshot()["workers"] if x["id"] == "alpha")
+        self.assertEqual(snap["ask_cmds"]["done"], d["id"])
+        o.done.append(dict(d, id="plain", commands=[], check=None))
+        with self.assertRaisesRegex(ValueError, "no commands"):
+            o.done_action("ran", "plain")
+        os.environ["FAKE_CHECK_REPLY"] = "NEEDS BEN: the check failed: claude-backup.sh has no 'vanished' line; run cp again"
+        self.addCleanup(os.environ.pop, "FAKE_CHECK_REPLY", None)
+        o.done_action("ran", d["id"])
+        self.assertEqual(d["status"], "ran")
+        self.assertTrue(wait(lambda: w.runs == 2 and not w.running))
+        task = [json.loads(l) for l in Path(o.log_path).read_text().splitlines() if '"ev": "start"' in l][-1]["task"]
+        self.assertIn("Ben says done", task)
+        self.assertIn("read-only", office.RAN_CHECK)                 # the log clips the task; the prompt says it
+        self.assertIn("the check failed", w.waiting_ben)             # the card comes back saying what is missing
+
+    def test_the_office_has_no_way_to_run_them(self):
+        src = (HERE / "office.py").read_text()
+        self.assertNotIn("/api/exec", src)
+        i = src.index('if action == "ran":     # Ben ran them')
+        self.assertNotIn("subprocess", src[i:i + 600])                # it only assigns the worker a check
 
 
 if __name__ == "__main__":
