@@ -30,7 +30,7 @@
           "author": { "@id": "https://purplelink.llc/about/#person" },
           "publisher": { "@id": "https://purplelink.llc/#organization" },
           "datePublished": "2026-09-24",
-          "dateModified": "2026-12-06",
+          "dateModified": "2026-12-14",
           "image": "https://purplelink.llc/assets/og/overleaf-alternative-mac.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/overleaf-alternative-mac/"
         },
@@ -91,7 +91,7 @@
       "name": "Does ModernTex have real-time collaboration like Overleaf?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "No. ModernTex is a single-user Mac app. Your files are ordinary files on disk, so you can share them through whatever you already use, but two people cannot type in the same document at the same time. If you need that, keep Overleaf for the shared draft."
+        "text": "No. ModernTex has no real-time co-editing. Your files are ordinary files on disk, so you can share them through whatever you already use, and Get Changes and Send Changes sync with a co-author, but two people cannot type in the same document at the same time. If you need that, keep Overleaf for the shared draft."
       }
     },
     {
@@ -315,7 +315,7 @@
 
         <h3>ModernTex</h3>
         <p>ModernTex is the native macOS LaTeX editor we make, built for journal articles, conference papers and dissertation chapters rather than general-purpose editing. It handles multi-file manuscripts with root file detection, keeps the PDF in sync in both directions, completes citations by searching your <code>.bib</code> file by author or title, and explains compile errors in plain language. It also has submission-readiness checks (anonymization, page limits, required sections) and an anonymized export for double-blind review. Version snapshots and visual editors for TikZ figures and tables, which write the LaTeX for you, are included.</p>
-        <p>What it does not do is real-time collaboration. It is a single-user app, and two people cannot type in the same file at once. It runs only on macOS 14 or later and has no iPad app. It was first released in 2026, so it has far less of a track record than TeXShop or Texifier. It needs a TeX distribution. If none is found when you compile, it offers to install TinyTeX for you. <strong>Choose it if</strong> you write manuscripts alone on a Mac and the submission-focused features are the ones you keep wishing for. The <a href="/moderntex/">trial is the full app for seven days</a>, and keeping it is $19.99 once.</p>
+        <p>What it does not do is real-time collaboration. It has no real-time co-editing, so two people cannot type in the same file at once. It runs only on macOS 14 or later and has no iPad app. It was first released in 2026, so it has far less of a track record than TeXShop or Texifier. It needs a TeX distribution. If none is found when you compile, it offers to install TinyTeX for you. <strong>Choose it if</strong> you write manuscripts alone on a Mac and the submission-focused features are the ones you keep wishing for. The <a href="/moderntex/">trial is the full app for seven days</a>, and keeping it is $19.99 once.</p>
 
         <h2 id="move-from-overleaf">How to move a project from Overleaf to a Mac editor</h2>
         <p>A LaTeX project is portable by design, so the move takes minutes. Most of the work is matching the settings Overleaf chose for you. Follow these steps in order.</p>
@@ -363,7 +363,7 @@
         <details><summary>What is the best free Overleaf alternative for Mac?</summary><div class="faq-body">TeXShop, for most people. It is free, it installs with MacTeX, and it has a synced PDF preview. TeXstudio is the free choice if you also work on Windows or Linux, and VS Code with the LaTeX Workshop extension is the free choice if you already write code in VS Code.</div></details>
         <details><summary>Can I keep using Overleaf with co-authors and edit on my Mac?</summary><div class="faq-body">Yes. The project is the same set of .tex, .bib and image files either way. Overleaf's Git integration and GitHub sync let you pull the project to your Mac, edit locally and push back. However, both are premium features, available on paid plans and through many institutional licences. On a free account you can download the source as a zip and upload changed files by hand.</div></details>
         <details><summary>Will my Overleaf project compile the same way on my Mac?</summary><div class="faq-body">Usually, once you match three settings. Use the same compiler Overleaf used (pdfLaTeX, XeLaTeX or LuaLaTeX), run Biber if the project uses biblatex, and enable shell escape if it uses packages such as minted. Fonts called by name under XeLaTeX or LuaLaTeX must also be installed on the Mac.</div></details>
-        <details><summary>Does ModernTex have real-time collaboration like Overleaf?</summary><div class="faq-body">No. ModernTex is a single-user Mac app. Your files are ordinary files on disk, so you can share them through whatever you already use, but two people cannot type in the same document at the same time. If you need that, keep Overleaf for the shared draft.</div></details>
+        <details><summary>Does ModernTex have real-time collaboration like Overleaf?</summary><div class="faq-body">No. ModernTex has no real-time co-editing. Your files are ordinary files on disk, so you can share them through whatever you already use, and Get Changes and Send Changes sync with a co-author, but two people cannot type in the same document at the same time. If you need that, keep Overleaf for the shared draft.</div></details>
         <details><summary>Do I need the full 6.4 GB MacTeX install?</summary><div class="faq-body">No. BasicTeX (134 MB) and TinyTeX (about 67 MB) are much smaller and install missing packages on demand with tlmgr. Full MacTeX is the easiest option if you have the disk space, because every package a template might load is already there.</div></details>
       </section>
 
