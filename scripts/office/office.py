@@ -1514,11 +1514,16 @@ class Office:
         c = float(e.get("total_cost_usd") or 0)      # the CLI's figure is cumulative within one session
         s["cost"] = round(s["cost"] + (c - w.swarm_cost if c >= w.swarm_cost else c), 4)
         w.swarm_cost = c
-        for m, u in model_usage(e).items():
-            t = s["models"].setdefault(m, {"in": 0, "out": 0, "cost": 0.0})
-            t["in"] += u["in"]
-            t["out"] += u["out"]
-            t["cost"] = round(t["cost"] + u["cost"], 4)
+        # modelUsage is cumulative within a session too: keep each member's latest figure and sum those
+        s.setdefault("mm", {})[w.role["id"]] = model_usage(e) or s.get("mm", {}).get(w.role["id"], {})
+        tot = {}
+        for per in s["mm"].values():
+            for m, u in per.items():
+                t = tot.setdefault(m, {"in": 0, "out": 0, "cost": 0.0})
+                t["in"] += u["in"]
+                t["out"] += u["out"]
+                t["cost"] = round(t["cost"] + u["cost"], 4)
+        s["models"] = tot
         if w.fanout:
             s["agents"] = w.fanout["used"]
 

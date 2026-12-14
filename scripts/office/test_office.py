@@ -90,6 +90,10 @@ for line in sys.stdin:
         sp.run(["git", "commit", "-qm", "member work"], capture_output=True)
         reply = "changed " + ", ".join(files)
     if msg.startswith("Fan-out task"):
+        if os.environ.get("FAKE_FAN_INTERIM"):         # a lead that answered before its subagents finished
+            out({"type": "result", "subtype": "success", "is_error": False, "result": "Batch 1 done.", "session_id": sid,
+                 "num_turns": 1, "usage": {"output_tokens": 3}, "total_cost_usd": 0.06,
+                 "modelUsage": {"claude-sonnet-x": {"inputTokens": 5, "outputTokens": 3, "costUSD": 0.06}}})
         for i in range(3):
             out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Agent",
                                                                  "input": {"model": "sonnet", "prompt": f"batch {i}"}}]}})
@@ -3292,8 +3296,21 @@ class SwarmTests(Base):
         sv = self.swarm(s["id"])
         self.assertEqual((sv["agents"], sv["cost"], sv["members"]), (3, 0.1, ["alpha"]))
         self.assertIn("claude-sonnet-x", sv["models"])
+        self.assertIn("in the foreground", sw.FANOUT_PROMPT)
+
         self.assertEqual(o.workers["alpha"].session_id, "alpha-own")
         self.assertTrue(any(d["role"] == "alpha" and "12 items" in d["text"] for d in o.done))   # Ben gets the report
+
+
+    def test_fan_out_cost_and_model_usage_are_not_double_counted(self):
+        os.environ["FAKE_FAN_INTERIM"] = "1"                   # two results in one session, cumulative figures
+        try:
+            s = self.o.swarm_start("alpha", "Check links on these 12 guides", "fanout", 12)
+            self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "done", 10), self.swarm(s["id"]))
+        finally:
+            os.environ.pop("FAKE_FAN_INTERIM")
+        sv = self.swarm(s["id"])
+        self.assertEqual((sv["cost"], sv["models"]["claude-sonnet-x"]["cost"]), (0.1, 0.1))
 
     def test_a_restart_ends_active_swarms_and_never_reruns_a_fan_out(self):
         o = self.o
