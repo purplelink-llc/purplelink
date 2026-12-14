@@ -709,7 +709,9 @@ class AutopilotWorkerTests(Base):
         o = self.o
         o.cfg.update(self_start=True, self_start_gap_min=0)
         gate_open(o)
+        o.workers["beta"].held = True        # beta must not be the starter: its own proposal would be auto-approved
         o.schedule()
+        o.workers["beta"].held = False
         starters = [w for w in o.workers.values() if w.runs]
         self.assertEqual(len(starters), 1)                            # one self-start per gap
         w = starters[0]
