@@ -448,6 +448,7 @@
       chip.setAttribute("aria-label", chip.title);
     }
     $("chip-paused").hidden = !state.paused;
+    $("chip-update").hidden = !state.draining;
     // sign-in guard (2026-12-13): one red banner while the CLI has no claude.ai login; nothing starts until it is back
     const so = $("banner-signout");
     // out of plan usage (2026-12-13): the same red banner, with the account and when it resets

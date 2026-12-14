@@ -60,6 +60,9 @@ QUEUE_REASONS = {"tone", "wrong-target", "wrong-fact", "not-now", "no-value", "r
 QUEUE_CMD = f'python3 "{REPO / "scripts" / "queue" / "approval_queue.py"}"'
 GH = os.environ.get("OFFICE_GH", "gh")
 GIT = os.environ.get("OFFICE_GIT", "git")
+# The checkout this daemon runs from (live: the jobs-ro worktree). New office code there means: drain, then restart.
+CODE_DIR = Path(os.environ.get("OFFICE_CODE_DIR", HERE.parent.parent))
+DRAIN_MAX = 45 * 60          # a drain longer than this restarts anyway; cut-short items go back on top
 WORKTREES = Path(os.environ.get("OFFICE_WORKTREES", "/Volumes/Extreme SSD/_worktrees"))
 FAST = os.environ.get("OFFICE_FAST") == "1"     # test daemon: poll every few seconds
 BEN = "ben"                                      # origin of tasks Ben gives himself; never gated
@@ -587,6 +590,9 @@ class Office:
         self.self_last = {}                 # role -> last self-start
         self.self_any = 0
         self.digest = None                  # {date, t, text}
+        self.code_sha = self.code_head()    # the commit this process started from
+        self.draining = None                # {t, to}: new office code is waiting; nothing new starts
+        self.exit_fn = lambda: os._exit(0)  # launchd (KeepAlive) starts the new code
         self.hourly_last = None             # the last hour key the hourly digest looked at
         self.manager_proc = None
         self.seen = {"seeded": {}, "keys": {}}
@@ -1287,9 +1293,71 @@ class Office:
         sh = self.shifts.get(w.role["id"]) or {}
         return not (w.running or w.held or w.waiting_ben or w.inbox or sh.get("active"))
 
+    # --- updates (2026-12-13): new office code in the checkout -> start nothing new, restart when idle ---
+    def code_head(self):
+        try:
+            code, out, _ = ap.run([GIT, "rev-parse", "HEAD"], str(CODE_DIR), timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        return out if not code and out else None
+
+    def office_changed(self, a, b):
+        try:
+            code, out, _ = ap.run([GIT, "diff", "--name-only", a, b, "--", "scripts/office/"], str(CODE_DIR), timeout=20)
+        except (OSError, subprocess.SubprocessError):
+            return True
+        return code != 0 or bool(out)
+
+    def update_tick(self):
+        """Every 2 minutes: has the checkout moved past the code this process runs, with changes under
+        scripts/office/? Then drain: Ben's messages stay queued, nothing else starts, and the office restarts as soon
+        as no worker is running (drain_tick)."""
+        if self.draining:
+            return
+        head = self.code_head()
+        if not head or not self.code_sha or head == self.code_sha:
+            return
+        if not self.office_changed(self.code_sha, head):
+            self.code_sha = head          # nothing of the office changed: nothing to restart for
+            return
+        self.draining = {"t": now(), "to": head[:9]}
+        self.log(ev="drain", frm=self.code_sha[:9], to=head[:9], running=self.running_count())
+        self.broadcast()
+
+    def drain_tick(self):
+        if not self.draining:
+            return
+        late = now() - self.draining["t"] > DRAIN_MAX
+        if self.running_count() and not late:
+            return
+        with self.lock:
+            cut = []
+            for rid, w in self.workers.items():
+                if w.running and w.proc is not None:
+                    if w.origin == BEN and w.task:
+                        w.inbox.appendleft(w.task)      # Ben's own task runs again first after the restart
+                    cut.append(rid)
+            self.save()                                 # cut-short backlog items are saved as pending_item
+            for rid in cut:
+                try:
+                    os.killpg(self.workers[rid].proc.pid, signal.SIGTERM)
+                except (ProcessLookupError, PermissionError):
+                    pass
+            if self.manager_proc is not None and self.manager_proc.poll() is None:
+                try:
+                    os.killpg(self.manager_proc.pid, signal.SIGTERM)
+                except (ProcessLookupError, PermissionError):
+                    pass
+        self.log(ev="drain-restart", to=self.draining["to"], waited=round(now() - self.draining["t"]),
+                 forced=bool(cut), cut=cut)
+        self.exit_fn()
+
     def schedule(self):
         with self.lock:
             if self.paused():
+                return
+            if self.draining:      # new code is waiting: nothing new starts; Ben's messages stay queued
+                self.broadcast()
                 return
             if self.signed_out or self.out_of_usage:   # nothing can run; Ben's tasks wait, backlogs keep their items
                 self.broadcast()
@@ -2888,6 +2956,7 @@ class Office:
         with self.lock:
             g = self.gate()
             return {"t": now(), "cap": CAP, "running": self.running_count(), "paused": self.paused(),
+                    "draining": bool(self.draining), "code": (self.code_sha or "")[:9],
                     "workers": [self.snapshot_worker(rid, n_events) for rid in self.roles],
                     "rooms": all_rooms(self.home), "desks": DESKS_PER_ROOM,
                     "unassigned_queue": [q for q in self.queue_items if not q["role"]],
@@ -3225,13 +3294,14 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
            "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
            "holds": office.release_auth_holds, "perms": office.review_pending_perms,
-           "account": office.check_account, "hourly": office.hourly_tick}
+           "account": office.check_account, "hourly": office.hourly_tick, "update": office.update_tick,
+           "drain": office.drain_tick}
     last = {}
     while True:
         for name, fn in fns.items():

@@ -95,6 +95,16 @@ The 08:00 morning digest is unchanged.
 - "Hire and send" checks everything again, creates the worker (and the new floor if one was proposed), queues the idea as the worker's first task as Ben's, and puts the other seeds in its backlog. It logs `idea-hire`.
 - When a delegation and a hire both make sense, both show and Ben picks one.
 
+## Updates drain and restart on their own (2026-12-13)
+
+On 2026-12-13 the office ran old code for hours: "restart when 0 are busy" never came, because all four desks stayed full.
+
+- Every 2 minutes the office compares the checkout it runs from (live: the jobs-ro worktree) with the commit it started from. When files under `scripts/office/` changed, it enters draining. Commits that touch nothing of the office are adopted without a restart.
+- While draining, nothing new starts. Ben's messages stay queued, and the page shows an "Updating" chip.
+- When no worker is running, the office exits and launchd (KeepAlive) starts it on the new code.
+- After 45 minutes it restarts anyway. Running workers are stopped, Ben's own task goes back to the front of the queue, and a cut-short backlog item goes back on top of its backlog.
+- Log events: `drain` and `drain-restart`. Merging an office PR is enough; nobody has to kickstart the office.
+
 ## Out of plan usage (2026-12-13)
 
 When the signed-in plan account runs out, Ben switches the worker CLI to another plan account with `claude auth login`, and switches back after the weekly reset.
