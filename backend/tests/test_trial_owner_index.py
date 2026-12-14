@@ -32,11 +32,24 @@ class _CountingDict:
     def keys(self):
         return list(self._d)
 
+    def backfill(self):
+        return 0
+
+    def __len__(self):
+        return len(self._d)
+
 
 @pytest.fixture()
 def env(monkeypatch):
+    import modal
     from latextools import delivery
+    from latextools.durable_dict import DurableDict
 
+    # The sweep reads other stores too (tokens, referrals, plans). Replace every Modal-backed store, as CI has no Modal
+    # credentials and a test must never read a real one.
+    for name, value in list(vars(backend_app).items()):
+        if isinstance(value, (DurableDict, modal.Dict)):
+            monkeypatch.setattr(backend_app, name, _CountingDict())
     lifecycle, optout = _CountingDict(), _CountingDict()
     monkeypatch.setattr(backend_app, "rate_dict", {})
     monkeypatch.setattr(backend_app, "customer_lifecycle_dict", lifecycle)
