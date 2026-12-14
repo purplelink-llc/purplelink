@@ -162,6 +162,12 @@
           "position": 19,
           "name": "Missing { inserted",
           "url": "https://purplelink.llc/latex-errors/missing-brace-inserted/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 20,
+          "name": "Missing \\endcsname inserted",
+          "url": "https://purplelink.llc/latex-errors/missing-endcsname/"
         }
       ]
     },
@@ -299,6 +305,7 @@ and I'll forget about whatever was undefined.</code></pre>
           <li><a href="/latex-errors/missing-number/">Missing number, treated as zero</a>: TeX needed a number or a length and found something else. It puts in a zero and keeps going, so the first error is often followed by a second one.</li>
           <li><a href="/latex-errors/unicode-character/">Unicode character not set up</a>: pdfLaTeX read a character it has no definition for. The message names the character and its code, so you can find it and replace it.</li>
           <li><a href="/latex-errors/missing-brace-inserted/">Missing { inserted</a>: TeX needed an opening brace and found something else, so it put one in. It then has to close that brace, so a second error follows.</li>
+          <li><a href="/latex-errors/missing-endcsname/">Missing \endcsname inserted</a>: A command turned up inside a name that LaTeX builds from your text, such as the key in a \ref. The error often arrives with more errors, and TeX sometimes gives up.</li>
         </ul>
 
         <h2>Where your editor shows the log</h2>

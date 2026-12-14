@@ -220,6 +220,7 @@
 "/latex-errors/missing-begin-document/",
 "/latex-errors/missing-brace-inserted/",
 "/latex-errors/missing-dollar-inserted/",
+"/latex-errors/missing-endcsname/",
 "/latex-errors/missing-number/",
 "/latex-errors/overfull-hbox/",
 "/latex-errors/paragraph-ended-before-complete/",

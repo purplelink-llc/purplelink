@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Missing \endcsname inserted: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX error &#x27;Missing \endcsname inserted&#x27; means: a real log excerpt, three usual causes (a formatting command in a \ref key, a symbol in a label key, a command in a counter name) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/missing-endcsname/">
+    <meta property="og:title" content="Missing \endcsname inserted: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX error &#x27;Missing \endcsname inserted&#x27; means: a real log excerpt, three usual causes (a formatting command in a \ref key, a symbol in a label key, a command in a counter name) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/missing-endcsname/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Missing \endcsname inserted: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX error &#x27;Missing \endcsname inserted&#x27; means: a real log excerpt, three usual causes (a formatting command in a \ref key, a symbol in a label key, a command in a counter name) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Missing \endcsname inserted: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Missing \\endcsname inserted: what it means and how to fix it",
+      "description": "What the LaTeX error 'Missing \\endcsname inserted' means: a real log excerpt, three usual causes (a formatting command in a \\ref key, a symbol in a label key, a command in a counter name) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/missing-endcsname/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/missing-endcsname/",
+      "inLanguage": "en",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why does the error point at \\ref and not at \\label?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the run for this page, with the symbol in the label key, TeX reported the error at the \\ref on line 4, not at the \\label on line 3. The \\label only records the key. The error comes when a command reads the key to build a name from it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does this error stop the PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sometimes. In the runs for this page, the two cases with a bad \\ref key ended with \"Emergency stop\" and no PDF. The counter case recovered and wrote a PDF."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which characters are safe in a key?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plain letters, digits and a colon or hyphen worked in every fixed file for this page. Keep formatting commands and symbols out of keys, and put them in the text around the reference, as in \\textbf{\\ref{x}}."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Missing \\endcsname inserted",
+          "item": "https://purplelink.llc/latex-errors/missing-endcsname/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Missing \endcsname inserted</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-14">December 14, 2026</time></p>
+        <p class="post-lede">A command turned up inside a name that LaTeX builds from your text, such as the key in a \ref. The error often arrives with more errors, and TeX sometimes gives up.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>LaTeX builds some names from text you give it: the key in <code>\ref{...}</code>, the name of a counter, the name of an environment. It does this between <code>\csname</code> and <code>\endcsname</code>, and everything between them has to turn into plain characters. A formatting command, a symbol command or anything else that does not is refused. TeX reports "Missing \endcsname inserted", closes the name itself and carries on, and what follows is often messy. In the runs behind this page, two of the three cases went on to "Emergency stop" and wrote no PDF.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers it. The key in the <code>\ref</code> has a formatting command around it:</p>
+        <pre><code>\documentclass{article}
+\begin{document}
+\section{Intro}\label{x}
+See Section~\ref{\textbf{x}}.
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file starts its report like this:</p>
+        <pre><code>! Missing \endcsname inserted.
+&lt;to be read again&gt;
+                   \protect
+l.4 See Section~\ref{\textbf{x}}
+                                .
+The control sequence marked &lt;to be read again&gt; should
+not appear between \csname and \endcsname.</code></pre>
+        <p>The first line is the error. <code>&lt;to be read again&gt;</code> shows the command TeX could not use, here <code>\protect</code>, which <code>\textbf</code> puts in front of its text. The <code>l.4</code> line shows the <code>\ref</code> that holds it, and the two lines at the end say what is wrong. After this the log goes on with a warning that names a garbled reference, then "Extra \else", "Extra \endcsname", "File ended while scanning use of \@firstoffive" and "Emergency stop". Fix the first error and the rest go. Run with <code>--file-line-error</code> and the first line starts with the file and line in place of the <code>!</code>. For the counter example in cause 3 below it reads <code>./u3-counter-bold.tex:3: Missing \endcsname inserted.</code></p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the error, the After file does not.</p>
+        <h3>1. A formatting command inside a \ref key</h3>
+        <p>The key must be plain text that matches the key in the <code>\label</code>. Putting <code>\textbf</code> or another formatting command inside the braces makes the name impossible to build. Keep the key plain and put the formatting around the reference.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>See Section~\ref{\textbf{x}}.
+% Missing \endcsname inserted.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>See Section~\ref{x}.</code></pre>
+        <p>For bold text, write <code>\textbf{\ref{x}}</code>. A <code>\cite</code> key with <code>\textit</code> in it compiled without an error in my test, so do not assume every key behaves the same way.</p>
+        <h3>2. A symbol command in a label key</h3>
+        <p>A key such as <code>eq:\alpha</code> looks harmless. The <code>\label</code> only records it, and the error comes when <code>\ref</code> builds a name from it. In this run the error was reported at the <code>\ref</code> on line 4, not at the <code>\label</code> on line 3, and the log then ends with "Emergency stop". Spell the key out.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\label{eq:\alpha}
+...
+See \ref{eq:\alpha}.
+% Missing \endcsname inserted.   (at the \ref)</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\label{eq:alpha}
+...
+See \ref{eq:alpha}.</code></pre>
+        <h3>3. A command inside a counter name</h3>
+        <p><code>\setcounter</code> builds the counter's name the same way. A command inside the braces gives this error, then a second one that shows what TeX made of the name. TeX recovers and writes a PDF, but the counter was not set.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\setcounter{\textbf{section}}{2}
+% Missing \endcsname inserted.
+% LaTeX Error: No counter &#x27;\textbf {section}&#x27; defined.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\setcounter{section}{2}</code></pre>
+        <p>The fixed cross-reference files give "undefined reference" warnings on a first run, as any new label does, and a second run clears them.</p>
+
+        <h2>How to find the line</h2>
+        <p>Read the <code>l.</code> line of the first error. It shows the command that was building a name, such as <code>\ref</code>, <code>\setcounter</code> or <code>\begin</code>, and the culprit is whatever sits inside its braces. If the key looks plain, look at the matching <code>\label</code>, because a bad key can be recorded there and only fail later at the reference.</p>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/citation-undefined/">Citation `x' undefined</a>: when a <code>\cite</code> key does not match any entry.</li>
+          <li><a href="/latex-errors/environment-undefined/">LaTeX Error: Environment x undefined</a>: when the name after <code>\begin</code> is not defined.</li>
+          <li><a href="/latex-errors/runaway-argument/">Runaway argument</a>: when a command's argument never closes.</li>
+        </ul>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Why does the error point at \ref and not at \label?</summary><div class="faq-body">In the run for this page, with the symbol in the label key, TeX reported the error at the \ref on line 4, not at the \label on line 3. The \label only records the key. The error comes when a command reads the key to build a name from it.</div></details>
+        <details><summary>Does this error stop the PDF?</summary><div class="faq-body">Sometimes. In the runs for this page, the two cases with a bad \ref key ended with &quot;Emergency stop&quot; and no PDF. The counter case recovered and wrote a PDF.</div></details>
+        <details><summary>Which characters are safe in a key?</summary><div class="faq-body">Plain letters, digits and a colon or hyphen worked in every fixed file for this page. Keep formatting commands and symbols out of keys, and put them in the text around the reference, as in \textbf{\ref{x}}.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:missing-endcsname:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:missing-endcsname:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
