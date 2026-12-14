@@ -80,8 +80,11 @@ def _target(cm, home=None):
 
 
 def _is_bak(cm, home=None):
-    """cp X X.bak (the backup step itself)."""
-    return cm[0] == "cp" and len(cm[1]) == 1 and resolve(cm[2], home) == resolve(cm[1][0], home) + ".bak"
+    """cp X X.bak, or a dated or labelled copy such as X.bak-2026-12-14 / X.bak.1 (the backup step itself)."""
+    if cm[0] != "cp" or len(cm[1]) != 1:
+        return False
+    src, dest = resolve(cm[1][0], home), resolve(cm[2], home)
+    return dest == src + ".bak" or (dest.startswith(src + ".bak") and dest[len(src) + 4] in "-._")
 
 
 def writes(cmd, home=None):
@@ -125,7 +128,12 @@ def refusal(cmd, ran_ok=(), home=None):
             return "it pushes with git"
         if verb in ("curl", "wget") and re.search(r"\b(?:curl|wget)\b[^\n]*\|", c):
             return "it pipes a download into another command"
-    baks = set()
+    baks, overwritten = set(), set()
+    for prior in ran_ok:
+        for words in segments(prior) or []:
+            cm = _cp_mv(words, home)
+            if cm and not _is_bak(cm, home):
+                overwritten.add(_target(cm, home))
     for prior in ran_ok:
         for words in segments(prior) or []:
             cm = _cp_mv(words, home)
@@ -133,6 +141,10 @@ def refusal(cmd, ran_ok=(), home=None):
                 baks.add(resolve(cm[1][0], home))
     for words in segs:
         cm = _cp_mv(words, home)
+        if cm and _is_bak(cm, home) and resolve(cm[1][0], home) in overwritten:
+            # 2026-12-14: running "cp X X.bak" again after "cp new X" had run saved the NEW file over the old one's backup
+            return (f"{resolve(cm[1][0], home)} was already replaced by this ask, so a new backup would hold the new "
+                    "file, not the old one")
         if cm and not _is_bak(cm, home):
             target = _target(cm, home)
             if os.path.isfile(target) and target not in baks:
