@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Missing number, treated as zero: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX error &#x27;Missing number, treated as zero&#x27; means: a real log excerpt, three usual causes (a bracket after a line break, an empty length, text where a counter needs a number) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/missing-number/">
+    <meta property="og:title" content="Missing number, treated as zero: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX error &#x27;Missing number, treated as zero&#x27; means: a real log excerpt, three usual causes (a bracket after a line break, an empty length, text where a counter needs a number) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/missing-number/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Missing number, treated as zero: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX error &#x27;Missing number, treated as zero&#x27; means: a real log excerpt, three usual causes (a bracket after a line break, an empty length, text where a counter needs a number) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Missing number, treated as zero: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Missing number, treated as zero: what it means and how to fix it",
+      "description": "What the LaTeX error 'Missing number, treated as zero' means: a real log excerpt, three usual causes (a bracket after a line break, an empty length, text where a counter needs a number) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/missing-number/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/missing-number/",
+      "inLanguage": "en",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Does this error stop the PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. TeX puts in a zero and carries on, and a PDF was written in all three runs for this page. Fix it anyway, because the zero is not the value you meant."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is there an Illegal unit of measure error right after it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When TeX expects a length, it inserts a 0 for the missing number and then looks for a unit after it. The text it finds next is not a unit, so it reports Illegal unit of measure (pt inserted). Fix the first error and the second goes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does the error point at the line after my \\\\?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "After \\\\, LaTeX checks whether the next character is a [ and, if so, reads a length from the brackets. It looks past the end of the line, so a line that starts with [ is the one TeX reports, and the cause is the \\\\ before it."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Missing number, treated as zero",
+          "item": "https://purplelink.llc/latex-errors/missing-number/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Missing number, treated as zero</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-14">December 14, 2026</time></p>
+        <p class="post-lede">TeX needed a number or a length and found something else. It puts in a zero and keeps going, so the first error is often followed by a second one.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>Some commands need a number: a length such as <code>12pt</code>, a counter value such as <code>2</code>, or the optional length after a line break, as in <code>\\[6pt]</code>. When TeX reaches the place where the number belongs and finds something else, it reports "Missing number, treated as zero", inserts a 0 and carries on. If a length was expected, the inserted 0 has no unit, so a second error usually follows: "Illegal unit of measure (pt inserted)". In the runs behind this page TeX recovered both times and wrote a PDF.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers both errors. The second line begins with a bracket:</p>
+        <pre><code>\documentclass{article}
+\begin{document}
+The first group answered the survey.\\
+[Smith 2024] reports a similar rate for the second group.
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file holds this:</p>
+        <pre><code>! Missing number, treated as zero.
+&lt;to be read again&gt;
+                   S
+l.4 [Smith 2024]
+                 reports a similar rate for the second group.
+A number should have been here; I inserted `0&#x27;.
+(If you can&#x27;t figure out why I needed to see a number,
+look up `weird error&#x27; in the index to The TeXbook.)
+
+! Illegal unit of measure (pt inserted).
+&lt;to be read again&gt;
+                   S
+l.4 [Smith 2024]
+                 reports a similar rate for the second group.</code></pre>
+        <p>The first line is the error. <code>&lt;to be read again&gt;</code> shows the character TeX stopped at, here the <code>S</code> of <code>Smith</code>. The <code>l.4</code> line gives the source line and splits it where TeX stopped. The second error is the follow-up: TeX had inserted a 0 and then wanted a unit after it. Run with <code>--file-line-error</code> and the first line starts with the file and line in place of the <code>!</code>. For the counter example in cause 3 below it reads <code>./u3-counter-text.tex:3: Missing number, treated as zero.</code></p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the error, the After file does not.</p>
+        <h3>1. A bracket after a line break</h3>
+        <p>After <code>\\</code>, LaTeX checks whether the next character is a <code>[</code> and, if it is, reads a length from the brackets. It looks past the end of the line, so a line that starts with a bracket is taken as a length. A citation such as <code>[Smith 2024]</code> or a list marker such as <code>[1]</code> at the start of a line triggers it. The error points at the line with the bracket (line 4 above), and the cause is the <code>\\</code> on the line before. Put <code>\relax</code> after the line break, or wrap each bracket in braces.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>The first group answered the survey.\\
+[Smith 2024] reports a similar rate for the second group.
+% Missing number, treated as zero.
+% Illegal unit of measure (pt inserted).</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>The first group answered the survey.\\ \relax
+[Smith 2024] reports a similar rate for the second group.</code></pre>
+        <p>Or, with braces:</p>
+        <pre><code>The first group answered the survey.\\
+{[}Smith 2024{]} reports a similar rate for the second group.</code></pre>
+        <h3>2. A length that is empty</h3>
+        <p>Commands such as <code>\vspace</code> need a length. A macro that expands to nothing leaves the slot empty. This happens when a template defines a setting with no value, or a value was deleted and the command was left behind. The <code>l.</code> line shows the command, so search for the macro it uses.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\newcommand{\gapsize}{}
+...
+\vspace{\gapsize}
+% Missing number, treated as zero.
+% Illegal unit of measure (pt inserted).</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\newcommand{\gapsize}{12pt}
+...
+\vspace{\gapsize}</code></pre>
+        <h3>3. Text where a counter needs a number</h3>
+        <p>Counter commands such as <code>\setcounter</code> take a number. A word, a name or an empty argument gives the same error, and with no unit involved there is only one error, not two.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\setcounter{section}{two}
+% Missing number, treated as zero.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\setcounter{section}{2}</code></pre>
+
+        <h2>How to find the line</h2>
+        <p>Read the <code>l.</code> line first. It shows the command and the place TeX stopped, and for a length or a counter the culprit is that command or the macro inside it. For a bracket, look at the line above the one reported and find the <code>\\</code> at its end. Fix the first error before the second, since the second is a result of it.</p>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/runaway-argument/">Runaway argument</a>: another argument error, when a command's argument never closes.</li>
+          <li><a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>: when the macro in the length slot is not defined at all.</li>
+          <li><a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a>: another error where TeX recovers on its own and keeps going.</li>
+        </ul>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Does this error stop the PDF?</summary><div class="faq-body">No. TeX puts in a zero and carries on, and a PDF was written in all three runs for this page. Fix it anyway, because the zero is not the value you meant.</div></details>
+        <details><summary>Why is there an Illegal unit of measure error right after it?</summary><div class="faq-body">When TeX expects a length, it inserts a 0 for the missing number and then looks for a unit after it. The text it finds next is not a unit, so it reports Illegal unit of measure (pt inserted). Fix the first error and the second goes.</div></details>
+        <details><summary>Why does the error point at the line after my \\?</summary><div class="faq-body">After \\, LaTeX checks whether the next character is a [ and, if so, reads a length from the brackets. It looks past the end of the line, so a line that starts with [ is the one TeX reports, and the cause is the \\ before it.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:missing-number:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:missing-number:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
