@@ -52,6 +52,22 @@ const VARIANTS = {
       "Free 7-day trial, no account",
     ],
   },
+  "tex-capacity": {
+    heading: "TeX capacity exceeded",
+    url: "purplelink.llc/latex-errors/tex-capacity-exceeded",
+    causes: [
+      "A command is redefined in terms of itself",
+      "The same mistake inside braces or a group",
+      "A loop that never ends or makes too much",
+      "A macro that grows without end",
+      "A very large TikZ or pgfplots figure",
+    ],
+    mtPoints: [
+      "Lists each build error in plain language",
+      "Steps through the errors one by one, and Raw Log shows the full log",
+      "Free 7-day trial, no account",
+    ],
+  },
 };
 
 function TitleCard({ timing, v }) {

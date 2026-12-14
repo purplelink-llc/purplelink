@@ -1,7 +1,9 @@
-// node build-latexfix-long.mjs [--series file-not-found|missing-dollar] [--stills t1,t2,...] [--skip-narrate] [--concurrency N]
+// node build-latexfix-long.mjs [--series file-not-found|missing-dollar|tex-capacity] [--stills t1,t2,...] [--skip-narrate] [--concurrency N]
 // --series picks the tutorial (default file-not-found). missing-dollar is the "Missing $ inserted" tutorial: a title card,
 // the five causes on /latex-errors/missing-dollar-inserted/ (storyboards/latex-errors/missing-dollar-*.json) and a
 // ModernTex card; it has no ModernTex footage clips. Outputs go to video/out/latex-errors/missing-dollar-long/.
+// tex-capacity is the same shape for /latex-errors/tex-capacity-exceeded/ (storyboards/latex-errors/tex-capacity-*.json),
+// output video/out/latex-errors/tex-capacity-long/; its A/B/C thumbnails are thumbs/ab/tex-capacity-long.json.
 // The long "LaTeX Error: File not found" tutorial (src/LatexLong.jsx): a title card, the five causes on
 // /latex-errors/file-not-found/ (storyboards/latex-errors/file-not-found-*.json, content in src/latexfix/data.js),
 // and a ModernTex card with the product's own editor screenshot. One render, one pair of Purplelink bumpers.
@@ -24,8 +26,8 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const flag = (n) => args.includes(`--${n}`);
 const SERIES = opt("series", "file-not-found");
-const NAME = { "file-not-found": "file-not-found-long", "missing-dollar": "missing-dollar-long" }[SERIES];
-if (!NAME) throw new Error(`unknown --series ${SERIES} (file-not-found or missing-dollar)`);
+const NAME = { "file-not-found": "file-not-found-long", "missing-dollar": "missing-dollar-long", "tex-capacity": "tex-capacity-long" }[SERIES];
+if (!NAME) throw new Error(`unknown --series ${SERIES} (file-not-found, missing-dollar or tex-capacity)`);
 const OUT = path.join(ROOT, "out", "latex-errors", NAME);
 fs.mkdirSync(OUT, { recursive: true });
 const log = [];
@@ -59,6 +61,15 @@ const PLANS = {
   { kind: "cut", id: "missing-dollar-currency", sb: "storyboards/latex-errors/missing-dollar-currency.json" },
   { kind: "cut", id: "missing-dollar-blank-line", sb: "storyboards/latex-errors/missing-dollar-blank-line.json" },
   { kind: "moderntex", id: "md-long-moderntex", sb: "storyboards/latex-errors-long/moderntex-missing-dollar.json" },
+],
+"tex-capacity": [
+  { kind: "title", id: "tc-long-title", sb: "storyboards/latex-errors-long/title-tex-capacity.json" },
+  { kind: "cut", id: "tex-capacity-self-redefinition", sb: "storyboards/latex-errors/tex-capacity-self-redefinition.json" },
+  { kind: "cut", id: "tex-capacity-group-levels", sb: "storyboards/latex-errors/tex-capacity-group-levels.json" },
+  { kind: "cut", id: "tex-capacity-loop", sb: "storyboards/latex-errors/tex-capacity-loop.json" },
+  { kind: "cut", id: "tex-capacity-growing-macro", sb: "storyboards/latex-errors/tex-capacity-growing-macro.json" },
+  { kind: "cut", id: "tex-capacity-big-plot", sb: "storyboards/latex-errors/tex-capacity-big-plot.json" },
+  { kind: "moderntex", id: "tc-long-moderntex", sb: "storyboards/latex-errors-long/moderntex-tex-capacity.json" },
 ],
 };
 const PLAN = PLANS[SERIES];
