@@ -230,9 +230,8 @@
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: three long-lived Apple threads, but old (2008-2012) so current search demand uncertain; Preview only partly solves it (XMP stays), good app angle.",
    "sources": [
-    "https://discussions.apple.com/thread/4464363",
-    "https://discussions.apple.com/thread/1045791",
-    "https://discussions.apple.com/thread/2498396"
+    "https://forums.macrumors.com/threads/editing-or-removing-metadata-from-pdf-files.1901516/",
+    "https://forums.macrumors.com/threads/how-do-i-remove-my-name-as-the-author-when-creating-pdf-in-safari.376046/"
    ],
    "manual_fix": "Preview: Tools > Show Inspector edits Title/Author/Subject/Keywords only; Print > PDF > Save as PDF dialog also lets you edit them; XMP data remains (guide claim, not Apple doc)",
    "fix_doc": null,
@@ -240,8 +239,9 @@
    "modernpaper": "File > Save Clean Copy (document properties, XMP, attachments, scripts)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open",
-   "overlaps": "howto-author-name-in-pdf-properties-double-blind (published): choose a different angle, such as attachments, XMP and scripts, not the author field alone"
+   "status": "drafted",
+   "overlaps": "howto-author-name-in-pdf-properties-double-blind (published): choose a different angle, such as attachments, XMP and scripts, not the author field alone",
+   "publish_note": "2026-12-14: long video live and public (https://youtu.be/uJow1qBHEnc, A/B/C test running, captions added). The Short upload stopped at a Google sign-in challenge in YouTube Studio, so the Short, its captions, the Instagram Reel and the ledger entry are pending. After signing in to Studio, finish with: python3 ~/.purplelink/howto/pending/resume_publish.py '/Volumes/Extreme SSD/_worktrees/Purplelink LLC/howto-mp-2026-12-14' remove-pdf-metadata-before-sending uJow1qBHEnc  (never re-run howto-publish.py for this slug: it would upload the long video again). Then set status done."
   },
   {
    "rank": 13,
