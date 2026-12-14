@@ -33,7 +33,9 @@ import json, sys, time, os
 src = os.environ.get("FAKE_SRC", "none")
 args = sys.argv[1:]
 if args[:2] == ["auth", "status"]:
-    print(json.dumps({"loggedIn": True, "authMethod": os.environ.get("FAKE_AUTH", "claude.ai")}))
+    print(json.dumps({"loggedIn": True, "authMethod": os.environ.get("FAKE_AUTH", "claude.ai"),
+                      "email": open(os.environ["FAKE_EMAIL_FILE"]).read().strip()
+                      if os.path.exists(os.environ.get("FAKE_EMAIL_FILE", "")) else "ben@example.com"}))
     sys.exit(0)
 sid = args[args.index("--resume") + 1] if "--resume" in args else "sess-" + str(os.getpid())
 def out(e): print(json.dumps(e), flush=True)
@@ -67,6 +69,11 @@ for line in sys.stdin:
     if msg.startswith("Self-start"):
         reply = os.environ.get("FAKE_SELF_REPLY", "Wrote notes.\nPROPOSE [beta]: Docs page :: Write the docs page")
     open(os.environ.get("FAKE_ARGS_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
+    if "USAGELIMIT" in msg:                        # the plan is spent: the CLI's own one-turn error result
+        out({"type": "result", "subtype": "success", "is_error": True, "session_id": sid, "num_turns": 1,
+             "result": os.environ.get("FAKE_LIMIT_TEXT", "Claude AI usage limit reached|1797300000"),
+             "usage": {"output_tokens": 0}})
+        continue
     denials = []
     if msg.startswith("DENYME"):
         reply = "blocked on two commands"
@@ -1806,6 +1813,116 @@ class AutonomyTests(Base):
         self.assertIn("Decide routine choices yourself", office.OFFICE_RULES)
         self.assertIn("ASK-KIND:", office.OFFICE_RULES)
         self.assertIn("ASK-KIND", office.ASK_FIX)
+
+
+class OutOfUsageTests(Base):
+    """2026-12-13: when one plan account is spent, Ben switches the worker CLI to another with claude auth login."""
+    def setUp(self):
+        super().setUp()
+        self.email = TMP / f"email-{self._testMethodName}"
+        self.email.write_text("ben@example.com")
+        os.environ["FAKE_EMAIL_FILE"] = str(self.email)
+        self.pushed, self._push, self._read = [], ap.push, ap.read_usage
+        ap.push = lambda t, b, priority="high", click=None: self.pushed.append((t, b)) or True
+
+    def tearDown(self):
+        ap.push, ap.read_usage = self._push, self._read
+        os.environ.pop("FAKE_EMAIL_FILE", None)
+        super().tearDown()
+
+    def evs(self, name):
+        return [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines() if f'"{name}"' in l]
+
+    def test_detection_and_reset_parsing(self):
+        for text, err, turns, want in [
+            ("Claude AI usage limit reached|1797300000", True, 1, True),
+            ("You've hit your weekly limit · resets Dec 20, 3pm (America/New_York)", False, 1, True),
+            ('API Error: 429 {"type":"error","error":{"type":"rate_limit_error","message":"x"}}', True, 1, True),
+            ("5-hour limit reached ∙ resets 2am", True, 0, True),
+            ("Fixed the 429 rate limit handling in the client and added tests.", False, 6, False),   # normal work
+            ("did it", True, 1, False)]:
+            self.assertEqual(ap.usage_limited(text, err, turns), want, text)
+        self.assertEqual(ap.usage_reset("Claude AI usage limit reached|1797300000"), (1797300000, None))
+        self.assertEqual(ap.usage_reset("You've hit your limit · resets 3pm (America/New_York)")[1], "3pm (America/New_York)")
+        self.assertEqual(office.iso_epoch("2026-12-20T15:00:00+00:00"), 1797778800.0)
+        self.assertIsNone(office.iso_epoch("soon"))
+
+    def test_a_spent_plan_stops_the_office_and_a_new_account_resumes_it(self):
+        o, w = self.o, self.o.workers["alpha"]
+        o.check_account()
+        self.assertEqual(o.account, "ben@example.com")
+        o.assign("alpha", "USAGELIMIT build the thing")
+        self.assertTrue(wait(lambda: o.out_of_usage and not w.running))
+        self.assertEqual((w.held, w.held_why), (True, "usage"))
+        self.assertEqual(list(w.inbox), ["USAGELIMIT build the thing"])            # Ben's task waits
+        self.assertIsNone(o.signed_out)                                             # not a sign-out
+        snap = o.snapshot(0)
+        self.assertIn("ben@example.com is out of plan usage until", snap["out_of_usage"]["text"])
+        self.assertIn("claude auth login", snap["out_of_usage"]["text"])
+        self.assertEqual(snap["account"], "ben@example.com")
+        self.assertTrue(wait(lambda: len(self.pushed) == 1))
+        self.assertEqual(self.pushed[0][0], "Office out of plan usage")
+        o.assign("beta", "from Ben")                                                # nothing new starts
+        o.backlog_add("gamma", "backlog item")
+        gate_open(o)
+        o.schedule()
+        time.sleep(0.4)
+        self.assertEqual((o.workers["beta"].runs, o.workers["gamma"].runs), (0, 0))
+        o.enter_out_of_usage("again")                                               # one push per episode
+        self.assertEqual(len(self.pushed), 1)
+        # Ben switches the CLI to the other plan account
+        self.email.write_text("rubblefront@example.com")
+        w.inbox.clear()
+        o.check_account()
+        self.assertIsNone(o.out_of_usage)
+        self.assertFalse(w.held)
+        self.assertTrue(wait(lambda: o.workers["beta"].runs == 1 and not o.workers["beta"].running))
+        self.assertEqual([(e["old"], e["new"]) for e in self.evs("account-change")],
+                         [(None, "ben@example.com"), ("ben@example.com", "rubblefront@example.com")])
+        back = self.evs("usage-back")
+        self.assertEqual((back[0]["roles"], back[0]["account"]), (["alpha"], "rubblefront@example.com"))
+
+    def test_the_usage_check_enters_and_recovers(self):
+        o = self.o
+        o.check_account()
+        ap.read_usage = lambda: {"pct": 100.4, "resets_at": "2026-12-20T15:00:00+00:00"}
+        o.refresh_usage()
+        self.assertEqual(o.out_of_usage["resets_at"], 1797778800.0)
+        self.assertEqual(o.out_of_usage["email"], "ben@example.com")
+        ap.read_usage = lambda: {"pct": 3.0, "resets_at": None}                    # the week reset
+        o.refresh_usage()
+        self.assertIsNone(o.out_of_usage)
+
+    def test_the_reset_time_passing_recovers(self):
+        o, w = self.o, self.o.workers["alpha"]
+        o.check_account()
+        o.enter_out_of_usage("x", resets_at=time.time() + 3600)
+        w.held, w.held_why = True, "usage"
+        o.workers["beta"].held, o.workers["beta"].held_why = True, "ben"
+        o.check_account()
+        self.assertIsNotNone(o.out_of_usage)                                       # not yet
+        o.out_of_usage["resets_at"] = time.time() - 1
+        o.check_account()
+        self.assertIsNone(o.out_of_usage)
+        self.assertFalse(w.held)
+        self.assertTrue(o.workers["beta"].held)                                    # Ben's hold stays
+
+    def test_instant_failures_while_out_of_usage_are_not_a_sign_out(self):
+        self.o.enter_out_of_usage("x")
+        for _ in range(4):
+            self.o._note_result(False, 0, 0)
+        self.assertIsNone(self.o.signed_out)
+
+    def test_state_survives_a_restart_and_the_page_shows_it(self):
+        self.o.check_account()
+        self.o.enter_out_of_usage("x", resets_at=1797778800.0)
+        self.o.save()
+        o2 = office.Office(self.o.roles, home=self.o.home)
+        self.o = o2
+        self.assertEqual((o2.out_of_usage["email"], o2.account), ("ben@example.com", "ben@example.com"))
+        js = (HERE / "web" / "office.js").read_text()
+        self.assertIn("state.out_of_usage", js)
+        self.assertIn('id="acct"', (HERE / "web" / "index.html").read_text())
 
 
 class AutopilotMcpTests(unittest.TestCase):

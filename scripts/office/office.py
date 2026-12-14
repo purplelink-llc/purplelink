@@ -19,6 +19,7 @@ Read-only over the approval queue and transcripts, except page-only actions (que
 proposals). Binds to 127.0.0.1 only; every API call needs the per-launch token. Stdlib only.
 """
 import argparse
+from datetime import datetime
 import json
 import os
 import queue
@@ -46,6 +47,7 @@ CLAUDE = os.environ.get("OFFICE_CLAUDE", "claude")
 CAP = int(os.environ.get("OFFICE_CAP", "2"))
 # sign-in guard
 SIGNOUT_TEXT = "Office signed out: run claude auth login on the mini"
+USAGE_TEXT = "{who} is out of plan usage until {until}. Switch: run claude auth login as another plan account"
 NO_TOKEN = "no OAuth token"                   # ap.read_usage's error when the keychain holds no sign-in
 INSTANT_FAILS = 2                             # worker runs in a row that end at once (no output, <= 1 turn)
 SIGNOUT_PUSH_GAP_S = 6 * 3600                 # never more than one sign-out push in this window
@@ -406,6 +408,16 @@ def suggest(kind, item, kit=()):
     return None
 
 
+def iso_epoch(s):
+    """"2026-12-20T15:00:00.123+00:00" (the usage reply's resets_at) -> epoch seconds; None when absent or unreadable."""
+    if not s:
+        return None
+    try:
+        return datetime.fromisoformat(str(s).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
 def perm_cards(req):
     """One card per pattern for the page's permission queue: the command it came from, whether it can be granted for
     good, and the narrowed form Ben's one tap offers for a wide pattern. The server checks every tap again."""
@@ -532,6 +544,11 @@ class Office:
         # once for hours with nobody told. signed_out = {since, why, pushed_t} while the office cannot run anyone.
         self.signed_out = None
         self.signout_push_t = 0           # last sign-out push (kept across restarts, so a restart never re-pushes)
+        # out of plan usage (2026-12-13): {since, why, email, resets_at (epoch), resets_text} while the signed-in
+        # account has no plan left; account: the email `claude auth status` reports (never a token)
+        self.out_of_usage = None
+        self.usage_push_t = 0
+        self.account = None
         self._instant_fails = 0
         for rid in roles:
             self._apply_grants(roles[rid])
@@ -609,6 +626,9 @@ class Office:
         self.digest = st.get("digest")
         self.signed_out = st.get("signed_out")
         self.signout_push_t = st.get("signout_push_t") or 0
+        self.out_of_usage = st.get("out_of_usage")
+        self.usage_push_t = st.get("usage_push_t") or 0
+        self.account = st.get("account")
         u = st.get("usage") or {}
         if u.get("ok_t"):
             self.usage.update({k: u.get(k) for k in ("ok_t", "pct", "resets_at")})
@@ -632,6 +652,7 @@ class Office:
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "links": list(self.links), "ideas": list(self.ideas),
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
+                "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
             seen = json.dumps(self.seen)
         with self.save_lock:
@@ -794,6 +815,10 @@ class Office:
                 r = ap.read_usage()
             with self.lock:
                 self.usage.update(ok_t=now(), pct=r["pct"], resets_at=r.get("resets_at"), error=None)
+            if r["pct"] is not None and r["pct"] >= 100:
+                self.enter_out_of_usage(f"weekly plan usage {r['pct']:.0f}%", resets_at=iso_epoch(r.get("resets_at")))
+            elif self.out_of_usage:
+                self.clear_out_of_usage(f"weekly plan usage is back to {r['pct']:.0f}%")
             if self.signed_out:
                 self._auth_ok_until = 0          # ask the CLI again, not the 10-minute cache
                 ok, _ = self.plan_auth_ok({k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")})
@@ -866,9 +891,83 @@ class Office:
             self.schedule()
         return freed
 
+    # --- out of plan usage ---
+    def usage_text(self):
+        u = self.out_of_usage or {}
+        when = u.get("resets_at")
+        until = time.strftime("%a %H:%M", time.localtime(when)) if when else (u.get("resets_text") or "the weekly reset")
+        return USAGE_TEXT.format(who=u.get("email") or "The signed-in account", until=until)
+
+    def enter_out_of_usage(self, why, resets_at=None, resets_text=None):
+        """The signed-in plan account is spent: nothing new starts (Ben's tasks wait in their inboxes, backlogs keep
+        their items), one push per episode, a red banner. Ends when the account changes, usage drops under 100% or
+        the reset time passes."""
+        with self.lock:
+            if self.out_of_usage:
+                if resets_at and not self.out_of_usage.get("resets_at"):
+                    self.out_of_usage["resets_at"] = resets_at
+                return False
+            if not resets_at and self.usage.get("resets_at"):
+                resets_at = iso_epoch(self.usage["resets_at"])
+            push_now = now() - (self.usage_push_t or 0) >= SIGNOUT_PUSH_GAP_S
+            if push_now:
+                self.usage_push_t = now()
+            self.out_of_usage = {"since": now(), "why": why, "email": self.account, "resets_at": resets_at,
+                                 "resets_text": resets_text}
+            self._instant_fails = 0
+        self.log(ev="out-of-usage", why=why, account=self.account, resets_at=resets_at, push=push_now)
+        if push_now:
+            link = self.page_link("hq")
+            ok = ap.push("Office out of plan usage", self.usage_text() + ". Workers are paused; Ben's messages still queue."
+                         + ("\nTap to open the office." if link else ""), click=link)
+            self.log(ev="push", role="office", ok=ok, why="out-of-usage")
+        self.save()
+        self.broadcast()
+        return True
+
+    def clear_out_of_usage(self, why):
+        with self.lock:
+            if not self.out_of_usage:
+                return []
+            was, self.out_of_usage = self.out_of_usage, None
+            freed = [rid for rid, w in self.workers.items() if w.held and w.held_why == "usage" and not w.running]
+            for rid in freed:
+                w = self.workers[rid]
+                w.held, w.held_why, w.error = False, None, None
+        self.log(ev="usage-back", why=why, after_s=round(now() - (was.get("since") or now())), roles=freed,
+                 account=self.account)
+        self.save()
+        self.schedule()
+        return freed
+
+    def check_account(self):
+        """Every minute: which account the CLI uses (email only), and whether a spent account has been switched or
+        has reset."""
+        env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
+        self._auth_ok_until = 0
+        self.plan_auth_ok(env)                 # reads `claude auth status` and notes the account
+        u = self.out_of_usage
+        if not u:
+            return
+        if self.account and u.get("email") and self.account != u["email"]:
+            self.clear_out_of_usage(f"account changed to {self.account}")
+        elif u.get("resets_at") and now() >= u["resets_at"]:
+            self.clear_out_of_usage("the reset time passed")
+
+    def _note_account(self, email):
+        if not email:
+            return
+        with self.lock:
+            old, self.account = self.account, email
+        if old != email:
+            self.log(ev="account-change", old=old, new=email)
+            self.broadcast()
+
     def _note_result(self, ok, turns, out_tokens):
         """Two worker runs in a row that end at once (no output, at most one turn) mean the CLI cannot reach the plan."""
         instant = (not ok) and (turns or 0) <= 1 and not out_tokens
+        if self.out_of_usage:
+            return                       # the plan is spent: that is the cause, not a sign-out
         with self.lock:
             self._instant_fails = self._instant_fails + 1 if instant else 0
             hit = self._instant_fails >= INSTANT_FAILS
@@ -1083,7 +1182,7 @@ class Office:
         with self.lock:
             if self.paused():
                 return
-            if self.signed_out:     # nothing can run; Ben's tasks stay in their inboxes, backlogs keep their items
+            if self.signed_out or self.out_of_usage:   # nothing can run; Ben's tasks wait, backlogs keep their items
                 self.broadcast()
                 return
             # 1. Ben's own tasks, first come first served
@@ -1205,6 +1304,7 @@ class Office:
         except (OSError, ValueError, subprocess.TimeoutExpired) as ex:
             return False, f"auth check failed: {ex}"
         self._auth_logged_in = bool(info.get("loggedIn"))
+        self._note_account(info.get("email") if info.get("loggedIn") else None)
         if info.get("loggedIn") and info.get("authMethod") == "claude.ai":
             self._auth_ok_until = now() + 600
             return True, ""
@@ -1338,6 +1438,9 @@ class Office:
             w.pose, w.label = pose
         if typ == "result":
             text = str(e.get("result") or "")
+            if ap.usage_limited(text, e.get("is_error") or e.get("subtype") != "success", e.get("num_turns")):
+                self._usage_stopped(w, proc, text)
+                return
             if w.ask_fixing:
                 self._ask_fixed(w, text, e)
                 return
@@ -1384,6 +1487,28 @@ class Office:
                 except OSError:
                     pass
             threading.Thread(target=self.save, daemon=True).start()
+
+    def _usage_stopped(self, w, proc, text):
+        """A run the plan refused: put its task back, hold the worker (held_why "usage") and stop the office until
+        the account is switched or the plan resets."""
+        rid = w.role["id"]
+        if w.task:
+            if w.origin == BEN:
+                w.inbox.appendleft(w.task)
+            elif w.item:
+                self._requeue(rid, w.item)
+        w.task, w.origin, w.item, w.ask_fixing = None, None, None, False
+        w.held, w.held_why = True, "usage"
+        w.pose, w.label = "idle", "out of plan usage"
+        self._push_event(rid, {"kind": "error", "text": "out of plan usage: " + ap.clip(text, 200)})
+        self.log(ev="usage-limited", role=rid, text=ap.clip(text, 200))
+        at, txt = ap.usage_reset(text)
+        threading.Thread(target=self.enter_out_of_usage, args=(f"{w.role['name']}'s run hit the plan limit", at, txt),
+                         daemon=True).start()
+        try:
+            proc.stdin.close()
+        except OSError:
+            pass
 
     def _ask_fixed(self, w, text, e):
         """The reply to ASK_FIX: merge its RECOMMEND / WHY / OPTION lines into the open question. The question,
@@ -2565,6 +2690,8 @@ class Office:
                               "read_at": self.usage.get("ok_t") or None, "error": self.usage.get("error"),
                               "resets_at": self.usage.get("resets_at")},
                     "signed_out": dict(self.signed_out, text=SIGNOUT_TEXT) if self.signed_out else None,
+                    "out_of_usage": dict(self.out_of_usage, text=self.usage_text()) if self.out_of_usage else None,
+                    "account": self.account,
                     "gate": g, "self_start": self.cfg["self_start"] and not (self.home / "NO_SELF_START").exists(),
                     "done": [dict(d, suggest=suggest("done", d)) for d in list(self.done)[-60:][::-1]],
                     "proposals": [dict(p, suggest=suggest("proposal", p))
@@ -2879,12 +3006,13 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
            "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
-           "holds": office.release_auth_holds, "perms": office.review_pending_perms}
+           "holds": office.release_auth_holds, "perms": office.review_pending_perms,
+           "account": office.check_account}
     last = {}
     while True:
         for name, fn in fns.items():

@@ -32,6 +32,33 @@ Standing worker agents on Ben's Claude plan, run from chat through MCP and shown
 - **Kill switch**: `touch ~/.purplelink/office/PAUSE` stops new work starting (Ben's, backlog, events, self-start and
   the manager's reviews). Run log: `~/.purplelink/office/log.jsonl`.
 
+## Out of plan usage (2026-12-13)
+
+When the signed-in plan account runs out, Ben switches the worker CLI to another plan account with `claude auth login`, and switches back after the weekly reset.
+
+**How the office notices**
+- A run whose result is the CLI's limit message (a failed or one-turn result whose start matches `autopilot.USAGE_LIMIT`: "usage limit reached", "hit your limit", a 429 or `rate_limit_error`).
+- Or a usage check that reads 100% or more.
+
+**What it does**
+- It enters `out_of_usage`, which is separate from the sign-out state.
+- The page shows a red banner: "<email> is out of plan usage until <reset>. Switch: run claude auth login as another plan account".
+- It sends one push per episode, linking to the page.
+- Nothing new starts: Ben's tasks wait in their inboxes and backlogs keep their items.
+- The refused run's task goes back, and its worker is held with `held_why: "usage"`.
+- Instant failures during the episode don't trip the sign-in guard.
+
+**The account**
+- Every minute `claude auth status` gives the signed-in email (never a token). It appears as "Workers run as …" on the page and as `account` in `/api/state`.
+- A change is logged as `ev: "account-change"`.
+
+**Recovery is automatic:**
+- when the account changes;
+- when usage reads under 100%;
+- or when the reset time passes.
+
+The banner clears, only the `usage` holds are released, and `ev: "usage-back"` is logged with the roles.
+
 ## Permission queue (Ben 2026-12-13: "one tap, a list of all of them that automatically go to the next one")
 
 - A yellow "Allow N" badge in the top bar opens a sheet with one card at a time. It is hidden when nothing waits. Permission pushes link to `#perms`, which opens the sheet directly.

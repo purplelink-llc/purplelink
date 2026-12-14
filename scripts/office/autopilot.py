@@ -877,6 +877,28 @@ ASK_SCREEN = re.compile(r"\b(money|payment|pay|paid|post|posting|publish|e-?mail
                         r"may i|please run|by hand|physical|printer|print it|journal|direction|strategy|\$\d)", re.I)
 
 
+# ---------- out of plan usage (2026-12-13: Ben switches the worker CLI to another plan account when one runs out) ----
+# The CLI's own wording for a spent plan, and the API's 429 shapes. Read only from the head of a failed or one-turn
+# result, so a worker's normal reply that talks about rate limits never trips it.
+USAGE_LIMIT = re.compile(r"usage limit|limit reached|hit your (?:\w+ )?limit|out of (?:extra )?usage|rate_limit_error|"
+                         r"too many requests|\b429\b|weekly limit|limit (?:will )?resets?", re.I)
+
+
+def usage_limited(text, is_error=False, turns=None):
+    head = str(text or "")[:300]
+    return bool(USAGE_LIMIT.search(head)) and (bool(is_error) or (turns or 0) <= 1)
+
+
+def usage_reset(text):
+    """-> (epoch or None, text or None) from "...limit reached|1765000000" or "... resets 3pm (America/New_York)"."""
+    s = str(text or "")
+    m = re.search(r"\|(\d{10})\b", s)
+    if m:
+        return int(m.group(1)), None
+    m = re.search(r"resets?\s+(?:at\s+)?([^.\n]{1,60})", s, re.I)
+    return None, (m.group(1).strip() if m else None)
+
+
 def ask_kind(text):
     """ASK-KIND: routine|ben from a reply's ask block; None when absent."""
     for raw in (text or "").splitlines()[::-1]:
