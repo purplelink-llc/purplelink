@@ -468,9 +468,14 @@
     chip.hidden = !state.usage;
     if (state.usage) {
       const known = u.pct !== null && u.pct !== undefined;
-      chip.textContent = known ? `${Math.round(u.pct)}% plan` : "? plan";
+      const p = u.pace, day = p ? new Date(p.reset * 1000).toLocaleDateString([], { weekday: "short" }) : "";
+      const narrow = window.matchMedia("(max-width: 600px)").matches;   // the full line on a phone would crowd the bar
+      chip.textContent = !known ? "? plan" : !p ? `${Math.round(u.pct)}% plan`
+        : narrow ? `${Math.round(u.pct)}% · today ${p.budget.toFixed(1)}%`
+        : `${Math.round(u.pct)}% of week · resets ${day} · today's budget ${p.budget.toFixed(1)}%`;
       chip.className = "chip chip-usage " + (g.open ? "ok" : known ? "warn" : "bad");
       chip.title = (known ? `${Math.round(u.pct)}% of the weekly plan used. ` : "Plan usage unknown. ")
+        + (p ? `Today ${p.used.toFixed(1)}% used of a ${p.budget.toFixed(1)}% budget. ` : "")
         + (g.open ? `Backlogs and self-start run until ${u.limit}%.` : `Backlogs and self-start stopped: ${g.why}.`)
         + " Your own tasks always run.";
       chip.setAttribute("aria-label", chip.title);
