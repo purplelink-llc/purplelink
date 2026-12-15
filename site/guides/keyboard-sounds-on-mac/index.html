@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-11-10",
-      "dateModified": "2026-12-14",
+      "dateModified": "2026-12-15",
       "image": "https://purplelink.llc/assets/og/brand.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/keyboard-sounds-on-mac/"
     },
@@ -107,6 +107,14 @@
     },
     {
       "@type": "Question",
+      "name": "Why did my keyboard sound app stop working?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "First check that the app is still switched on under System Settings, Privacy & Security, Input Monitoring, especially after a macOS update. Silence in a password field is normal, because macOS stops sending key presses to apps like this there. After sleep or a change of output device, quit the app and open it again; Keyfeel, which I make, does this by itself since version 1.11.0."
+      }
+    },
+    {
+      "@type": "Question",
       "name": "Can I use Mechvibes packs?",
       "acceptedAnswer": {
         "@type": "Answer",
@@ -145,7 +153,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">How to get keyboard sounds on a Mac (built in, and with an app)</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-10">November 10, 2026</time> · Updated <time datetime="2026-11-24">November 24, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-10">November 10, 2026</time> · Updated <time datetime="2026-12-15">December 15, 2026</time></p>
         <p class="post-lede">macOS has one built-in key click, and it is tucked inside an accessibility setting that also slows every key down. This guide shows where it is, why most people use an app instead, and what to check before you give one permission to see your keys.</p>
       </div>
 
@@ -185,6 +193,14 @@
         <p>For a side-by-side list of free and paid apps, see <a href="/guides/best-keyboard-sound-apps-for-mac/">Best keyboard sound apps for Mac</a>. It compares them by price, macOS version, permission and what each one does not do.</p>
         <p>Keyfeel is the one I make. It plays recorded switch sounds plus mouse-click and scroll sounds, goes quiet on the speakers while the microphone or a camera is in use, and is free for 7 days, then $9.99 once.</p>
 
+        <h2 id="not-working">If the sounds stop</h2>
+        <p>When a keyboard sound app goes quiet, the cause is usually one of the four below. Check them in this order.</p>
+        <p><strong>The permission.</strong> Open System Settings, Privacy &amp; Security, Input Monitoring, and check that the app is in the list and switched on. After a macOS update, check that it is still on. The <a href="/guides/mac-privacy-permissions-explained/">Mac privacy permissions guide</a> explains what the permission allows.</p>
+        <p><strong>A password field.</strong> While a password field has focus, macOS stops sending key presses to apps like these, so silence there is expected. It is not a fault, and it ends when focus leaves the field.</p>
+        <p><strong>After sleep, or a new output device.</strong> Connecting AirPods or moving to a display with speakers changes where the sound goes, and some apps do not follow. I can only speak for the one I make. Since version 1.11.0 (December 9, 2026), Keyfeel restarts its sound engine by itself after a failed start, sleep or an output change, and its menu shows one line while it recovers or if it has stopped. If that line stays, quit Keyfeel and open it again. I have not tested how other apps behave here, so with any other app the plain fix is to quit it and open it again.</p>
+        <p><strong>A setting that silences it on purpose.</strong> Check for mute, quiet hours, silence in chosen apps, and silence while the microphone or a camera is in use. Keyfeel has each of these, and so do some others. If Slow Keys is on, that is a separate macOS setting with its own sounds, covered above.</p>
+        <p>If the sound is there but late, that is Bluetooth, not a fault. See the AirPods question below.</p>
+
         <h2 id="mouse">Sounds for mouse clicks and the trackpad</h2>
         <p>I found no setting in Apple's documentation that adds a sound to a mouse or trackpad click. The Mac User Guide pages for <a href="https://support.apple.com/guide/mac-help/change-mouse-settings-mchlp1138/mac" rel="noopener">mouse and trackpad speed</a> and <a href="https://support.apple.com/guide/mac-help/change-trackpad-settings-mchlp1226/mac" rel="noopener">Trackpad settings</a> list no such option. The one sound setting on the Trackpad page runs the other way: Quiet Click, under Point &amp; Click, turns off the sound your trackpad makes when you click.</p>
         <p>An app fills the gap the same way a keyboard sound app does. It needs Input Monitoring so macOS will tell it a button was pressed, then plays a sound for the press and often a second one for the release. A Bluetooth mouse can add a little lag between your click and the sound, and Bluetooth headphones add their own delay on top, as described above.</p>
@@ -203,6 +219,8 @@
         <h3>Can I use Mechvibes packs?</h3>
         <p>Yes, in Mechvibes itself and in some other apps that read its pack format. The guide to <a href="/guides/mechvibes-sound-packs-on-mac/">Mechvibes sound packs on a Mac</a> covers which formats work where.</p>
 
+        <h3>Why did my keyboard sound app stop working?</h3>
+        <p>First check that the app is still switched on under System Settings, Privacy &amp; Security, Input Monitoring, especially after a macOS update. Silence in a password field is normal, because macOS stops sending key presses to apps like this there. After sleep or a change of output device, quit the app and open it again; Keyfeel, which I make, does this by itself since version 1.11.0.</p>
         <h3>Can I add a click sound to my mouse on a Mac?</h3>
         <p>I found no built-in setting for it in Apple's documentation, so you need an app. Keyfeel (made by Purplelink), Klack, Kachunk, Mouse Click Sound and GlitchTone all list mouse click sounds. They usually need Input Monitoring, and a Bluetooth mouse can add a slight delay.</p>
 
