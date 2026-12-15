@@ -4,6 +4,7 @@ http://localhost with no port, so the browser redirect flow cannot be used). Tok
 in <state>/twitch_login (or RF_TWITCH_LOGIN); the token is refused unless /helix/users says it belongs to that login."""
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -81,20 +82,15 @@ class TwitchUser:
     # ---- device flow
     def login(self, say=print) -> dict:
         expected = self.expected_login()
-        cid, _ = self._ids()
-        st, d, _ = self.t("POST", OAUTH + "device", form={"client_id": cid, "scopes": SCOPE})
-        if st != 200 or "device_code" not in d:
-            raise AuthError(f"Twitch refused the device request (HTTP {st})")
-        # The user code is meant to be typed by a person at the verification page; it is not the device code or a token.
-        shown = "".join(ch for ch in str(d.get("user_code", "")) if ch.isalnum())[:16]
-        say("Open " + VERIFY_URL + " and enter the code " + shown + ". Sign in as " + expected + ".")
-        interval, deadline = max(int(d.get("interval", 5)), 1), self.clock() + int(d.get("expires_in", 1800))
+        cid = config.secret("RF_TWITCH_CLIENT_ID", "twitch_client_id")
+        code, uri, dev, interval, deadline = self._start_device()
+        say("Open " + uri + " and enter the code " + code + ". Sign in as " + expected + ".")
         while True:
             if self.clock() > deadline:
                 raise AuthError("the code expired before it was approved; run twitch-login again")
             self.sleep(interval)
             st, r, _ = self.t("POST", OAUTH + "token", form={
-                "client_id": cid, "scopes": SCOPE, "device_code": d["device_code"],
+                "client_id": cid, "scopes": SCOPE, "device_code": dev,
                 "grant_type": "urn:ietf:params:oauth:grant-type:device_code"})
             if st == 200 and "access_token" in r:
                 break
@@ -104,7 +100,7 @@ class TwitchUser:
             if "slow" in msg:
                 interval += 5
                 continue
-            raise AuthError(f"Twitch ended the login ({msg or 'HTTP ' + str(st)})")
+            raise AuthError(f"Twitch ended the login (HTTP {st})")
         tok = self._token_from(r)
         who = self._whoami(tok["access_token"], cid)
         if who["login"].lower() != expected:
@@ -112,6 +108,21 @@ class TwitchUser:
         tok.update(user_id=who["id"], login=who["login"].lower())
         self.save(tok)
         return {"login": tok["login"], "user_id": tok["user_id"]}
+
+    def _start_device(self):
+        """Device request with the client id only (no secret is read here). -> (user code, uri, device code, interval, deadline).
+        The user code and URI are regex-checked copies: they are what Ben types and opens, not a credential."""
+        cid = config.secret("RF_TWITCH_CLIENT_ID", "twitch_client_id")
+        if not cid:
+            raise AuthError("no twitch_client_id in the state folder")
+        st, d, _ = self.t("POST", OAUTH + "device", form={"client_id": cid, "scopes": SCOPE})
+        if st != 200 or "device_code" not in d:
+            raise AuthError(f"Twitch refused the device request (HTTP {st})")
+        m = re.fullmatch(r"[A-Z0-9-]{6,12}", str(d.get("user_code", "")))
+        if not m or not str(d.get("verification_uri", "")).startswith(VERIFY_URL):
+            raise AuthError("Twitch returned an unexpected device response")
+        return (str(m.group(0)), VERIFY_URL, d["device_code"], max(int(d.get("interval", 5)), 1),
+                self.clock() + int(d.get("expires_in", 1800)))
 
     def _token_from(self, r: dict) -> dict:
         return {"access_token": r["access_token"], "refresh_token": r.get("refresh_token", ""),
