@@ -2276,6 +2276,10 @@ class Office:
             dirs = [d for d in self.cfg.get("worktree_dirs") or [] if Path(d).is_dir()]
             dirs += [str(Path(rp) / ".git") for rp in self.cfg.get("repos") or [] if (Path(rp) / ".git").is_dir()]
             cmd += [x for d in dirs for x in ("--write-dir", d)]
+        if str(r.get("render", "")).lower() in ("on", "true", "yes"):   # Blender/Godot via render_mcp.py
+            roots = [str(own)] + ([d for d in self.cfg.get("worktree_dirs") or [] if Path(d).is_dir()]
+                                  if r.get("codex_write") == "worktrees" else [])
+            cmd += [x for d in roots for x in ("--render-root", d)]
         if str(r.get("model", "")).startswith("gpt"):
             cmd += ["--model", r["model"]]
         if w.session_id:

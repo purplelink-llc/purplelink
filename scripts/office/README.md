@@ -483,5 +483,10 @@ are refused (Codex has no subagents).
 - Maker roles: `codex_write: worktrees` also lets Codex write in the office worktrees and the `.git` of each repo in
   `repos`, so it can commit on a branch (images, Blender scenes, 3D-print models, game prototypes). With no network it
   cannot push; the manager reviews and merges the branch like any other.
+- Render roles: `render: on` gives the Codex worker one MCP server, `render_mcp.py`, with `blender_run` and
+  `godot_run`. The Codex sandbox blocks Metal, so Blender crashes inside it; the render tool runs Blender or Godot
+  headless outside it, under its own seatbelt: no network, writes only in the role's office folder (plus the office
+  worktrees for a maker), temp dirs and caches. Scripts must sit inside those folders. Its tools are pre-approved,
+  since a headless turn has no one to approve them.
 - Config (`autopilot.json`): `codex_bin` (default: the CLI inside ChatGPT.app on the SSD), `codex_max_pct`. A role
   `model:` that starts with `gpt` is passed to Codex; anything else uses Codex's own default model.

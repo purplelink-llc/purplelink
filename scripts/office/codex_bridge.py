@@ -126,6 +126,17 @@ def signed_in_with_chatgpt(codex, env):
     return "chatgpt" in (r.stdout + r.stderr).lower()
 
 
+def render_servers(roots):
+    """The only MCP server a Codex worker gets: none, or the office render tool (render_mcp.py), which runs Blender
+    and Godot outside the Codex sandbox (it blocks Metal) under its own seatbelt: no network, writes only in roots.
+    Its tools are pre-approved; a headless turn has no one to approve them."""
+    if not roots:
+        return "{}"
+    args = [str(Path(__file__).resolve().parent / "render_mcp.py")] + [x for r in roots for x in ("--root", r)]
+    return ("{render={command=%s,args=%s,default_tools_approval_mode=\"approve\",tool_timeout_sec=1900}}"
+            % (json.dumps(sys.executable), json.dumps(args)))
+
+
 def summarize_item(it):
     """A finished Codex item -> a stream-json assistant event the office page can show, or None."""
     kind = it.get("type")
@@ -137,6 +148,9 @@ def summarize_item(it):
     if kind == "web_search":
         return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "WebSearch",
                                                               "input": {"query": str(it.get("query"))[:200]}}]}}
+    if kind == "mcp_tool_call":
+        return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "mcp__%s__%s" % (
+            it.get("server") or "codex", it.get("tool") or "tool"), "input": {}}]}}
     if kind == "file_change":
         return {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {}}]}}
     return None
@@ -156,7 +170,7 @@ class Bridge:
         self.inited = True
         out({"type": "system", "subtype": "init", "session_id": tid or "", "model": "codex:" + (self.a.model or "default"),
              "apiKeySource": "none" if self.on_plan else "api-key", "permissionMode": "codex-workspace-write",
-             "tools": ["codex"], "mcp_servers": []})
+             "tools": ["codex"], "mcp_servers": [{"name": "render", "status": "connected"}] if self.a.render_root else []})
 
     def seen_balance(self):
         try:
@@ -196,7 +210,7 @@ class Bridge:
             self.init(self.thread)
             self.fail(why + ". WAITING: the Codex plan window", t0)
             return
-        cfg = ["-c", "mcp_servers={}", "-c", 'sandbox_mode="workspace-write"',
+        cfg = ["-c", "mcp_servers=" + render_servers(self.a.render_root), "-c", 'sandbox_mode="workspace-write"',
                "-c", "sandbox_workspace_write.network_access=false"]
         if self.a.write_dir:           # a maker role: office worktrees and their repos' .git, so it can branch
             cfg += ["-c", "sandbox_workspace_write.writable_roots=" + json.dumps(self.a.write_dir)]
@@ -281,6 +295,7 @@ def main(argv=None):
     ap.add_argument("--max-pct", type=float, default=MAX_PCT)
     ap.add_argument("--stop-file", required=True)
     ap.add_argument("--write-dir", action="append", default=[])
+    ap.add_argument("--render-root", action="append", default=[])
     Bridge(ap.parse_args(argv)).run()
 
 

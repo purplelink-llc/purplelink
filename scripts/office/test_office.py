@@ -3373,6 +3373,11 @@ class SwarmTests(Base):
             cmd = o.command(o.workers["vera"])
             self.assertEqual([cmd[i + 1] for i, x in enumerate(cmd) if x == "--write-dir"],
                              [str(TMP / "_worktrees"), str(TMP / "repo" / ".git")])
+            self.assertNotIn("--render-root", cmd)
+            o.workers["vera"].role["render"] = "on"            # Blender/Godot: her folder plus the worktrees
+            cmd = o.command(o.workers["vera"])
+            self.assertEqual([cmd[i + 1] for i, x in enumerate(cmd) if x == "--render-root"],
+                             [str(o.home / "vera"), str(TMP / "_worktrees")])
         finally:
             for k in ("FAKE_CX_LOG", "CODEX_HOME"):
                 os.environ.pop(k, None)
