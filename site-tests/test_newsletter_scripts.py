@@ -129,13 +129,17 @@ class Facts(unittest.TestCase):
 ### Buddy (macOS)
 - **Status:** Version 0.13.2 (2026-12-09): fixes. 0.13.1 (2026-11-25): more fixes.
 
+### Keyfeel (macOS)
+- **Status:** Shipping, version 1.11.0 (December 9, 2026); 1.10.0 earlier.
+
 ## Pages
 - 9.9.9 (2026-12-01) is not a product line
 """
 
     def test_releases_in_month(self):
         got = [(p, v, d) for p, v, d, _ in nl.releases_in(self.LLMS, dt.date(2026, 12, 1), dt.date(2027, 1, 1))]
-        self.assertEqual(got, [("ModernPaper", "1.2.0", "2026-12-07"), ("Buddy", "0.13.2", "2026-12-09")])
+        self.assertEqual(got, [("ModernPaper", "1.2.0", "2026-12-07"), ("Buddy", "0.13.2", "2026-12-09"),
+                               ("Keyfeel", "1.11.0", "2026-12-09")])
 
     def test_catalog_rows(self):
         js = ('export const PRODUCT_CATALOG = {\n'

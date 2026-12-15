@@ -72,6 +72,7 @@ def last_month(today=None):
 
 
 VERSION_DATE = re.compile(r"(?:[Vv]ersion\s+)?(\d+\.\d+(?:\.\d+)?)\s*\((?:released\s+)?(\d{4}-\d{2}-\d{2})\)")
+LONG_DATE = re.compile(r"[Vv]ersion\s+(\d+\.\d+(?:\.\d+)?)\s*\(([A-Z][a-z]+ \d{1,2}, \d{4})\)")
 RELEASED_ON = re.compile(r"(?:[Vv]ersion|current version)\s+(\d+\.\d+(?:\.\d+)?)\s+released\s+(?:on\s+)?(?:the App Store\s+)?(\d{4}-\d{2}-\d{2})")
 
 
@@ -88,12 +89,13 @@ def releases_in(llms_text: str, start: dt.date, end: dt.date):
         if not product:
             continue
         seen = set()
-        for rx in (VERSION_DATE, RELEASED_ON):
+        for rx in (VERSION_DATE, RELEASED_ON, LONG_DATE):
             for ver, day in rx.findall(line):
                 try:
-                    d = dt.date.fromisoformat(day)
+                    d = dt.date.fromisoformat(day) if rx is not LONG_DATE else dt.datetime.strptime(day, "%B %d, %Y").date()
                 except ValueError:
                     continue
+                day = d.isoformat()
                 if start <= d < end and (ver, day) not in seen:
                     seen.add((ver, day))
                     out.append((product, ver, day, n))
