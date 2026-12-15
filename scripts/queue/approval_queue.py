@@ -36,6 +36,10 @@ REASONS = {"tone", "wrong-target", "wrong-fact", "not-now", "no-value", "risk"}
 REQUIRED_FIELDS = ["id", "created", "job", "model", "kind", "target", "executor", "risk", "effort_minutes", "expires", "expected_effect", "ledger", "status"]
 REQUIRED_SECTIONS = ["Ask", "Why now", "Draft", "Verify", "If approved", "If rejected", "Evidence"]
 WORD_CAPS = {"email": 150, "post": 220}
+# The monthly customer newsletter (scripts/newsletter/newsletter.py) is an email item, but an issue is a page of
+# news, not a cold note: it gets its own cap. Ben approves the exact text, so the whole issue stays in ## Draft.
+NEWSLETTER_JOB = "newsletter-monthly"
+NEWSLETTER_WORD_CAP = 700
 PENDING_CAP = 15
 # Marketing hub (docs/growth-briefs/marketing-hub-2026-10-23.md): from this date every link to purplelink.llc in an
 # outward draft carries utm_source and a utm_content no other item uses, so each placement is counted on its own
@@ -304,6 +308,8 @@ def lint(fm: dict, body: str, offline: bool = False, others: list | None = None,
             copy_problems.append(f"phrase: {ph}")
     # Poster items carry one variant per channel and are held to each channel's own limit in scripts/social.
     cap = None if fm.get("executor") == "poster" else WORD_CAPS.get(fm.get("kind"))
+    if fm.get("job") == NEWSLETTER_JOB and fm.get("kind") == "email":
+        cap = NEWSLETTER_WORD_CAP
     if cap:
         for blk in drafts_of(draft_text) or [draft_text]:
             if len(words(blk)) > cap:
@@ -575,7 +581,9 @@ def cmd_approve(a):
     if str(it["fm"].get("needs_ben", "")).lower() in ("true", "yes", "1") and not a.by_ben:
         sys.exit(f"{it['fm'].get('id')} needs Ben's own yes (needs_ben: true); standing approvals do not cover it. "
                  "Run with --by-ben only after he said yes in chat.")
-    decide(it, "approved", "approved", note=a.note)
+    # by_ben marks Ben's own yes on the item itself, so an executor (scripts/newsletter/newsletter.py send) can refuse
+    # an item that was approved any other way.
+    decide(it, "approved", "approved", {"by_ben": "true"} if a.by_ben else None, note=a.note)
     print(f"approved {it['fm']['id']}: executor {it['fm'].get('executor')}")
 
 
