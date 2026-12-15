@@ -10,7 +10,8 @@ checkout showed the newsletter notice (`metadata.nl_notice`); site signups join 
 kept in `newsletter-unsub` so a later purchase never adds the address back.
 
 Managed Payments strips the checkout notice, so while `STRIPE_MANAGED_PAYMENTS` covers a product, its buyers are
-not added. With `STRIPE_MANAGED_PAYMENTS=all` (set 2026-12), only confirmed signups join.
+not added. In production the flag is `all`, which covers the 15 Mac-app products in `MP_TAX_CODES`; the other
+products (Paper Review, kits, Vitae Plus, sheets, photo licences) still show the notice.
 
 ## Each month
 

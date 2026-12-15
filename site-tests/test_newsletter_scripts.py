@@ -28,9 +28,11 @@ aq = load("aq_nl", REPO / "scripts/queue/approval_queue.py")
 nl = load("nl", REPO / "scripts/newsletter/newsletter.py")
 
 LINK = "https://purplelink.llc/moderntex/?utm_source=newsletter&utm_medium=email&utm_campaign=nl-2027-01&utm_content=nl-2027-01-mtx"
-BODY = ("Hi,\n\nThis is the January issue. ModernPaper 1.2.0 came out on December 7. "
+LINK2 = LINK.replace("nl-2027-01-mtx", "nl-2027-01-suite").replace("/moderntex/", "/suite/")
+# Same shape as a real issue: headings, lists, links, a closing line after the last heading.
+BODY = ("Hi,\n\nThis is the January issue. ModernPaper 1.2.0 came out on December 7.\n\n### What's new\n\n"
         + " ".join(["It reads PDFs and keeps the notes on your Mac."] * 25)
-        + f"\n\n- [ModernTex]({LINK})\n\nBen")
+        + f"\n\n- [ModernTex]({LINK})\n\n### Offer\n\nAny two parts are 25% off. [Pick yours]({LINK2}).\n\nBen")
 
 
 def make(item_id="q-20261215-901", month="2027-01", body=BODY):
@@ -115,6 +117,22 @@ class SendGate(unittest.TestCase):
         self.assertEqual(subject, "Purplelink in January")
         self.assertIn("ModernPaper 1.2.0", text)
         self.assertIn(f'<a href="{LINK.replace("&", "&amp;")}">ModernTex</a>', html)
+        self.assertIn("<h2>Offer</h2>", html)
+        self.assertIn(LINK2.replace("&", "&amp;"), html)
+        self.assertTrue(text.rstrip().endswith("Ben"))
+
+    def test_the_whole_issue_stays_in_the_draft_section(self):
+        fm, body = aq.split_item(make())
+        draft = aq.sections(body)["Draft"]
+        self.assertIn(LINK, draft)
+        self.assertIn(LINK2, draft)
+        self.assertEqual(set(aq.sections(body)), set(aq.REQUIRED_SECTIONS))
+
+    def test_top_level_headings_are_refused_in_an_issue(self):
+        self.assertIsNone(nl.body_problem(BODY))
+        self.assertIn("### ", nl.body_problem("Hi\n\n## What's new\n\nx"))
+        self.assertIn("### ", nl.body_problem("# Title\n\nx"))
+        self.assertIn("```", nl.body_problem("x\n```\ny"))
 
 
 class Facts(unittest.TestCase):

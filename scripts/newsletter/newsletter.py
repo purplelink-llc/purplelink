@@ -194,6 +194,16 @@ def read_issue(path: Path):
     return m.group(1).strip(), rest.strip()
 
 
+def body_problem(body: str):
+    """Why a body cannot go into a queue item, or None. The queue splits items on '## ' lines even inside a fence,
+    so issue headings use '### ' (the renderer makes the same heading)."""
+    if "```" in body:
+        return "The body cannot contain ``` (it is fenced in the queue item)."
+    if re.search(r"^#{1,2}\s", body, re.M):
+        return "Use '### ' for headings in the issue: '# ' and '## ' lines would split the queue item."
+    return None
+
+
 def make_item(subject: str, body: str, send_month: str, facts_path: str, count, item_id: str, today=None) -> str:
     today = today or dt.date.today()
     start, _ = month_range(send_month)
@@ -385,8 +395,9 @@ def main(argv=None):
         if not re.fullmatch(r"\d{4}-\d{2}", a.send_month):
             sys.exit("--send-month must be YYYY-MM")
         subject, body = read_issue(Path(a.issue))
-        if "```" in body:
-            sys.exit("The body cannot contain ``` (it is fenced in the queue item).")
+        problem = body_problem(body)
+        if problem:
+            sys.exit(problem)
         item = make_item(subject, body, a.send_month, a.facts, a.count, queue().next_id())
         if a.out:
             Path(a.out).write_text(item)
