@@ -1538,6 +1538,8 @@ class Office:
         size = sw.check(shape, size)
         if shape == "solo":
             return self.assign(rid, task)
+        if w.role.get("engine") == "codex":
+            raise ValueError(f"{w.role['name']} runs on Codex, which has no subagents or squads. Assign it solo.")
         pct, limit = self.usage.get("pct"), self.cfg.get("swarm_usage_limit_pct", 80)
         if pct is None or not self.usage.get("ok_t") or now() - self.usage["ok_t"] > self.cfg["usage_max_age_s"]:
             raise ValueError("weekly plan usage cannot be read right now, so no swarm starts. Assign it solo.")
@@ -2233,6 +2235,8 @@ class Office:
             + self.context(r["id"])
         skills = self.skills_of(r["id"])     # attached on the page; the Skill tool comes with them
         prompt += grow.skills_prompt(skills)
+        if r.get("engine") == "codex":
+            return self.codex_command(w, prompt)
         cmd = [CLAUDE, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
                "--model", r["model"], "--permission-mode", "acceptEdits",
                "--append-system-prompt", prompt, "--settings", json.dumps({"outputStyle": "default"}),
@@ -2251,6 +2255,25 @@ class Office:
         # whose cwd is another repo could otherwise not append to its own notes file.
         own = [self.notes_path(r["id"]).parent] + ([self.home / "projects"] if self.projects_of(r["id"]) else [])
         cmd += [x for d in own if d.is_dir() for x in ("--add-dir", str(d))]
+        if w.session_id:
+            cmd += ["--resume", w.session_id]
+        return cmd
+
+    def codex_command(self, w, prompt):
+        """A Codex role (engine: codex) runs on Ben's ChatGPT plan through codex_bridge.py, which speaks the same
+        stream-json protocol. Its sandbox writes only in the role's own office folder; the bridge paces the plan
+        window and stops for good if a turn ever draws on paid credits."""
+        r = w.role
+        own = self.notes_path(r["id"]).parent
+        sysf = own / "codex-system.md"
+        sysf.write_text(prompt)
+        cmd = [sys.executable, str(HERE / "codex_bridge.py"), "--cwd", str(own), "--system-file", str(sysf),
+               "--stop-file", str(self.home / "CODEX-STOP"),
+               "--max-pct", str(self.cfg.get("codex_max_pct", 95))]
+        if self.cfg.get("codex_bin"):
+            cmd += ["--codex", self.cfg["codex_bin"]]
+        if str(r.get("model", "")).startswith("gpt"):
+            cmd += ["--model", r["model"]]
         if w.session_id:
             cmd += ["--resume", w.session_id]
         return cmd

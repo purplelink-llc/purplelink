@@ -464,3 +464,21 @@ new room painting needs them measured again. A sheet that comes back on white is
 that touch are split at their thinnest column. Furniture in front of a dog is the same painting
 drawn a second time under a clip path. A role whose breed has no pose sheet is drawn as a Golden Retriever. The R&D crew added four breeds (2026-12-12): `aussie`, `labrador`,
 `schnauzer` and `samoyed` (sheets `office-kit/hugo/nell/ziggy.png`).
+
+## Codex workers (ChatGPT plan)
+
+A role with `engine: codex` in its frontmatter runs on Ben's ChatGPT plan through `codex_bridge.py`, which speaks the
+same stream-json protocol as `claude -p`. Everything else is unchanged: Done tray, manager review, daily cap. Swarms
+are refused (Codex has no subagents).
+
+- Sign-in: `codex login status` must say ChatGPT. API keys are stripped; any other sign-in holds the worker as
+  not-plan.
+- Sandbox: workspace-write in the role's own office folder (`~/.purplelink/office/<id>/`), so it reads anywhere and
+  writes only there and in /tmp. Shell network is off and there are no MCP servers. Codex's own web search and image
+  generation stay on.
+- Pacing: before each turn the bridge reads the plan window from the newest Codex session file. A turn runs only
+  while used % is under the share of the window that has passed plus 10, and below `codex_max_pct` (default 95).
+- Paid credits: the account also holds prepaid credits. If the balance ever falls, during a turn or between turns,
+  the bridge writes `~/.purplelink/office/CODEX-STOP` and refuses every turn until Ben deletes that file.
+- Config (`autopilot.json`): `codex_bin` (default: the CLI inside ChatGPT.app on the SSD), `codex_max_pct`. A role
+  `model:` that starts with `gpt` is passed to Codex; anything else uses Codex's own default model.

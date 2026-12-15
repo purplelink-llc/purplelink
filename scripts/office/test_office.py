@@ -3337,6 +3337,41 @@ class SwarmTests(Base):
         self.assertTrue(any(d["role"] == "alpha" and "12 items" in d["text"] for d in o.done))   # Ben gets the report
 
 
+    def test_a_codex_role_runs_through_the_bridge(self):
+        import test_codex_bridge as tcb
+        d = TMP / "codex-roles"
+        d.mkdir(exist_ok=True)
+        (d / "vera.md").write_text(f"---\nid: vera\nname: Vera\ntitle: Second opinions\nengine: codex\nmodel: codex\n"
+                                   f"cwd: {TMP}\ntools: Read\n---\nYou give second opinions.\n")
+        o = office.Office(office.load_roles(roles_dir(), d), home=TMP / "home-codex")
+        o.cfg["self_start"] = False
+        fake, log = TMP / "fake-codex", TMP / "fake-codex.log"
+        fake.write_text(tcb.FAKE)
+        fake.chmod(0o755)
+        os.environ.update(FAKE_CX_LOG=str(log), CODEX_HOME=str(TMP / "codex-home"))
+        o.cfg["codex_bin"] = str(fake)
+        try:
+            cmd = o.command(o.workers["vera"])
+            self.assertTrue(cmd[1].endswith("codex_bridge.py") and "--resume" not in cmd)
+            self.assertIn("You give second opinions.", (o.home / "vera" / "codex-system.md").read_text())
+            o.assign("vera", "Is PR 1252 right?")
+            o.schedule()
+            self.assertTrue(wait(lambda: any(x["role"] == "vera" for x in o.done), 10), o.done)
+            dn = next(x for x in o.done if x["role"] == "vera")
+            self.assertEqual((dn["text"], dn["ok"]), ("Second opinion: ship it.", True))
+            self.assertEqual(o.workers["vera"].session_id, "th-1")
+            ex = [json.loads(x) for x in log.read_text().splitlines() if '"exec"' in x]
+            self.assertEqual(o.workers["vera"].held, False)
+            self.assertTrue(ex and ex[0][-1].endswith("Is PR 1252 right?"))
+            with self.assertRaises(ValueError):
+                o.swarm_start("vera", "check 12 pages", "fanout", 12)
+        finally:
+            for k in ("FAKE_CX_LOG", "CODEX_HOME"):
+                os.environ.pop(k, None)
+            for w in o.workers.values():
+                if w.running:
+                    w.proc.kill()
+
     def test_a_background_turn_keeps_its_tasks_origin(self):
         o = self.o
         o.assign("alpha", "BGTURN measure the thing", origin="backlog")
