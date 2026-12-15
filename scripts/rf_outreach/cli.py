@@ -9,12 +9,21 @@
         week. Cannot be combined with --assume-list-activity. Sending stays out until Ben approves a later change.
   cli.py ingest              load the lists into the database only
   cli.py enrich [--max-calls N]   YouTube Data API and Twitch Helix, only where a credential exists
+  cli.py discover-twitch [--max-calls N]
+        find small English-language Twitch streamers who streamed a comparable tactics game in the last month (Helix
+        API only: live streams and recent archives of each game) and add them as creators with list_kind
+        "twitch-discovered". Games: config.TWITCH_GAMES, or one per line in <state>/twitch_games.txt. Band: 50 to 2,000
+        concurrent viewers (max seen live); users seen only in archives use their follower total when the app token
+        allows it, else size is unknown and they rank lower. Contact: only a business email the streamer wrote in their
+        own channel title or profile; no email means contact_kind none, which the normal filters drop. Default 400
+        Helix calls per run. Needs twitch_client_id and twitch_client_secret (or RF_TWITCH_CLIENT_ID and
+        RF_TWITCH_CLIENT_SECRET); without them it prints how to create the app and exits 0. Contacts nobody.
   cli.py status              caps, PAUSE, credentials, counts
   cli.py mark-sent MESSAGE_ID     bookkeeping after Ben sends by hand: starts the 7 day follow-up clock
   cli.py mark-reply HANDLE [--kind reply|no|bounce]   stops all further contact with that creator
 
 State lives in ~/.purplelink/rubblefront-outreach/ (override with RF_OUTREACH_HOME): outreach.db, PAUSE, drafts/, logs/,
-reports/, and optional settings.json, no_contact.txt, youtube_api_key, twitch_client_id, twitch_client_secret.
+reports/, and optional settings.json, no_contact.txt, youtube_api_key, twitch_client_id, twitch_client_secret, twitch_games.txt.
 Environment: RF_GUARD_PATH (the owner's outreach_guard.py), RF_MARKETING_DIR (the research lists).
 
 Links: the guard's copy lint rejects every link except three purplelink.llc tool links. This job checks the two links
@@ -29,7 +38,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rf_outreach import config, enrich, guard, pipeline, store  # noqa: E402
+from rf_outreach import config, discover, enrich, guard, pipeline, store  # noqa: E402
 
 
 def log(msg: dict) -> None:
@@ -67,9 +76,25 @@ def cmd_enrich(a, db):
                 res[c["handle"]] = f"error: {type(e).__name__}"
     if creds["twitch"]:
         tw = enrich.Twitch(config.secret("RF_TWITCH_CLIENT_ID", "twitch_client_id"), config.secret("RF_TWITCH_CLIENT_SECRET", "twitch_client_secret"))
-        for c in db.execute("SELECT * FROM creator WHERE platform='twitch' AND contact_kind IN ('email','form')").fetchall():
+        for c in db.execute("SELECT * FROM creator WHERE platform='twitch' AND list_kind IS NOT 'twitch-discovered' AND contact_kind IN ('email','form')").fetchall():
             res[c["handle"]] = enrich.enrich_twitch(db, c, tw, a.today)
     print(f"enriched {sum(1 for v in res.values() if v == 'ok')} of {len(res)}")
+    return 0
+
+
+def cmd_discover_twitch(a, db):
+    if not enrich.credentials()["twitch"]:
+        print(discover.NO_CREDENTIALS.format(state=config.state_dir()))
+        return 0
+    tw = enrich.Twitch(config.secret("RF_TWITCH_CLIENT_ID", "twitch_client_id"), config.secret("RF_TWITCH_CLIENT_SECRET", "twitch_client_secret"))
+    helix = discover.Helix(tw, budget=a.max_calls)
+    try:
+        stats = discover.discover(db, helix, a.today)
+    except discover.HelixError as e:
+        print(f"Twitch refused a request ({e}). Check the client id and secret. Nothing was added after this point.", file=sys.stderr)
+        return 1
+    log({"discover-twitch": stats})
+    print(json.dumps(stats, indent=2))
     return 0
 
 
@@ -99,11 +124,12 @@ def main(argv=None) -> int:
     p.add_argument("--limit", type=int); p.add_argument("--assume-list-activity", action="store_true")
     sub.add_parser("ingest")
     p = sub.add_parser("enrich"); p.add_argument("--max-calls", type=int, default=200)
+    p = sub.add_parser("discover-twitch"); p.add_argument("--max-calls", type=int, default=config.TWITCH_CALL_BUDGET)
     sub.add_parser("status")
     p = sub.add_parser("mark-sent"); p.add_argument("message_id", type=int); p.add_argument("--note", default="")
     p = sub.add_parser("mark-reply"); p.add_argument("handle"); p.add_argument("--kind", default="reply", choices=["reply", "no", "bounce"])
     a = ap.parse_args(argv)
-    if a.cmd in ("run", "enrich") and config.paused():
+    if a.cmd in ("run", "enrich", "discover-twitch") and config.paused():
         print(f"PAUSE file present in {config.state_dir()}: nothing done.")
         return 0
     db = store.connect()
@@ -114,6 +140,8 @@ def main(argv=None) -> int:
             print(json.dumps(pipeline.ingest(db)))
         elif a.cmd == "enrich":
             return cmd_enrich(a, db)
+        elif a.cmd == "discover-twitch":
+            return cmd_discover_twitch(a, db)
         elif a.cmd == "run":
             return cmd_run(a, db)
         elif a.cmd == "mark-sent":
