@@ -101,6 +101,20 @@ class BridgeTests(unittest.TestCase):
         self.assertIn('sandbox_workspace_write.writable_roots=["/w/_worktrees", "/w/Repo/.git"]', ex)
         self.assertIn("sandbox_workspace_write.network_access=false", ex)
 
+    def test_a_render_role_gets_only_the_pre_approved_render_server(self):
+        self.run_bridge("render it", extra=("--render-root", "/w/nova", "--render-root", "/w/_worktrees"))
+        ex = [c for c in self.calls() if c[0] == "exec"][0]
+        srv = [x for x in ex if x.startswith("mcp_servers=")]
+        self.assertEqual(len(srv), 1)
+        self.assertIn("render_mcp.py", srv[0])
+        self.assertIn('"--root", "/w/nova", "--root", "/w/_worktrees"', srv[0])
+        self.assertIn('default_tools_approval_mode="approve"', srv[0])
+        self.assertTrue(srv[0].startswith("mcp_servers={render={") and srv[0].endswith("}}"))
+
+    def test_mcp_tool_calls_show_on_the_page(self):
+        e = cb.summarize_item({"type": "mcp_tool_call", "server": "render", "tool": "blender_run"})
+        self.assertEqual(e["message"]["content"][0]["name"], "mcp__render__blender_run")
+
     def test_api_key_is_stripped_and_a_non_chatgpt_login_reads_as_not_plan(self):
         env = dict(self.env, FAKE_CX_LOGIN="Logged in using an API key")
         ev = self.run_bridge("hi", env=env)
