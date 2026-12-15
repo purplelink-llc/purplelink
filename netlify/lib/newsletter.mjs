@@ -9,7 +9,8 @@
  *   "confirmed"  Anyone who signs up on the site and presses the button in the confirmation email
  *                (newsletter-signup.mjs, then confirm-signup.mjs).
  *
- * Nothing here sends an issue. Issues are sent by hand, after Ben approves each one.
+ * Nothing here sends an issue. netlify/functions/newsletter-broadcast.mjs sends one, only when
+ * scripts/newsletter/newsletter.py send is run for an issue Ben approved himself (docs/newsletter.md).
  *
  * Blobs:
  *   "newsletter"        key: emailHash(email)  value: { email, basis, source, country, createdAt }
