@@ -67,8 +67,12 @@ def static_reasons(db, creator, today, assume_list_activity, store) -> list:
     if (creator["language"] or "") not in config.SUPPORTED_LANGUAGES:
         out.append(("language", f"language {creator['language'] or '?'} (English template only)"))
     sz = creator["size"]
-    lo, hi = ((config.TWITCH_MIN_VIEWERS, config.TWITCH_MAX_VIEWERS) if creator["size_kind"] == "viewers"
-              else (config.MIN_SIZE, config.MAX_SIZE))
+    if creator["size_kind"] == "viewers":
+        lo, hi = config.TWITCH_MIN_VIEWERS, config.TWITCH_MAX_VIEWERS
+    elif creator["platform"] == "twitch":
+        lo, hi = config.TWITCH_MIN_FOLLOWERS, config.MAX_SIZE
+    else:
+        lo, hi = config.MIN_SIZE, config.MAX_SIZE
     if creator["size_kind"] == "unknown":
         pass   # discovered on Twitch with no follower total available: kept, ranked lower in fit_score
     elif sz is None or sz < lo or sz > hi:

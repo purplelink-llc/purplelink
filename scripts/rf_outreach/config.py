@@ -26,6 +26,8 @@ SUPPORTED_LANGUAGES = {"english"}
 # through the ordinary MIN_SIZE and MAX_SIZE band above. Edit the games in <state>/twitch_games.txt, one per line.
 TWITCH_MIN_VIEWERS = 50
 TWITCH_MAX_VIEWERS = 2000
+# Small Twitch streamers are the target, so Twitch rows sized by followers use a lower floor than YouTube subscribers.
+TWITCH_MIN_FOLLOWERS = 100
 TWITCH_CALL_BUDGET = 400
 TWITCH_GAMES = [
     "MENACE", "Into the Breach", "XCOM 2", "XCOM: Chimera Squad", "Fire Emblem", "Advance Wars", "Battle Brothers",
