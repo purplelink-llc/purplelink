@@ -318,9 +318,24 @@ def newest_task_registry(root=None):
     return best
 
 
-def stalled_tasks(registry, owner_of, now_ts, grace_h):
+def guard_save_failing(base=None):
+    """True while the task guard reports that the Claude app cannot save its task list (ENOTDIR on a symlinked account
+    folder). Then scheduled-tasks.json stops getting lastRunAt / lastScheduledFor, so every task looks like it never ran.
+    The guard writes ALERT.md with this sentence and removes it on the first clean check after the folder is repaired."""
+    base = Path(base or os.environ.get("OFFICE_TASK_GUARD") or HOMEDIR / ".purplelink" / "task-guard")
+    try:
+        return "failing to save its task list" in (base / "ALERT.md").read_text(errors="replace")
+    except OSError:
+        return False
+
+
+def stalled_tasks(registry, owner_of, now_ts, grace_h, save_failing=False):
     """Enabled cron tasks owned by a role whose last fire before (now - grace) never ran.
-    owner_of(display_name, task_id) -> role id or None. Returns [{key, role, id, name, cron, due, last}]."""
+    owner_of(display_name, task_id) -> role id or None. Returns [{key, role, id, name, cron, due, last}].
+    save_failing: the app cannot save its registry right now (guard_save_failing()); its run times are stale, so
+    nothing can be said about what ran and no stall is reported (2026-12-14: five hours of false alarms)."""
+    if save_failing:
+        return []
     try:
         tasks = json.loads(Path(registry).read_text()).get("scheduledTasks") or []
     except (OSError, ValueError, AttributeError):
