@@ -20,7 +20,7 @@ const shopJs = readFileSync(new URL("products/shop.js", root), "utf8");
 
 // Catalog entries priced only by a Stripe Price id carry no inline amount; their prices as sold today.
 const ENV_PRICED = {
-  "kit-faceless": 4900, "kit-monetization": 2900, "kit-clip": 1000, "kit-bundle": 5900,
+  "kit-faceless": 4900, "kit-monetization": 2900, "kit-clip": 1000, "kit-social": 3900, "kit-bundle": 5900,
   "outbound-veil": 2999, "legroom": 999, "vitae-plus-monthly": 299, "vitae-plus-annual": 2399,
   "cover-letter": 200, "anonymity-check": 200, "citation-gap": 300, "resume-review": 500,
 };

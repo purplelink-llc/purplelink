@@ -65,6 +65,18 @@ const FILES = {
     type: "application/zip",
     grants: new Set(["kit-clip", "kit-bundle"]),
   },
+  "social-guide": {
+    name: "social-agent-playbook-guide.pdf",
+    label: "The Agent Posting Playbook (PDF)",
+    type: "application/pdf",
+    grants: new Set(["kit-social"]),
+  },
+  "social-source": {
+    name: "social-agent-playbook-source.zip",
+    label: "The Agent Posting Playbook: starter files (ZIP)",
+    type: "application/zip",
+    grants: new Set(["kit-social"]),
+  },
   // Spreadsheet templates (/sheets/). One .xlsx each; opens in Excel and
   // imports into Google Sheets. The grant budget builder is bundle-only; the bundle grants all six files.
   "sheet-submission": {
