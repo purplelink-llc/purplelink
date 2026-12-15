@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS reply(id INTEGER PRIMARY KEY, creator_id INTEGER, rec
 CREATE TABLE IF NOT EXISTS coverage(id INTEGER PRIMARY KEY, creator_id INTEGER, url TEXT UNIQUE, date TEXT);
 CREATE TABLE IF NOT EXISTS twitch_game(
   name TEXT, game_id TEXT, game_name TEXT, resolved_at TEXT, PRIMARY KEY(name, game_id));
+CREATE TABLE IF NOT EXISTS steam_key(
+  key TEXT PRIMARY KEY, imported_at TEXT, status TEXT DEFAULT 'unused', creator_id INTEGER, message_id INTEGER,
+  channel TEXT, assigned_at TEXT, spent_at TEXT);
+CREATE TABLE IF NOT EXISTS whisper_log(
+  id INTEGER PRIMARY KEY, message_id INTEGER, attempted_at TEXT, outcome TEXT, http_status INTEGER, note TEXT);
 CREATE TABLE IF NOT EXISTS suppression(
   id INTEGER PRIMARY KEY, kind TEXT, value TEXT, reason TEXT, source TEXT, UNIQUE(kind, value));
 """

@@ -20,6 +20,14 @@ INACTIVE_DAYS = 60
 MIN_SIZE = 500
 MAX_SIZE = 100000
 WORD_CAP = 150
+WHISPER_DAY_CAP = 10         # whispers queued, and sent, per day
+WHISPER_CHAR_CAP = 450       # Twitch allows 500
+WHISPER_SPACING = (20, 60)   # random seconds between sends
+WHISPER_UTM_SOURCE = "creator-whisper"
+WHISPER_UTM_PREFIX = "rf-tw-"
+WHISPER_JOB = "rf-outreach-whisper"
+WHISPER_LEDGER = "rubblefront-whispers"
+KEY_PLACEHOLDER = "<KEY>"
 SUPPORTED_LANGUAGES = {"english"}
 
 # Twitch discovery (discover-twitch). Viewer band is concurrent viewers; the follower total (VOD-only users) goes

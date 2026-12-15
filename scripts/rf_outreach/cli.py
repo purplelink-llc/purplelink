@@ -18,6 +18,16 @@
         own channel title or profile; no email means contact_kind none, which the normal filters drop. Default 400
         Helix calls per run. Needs twitch_client_id and twitch_client_secret (or RF_TWITCH_CLIENT_ID and
         RF_TWITCH_CLIENT_SECRET); without them it prints how to create the app and exits 0. Contacts nobody.
+  cli.py twitch-login        Device Code Grant login for the sender's own Twitch account (scope user:manage:whispers).
+        Prints a URL and a code; the token goes to <state>/twitch_user_token.json (mode 600), never to the screen. The
+        account must match the login named in <state>/twitch_login. Refused otherwise.
+  cli.py whispers [--dry-run|--queue] [--limit N] [--show N]
+        Twitch streamers with no business email who pass every other filter. --dry-run prints counts and samples;
+        --queue adds up to 10 a day to the approval queue (needs_ben: true, so only an approve --by-ben releases one).
+  cli.py keys-import CSV     import Steam keys (one per row) into the keys table. Prints counts only.
+  cli.py assign              give each queued whisper exactly one unused key (shown as the last 4 characters)
+  cli.py send-whispers [--dry-run] [--limit N]
+        send only queue items approved --by-ben, max 10 a day, 20 to 60 s apart, stop on any error but a blocked recipient
   cli.py status              caps, PAUSE, credentials, counts
   cli.py mark-sent MESSAGE_ID     bookkeeping after Ben sends by hand: starts the 7 day follow-up clock
   cli.py mark-reply HANDLE [--kind reply|no|bounce]   stops all further contact with that creator
@@ -38,7 +48,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rf_outreach import config, discover, enrich, guard, pipeline, store  # noqa: E402
+from rf_outreach import config, discover, enrich, guard, pipeline, store, twitch_auth, whisper  # noqa: E402
 
 
 def log(msg: dict) -> None:
@@ -47,13 +57,69 @@ def log(msg: dict) -> None:
         f.write(json.dumps(msg, default=str) + "\n")
 
 
+def cmd_twitch_login(a, db):
+    try:
+        who = twitch_auth.TwitchUser().login()
+    except twitch_auth.AuthError as e:
+        print(f"STOPPED: {e}", file=sys.stderr)
+        return 1
+    print(f"Logged in as {who['login']}. Token stored (mode 600).")
+    return 0
+
+
+def cmd_whispers(a, db):
+    if a.queue and a.dry_run:
+        raise SystemExit("choose one of --dry-run and --queue")
+    pipeline.ingest(db)
+    cands, counts = whisper.candidates(db, a.today)
+    out = {"mode": "queue" if a.queue else "dry-run", **counts}
+    if a.queue:
+        out["queued"] = whisper.queue_whispers(db, cands, a.today, a.limit)
+    else:
+        probs = []
+        for d in cands[:config.WHISPER_DAY_CAP]:
+            probs += [(d["creator"]["handle"], p) for p in whisper.queue_lint_offline(whisper.queue_item_text(d, a.today), a.today)]
+        out["queue_lint_problems"] = probs
+        for d in cands[:a.show]:
+            print(f"--- @{d['creator']['handle']} ({d['game']}, {len(d['text'])} chars)\n{d['text']}\n")
+    rep = config.ensure_state() / "reports" / f"whispers-{a.today.isoformat()}.json"
+    rep.write_text(json.dumps(out, indent=2, default=str))
+    log({"whispers": out})
+    print(json.dumps(out, indent=2, default=str))
+    return 0
+
+
+def cmd_keys_import(a, db):
+    print(json.dumps(whisper.import_keys(db, Path(a.csv), a.today)))
+    return 0
+
+
+def cmd_assign(a, db):
+    print(json.dumps(whisper.assign_keys(db, a.today), indent=2))
+    return 0
+
+
+def cmd_send_whispers(a, db):
+    try:
+        res = whisper.send_whispers(db, twitch_auth.TwitchUser(), a.today, dry_run=a.dry_run, limit=a.limit)
+    except twitch_auth.AuthError as e:
+        print(f"STOPPED: {e}", file=sys.stderr)
+        return 1
+    log({"send-whispers": res})
+    print(json.dumps(res, indent=2, default=str))
+    return 1 if res["stopped"] and not res["stopped"].startswith(("daily cap", "PAUSE")) else 0
+
+
 def cmd_status(a, db):
     creds = enrich.credentials()
     d, w = store.counts_for_caps(db, a.today)
     n = db.execute("SELECT COUNT(*) FROM creator").fetchone()[0]
+    wq = db.execute("SELECT COUNT(*) FROM message WHERE kind='whisper' AND status='queued'").fetchone()[0]
+    ku = db.execute("SELECT COUNT(*) FROM steam_key WHERE status='unused'").fetchone()[0]
     print(f"state {config.state_dir()}\nPAUSE: {'ON' if config.paused() else 'off'}\ncreators {n}\n"
           f"caps today {d}/{config.DAY_CAP}, 7 days {w}/{config.WEEK_CAP}\n"
           f"youtube read access: {creds['youtube'] if creds['youtube'] else 'MISSING (no API key, no usable OAuth token)'}\ntwitch credentials: {'yes' if creds['twitch'] else 'MISSING'}\n"
+          f"whispers: {wq} queued, {whisper.attempts_today(db, a.today)}/{config.WHISPER_DAY_CAP} attempted today, keys unused {ku}\n"
           f"guard: {'found' if config.guard_path().is_file() else 'MISSING'} ({config.guard_path()})")
 
 
@@ -126,10 +192,16 @@ def main(argv=None) -> int:
     p = sub.add_parser("enrich"); p.add_argument("--max-calls", type=int, default=200)
     p = sub.add_parser("discover-twitch"); p.add_argument("--max-calls", type=int, default=config.TWITCH_CALL_BUDGET)
     sub.add_parser("status")
+    sub.add_parser("twitch-login")
+    p = sub.add_parser("whispers"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--queue", action="store_true")
+    p.add_argument("--limit", type=int); p.add_argument("--show", type=int, default=2)
+    p = sub.add_parser("keys-import"); p.add_argument("csv")
+    sub.add_parser("assign")
+    p = sub.add_parser("send-whispers"); p.add_argument("--dry-run", action="store_true"); p.add_argument("--limit", type=int)
     p = sub.add_parser("mark-sent"); p.add_argument("message_id", type=int); p.add_argument("--note", default="")
     p = sub.add_parser("mark-reply"); p.add_argument("handle"); p.add_argument("--kind", default="reply", choices=["reply", "no", "bounce"])
     a = ap.parse_args(argv)
-    if a.cmd in ("run", "enrich", "discover-twitch") and config.paused():
+    if a.cmd in ("run", "enrich", "discover-twitch", "whispers", "send-whispers", "twitch-login") and config.paused():
         print(f"PAUSE file present in {config.state_dir()}: nothing done.")
         return 0
     db = store.connect()
@@ -144,6 +216,16 @@ def main(argv=None) -> int:
             return cmd_discover_twitch(a, db)
         elif a.cmd == "run":
             return cmd_run(a, db)
+        elif a.cmd == "twitch-login":
+            return cmd_twitch_login(a, db)
+        elif a.cmd == "whispers":
+            return cmd_whispers(a, db)
+        elif a.cmd == "keys-import":
+            return cmd_keys_import(a, db)
+        elif a.cmd == "assign":
+            return cmd_assign(a, db)
+        elif a.cmd == "send-whispers":
+            return cmd_send_whispers(a, db)
         elif a.cmd == "mark-sent":
             pipeline.mark_sent(db, a.message_id, a.today, a.note)
         elif a.cmd == "mark-reply":
