@@ -606,6 +606,31 @@ class AutopilotPureTests(unittest.TestCase):
         out = ap.stalled_tasks(reg, lambda n, i: owner.get(n), nowts, 3)
         self.assertEqual([(s["id"], s["role"]) for s in out], [("late", "beta")])   # 'ran' ran; 'fresh' is newer than its due time
 
+    def test_no_stall_alerts_while_the_app_cannot_save_its_registry(self):
+        # 2026-12-14: a symlinked account folder stopped the app saving scheduled-tasks.json for five hours, so every
+        # task showed an old lastRunAt and the office raised "should have run" for tasks that had run.
+        reg = TMP / "reg-stale.json"
+        nowts = time.mktime((2026, 12, 14, 12, 0, 0, 0, 0, -1))
+        iso = lambda ts: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+        reg.write_text(json.dumps({"scheduledTasks": [
+            {"id": "stale", "displayName": "Shift alpha", "enabled": True, "cronExpression": "0 5 * * *", "createdAt": 0,
+             "lastRunAt": iso(time.mktime((2026, 12, 12, 5, 1, 0, 0, 0, -1)))}]}))
+        owner = {"Shift alpha": "alpha"}
+        who = lambda n, i: owner.get(n)
+        self.assertEqual(len(ap.stalled_tasks(reg, who, nowts, 3)), 1)                     # the rule itself is unchanged
+        self.assertEqual(ap.stalled_tasks(reg, who, nowts, 3, save_failing=True), [])      # but silent while saves fail
+        guard = TMP / "guard"
+        guard.mkdir(exist_ok=True)
+        (guard / "ALERT.md").unlink(missing_ok=True)
+        self.assertFalse(ap.guard_save_failing(guard))
+        (guard / "ALERT.md").write_text("# Task guard alert\n\n- The app is failing to save its task list (ENOTDIR). "
+                                        "An account folder is probably a symlink again.\n")
+        self.assertTrue(ap.guard_save_failing(guard))
+        (guard / "ALERT.md").write_text("# Task guard alert\n\n- Tasks dropped from the app's list: x\n")
+        self.assertFalse(ap.guard_save_failing(guard))                                     # another alert does not mute stalls
+        (guard / "ALERT.md").unlink()
+        self.assertFalse(ap.guard_save_failing(guard))                                     # guard cleared: alerts resume
+
     def test_itch_ids_and_ci_states(self):
         html = '<div id="post-111" class="community_post"></div><div data-post=\'{"id":222,"user_id":5}\'></div>' \
                '<div id="post-111"></div>'

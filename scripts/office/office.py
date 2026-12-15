@@ -3782,8 +3782,13 @@ class Office:
         for rid, r in self.roles.items():
             for t in r["shifts"]:
                 owner[t] = rid
+        failing = ap.guard_save_failing()
+        if failing != getattr(self, "_stall_skip_logged", False):   # log the change, not every poll
+            self._stall_skip_logged = failing
+            self.log(ev="stall-poll-skipped" if failing else "stall-poll-resumed",
+                     why="task guard reports the app cannot save its task list" if failing else "task list saves again")
         found = ap.stalled_tasks(reg, lambda name, tid: owner.get(name) or owner.get(tid), now(),
-                                 self.cfg["stall_grace_h"])
+                                 self.cfg["stall_grace_h"], save_failing=failing)
         return self._trigger("stall", [{"key": s["key"], "role": s["role"], "top": True, "text":
                                         f"Scheduled task \"{s['name']}\" ({s['id']}, cron {s['cron']}) should have run "
                                         f"at {ap.fmt_t(s['due'])} but its last run was "
