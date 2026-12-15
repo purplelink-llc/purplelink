@@ -67,8 +67,12 @@ def static_reasons(db, creator, today, assume_list_activity, store) -> list:
     if (creator["language"] or "") not in config.SUPPORTED_LANGUAGES:
         out.append(("language", f"language {creator['language'] or '?'} (English template only)"))
     sz = creator["size"]
-    if sz is None or sz < config.MIN_SIZE or sz > config.MAX_SIZE:
-        out.append(("size_band", f"size {sz} outside {config.MIN_SIZE} to {config.MAX_SIZE}"))
+    lo, hi = ((config.TWITCH_MIN_VIEWERS, config.TWITCH_MAX_VIEWERS) if creator["size_kind"] == "viewers"
+              else (config.MIN_SIZE, config.MAX_SIZE))
+    if creator["size_kind"] == "unknown":
+        pass   # discovered on Twitch with no follower total available: kept, ranked lower in fit_score
+    elif sz is None or sz < lo or sz > hi:
+        out.append(("size_band", f"size {sz} outside {lo} to {hi}"))
     ok, why, _ = activity(creator, today, assume_list_activity)
     if not ok:
         out.append(("inactive_or_unverified", why))
@@ -90,7 +94,11 @@ def fit_score(creator, signals) -> float:
     score = min(len(games), 5) * 6.0
     score += (creator["list_fit"] or 0) * 6.0
     sz = creator["size"] or 0
-    if creator["size_kind"] == "followers":
+    if creator["size_kind"] == "unknown":
+        score += 0
+    elif creator["size_kind"] == "viewers":
+        score += 20 if 100 <= sz <= 1000 else 12
+    elif creator["size_kind"] == "followers":
         score += 20 if 1000 <= sz <= 50000 else 10
     else:
         score += 20 if 5000 <= sz <= 300000 else 10 if sz >= config.MIN_SIZE else 0

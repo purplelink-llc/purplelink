@@ -192,7 +192,7 @@ def queue_lint_offline(d, today) -> list:
 
 def queue_drafts(db, drafts, today) -> list:
     out = []
-    now = dt.datetime.now().isoformat(timespec="seconds")
+    now = dt.datetime.combine(today, dt.datetime.now().time()).isoformat(timespec="seconds")   # stamped with the run day, which the caps count by
     for d in drafts:
         c = d["creator"]
         text = queue_item_text(d, today)
