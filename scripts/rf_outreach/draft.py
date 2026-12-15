@@ -124,19 +124,19 @@ def first_touch(name: str, facts: list, content: str, settings: dict, game=None)
     sender = settings.get("sender_name", "Ben Ampel")
     first = sender.split()[0]
     if game:
-        fit = f"You've had {game} on the channel lately, so I thought it might be up your alley."
+        fit = f"You've had {game} on the channel lately, so it might be up your alley."
     else:
-        fit = "You cover a lot of strategy games, so I thought it might be up your alley."
+        fit = "You cover a lot of strategy games, so it might be up your alley."
     if settings.get("ea_date_public"):
         steam = f"It comes out in Early Access on Steam on January 12, 2027, for $4.99: {steam_link(content)}"
     else:
         steam = f"The Steam page is here, $4.99: {steam_link(content)}"
     body = (
         f"Hi {greeting_name(name)},\n\n"
-        f"I'm {first}, and I'm making a turn-based tactics game called RubbleFront, mostly on my own. {fit} "
+        f"I'm {first}. I'm making a turn-based tactics game called RubbleFront, mostly on my own. {fit} "
         "You lead a small squad across isometric maps, every shot shows its real hit chance, and most cover can be "
         "shot down to rubble.\n\n"
-        f"There's a free demo for Mac and Windows if you want to try it: {config.DEMO_URL}\n\n"
+        f"There's a free demo for Mac and Windows: {config.DEMO_URL}\n\n"
         f"{steam}\n\n"
         "Heads up: the art is AI-generated, and the Steam page says so.\n\n"
         "No need to reply if it's not your thing.\n\n"
