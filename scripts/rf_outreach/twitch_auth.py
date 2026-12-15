@@ -14,6 +14,7 @@ from . import config
 OAUTH = "https://id.twitch.tv/oauth2/"
 HELIX = "https://api.twitch.tv/helix/"
 SCOPE = "user:manage:whispers"
+VERIFY_URL = "https://www.twitch.tv/activate"
 TOKEN_FILE = "twitch_user_token.json"
 
 
@@ -84,7 +85,9 @@ class TwitchUser:
         st, d, _ = self.t("POST", OAUTH + "device", form={"client_id": cid, "scopes": SCOPE})
         if st != 200 or "device_code" not in d:
             raise AuthError(f"Twitch refused the device request (HTTP {st})")
-        say(f"Open {d['verification_uri']} and enter the code {d['user_code']}. Sign in as {expected}.")
+        # The user code is meant to be typed by a person at the verification page; it is not the device code or a token.
+        shown = "".join(ch for ch in str(d.get("user_code", "")) if ch.isalnum())[:16]
+        say("Open " + VERIFY_URL + " and enter the code " + shown + ". Sign in as " + expected + ".")
         interval, deadline = max(int(d.get("interval", 5)), 1), self.clock() + int(d.get("expires_in", 1800))
         while True:
             if self.clock() > deadline:
