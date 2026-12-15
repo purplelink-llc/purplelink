@@ -54,13 +54,18 @@ def _fact(s, first: bool):
     return (f"You posted about {t} on {d}." if first else f"Before that you posted about {t} on {d}."), s["url"]
 
 
-def pick_facts(signals: list):
+def pick_facts(signals: list, min_facts: int = 2):
     """Two checkable facts, each (sentence, evidence_url). A fact needs an exact date and a URL: approximate dates
     ("about 4 months ago") are stored with no date and never reach a sentence. A quoted title is a video title; an
     unquoted one is a topic named in the research list, so the sentence says the creator posted about it. The two
     items must be within 120 days of each other. Fewer than two returns [] (the row is dropped as too_few_facts)."""
-    vids = sorted([s for s in signals if s["date"] and s["url"] and s["kind"] in ("video", "topic") and exact_ok(s["title"])],
+    # The email no longer quotes titles; facts only go in the evidence block. Twitch stream titles are often long or
+    # shouted, so the exact-title rule applies only to the two-fact (list and YouTube) path.
+    vids = sorted([s for s in signals if s["date"] and s["url"] and s["kind"] in ("video", "topic")
+                   and (min_facts == 1 or exact_ok(s["title"]))],
                   key=lambda s: s["date"], reverse=True)
+    if len(vids) == 1 and min_facts == 1:
+        return [_fact(vids[0], True)]
     if len(vids) < 2:
         return []
     a, b = vids[0], vids[1]

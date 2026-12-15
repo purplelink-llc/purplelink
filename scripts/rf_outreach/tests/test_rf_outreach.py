@@ -399,3 +399,21 @@ def test_agency_routes_are_not_creator_routes():
     assert parse.contact_from("For business enquiries contact me here: x@some.agency")[0] == "none"
     assert parse.contact_from("Their contact page is about advertising: x@example-test.org")[0] == "none"
     assert parse.contact_from('Description: "Business: x@example-test.org"') == ("email", "x@example-test.org")
+
+
+def test_one_twitch_stream_is_enough_only_with_min_facts_1():
+    one = [{"kind": "video", "title": "Night run | Battle Brothers", "date": "2026-12-10", "url": "u1"}]
+    assert draft.pick_facts(one) == []                    # YouTube and list rows still need two
+    f = draft.pick_facts(one, min_facts=1)
+    assert len(f) == 1 and f[0][1] == "u1"
+    assert draft.pick_game(one) == "Battle Brothers"
+
+
+def test_twitch_follower_floor_is_lower_than_youtube():
+    assert config.TWITCH_MIN_FOLLOWERS < config.MIN_SIZE
+
+
+def test_shouted_twitch_title_still_counts_as_evidence():
+    one = [{"kind": "video", "title": "Unleash THE HOUNDS OF WAR!!! | Warhounds", "date": "2026-11-25", "url": "u"}]
+    assert len(draft.pick_facts(one, min_facts=1)) == 1
+    assert draft.pick_facts(one + [{"kind": "video", "title": "Other!!", "date": "2026-11-20", "url": "u2"}]) == []
