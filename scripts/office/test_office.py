@@ -3967,5 +3967,22 @@ class CmdRunTests(Base):
         self.assertNotIn("check_run", d2)                              # left to the worker's own verify run
 
 
+
+class UnblockTests(Base):
+    def test_grant_unblock_lifts_only_unblockable_entries(self):
+        (self.o.home / "grants.json").write_text(json.dumps(
+            {"alpha": {"add": ["Bash"], "unblock": ["Bash(curl:*)", "Bash(git push:*)"]}}))
+        self.o.reload_role("alpha")
+        cmd = self.o.command(self.o.workers["alpha"])
+        denied = cmd[cmd.index("--disallowedTools") + 1:]
+        self.assertNotIn("Bash(curl:*)", denied)
+        self.assertIn("Bash(git push:*)", denied)       # never unblockable
+        self.assertIn("Bash", cmd[cmd.index("--allowedTools") + 1:cmd.index("--disallowedTools")])
+        (self.o.home / "grants.json").write_text("{}")
+        self.o.reload_role("alpha")
+        cmd = self.o.command(self.o.workers["alpha"])
+        self.assertIn("Bash(curl:*)", cmd[cmd.index("--disallowedTools") + 1:])
+
+
 if __name__ == "__main__":
     unittest.main()
