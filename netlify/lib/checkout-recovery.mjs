@@ -60,6 +60,7 @@ export const RECOVERY_PRODUCTS = Object.freeze({
   "kit-faceless":               { name: "the Faceless Content Pipeline kit", price: "$49.00", cents: 4900, kind: "once" },
   "kit-monetization":           { name: "the Monetization Stack kit", price: "$29.00", cents: 2900, kind: "once" },
   "kit-clip":                   { name: "the Clip Pipeline kit", price: "$10.00", cents: 1000, kind: "once" },
+  "kit-social":                 { name: "the Agent Posting Playbook kit", price: "$39.00", cents: 3900, kind: "once" },
   "kit-bundle":                 { name: "all three kits", short: "kit bundle", price: "$59.00", cents: 5900, kind: "once" },
   "sheet-submission":           { name: "the Journal Submission & R&R Tracker", price: "$12.00", cents: 1200, kind: "once" },
   "sheet-tenure":               { name: "the Tenure & Promotion Dossier Tracker", price: "$12.00", cents: 1200, kind: "once" },

@@ -227,6 +227,7 @@ export const BLOB_DELIVERED_PRODUCTS = new Map([
   ["kit-monetization",  { name: "The Monetization Stack kit",        successPath: "/kits/success/" }],
   ["kit-bundle",        { name: "the kit bundle",                    successPath: "/kits/success/" }],
   ["kit-clip",          { name: "The Clip Pipeline kit",             successPath: "/kits/success/" }],
+  ["kit-social",        { name: "The Agent Posting Playbook kit",    successPath: "/kits/success/" }],
   ["moderntex",         { name: "ModernTex for macOS",               successPath: "/moderntex/success/" }],
   ["moderntex-seats",   { name: "ModernTex for macOS (license seats)",   successPath: "/moderntex/success/" }],
   ["outbound-veil",     { name: "Outbound Veil for macOS",           successPath: "/outbound-veil/success/" }],

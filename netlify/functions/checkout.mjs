@@ -195,6 +195,8 @@ export const PRODUCT_CATALOG = {
   "kit-monetization":        { envKey: "STRIPE_PRICE_KIT_MONETIZATION",        successPath: "/kits/success/" },
   "kit-bundle":              { envKey: "STRIPE_PRICE_KIT_BUNDLE",              successPath: "/kits/success/" },
   "kit-clip":                { envKey: "STRIPE_PRICE_KIT_CLIP",                successPath: "/kits/success/" },
+  // The Agent Posting Playbook: inline $39 price. Closed until KIT_SOCIAL_OPEN=1, which is set only after the two files are in the kit-files store.
+  "kit-social":              { amount: 3900, name: "The Agent Posting Playbook", openEnv: "KIT_SOCIAL_OPEN", successPath: "/kits/success/" },
   // ModernTex for macOS: $19.99 one-time. Delivery is the session-gated DMG from the
   // moderntex-files Blobs store; see moderntex-download.mjs.
   "moderntex":               { amount: 1999, name: "ModernTex for macOS", successPath: "/moderntex/success/" },
