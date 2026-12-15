@@ -54,7 +54,10 @@ class TwitchUser:
         return config.state_dir() / TOKEN_FILE
 
     def expected_login(self) -> str:
-        v = config.secret("RF_TWITCH_LOGIN", "twitch_login").lower()
+        v = os.environ.get("RF_TWITCH_LOGIN", "").strip().lower()
+        f = config.state_dir() / "twitch_login"
+        if not v and f.exists():
+            v = f.read_text().strip().lower()
         if not v:
             raise AuthError(f"no sender login set: put the Twitch login that may send in {config.state_dir() / 'twitch_login'}")
         return v
