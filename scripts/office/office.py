@@ -115,6 +115,10 @@ DENY = [
     *(f"Bash(rm {f}~/.purplelink/{d}/PAUSE:*)" for f in ("", "-f ") for d in ("office", "social")),
 ]
 
+# The only DENY entries grants.json may lift for one role ("unblock": [...]); Ben's yes in chat, 2026-12-15 (Dana:
+# curl). Pushing, merging, posting, mail scripts and queue approval can never be unblocked this way.
+UNBLOCKABLE = ("Bash(curl:*)", "Bash(wget:*)", "Bash(git -C:*)")
+
 OFFICE_RULES = """
 You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrator session hands you tasks.
 - Follow CLAUDE.md and the memory rules exactly. Nothing outward (posts, emails, spend, sign-ups, replies) happens
@@ -2246,7 +2250,8 @@ class Office:
                 *(f"Bash({QUEUE_CMD} {sub}:*)" for sub in ("new", "list", "lint"))]
         if w.fanout:                    # the subagent tool, under both of its names
             cmd[cmd.index("--allowedTools") + 1:cmd.index("--allowedTools") + 1] = ["Agent", "Task"]
-        cmd += ["--disallowedTools", *DENY, *(["Edit", "Write", "NotebookEdit"] if w.fanout or w.swarm_ro else [])]
+        deny = [d for d in DENY if d not in (r.get("unblock") or ())]
+        cmd += ["--disallowedTools", *deny, *(["Edit", "Write", "NotebookEdit"] if w.fanout or w.swarm_ro else [])]
         # Workers commit in worktrees under _worktrees/<repo>/office-...; without this the shell falls back to the
         # role's folder after every `cd` there, and `cd <worktree> && git ...` is refused, so no branch can be made.
         if not w.cwd_override:          # a swarm member writes only in its own worktree (its cwd)
@@ -2993,6 +2998,7 @@ class Office:
         g = self._grants().get(r["id"]) or {}
         tools = [t for t in r["tools"] if t not in (g.get("remove") or [])]
         r["tools"] = tools + [t for t in g.get("add") or [] if t not in tools]
+        r["unblock"] = [d for d in g.get("unblock") or [] if d in UNBLOCKABLE]
 
     def _save_grants(self, g):
         tmp = self.home / "grants.tmp"
