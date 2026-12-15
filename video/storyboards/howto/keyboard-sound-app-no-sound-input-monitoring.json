@@ -1,0 +1,87 @@
+{
+ "id": "howto-keyboard-sound-app-no-sound-input-monitoring",
+ "app": "keyfeel",
+ "title": "Keyboard sound app makes no sound on Mac (turn on Input Monitoring)",
+ "short_title": "Typing sound app silent on your Mac? Turn on Input Monitoring",
+ "url": "purplelink.llc/keyfeel",
+ "page": "https://purplelink.llc/keyfeel/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://github.com/kamillobinski/thock/issues/108",
+  "https://github.com/kamillobinski/thock/issues/50"
+ ],
+ "verify": {
+  "runs": [],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/control-access-to-input-monitoring-on-mac-mchl4cedafb6/mac",
+   "https://keyslam.com/help/no-sound/",
+   "https://tryklack.com/faqs"
+  ],
+  "notes": "GUI-only fix, no Terminal output on screen. Read 2026-12-15. Apple's Mac User Guide 'Control access to input monitoring on Mac' (macOS 27 version): 'Some apps can monitor your keyboard, mouse, or trackpad even when you're using other apps'; steps: Apple menu > System Settings, click Privacy & Security in the sidebar, click Input Monitoring, and for each app turn the ability to monitor your input devices on or off. Apple's page says nothing about reopening an app, so the quit-and-reopen line rests on vendor help pages: Keyslam's 'No sound from Keyslam?' page (updated 2026-11-02; a symptom row 'Preview plays, typing is silent'; says a macOS update can leave a stale Input Monitoring entry that looks switched on, and to quit and reopen the app and allow it again) and CupertinoClicks' 'Typing Sounds Not Working on Mac?' article (updated 2026-12-08; 'After an OS update, the toggle sometimes resets'; 'Quit the app and open it again'). Klack's FAQ answers 'Why doesn't Klack make any sound?' with: make sure Klack has Input Monitoring permission in System Settings > Privacy & Security. Demand sources are user reports on the open-source Thock app (read with gh 2026-12-15): issue 108, 'Only getting audio for modifier keys on Mac after update to 1.23.0', closed by the reporter: 'I removed and re-added Thock from Input Monitoring in system settings and that fixed the issue'; issue 50, where the maintainer says macOS may treat an updated app as a different application, so you may need to remove the existing permissions and re-add them, and users describe the Accessibility permission. Because some apps (Thock in issue 50, earlier Klack versions per Klack's FAQ) use Accessibility rather than Input Monitoring, the video says 'usually under Input Monitoring' and mentions Accessibility and the + button (Klack FAQ: 'If it's not listed, click + to add it'). Keyslam and Klack help pages are kept in verify.docs only, not in sources, so competitor pages are not linked from the description. The Mechvibes GitHub issues found by search either returned 404 (437, 368, 237) or were a keypress crash where a commenter said it was not a permission problem (95), so they were dropped. Keyfeel's page states: the first time you open Keyfeel, macOS asks you to allow it under System Settings, Privacy & Security, Input Monitoring; that is the permission an app needs to be told about key presses made in other apps; without it Keyfeel cannot hear your keyboard and stays silent; it reads the key code, not the character. The recording Mac's own permissions were not read or changed; nothing on this Mac was changed."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Typing sounds on a Mac",
+   "title": "Typing makes no sound",
+   "sub": "The app is running, but your keys are silent.",
+   "narration": "You installed a keyboard sound app on your Mac. It is running in the menu bar, but when you type in other apps, you hear nothing."
+  },
+  {
+   "type": "cause",
+   "text": "A typing sound app needs your permission to hear key presses made in other apps. Without it, the app is never told a key went down.",
+   "narration": "To hear key presses made in other apps, a typing sound app needs your permission, usually under Input Monitoring. Without it, the app is never told that a key was pressed, so it stays silent."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "System Settings",
+   "lines": [
+    "Open System Settings",
+    "Click Privacy & Security",
+    "Click Input Monitoring",
+    "Turn on your typing sound app",
+    "Already on? Quit and reopen the app"
+   ],
+   "ui": "Not listed? Click + to add it. Some apps use Accessibility.",
+   "narration": "Open System Settings and click Privacy and Security in the sidebar. Click Input Monitoring, and turn on your typing sound app. If it is not listed, click the plus button to add it, or check Accessibility, which some apps use instead. If it is already on, quit the app and open it again. After an update, the switch can look on without working. Some people fixed it by removing the app from the list and adding it again."
+  },
+  {
+   "type": "app",
+   "name": "Keyfeel",
+   "line": "Reads key codes, never the characters you type.",
+   "url": "purplelink.llc/keyfeel",
+   "img": "site/keyfeel/img/keyboard-typing.webp",
+   "icon": "site/assets/keyfeel-icon.webp",
+   "narration": "Keyfeel plays recorded keyboard switch sounds as you type. The first time you open it, macOS asks you to allow it under Input Monitoring. It reads which key was pressed, never the characters you type, and you can switch it off again in the same place at any time."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Silent keys?",
+   "after": "Click Input Monitoring",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Typing\nsounds silent?",
+   "lines": [
+    "Click Input Monitoring",
+    "Turn on your typing sound app"
+   ],
+   "hl": "Input Monitoring"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Keyfeel",
+   "line": "Key codes, never characters",
+   "img": "site/keyfeel/img/keyboard-typing.webp",
+   "icon": "site/assets/keyfeel-icon.webp",
+   "zoom": 1.1,
+   "pos": "50% 50%"
+  }
+ }
+}
