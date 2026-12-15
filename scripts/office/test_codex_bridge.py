@@ -93,6 +93,13 @@ class BridgeTests(unittest.TestCase):
         for c in execs:
             self.assertIn("mcp_servers={}", c)
             self.assertIn('sandbox_mode="workspace-write"', c)
+            self.assertFalse(any("writable_roots" in x for x in c))     # a reviewer writes only in its own folder
+
+    def test_a_maker_gets_its_write_dirs(self):
+        self.run_bridge("make it", extra=("--write-dir", "/w/_worktrees", "--write-dir", "/w/Repo/.git"))
+        ex = [c for c in self.calls() if c[0] == "exec"][0]
+        self.assertIn('sandbox_workspace_write.writable_roots=["/w/_worktrees", "/w/Repo/.git"]', ex)
+        self.assertIn("sandbox_workspace_write.network_access=false", ex)
 
     def test_api_key_is_stripped_and_a_non_chatgpt_login_reads_as_not_plan(self):
         env = dict(self.env, FAKE_CX_LOGIN="Logged in using an API key")

@@ -2272,6 +2272,10 @@ class Office:
                "--max-pct", str(self.cfg.get("codex_max_pct", 95))]
         if self.cfg.get("codex_bin"):
             cmd += ["--codex", self.cfg["codex_bin"]]
+        if r.get("codex_write") == "worktrees":    # a maker: branches in office worktrees (git needs the repo's .git)
+            dirs = [d for d in self.cfg.get("worktree_dirs") or [] if Path(d).is_dir()]
+            dirs += [str(Path(rp) / ".git") for rp in self.cfg.get("repos") or [] if (Path(rp) / ".git").is_dir()]
+            cmd += [x for d in dirs for x in ("--write-dir", d)]
         if str(r.get("model", "")).startswith("gpt"):
             cmd += ["--model", r["model"]]
         if w.session_id:

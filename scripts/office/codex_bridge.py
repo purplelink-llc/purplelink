@@ -15,7 +15,9 @@ Safety, all enforced here and not left to the model:
 - No paid credits. The account also holds prepaid credits, which Codex may draw on once the plan is used up. If the
   credit balance ever drops across a turn, the bridge writes STOP_FILE and refuses every later turn until Ben deletes it.
 - Sandbox. workspace-write in the worker's own office folder (its cwd): reads anywhere, writes only there and in /tmp,
-  no network from the shell. No MCP servers. Codex's own tools (web search, image generation) stay on.
+  no network from the shell. No MCP servers. Codex's own tools (web search, image generation) stay on. A maker role
+  (--write-dir) may also write in the office worktrees and their repos' .git, so it can commit on a branch; with no
+  network it can never push, and the manager reviews the branch like any other.
 
 Its error texts never contain the phrases the office reads as "the Claude plan is spent" (autopilot.USAGE_LIMIT), so
 a Codex cap never pauses the Claude workers.
@@ -196,6 +198,8 @@ class Bridge:
             return
         cfg = ["-c", "mcp_servers={}", "-c", 'sandbox_mode="workspace-write"',
                "-c", "sandbox_workspace_write.network_access=false"]
+        if self.a.write_dir:           # a maker role: office worktrees and their repos' .git, so it can branch
+            cfg += ["-c", "sandbox_workspace_write.writable_roots=" + json.dumps(self.a.write_dir)]
         model = ["-m", self.a.model] if self.a.model else []
         if self.thread:
             cmd = [self.a.codex, "exec", "resume", self.thread, "--json", "--skip-git-repo-check", *cfg, *model, text]
@@ -276,6 +280,7 @@ def main(argv=None):
     ap.add_argument("--model")
     ap.add_argument("--max-pct", type=float, default=MAX_PCT)
     ap.add_argument("--stop-file", required=True)
+    ap.add_argument("--write-dir", action="append", default=[])
     Bridge(ap.parse_args(argv)).run()
 
 

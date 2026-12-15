@@ -3365,6 +3365,14 @@ class SwarmTests(Base):
             self.assertTrue(ex and ex[0][-1].endswith("Is PR 1252 right?"))
             with self.assertRaises(ValueError):
                 o.swarm_start("vera", "check 12 pages", "fanout", 12)
+            self.assertNotIn("--write-dir", cmd)
+            (TMP / "_worktrees").mkdir(exist_ok=True)
+            (TMP / "repo" / ".git").mkdir(parents=True, exist_ok=True)
+            o.cfg.update(worktree_dirs=[str(TMP / "_worktrees")], repos=[str(TMP / "repo")])
+            o.workers["vera"].role["codex_write"] = "worktrees"
+            cmd = o.command(o.workers["vera"])
+            self.assertEqual([cmd[i + 1] for i, x in enumerate(cmd) if x == "--write-dir"],
+                             [str(TMP / "_worktrees"), str(TMP / "repo" / ".git")])
         finally:
             for k in ("FAKE_CX_LOG", "CODEX_HOME"):
                 os.environ.pop(k, None)
