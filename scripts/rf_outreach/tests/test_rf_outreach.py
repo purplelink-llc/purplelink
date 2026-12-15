@@ -417,3 +417,9 @@ def test_shouted_twitch_title_still_counts_as_evidence():
     one = [{"kind": "video", "title": "Unleash THE HOUNDS OF WAR!!! | Warhounds", "date": "2026-11-25", "url": "u"}]
     assert len(draft.pick_facts(one, min_facts=1)) == 1
     assert draft.pick_facts(one + [{"kind": "video", "title": "Other!!", "date": "2026-11-20", "url": "u2"}]) == []
+
+
+def test_shouted_handle_is_written_as_a_name():
+    assert draft.greeting_name("LORDJESSIAH1") == "Lordjessiah"
+    assert draft.greeting_name("TitaniumLegman") == "TitaniumLegman"
+    assert draft.greeting_name("XCOM") == "XCOM"
