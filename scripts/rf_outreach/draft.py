@@ -78,6 +78,9 @@ def pick_facts(signals: list, min_facts: int = 2):
 def greeting_name(name: str) -> str:
     n = re.sub(r"\s*\(.*?\)", "", name).strip()
     n = re.sub(r"^The\s+", "", n)
+    if len(n) > 6 and n.isupper():   # short ones (XCOM, NL) are real names
+        # a shouted handle (LORDJESSIAH1) reads like a mail merge; write it as a name, without trailing digits
+        n = re.sub(r"\d+$", "", n).capitalize() or n
     return n or name
 
 
