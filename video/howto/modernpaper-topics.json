@@ -104,7 +104,8 @@
    "modernpaper": "Annotate (highlights, notes, drawings); File > Save Flattened Copy draws them into the page so every reader shows them",
    "since": "1.0.0",
    "page_states_it": true,
-   "status": "open"
+   "status": "open",
+   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only."
   },
   {
    "rank": 6,
@@ -212,15 +213,17 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: many vendor and MacRumors guides, Apple thread; Preview solves it free.",
    "sources": [
-    "https://discussions.apple.com/thread/255703364"
+    "https://forums.macrumors.com/threads/how-to-merge-jpg-files-in-one-pdf-file.1930526/",
+    "https://forums.macrumors.com/threads/what-is-the-easiest-way-to-make-a-pdf-from-photos.1435084/"
    ],
    "manual_fix": "Preview: open all images, View > Thumbnails, File > Print > Save as PDF; or Finder Quick Action > Create PDF",
-   "fix_doc": "https://support.apple.com/guide/preview/prvw1012",
+   "fix_doc": "https://support.apple.com/guide/mac-help/combine-files-into-a-pdf-mchl21ac2368/mac",
    "free_mac_fix": true,
    "modernpaper": "File > Create PDF from Files with the pictures",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "drafted",
+   "publish_note": "2026-12-15: built and passed the gate and the rendered-video check (storyboard video/storyboards/howto/jpg-to-pdf-mac.json, Charlotte narration, video in /Volumes/Archive HDD/Video/purplelink-out/howto-mp-2026-12-15). Nothing was uploaded: howto-publish.py stopped before the first upload with 'automation Chrome is not signed in to an account that manages the channel' (the channel's uploads list was checked read-only afterwards; the newest is from 2026-12-14). After signing the automation Chrome in to YouTube Studio, publish from the kept worktree: cd '/Volumes/Extreme SSD/_worktrees/Purplelink LLC/howto-mp-2026-12-15' && python3 scripts/howto-publish.py jpg-to-pdf-mac  (no upload happened, so a full publish is safe), then set status done and commit the ledger."
   },
   {
    "rank": 12,
