@@ -155,3 +155,50 @@ export async function unsubscribeNewsletter(email, stores) {
   await stores.list.delete(key);
   await stores.unsub.set(key, new Date().toISOString());
 }
+
+/*
+ * Opt-in from the purchase email. Buyers who were not added by a purchase because their checkout could not show the
+ * notice (Managed Payments strips it: every Mac app) or because opt-out is not allowed where they live get one line
+ * in the purchase email with a signed link. Only someone who opens it and presses the button joins, as "confirmed"
+ * (they asked, from their own inbox). The token has its own purpose prefix, so it is not an unsubscribe token and an
+ * unsubscribe token is not an opt-in token.
+ */
+export const OPTIN_ENROLL_RESULTS = new Set(["no_notice", "country"]);
+
+export function newsletterOptinToken(email, secret) {
+  const e = email.trim().toLowerCase();
+  const mac = createHmac("sha256", secret).update(`newsletter-optin|${e}`).digest("hex").slice(0, 32);
+  return `${Buffer.from(e).toString("base64url")}.${mac}`;
+}
+
+/** The address a valid opt-in token names, or null. */
+export function verifyNewsletterOptinToken(token, secret) {
+  if (typeof token !== "string" || token.length > 400 || !secret) return null;
+  const [encoded, mac] = token.split(".");
+  if (!encoded || !mac) return null;
+  let email;
+  try { email = Buffer.from(encoded, "base64url").toString("utf8"); } catch { return null; }
+  if (!normalEmail(email) || normalEmail(email) !== email) return null;
+  const expected = newsletterOptinToken(email, secret).split(".")[1];
+  const a = Buffer.from(mac), b = Buffer.from(expected);
+  return a.length === b.length && timingSafeEqual(a, b) ? email : null;
+}
+
+export function newsletterOptinUrl(email, secret) {
+  return `${SITE_ORIGIN}/.netlify/functions/newsletter-optin?u=${encodeURIComponent(newsletterOptinToken(email, secret))}`;
+}
+
+/**
+ * The purchase-email line for a buyer the purchase did not add (enrollBuyer's result in OPTIN_ENROLL_RESULTS), or
+ * empty text and html. Needs the address and the signing secret; without either it offers nothing.
+ */
+export function newsletterOptinOffer(email, secret, enrollResult) {
+  const e = normalEmail(email);
+  if (!e || !secret || !OPTIN_ENROLL_RESULTS.has(enrollResult)) return { text: "", html: "" };
+  const url = newsletterOptinUrl(e, secret);
+  const line = "About once a month I send a short email with new versions, fixes and any sale.";
+  return {
+    text: `${line} You are not on that list. To join, open this link and press the button:\n${url}\n\n`,
+    html: `<p>${line} You are not on that list. <a href="${url}">Join it</a> if you would like it.</p>`,
+  };
+}

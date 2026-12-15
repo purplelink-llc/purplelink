@@ -13,6 +13,11 @@ Managed Payments strips the checkout notice, so while `STRIPE_MANAGED_PAYMENTS` 
 not added. In production the flag is `all`, which covers the 15 Mac-app products in `MP_TAX_CODES`; the other
 products (Paper Review, kits, Vitae Plus, sheets, photo licences) still show the notice.
 
+Buyers a purchase did not add (no notice under Managed Payments, or opt-out not allowed where they live) get one
+line in the purchase email with a signed opt-in link (`newsletterOptinOffer`, Blobs-delivered products: the Mac apps,
+kits, sheets, calendars). Opening it shows a Join button (`newsletter-optin.mjs`); only pressing it adds the address,
+as `confirmed`, source `purchase-email-optin`. Paper Review emails come from Modal and carry no such line.
+
 ## Each month
 
 1. **Draft (scheduled task `newsletter-monthly-draft`, the 1st of each month at 09:15 ET).** It runs

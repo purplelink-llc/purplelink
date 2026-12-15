@@ -77,11 +77,14 @@ import { issueCode, markUsed, crossSellOffer, expiryText, STORE as BUYER_CODE_ST
 import { registerBuyer, saveReferral, referralText } from "../lib/referrals.mjs";
 import { readBodyText } from "../lib/body.mjs";
 import { currentSecretKey, runWithAccount, setRequestAccount, webhookSecrets } from "../lib/stripe-account.mjs";
-import { enrollBuyer, FOLLOWUP_SUPPRESSED_STORE, NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE } from "../lib/newsletter.mjs";
+import {
+  enrollBuyer, FOLLOWUP_SUPPRESSED_STORE, NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE, newsletterOptinOffer,
+} from "../lib/newsletter.mjs";
 
 /**
  * Newsletter enrollment for a paid order (netlify/lib/newsletter.mjs decides who qualifies). Best effort: it never
- * throws, never changes the response, and logs the outcome code only, never the address.
+ * throws, never changes the response, and logs the outcome code only, never the address. Returns that code ("error"
+ * when it failed), so the purchase email can offer an opt-in link to a buyer the purchase did not add.
  */
 async function newsletterEnroll(session, product) {
   try {
@@ -89,8 +92,10 @@ async function newsletterEnroll(session, product) {
       list: getStore(NEWSLETTER_STORE), unsub: getStore(NEWSLETTER_UNSUB_STORE), followup: getStore(FOLLOWUP_SUPPRESSED_STORE),
     }, { NEWSLETTER_BUYER_OPTOUT: Netlify.env.get("NEWSLETTER_BUYER_OPTOUT") });
     console.log("newsletter enroll", r);
+    return r;
   } catch (_) {
     console.error("newsletter enroll failed");
+    return "error";
   }
 }
 
@@ -662,7 +667,7 @@ export function calendarOffer(productKey, nowMs = Date.now()) {
  * paid buyer with neither the page nor the email is exactly what the alert
  * exists for.
  */
-async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = "", addons = "", buyerCode = null, referralLink = "" } = {}) {
+async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = "", addons = "", buyerCode = null, referralLink = "", newsletter = "" } = {}) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
   const entry = BLOB_DELIVERED_PRODUCTS.get(productKey);
   if (!apiKey || !to || !entry) {
@@ -713,6 +718,10 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
   const xsOffer = crossSellOffer(buyerCode);
   const refOffer = referralText(referralLink);
   if (refOffer.text) refOffer.text += "\n\n";
+  // Buyers the purchase did not put on the newsletter (Managed Payments hides the notice; opt-out not allowed where
+  // they live) get one line with a signed opt-in link. Never breaks the email.
+  let nlOffer = { text: "", html: "" };
+  try { nlOffer = newsletterOptinOffer(to, Netlify.env.get("SUBSCRIBE_SECRET"), newsletter); } catch (_) { /* no line */ }
   const reviewHtmlBlock = reviewApp ? `<p>${reviewAsk}</p>` : "";
   // Mac Suite: say what is on the page, since one link carries six things.
   const suiteText = isSuite
@@ -863,6 +872,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
     calOffer.text +
     xsOffer.text +
     refOffer.text +
+    nlOffer.text +
     `Purplelink LLC, Atlanta, Georgia`;
   const html =
     `<p>Thanks for buying ${entry.name}.</p>` +
@@ -887,6 +897,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
     calOffer.html +
     xsOffer.html +
     refOffer.html +
+    nlOffer.html +
     `<p>Purplelink LLC, Atlanta, Georgia</p>`;
   try {
     const resp = await fetch(RESEND_API_URL, {
@@ -1437,10 +1448,10 @@ async function handleStripeEvent(request, context, trace = {}) {
     const deliverMeta = deliverSession.metadata || {};
     // A buyer who later lets another checkout expire must not get a "you did not finish" email.
     try { await markBought(getStore(RECOVERY_STORE), rawProduct, email, entitledParts(rawProduct, deliverMeta)); } catch (_) { /* best effort */ }
-    await newsletterEnroll(session, rawProduct);
+    const enrolled = await newsletterEnroll(session, rawProduct);
     const buyerCode = await buyerCodeFor(deliverSession, rawProduct, email);
     const ref = await referralFor(session, rawProduct, email, backendSecret);
-    const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "" });
+    const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "", newsletter: enrolled });
     if (!email) {
       const entry = BLOB_DELIVERED_PRODUCTS.get(rawProduct);
       await alertNoBuyerEmail(sessionId, rawProduct, entry ? `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}` : "");
