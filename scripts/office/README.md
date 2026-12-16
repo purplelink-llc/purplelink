@@ -490,3 +490,24 @@ are refused (Codex has no subagents).
   since a headless turn has no one to approve them.
 - Config (`autopilot.json`): `codex_bin` (default: the CLI inside ChatGPT.app on the SSD), `codex_max_pct`. A role
   `model:` that starts with `gpt` is passed to Codex; anything else uses Codex's own default model.
+
+## Shared outage breaker (health.py)
+
+On 2026-12-15 six workers failed at start for hours on one cause that was not theirs, and the office kept starting
+them every five minutes. `health.py` now tells a shared outage from one worker's own fault.
+
+- Each failed run that ends in under a second with no output gets a fingerprint: exit code plus the error text with
+  timestamps, ids and paths removed. The check runs when the process exits.
+- Two different workers with the same fingerprint within 120 seconds open one incident (`incident-open` in the log,
+  `incidents` in `/api/state` and `state.json`). Starts of backlog items, self-starts and manager reviews on the
+  affected engine pause for 10 minutes, or until a usage reset time the error text names. Then one probe start runs.
+  A failed probe waits 10, 20, 40 and then 60 minutes; a clean run closes the incident (`incident-close`). A Codex
+  outage does not stop Claude workers, and the other way round, unless the same failure shows on both engines.
+- The same fingerprint three times in a row on one worker, with no other worker failing, quarantines that worker
+  (`quarantine`): its backlog keeps its items and only Ben's own tasks start it. A change to its role file, a message
+  from Ben or a clean run lifts it (`unquarantine`). Incident failures never count toward quarantine.
+- Ben's own tasks are never held back by either one. The cause is never guessed: the log carries the fingerprint and a
+  short sample of the text, nothing more.
+
+Switch it off with `"health_breaker": false` in `~/.purplelink/office/autopilot.json`. Tests: `test_health.py`,
+including a replay of the 2026-12-15 outage from the live log.
