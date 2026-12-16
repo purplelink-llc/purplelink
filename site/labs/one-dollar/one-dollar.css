@@ -9,7 +9,10 @@
 .od a:focus-visible,
 .od summary:focus-visible,
 .od .btn:focus-visible,
-.od-sharebox input:focus-visible {
+.od-sharebox input:focus-visible,
+.od-form input:focus-visible,
+.od-form select:focus-visible,
+.od-form textarea:focus-visible {
   outline: 3px solid var(--purple);
   outline-offset: 3px;
   border-radius: 0.375rem;
@@ -17,7 +20,10 @@
 :where(:root:not([data-theme="light"])) .od a:focus-visible,
 :where(:root:not([data-theme="light"])) .od summary:focus-visible,
 :where(:root:not([data-theme="light"])) .od .btn:focus-visible,
-:where(:root:not([data-theme="light"])) .od-sharebox input:focus-visible { outline-color: oklch(84% 0.1 310); }
+:where(:root:not([data-theme="light"])) .od-sharebox input:focus-visible,
+:where(:root:not([data-theme="light"])) .od-form input:focus-visible,
+:where(:root:not([data-theme="light"])) .od-form select:focus-visible,
+:where(:root:not([data-theme="light"])) .od-form textarea:focus-visible { outline-color: oklch(84% 0.1 310); }
 
 .od-kicker {
   margin: 0 0 0.5rem;
@@ -242,3 +248,41 @@
   border-bottom: 1px solid var(--line);
 }
 .od-table th { color: var(--muted); font-weight: 600; font-size: 0.85rem; }
+
+/* Giver notes: the optional form on the thanks page and the public list on the main page. */
+.od-section[hidden] { display: none; }
+.od-form { display: grid; gap: 1rem; margin-top: 1rem; max-width: 34rem; }
+.od-field { display: grid; gap: 0.35rem; }
+.od-field[hidden] { display: none; }
+.od-field label { font-weight: 600; }
+.od-form input[type="text"],
+.od-form select,
+.od-form textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+.od-form textarea { resize: vertical; min-height: 5.5rem; line-height: 1.5; }
+.od-hint { margin: 0; font-size: 0.9rem; color: var(--muted); }
+.od-check { display: flex; gap: 0.6rem; align-items: flex-start; }
+.od-check input { width: 1.25rem; height: 1.25rem; margin-top: 0.2rem; flex: none; accent-color: var(--purple); }
+.od-check label { line-height: 1.5; }
+.od-formrow { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+.od-formrow .btn { min-height: 2.75rem; }
+.od-n-status { margin: 0; }
+.od-notes-lead { margin: 0 0 1rem; color: var(--muted); }
+.od-notelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.od-notelist li {
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+.od-note-why { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.od-note-by { margin: 0.4rem 0 0; font-size: 0.9rem; color: var(--muted); }

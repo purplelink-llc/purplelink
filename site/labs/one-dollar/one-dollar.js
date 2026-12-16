@@ -112,6 +112,7 @@
     setText("d-chmode", attr ? (s.channelGiftsMode === "live" ? "gifts" : "test gifts") : "gifts cannot be traced to a channel");
     fillRows("d-channels", s.channels, [(r) => r.channel, (r) => num(r.visitors), (r) => (attr ? num(r.gifts) : "n/a"), (r) => (attr ? pct(r.conversion) : "n/a")], "No data yet");
     fillRows("d-countries", s.countries, [(r) => regionName(r.country), (r) => num(r.visitors)], "No data yet");
+    renderNotes(s.notes);
     setText("d-starts", num(s.checkoutStarts));
     setText("d-refvisitors", num(s.referredVisitors));
     setText("d-refcontrib", attr ? num(s.live.referred) : "n/a");
@@ -146,6 +147,26 @@
       give.disabled = off;
       give.setAttribute("aria-describedby", off ? "od-mode" : "od-pre");
     }
+  }
+
+  // Public notes from givers who ticked the consent box. Text goes in through textContent only.
+  function renderNotes(notes) {
+    const box = $("od-notes"), list = $("od-notelist");
+    if (!box || !list) return;
+    list.replaceChildren();
+    const rows = Array.isArray(notes) ? notes : [];
+    for (const n of rows) {
+      if (!n || typeof n.why !== "string" || !n.why) continue;
+      const li = document.createElement("li");
+      const why = document.createElement("p");
+      why.className = "od-note-why";
+      why.textContent = n.why;
+      li.append(why);
+      const by = [typeof n.name === "string" ? n.name : "", typeof n.place === "string" ? n.place : ""].filter(Boolean).join(", ");
+      if (by) { const p = document.createElement("p"); p.className = "od-note-by"; p.textContent = by; li.append(p); }
+      list.append(li);
+    }
+    box.hidden = list.children.length === 0;
   }
 
   let loaded = false;
@@ -259,6 +280,37 @@
 
   if (params.get("cancelled") === "1") showError("Checkout was cancelled. Nothing was charged.");
 
+  // Optional note on the thanks page. It appears only once the receipt shows a recorded gift, and the receipt never waits for it.
+  let noteBound = false;
+  function showNoteForm(session) {
+    const sec = $("od-note-section"), form = $("od-note-form");
+    if (!sec || !form || noteBound) return;
+    noteBound = true;
+    sec.hidden = false;
+    const why = $("od-n-why"), left = $("od-n-why-count"), heard = $("od-n-heard");
+    const count = () => { const n = 280 - Array.from(why.value).length; left.textContent = `${n} character${n === 1 ? "" : "s"} left`; };
+    why.addEventListener("input", count);
+    heard.addEventListener("change", () => { $("od-n-other-wrap").hidden = heard.value !== "other"; });
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const send = $("od-n-send");
+      setText("od-n-ok", "");
+      setText("od-n-err", "");
+      send.disabled = true;
+      const fields = {
+        name: $("od-n-name").value, place: $("od-n-place").value, why: why.value,
+        heard: heard.value, other: $("od-n-other").value, consent: $("od-n-consent").checked,
+      };
+      try {
+        const r = await post({ action: "note", session_id: session, fields });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok && d.saved) setText("od-n-ok", d.public ? "Saved. Thank you. It will show on the page within a minute." : "Saved. Thank you.");
+        else setText("od-n-err", r.status === 400 && d.error === "Nothing to save." ? "There is nothing to send yet. You can skip this." : d.error || "It could not be saved. Try again.");
+      } catch { setText("od-n-err", "No connection. Try again."); }
+      send.disabled = false;
+    });
+  }
+
   if (document.querySelector('[data-page="thanks"]')) {
     // The Buy Me a Coffee route never lands here. Only a Stripe session or payment intent id can show a receipt.
     // A wallet payment that needed a redirect comes back with Stripe's payment_intent parameter instead.
@@ -270,6 +322,7 @@
         const r = await fetch(`${API}?receipt=${encodeURIComponent(session)}`);
         const d = await r.json().catch(() => ({}));
         if (r.ok && d.number) {
+          showNoteForm(session);
           setText("od-receipt", d.mode === "test" ? `Test payment received. You are test contributor #${num(d.number)}. No real money moved.` : `Your dollar arrived. You are contributor #${num(d.number)}.`);
           return;
         }

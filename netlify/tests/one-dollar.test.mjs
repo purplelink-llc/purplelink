@@ -4,7 +4,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { createHandler, checkoutMode, walletMode, verifyStripeSignature, verifyBmcSignature, FEE_CENTS } from "../functions/one-dollar.mjs";
+import { createHandler, checkoutMode, walletMode, verifyStripeSignature, verifyBmcSignature, FEE_CENTS, cleanText } from "../functions/one-dollar.mjs";
 
 function memoryStore() {
   const data = new Map();
@@ -470,4 +470,85 @@ test("wallet webhook ignores Checkout-route intents, other products, wrong amoun
   assert.equal((await j(intentEvent("pi_3WrongAmount0001", {}, false, { amount_received: 500 }))).ignored, "not paid");
   assert.equal((await j(intentEvent("pi_3NotDoneYet00001", {}, false, { status: "processing" }))).ignored, "not paid");
   assert.equal([...mem.data.keys()].some((k) => k.startsWith("paid/")), false);
+});
+
+// ---- Giver notes -----------------------------------------------------------------------------------------------
+const noteOf = (id, fields, extra = {}) => post({ action: "note", session_id: id, fields, ...extra });
+const GIFT = "cs_test_bbbbbbbbbbbb", LIVE_GIFT = "cs_live_aaaaaaaaaaaa";
+
+test("note: refused without a recorded gift, junk ids and refunded gifts", async () => {
+  assert.equal((await noteOf(GIFT, { why: "hi" })).status, 404);
+  assert.equal((await noteOf("../../etc", { why: "hi" })).status, 400);
+  assert.equal([...mem.data.keys()].filter((k) => k.startsWith("note/")).length, 0);
+  await signed(paidEvent(LIVE_GIFT, {}, true));
+  await signed({ type: "charge.refunded", livemode: true, data: { object: { refunded: true, payment_intent: "pi_aaaaaa" } } });
+  assert.equal((await noteOf(LIVE_GIFT, { why: "hi" })).status, 404);
+});
+
+test("note: accepted for a recorded gift, stored with a timestamp, replaced by a later submit, nothing to save is refused", async () => {
+  await signed(paidEvent(GIFT));
+  const r = await noteOf(GIFT, { name: "Sam", place: "Lyon", why: "Curious.", heard: "reddit", consent: false });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { saved: true, replaced: false, public: false });
+  const rec = JSON.parse(mem.data.get(`note/test/${GIFT}`));
+  assert.equal(rec.t, clock);
+  assert.equal(rec.name, "Sam");
+  assert.equal(mem.data.has(`heard/test/reddit/${GIFT}`), true);
+  const r2 = await noteOf(GIFT, { name: "Sam", why: "Changed my mind.", heard: "friend", consent: true });
+  assert.equal((await r2.json()).replaced, true);
+  assert.equal(mem.data.has(`heard/test/reddit/${GIFT}`), false, "old channel key is removed");
+  assert.equal(mem.data.has(`heard/test/friend/${GIFT}`), true);
+  assert.equal([...mem.data.keys()].filter((k) => k.startsWith(`note/`)).length, 1, "one note per gift");
+  assert.equal((await noteOf(GIFT, { name: "  ", why: "", heard: "nonsense" })).status, 400);
+});
+
+test("note: every field is cleaned and capped, unknown channels are dropped, rate limit is honoured", async () => {
+  await signed(paidEvent(GIFT));
+  const long = "x".repeat(500);
+  await noteOf(GIFT, { name: `A\u0000B\u202eC${long}`, place: long, why: `line1\nline2\u0007${long}`, heard: "other", other: long, consent: true });
+  const rec = JSON.parse(mem.data.get(`note/test/${GIFT}`));
+  assert.ok(Array.from(rec.name).length <= 40 && !/[\u0000\u202e]/.test(rec.name) && rec.name.startsWith("A B C"));
+  assert.equal(Array.from(rec.place).length, 60);
+  assert.equal(Array.from(rec.why).length, 280);
+  assert.ok(rec.why.startsWith("line1 line2 "));
+  assert.equal(Array.from(rec.other).length, 80);
+  assert.equal(cleanText(12, 5), "");
+  assert.equal(cleanText("😀".repeat(10), 3), "😀😀😀");
+  limited = true;
+  assert.equal((await noteOf(GIFT, { why: "again" })).status, 429);
+});
+
+test("note: stats list only consented notes (newest first), count channels without text, and hide refunded gifts", async () => {
+  envVars.ONE_DOLLAR_STRIPE_SECRET_KEY = "sk_live_real"; envVars.ONE_DOLLAR_LIVE = "on";
+  const ids = ["cs_live_aaaaaaaaaaaa", "cs_live_bbbbbbbbbbbb", "cs_live_cccccccccccc", "cs_live_dddddddddddd"];
+  for (const id of ids) { clock += 1000; await signed(paidEvent(id, {}, true)); }
+  clock += 1000; await noteOf(ids[0], { name: "Ann", place: "Oslo", why: "First one.", heard: "tiktok", consent: true });
+  clock += 1000; await noteOf(ids[1], { name: "Private", place: "Hidden", why: "Do not show.", heard: "tiktok", consent: false });
+  clock += 1000; await noteOf(ids[2], { name: "Cy", place: "Perth", why: "<img src=x onerror=alert(1)>", heard: "other", other: "a podcast", consent: true });
+  clock += 1000; await noteOf(ids[3], { name: "Dee", why: "Refunded soon.", consent: true });
+  clock += 1000; await signed({ type: "charge.refunded", livemode: true, data: { object: { refunded: true, payment_intent: `pi_${ids[3].slice(-6)}` } } });
+  const s = await (await get("stats")).json();
+  assert.deepEqual(s.notes.map((n) => n.name), ["Cy", "Ann"]);
+  assert.equal(s.notes[0].why, "<img src=x onerror=alert(1)>", "stored as plain text; the page uses textContent");
+  assert.deepEqual(Object.keys(s.notes[0]).sort(), ["name", "place", "why"]);
+  assert.deepEqual(s.heardFrom, [{ channel: "tiktok", count: 2 }, { channel: "other", count: 1 }]);
+  const text = JSON.stringify(s);
+  assert.ok(!text.includes("Do not show") && !text.includes("Private") && !text.includes("a podcast"));
+});
+
+test("note: stats keep at most 20 public notes", async () => {
+  for (let i = 0; i < 23; i++) {
+    const id = `cs_test_n${String(i).padStart(11, "0")}`;
+    clock += 1000; await signed(paidEvent(id));
+    clock += 1000; await noteOf(id, { name: `N${i}`, why: `why ${i}`, consent: true });
+  }
+  const s = await (await get("stats")).json();
+  assert.equal(s.notes.length, 20);
+  assert.equal(s.notes[0].name, "N22");
+});
+
+test("note: no IP address or other request detail is stored anywhere", async () => {
+  await signed(paidEvent(GIFT));
+  await post({ action: "note", session_id: GIFT, fields: { why: "ok", consent: true } }, { "x-nf-client-connection-ip": "203.0.113.77", "x-forwarded-for": "203.0.113.77", "user-agent": "UniqueAgent/9.9" });
+  for (const [k, v] of mem.data) assert.ok(!/203\.0\.113\.77|UniqueAgent/.test(k + v), `leaked in ${k}`);
 });

@@ -39,6 +39,7 @@
  *   POST {action:"visit"}    count a unique visitor (random browser id, no IP or email stored)
  *   POST {action:"checkout"} create a $1 Stripe Checkout Session, answer {url}
  *   POST {action:"intent"}   wallet button: create a $1 PaymentIntent, answer {clientSecret}
+ *   POST {action:"note"}     optional note from a giver (thanks page): see "Giver notes" below
  *   POST (Stripe-Signature)  Stripe webhook: checkout.session.completed / async_payment_succeeded /
  *                            payment_intent.succeeded (wallet only) / charge.refunded
  *
@@ -47,6 +48,10 @@
  *   g/<CC>/<vid>                  visitor's country (ISO code from Netlify geo; shown only in groups of 5 or more)
  *   k/<mode>/<vid>                visitor who opened checkout in that mode (abandonment = 1 - paid / opened)
  *   paid/<mode>/<ms13>.<session>  one paid contribution   rp/<mode>/<session> paid contribution that came by referral
+ *   note/<mode>/<gift>            optional giver note {t, name, place, why, heard, other, consent, pn}. One per gift: a later
+ *                                 submit replaces the earlier one (so a giver can fix it). Never holds an IP or an email.
+ *   heard/<mode>/<channel>/<gift> "where did you see this" answer, one key per note (counts only; free text is never public)
+ *   pn/<mode>/<ms13>.<gift>       a note whose giver ticked "you may show this"; the newest 20 are listed in ?stats
  *   s/<session>                   session record (idempotency, receipt)   pi/<payment_intent>  -> session id
  *   refund/<mode>/<session>       refunded contribution. Its paid/ key stays, so contributor numbers never change and
  *                                 Stripe's kept fee is still counted.
@@ -80,6 +85,17 @@ const INTENT = /^pi_[A-Za-z0-9]{10,200}$/;
 const PUBLISHABLE = /^pk_(test|live)_[A-Za-z0-9]{10,200}$/;
 const BMC_URL = /^https:\/\/(www\.)?buymeacoffee\.com\/[A-Za-z0-9_-]{1,64}\/?$/;
 const MAX_GIFT_CENTS = 100_000;
+// Giver notes. Every field is optional and capped by code points.
+export const HEARD_CHANNELS = ["tiktok", "youtube", "instagram", "facebook", "linkedin", "bluesky", "threads", "mastodon", "reddit", "friend", "news", "search", "other"];
+export const NOTE_CAPS = { name: 40, place: 60, why: 280, other: 80 };
+const NOTES_PUBLIC_MAX = 20;
+/** Plain text from untrusted input: control, line-separator and bidi-override characters become spaces, runs of
+ * whitespace collapse, and the result is cut to `max` code points. */
+export function cleanText(v, max) {
+  if (typeof v !== "string") return "";
+  const t = v.replace(/[\p{Cc}\u2028\u2029\u202a-\u202e\u2066-\u2069\u200b-\u200f\ufeff]/gu, " ").replace(/\s+/g, " ").trim();
+  return Array.from(t).slice(0, max).join("").trim();
+}
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|curl|wget|python|node-fetch|go-http/i;
 
 const json = (body, status = 200, extra = {}) =>
@@ -197,13 +213,26 @@ async function keysWith(store, prefix) {
 
 export async function computeStats(store, mode, now, spendCents = 0, via = "stripe", isolated = false) {
   const giftMode = mode === "live" ? "live" : "test";
-  const [visitors, referredVisitors, liveStarts, testStarts, livePaidKeys, testPaidAll, liveRef, testRef, liveRefundKeys, testRefunds, geoKeys, utmKeys, utmGiftKeys, otherTips] = await Promise.all([
+  const [visitors, referredVisitors, liveStarts, testStarts, livePaidKeys, testPaidAll, liveRef, testRef, liveRefundKeys, testRefunds, geoKeys, utmKeys, utmGiftKeys, otherTips, heardKeys, publicKeys, modeRefundKeys] = await Promise.all([
     countPrefix(store, "v/"), countPrefix(store, "r/"), countPrefix(store, "k/live/"), countPrefix(store, "k/test/"),
     keysWith(store, "paid/live/"), countPrefix(store, "paid/test/"),
     countPrefix(store, "rp/live/"), countPrefix(store, "rp/test/"), keysWith(store, "refund/live/"), countPrefix(store, "refund/test/"),
     keysWith(store, "g/"), keysWith(store, "u/"), keysWith(store, `pu/${giftMode}/`),
     isolated ? countPrefix(store, "tip/live/") : Promise.resolve(0),
+    keysWith(store, `heard/${giftMode}/`), keysWith(store, `pn/${giftMode}/`), keysWith(store, `refund/${giftMode}/`),
   ]);
+  const refunded = new Set(modeRefundKeys.map((k) => giftOf(k).id));
+  const publicNotes = [];
+  // Newest first. A refunded gift's note is dropped, and only notes whose giver ticked the consent box are ever listed.
+  for (const k of publicKeys.slice().reverse().slice(0, NOTES_PUBLIC_MAX * 2)) {
+    if (publicNotes.length >= NOTES_PUBLIC_MAX) break;
+    const id = /^[0-9]+\.(.+)$/.exec(k.split("/")[2] || "")?.[1];
+    if (!id || refunded.has(id)) continue;
+    const n = await store.get(`note/${giftMode}/${id}`, { type: "json" }).catch(() => null);
+    if (n && n.consent === true && n.why) publicNotes.push({ name: n.name || "", place: n.place || "", why: n.why });
+  }
+  const heardCounts = countBy(heardKeys, 2);
+  const heardFrom = HEARD_CHANNELS.filter((c) => heardCounts.get(c)).map((c) => ({ channel: c, count: heardCounts.get(c) })).sort((a, b) => b.count - a.count || a.channel.localeCompare(b.channel));
   const livePaidAll = livePaidKeys.length, liveRefunds = liveRefundKeys.length;
   const livePaid = livePaidAll - liveRefunds;
   const testPaid = testPaidAll - testRefunds;
@@ -240,6 +269,8 @@ export async function computeStats(store, mode, now, spendCents = 0, via = "stri
     countries: countryGroups(geoKeys),
     channels: channelGroups(utmKeys, utmGiftKeys),
     channelGiftsMode: giftMode,
+    heardFrom,
+    notes: publicNotes,
     feePerDollarCents: feeFor(via === "bmc" ? "bmc_x" : "cs_x", AMOUNT_CENTS),
     updated: new Date(now).toISOString(),
   };
@@ -285,6 +316,35 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     const keys = await keysWith(s, `paid/${rec.mode}/`);
     const idx = keys.findIndex((k) => k.includes(`.${session}.`));
     return json({ number: idx + 1, mode: rec.mode, ref: rec.vid ? refOf(rec.vid) : null });
+  }
+
+  /** Optional note from a giver. Accepted only for a recorded, unrefunded gift (same lookup as the receipt). One note per
+   * gift: a later submit replaces the earlier one. Fields are cleaned and capped; no IP and no email is ever stored. */
+  async function note(body, request) {
+    const id = String(body.session_id || body.payment_intent || "");
+    if (!SESSION.test(id) && !INTENT.test(id)) return json({ error: "Unknown gift." }, 400);
+    if (await overLimit(clientIp(request))) return json({ error: "Too many tries today. Try again tomorrow." }, 429);
+    const s = store();
+    const rec = await s.get(`s/${id}`, { type: "json" });
+    if (!rec || rec.refunded || (rec.mode !== "live" && rec.mode !== "test")) return json({ error: "No recorded gift for this note." }, 404);
+    const f = body.fields && typeof body.fields === "object" ? body.fields : {};
+    const name = cleanText(f.name, NOTE_CAPS.name), place = cleanText(f.place, NOTE_CAPS.place), why = cleanText(f.why, NOTE_CAPS.why);
+    const heard = HEARD_CHANNELS.includes(f.heard) ? f.heard : "";
+    const other = heard === "other" ? cleanText(f.other, NOTE_CAPS.other) : "";
+    // Nothing is shown unless the box is ticked and there is a reason to show.
+    const consent = f.consent === true && Boolean(why);
+    if (!name && !place && !why && !heard) return json({ error: "Nothing to save." }, 400);
+    const key = `note/${rec.mode}/${id}`;
+    const old = await s.get(key, { type: "json" }).catch(() => null);
+    if (old?.pn) await s.delete(old.pn).catch(() => {});
+    if (old?.heard) await s.delete(`heard/${rec.mode}/${old.heard}/${id}`).catch(() => {});
+    const t = now();
+    const pn = consent ? `pn/${rec.mode}/${String(t).padStart(13, "0")}.${id}` : "";
+    await s.setJSON(key, { t, name, place, why, heard, other, consent, pn });
+    if (heard) await s.set(`heard/${rec.mode}/${heard}/${id}`, "1");
+    if (pn) await s.set(pn, "1");
+    await s.delete("stats-cache").catch(() => {});
+    return json({ saved: true, replaced: Boolean(old), public: consent });
   }
 
   async function visit(body, request, context) {
@@ -559,6 +619,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       if (body.action === "visit") return await visit(body, request, context);
       if (body.action === "checkout") return await checkout(body, request);
       if (body.action === "intent") return await intent(body, request);
+      if (body.action === "note") return await note(body, request);
       return json({ error: "Unknown action." }, 400);
     } catch (err) {
       console.error("one-dollar: failed", err?.message);
