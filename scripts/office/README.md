@@ -480,7 +480,8 @@ are refused (Codex has no subagents).
   while used % is under the share of the window that has passed plus 10, and below `codex_max_pct` (default 95).
 - Paid credits: the account also holds prepaid credits. If the balance ever falls, during a turn or between turns,
   the bridge writes `~/.purplelink/office/CODEX-STOP` and refuses every turn until Ben deletes that file.
-  Balances are compared only under the same account and plan (`auth.json` account id + `plan_type`), and a reading
+  Balances are compared only under the same sign-in and plan (`auth.json`'s modification time + `plan_type`; the
+  file's contents are never read), and a reading
   older than the last sign-in is never compared, so switching Codex to another account or workspace starts a new
   baseline instead of reading as a drain.
 - Maker roles: `codex_write: worktrees` also lets Codex write in the office worktrees and the `.git` of each repo in

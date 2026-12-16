@@ -14,9 +14,10 @@ Safety, all enforced here and not left to the model:
   over MAX_PCT, so the plan lasts to its reset and is never run past.
 - No paid credits. The account also holds prepaid credits, which Codex may draw on once the plan is used up. If the
   credit balance ever drops across a turn, the bridge writes STOP_FILE and refuses every later turn until Ben deletes it.
-  Each balance is tagged with the account and plan it was read under (auth.json account_id + rate_limits plan_type);
-  readings under different tags are never compared, and a reading older than the last sign-in is not trusted. A
-  switch of account or workspace therefore starts a new baseline instead of reading as a drain (2026-12-16: a move
+  Each balance is tagged with the sign-in and plan it was read under (auth.json's modification time + rate_limits
+  plan_type; the file's contents are never read); readings under different tags are never compared, and a reading
+  older than the last sign-in is not trusted. A switch of account or workspace therefore starts a new baseline
+  instead of reading as a drain (2026-12-16: a move
   from the "go" plan with $246.40 of credits to a "team" workspace with none read as $246.40 spent).
 - Sandbox. workspace-write in the worker's own office folder (its cwd): reads anywhere, writes only there and in /tmp,
   no network from the shell. No MCP servers. Codex's own tools (web search, image generation) stay on. A maker role
@@ -27,7 +28,6 @@ Its error texts never contain the phrases the office reads as "the Claude plan i
 a Codex cap never pauses the Claude workers.
 """
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -94,24 +94,18 @@ def latest_reading(home=CODEX_HOME):
 
 
 def sign_in(home=CODEX_HOME):
-    """-> (fingerprint of the account_id, epoch of the last sign-in or token refresh) from auth.json; (None, None) when unreadable.
-    Only the account id is read, never a token."""
+    """-> (label, epoch) of the current Codex sign-in, from auth.json's modification time; (None, None) when missing.
+    A switch of account or workspace always rewrites auth.json, so a new label means "maybe another account". The
+    file's contents (tokens, account id) are never read."""
     try:
-        a = json.loads((home / "auth.json").read_text())
-    except (OSError, ValueError):
+        t = (home / "auth.json").stat().st_mtime
+    except OSError:
         return None, None
-    raw = ((a.get("tokens") or {}).get("account_id")) if isinstance(a, dict) else None
-    # Only a short fingerprint leaves this function: it is all the tag needs, and nothing from auth.json is stored.
-    acct = hashlib.sha256(str(raw).encode()).hexdigest()[:12] if raw else None
-    try:
-        t = datetime.fromisoformat(str(a.get("last_refresh")).replace("Z", "+00:00")).timestamp()
-    except ValueError:
-        t = None
-    return acct, t
+    return str(int(t)), t
 
 
 def tag(rl, acct):
-    """The account and plan a balance belongs to. Balances under different tags are never compared."""
+    """The sign-in and plan a balance belongs to. Balances under different tags are never compared."""
     return "%s:%s" % (acct or "?", (rl or {}).get("plan_type") or "?")
 
 
