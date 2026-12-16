@@ -528,6 +528,14 @@
     <summary>A workflow for tracking word count, readability scores and writing-style flags across thesis chapters using Purplelink's free Word Counter, with a CSV export to compare drafts over time.</summary>
   </entry>
   <entry>
+    <title>Overleaf alternative Mac 2026: offline editors</title>
+    <link href="https://purplelink.llc/guides/overleaf-alternative-mac/"/>
+    <id>https://purplelink.llc/guides/overleaf-alternative-mac/</id>
+    <published>2026-09-24T12:00:00Z</published>
+    <updated>2026-12-06T12:00:00Z</updated>
+    <summary>An honest comparison of offline LaTeX editors for Mac as alternatives to Overleaf: TeXShop, TeXstudio, Texifier, VS Code with LaTeX Workshop, Emacs or Vim, and ModernTex, with steps for moving a project off Overleaf and a hybrid workflow for co-authored papers.</summary>
+  </entry>
+  <entry>
     <title>Methodology problems peer reviewers flag, and how to fix them</title>
     <link href="https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/"/>
     <id>https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/</id>

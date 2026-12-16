@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Overleaf alternative Mac 2026: offline editors | Purplelink</title>
+    <meta name="description" content="Offline Overleaf alternatives for Mac in 2026: TeXShop, TeXstudio, Texifier, VS Code and ModernTex, plus when to stay on Overleaf and how to move.">
+    <link rel="canonical" href="https://purplelink.llc/guides/overleaf-alternative-mac/">
+    <meta property="og:title" content="Overleaf alternative Mac 2026: offline editors">
+    <meta property="og:description" content="When Overleaf is still the right tool, what you gain by writing LaTeX locally on a Mac, nine options compared, and how to move a project over.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/overleaf-alternative-mac/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/overleaf-alternative-mac.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Overleaf alternative Mac 2026: offline editors">
+    <meta name="twitter:description" content="When Overleaf is still the right tool, what you gain by writing LaTeX locally on a Mac, nine options compared, and how to move a project over.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/overleaf-alternative-mac.png">
+    <meta name="twitter:image:alt" content="Overleaf alternatives for Mac, comparison guide">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Article",
+          "headline": "Overleaf alternative Mac 2026: offline editors",
+          "description": "An honest comparison of offline LaTeX editors for Mac as alternatives to Overleaf: TeXShop, TeXstudio, Texifier, VS Code with LaTeX Workshop, Emacs or Vim, and ModernTex, with steps for moving a project off Overleaf and a hybrid workflow for co-authored papers.",
+          "author": { "@id": "https://purplelink.llc/about/#person" },
+          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "datePublished": "2026-09-24",
+          "dateModified": "2026-12-14",
+          "image": "https://purplelink.llc/assets/og/overleaf-alternative-mac.png",
+          "mainEntityOfPage": "https://purplelink.llc/guides/overleaf-alternative-mac/"
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home",   "item": "https://purplelink.llc/" },
+            { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://purplelink.llc/guides/" },
+            { "@type": "ListItem", "position": 3, "name": "Overleaf alternative for Mac", "item": "https://purplelink.llc/guides/overleaf-alternative-mac/" }
+          ]
+        }
+      ]
+    }
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is there an offline version of Overleaf for Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Overleaf is a web app and there is no Overleaf desktop app for macOS. Overleaf does publish an open-source Community Edition that a lab or department can host on its own server, but that is still a website. Writing LaTeX offline on a Mac means installing a TeX distribution such as MacTeX or TinyTeX and using a local editor. One unofficial option: Underleaf, a free Mac app from an independent developer, opens a folder of Overleaf projects offline and syncs them with Git. It needs Overleaf's premium Git access and a local TeX Live."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the best free Overleaf alternative for Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "TeXShop, for most people. It is free, it installs with MacTeX, and it has a synced PDF preview. TeXstudio is the free choice if you also work on Windows or Linux, and VS Code with the LaTeX Workshop extension is the free choice if you already write code in VS Code."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I keep using Overleaf with co-authors and edit on my Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The project is the same set of .tex, .bib and image files either way. Overleaf's Git integration and GitHub sync let you pull the project to your Mac, edit locally and push back. However, both are premium features, available on paid plans and through many institutional licences. On a free account you can download the source as a zip and upload changed files by hand."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Will my Overleaf project compile the same way on my Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Usually, once you match three settings. Use the same compiler Overleaf used (pdfLaTeX, XeLaTeX or LuaLaTeX), run Biber if the project uses biblatex, and enable shell escape if it uses packages such as minted. Fonts called by name under XeLaTeX or LuaLaTeX must also be installed on the Mac."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does ModernTex have real-time collaboration like Overleaf?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. ModernTex is a single-user Mac app. Your files are ordinary files on disk, so you can share them through whatever you already use, but two people cannot type in the same document at the same time. If you need that, keep Overleaf for the shared draft."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need the full 6.4 GB MacTeX install?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. BasicTeX (134 MB) and TinyTeX (about 67 MB) are much smaller and install missing packages on demand with tlmgr. Full MacTeX is the easiest option if you have the disk space, because every package a template might load is already there."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">Comparison</p>
+        <h1 class="post-title">Overleaf alternative Mac 2026: offline editors</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-09-24">September 24, 2026</time>, updated <time datetime="2026-12-14">December 14, 2026</time></p>
+        <p class="post-lede">The best Overleaf alternative on a Mac is a local TeX distribution (MacTeX or TinyTeX) plus a native editor. Choose TeXShop if you want free and standard, and Texifier or ModernTex if you want a modern paid Mac app. Keep Overleaf for any draft that co-authors edit at the same time.</p>
+      </div>
+
+      <article class="post-body">
+        <p><strong>Disclosure up front:</strong> Purplelink makes ModernTex, one of the editors compared here. I have tried to write this the way I would want to read it. <a href="https://www.overleaf.com/" rel="noopener">Overleaf</a> is the right tool for a lot of work, and the free options below are good enough for most people. ModernTex's entry covers what the app does today, including what it does not do.</p>
+
+        <h2>When Overleaf is the right choice</h2>
+        <p>People go looking for an Overleaf alternative after a slow compile, a timeout on the free tier, or a flight with no Wi-Fi. Before you switch, be clear about what Overleaf does better than anything you can install.</p>
+        <ul>
+          <li><strong>Real-time collaboration.</strong> Several people can type in the same document at once and see each other's cursors, with comments and tracked changes alongside. Desktop editors have not matched it. The closest, in TeXstudio and VS Code, are shared sessions. If your paper has four co-authors editing the methods section in the week before a deadline, that is Overleaf's job.</li>
+          <li><strong>Zero install.</strong> Overleaf runs the TeX distribution on its own servers. Nothing to download, no 6&nbsp;GB-plus <a href="https://www.tug.org/mactex/" rel="noopener">MacTeX</a> package, nothing to update. It also means a co-author on Windows, a student on a Chromebook and you on a Mac all compile with the same setup.</li>
+          <li><strong>Institutional licences.</strong> Many universities pay for Overleaf through a site licence, which gives everyone on campus the premium features. If yours does, the usual free-tier complaints (compile time limits, collaborator caps, no <a href="https://git-scm.com/" rel="noopener">Git</a>) may not apply to you at all.</li>
+          <li><strong>Journal templates.</strong> The template gallery is large, and some publishers link to their Overleaf template directly from their author instructions.</li>
+        </ul>
+        <p><strong>The free-plan compile limit.</strong> Overleaf's <a href="https://docs.overleaf.com/getting-started/free-and-premium-plans/plan-limits" rel="noopener">plan limits page</a> lists 10 seconds per compile on the free plan and 240 seconds on premium plans (read October 13, 2026). Its <a href="https://www.overleaf.com/blog/changes-to-free-compile-timeout" rel="noopener">announcement</a> says the 10-second limit applied to all free users from September 8, 2025. If one slow project is the only reason you are here, read the <a href="/guides/overleaf-compile-timeout/">guide to the Overleaf compile timeout</a>. It lists the fixes to try first and shows how to time the same project locally. Staying is fine if the fixes work or your institution already provides a premium plan.</p>
+        <p><strong>The offline editing limit.</strong> Overleaf's <a href="https://www.overleaf.com/user/subscription/plans" rel="noopener">plans page</a> lists an offline editing duration of 2 minutes on the free plan and 10 minutes on paid plans (read December 6, 2026). That is how long you can keep typing while disconnected, and your changes sync when you are back online. It covers a dropped connection, not a flight. The <a href="/guides/overleaf-offline/">guide to using Overleaf offline</a> covers what the window includes and the Git and local routes that work without a connection.</p>
+        <p><strong>AI agent access.</strong> Overleaf's individual paid plans now include an MCP server that lets an AI agent such as Claude, ChatGPT or Antigravity read, edit and compile projects you own. It cannot read images or project history, and group plans do not have it yet (<a href="https://www.overleaf.com/for/overleaf-mcp" rel="noopener">Overleaf's MCP page</a>, read December 14, 2026). The Student plan, at $98 a year, requires student verification.</p>
+        <p>If you mostly co-author and are always online, you may not need an alternative. The rest of this page is for everyone else.</p>
+
+        <aside class="guide-app-card" aria-label="One local option, from me">
+          <p class="guide-app-card-title">One local option, from me</p>
+          <p>I make ModernTex, a native Mac editor for LaTeX papers. It compiles on your Mac, so there is no compile timeout, and your project stays a folder of ordinary .tex and .bib files with no account and no subscription. You can bring an Overleaf project over as a zip or a Git clone. The trial is the full app for 7 days. After that it is $19.99, once.</p>
+          <p class="guide-app-card-link"><a href="/moderntex/?utm_source=guide-card&amp;utm_medium=site&amp;utm_campaign=guide-trial-card">About ModernTex</a></p>
+        </aside>
+
+        <h2>What you gain and give up by going local</h2>
+        <p>Writing LaTeX on your own Mac changes four concrete things.</p>
+        <p><strong>You gain:</strong></p>
+        <ul>
+          <li><strong>Offline work.</strong> The distribution and the editor are on your disk. Trains, planes and bad conference Wi-Fi stop mattering.</li>
+          <li><strong>No compile limits.</strong> A long thesis with many figures compiles for as long as it needs to. On a recent Mac, local compiles are usually quick.</li>
+          <li><strong>Your files, on your disk.</strong> The project is a folder of ordinary files. You can back it up, version it with Git, or keep sensitive material (unpublished data, reviewer identities, embargoed results) off a third-party server.</li>
+          <li><strong>A native app.</strong> Mac keyboard shortcuts, system spell-check, dark mode, and a window that behaves like every other window on your machine.</li>
+        </ul>
+        <p><strong>You give up:</strong></p>
+        <ul>
+          <li><strong>Live co-editing.</strong> TeXstudio and VS Code can share an editing session, but nothing on this list matches Overleaf's comments and tracked changes for several people in one document.</li>
+          <li><strong>The zero-setup start.</strong> You install a TeX distribution and keep it updated, roughly once a year when a new <a href="https://www.tug.org/texlive/" rel="noopener">TeX Live</a> ships.</li>
+          <li><strong>Identical builds for everyone.</strong> Your TeX Live year, fonts and settings are yours, so a co-author's machine can behave slightly differently.</li>
+        </ul>
+
+        <h2>The options, compared</h2>
+        <p>Every local option needs a TeX distribution installed separately, except where the table says otherwise. "Synced PDF preview" means clicking in the source jumps to the matching spot in the PDF and back. Most editors do this through SyncTeX (a TeX feature that links source lines to PDF positions). "BibTeX completion" means the editor suggests citation keys from your <code>.bib</code> file as you type <code>\cite{</code>.</p>
+
+        <table class="compare-table compare-stack">
+          <caption>Overleaf and eight Mac alternatives, as of November 2026 (TeX64 read November 21, 2026)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Editor</th>
+              <th scope="col">Runs</th>
+              <th scope="col">Price</th>
+              <th scope="col">Offline</th>
+              <th scope="col">Real-time collaboration</th>
+              <th scope="col">Synced PDF preview</th>
+              <th scope="col">BibTeX completion</th>
+              <th scope="col">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Overleaf</th>
+              <td data-label="Runs">Browser, any OS</td>
+              <td data-label="Price">Free tier plus paid plans, and many institutional licences</td>
+              <td data-label="Offline">No</td>
+              <td data-label="Real-time collaboration">Yes</td>
+              <td data-label="Synced PDF preview">Yes</td>
+              <td data-label="BibTeX completion">Yes, from the project's <code>.bib</code></td>
+              <td data-label="Notes">Nothing to install. Git and <a href="https://github.com/" rel="noopener">GitHub</a> sync are premium features.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://pages.uoregon.edu/koch/texshop/" rel="noopener">TeXShop</a></th>
+              <td data-label="Runs">macOS</td>
+              <td data-label="Price">Free, included with MacTeX</td>
+              <td data-label="Offline">Yes</td>
+              <td data-label="Real-time collaboration">No</td>
+              <td data-label="Synced PDF preview">Yes</td>
+              <td data-label="BibTeX completion">Not built in. <a href="https://bibdesk.sourceforge.io/" rel="noopener">BibDesk</a> (also in MacTeX) helps</td>
+              <td data-label="Notes">The long-standing Mac default. Plain and reliable, dated interface.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://www.texstudio.org/" rel="noopener">TeXstudio</a></th>
+              <td data-label="Runs">macOS, Windows, Linux</td>
+              <td data-label="Price">Free, open source</td>
+              <td data-label="Offline">Yes</td>
+              <td data-label="Real-time collaboration">Session-based, via <a href="https://texstudio-org.github.io/editing.html" rel="noopener">teamtype</a> (macOS and Linux)</td>
+              <td data-label="Synced PDF preview">Yes</td>
+              <td data-label="BibTeX completion">Yes, by key</td>
+              <td data-label="Notes">Feature-rich. Cross-platform app that does not feel like a Mac app.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://www.texifier.com/" rel="noopener">Texifier</a> (formerly Texpad)</th>
+              <td data-label="Runs">macOS, iOS</td>
+              <td data-label="Price">Paid, one-time purchase</td>
+              <td data-label="Offline">Yes</td>
+              <td data-label="Real-time collaboration">No</td>
+              <td data-label="Synced PDF preview">Yes</td>
+              <td data-label="BibTeX completion">Yes</td>
+              <td data-label="Notes">Polished native app. Can typeset without a separate MacTeX install.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://code.visualstudio.com/" rel="noopener">VS Code</a> + <a href="https://github.com/James-Yu/LaTeX-Workshop" rel="noopener">LaTeX Workshop</a></th>
+              <td data-label="Runs">macOS, Windows, Linux</td>
+              <td data-label="Price">Free</td>
+              <td data-label="Offline">Yes</td>
+              <td data-label="Real-time collaboration">Session-based, via the <a href="https://visualstudio.microsoft.com/services/live-share/" rel="noopener">Live Share</a> extension</td>
+              <td data-label="Synced PDF preview">Yes</td>
+              <td data-label="BibTeX completion">Yes, by key</td>
+              <td data-label="Notes">Best if you already write code in VS Code. Built-in Git.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://www.gnu.org/software/emacs/" rel="noopener">Emacs</a> + <a href="https://www.gnu.org/software/auctex/" rel="noopener">AUCTeX</a>, or <a href="https://www.vim.org/" rel="noopener">Vim</a> + <a href="https://github.com/lervag/vimtex" rel="noopener">VimTeX</a></th>
+              <td data-label="Runs">Any OS</td>
+              <td data-label="Price">Free</td>
+              <td data-label="Offline">Yes</td>
+              <td data-label="Real-time collaboration">No</td>
+              <td data-label="Synced PDF preview">Yes, with a viewer such as <a href="https://skim-app.sourceforge.io/" rel="noopener">Skim</a></td>
+              <td data-label="BibTeX completion">Yes (RefTeX in Emacs)</td>
+              <td data-label="Notes">Very capable, for people who already use these editors.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://github.com/leo1oel/lattice" rel="noopener">Lattice</a></th>
+              <td data-label="Runs">macOS 14 or later (Apple silicon or Intel); experimental Linux and Windows builds</td>
+              <td data-label="Price">Free, open source (Apache-2.0)</td>
+              <td data-label="Offline">Yes</td>
+              <td data-label="Real-time collaboration">Through its two-way Overleaf sync, with comments and tracked changes</td>
+              <td data-label="Synced PDF preview">Yes, SyncTeX both ways</td>
+              <td data-label="BibTeX completion">Citation keys show their reference on hover</td>
+              <td data-label="Notes">Needs MacTeX or TeX Live. Built with Tauri, version 0.18.0, young and not tested by me.</td>
+            </tr>
+            <tr>
+              <th scope="row"><a href="https://tex64.com/" rel="noopener">TeX64</a></th>
+              <td data-label="Runs">macOS (Apple silicon and Intel), Windows</td>
+              <td data-label="Price">Free download; AI assistant free for 100,000 tokens a month, then $12 or $25 a month</td>
+              <td data-label="Offline">Yes, except the AI assistant</td>
+              <td data-label="Real-time collaboration">Not listed on its site</td>
+              <td data-label="Synced PDF preview">Not checked</td>
+              <td data-label="BibTeX completion">Not checked</td>
+              <td data-label="Notes">Needs a TeX distribution and offers a managed install. Equation OCR works offline.</td>
+            </tr>
+            <tr>
+              <th scope="row">ModernTex</th>
+              <td data-label="Runs">macOS 14 or later</td>
+              <td data-label="Price">$19.99 once, after a free 7-day trial</td>
+              <td data-label="Offline">Yes</td>
+              <td data-label="Real-time collaboration">No</td>
+              <td data-label="Synced PDF preview">Yes, forward and inverse</td>
+              <td data-label="BibTeX completion">Yes, searches by author, title or key</td>
+              <td data-label="Notes">Made by Purplelink. Needs MacTeX or <a href="https://yihui.org/tinytex/" rel="noopener">TinyTeX</a>, and offers a one-click TinyTeX install.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>TeXShop</h3>
+        <p>TeXShop ships inside MacTeX, so if you have installed MacTeX you already have it. The window shows source on one side and PDF on the other, with a Typeset button and SyncTeX in both directions. It has been maintained for over twenty years, and nearly every Mac LaTeX tutorial assumes it. However, the interface is dated and there is no built-in citation search. <strong>Choose it if</strong> you want a free, dependable default and do not mind plain.</p>
+
+        <h3>TeXstudio</h3>
+        <p>TeXstudio is free, open source and runs on macOS, Windows and Linux. It has more built in than TeXShop: a structure panel, completion for commands, labels and citation keys, table and figure wizards, and an error list you can click through. It is a cross-platform Qt app (a toolkit that does not use native Mac controls), so menus and shortcuts do not follow Mac conventions. <strong>Choose it if</strong> you also work on a Windows or Linux machine and want the same editor on each.</p>
+
+        <h3>Texifier (formerly Texpad)</h3>
+        <p>Texifier is the established paid native Mac editor, with an iOS app for writing on an iPad. It can typeset as you type and does not require a separate MacTeX install. That makes it the smoothest move for someone leaving Overleaf who does not want to manage a distribution. It is a one-time purchase, not a subscription. Check the developer's site for the current price. <strong>Choose it if</strong> you want a polished Mac app and an iPad companion.</p>
+
+        <h3>TeX64</h3>
+        <p><a href="https://tex64.com/" rel="noopener">TeX64</a> is a free LaTeX editor for macOS (Apple silicon and Intel) and Windows. Its site says editing, PDF builds and equation OCR (turning a picture of an equation into LaTeX) work offline. Builds need a TeX distribution: it uses one you already have or installs a managed one without administrator access. Its AI assistant, Axiom, needs a Google sign-in and an internet connection. The free tier is 100,000 tokens a month, Basic is $12 a month for 800,000, and Pro is $25 a month for 3,000,000. Read November 21, 2026. I have not tested it. <strong>Consider it if</strong> you want a free offline editor on both a Mac and a Windows PC, with an AI assistant on hand.</p>
+
+        <h3>LatteX</h3>
+        <p>LatteX is a newer editor for macOS and Windows with typesetting built in, so there is no TeX distribution to install. The pages refresh as you pause, and each document is a .tex file on disk. It costs $29.99 once for one device after a 7-day trial, according to <a href="https://getapps.cafe/app/lattex" rel="noopener">its developer's page</a> (read October 17, 2026). The same page says it loads no LaTeX packages or custom class files and does not support <code>\newcommand</code> or TikZ. That rules it out for most Overleaf projects built on a journal template. <strong>Choose it if</strong> you write short papers, homework or letters and never want to install TeX. I have not tested it.</p>
+
+        <h3>Underleaf</h3>
+        <p><a href="https://github.com/jpughesanford/underleaf" rel="noopener">Underleaf</a> is a free Mac app, with source code on GitHub, that its developer <a href="https://jpughesanford.github.io/posts/2026/05/introducing-underleaf-an-offline-editor-for-overleaf-with-git-integration./" rel="noopener">introduced in May 2026</a>. You point it at a folder of Overleaf projects cloned with Git. It shows each project as synced, ahead, behind or in conflict, and its editor looks like Overleaf's, with a source control panel for commits, pushes, pulls and merge conflicts. That makes it a companion to Overleaf for writing offline, not a replacement. It relies on Overleaf's Git access, a premium feature, and on a local TeX Live. The developer's post says the app was built with an AI model, is not signed (macOS warns about an unidentified developer the first time), and is not actively maintained. The last release on GitHub is 0.2.0, May 2026, and the repository states no license. Read October 31, 2026. I have not tested it. <strong>Consider it if</strong> you keep using Overleaf with co-authors and want to edit the same projects on a plane.</p>
+
+        <h3>Lattice</h3>
+        <p><a href="https://github.com/leo1oel/lattice" rel="noopener">Lattice</a> is a free, open-source LaTeX workspace for macOS 14 or later, with experimental Linux and Windows builds. It runs on your own MacTeX or TeX Live and syncs both ways with Overleaf, including comments and tracked changes, so co-authors can stay on Overleaf and nobody else needs Lattice. It also has a panel for coding agents that you sign in to yourself. It is built with Tauri rather than native Mac frameworks, and it is young: the repository was created in July 2026 and the latest release is version 0.18.0 (November 19, 2026). Facts read from its GitHub page and README on November 19, 2026. I have not tested it. <strong>Consider it if</strong> you need to keep collaborating on Overleaf but want to write in a local app.</p>
+
+        <h3>VS Code with LaTeX Workshop</h3>
+        <p>If you already write code in VS Code, the LaTeX Workshop extension gives you a capable LaTeX setup with build recipes, an embedded PDF viewer with SyncTeX, citation completion and Git in the sidebar. Microsoft's Live Share extension lets a co-author join a live editing session. That is the closest a desktop editor gets to Overleaf. However, it is a session you host, not a shared document that is always there. <strong>Choose it if</strong> VS Code is already open all day.</p>
+
+        <h3>Emacs with AUCTeX, or Vim with VimTeX</h3>
+        <p>Both are free, run anywhere, and are among the most capable LaTeX environments available. They offer project-aware citation lookup and inverse search (click the PDF to jump to the source) through a Mac PDF viewer such as Skim. The cost is the learning curve of the editor itself. <strong>Choose one if</strong> you already use it for everything else.</p>
+
+        <h3>ModernTex</h3>
+        <p>ModernTex is the native macOS LaTeX editor we make, built for journal articles, conference papers and dissertation chapters rather than general-purpose editing. It handles multi-file manuscripts with root file detection, keeps the PDF in sync in both directions, completes citations by searching your <code>.bib</code> file by author or title, and explains compile errors in plain language. It also has submission-readiness checks (anonymization, page limits, required sections) and an anonymized export for double-blind review. Version snapshots and visual editors for TikZ figures and tables, which write the LaTeX for you, are included.</p>
+        <p>What it does not do is real-time collaboration. It is a single-user app, and two people cannot type in the same file at once. It runs only on macOS 14 or later and has no iPad app. It was first released in 2026, so it has far less of a track record than TeXShop or Texifier. It needs a TeX distribution. If none is found when you compile, it offers to install TinyTeX for you. <strong>Choose it if</strong> you write manuscripts alone on a Mac and the submission-focused features are the ones you keep wishing for. The <a href="/moderntex/">trial is the full app for seven days</a>, and keeping it is $19.99 once.</p>
+
+        <h2 id="move-from-overleaf">How to move a project from Overleaf to a Mac editor</h2>
+        <p>A LaTeX project is portable by design, so the move takes minutes. Most of the work is matching the settings Overleaf chose for you. Follow these steps in order.</p>
+        <ol>
+          <li><strong>Download the source.</strong> In the Overleaf editor, open the Menu and choose Download &gt; Source. You get a zip of every file in the project. Unzip it into a folder you will keep, not your Downloads folder. If you are downloading the project to send it to a journal instead, see <a href="/guides/submit-latex-source-to-journal-zip/">how to package the source as a ZIP</a>.</li>
+          <li><strong>Install a TeX distribution.</strong> MacTeX is the full TeX Live for macOS, about 6.4&nbsp;GB as the <a href="/guides/install-latex-on-mac/">install guide</a> lists it (BasicTeX is 134&nbsp;MB), and includes every package a template is likely to load. TinyTeX and <a href="https://www.tug.org/mactex/morepackages.html" rel="noopener">BasicTeX</a> are far smaller and add packages as you need them with <code>tlmgr install</code>. If disk space is not a problem, MacTeX saves you a round of "file not found" errors.</li>
+          <li><strong>Note Overleaf's settings before you leave.</strong> In the Overleaf Menu, check the Compiler (pdfLaTeX, XeLaTeX or LuaLaTeX) and the Main document. Set the same compiler in your editor, and open the same main <code>.tex</code> file, or mark it as the root file.</li>
+          <li><strong>Check the bibliography tool.</strong> Overleaf runs <a href="https://ctan.org/pkg/latexmk" rel="noopener">latexmk</a>, which picks BibTeX or <a href="https://ctan.org/pkg/biber" rel="noopener">Biber</a> automatically. If your preamble loads <code><a href="https://ctan.org/pkg/biblatex" rel="noopener">biblatex</a></code>, your editor needs to run Biber. If it uses <code>\bibliography{}</code> with a <code>.bst</code> style, it needs BibTeX. Most editors can run latexmk too, which removes the guesswork.</li>
+          <li><strong>Enable shell escape if you need it.</strong> Overleaf compiles with shell escape on, so packages such as <code><a href="https://ctan.org/pkg/minted" rel="noopener">minted</a></code> or some <code><a href="https://ctan.org/pkg/svg" rel="noopener">svg</a></code> workflows just work there. Locally they fail until you add <code>-shell-escape</code> to the compile command. Turn it on only for projects that need it.</li>
+          <li><strong>Check fonts under XeLaTeX or LuaLaTeX.</strong> A <code><a href="https://ctan.org/pkg/fontspec" rel="noopener">fontspec</a></code> line that names a font works only if that font is installed on your Mac. Overleaf's servers have a different font set from macOS, so install the font or switch to one you have.</li>
+          <li><strong>Compile and compare.</strong> Build once and compare the PDF against the last Overleaf PDF. Page count and reference list are the quickest checks.</li>
+        </ol>
+        <p>To check the move before you commit, time the project once with <code>time latexmk -pdf -interaction=nonstopmode main.tex</code>, as the <a href="/guides/overleaf-compile-timeout/">compile timeout guide</a> describes. Which editor to use afterwards is the question the table above answers, and the <a href="/guides/best-mac-latex-editors/">longer editor comparison</a> goes further.</p>
+        <p>If you are on a machine without a TeX install and need one PDF today, our <a href="/tools/latex-to-pdf/">LaTeX to PDF tool</a> compiles a project in the browser. <a href="/guides/compile-latex-project-to-pdf-online/">This guide</a> covers multi-file projects.</p>
+
+        <h2 id="hybrid">Keep Overleaf for collaboration, edit locally</h2>
+        <p>Many research groups do not choose one or the other. They keep the shared draft on Overleaf, where co-authors comment and edit, and each person who prefers a local editor works on a copy on their own machine.</p>
+        <p>The clean way to do this is Git. Overleaf offers Git integration (clone the project with <code>git</code>, edit locally, push back) and GitHub sync (link the project to a GitHub repository). <strong>Both are premium features.</strong> They are available on Overleaf's paid plans and through many institutional licences, not on the free tier. Check your account before you plan around them.</p>
+        <p>Step by step, with the token setup and the commands: <a href="/guides/move-overleaf-project-to-mac-with-git/">Move an Overleaf project to a local Mac editor with Git</a>.</p>
+        <p>Coming from Prism, which OpenAI is retiring? See <a href="/guides/move-prism-project-to-mac/">Move a Prism project to a Mac before it shuts down</a>.</p>
+        <p>A few habits keep this working:</p>
+        <ul>
+          <li><strong>Pull before you start, push when you stop.</strong> If a co-author edits the same lines on Overleaf while you edit locally, Git will ask you to resolve a conflict. Short sessions and frequent pushes keep conflicts rare.</li>
+          <li><strong>Agree on one main file and one compiler.</strong> Everyone should build the same way, or someone's PDF will differ.</li>
+          <li><strong>Leave generated files out.</strong> Commit <code>.tex</code>, <code>.bib</code>, images and class files. Keep <code>.aux</code>, <code>.log</code>, <code>.bbl</code> and the PDF out of the repository with a <code>.gitignore</code>.</li>
+          <li><strong>Split the work by file.</strong> If each author writes in their own <code>\input</code> file, local editing and live editing rarely collide.</li>
+        </ul>
+        <p>On a free Overleaf account, the fallback is manual: download the source, edit locally, then upload the changed files back, replacing the old versions. It works for occasional use. However, it is easy to overwrite a co-author's edit, so tell them first. Any local editor on this page, including ModernTex, fits this workflow, since each one edits ordinary files in a folder.</p>
+
+        <h2>Which to choose</h2>
+        <ul>
+          <li><strong>Co-authors edit at the same time?</strong> Keep Overleaf, at least for the shared draft.</li>
+          <li><strong>Want free and standard on a Mac?</strong> TeXShop.</li>
+          <li><strong>Also use Windows or Linux?</strong> TeXstudio.</li>
+          <li><strong>Want a polished Mac app with an iPad version?</strong> Texifier.</li>
+          <li><strong>Already live in VS Code, Emacs or Vim?</strong> Stay there and add the LaTeX extension.</li>
+          <li><strong>Writing papers alone on a Mac and want help getting them submission-ready?</strong> <a href="/moderntex/">ModernTex</a>, $19.99 once.</li>
+        </ul>
+        <p>For a longer look at fourteen Mac editors, including Octree, Texmaker, LyX and others not covered here, see <a href="/guides/best-mac-latex-editors/">the best LaTeX editors for Mac</a>.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Is there an offline version of Overleaf for Mac?</summary><div class="faq-body">No. Overleaf is a web app and there is no Overleaf desktop app for macOS. Overleaf does publish an open-source <a href="https://github.com/overleaf/overleaf" rel="noopener">Community Edition</a> that a lab or department can host on its own server, but that is still a website. Writing LaTeX offline on a Mac means installing a TeX distribution such as MacTeX or TinyTeX and using a local editor. One unofficial option: Underleaf, a free Mac app from an independent developer, opens a folder of Overleaf projects offline and syncs them with Git. It needs Overleaf's premium Git access and a local TeX Live.</div></details>
+        <details><summary>What is the best free Overleaf alternative for Mac?</summary><div class="faq-body">TeXShop, for most people. It is free, it installs with MacTeX, and it has a synced PDF preview. TeXstudio is the free choice if you also work on Windows or Linux, and VS Code with the LaTeX Workshop extension is the free choice if you already write code in VS Code.</div></details>
+        <details><summary>Can I keep using Overleaf with co-authors and edit on my Mac?</summary><div class="faq-body">Yes. The project is the same set of .tex, .bib and image files either way. Overleaf's Git integration and GitHub sync let you pull the project to your Mac, edit locally and push back. However, both are premium features, available on paid plans and through many institutional licences. On a free account you can download the source as a zip and upload changed files by hand.</div></details>
+        <details><summary>Will my Overleaf project compile the same way on my Mac?</summary><div class="faq-body">Usually, once you match three settings. Use the same compiler Overleaf used (pdfLaTeX, XeLaTeX or LuaLaTeX), run Biber if the project uses biblatex, and enable shell escape if it uses packages such as minted. Fonts called by name under XeLaTeX or LuaLaTeX must also be installed on the Mac.</div></details>
+        <details><summary>Does ModernTex have real-time collaboration like Overleaf?</summary><div class="faq-body">No. ModernTex is a single-user Mac app. Your files are ordinary files on disk, so you can share them through whatever you already use, but two people cannot type in the same document at the same time. If you need that, keep Overleaf for the shared draft.</div></details>
+        <details><summary>Do I need the full 6.4 GB MacTeX install?</summary><div class="faq-body">No. BasicTeX (134 MB) and TinyTeX (about 67 MB) are much smaller and install missing packages on demand with tlmgr. Full MacTeX is the easiest option if you have the disk space, because every package a template might load is already there.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="guides:overleaf-alternative-mac:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/" data-track="guide_mtx_click" data-track-meta="guides:overleaf-alternative-mac:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="Related tools and guides">
+        <h2>Related tools and guides</h2>
+        <ul>
+          <li><a href="/moderntex/">ModernTex, the native Mac LaTeX editor</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac</a></li>
+          <li><a href="/guides/texshop-alternative-mac/">TeXShop alternative for Mac</a></li>
+          <li><a href="/tools/latex-to-pdf/">Compile LaTeX to PDF</a></li>
+          <li><a href="/guides/compile-latex-project-to-pdf-online/">Compile a LaTeX project online</a></li>
+          <li><a href="/guides/overleaf-compile-timeout/">Fix an Overleaf compile timeout</a></li>
+          <li><a href="/guides/latex/">LaTeX guides hub</a></li>
+          <li><a href="/templates/latex-thesis-template/">Free LaTeX thesis template</a>, which uploads to Overleaf as a zip</li>
+          <li><a href="/templates/latex-article-template/">Free LaTeX article template</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

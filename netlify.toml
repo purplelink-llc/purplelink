@@ -1275,16 +1275,6 @@
   status = 301
 
 [[redirects]]
-  from = "/guides/overleaf-alternative-mac/"
-  to = "/guides/best-mac-latex-editors/"
-  status = 301
-
-[[redirects]]
-  from = "/guides/overleaf-alternative-mac"
-  to = "/guides/best-mac-latex-editors/"
-  status = 301
-
-[[redirects]]
   from = "/guides/vscode-latex-workshop-mac/"
   to = "/guides/best-mac-latex-editors/"
   status = 301
