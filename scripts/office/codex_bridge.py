@@ -16,7 +16,7 @@ Safety, all enforced here and not left to the model:
   credit balance ever drops across a turn, the bridge writes STOP_FILE and refuses every later turn until Ben deletes it.
   Each balance is tagged with the sign-in and plan it was read under (auth.json's modification time + rate_limits
   plan_type; the file's contents are never read); readings under different tags are never compared, and a reading
-  older than the last sign-in is not trusted. A switch of account or workspace therefore starts a new baseline
+  older than the last sign-in is not usable. A switch of account or workspace therefore starts a new baseline
   instead of reading as a drain (2026-12-16: a move
   from the "go" plan with $246.40 of credits to a "team" workspace with none read as $246.40 spent).
 - Sandbox. workspace-write in the worker's own office folder (its cwd): reads anywhere, writes only there and in /tmp,
@@ -247,15 +247,15 @@ class Bridge:
         # A reading written before the last sign-in may belong to another account: pace by it, never compare it.
         b_seen, t_seen = self.seen()
         same_acct = t_seen is None or t_seen.split(":")[0] == (acct or "?")
-        trusted = before if (before is not None and same_acct
+        usable = before if (before is not None and same_acct
                              and (signed_at is None or (before_at or 0) >= signed_at)) else None
-        t_before = tag(trusted, acct)
-        if trusted is not None and balance(trusted) is not None:
-            if b_seen is not None and t_seen == t_before and balance(trusted) < b_seen - 1e-9:
-                self.stop(b_seen, balance(trusted), "between turns", t_before)
+        t_before = tag(usable, acct)
+        if usable is not None and balance(usable) is not None:
+            if b_seen is not None and t_seen == t_before and balance(usable) < b_seen - 1e-9:
+                self.stop(b_seen, balance(usable), "between turns", t_before)
             elif t_seen != t_before:
-                self.save_seen(balance(trusted), t_before)        # new account or plan: a new baseline, not a drain
-                b_seen, t_seen = balance(trusted), t_before
+                self.save_seen(balance(usable), t_before)        # new account or plan: a new baseline, not a drain
+                b_seen, t_seen = balance(usable), t_before
         if self.stop_file.exists():
             self.init(self.thread)
             self.fail(f"Codex is stopped: {self.stop_file} exists (paid credits were drawn). Ben deletes it to "
@@ -316,7 +316,7 @@ class Bridge:
                  and (before_at is None or after_at > before_at) and (signed_at is None or after_at >= signed_at))
         # Compare only a reading this turn wrote with the last balance under the same account and plan.
         b1, t1 = (balance(after), tag(after, acct1)) if fresh else (None, None)
-        b0 = balance(trusted) if (trusted is not None and balance(trusted) is not None and t_before == t1) else (
+        b0 = balance(usable) if (usable is not None and balance(usable) is not None and t_before == t1) else (
             b_seen if t_seen == t1 else None)
         if b0 is not None and b1 is not None and b1 < b0 - 1e-9:
             self.stop(b0, b1, "during a turn", t1)
