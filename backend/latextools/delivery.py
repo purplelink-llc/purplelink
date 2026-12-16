@@ -213,7 +213,7 @@ _READY_NAMES = {
     "citation-gap": "Citation Gap report",
     "anonymity-check": "Anonymity Check",
     "journal-check": "Journal check",
-    "cover-letter": "cover letter draft",
+    "cover-letter": "cover letter checklist",
     "revision-review": "Revision Review",
     "response-review": "Response to Reviewers check",
     "response-draft": "response letter draft",
@@ -226,7 +226,7 @@ _READY_NEXT = {
     "paper-review": (
         f'Next, if you need it: <a href="https://purplelink.llc/tools/citation-gap/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Citation Gap Analysis</a> '
         f'($3) lists prior work a reviewer may expect you to cite, and <a href="https://purplelink.llc/tools/cover-letter/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Cover Letter</a> '
-        '($2) drafts the letter from your abstract. When the reviews come back, '
+        '($2) gives a checklist and outline for the letter you write. When the reviews come back, '
         f'<a href="https://purplelink.llc/tools/paper-review/revision/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Revision Review</a> '
         f'($5) and <a href="https://purplelink.llc/tools/response-review/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Response Review</a> '
         '($12) are the next two steps of the '
