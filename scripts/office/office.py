@@ -40,6 +40,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import grow  # noqa: E402
+import overview as ov  # noqa: E402
 import hourly  # noqa: E402
 import bencmd  # noqa: E402
 import quiet as qt  # noqa: E402
@@ -4051,7 +4052,8 @@ class Office:
              if w.waiting_ben else None,
              "partners": self.reachable(rid), "item_from": (w.item or {}).get("frm") if w.running else None,
              "skills": self.skills_of(rid), "retirable": self._retirable(rid),
-             "swarm": self._swarm_badge(rid), "fanout": dict(w.fanout) if w.fanout and w.running else None}
+             "swarm": self._swarm_badge(rid), "fanout": dict(w.fanout) if w.fanout and w.running else None,
+             "held_why": w.held_why if w.held else None, "ask_t": w.ask_t or None}
         if d["shift"] and d["shift"]["active"] and not w.running:
             d["pose"], d["label"] = "shift", "on a scheduled shift"
         if n_events:
@@ -4059,6 +4061,15 @@ class Office:
         return d
 
     def snapshot(self, n_events=0):
+        snap = self._snapshot_base(n_events)
+        if self.cfg.get("overview", True):            # the Overview tab's data; a bug in it never breaks the state
+            try:
+                snap["overview"] = ov.build(snap)
+            except Exception as ex:   # noqa: BLE001
+                snap["overview"] = {"error": f"{type(ex).__name__}: {ex}"[:200]}
+        return snap
+
+    def _snapshot_base(self, n_events=0):
         with self.lock:
             g = self.gate()
             return {"t": now(), "cap": CAP, "running": self.running_count(), "paused": self.paused(),
@@ -4157,6 +4168,8 @@ FILES = {
     "/static/inbox.js": (HERE / "web" / "inbox.js", "text/javascript"),
     "/static/swarm.js": (HERE / "web" / "swarm.js", "text/javascript"),
     "/static/hours.js": (HERE / "web" / "hours.js", "text/javascript"),
+    "/static/overview.js": (HERE / "web" / "overview.js", "text/javascript"),
+    "/static/overview.css": (HERE / "web" / "overview.css", "text/css"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
     "/static/icon-512.png": (HERE / "web" / "icon-512.png", "image/png"),
