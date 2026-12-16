@@ -13,15 +13,15 @@ posts, each approved by Ben.
 
 ## Gates before the button opens
 
-1. **A page that serves only this experiment.** The webhook reports every coffee the page receives, and
-   `buymeacoffee.com/bampel` is the tip link on about 80 free-tool pages. Sharing it would count tool tips as experiment
-   gifts, and a $1 coffee price would cut every tool tip from $5 to $1. Use a separate Buy Me a Coffee page.
-2. **Coffee price of $1** on that page (BMC's default is $5; the official docs do not state the minimum).
-3. **CPA.** Confirm how the gifts are classified and reported for Purplelink LLC.
+1. **Page: `buymeacoffee.com/bampel`, shared** (Ben 2026-12-16: "whichever you can automate"; a new BMC account needs
+   his sign-up). The page takes a free amount (no coffee units), so visitors are told to type 1 and tool tips keep their
+   own amounts. It is also the tip link on about 80 free-tool pages; it had 1 supporter before the experiment, and the
+   method section says tool tips count as gifts. Move to a dedicated page if tool tips ever become frequent.
+2. **CPA.** Confirm how the gifts are classified and reported for Purplelink LLC.
 
 ## Setup (Ben)
 
-1. Buy Me a Coffee page for the experiment, coffee price $1.
+1. Sign in to Buy Me a Coffee (the `bampel` page).
 2. In its dashboard: Webhooks, endpoint `https://purplelink.llc/.netlify/functions/one-dollar`, events
    `donation.created` and `donation.refunded`. Use "Send test event" once; it lands as a test gift.
 3. Netlify env vars (they apply at the next build):
