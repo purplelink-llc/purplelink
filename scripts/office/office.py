@@ -41,6 +41,7 @@ sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import grow  # noqa: E402
 import hourly  # noqa: E402
+import metrics  # noqa: E402
 import bencmd  # noqa: E402
 import quiet as qt  # noqa: E402
 import swarm as sw  # noqa: E402
@@ -177,6 +178,8 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 
 ASK_FIX = ("Add the ask block for your question: ASK-KIND (ben or routine), RECOMMEND, WHY and 2 to 4 OPTION lines "
            "(OPTION: <reply> :: <what happens>), nothing else.")
+RESUME_TASK = re.compile(r"(?:Ben granted |The office allowed |Ben is away: go with|Follow-up from Ben on your task|"
+                         r"Ben says done: |Message from Ben \(CEO\): the office answered|This backlog item waits)")
 AWAY = "Ben is away: go with your recommendation ({rec}). Note the choice in your notes and carry on."
 
 
@@ -607,6 +610,8 @@ class Worker:
         self.bg = None                # (task, origin) of this process's task: background turns after its first result
         self.error = None
         self.runs = 0
+        self.answering = False        # the queued task answers this worker's own question: it resumes its session
+        self.last_kind = None         # metrics.classify() of its last result; a status/needs_ben run is unfinished
 
     @property
     def running(self):
@@ -679,6 +684,7 @@ class Office:
         # cooling down after a run that ended at once or blocked: {rid: until}
         self.recent = {}
         self.cool = {}
+        self._resume_items = set()    # backlog items cut short by a restart: they resume their session
         self.pace_base = {}                 # pacing (2026-12-14): {"day": local date, "pct": weekly % at its start}
         self.swarms = []                    # swarm mode (2026-12-13): one task run by several workers at once
         self.judge_proc = None              # a best-of-N judge run (takes one of the swarm's reserved desks)
@@ -705,6 +711,7 @@ class Office:
             w.last_result = s.get("last_result")
             w.last_end = s.get("last_end")
             w.waiting_ben = s.get("waiting_ben")
+            w.answering = bool(w.waiting_ben and w.inbox)
             w.recommend = s.get("recommend") if w.waiting_ben else None
             w.ask_ctx = s.get("ask_ctx") if w.waiting_ben else None
             w.ask_kind = s.get("ask_kind") if w.waiting_ben else None
@@ -721,6 +728,7 @@ class Office:
                 it = s["pending_item"]
                 if not any(x["id"] == it.get("id") for x in self.backlog(self._bl_of(rid, it))):
                     self._requeue(rid, it)
+                self._resume_items.add(it.get("id"))     # cut short by a restart: its session has the context
         self.done.extend(st.get("done") or [])
         self.proposals.extend(st.get("proposals") or [])
         self.jobs = st.get("jobs") or []
@@ -1237,6 +1245,7 @@ class Office:
             raise ValueError("empty task")
         with self.lock:
             w.inbox.append(task if origin == BEN else {"text": task, "origin": origin})
+            w.answering = w.answering or bool(w.waiting_ben)     # an answer to its own ask keeps its session
             if wake:     # Ben's own words (page, MCP, an answer): his news may be what an item waits on
                 threading.Thread(target=self.wake, args=(rid, "a message from Ben"), daemon=True).start()
             w.waiting_ben, w.recommend, w.ask_ctx, w.ask_kind = None, None, None, None
@@ -2355,11 +2364,16 @@ class Office:
             task, origin = self._pop_inbox(w)
         env["PURPLELINK_OFFICE_ROLE"] = rid
         w.run_tools, w.once_tools = list(w.once_tools), []
+        fresh, kept_session = self._fresh_start(w, task, item), w.session_id
+        w.answering = False
+        if fresh:
+            w.session_id = None          # the opt-in experiment: a new independent task, a new session
         try:
             w.proc = subprocess.Popen(self.command(w), cwd=w.cwd_override or w.role["cwd"], env=env, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
                                       start_new_session=True)
         except OSError as ex:
+            w.session_id = kept_session
             if item:
                 self._requeue(rid, item)
             elif origin != "self":
@@ -2376,12 +2390,28 @@ class Office:
             th.update(state="working", t_start=now())
         w.pose, w.label = "walking", "picking up a task"
         w.runs += 1
-        self.log(ev="start", role=rid, task=task[:300], session=w.session_id, origin=origin)
+        self.log(ev="start", role=rid, task=task[:300], session=w.session_id, origin=origin, top=not w.swarm,
+                 fresh=fresh)
         if origin != BEN:
             self._push_event(rid, {"kind": "assigned", "text": f"[{origin}] " + task[:600]})
         self._send(w, task)
         threading.Thread(target=self._read, args=(w, w.proc), daemon=True).start()
         threading.Thread(target=self._drain_err, args=(w, w.proc), daemon=True).start()
+
+    def _fresh_start(self, w, task, item):
+        """True when this start is a NEW independent task of a role in `fresh_session_roles` (opt-in, default none):
+        it then runs without --resume. Unfinished context always resumes: an answer to the worker's own ask, steering,
+        a permission rerun, a WAIT check, a follow-up or CI/stall fix for its own work, a task a restart cut short,
+        and a worker whose last run said it was still running or asked Ben."""
+        if w.role["id"] not in (self.cfg.get("fresh_session_roles") or []) or w.swarm or not w.session_id:
+            return False
+        if w.answering or w.waiting_ben or w.last_kind in ("status", "needs_ben") or w.bg:
+            return False
+        if RESUME_TASK.match(task or ""):
+            return False
+        if item and (item.get("id") in self._resume_items or str(item.get("key") or "").startswith(("ci:", "stall:"))):
+            return False
+        return True
 
     @staticmethod
     def _pop_inbox(w):
@@ -2485,6 +2515,7 @@ class Office:
                 self._swarm_note(w, run)
             w.last_result = {"text": text[:2000], "task": (w.task or "")[:300], "t": now(),
                              "ok": e.get("subtype") == "success" and not e.get("is_error")}
+            w.last_kind = kind = metrics.classify(text, w.last_result["ok"])
             asked_before = w.waiting_ben
             w.waiting_ben = needs_ben(text)
             w.recommend = recommend(text) if w.waiting_ben else None
@@ -2509,7 +2540,7 @@ class Office:
                      ms=e.get("duration_ms"), out_tokens=usage.get("output_tokens"),
                      run_cost=run["cost"], run_in=run["in"], run_out=run["out"],
                      session_cost=e.get("total_cost_usd"), note_cost_usd=e.get("total_cost_usd"),
-                     session=w.session_id, swarm=w.swarm, models=run["models"])
+                     session=w.session_id, swarm=w.swarm, models=run["models"], top=not w.swarm, kind=kind)
             threading.Thread(target=self._note_result, daemon=True,
                              args=(w.last_result["ok"], e.get("num_turns"), usage.get("output_tokens"))).start()
             if w.waiting_ben and not w.recommend and not (w.ask_ctx or {}).get("options") \
@@ -2678,7 +2709,8 @@ class Office:
             self.jobs = self.jobs[-100:]
         self.log(ev="done", role=rid, id=d["id"], origin=d["origin"], branch=m["branch"], proposals=len(m["proposals"]),
                  task=ap.clip(d["task"], 160), line=ap.clip(hourly.first_line(text), 160), ok=ok,
-                 needs_ben=ap.clip(d["needs_ben"], 200) if d["needs_ben"] else None)
+                 needs_ben=ap.clip(d["needs_ben"], 200) if d["needs_ben"] else None, top=not w.swarm,
+                 kind=metrics.classify(text, ok))
 
     def _refill(self, rid, tasks):
         """NEXT: lines go to the worker's own backlog (in-role by the rules; gated and counted like any backlog item),
