@@ -281,3 +281,101 @@ test("bmc signature helper", () => {
   assert.equal(verifyBmcSignature("{}", sig.toUpperCase(), "k"), true);
   assert.equal(verifyBmcSignature("{}", "00", "k"), false);
 });
+
+// ---- Dormant Shop-item route (ONE_DOLLAR_BMC_EXTRA_ID) ----
+const extraEvent = (id, extras, type = "extra_purchase.created", extra = {}, live = true) => ({
+  event_id: id * 10, type, live_mode: live, created: 1719825600, attempt: 1,
+  data: { id, status: "succeeded", refunded: "false", amount: 1, currency: "USD", total_amount_charged: 1, support_type: "Extra", extras, ...extra },
+});
+const item = (id = 777, amount = 1, quantity = 1, currency = "USD") => ({ id, title: "One dollar", amount, quantity, currency });
+
+test("shop item: with the id unset, extra_purchase events are acknowledged and ignored; donations count as before", async () => {
+  bmcEnv();
+  const r = await bmcSigned(extraEvent(801, [item()]));
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { ignored: "shop item route off" });
+  await bmcSigned(donation(802, 1));
+  const s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 1);
+  assert.equal(s.giftsIsolated, false);
+  assert.equal(s.otherTips, 0);
+});
+
+test("shop item: a matching item counts once per order at amount times quantity; other items and bad data are ignored", async () => {
+  bmcEnv();
+  envVars.ONE_DOLLAR_BMC_EXTRA_ID = "777";
+  assert.deepEqual(await (await bmcSigned(extraEvent(811, [item("777", 1, 1)]))).json(), { recorded: true });
+  assert.deepEqual(await (await bmcSigned(extraEvent(811, [item(777)]))).json(), { duplicate: true });
+  clock += 1000;
+  assert.deepEqual(await (await bmcSigned(extraEvent(812, [item(777, 1, 3)]))).json(), { recorded: true });
+  assert.deepEqual(await (await bmcSigned(extraEvent(813, [item(999)]))).json(), { ignored: "other item" });
+  assert.deepEqual(await (await bmcSigned(extraEvent(814, [item(777, 1, 1, "EUR")]))).json(), { ignored: "not usd" });
+  assert.deepEqual(await (await bmcSigned(extraEvent(815, [item(777)], "extra_purchase.created", { status: "pending" }))).json(), { ignored: "not paid" });
+  assert.deepEqual(await (await bmcSigned(extraEvent(816, [item(777, 1, 0)]))).json(), { ignored: "bad amount" });
+  assert.deepEqual(await (await bmcSigned(extraEvent(817, [item(777, 5000, 1)]))).json(), { ignored: "bad amount" });
+  assert.equal((await bmcSigned(extraEvent(818, [item(777)]), "wrong")).status, 400);
+  const s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 2);
+  assert.equal(s.live.grossCents, 400);
+  assert.equal(s.live.feesCents, Math.round(100 * 0.084 + 30) + Math.round(300 * 0.084 + 30));
+  assert.equal(s.giftsIsolated, true);
+  assert.ok([...mem.data.keys()].some((k) => k.includes(".bmcx_811.c100")));
+});
+
+test("shop item: test events land as test gifts and extra_purchase.refunded writes the refund marker", async () => {
+  bmcEnv();
+  envVars.ONE_DOLLAR_BMC_EXTRA_ID = "777";
+  await bmcSigned(extraEvent(821, [item()], "extra_purchase.created", {}, false));
+  await bmcSigned(extraEvent(822, [item()]));
+  assert.deepEqual(await (await bmcSigned(extraEvent(822, [item()], "extra_purchase.refunded", { refunded: "true" }))).json(), { refunded: true });
+  assert.deepEqual(await (await bmcSigned(extraEvent(822, [item()], "extra_purchase.refunded", { refunded: "true" }))).json(), { duplicate: true });
+  assert.deepEqual(await (await bmcSigned(extraEvent(823, [item()], "extra_purchase.refunded"))).json(), { ignored: "unknown payment" });
+  assert.deepEqual(await (await bmcSigned(extraEvent(824, [item()], "extra_purchase.updated"))).json(), { ignored: "extra_purchase.updated" });
+  assert.ok(mem.data.has("refund/live/bmcx_822.c100"));
+  const s = await (await get("stats")).json();
+  assert.equal(s.test.contributors, 1);
+  assert.equal(s.live.contributors, 0);
+  assert.equal(s.live.refunds, 1);
+  assert.equal(s.live.feesCents, Math.round(100 * 0.084 + 30));
+});
+
+test("shop item: while the id is set, donations are tips, not gifts, and are reported as otherTips", async () => {
+  bmcEnv();
+  envVars.ONE_DOLLAR_BMC_EXTRA_ID = "777";
+  assert.deepEqual(await (await bmcSigned(donation(831, 5))).json(), { tip: true });
+  assert.deepEqual(await (await bmcSigned(donation(831, 5))).json(), { duplicate: true });
+  await bmcSigned(donation(832, 3));
+  await bmcSigned(donation(833, 1, {}, false));
+  let s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 0);
+  assert.equal(s.live.grossCents, 0);
+  assert.equal(s.test.contributors, 0);
+  assert.equal(s.otherTips, 2);
+  assert.ok(mem.data.has("tip/live/bmc_831"));
+  await bmcSigned({ ...donation(832, 3), type: "donation.refunded" });
+  clock += 60_000;
+  s = await (await get("stats")).json();
+  assert.equal(s.otherTips, 1);
+  assert.equal(s.live.refunds, 0);
+});
+
+test("shop item: a gift counted before the route was switched on keeps its normal refund path", async () => {
+  bmcEnv();
+  assert.deepEqual(await (await bmcSigned(donation(851, 1))).json(), { recorded: true });
+  envVars.ONE_DOLLAR_BMC_EXTRA_ID = "777";
+  assert.deepEqual(await (await bmcSigned({ ...donation(851, 1), type: "donation.refunded" })).json(), { refunded: true });
+  clock += 60_000;
+  const s = await (await get("stats")).json();
+  assert.equal(s.live.refunds, 1);
+  assert.equal(s.otherTips, 0);
+});
+
+test("shop item: the id is ignored on the stripe provider and when not digits", async () => {
+  bmcEnv();
+  envVars.ONE_DOLLAR_BMC_EXTRA_ID = "abc";
+  assert.deepEqual(await (await bmcSigned(extraEvent(841, [item()]))).json(), { ignored: "shop item route off" });
+  assert.equal((await (await get("stats")).json()).giftsIsolated, false);
+  envVars.ONE_DOLLAR_BMC_EXTRA_ID = "777";
+  envVars.ONE_DOLLAR_PROVIDER = "stripe";
+  assert.equal((await (await get("stats")).json()).giftsIsolated, false);
+});

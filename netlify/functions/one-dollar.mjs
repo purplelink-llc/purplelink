@@ -10,6 +10,10 @@
  *   ONE_DOLLAR_BMC_WEBHOOK_SECRET     the webhook's signing secret (events donation.created, donation.refunded)
  *   ONE_DOLLAR_LIVE                   "on" opens the button, once the URL and webhook secret are also set. BMC has no test checkout, so without it the page is closed;
  *                                     BMC's "Send test event" (live_mode false) still lands as a test gift.
+ *   ONE_DOLLAR_BMC_EXTRA_ID           DORMANT, unset in production. Numeric id of a dedicated $1 Shop item. When set, only
+ *                                     extra_purchase.created/refunded for that item count as gifts (one per order, id bmcx_<order>),
+ *                                     and donation.* events are kept apart as tips (tip/<mode>/<id>, reported as otherTips).
+ *                                     Unset: extra_purchase events are acknowledged and ignored; donations count as today.
  *
  * "stripe": our own $1 Stripe Checkout on a separate Stripe account.
  *   ONE_DOLLAR_STRIPE_SECRET_KEY      sk_test_… (or sk_live_… once real payments are open)
@@ -118,13 +122,15 @@ export function channelGroups(visitKeys, giftKeys) {
 }
 
 export const provider = (env) => (String(env("ONE_DOLLAR_PROVIDER") || "").trim().toLowerCase() === "stripe" ? "stripe" : "bmc");
+/** Shop-item id for the dormant fixed-$1 route, digits only, or "". Only meaningful on the BMC provider. */
+export const extraId = (env) => { const v = String(env("ONE_DOLLAR_BMC_EXTRA_ID") || "").trim(); return provider(env) === "bmc" && /^[0-9]{1,18}$/.test(v) ? v : ""; };
 export const bmcUrl = (env) => { const u = String(env("ONE_DOLLAR_BMC_URL") || "").trim(); return BMC_URL.test(u) ? u : ""; };
 const liveSwitch = (env) => String(env("ONE_DOLLAR_LIVE") || "").trim().toLowerCase() === "on";
 
 /** Estimated fee in cents for one gift. Stripe direct: 2.9% + 30c. BMC: its 5% plus Stripe's 2.9% + 30c plus a 0.5%
  * payout fee. Fees are kept by the processor when a gift is refunded. */
 export function feeFor(giftId, cents) {
-  return giftId.startsWith("bmc_") ? Math.round(cents * 0.084 + 30) : Math.round(cents * 0.029 + 30);
+  return /^bmcx?_/.test(giftId) ? Math.round(cents * 0.084 + 30) : Math.round(cents * 0.029 + 30);
 }
 
 /** Parse paid/<mode>/<ms13>.<gift>.c<cents> or refund/<mode>/<gift>.c<cents>. */
@@ -179,13 +185,14 @@ async function keysWith(store, prefix) {
   return blobs.map((b) => b.key).sort();
 }
 
-export async function computeStats(store, mode, now, spendCents = 0, via = "stripe") {
+export async function computeStats(store, mode, now, spendCents = 0, via = "stripe", isolated = false) {
   const giftMode = mode === "live" ? "live" : "test";
-  const [visitors, referredVisitors, liveStarts, testStarts, livePaidKeys, testPaidAll, liveRef, testRef, liveRefundKeys, testRefunds, geoKeys, utmKeys, utmGiftKeys] = await Promise.all([
+  const [visitors, referredVisitors, liveStarts, testStarts, livePaidKeys, testPaidAll, liveRef, testRef, liveRefundKeys, testRefunds, geoKeys, utmKeys, utmGiftKeys, otherTips] = await Promise.all([
     countPrefix(store, "v/"), countPrefix(store, "r/"), countPrefix(store, "k/live/"), countPrefix(store, "k/test/"),
     keysWith(store, "paid/live/"), countPrefix(store, "paid/test/"),
     countPrefix(store, "rp/live/"), countPrefix(store, "rp/test/"), keysWith(store, "refund/live/"), countPrefix(store, "refund/test/"),
     keysWith(store, "g/"), keysWith(store, "u/"), keysWith(store, `pu/${giftMode}/`),
+    isolated ? countPrefix(store, "tip/live/") : Promise.resolve(0),
   ]);
   const livePaidAll = livePaidKeys.length, liveRefunds = liveRefundKeys.length;
   const livePaid = livePaidAll - liveRefunds;
@@ -203,6 +210,9 @@ export async function computeStats(store, mode, now, spendCents = 0, via = "stri
     // BMC cannot carry our referral or channel tags through its checkout, so gifts there have no channel.
     giftAttribution: via === "stripe",
     goal: GOAL_DOLLARS,
+    // True when only a dedicated $1 Shop item counts as a gift; other BMC supporters are then reported as otherTips.
+    giftsIsolated: isolated,
+    otherTips,
     visitors,
     referredVisitors,
     referralRate: ratio(referredVisitors, visitors),
@@ -232,9 +242,9 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     const s = store();
     const cached = await s.get("stats-cache", { type: "json" }).catch(() => null);
     const mode = (await s.get("paused").catch(() => null)) ? "off" : checkoutMode(env);
-    if (cached && now() - Date.parse(cached.updated) < STATS_TTL_MS && cached.mode === mode && cached.provider === provider(env)) return cached;
+    if (cached && now() - Date.parse(cached.updated) < STATS_TTL_MS && cached.mode === mode && cached.provider === provider(env) && Boolean(cached.giftsIsolated) === Boolean(extraId(env))) return cached;
     const spend = Math.max(0, Number.parseInt(String(env("ONE_DOLLAR_SPEND_CENTS") || "0"), 10) || 0);
-    const fresh = await computeStats(s, mode, now(), spend, provider(env));
+    const fresh = await computeStats(s, mode, now(), spend, provider(env), Boolean(extraId(env)));
     await s.setJSON("stats-cache", fresh).catch(() => {});
     return fresh;
   }
@@ -367,6 +377,54 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     if (!Number.isSafeInteger(Number(d.id)) || Number(d.id) <= 0) return json({ ignored: "no payment id" });
     const gid = `bmc_${Number(d.id)}`;
     const s = store();
+    const xid = extraId(env);
+
+    if (String(event.type).startsWith("extra_purchase.")) {
+      if (!xid) return json({ ignored: "shop item route off" });
+      const xgid = `bmcx_${Number(d.id)}`;
+      if (event.type === "extra_purchase.created") {
+        const entry = (Array.isArray(d.extras) ? d.extras : []).find((e) => e && String(e.id) === xid);
+        if (!entry) return json({ ignored: "other item" });
+        if (String(d.status).toLowerCase() !== "succeeded" || String(d.refunded) === "true") return json({ ignored: "not paid" });
+        if (String(entry.currency || d.currency || "").toUpperCase() !== "USD") return json({ ignored: "not usd" });
+        const qty = entry.quantity === undefined ? 1 : Number(entry.quantity);
+        const unit = Math.round(Number(entry.amount) * 100);
+        const cents = unit * qty;
+        if (!Number.isSafeInteger(qty) || qty < 1 || !Number.isSafeInteger(cents) || unit <= 0 || cents > MAX_GIFT_CENTS) return json({ ignored: "bad amount" });
+        if (await s.get(`s/${xgid}`)) return json({ duplicate: true });
+        const t = now();
+        await s.setJSON(`s/${xgid}`, { mode, t, cents, coffees: qty });
+        await s.set(`paid/${mode}/${String(t).padStart(13, "0")}.${xgid}.c${cents}`, "1");
+        await s.delete("stats-cache").catch(() => {});
+        return json({ recorded: true });
+      }
+      if (event.type === "extra_purchase.refunded") {
+        const rec = await s.get(`s/${xgid}`, { type: "json" });
+        if (!rec) return json({ ignored: "unknown payment" });
+        if (rec.refunded) return json({ duplicate: true });
+        await s.set(`refund/${rec.mode}/${xgid}.c${rec.cents}`, "1");
+        await s.setJSON(`s/${xgid}`, { ...rec, refunded: true });
+        await s.delete("stats-cache").catch(() => {});
+        return json({ refunded: true });
+      }
+      return json({ ignored: event.type });
+    }
+
+    // A donation counted as a gift before the route was switched on keeps its normal refund path.
+    const countedEarlier = xid && event.type === "donation.refunded" ? await s.get(`s/${gid}`, { type: "json" }) : null;
+    if (xid && !countedEarlier && (event.type === "donation.created" || event.type === "donation.refunded")) {
+      // Shop-item route on: an ordinary donation is a tip, never an experiment gift.
+      const tipKey = `tip/${mode}/${gid}`;
+      if (event.type === "donation.refunded") {
+        await s.delete(tipKey).catch(() => {});
+      } else {
+        if (d.status !== "succeeded" || String(d.refunded) === "true") return json({ ignored: "not paid" });
+        if (await s.get(tipKey)) return json({ duplicate: true });
+        await s.set(tipKey, "1");
+      }
+      await s.delete("stats-cache").catch(() => {});
+      return json({ tip: true });
+    }
 
     if (event.type === "donation.created") {
       if (d.status !== "succeeded" || String(d.refunded) === "true") return json({ ignored: "not paid" });

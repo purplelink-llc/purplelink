@@ -36,6 +36,59 @@ What BMC costs: gifts can no longer be credited to a channel or shared link (BMC
 and the thanks page with contributor numbers is not used. Visits are still counted by channel, country and shared link.
 Fees per $1: BMC 5%, Stripe 2.9% + 30c, payout 0.5%, so about 62 cents is kept. BMC pays out from a $10 balance.
 
+## Page decisions 2026-12-15
+
+- Headline: "Give $1. Get nothing. Watch what happens."
+- No $1,000,000 goal and no progress bar on the page. The counter starts at zero with no threshold.
+- Ben is named above the button, linked to /about/. No photo or placeholder.
+- A note before the click says the button opens Buy Me a Coffee: type 1, leave monthly off.
+- The fee line sits directly under the button: of each $1, about 38 cents goes to payment fees and about 62 cents
+  reaches Purplelink (backend: `round(cents * 0.084 + 30)`: BMC 5%, Stripe 2.9% + 30c, 0.5% payout).
+- Never write "independently verified" or "audited". The numbers come from Buy Me a Coffee's signed payment notices
+  and the site's own counter.
+- Never write that Purplelink pays or covers the fees. It does not.
+- The hero count includes the occasional unrelated tip on the shared BMC page, and the page says so near the number.
+  It is labeled as gifts received since 16 December 2026, not "N people gave $1".
+- Closest precedent: a 2017 site covered by Vice ("How Many People Paid A Dollar To See How Many People Paid A
+  Dollar?"), which never published its total. This page publishes everything; that is the difference.
+- The Shop-item route below stays dormant until Ben decides and BMC confirms.
+
+## Shop item (dormant, needs Ben and BMC)
+
+What it fixes: the amount is fixed at $1 (no typing), gifts are separated from tips on the shared page (the count
+becomes exactly the experiment's gifts, one per order), and a Shop item can redirect to a thank-you page after the gift.
+
+Why it is off: BMC's Shop terms expect an exchange for something, and a $1 item that delivers nothing may not be
+allowed. A Shop purchase may also be treated as a sale (sales tax) where a free-amount gift is not, and that is a CPA
+question. Until Ben decides and BMC confirms in writing, production keeps `ONE_DOLLAR_BMC_EXTRA_ID` unset, and then
+`extra_purchase.*` events are acknowledged with 200 and ignored.
+
+Steps if Ben approves:
+
+1. Create a $1 Shop item on the `bampel` BMC page and note its numeric id.
+2. Ask BMC support whether a $1 item that delivers nothing is allowed. Wait for a written yes.
+3. Ask the CPA how a Shop sale of this kind is reported and whether sales tax applies.
+4. In Netlify env vars set `ONE_DOLLAR_BMC_EXTRA_ID` to the item id and `ONE_DOLLAR_BMC_URL` to the item's page URL
+   (they apply at the next build).
+5. In the BMC webhook settings, subscribe the endpoint to `extra_purchase.created` and `extra_purchase.refunded` as
+   well as the donation events.
+6. Send a test event, then check `?stats`: `giftsIsolated` is true and the test gift appears under `test`.
+
+Behavior while the id is set: only an `extra_purchase.created` whose `data.extras` holds that id counts, as one gift
+per order at amount times quantity (gift id `bmcx_<order id>`; same checks as donations: succeeded, not refunded, USD,
+0 < amount <= $1,000, one record per order, `live_mode` false is a test gift). `extra_purchase.refunded` writes the
+refund marker. Other items are ignored. `donation.*` events stop counting as gifts and are kept as tips
+(`tip/<mode>/<id>`), reported in stats as `otherTips`.
+
+Switching the route on after any donation was counted: those earlier gifts stay in `paid/live/`, so the isolated count
+mixes old tips with Shop gifts. Reset or reconcile the store (see the baseline step below) before switching. A
+`donation.refunded` for a donation already counted (an `s/<id>` record exists) still takes the normal refund path;
+only unknown donations are treated as tips.
+
+The `extra_purchase` payload shape (`status`, `refunded`, `extras[].amount` as a per-unit USD amount,
+`extras[].quantity`) is UNCONFIRMED: it was written against a fixture, not a real BMC event. Before enabling, send
+BMC's "Send test event" for `extra_purchase.created` and compare. Status is compared case-insensitively.
+
 ## Before the first 100 browsers (ChatGPT's last check)
 
 1. Open the page yourself only with `?qa=1` once per browser, so your visits and checkouts stay out of the counts.

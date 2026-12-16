@@ -1,4 +1,4 @@
-// The One Dollar Experiment: visitor id, referral link, live counter, $1 checkout, thanks-page receipt.
+// The One Dollar Experiment: visitor id, referral link, live counter, $1 button, thanks-page receipt.
 // The server (netlify/functions/one-dollar.mjs) does the counting; this file only reports and displays.
 (() => {
   "use strict";
@@ -60,18 +60,39 @@
     try { await navigator.clipboard.writeText(link.value); setText("od-copied", "Copied."); }
     catch { link.select(); setText("od-copied", "Press Command-C or Ctrl-C to copy."); }
   });
+  const shareBtn = $("od-share-btn");
+  if (shareBtn && typeof navigator.share === "function") {
+    shareBtn.hidden = false;
+    shareBtn.addEventListener("click", async () => {
+      try { await navigator.share({ title: "The One Dollar Experiment", text: "Give $1. Get nothing. Watch what happens.", url: link.value }); }
+      catch { /* dismissed or unsupported: nothing to report */ }
+    });
+  }
 
   const post = (body) => fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
   function render(s) {
-    const dollars = s.live.grossCents / 100;
+    const counter = $("od-counter");
+    const count = $("od-count");
+    const n = num(s.live.contributors);
+    // The count element is role="status", so a change after the first fill is announced politely.
+    if (count && count.textContent !== n) count.textContent = n;
+    if (counter) counter.setAttribute("aria-busy", "false");
     setText("od-raised", usd(s.live.grossCents).replace(/\.00$/, ""));
-    const bar = $("od-progress");
-    if (bar) { bar.value = Math.min(dollars, s.goal); bar.textContent = `${((dollars / s.goal) * 100).toFixed(4)}%`; }
-    setText("od-contributors", num(s.live.contributors));
+    const raisedLine = $("od-raised-line");
+    if (raisedLine) raisedLine.hidden = false;
+    setText("od-updated", new Date(s.updated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    const isolated = s.giftsIsolated === true;
+    setText("od-count-note", isolated ? "Gifts are counted apart from other tips on the Buy Me a Coffee page." : "The count includes the occasional tip left on the same Buy Me a Coffee page by my free tools.");
+    setText("od-source", isolated
+      ? "Gifts come from Buy Me a Coffee's signed payment notices and this site's own counter. Other tips on the same page are separated out and not counted here."
+      : "Gifts come from Buy Me a Coffee's signed payment notices and this site's own counter. The same page also takes occasional tips from my free tools, so the count includes those.");
     setText("d-visitors", num(s.visitors));
     setText("d-contributors", num(s.live.contributors));
-    setText("d-conversion", `${(s.conversion * 100).toFixed(2)}%`);
+    setText("d-gross", usd(s.live.grossCents));
+    setText("d-net", usd(s.live.netCents));
+    setText("d-fees", usd(s.live.feesCents));
+    setText("d-conversion", s.visitors ? `${(s.conversion * 100).toFixed(2)}%` : "n/a");
     setText("d-npv", maybe(s.netPerVisitorCents, (c) => `${c.toFixed(2)}¢`));
     const ab = s.mode === "live" ? s.live.abandonment : s.test.abandonment;
     setText("d-abandon", pct(ab));
@@ -81,54 +102,97 @@
     setText("d-cpv", maybe(s.spend.perVisitorCents, (c) => `${c.toFixed(2)}¢`));
     setText("d-cpg", maybe(s.spend.perGiftCents, usd));
     setText("d-result", (s.spend.resultCents < 0 ? "−" : "") + usd(Math.abs(s.spend.resultCents)));
-    setText("d-chmode", s.channelGiftsMode === "live" ? "gifts" : "test gifts");
+    const spendGroup = $("d-spend-group");
+    if (spendGroup) spendGroup.hidden = !(s.spend.cents > 0);
+    const testTile = $("d-test-tile");
+    if (testTile) testTile.hidden = !(s.test.contributors > 0);
+    setText("d-test", num(s.test.contributors));
     const attr = s.giftAttribution !== false;
-    if (!attr) setText("d-chmode", "gifts not traceable through Buy Me a Coffee");
+    setText("d-chmode", attr ? (s.channelGiftsMode === "live" ? "gifts" : "test gifts") : "gifts cannot be traced to a channel");
     fillRows("d-channels", s.channels, [(r) => r.channel, (r) => num(r.visitors), (r) => (attr ? num(r.gifts) : "n/a"), (r) => (attr ? pct(r.conversion) : "n/a")], "No data yet");
     fillRows("d-countries", s.countries, [(r) => regionName(r.country), (r) => num(r.visitors)], "No data yet");
-    setText("d-gross", usd(s.live.grossCents));
-    setText("d-fees", usd(s.live.feesCents));
-    setText("d-net", usd(s.live.netCents));
     setText("d-starts", num(s.checkoutStarts));
     setText("d-refvisitors", num(s.referredVisitors));
-    setText("d-refcontrib", s.giftAttribution === false ? "n/a" : num(s.live.referred));
+    setText("d-refcontrib", attr ? num(s.live.referred) : "n/a");
     setText("d-refunds", num(s.live.refunds));
-    setText("d-test", num(s.test.contributors));
-    setText("d-updated", new Date(s.updated).toLocaleTimeString());
     const banner = $("od-mode");
     const give = $("od-give");
     if (banner) {
-      if (s.mode === "test") { banner.textContent = "Test mode: no real money moves. Use Stripe's test card 4242 4242 4242 4242."; banner.hidden = false; }
-      else if (s.mode === "off" && s.provider === "bmc") { banner.textContent = "Giving opens soon. The counts already update."; banner.hidden = false; }
-      else if (s.mode === "off") { banner.textContent = "Checkout is closed for now. The counts still update."; banner.hidden = false; }
-      else banner.hidden = true;
+      let msg = "";
+      if (s.mode === "test") msg = s.provider === "bmc" ? "Test mode: no real money moves." : "Test mode: no real money moves. Use Stripe's test card 4242 4242 4242 4242.";
+      else if (s.mode === "off" && s.provider === "bmc") msg = "Giving opens soon. The counts already update.";
+      else if (s.mode === "off") msg = "Giving is closed for now. The counts still update.";
+      if (msg) setText("od-mode", msg);
+      banner.classList.toggle("is-on", Boolean(msg));
     }
-    if (give) give.disabled = s.mode === "off";
+    const off = s.mode === "off";
+    const pre = $("od-pre");
+    if (pre) {
+      pre.textContent = s.provider === "bmc"
+        ? "The button opens Buy Me a Coffee in a new tab. Type 1 in the amount box and leave monthly off."
+        : "The button opens a secure checkout page in a new tab.";
+      pre.hidden = off;
+    }
+    const fee = $("od-fee");
+    if (fee) fee.hidden = off;
+    if (give && !busy) {
+      give.disabled = off;
+      give.setAttribute("aria-describedby", off ? "od-mode" : "od-pre");
+    }
   }
 
+  let loaded = false;
   async function refresh() {
-    try { const r = await fetch(`${API}?stats`); if (r.ok) render(await r.json()); } catch { /* keep the last numbers */ }
+    try { const r = await fetch(`${API}?stats`); if (r.ok) { render(await r.json()); loaded = true; return; } } catch { /* keep the last numbers */ }
+    if (!loaded) {
+      const counter = $("od-counter");
+      if (counter) counter.setAttribute("aria-busy", "false");
+      setText("od-count", "Unavailable");
+      setText("od-updated", "not yet");
+      setText("od-count-note", "The counts could not load. Reload to try again.");
+    }
   }
 
-  function showError(msg) { const el = $("od-error"); if (el) { el.textContent = msg; el.hidden = false; } }
+  function showError(msg) { setText("od-error", msg); }
+
+  // True while a checkout request is in flight, so a stats refresh does not re-enable the button early.
+  let busy = false;
 
   const give = $("od-give");
   if (give) give.addEventListener("click", async () => {
+    busy = true;
     give.disabled = true;
     give.textContent = "Opening…";
+    setText("od-error", "");
+    setText("od-opened", "");
+    // Open the tab now, inside the click, so pop-up blockers allow it. It is pointed at Buy Me a Coffee below.
+    const tab = window.open("about:blank", "_blank");
+    if (tab) tab.opener = null;
+    let opened = false;
     try {
       const r = await post({ action: "checkout", vid, ref, utm, qa });
       const data = await r.json().catch(() => ({}));
-      if (r.ok && data.url && /^https:\/\/(checkout\.stripe\.com|(www\.)?buymeacoffee\.com)\//.test(data.url)) { location.assign(data.url); return; }
-      showError(data.error || "Checkout could not start. Try again.");
+      if (r.ok && data.url && /^https:\/\/(checkout\.stripe\.com|(www\.)?buymeacoffee\.com)\//.test(data.url)) {
+        if (tab) { tab.location.href = data.url; opened = true; setText("od-opened", "Buy Me a Coffee should be open in another tab. Type 1 there to finish."); }
+        else { resetGive(); location.assign(data.url); return; }
+      } else showError(data.error || "The button could not start. Try again.");
     } catch { showError("No connection. Try again."); }
+    if (tab && !opened) tab.close();
+    resetGive();
+  });
+  function resetGive() {
+    busy = false;
+    if (!give) return;
     give.disabled = false;
     give.textContent = "Give $1";
-  });
+  }
+  // A page restored from the back/forward cache must not keep a dead button.
+  window.addEventListener("pageshow", (e) => { if (e.persisted) resetGive(); });
 
   if (params.get("cancelled") === "1") showError("Checkout was cancelled. Nothing was charged.");
 
   if (document.querySelector('[data-page="thanks"]')) {
+    // The Buy Me a Coffee route never lands here. Only a Stripe session id can show a receipt.
     const session = params.get("session_id") || "";
     let tries = 0;
     const check = async () => {
@@ -143,9 +207,10 @@
         if (r.ok && d.refunded) { setText("od-receipt", "This dollar was refunded."); return; }
       } catch { /* retry below */ }
       if (tries < 10) setTimeout(check, 2000);
-      else setText("od-receipt", "Stripe has not confirmed yet. Your number will appear here if you reload in a minute.");
     };
-    if (session) check(); else setText("od-receipt", "Thank you for taking part.");
+    if (session) check();
+    refresh();
+    setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   } else {
     if (!qa) post({ action: "visit", vid, ref, utm }).catch(() => {});
     refresh();
