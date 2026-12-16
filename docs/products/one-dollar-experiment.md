@@ -27,7 +27,9 @@ posts, each approved by Ben.
 3. Netlify env vars (they apply at the next build):
    - `ONE_DOLLAR_BMC_URL`: `https://buymeacoffee.com/<handle>`
    - `ONE_DOLLAR_BMC_WEBHOOK_SECRET`: the webhook's signing secret
-   - `ONE_DOLLAR_LIVE=on`: opens the button (BMC has no test checkout)
+   - `ONE_DOLLAR_LIVE=on`: opens the button (BMC has no test checkout). Set on 2026-12-16 at Ben's request. The button
+     still stays closed until `ONE_DOLLAR_BMC_WEBHOOK_SECRET` is set, so no gift can arrive uncounted.
+   - Before the first payout BMC moderates new accounts; check the `bampel` account is approved for payouts.
    - `ONE_DOLLAR_SPEND_CENTS`: distribution spend so far, shown against the $100 budget
 
 What BMC costs: gifts can no longer be credited to a channel or shared link (BMC's checkout does not carry our codes),

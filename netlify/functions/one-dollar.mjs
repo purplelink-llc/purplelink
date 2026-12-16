@@ -8,7 +8,7 @@
  *   ONE_DOLLAR_BMC_URL                the page, e.g. https://buymeacoffee.com/<handle>. Use a page that serves only this
  *                                     experiment: the webhook reports every coffee the page receives.
  *   ONE_DOLLAR_BMC_WEBHOOK_SECRET     the webhook's signing secret (events donation.created, donation.refunded)
- *   ONE_DOLLAR_LIVE                   "on" opens the button. BMC has no test checkout, so without it the page is closed;
+ *   ONE_DOLLAR_LIVE                   "on" opens the button, once the URL and webhook secret are also set. BMC has no test checkout, so without it the page is closed;
  *                                     BMC's "Send test event" (live_mode false) still lands as a test gift.
  *
  * "stripe": our own $1 Stripe Checkout on a separate Stripe account.
@@ -135,7 +135,8 @@ function giftOf(key) {
 
 /** Which mode checkout would run in. "off" when it cannot take a gift. */
 export function checkoutMode(env) {
-  if (provider(env) === "bmc") return bmcUrl(env) && liveSwitch(env) ? "live" : "off";
+  // The webhook secret is required too: without it gifts would arrive at BMC but never reach the counts.
+  if (provider(env) === "bmc") return bmcUrl(env) && liveSwitch(env) && String(env("ONE_DOLLAR_BMC_WEBHOOK_SECRET") || "").trim() ? "live" : "off";
   const key = String(env("ONE_DOLLAR_STRIPE_SECRET_KEY") || "").trim();
   if (!key) return "off";
   const live = /^(sk|rk)_live_/.test(key);

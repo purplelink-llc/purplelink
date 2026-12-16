@@ -60,7 +60,8 @@ test("bmc is the default route and opens only with a valid page URL and the swit
   assert.equal(m({}), "off");
   assert.equal(m({ ONE_DOLLAR_BMC_URL: "https://buymeacoffee.com/onedollar" }), "off");
   assert.equal(m({ ONE_DOLLAR_BMC_URL: "https://evil.example/x", ONE_DOLLAR_LIVE: "on" }), "off");
-  assert.equal(m({ ONE_DOLLAR_BMC_URL: "https://buymeacoffee.com/onedollar", ONE_DOLLAR_LIVE: "on" }), "live");
+  assert.equal(m({ ONE_DOLLAR_BMC_URL: "https://buymeacoffee.com/onedollar", ONE_DOLLAR_LIVE: "on" }), "off", "no webhook secret, no button");
+  assert.equal(m({ ONE_DOLLAR_BMC_URL: "https://buymeacoffee.com/onedollar", ONE_DOLLAR_LIVE: "on", ONE_DOLLAR_BMC_WEBHOOK_SECRET: "s" }), "live");
 });
 
 test("a live key without ONE_DOLLAR_LIVE never reaches Stripe", async () => {
