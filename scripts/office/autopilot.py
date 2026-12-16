@@ -42,6 +42,7 @@ DEFAULTS = {
     # Phone access through `tailscale serve` (tailnet only): {"host": "<machine>.<tailnet>.ts.net:8443",
     # "login": "<Ben's Tailscale-User-Login>"}. Both or nothing: without both, that host is refused.
     "tailnet": None,
+    "health_breaker": True,        # shared outage breaker + worker quarantine (health.py); false = off
 }
 
 

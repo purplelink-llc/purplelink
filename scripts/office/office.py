@@ -40,6 +40,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import grow  # noqa: E402
+import health as hl  # noqa: E402
 import hourly  # noqa: E402
 import metrics  # noqa: E402
 import lineage as ln  # noqa: E402
@@ -239,6 +240,7 @@ RAN_CHECK = ("Ben says done: he ran the commands you gave for your task \"{task}
              "one line CHECK OK: <what you saw>. If not, reply NEEDS BEN: the check failed: <exactly what is missing "
              "or different, and the one command that fixes it>.")
 
+WAIT_CHECK_HEAD = "This backlog item waits on a condition:"
 WAIT_CHECK = ("This backlog item waits on a condition: {cond}. First check only whether that has happened (read the "
               "file, log or note it depends on). If it has not, stop at once: do nothing else, write no NEXT lines, and "
               "end with one line WAITING: <what is still missing>. The office keeps the item and checks again later. "
@@ -616,6 +618,7 @@ class Worker:
         self.root = None              # chain budget root of the run in progress (kept after it ends)
         self.auto_run = False         # the run is an autonomous continuation that came through the inbox
         self.pop_meta = None          # root / auto flag of the inbox entry just popped
+        self.hruns = []               # this process's finished runs, for the outage breaker (health.py)
 
     @property
     def running(self):
@@ -651,6 +654,7 @@ class Office:
         self.usage_push_t = 0
         self.account = None
         self._instant_fails = 0
+        self.health = hl.Health()          # shared outage breaker: incidents and quarantined workers (health.py)
         for rid in roles:
             self._apply_grants(roles[rid])
         self.workers = {rid: Worker(r) for rid, r in roles.items()}
@@ -768,6 +772,7 @@ class Office:
         self.out_of_usage = st.get("out_of_usage")
         self.usage_push_t = st.get("usage_push_t") or 0
         self.account = st.get("account")
+        self.health = hl.Health(st.get("incidents"), st.get("quarantine"))
         u = st.get("usage") or {}
         if u.get("ok_t"):
             self.usage.update({k: u.get(k) for k in ("ok_t", "pct", "resets_at")})
@@ -795,6 +800,7 @@ class Office:
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
                 "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
+            st["incidents"], st["quarantine"] = self.health.export()
             seen = json.dumps(self.seen)
         with self.save_lock:
             tmp = self._state_path().with_suffix(".tmp")
@@ -1320,6 +1326,46 @@ class Office:
             self.log(ev="account-change", old=old, new=email)
             self.broadcast()
 
+    # --- shared outage breaker (health.py) ---
+    def _health_on(self):
+        return bool(self.cfg.get("health_breaker", True))
+
+    @staticmethod
+    def _engine(w):
+        return w.role.get("engine") or "claude"
+
+    def _health_admit(self, w, claim=True):
+        """May a non-Ben start of this worker go ahead (no open incident on its engine, not quarantined)? With claim,
+        the first start after an incident's pause takes the one probe slot. Ben's own tasks never ask."""
+        if not self._health_on():
+            return True
+        ok, evs = self.health.admit(w.role["id"], self._engine(w), hl.role_mtime(w.role), claim, now())
+        for ev in evs:
+            self.log(**ev)
+        return ok
+
+    def _health_release(self, w):
+        if self._health_on():
+            self.health.release(self._engine(w), w.role["id"])
+
+    def _health_exit(self, w, code, early):
+        """At a process exit: feed each finished run to the breaker. A process that died before any result counts
+        as one failed run (its stderr is the error text)."""
+        runs, w.hruns = w.hruns, []
+        if not self._health_on():
+            return
+        rid, engine, t = w.role["id"], self._engine(w), now()
+        errs = " ".join(x.get("text", "") for x in list(w.events)[-12:]
+                        if x.get("kind") == "stderr" and x.get("t", 0) >= (w.started or 0))[-600:]
+        if early and not runs:
+            runs = [{"ok": False, "ms": (t - w.started) * 1000 if w.started else 0, "out": 0, "text": ""}]
+        for r in runs:
+            text = ((r.get("text") or "") + " " + errs).strip()
+            fp = None if r["ok"] else hl.fingerprint(engine, code, r.get("ms"), r.get("out"), text)
+            at, _ = ap.usage_reset(text) if not r["ok"] else (None, None)
+            for ev in self.health.note_run(rid, engine, r["ok"], fp, t, at, hl.role_mtime(w.role)):
+                self.log(**ev)
+
     def _note_result(self, ok, turns, out_tokens):
         """Two worker runs in a row that end at once (no output, at most one turn) mean the CLI cannot reach the plan."""
         instant = (not ok) and (turns or 0) <= 1 and not out_tokens
@@ -1373,6 +1419,9 @@ class Office:
             w.root = None
             return "off"
         rid = w.role["id"]
+        if item is not None and (task or "").startswith(WAIT_CHECK_HEAD) and not w.swarm and origin != BEN:
+            w.root = item.get("root")       # a wait check only reads a file or log: free, claims no run of the chain
+            return "off"
         if w.swarm:                         # members were claimed together at launch (_swarm_launch)
             s = self._swarm(w.swarm) or {}
             if not s.get("root"):
@@ -1475,6 +1524,9 @@ class Office:
         if not task:
             raise ValueError("empty task")
         with self.lock:
+            if origin == BEN:
+                for ev in self.health.unquarantine(rid, "ben-message", now()):
+                    self.log(**ev)
             if origin == BEN and not auto:
                 entry = task
             else:       # a continuation keeps its chain: an approved proposal (root, pid), an automatic rerun (auto)
@@ -2445,7 +2497,11 @@ class Office:
                     rid = w.role["id"]
                     if not self._count_ok(rid):
                         continue
+                    if not self._health_admit(w):
+                        continue
                     it = self._take_item(rid)
+                    if not it:
+                        self._health_release(w)
                     if it:
                         cond = self._waits(it)
                         task = WAIT_CHECK.format(cond=cond, task=it["text"]) if cond else it["text"]
@@ -2459,7 +2515,7 @@ class Office:
                     and self._self_start_room():
                 every = self.cfg["self_start_every_h"] * 3600
                 idle = sorted((w for w in self.workers.values() if self._free(w) and w.role["self_start"]
-                               and not self.cooled(w.role["id"])
+                               and not self.cooled(w.role["id"]) and self._health_admit(w, claim=False)
                                and now() - self.self_last.get(w.role["id"], 0) >= every
                                and self._count_ok(w.role["id"])
                                and not any(self._ready(w.role["id"], x) for x in self.backlog(w.role["id"]))),
@@ -2467,11 +2523,12 @@ class Office:
                                              self.self_last.get(w.role["id"], 0)))     # fair: fewest roots today first
                 if idle:
                     w = idle[0]
-                    self.self_last[w.role["id"]] = self.self_any = now()
-                    avoid = self.lin.avoid(now()) if self._lin_on() else []
-                    self._start(w, SELF_START + ("\nThese objectives were already worked on in the last day; pick "
-                                                  "something else:\n- " + "\n- ".join(avoid) if avoid else ""),
-                                "self", None)
+                    if self._health_admit(w):
+                        self.self_last[w.role["id"]] = self.self_any = now()
+                        avoid = self.lin.avoid(now()) if self._lin_on() else []
+                        self._start(w, SELF_START + ("\nThese objectives were already worked on in the last day; pick "
+                                                      "something else:\n- " + "\n- ".join(avoid) if avoid else ""),
+                                    "self", None)
             started = any(w.running and w.origin not in (None, BEN) and w.started and now() - w.started < 2
                           for w in self.workers.values())
         if started:
@@ -2625,6 +2682,7 @@ class Office:
             task, origin = self._pop_inbox(w)
         kind = self._begin(w, task, origin, item)      # the chain budget: claimed before the process starts, saved below
         if kind is None:                                # its chain used its allowance: parked, never dropped
+            self._health_release(w)                     # a probe slot claimed for this start goes back
             if item:
                 self._requeue(rid, item)
             return
@@ -2643,6 +2701,7 @@ class Office:
         except OSError as ex:
             w.session_id = kept_session
             self.lin.refund(w.root, kind)
+            self._health_release(w)
             if item:
                 self._requeue(rid, item)
             elif origin != "self":
@@ -2728,6 +2787,7 @@ class Office:
                         # the CLI died before init (signed out): no daily_cap is used, so the sign-in guard is what
                         # stops the put-back task from restarting in a loop
                         threading.Thread(target=self._note_result, args=(False, 0, 0), daemon=True).start()
+                self._health_exit(w, proc.returncode, bool(w.task and not w.held and not w.swarm))
                 w.task, w.origin, w.item, w.bg = None, None, None, None
                 w.run_tools = []
                 if w.swarm:
@@ -2806,6 +2866,8 @@ class Office:
                 del solo[:-40]
             # run_*: this run alone; session_cost: the CLI's running total (note_cost_usd, same figure, kept for
             # older readers). out_tokens is the lead's last turn only; run_in/run_out include subagents.
+            w.hruns.append({"ok": w.last_result["ok"], "ms": e.get("duration_ms"), "out": usage.get("output_tokens"),
+                            "text": text})
             self.log(ev="result", role=rid, ok=w.last_result["ok"], turns=e.get("num_turns"),
                      ms=e.get("duration_ms"), out_tokens=usage.get("output_tokens"),
                      run_cost=run["cost"], run_in=run["in"], run_out=run["out"],
@@ -3801,6 +3863,8 @@ class Office:
     def _manager_start(self):
         if self.manager_proc is not None or self.running_count() + self._reserved() >= CAP:
             return
+        if self._health_on() and self.health.blocked("claude", now()):
+            return                                   # a shared Claude outage: the review would fail the same way
         gate_open = None
         for j in self.jobs:
             if j["state"] != "review" or self.workers[j["role"]].held:
@@ -4402,7 +4466,7 @@ class Office:
                               "resets_at": self.usage.get("resets_at"), "pace": self.pace()},
                     "signed_out": dict(self.signed_out, text=SIGNOUT_TEXT) if self.signed_out else None,
                     "out_of_usage": dict(self.out_of_usage, text=self.usage_text()) if self.out_of_usage else None,
-                    "account": self.account,
+                    "account": self.account, **self.health.snapshot(now()),
                     "gate": g, "self_start": self.cfg["self_start"] and not (self.home / "NO_SELF_START").exists(),
                     "done": [dict(d, suggest=suggest("done", d), cmd_view=self._cmd_view(d) if d.get("commands") else None)
                              for d in list(self.done)[-60:][::-1]],
