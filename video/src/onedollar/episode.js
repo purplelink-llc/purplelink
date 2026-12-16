@@ -182,7 +182,7 @@ export const openerLine = (day) => `Day ${day} of trying to make a million dolla
 export const OPENER_TITLE = (day) => `Day ${day} of trying to make $1,000,000, one dollar at a time`;
 /** "$0.67 of $1,000,000": the snapshot's net, truncated to the cent (never rounded up); null when there is nothing honest to show. */
 export const progressLine = (netCents) => (Number.isInteger(netCents) && netCents >= 0 ? `$${Math.floor(netCents / 100).toLocaleString("en-US")}.${String(netCents % 100).padStart(2, "0")} of $1,000,000` : null);
-const QUIET_WORDS = 33; // opener 14 + event beat + totals + closing name: 15-18 s
+const QUIET_WORDS = 34; // opener 14 + event beat + totals + closing name: 15-18 s
 
 /** The event beat: the second spoken line, short. The fixed opener already says the day. */
 const HOOKS = {
@@ -272,8 +272,21 @@ function cumulatives(ev, c) {
   };
 }
 
-const CLOSE_SHORT = { documentary: ["Follow along at", "See the count at"], analytical: ["Live numbers at", "Full count at"], conversational: ["Follow along at", "Watch it unfold at"] }; // quiet days: the full path is on the card, only the name is spoken
-const CLOSE = { documentary: ["Follow along at", "The live numbers are at"], analytical: ["Live numbers at", "Full count at"], conversational: ["Follow along at", "Watch it unfold at", "You can follow it at"] };
+/** The share line (spoken at the end on busy days, written on the card every day): rotated, never engagement bait, no promise. */
+export const SHARE_LINES = ["Send this to someone who would give a dollar.", "Know someone who would give a dollar? Send them this.", "Send this to a friend who likes odd experiments.", "Pass this to someone who would try a dollar."];
+/** The disclosure, spoken once per episode (FTC: inside the video). The short form keeps quiet days at 15-18 s. */
+export const DISCLOSURE = /my company, not a charity/i;
+const DISC = ["This is my company, not a charity.", "It is my company, not a charity.", "My company, not a charity."];
+const DISC_SHORT = ["My company, not a charity."];
+/** Written on the closing card, every day. */
+export const DISCLOSURE_CARD = "A company, not a charity. Gifts are not tax deductible.";
+/** The persistent strip: the day, the snapshot's gift count and the current gift milestone (100, then 1,000, 10,000 ...). */
+export const GIFT_TARGETS = [100, 1000, 10000, 100000, 1000000];
+export const giftTarget = (gifts) => GIFT_TARGETS.find((t) => gifts < t) ?? 1000000;
+export function arcFor(day, gifts) {
+  const target = giftTarget(gifts), name = day <= 10 ? "The first 100" : day <= 20 ? "The first 1,000" : day <= 30 ? "What 30 days made" : null;
+  return { day, gifts, target, name, line: `Day ${day} \u00b7 ${gifts.toLocaleString("en-US")} of ${target.toLocaleString("en-US")} ${gifts === 1 && target === 1 ? "gift" : "gifts"}` };
+}
 
 const norm = (s) => s.replace(/\d+/g, "#").toLowerCase();
 /** Picks one episode's narration: a style, then one variant per part, honouring the anti-repetition rules.
@@ -284,19 +297,20 @@ export function pickNarration(ev, c, hook, history = [], ok = () => true) {
   const obsAll = observations(ev, c, hook), cumAll = cumulatives(ev, c);
   const recent = past.slice(-2).map((e) => e.style);
   const order = shuffled(`${c.date}|${ev.id}|style`, STYLES).sort((a, b) => recent.lastIndexOf(a) - recent.lastIndexOf(b)); // least recently used first
+  const quietShare = shuffled(`${c.date}|share`, SHARE_LINES).find((x) => x !== (last || {}).share) || SHARE_LINES[0]; // quiet days: written on the card only
   const quietEv = !hook.weekly && ["quiet", "status", "baseline"].includes(ev.id);
   const gen = (quietDay) => { // quietDay: short wording, at most 30 spoken words (15-18 s); a day whose facts do not fit falls back to the full wording
   const cands = [];
   for (const style of order) {
-    const hs = HOOKS[style], os = quietDay ? [""] : obsAll[style], cs = cumAll[style], ls = (quietDay ? CLOSE_SHORT : CLOSE)[style];
+    const hs = HOOKS[style], os = quietDay ? [""] : obsAll[style], cs = cumAll[style], ls = quietDay ? [quietShare] : SHARE_LINES, ds = quietDay ? DISC_SHORT : DISC;
     const combos = [];
-    hs.forEach((_, hi) => os.forEach((_, oi) => cs.forEach((_, ci) => ls.forEach((_, li) => combos.push([hi, oi, ci, li])))));
-    const wc = ([hi, oi, ci, li]) => hs[hi](c, hook).split(" ").length + os[oi].split(" ").length + cs[ci].split(" ").length;
+    hs.forEach((_, hi) => os.forEach((_, oi) => cs.forEach((_, ci) => ls.forEach((_, li) => ds.forEach((_, di) => combos.push([hi, oi, ci, li, di]))))));
+    const wc = ([hi, oi, ci, li, di]) => hs[hi](c, hook).split(" ").length + os[oi].split(" ").length + cs[ci].split(" ").length + ds[di].split(" ").length;
     const ordered = shuffled(`${c.date}|${ev.id}|${style}`, combos);
     if (quietDay) ordered.sort((x, y) => wc(x) - wc(y)); // quiet days run 15-18 s: the shortest wordings first (stable, so the hash still orders ties)
-    for (const [hi, oi, ci, li] of ordered) {
-      const code = lead[style], ids = [`${code}.hook.${hi}`, (quietDay ? `${code}.obs.none` : `${code}.obs.${ev.id}.${oi}`), `${code}.cum.${ci}`, `${code}.close.${li}`];
-      const scenes = [{ key: "open", narration: openerLine(c.day) }, { key: "hook", narration: hs[hi](c, hook) }, ...(quietDay ? [] : [{ key: "obs", narration: os[oi] }]), { key: "cum", narration: cs[ci] }, { key: "url", narration: `${ls[li]} ${quietDay ? "purplelink dot L L C" : URL_SPOKEN}.`, urlLead: ls[li] }];
+    for (const [hi, oi, ci, li, di] of ordered) {
+      const code = lead[style], ids = [`${code}.hook.${hi}`, (quietDay ? `${code}.obs.none` : `${code}.obs.${ev.id}.${oi}`), `${code}.cum.${ci}`, `${code}.disc.${di}`, quietDay ? `${code}.close.card` : `${code}.close.${li}`];
+      const scenes = [{ key: "open", narration: openerLine(c.day) }, { key: "hook", narration: hs[hi](c, hook) }, ...(quietDay ? [] : [{ key: "obs", narration: os[oi] }]), { key: "cum", narration: cs[ci] }, { key: "disc", narration: ds[di] }, { key: "url", narration: quietDay ? "purplelink dot L L C." : `${ls[li]} purplelink dot L L C.`, urlLead: ls[li], share: ls[li] }];
       if (quietDay && scenes.map((x) => x.narration).join(" ").split(/\s+/).length > QUIET_WORDS) continue; // quiet days: 15-18 s means at most 30 spoken words
       if (!ok(scenes)) continue; // a wording the guards refuse for today's numbers is skipped, never spoken
       cands.push({ style, ids, scenes, short: quietDay, structure: ids.join("|"), opening: norm(scenes[1].narration), text: norm(scenes.slice(1).map((s) => s.narration).join(" ")) });
@@ -305,11 +319,11 @@ export function pickNarration(ev, c, hook, history = [], ok = () => true) {
   return cands;
   };
   const noRepeat = (k) => (x) => !k.some((e) => e.structure === x.structure || e.text === x.text);
-  const okOpening = (x) => !last || (x.ids[0] !== (last.ids || [])[0] && x.opening !== last.opening);
+  const okOpening = (x) => !last || (x.ids[0] !== (last.ids || [])[0] && x.opening !== last.opening && x.scenes[x.scenes.length - 1].share !== last.share); // the event beat is rotated, and so is the share line (the fixed opener is exempt)
   const choose = (cands) => cands.find((x) => okOpening(x) && noRepeat(last14)(x)) || cands.find((x) => okOpening(x) && noRepeat(last7)(x));
   const pick = (quietEv && choose(gen(true))) || choose(gen(false));
   if (!pick) throw new Error("no narration variant satisfies the anti-repetition rules");
-  return { ...pick, short: !!pick.short, record: { date: c.date, style: pick.style, ids: pick.ids, structure: pick.structure, opening: pick.opening, text: pick.text } };
+  return { ...pick, short: !!pick.short, record: { date: c.date, share: pick.scenes[pick.scenes.length - 1].share, style: pick.style, ids: pick.ids, structure: pick.structure, opening: pick.opening, text: pick.text } };
 }
 
 // ---------------------------------------------------------------- guards
@@ -332,6 +346,8 @@ export function checkScenes(scenes, c, ev) {
   for (const sc of scenes) {
     if (sc.key === "open") { if (sc.narration !== openerLine(c.day)) bad.push("open: the fixed opener was altered"); continue; } // the only line that may say a million
     if (/\bmillion\b/i.test(sc.narration)) bad.push(`${sc.key}: a million is spoken outside the fixed opener`);
+    if (sc.key !== "disc" && /\b(charity|charitable|prizes?|raffles?|lottery|giveaway|win|wins|winner|tax|deductible|donat\w*|guarantee\w*|invest\w*|returns?|profit\w*|becomes?|multipl\w+|double[sd]?|rewards?|perks?)\b/i.test(sc.narration)) bad.push(`${sc.key}: a promise, prize, charity or return word`);
+    if (/\b(like (if|this)|comment below|smash|follow (me|for))\b/i.test(sc.narration)) bad.push(`${sc.key}: engagement bait`);
     const text = sc.narration.replace(URL_SPOKEN, "").replace("purplelink dot L L C", "");
     for (const m of text.match(/\d+/g) || []) if (!ok.has(Number(m))) bad.push(`${sc.key}: number ${m} is not in the snapshot or derived from it`);
     if (ev.id !== "first_stranger_gift" && t.contributors <= c.owner + 1 && /\b(people|strangers|someone|anyone|donors?|supporters?|folks|everyone)\b[^.]*\b(gave|given|donated|paid|giving)\b/i.test(text)) bad.push(`${sc.key}: implies people gave while contributors <= ${c.owner + 1}`);
@@ -353,11 +369,12 @@ export function planEpisode(date, rawStats, snaps, history, opts = {}) {
   const ev = classify(c), hook = hookFor(ev, c);
   const m = chooseMotif(ev, c, !!hook.weekly), nar = pickNarration(ev, c, hook, history, (sc) => checkScenes(sc, c, ev).length === 0);
   const problems = checkScenes(nar.scenes, c, ev);
+  { const disc = nar.scenes.filter((x) => x.key === "disc"); if (disc.length !== 1 || !DISCLOSURE.test(disc[0].narration)) problems.push("disc: the 'my company, not a charity' disclosure must be spoken exactly once"); }
   if (!nar.scenes[0] || nar.scenes[0].key !== "open") problems.push("open: the fixed opener is not the first scene");
   if (hook.statement && /stranger/i.test(hook.statement) && ev.id !== "first_stranger_gift") problems.push("hook: stranger claim outside the first-stranger-gift event");
   if (problems.length) throw new Error(`script check failed:\n${problems.join("\n")}`);
   const quiet = nar.short;
-  return { date, day: c.day, opener: { line: openerLine(c.day), progress: progressLine(today.netCents) }, event: ev, hook, today, prev: c.prev, delta: c.delta, motif: m, motifData: motifData(m.motif, c), variation: variationFor(date, ev.id), style: nar.style, scenes: nar.scenes, narrationText: nar.scenes.map((s) => s.narration).join(" "), record: nar.record, quiet, weekly: !!hook.weekly, retro: c.retro, conv: c.conv };
+  return { date, day: c.day, opener: { line: openerLine(c.day), progress: progressLine(today.netCents) }, arc: arcFor(c.day, today.contributors), share: nar.scenes[nar.scenes.length - 1].share, disclosure: DISCLOSURE_CARD, event: ev, hook, today, prev: c.prev, delta: c.delta, motif: m, motifData: motifData(m.motif, c), variation: variationFor(date, ev.id), style: nar.style, scenes: nar.scenes, narrationText: nar.scenes.map((s) => s.narration).join(" "), record: nar.record, quiet, weekly: !!hook.weekly, retro: c.retro, conv: c.conv };
 }
 
 // ---------------------------------------------------------------- platform text (links are filled in by the poster)
@@ -368,10 +385,11 @@ export function platformTexts(p) {
   const obs = (p.scenes.find((s) => s.key === "obs") || p.scenes.find((s) => s.key === "cum")).narration;
   const kept = `$${(t.netCents / 100).toFixed(2)}`;
   const tags = "#OneDollarExperiment #SocialExperiment #Transparency";
+  const arcText = `${p.arc ? `${p.arc.name ? `${p.arc.name}: ` : ""}${p.arc.gifts} of ${p.arc.target.toLocaleString("en-US")} gifts.` : ""}`.trim();
   const observation = obs.replace(/\s+/g, " ").trim();
   const factsLine = `Daily experiment update, Day ${p.day}. ${t.visitors} ${plural(t.visitors, "visitor", "visitors")}, ${gifts(t.contributors)}, ${kept} retained.`;
   return {
-    youtube: { title, description: `${opener} ${observation}\n\n${factsLine}\n\n${LINKS}\n\n${tags}\n` },
+    youtube: { title, description: `${opener} ${observation}\n\n${factsLine} ${arcText}\n\nThis is my company, not a charity. Gifts are not tax deductible.\n\n${LINKS}\n\n${tags}\n` },
     instagram: { note: "built by the social pipeline from the YouTube title and description (Link in bio)", intended: `${opener} ${observation} Follow the experiment as it unfolds.\n\n${tags}` },
     facebook: { note: "the same Reel through the social pipeline, with the tagged link", intended: factsLine },
     tiktok: { caption: `${opener} ${p.hook.title}. Would you give $1 and get absolutely nothing? {link:tiktok} #OneDollarExperiment #SocialExperiment` },

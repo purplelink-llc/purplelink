@@ -40,4 +40,11 @@ POST=(python3 "$HERE/post_daily.py" "$DATA/$DAY")
 [ -n "$DRY" ] && POST+=(--dry-run)
 [ -n "$ONLY" ] && POST+=(--only "$ONLY")
 "${POST[@]}"
-exit $?
+rc=$?
+# the four text platforms (LinkedIn page, Bluesky, Threads, Mastodon): one queue item, standing approval, 18:30 ET; independent of the videos
+if [ -z "$DRY" ] && [ -z "$ONLY" ]; then
+  python3 "$VIDEO/../backend/scripts/social.py" onedollar "$DATA/$DAY"
+  trc=$?
+  [ $trc -ne 0 ] && echo "text post step failed ($trc); the launcher may retry" && [ $rc -eq 0 ] && rc=$trc
+fi
+exit $rc

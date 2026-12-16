@@ -72,7 +72,8 @@ pre-approval. Code: `backend/socialpost/daily/`. Run by hand with `social.py dai
 6. **Notification:** the engine sends one notification per item with the post links. Informational only.
 
 **Standing approval limits.** Only the daily pipeline writes it, only for items with `source: social-daily`, and only
-for LinkedIn, Bluesky, Threads and Mastodon. `social.py approve` is still Ben's. X is never covered. A hand edit after
+for LinkedIn, Bluesky, Threads and Mastodon. Three other writers hold their own standing approvals, each limited to its own
+source (studio notes, the Instagram and Facebook Reels, and the One Dollar daily text below). `social.py approve` is still Ben's. X is never covered. A hand edit after
 approval voids it like any approval. Reddit stays manual.
 
 **Mastodon is posted as Ben.** mastodon.social bans accounts that post only AI-generated content; the profile bio
@@ -102,6 +103,32 @@ reported so a weak column shows up in the weekly brief and can be changed by han
 
 **Pause:** `social.py pause` (creates `~/.purplelink/social/PAUSE`; nothing queues or posts) and `social.py resume`.
 `launchctl bootout gui/$(id -u)/com.purplelink.social-daily` stops the pick job.
+
+## One Dollar daily text post (standing approval, 2026-12-16)
+
+Ben said yes in chat on 2026-12-16 to a daily text post for the One Dollar series on the LinkedIn company page, Bluesky,
+Threads and Mastodon (the videos go to YouTube Shorts, Instagram and the Facebook Page through
+`video/one-dollar-daily/post_daily.py`, which is a separate path). Recorded as
+`approved_by: "ben (standing, 2026-12-16, one-dollar-daily)"` plus the content hash. Only `socialpost/onedollar.py` writes it
+(`items.approve_onedollar_standing`), only for `source: one-dollar-daily`, only for those four platforms;
+`approval_valid` refuses it for anything else (Facebook, Instagram, X and Reddit are not covered) and a hand edit voids it.
+
+- **One item a day, built from the frozen episode.** `social.py onedollar EPISODE_DIR` reads the episode's `episode.json`, never
+  the live site. Each text leads with the fixed line ("Day N of trying to make a million dollars, one dollar at a time."),
+  says what the day was, gives the snapshot's visitors, gifts and net (truncated to the cent, never rounded up), the
+  current gift milestone ("1 of 100 gifts") and that this is a company, not a charity (Mastodon in first person). House
+  voice rules apply to all four, Ben's voice rules to Mastodon, and every platform's length limit is checked with its
+  tagged link (`utm_campaign=one-dollar-daily`, one `utm_content` per platform).
+- **It refuses** a simulated episode, an episode that is not in the series history (a dry-run build), a day that is not
+  today, a second item for the same day, and anything while `social.py pause` or `~/.purplelink/one-dollar-daily/PAUSE` is in
+  place. Paused and already-queued runs exit 0 so the launcher does not retry them.
+- **Its own slot.** It is scheduled for 18:30 ET (two minutes from now if that has passed), nine hours after the daily
+  ranked pick. `daily.pipeline.platforms_used_today` skips `one-dollar-daily` items, so the pipeline's "a post is already
+  scheduled today" rule does not count it and the daily post is not skipped.
+- **Dry run.** `social.py onedollar EPISODE_DIR --dry-run` prints the four texts with their links and the gate's verdict.
+  `run_day.sh` runs the queue step after the video posters; it is independent of them.
+- **Promises.** The video and the posts promise nothing to donors: no prize, draw, charity, return or perk. The only
+  target is the visible gift milestone (100, then 1,000, 10,000 and so on). "Gift", never "donation".
 
 ## Studio notes (standing approval, 2026-11-03)
 

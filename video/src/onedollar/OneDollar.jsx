@@ -73,19 +73,21 @@ export function OneDollar({ track }) {
       <AbsoluteFill style={{ transform: cam, transformOrigin: "50% 45%" }}>
         <Opener plan={plan} t={t} end={T1} P={P} layout={v.layout} transition={v.transition} />
         <Hook hook={plan.hook} t={t - T1 - 0.2} end={HOOK_END - T1 - 0.2} P={P} layout={v.layout} transition={v.transition} />
+        <div style={{ position: "absolute", top: 190, left: 72, right: 72, textAlign: left ? "left" : "center", opacity: expoOut(clamp01((t - T1) / 0.4)) }}>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 38, color: P.accent, fontWeight: 700, letterSpacing: 1, fontVariantNumeric: "tabular-nums" }}>{plan.arc.line}</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 60, color: P.text, fontWeight: 600, lineHeight: 1.1, marginTop: 4 }}>{plan.arc.name || "The One Dollar Experiment"}</div>
+          <div style={{ height: 10, borderRadius: 5, background: P.line, marginTop: 18, overflow: "hidden" }}><div style={{ height: "100%", width: `${Math.max(1.5, (100 * plan.arc.gifts) / plan.arc.target)}%`, background: P.accent }} /></div>
+        </div>
         {tm > -0.05 && (
           <>
-            <div style={{ position: "absolute", top: 210, left: 72, right: 72, textAlign: left ? "left" : "center", opacity: mp }}>
-              <div style={{ fontFamily: FONT_BODY, fontSize: 34, color: P.accent, fontWeight: 700, letterSpacing: 3 }}>{`DAY ${plan.day}`}</div>
-              <div style={{ fontFamily: FONT_DISPLAY, fontSize: 60, color: P.text, fontWeight: 600, lineHeight: 1.1, marginTop: 4 }}>The One Dollar Experiment</div>
-            </div>
             <div style={{ position: "absolute", left: 72, right: 72, top: 400, height: M === "D" ? 880 : 770, display: "flex", justifyContent: "center", alignItems: M === "A" ? "flex-start" : "center", ...enter, opacity: (enter.opacity ?? 1) * (1 - urlP) }}>{body}</div>
             {M !== "D" && <div style={{ opacity: 1 - urlP }}><Strip stats={plan.today} at={S("cum") - 0.1} t={t} P={P} /></div>}
           </>
         )}
-        <div style={{ position: "absolute", left: 72, right: 72, top: 720, height: 340, borderRadius: 36, background: P.card, border: `2px solid ${P.accent}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, opacity: urlP, transform: `scale(${0.96 + 0.04 * urlP})`, pointerEvents: "none" }}>
-          <div style={{ fontFamily: FONT_BODY, fontSize: 34, color: P.muted, fontWeight: 600 }}>Live numbers, updated all day</div>
+        <div style={{ position: "absolute", left: 72, right: 72, top: 640, height: 520, borderRadius: 36, background: P.card, border: `2px solid ${P.accent}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, opacity: urlP, transform: `scale(${0.96 + 0.04 * urlP})`, pointerEvents: "none" }}>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 34, color: P.muted, fontWeight: 600 }}>{plan.share}</div>
           <div style={{ fontFamily: FONT_DISPLAY, fontSize: 62, color: P.text, fontWeight: 600, textAlign: "center", lineHeight: 1.1 }}>{url}</div>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 30, color: P.muted, fontWeight: 600, textAlign: "center" }}>{plan.disclosure}</div>
         </div>
       </AbsoluteFill>
       <Captions words={words} t={t} fmt={FORMATS["9x16"]} />

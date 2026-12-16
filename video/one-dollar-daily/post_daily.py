@@ -332,6 +332,9 @@ def main() -> int:
             else:
                 print(f"caption: {pl['tiktok']['caption']}")
             print(f"tracked link ({p}): {links[p]}")
+        if not a.only:   # the four text platforms go through the social queue (socialpost.onedollar), scheduled 18:30 ET
+            r = subprocess.run([PY, str(SOCIAL), "onedollar", str(a.day), "--dry-run"], capture_output=True, text=True, timeout=180, cwd=str(SOCIAL.parent))
+            print("\n" + (r.stdout + r.stderr).strip())
         return 0
 
     rc = 0

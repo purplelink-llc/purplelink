@@ -185,7 +185,7 @@ class AntiRepetitionAndGuards(unittest.TestCase):
             const p = m.planEpisode(date, raw, snaps, hist);
             const c = m.buildContext(date, p.today, snaps);
             hist.push(p.record); snaps.push(m.snapOf(date, p.today));
-            out.push({{ date, event: p.event.id, motif: p.motif.motif, style: p.style, ids: p.record.ids, structure: p.record.structure, opening: p.record.opening, text: p.narrationText, bad: m.checkScenes(p.scenes, c, p.event) }});
+            out.push({{ date, event: p.event.id, motif: p.motif.motif, style: p.style, ids: p.record.ids, structure: p.record.structure, opening: p.record.opening, text: p.narrationText, share: p.share, bad: m.checkScenes(p.scenes, c, p.event) }});
           }}
           return out;
         }})()"""
@@ -237,7 +237,7 @@ class AntiRepetitionAndGuards(unittest.TestCase):
         quiet = [e for e in eps if e["event"] == "quiet" and "Week" not in e["text"]]  # a 7th day leads with the look-back
         self.assertTrue(quiet)
         for e in quiet:
-            self.assertLessEqual(len(e["text"].split()), 33)  # about 17 s of Charlotte with the 14-word fixed opener
+            self.assertLessEqual(len(e["text"].split()), 34)  # about 17 s of Charlotte with the 14-word fixed opener
 
 
 def norm(s):
@@ -413,3 +413,39 @@ class FixedOpener(unittest.TestCase):
     def test_title_falls_back_to_the_first_part_when_too_long(self):
         t = node("""(() => { const base = { day: 9, today: { visitors: 3, contributors: 1, netCents: 67 }, scenes: [{ key: 'obs', narration: 'x.' }], hook: { title: 'A very long event title that keeps going well beyond what a title can hold ok' } }; return m.platformTexts(base).youtube.title; })()""")
         self.assertEqual(t, "Day 9 of trying to make $1,000,000, one dollar at a time")
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class ArcsDisclosureShare(unittest.TestCase):
+    def test_gift_target_is_the_next_milestone_from_the_snapshot(self):
+        for gifts, target in [(0, 100), (1, 100), (99, 100), (100, 1000), (999, 1000), (1000, 10000), (12345, 100000)]:
+            self.assertEqual(node(f"m.giftTarget({gifts})"), target)
+
+    def test_arc_strip_text_and_names(self):
+        a = node("m.arcFor(3, 1)")
+        self.assertEqual((a["line"], a["name"], a["target"]), ("Day 3 · 1 of 100 gifts", "The first 100", 100))
+        self.assertEqual(node("m.arcFor(11, 250)")["name"], "The first 1,000")
+        self.assertEqual(node("m.arcFor(11, 250)")["line"], "Day 11 · 250 of 1,000 gifts")
+        self.assertEqual(node("m.arcFor(25, 3)")["name"], "What 30 days made")
+        self.assertIsNone(node("m.arcFor(31, 3)")["name"])
+
+    def test_every_episode_speaks_the_disclosure_once_and_carries_a_share_line(self):
+        eps = AntiRepetitionAndGuards("test_quiet_days_use_the_short_wording").chain()
+        for e in eps:
+            self.assertEqual(len(__import__("re").findall(r"(?i)my company, not a charity", e["text"])), 1, e["date"])
+        shares = [e["share"] for e in eps]
+        self.assertTrue(all(s for s in shares))
+        for a, b in zip(shares, shares[1:]):
+            self.assertNotEqual(a, b)   # the share line rotates every day
+        for e in eps:
+            self.assertNotRegex(e["text"], r"(?i)\blike (if|this)\b|comment below")
+
+    def test_promise_words_are_refused_outside_the_disclosure(self):
+        r = node("""(() => { const c = m.buildContext('2026-12-17', m.pickStats({mode:'live',visitors:3,live:{contributors:1,grossCents:100,feesCents:33,netCents:67,refunds:0}}), [m.snapOf('2026-12-16', m.pickStats({mode:'live',visitors:2,live:{contributors:1,grossCents:100,feesCents:33,netCents:67,refunds:0}}))]);
+          const ev = m.classify(c), o = {key:'open',narration:m.openerLine(c.day)};
+          return ['Every gift goes to charity.', 'You could win a prize.', 'Your dollar will become two.', 'Like if you agree.'].map((t) => m.checkScenes([o, {key:'hook',narration:t}], c, ev).length); })()""")
+        self.assertTrue(all(n > 0 for n in r), r)
+
+    def test_disclosure_missing_fails_the_plan(self):
+        r = subprocess.run(["node", "--input-type=module", "-e", """import * as m from %s; const nar = m.DISCLOSURE; console.log(String(nar.test('My company, not a charity.')), String(nar.test('A charity.')));""" % json.dumps(EP)], capture_output=True, text=True, check=True).stdout.split()
+        self.assertEqual(r, ["true", "false"])
