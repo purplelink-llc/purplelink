@@ -20,6 +20,12 @@
  *   ONE_DOLLAR_STRIPE_WEBHOOK_SECRET  whsec_… of the endpoint https://purplelink.llc/.netlify/functions/one-dollar
  *   ONE_DOLLAR_LIVE                   "on" allows a live key. Without it a live key is refused, so pasting the wrong
  *                                     key can never start taking real money.
+ * Wallet button (Apple Pay / Google Pay on our own page, beside BMC). DORMANT until all of these are set; with
+ * ONE_DOLLAR_WALLET unset every response is exactly as before. It reuses the Stripe keys above on the separate account.
+ *   ONE_DOLLAR_WALLET                 "on" shows the wallet button. A test key shows it only to ?qa=1 browsers.
+ *   ONE_DOLLAR_STRIPE_PUBLISHABLE_KEY pk_test_… / pk_live_… of the same account (public; it is served in ?stats)
+ *   Webhook events: payment_intent.succeeded and charge.refunded. Gifts are keyed by the payment intent (pi_…).
+ *   Stripe must also have purplelink.llc registered as a payment method domain (Apple Pay needs it).
  * Emergency stop that needs no deploy (env changes only apply at the next build):
  *   netlify blobs:set one-dollar paused 1      checkout refuses at once; the page shows "closed"
  *   netlify blobs:delete one-dollar paused     opens it again
@@ -32,7 +38,9 @@
  *   GET  ?receipt=<session>  contributor number for the thanks page (404 until the webhook lands)
  *   POST {action:"visit"}    count a unique visitor (random browser id, no IP or email stored)
  *   POST {action:"checkout"} create a $1 Stripe Checkout Session, answer {url}
- *   POST (Stripe-Signature)  Stripe webhook: checkout.session.completed / async_payment_succeeded / charge.refunded
+ *   POST {action:"intent"}   wallet button: create a $1 PaymentIntent, answer {clientSecret}
+ *   POST (Stripe-Signature)  Stripe webhook: checkout.session.completed / async_payment_succeeded /
+ *                            payment_intent.succeeded (wallet only) / charge.refunded
  *
  * Storage (Blobs store "one-dollar"); counts come from key listings, so concurrent writes never lose a count:
  *   v/<vid>                       unique visitor          r/<vid>             visitor who came through a referral link
@@ -68,6 +76,8 @@ const VID = /^[a-f0-9]{16,32}$/;
 const REF = /^[a-f0-9]{8}$/;
 const UTM = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
+const INTENT = /^pi_[A-Za-z0-9]{10,200}$/;
+const PUBLISHABLE = /^pk_(test|live)_[A-Za-z0-9]{10,200}$/;
 const BMC_URL = /^https:\/\/(www\.)?buymeacoffee\.com\/[A-Za-z0-9_-]{1,64}\/?$/;
 const MAX_GIFT_CENTS = 100_000;
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|curl|wget|python|node-fetch|go-http/i;
@@ -235,6 +245,19 @@ export async function computeStats(store, mode, now, spendCents = 0, via = "stri
   };
 }
 
+/** Which mode the wallet button would run in, or "off". Needs its switch, a matching key pair and the webhook
+ * secret; a live pair also needs ONE_DOLLAR_LIVE=on, so a pasted live key alone never takes real money. */
+export function walletMode(env) {
+  if (String(env("ONE_DOLLAR_WALLET") || "").trim().toLowerCase() !== "on") return "off";
+  const sk = String(env("ONE_DOLLAR_STRIPE_SECRET_KEY") || "").trim();
+  const pk = String(env("ONE_DOLLAR_STRIPE_PUBLISHABLE_KEY") || "").trim();
+  if (!/^(sk|rk)_(test|live)_/.test(sk) || !PUBLISHABLE.test(pk) || !String(env("ONE_DOLLAR_STRIPE_WEBHOOK_SECRET") || "").trim()) return "off";
+  const live = /^(sk|rk)_live_/.test(sk);
+  if (live !== pk.startsWith("pk_live_")) return "off";
+  if (!live) return "test";
+  return liveSwitch(env) ? "live" : "off";
+}
+
 export function createHandler({ getStore = blobsGetStore, env = (k) => globalThis.Netlify?.env?.get(k) ?? process.env[k], fetchFn = fetch, now = () => Date.now(), overLimit = (ip) => overDailyLimit("one-dollar-checkout", ip, CHECKOUTS_PER_IP_PER_DAY) } = {}) {
   const store = () => getStore({ name: STORE, consistency: "strong" });
 
@@ -242,15 +265,19 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     const s = store();
     const cached = await s.get("stats-cache", { type: "json" }).catch(() => null);
     const mode = (await s.get("paused").catch(() => null)) ? "off" : checkoutMode(env);
-    if (cached && now() - Date.parse(cached.updated) < STATS_TTL_MS && cached.mode === mode && cached.provider === provider(env) && Boolean(cached.giftsIsolated) === Boolean(extraId(env))) return cached;
+    const paused = Boolean(await s.get("paused").catch(() => null));
+    const wmode = paused ? "off" : walletMode(env);
+    if (cached && now() - Date.parse(cached.updated) < STATS_TTL_MS && cached.mode === mode && cached.provider === provider(env) && Boolean(cached.giftsIsolated) === Boolean(extraId(env)) && (cached.wallet?.mode || "off") === wmode) return cached;
     const spend = Math.max(0, Number.parseInt(String(env("ONE_DOLLAR_SPEND_CENTS") || "0"), 10) || 0);
     const fresh = await computeStats(s, mode, now(), spend, provider(env), Boolean(extraId(env)));
+    // Only present when the wallet button is on, so the response is unchanged while it is dormant.
+    if (wmode !== "off") fresh.wallet = { mode: wmode, key: String(env("ONE_DOLLAR_STRIPE_PUBLISHABLE_KEY")).trim() };
     await s.setJSON("stats-cache", fresh).catch(() => {});
     return fresh;
   }
 
   async function receipt(session) {
-    if (!SESSION.test(session)) return json({ error: "Unknown session." }, 400);
+    if (!SESSION.test(session) && !INTENT.test(session)) return json({ error: "Unknown session." }, 400);
     const s = store();
     const rec = await s.get(`s/${session}`, { type: "json" });
     if (!rec) return json({ pending: true }, 404);
@@ -324,6 +351,49 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     return json({ url: data.url });
   }
 
+  async function intent(body, request) {
+    const mode = walletMode(env);
+    if (mode === "off") return json({ error: "Wallet payments are not open." }, 503);
+    if (await store().get("paused")) return json({ error: "Checkout is paused." }, 503);
+    const vid = String(body.vid || "");
+    if (!VID.test(vid)) return json({ error: "Reload the page and try again." }, 400);
+    if (await overLimit(clientIp(request))) return json({ error: "Too many tries today. Try again tomorrow." }, 429);
+    const ref = REF.test(String(body.ref || "")) && body.ref !== refOf(vid) ? body.ref : "";
+    // The amount is fixed here, never taken from the page.
+    const form = new URLSearchParams({
+      amount: String(AMOUNT_CENTS),
+      currency: "usd",
+      "automatic_payment_methods[enabled]": "true",
+      description: "A $1 gift to Purplelink LLC (The One Dollar Experiment). Nothing in return. Not a charity donation.",
+      "metadata[experiment]": "one-dollar",
+      // Marks wallet gifts, so intents made by the Checkout route (which carry experiment too) are never counted twice.
+      "metadata[flow]": "wallet",
+      "metadata[vid]": vid,
+    });
+    if (ref) form.set("metadata[ref]", ref);
+    if (utmOf(body.utm)) form.set("metadata[utm]", utmOf(body.utm));
+    let resp;
+    try {
+      resp = await fetchFn("https://api.stripe.com/v1/payment_intents", {
+        method: "POST",
+        // Same browser within one minute gets the same intent back, so a double tap cannot pay twice.
+        headers: { Authorization: `Bearer ${env("ONE_DOLLAR_STRIPE_SECRET_KEY").trim()}`, "content-type": "application/x-www-form-urlencoded", "Idempotency-Key": `od-w-${vid}-${Math.floor(now() / 60000)}` },
+        body: form.toString(),
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch (err) {
+      console.error("one-dollar: stripe unreachable", err?.message);
+      return json({ error: "Stripe did not answer. Try again." }, 502);
+    }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.client_secret) {
+      console.error("one-dollar: intent create failed", resp.status, data?.error?.message);
+      return json({ error: "Payment could not start. Try again." }, 502);
+    }
+    if (!body.qa) await store().setJSON(`k/${mode}/${vid}`, { t: now() }).catch(() => {});
+    return json({ clientSecret: data.client_secret });
+  }
+
   async function webhook(raw, request) {
     if (!verifyStripeSignature(raw, request.headers.get("stripe-signature"), env("ONE_DOLLAR_STRIPE_WEBHOOK_SECRET"), Math.floor(now() / 1000))) {
       return json({ error: "Bad signature." }, 400);
@@ -347,6 +417,24 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       if (ref) await s.set(`rp/${mode}/${obj.id}`, ref);
       await s.set(`pu/${mode}/${utmOf(obj.metadata.utm) || "direct"}/${obj.id}`, "1");
       if (obj.payment_intent) await s.set(`pi/${obj.payment_intent}`, obj.id);
+      await s.delete("stats-cache").catch(() => {});
+      return json({ recorded: true });
+    }
+
+    if (event.type === "payment_intent.succeeded") {
+      if (obj.metadata?.experiment !== "one-dollar" || obj.metadata?.flow !== "wallet") return json({ ignored: "not a wallet gift" });
+      if (obj.status !== "succeeded" || obj.amount_received !== AMOUNT_CENTS || obj.currency !== "usd") return json({ ignored: "not paid" });
+      if (!INTENT.test(String(obj.id || ""))) return json({ ignored: "bad id" });
+      if (await s.get(`s/${obj.id}`)) return json({ duplicate: true });
+      const t = now();
+      const vid = VID.test(String(obj.metadata.vid || "")) ? obj.metadata.vid : "";
+      const ref = REF.test(String(obj.metadata.ref || "")) ? obj.metadata.ref : "";
+      await s.setJSON(`s/${obj.id}`, { mode, t, vid, ref, pi: obj.id, via: "wallet" });
+      await s.set(`paid/${mode}/${String(t).padStart(13, "0")}.${obj.id}.c${AMOUNT_CENTS}`, "1");
+      if (ref) await s.set(`rp/${mode}/${obj.id}`, ref);
+      await s.set(`pu/${mode}/${utmOf(obj.metadata.utm) || "direct"}/${obj.id}`, "1");
+      // charge.refunded finds the gift through this key.
+      await s.set(`pi/${obj.id}`, obj.id);
       await s.delete("stats-cache").catch(() => {});
       return json({ recorded: true });
     }
@@ -470,6 +558,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       try { body = JSON.parse(raw || "{}"); } catch { return json({ error: "Bad body." }, 400); }
       if (body.action === "visit") return await visit(body, request, context);
       if (body.action === "checkout") return await checkout(body, request);
+      if (body.action === "intent") return await intent(body, request);
       return json({ error: "Unknown action." }, 400);
     } catch (err) {
       console.error("one-dollar: failed", err?.message);

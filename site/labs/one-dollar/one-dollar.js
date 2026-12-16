@@ -83,8 +83,12 @@
     if (raisedLine) raisedLine.hidden = false;
     setText("od-updated", new Date(s.updated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
     const isolated = s.giftsIsolated === true;
-    setText("od-count-note", isolated ? "Gifts are counted apart from other tips on the Buy Me a Coffee page." : "The count includes the occasional tip left on the same Buy Me a Coffee page by my free tools.");
-    setText("od-source", isolated
+    if (s.wallet && (s.wallet.mode === "live" || qa)) startWallet(s.wallet);
+    if (walletOn) {
+      setText("od-count-note", "The count includes Apple Pay and Google Pay gifts, and the occasional tip left on the same Buy Me a Coffee page by my free tools.");
+      setText("od-source", "Gifts come from Stripe's and Buy Me a Coffee's signed payment notices and this site's own counter. The Buy Me a Coffee page also takes occasional tips from my free tools, so the count includes those.");
+    } else setText("od-count-note", isolated ? "Gifts are counted apart from other tips on the Buy Me a Coffee page." : "The count includes the occasional tip left on the same Buy Me a Coffee page by my free tools.");
+    if (!walletOn) setText("od-source", isolated
       ? "Gifts come from Buy Me a Coffee's signed payment notices and this site's own counter. Other tips on the same page are separated out and not counted here."
       : "Gifts come from Buy Me a Coffee's signed payment notices and this site's own counter. The same page also takes occasional tips from my free tools, so the count includes those.");
     setText("d-visitors", num(s.visitors));
@@ -119,7 +123,8 @@
     const give = $("od-give");
     if (banner) {
       let msg = "";
-      if (s.mode === "test") msg = s.provider === "bmc" ? "Test mode: no real money moves." : "Test mode: no real money moves. Use Stripe's test card 4242 4242 4242 4242.";
+      if (walletOn && walletTest) msg = "Wallet test mode: no real money moves.";
+      else if (s.mode === "test") msg = s.provider === "bmc" ? "Test mode: no real money moves." : "Test mode: no real money moves. Use Stripe's test card 4242 4242 4242 4242.";
       else if (s.mode === "off" && s.provider === "bmc") msg = "Giving opens soon. The counts already update.";
       else if (s.mode === "off") msg = "Giving is closed for now. The counts still update.";
       if (msg) setText("od-mode", msg);
@@ -128,13 +133,18 @@
     const off = s.mode === "off";
     const pre = $("od-pre");
     if (pre) {
-      pre.textContent = s.provider === "bmc"
-        ? "The button opens Buy Me a Coffee in a new tab. Type 1 in the amount box and leave monthly off."
-        : "The button opens a secure checkout page in a new tab.";
+      pre.textContent = walletOn
+        ? `${walletName} gives $1 in one tap. The other button opens Buy Me a Coffee in a new tab, where you type 1.`
+        : s.provider === "bmc"
+          ? "The button opens Buy Me a Coffee in a new tab. Type 1 in the amount box and leave monthly off."
+          : "The button opens a secure checkout page in a new tab.";
       pre.hidden = off;
     }
     const fee = $("od-fee");
-    if (fee) fee.hidden = off;
+    if (fee) {
+      if (walletOn) fee.textContent = `Of each $1 paid with ${walletName}, about 33 cents goes to Stripe's fee and about 67 cents reaches Purplelink. Through Buy Me a Coffee, fees take about 38 cents.`;
+      fee.hidden = off && !walletOn;
+    }
     if (give && !busy) {
       give.disabled = off;
       give.setAttribute("aria-describedby", off ? "od-mode" : "od-pre");
@@ -184,7 +194,69 @@
     busy = false;
     if (!give) return;
     give.disabled = false;
-    give.textContent = "Give $1";
+    give.textContent = walletOn ? "Pay another way" : "Give $1";
+  }
+
+  // Wallet button: Apple Pay or Google Pay on this page, through Stripe. It appears only when the server has the
+  // route open (?stats carries wallet) and Stripe reports a wallet in this browser; otherwise the BMC button stays.
+  let walletStarted = false, walletOn = false, walletTest = false, walletName = "Apple Pay";
+  function startWallet(w) {
+    if (walletStarted || !/^pk_(test|live)_[A-Za-z0-9]{10,200}$/.test(w.key)) return;
+    walletStarted = true;
+    walletTest = w.mode === "test";
+    const box = $("od-wallet");
+    if (!box) return;
+    const tag = document.createElement("script");
+    tag.src = "https://js.stripe.com/v3/";
+    tag.async = true;
+    tag.addEventListener("load", () => mountWallet(w.key, box));
+    document.head.append(tag);
+  }
+  function mountWallet(key, box) {
+    if (typeof window.Stripe !== "function") return;
+    const stripe = window.Stripe(key);
+    const light = document.documentElement.dataset.theme === "light";
+    const elements = stripe.elements({ mode: "payment", amount: 100, currency: "usd" });
+    const button = elements.create("expressCheckout", {
+      buttonHeight: 48,
+      buttonType: { applePay: "plain", googlePay: "plain" },
+      buttonTheme: { applePay: light ? "black" : "white", googlePay: light ? "black" : "white" },
+      paymentMethods: { applePay: "always", googlePay: "always", link: "never", amazonPay: "never", paypal: "never", klarna: "never" },
+    });
+    button.on("ready", ({ availablePaymentMethods: m }) => {
+      if (!m || !(m.applePay || m.googlePay)) return;
+      walletName = m.applePay ? "Apple Pay" : "Google Pay";
+      walletOn = true;
+      box.hidden = false;
+      if (give) {
+        give.classList.remove("btn-primary");
+        give.classList.add("btn-secondary");
+        if (!busy) give.textContent = "Pay another way";
+      }
+      refresh();
+    });
+    // A bad key or an unreachable Stripe: drop the wallet quietly; the Buy Me a Coffee button still works.
+    button.on("loaderror", () => { box.hidden = true; });
+    button.on("click", (e) => e.resolve({ lineItems: [{ name: "One dollar, nothing in return", amount: 100 }] }));
+    button.on("confirm", async (e) => {
+      setText("od-error", "");
+      const fail = (msg) => { e.paymentFailed({ reason: "fail" }); showError(msg); };
+      const { error: submitError } = await elements.submit();
+      if (submitError) { fail(submitError.message || "The payment could not start."); return; }
+      let data = {};
+      try {
+        const r = await post({ action: "intent", vid, ref, utm, qa });
+        data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.clientSecret) { fail(data.error || "The payment could not start. Try again."); return; }
+      } catch { fail("No connection. Try again."); return; }
+      const { error, paymentIntent } = await stripe.confirmPayment({
+        elements, clientSecret: data.clientSecret,
+        confirmParams: { return_url: `${PAGE}thanks/` }, redirect: "if_required",
+      });
+      if (error) { showError(error.message || "The payment did not go through. Nothing was charged."); return; }
+      location.assign(`${PAGE}thanks/?session_id=${encodeURIComponent(paymentIntent.id)}`);
+    });
+    button.mount(box);
   }
   // A page restored from the back/forward cache must not keep a dead button.
   window.addEventListener("pageshow", (e) => { if (e.persisted) resetGive(); });
@@ -192,8 +264,9 @@
   if (params.get("cancelled") === "1") showError("Checkout was cancelled. Nothing was charged.");
 
   if (document.querySelector('[data-page="thanks"]')) {
-    // The Buy Me a Coffee route never lands here. Only a Stripe session id can show a receipt.
-    const session = params.get("session_id") || "";
+    // The Buy Me a Coffee route never lands here. Only a Stripe session or payment intent id can show a receipt.
+    // A wallet payment that needed a redirect comes back with Stripe's payment_intent parameter instead.
+    const session = params.get("session_id") || params.get("payment_intent") || "";
     let tries = 0;
     const check = async () => {
       tries += 1;
