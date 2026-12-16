@@ -29,9 +29,28 @@
   // ?qa=1 marks this browser as our own testing, so it never enters the visitor count.
   if (params.get("qa") === "1") store.set("od-qa", "1");
   const qa = store.get("od-qa") === "1";
+  // First utm_source seen, kept like the referral code.
+  const utmIn = (params.get("utm_source") || "").trim().toLowerCase();
+  if (/^[a-z0-9][a-z0-9_-]{0,31}$/.test(utmIn) && !store.get("od-utm")) store.set("od-utm", utmIn);
+  const utm = store.get("od-utm") || "";
 
   const usd = (cents) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const num = (n) => n.toLocaleString("en-US");
+  const pct = (x) => (x == null ? "n/a" : `${(x * 100).toFixed(1)}%`);
+  const maybe = (x, f) => (x == null ? "n/a" : f(x));
+  function fillRows(id, rows, cols, empty) {
+    const body = $(id);
+    if (!body) return;
+    body.replaceChildren();
+    const list = rows.length ? rows : [null];
+    for (const r of list) {
+      const tr = document.createElement("tr");
+      if (!r) { const td = document.createElement("td"); td.colSpan = cols.length; td.textContent = empty; tr.append(td); }
+      else for (const c of cols) { const td = document.createElement("td"); td.textContent = c(r); tr.append(td); }
+      body.append(tr);
+    }
+  }
+  const regionName = (() => { try { const d = new Intl.DisplayNames(["en"], { type: "region" }); return (cc) => (cc === "Other" ? "Other" : d.of(cc) || cc); } catch { return (cc) => cc; } })();
   const setText = (id, v) => { const el = $(id); if (el) el.textContent = v; };
 
   const link = $("od-link");
@@ -53,6 +72,18 @@
     setText("d-visitors", num(s.visitors));
     setText("d-contributors", num(s.live.contributors));
     setText("d-conversion", `${(s.conversion * 100).toFixed(2)}%`);
+    setText("d-npv", maybe(s.netPerVisitorCents, (c) => `${c.toFixed(2)}¢`));
+    const ab = s.mode === "live" ? s.live.abandonment : s.test.abandonment;
+    setText("d-abandon", pct(ab));
+    setText("d-viral", maybe(s.live.viral, (v) => v.toFixed(2)));
+    setText("d-spend", usd(s.spend.cents));
+    setText("d-remaining", usd(s.spend.remainingCents));
+    setText("d-cpv", maybe(s.spend.perVisitorCents, (c) => `${c.toFixed(2)}¢`));
+    setText("d-cpg", maybe(s.spend.perGiftCents, usd));
+    setText("d-result", (s.spend.resultCents < 0 ? "−" : "") + usd(Math.abs(s.spend.resultCents)));
+    setText("d-chmode", s.channelGiftsMode === "live" ? "gifts" : "test gifts");
+    fillRows("d-channels", s.channels, [(r) => r.channel, (r) => num(r.visitors), (r) => num(r.gifts), (r) => pct(r.conversion)], "No data yet");
+    fillRows("d-countries", s.countries, [(r) => regionName(r.country), (r) => num(r.visitors)], "No data yet");
     setText("d-gross", usd(s.live.grossCents));
     setText("d-fees", usd(s.live.feesCents));
     setText("d-net", usd(s.live.netCents));
@@ -83,7 +114,7 @@
     give.disabled = true;
     give.textContent = "Opening Stripe…";
     try {
-      const r = await post({ action: "checkout", vid, ref });
+      const r = await post({ action: "checkout", vid, ref, utm });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.url && data.url.startsWith("https://checkout.stripe.com/")) { location.assign(data.url); return; }
       showError(data.error || "Checkout could not start. Try again.");
@@ -113,7 +144,7 @@
     };
     if (session) check(); else setText("od-receipt", "Thank you for taking part.");
   } else {
-    if (!qa) post({ action: "visit", vid, ref }).catch(() => {});
+    if (!qa) post({ action: "visit", vid, ref, utm }).catch(() => {});
     refresh();
     setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   }

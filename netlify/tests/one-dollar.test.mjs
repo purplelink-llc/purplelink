@@ -72,7 +72,7 @@ test("checkout creates a $1 session on the experiment's own key with the referra
   assert.equal(form.get("mode"), "payment");
   assert.equal(form.get("metadata[ref]"), "aaaaaaaa");
   assert.match(form.get("success_url"), /\/labs\/one-dollar\/thanks\/\?session_id=\{CHECKOUT_SESSION_ID\}$/);
-  assert.ok(mem.data.has(`k/${VID_B}`));
+  assert.ok(mem.data.has(`k/test/${VID_B}`));
 });
 
 test("self-referral is dropped and rate limit is honoured", async () => {
@@ -135,6 +135,8 @@ test("a full refund removes the contribution from the totals", async () => {
   const s = await (await get("stats")).json();
   assert.equal(s.live.contributors, 0);
   assert.equal(s.live.refunds, 1);
+  assert.equal(s.live.grossCents, 0);
+  assert.equal(s.live.feesCents, FEE_CENTS, "Stripe keeps the fee on a refund");
   assert.equal(s.live.referred, 0);
   assert.equal((await (await get("receipt=cs_live_aaaaaaaaaaaa")).json()).refunded, true);
 });
@@ -149,4 +151,54 @@ test("signature helper accepts any matching v1 among several", () => {
   const good = createHmac("sha256", "k").update(`${t}.${raw}`).digest("hex");
   assert.equal(verifyStripeSignature(raw, `t=${t},v1=deadbeef,v1=${good}`, "k", t), true);
   assert.equal(verifyStripeSignature(raw, `t=${t},v1=deadbeef`, "k", t), false);
+});
+
+test("countries are shown only in groups of five or more; the rest fold into Other", async () => {
+  const geo = (cc) => ({ "x-nf-geo": Buffer.from(JSON.stringify({ country: { code: cc } })).toString("base64") });
+  for (let i = 0; i < 6; i++) await post({ action: "visit", vid: `a${i}`.padEnd(16, "0") }, geo("US"));
+  for (let i = 0; i < 2; i++) await post({ action: "visit", vid: `b${i}`.padEnd(16, "0") }, geo("DE"));
+  await post({ action: "visit", vid: "c0".padEnd(16, "0") });
+  const s = await (await get("stats")).json();
+  assert.deepEqual(s.countries, [{ country: "US", visitors: 6 }, { country: "Other", visitors: 3 }]);
+});
+
+test("abandonment, net per visitor and spend against the $100 budget", async () => {
+  envVars.ONE_DOLLAR_STRIPE_SECRET_KEY = "sk_live_x"; envVars.ONE_DOLLAR_LIVE = "on"; envVars.ONE_DOLLAR_SPEND_CENTS = "500";
+  for (const v of [VID_A, VID_B]) { await post({ action: "visit", vid: v }); await post({ action: "checkout", vid: v }); }
+  await signed(paidEvent("cs_live_aaaaaaaaaaaa", {}, true));
+  const s = await (await get("stats")).json();
+  assert.equal(s.live.starts, 2);
+  assert.equal(s.live.abandonment, 0.5);
+  assert.equal(s.netPerVisitorCents, (100 - FEE_CENTS) / 2);
+  assert.deepEqual(s.spend, { cents: 500, budgetCents: 10000, perVisitorCents: 250, perGiftCents: 500, remainingCents: 9500, resultCents: 100 - FEE_CENTS - 500 });
+});
+
+test("contributor numbers never change after an earlier gift is refunded", async () => {
+  await signed(paidEvent("cs_test_aaaaaaaaaaaa"));
+  clock += 1000;
+  await signed(paidEvent("cs_test_bbbbbbbbbbbb"));
+  await signed({ type: "charge.refunded", livemode: false, data: { object: { refunded: true, payment_intent: "pi_aaaaaa" } } });
+  assert.equal((await (await get("receipt=cs_test_bbbbbbbbbbbb")).json()).number, 2);
+  assert.equal((await (await get("stats")).json()).test.contributors, 1);
+});
+
+test("channels: conversion by utm_source, small or junk sources fold into other, gifts attributed", async () => {
+  for (let i = 0; i < 5; i++) await post({ action: "visit", vid: `a${i}`.padEnd(16, "0"), utm: "Bluesky" });
+  await post({ action: "visit", vid: "b0".padEnd(16, "0"), utm: "<script>" });
+  await post({ action: "visit", vid: "b1".padEnd(16, "0"), utm: "rude-word" });
+  await post({ action: "checkout", vid: "a0".padEnd(16, "0"), utm: "bluesky" });
+  assert.equal(new URLSearchParams(stripeCalls[0].opts.body).get("metadata[utm]"), "bluesky");
+  await signed(paidEvent("cs_test_aaaaaaaaaaaa", { utm: "bluesky" }));
+  const s = await (await get("stats")).json();
+  assert.deepEqual(s.channels, [
+    { channel: "bluesky", visitors: 5, gifts: 1, conversion: 0.2 },
+    { channel: "other", visitors: 2, gifts: 0, conversion: 0 },
+  ]);
+});
+
+test("the paused flag in Blobs stops checkout at once and shows the page as closed", async () => {
+  mem.data.set("paused", "1");
+  assert.equal((await post({ action: "checkout", vid: VID_A })).status, 503);
+  assert.equal(stripeCalls.length, 0);
+  assert.equal((await (await get("stats")).json()).mode, "off");
 });

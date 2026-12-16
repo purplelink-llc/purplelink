@@ -9,6 +9,12 @@
  *   ONE_DOLLAR_STRIPE_WEBHOOK_SECRET  whsec_… of the endpoint https://purplelink.llc/.netlify/functions/one-dollar
  *   ONE_DOLLAR_LIVE                   "on" allows a live key. Without it a live key is refused, so pasting the wrong
  *                                     key can never start taking real money.
+ * Emergency stop that needs no deploy (env changes only apply at the next build):
+ *   netlify blobs:set one-dollar paused 1      checkout refuses at once; the page shows "closed"
+ *   netlify blobs:delete one-dollar paused     opens it again
+ *
+ *   ONE_DOLLAR_SPEND_CENTS            what the owner has spent on distribution so far (whole cents), shown against the
+ *                                     $100 test budget as cost per visitor and per gift. Unset means $0.
  *
  * Routes (all on /.netlify/functions/one-dollar):
  *   GET  ?stats              public dashboard numbers (cached 30 s)
@@ -19,10 +25,13 @@
  *
  * Storage (Blobs store "one-dollar"); counts come from key listings, so concurrent writes never lose a count:
  *   v/<vid>                       unique visitor          r/<vid>             visitor who came through a referral link
- *   k/<vid>                       visitor who opened checkout
+ *   g/<CC>/<vid>                  visitor's country (ISO code from Netlify geo; shown only in groups of 5 or more)
+ *   k/<mode>/<vid>                visitor who opened checkout in that mode (abandonment = 1 - paid / opened)
  *   paid/<mode>/<ms13>.<session>  one paid contribution   rp/<mode>/<session> paid contribution that came by referral
  *   s/<session>                   session record (idempotency, receipt)   pi/<payment_intent>  -> session id
- *   refund/<mode>/<session>       refunded contribution (its paid/ key is deleted)
+ *   refund/<mode>/<session>       refunded contribution. Its paid/ key stays, so contributor numbers never change and
+ *                                 Stripe's kept fee is still counted.
+ *   u/<source>/<vid>              visitor's utm_source     pu/<mode>/<source>/<session>  gift from that source
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -39,10 +48,14 @@ export const FEE_CENTS = Math.round(AMOUNT_CENTS * 0.029 + 30);
 export const GOAL_DOLLARS = 1_000_000;
 const STATS_TTL_MS = 30_000;
 const SIG_TOLERANCE_S = 300;
-const CHECKOUTS_PER_IP_PER_DAY = 20;
+const CHECKOUTS_PER_IP_PER_DAY = 5;
+export const BUDGET_CENTS = 10_000;
+// A country with fewer visitors than this is folded into "Other", so the breakdown cannot single anyone out.
+export const MIN_GROUP = 5;
 
 const VID = /^[a-f0-9]{16,32}$/;
 const REF = /^[a-f0-9]{8}$/;
+const UTM = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|curl|wget|python|node-fetch|go-http/i;
 
@@ -50,6 +63,50 @@ const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
 
 export const refOf = (vid) => vid.slice(0, 8);
+export const utmOf = (v) => { const s = String(v || "").trim().toLowerCase(); return UTM.test(s) ? s : ""; };
+
+/** Two-letter country code from Netlify's geo data (context in Functions v2, x-nf-geo header otherwise), or "". */
+export function countryOf(request, context) {
+  let code = context?.geo?.country?.code;
+  if (code == null) {
+    try { const h = request.headers.get("x-nf-geo"); if (h) code = JSON.parse(Buffer.from(h, "base64").toString("utf8"))?.country?.code; } catch { /* absent */ }
+  }
+  code = typeof code === "string" ? code.trim() : "";
+  return /^[A-Za-z]{2}$/.test(code) ? code.toUpperCase() : "";
+}
+
+/** Count keys by their second path segment (g/<CC>/…, u/<source>/…). */
+function countBy(keys, seg = 1) {
+  const m = new Map();
+  for (const k of keys) { const v = k.split("/")[seg]; m.set(v, (m.get(v) || 0) + 1); }
+  return m;
+}
+
+/** Visitors per country, largest first, with every group under MIN_GROUP folded into "Other". */
+export function countryGroups(keys) {
+  const out = [];
+  let other = 0;
+  for (const [cc, n] of countBy(keys)) { if (n >= MIN_GROUP && cc !== "XX") out.push({ country: cc, visitors: n }); else other += n; }
+  out.sort((a, b) => b.visitors - a.visitors || a.country.localeCompare(b.country));
+  if (other) out.push({ country: "Other", visitors: other });
+  return out;
+}
+
+/** Visitors and gifts per utm_source. Sources under MIN_GROUP visitors fold into "other", so nobody can write
+ * arbitrary words onto the public dashboard with a crafted link. */
+export function channelGroups(visitKeys, giftKeys) {
+  const visits = countBy(visitKeys), gifts = countBy(giftKeys, 2);
+  const out = [];
+  const other = { channel: "other", visitors: 0, gifts: 0 };
+  for (const [src, n] of visits) {
+    if (n >= MIN_GROUP) out.push({ channel: src, visitors: n, gifts: gifts.get(src) || 0 });
+    else { other.visitors += n; other.gifts += gifts.get(src) || 0; }
+  }
+  for (const [src, g] of gifts) if (!visits.has(src)) other.gifts += g;
+  out.sort((a, b) => b.visitors - a.visitors || a.channel.localeCompare(b.channel));
+  if (other.visitors || other.gifts) out.push(other);
+  return out.map((c) => ({ ...c, conversion: c.visitors ? c.gifts / c.visitors : null }));
+}
 
 /** Which mode checkout would run in, from the key and the switch. "off" when no usable key is set. */
 export function checkoutMode(env) {
@@ -87,23 +144,41 @@ async function keysWith(store, prefix) {
   return blobs.map((b) => b.key).sort();
 }
 
-export async function computeStats(store, mode, now) {
-  const [visitors, referredVisitors, checkoutStarts, livePaid, testPaid, liveRef, testRef, liveRefunds] = await Promise.all([
-    countPrefix(store, "v/"), countPrefix(store, "r/"), countPrefix(store, "k/"),
+export async function computeStats(store, mode, now, spendCents = 0) {
+  const giftMode = mode === "live" ? "live" : "test";
+  const [visitors, referredVisitors, liveStarts, testStarts, livePaidAll, testPaidAll, liveRef, testRef, liveRefunds, testRefunds, geoKeys, utmKeys, utmGiftKeys] = await Promise.all([
+    countPrefix(store, "v/"), countPrefix(store, "r/"), countPrefix(store, "k/live/"), countPrefix(store, "k/test/"),
     countPrefix(store, "paid/live/"), countPrefix(store, "paid/test/"),
-    countPrefix(store, "rp/live/"), countPrefix(store, "rp/test/"), countPrefix(store, "refund/live/"),
+    countPrefix(store, "rp/live/"), countPrefix(store, "rp/test/"), countPrefix(store, "refund/live/"), countPrefix(store, "refund/test/"),
+    keysWith(store, "g/"), keysWith(store, "u/"), keysWith(store, `pu/${giftMode}/`),
   ]);
+  const livePaid = livePaidAll - liveRefunds;
+  const testPaid = testPaidAll - testRefunds;
   const gross = livePaid * AMOUNT_CENTS;
-  const fees = livePaid * FEE_CENTS;
+  // Stripe keeps its fee on a refunded payment, so fees count every payment ever made.
+  const fees = livePaidAll * FEE_CENTS;
+  const net = gross - fees;
+  const ratio = (a, b) => (b ? a / b : null);
   return {
     mode,
     goal: GOAL_DOLLARS,
     visitors,
     referredVisitors,
-    checkoutStarts,
-    live: { contributors: livePaid, referred: liveRef, refunds: liveRefunds, grossCents: gross, feesCents: fees, netCents: gross - fees },
-    test: { contributors: testPaid, referred: testRef },
+    referralRate: ratio(referredVisitors, visitors),
+    checkoutStarts: mode === "live" ? liveStarts : testStarts,
+    live: {
+      contributors: livePaid, referred: liveRef, refunds: liveRefunds, starts: liveStarts,
+      grossCents: gross, feesCents: fees, netCents: net,
+      abandonment: liveStarts ? Math.max(0, 1 - livePaidAll / liveStarts) : null,
+      viral: ratio(referredVisitors, livePaid),
+    },
+    test: { contributors: testPaid, referred: testRef, refunds: testRefunds, starts: testStarts, abandonment: testStarts ? Math.max(0, 1 - testPaidAll / testStarts) : null },
     conversion: visitors ? livePaid / visitors : 0,
+    netPerVisitorCents: ratio(net, visitors),
+    spend: { cents: spendCents, budgetCents: BUDGET_CENTS, perVisitorCents: ratio(spendCents, visitors), perGiftCents: ratio(spendCents, livePaid), remainingCents: BUDGET_CENTS - spendCents, resultCents: net - spendCents },
+    countries: countryGroups(geoKeys),
+    channels: channelGroups(utmKeys, utmGiftKeys),
+    channelGiftsMode: giftMode,
     feePerDollarCents: FEE_CENTS,
     updated: new Date(now).toISOString(),
   };
@@ -115,9 +190,10 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
   async function stats() {
     const s = store();
     const cached = await s.get("stats-cache", { type: "json" }).catch(() => null);
-    const mode = checkoutMode(env);
+    const mode = (await s.get("paused").catch(() => null)) ? "off" : checkoutMode(env);
     if (cached && now() - Date.parse(cached.updated) < STATS_TTL_MS && cached.mode === mode) return cached;
-    const fresh = await computeStats(s, mode, now());
+    const spend = Math.max(0, Number.parseInt(String(env("ONE_DOLLAR_SPEND_CENTS") || "0"), 10) || 0);
+    const fresh = await computeStats(s, mode, now(), spend);
     await s.setJSON("stats-cache", fresh).catch(() => {});
     return fresh;
   }
@@ -133,7 +209,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     return json({ number: idx + 1, mode: rec.mode, ref: rec.vid ? refOf(rec.vid) : null });
   }
 
-  async function visit(body, request) {
+  async function visit(body, request, context) {
     const vid = String(body.vid || "");
     if (!VID.test(vid)) return json({ error: "Bad id." }, 400);
     if (body.qa || BOT_UA.test(request.headers.get("user-agent") || "")) return new Response(null, { status: 204 });
@@ -142,12 +218,15 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     const ref = REF.test(String(body.ref || "")) && body.ref !== refOf(vid) ? body.ref : "";
     await s.setJSON(`v/${vid}`, { t: now(), ref });
     if (ref) await s.setJSON(`r/${vid}`, { t: now(), ref });
+    await s.set(`g/${countryOf(request, context) || "XX"}/${vid}`, "1");
+    await s.set(`u/${utmOf(body.utm) || "direct"}/${vid}`, "1");
     return new Response(null, { status: 204 });
   }
 
   async function checkout(body, request) {
     const mode = checkoutMode(env);
     if (mode === "off") return json({ error: "Checkout is not open yet." }, 503);
+    if (await store().get("paused")) return json({ error: "Checkout is paused." }, 503);
     const vid = String(body.vid || "");
     if (!VID.test(vid)) return json({ error: "Reload the page and try again." }, 400);
     if (await overLimit(clientIp(request))) return json({ error: "Too many tries today. Try again tomorrow." }, 429);
@@ -166,6 +245,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       "payment_intent_data[metadata][experiment]": "one-dollar",
     });
     if (ref) form.set("metadata[ref]", ref);
+    if (utmOf(body.utm)) form.set("metadata[utm]", utmOf(body.utm));
     let resp;
     try {
       resp = await fetchFn("https://api.stripe.com/v1/checkout/sessions", {
@@ -183,7 +263,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       console.error("one-dollar: session create failed", resp.status, data?.error?.message);
       return json({ error: "Checkout could not start. Try again." }, 502);
     }
-    await store().setJSON(`k/${vid}`, { t: now() }).catch(() => {});
+    await store().setJSON(`k/${mode}/${vid}`, { t: now() }).catch(() => {});
     return json({ url: data.url });
   }
 
@@ -208,6 +288,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       await s.setJSON(`s/${obj.id}`, { mode, t, vid, ref, pi: obj.payment_intent || "" });
       await s.set(`paid/${mode}/${String(t).padStart(13, "0")}.${obj.id}`, "1");
       if (ref) await s.set(`rp/${mode}/${obj.id}`, ref);
+      await s.set(`pu/${mode}/${utmOf(obj.metadata.utm) || "direct"}/${obj.id}`, "1");
       if (obj.payment_intent) await s.set(`pi/${obj.payment_intent}`, obj.id);
       await s.delete("stats-cache").catch(() => {});
       return json({ recorded: true });
@@ -219,9 +300,8 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       if (!session) return json({ ignored: "unknown payment" });
       const rec = await s.get(`s/${session}`, { type: "json" });
       if (!rec || rec.refunded) return json({ duplicate: true });
-      const paidKey = (await keysWith(s, `paid/${rec.mode}/`)).find((k) => k.endsWith(`.${session}`));
-      if (paidKey) await s.delete(paidKey);
       await s.delete(`rp/${rec.mode}/${session}`).catch(() => {});
+      for (const k of await keysWith(s, `pu/${rec.mode}/`)) if (k.endsWith(`/${session}`)) await s.delete(k);
       await s.set(`refund/${rec.mode}/${session}`, "1");
       await s.setJSON(`s/${session}`, { ...rec, refunded: true });
       await s.delete("stats-cache").catch(() => {});
@@ -231,7 +311,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     return json({ ignored: event.type });
   }
 
-  return async function handler(request) {
+  return async function handler(request, context) {
     const url = new URL(request.url);
     try {
       if (request.method === "GET") {
@@ -245,7 +325,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       if (request.headers.get("stripe-signature")) return await webhook(raw, request);
       let body = {};
       try { body = JSON.parse(raw || "{}"); } catch { return json({ error: "Bad body." }, 400); }
-      if (body.action === "visit") return await visit(body, request);
+      if (body.action === "visit") return await visit(body, request, context);
       if (body.action === "checkout") return await checkout(body, request);
       return json({ error: "Unknown action." }, 400);
     } catch (err) {

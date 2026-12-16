@@ -62,20 +62,62 @@
 
       <section class="od-section" aria-labelledby="od-dash">
         <h2 id="od-dash">Live dashboard</h2>
+        <h3 class="od-h3">Money</h3>
         <dl class="od-grid">
-          <div><dt>Unique visitors</dt><dd id="d-visitors">0</dd></div>
-          <div><dt>People who gave</dt><dd id="d-contributors">0</dd></div>
-          <div><dt>Conversion</dt><dd id="d-conversion">0%</dd></div>
+          <div><dt>Gifts</dt><dd id="d-contributors">0</dd></div>
           <div><dt>Raised</dt><dd id="d-gross">$0.00</dd></div>
           <div><dt>Stripe fees (estimate)</dt><dd id="d-fees">$0.00</dd></div>
           <div><dt>Kept (estimate)</dt><dd id="d-net">$0.00</dd></div>
+          <div><dt>Kept per unique browser</dt><dd id="d-npv">n/a</dd></div>
+          <div><dt>Refunded</dt><dd id="d-refunds">0</dd></div>
+        </dl>
+        <h3 class="od-h3">Behaviour</h3>
+        <dl class="od-grid">
+          <div><dt>Unique browsers</dt><dd id="d-visitors">0</dd></div>
+          <div><dt>Conversion</dt><dd id="d-conversion">0%</dd></div>
           <div><dt>Opened checkout</dt><dd id="d-starts">0</dd></div>
+          <div><dt>Left checkout without paying</dt><dd id="d-abandon">n/a</dd></div>
           <div><dt>Came by a shared link</dt><dd id="d-refvisitors">0</dd></div>
           <div><dt>Gave after a shared link</dt><dd id="d-refcontrib">0</dd></div>
-          <div><dt>Refunded</dt><dd id="d-refunds">0</dd></div>
+          <div><dt>New browsers per gift (viral coefficient)</dt><dd id="d-viral">n/a</dd></div>
           <div><dt>Test payments (not money)</dt><dd id="d-test">0</dd></div>
         </dl>
-        <p class="od-updated">Updated <span id="d-updated">just now</span>. Counts refresh every 30 seconds.</p>
+        <h3 class="od-h3">Spend</h3>
+        <dl class="od-grid">
+          <div><dt>Spent on distribution</dt><dd id="d-spend">$0.00</dd></div>
+          <div><dt>Left of the $100 budget</dt><dd id="d-remaining">$100.00</dd></div>
+          <div><dt>Cost per unique browser</dt><dd id="d-cpv">n/a</dd></div>
+          <div><dt>Cost per gift</dt><dd id="d-cpg">n/a</dd></div>
+          <div><dt>Kept minus spend</dt><dd id="d-result">$0.00</dd></div>
+        </dl>
+        <div class="od-tables">
+          <table class="od-table">
+            <caption>By channel (<span id="d-chmode">gifts</span>)</caption>
+            <thead><tr><th scope="col">Channel</th><th scope="col">Browsers</th><th scope="col">Gifts</th><th scope="col">Conversion</th></tr></thead>
+            <tbody id="d-channels"><tr><td colspan="4">No data yet</td></tr></tbody>
+          </table>
+          <table class="od-table">
+            <caption>By country</caption>
+            <thead><tr><th scope="col">Country</th><th scope="col">Browsers</th></tr></thead>
+            <tbody id="d-countries"><tr><td colspan="2">No data yet</td></tr></tbody>
+          </table>
+        </div>
+        <p class="od-updated">Updated <span id="d-updated">just now</span>. Counts refresh every 30 seconds. <a href="/.netlify/functions/one-dollar?stats" download="one-dollar-stats.json">Download these numbers (JSON)</a></p>
+      </section>
+
+      <section class="od-section" aria-labelledby="od-method">
+        <h2 id="od-method">Method</h2>
+        <p>The question is how many people who see this page will give a dollar for nothing. The page runs in three stages: 100 browsers to check that checkout and the counts work, 1,000 to see which channels bring people who give, and 10,000 to report the result, including a null one.</p>
+        <ul>
+          <li><strong>Unique browser:</strong> a browser that loaded this page at least once. One person on two devices counts twice, and a cleared browser counts again, so this is not a count of people.</li>
+          <li><strong>Gift:</strong> a $1 payment that Stripe confirmed as paid, minus refunds. Each gift keeps its contributor number for good, even when an earlier gift is refunded.</li>
+          <li><strong>Conversion:</strong> gifts divided by unique browsers.</li>
+          <li><strong>Left checkout without paying:</strong> 1 minus gifts divided by browsers that opened checkout. Recent checkouts may still be paying, so this figure runs high for the last hour.</li>
+          <li><strong>Viral coefficient:</strong> browsers that arrived through a shared link, divided by gifts. Above 1 means each gift brings more than one new browser.</li>
+          <li><strong>Channel:</strong> the utm_source on the link a browser arrived from, or "direct". Channels with fewer than 5 browsers are grouped as "other".</li>
+          <li><strong>Fees:</strong> 2.9% plus 30 cents per payment, the standard US card price. Cards from other countries cost more, and Stripe keeps the fee when a gift is refunded.</li>
+        </ul>
+        <p>The counts have three limits. First, bot filtering only catches crawlers that name themselves. Second, a shared link is credited only when the visitor opens it in the same browser where they later pay. Third, the $100 budget is a research budget: at a 0.01% conversion rate, 10,000 browsers bring about one gift.</p>
       </section>
 
       <section class="od-section" aria-labelledby="od-share">
@@ -92,7 +134,7 @@
       <section class="od-section" aria-labelledby="od-privacy">
         <h2 id="od-privacy">What is counted</h2>
         <ul>
-          <li><strong>Visits:</strong> a random ID kept in your browser, so a return visit counts once. No name, email or IP address goes into the counts.</li>
+          <li><strong>Visits:</strong> a random ID kept in your browser, so a return visit counts once, plus the link's utm_source and your country (from Netlify's network, not your exact location). No name, email or IP address goes into the counts, and a country with fewer than 5 browsers is shown only as "Other".</li>
           <li><strong>Payments:</strong> Stripe handles the payment page and holds what you type there. This site stores only that a dollar arrived, when, and whether it came by a shared link.</li>
           <li><strong>Bots:</strong> known crawlers and our own testing are left out of the visitor count.</li>
         </ul>
