@@ -622,3 +622,25 @@ Nothing here approves or answers anything. `/api/state` gains `attn` (counts per
 
 Switch off: `"attn_batch": false` in `autopilot.json` brings back one push per hand (logged `why: legacy`). Windows:
 `"attn_windows": "08:00,12:00,18:00"`.
+
+## Overview tab (Delphi round 1)
+
+The page now opens on an **Overview** tab (URL `#overview`; a bare address is the same). It answers four questions
+without opening anything: what needs Ben, what is running, why a desk is idle, and whether the office itself is
+healthy. The seven illustrated floors are unchanged and one click away (`#hq`, `#lab` and the other floor hashes still
+work; `#inbox`, `#dog=<role>` and `#perms` still open their sheet, over the Overview).
+
+- `overview.py` builds `state["overview"]` for `/api/state`. It is deterministic and makes no model calls: it only reads
+  the same snapshot the page already gets. It holds: Needs you (decisions, missing inputs, outward drafts grouped by
+  channel, permissions), Running (busy of cap), idle reasons (paused, update drain, signed out, out of usage, a shared
+  incident, a closed plan gate, cooldowns, a swarm holding desks, every backlog waiting, nothing queued; several can
+  apply at once), Ready / Blocked / Held counts with the roles and tasks behind them, unhealthy workers (held, help
+  desk, quarantined; one shared incident is one row however many workers it touches), the plan line, and the last 12
+  results. It reads `incidents` and `quarantine` from the state when the health module writes them.
+- `web/overview.js` and `web/overview.css` draw it: about 65/35 columns from 1024 px, one column on a phone. Every
+  row opens the existing inbox item or worker sheet. "Delivered since you last looked" uses the time the page was last
+  hidden or left for a floor (kept in the browser only).
+- `snapshot_worker` gained `held_why` and `ask_t` (additive).
+- Switch: `"overview": false` in `autopilot.json` leaves the key out and the tab shows a plain note. A failure inside the
+  builder never breaks `/api/state`; the key then carries `{"error": ...}`.
+- Tests: `test_overview.py` (fixtures: empty, full, budget-held, shared outage, mixed blockers, nine pending items).

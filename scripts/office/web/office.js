@@ -75,6 +75,7 @@
   const layoutFor = (room) => ({ ...BASE, ...(LAYOUTS[room] || LAYOUTS[artOf(room)] || {}) });
   const CEO = { cx: 1033, top: 233 };
   let room = "hq";
+  let view = "overview";   // "overview" (the default tab) or "floor" (the illustrated floors)
   let lay = layoutFor("hq");
   const POSE_ICON = { reading: "Reading", typing: "Typing", running: "Running", browsing: "On the web",
     delegating: "Briefing", shift: "On shift" };
@@ -392,11 +393,47 @@
     return w.last_result ? `Done ${ago(w.last_result.t)}` : "Ready";
   }
 
+  // ---------- overview tab (Overview, overview.js): the default view; the floors stay one click away ----------
+  const OVSEEN = "office.overviewSeen";
+  const ovHost = $("overview");
+  let ovSince = 0, ovSig = "";
+  function ovSeen(set) {
+    try { if (set) localStorage.setItem(OVSEEN, String(Date.now() / 1000)); return Number(localStorage.getItem(OVSEEN)) || 0; } catch (e) { return 0; }
+  }
+  function ovOpen(o) {
+    if (o && o.kind === "inbox") openInbox(o.key);
+    else if (o && o.kind === "dog" && workerOf(o.id)) openDog(o.id);
+  }
+  function renderOverview() {
+    const on = view === "overview";
+    document.body.classList.toggle("ov-on", on);
+    ovHost.hidden = !on;
+    if (!on) return;
+    const sig = JSON.stringify(Object.assign({}, state.overview || null, { t: 0 })) + ovSince + Math.floor(Date.now() / 60000);
+    if (sig === ovSig) return;
+    ovSig = sig;
+    Overview.render(ovHost, state.overview, { open: ovOpen, inbox: () => openInbox(), since: ovSince });
+  }
+  function goOverview() {
+    if (view === "overview") return;
+    view = "overview";
+    ovSince = ovSeen(); ovSig = "";
+    history.replaceState(null, "", "#overview");
+    render();
+    $("announce").textContent = "Overview";
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (view !== "overview") return;
+    if (document.hidden) ovSeen(true);          // leaving the page counts as looking
+    else { ovSince = ovSeen(); ovSig = ""; if (state) renderOverview(); }
+  });
+
   function render() {
     if (!state) return;
     if (state.rooms && !state.rooms.some((r) => r.id === room)) { room = "hq"; drawRoom(); }
     else if (!scene.named) drawRoom();   // the floor's sign needs its name from the first state
     renderChips();
+    renderOverview();
     const ceo = inboxItems().length;
     document.title = ceo ? `(${ceo > 99 ? "99+" : ceo}) Office · Purplelink` : "Office · Purplelink";
     const badge = $("inbox-count");
@@ -548,14 +585,20 @@
       });
       return { r, n: ws.length, busy, asks, linked };
     });
-    const sig = room + items.map((x) => `${x.r.id}${x.r.name}${x.busy}${x.asks}${x.linked}`).join();
+    const need = Overview.needCount(state.overview);
+    const sig = view + room + need + items.map((x) => `${x.r.id}${x.r.name}${x.busy}${x.asks}${x.linked}`).join();
     if (nav.dataset.sig === sig) return;
     nav.dataset.sig = sig;
-    nav.replaceChildren(...items.map(({ r, n, busy, asks, linked }) => {
+    const tab = h("div", { role: "listitem" }, h("button", {
+      type: "button", class: `floor floor-overview${view === "overview" ? " here" : ""}`, "aria-current": view === "overview" ? "page" : null,
+      "aria-label": need ? `Overview, ${need} waiting for you` : "Overview", on: { click: goOverview } },
+      h("span", { class: "floor-name" }, "Overview"),
+      need ? h("span", { class: "badge", "aria-hidden": "true" }, String(need)) : null));
+    nav.replaceChildren(tab, ...items.map(({ r, n, busy, asks, linked }) => {
       const label = [r.name, busy ? `${busy} at work` : n ? "" : "empty", asks ? `${asks} waiting for you` : ""].filter(Boolean).join(", ");
       return h("div", { role: "listitem" }, h("button", {
-        type: "button", class: `floor${r.id === room ? " here" : ""}${busy ? " lit" : ""}${linked ? " linked" : ""}`,
-        "aria-current": r.id === room ? "page" : null, "aria-label": label, on: { click: () => goFloor(r.id) } },
+        type: "button", class: `floor${view === "floor" && r.id === room ? " here" : ""}${busy ? " lit" : ""}${linked ? " linked" : ""}`,
+        "aria-current": view === "floor" && r.id === room ? "page" : null, "aria-label": label, on: { click: () => goFloor(r.id) } },
         h("span", { class: "floor-dot", "aria-hidden": "true" }),
         h("span", { class: "floor-name" }, SHORT[r.id] || r.name),
         asks ? h("span", { class: "badge", "aria-hidden": "true" }, String(asks)) : null));
@@ -565,9 +608,11 @@
   }
 
   function goFloor(id) {
-    if (id === room) return;
+    if (id === room && view === "floor") return;
+    if (view === "overview") ovSeen(true);       // leaving the overview counts as looking
+    view = "floor";
     room = id;
-    history.replaceState(null, "", id === "hq" ? location.pathname : `#${id}`);
+    history.replaceState(null, "", `#${id}`);
     drawRoom();
     $("roster").dataset.sig = "";
     $("stage").scrollLeft = 0;
@@ -702,9 +747,10 @@
     const t = $("sheet-body").querySelector("textarea");
     if (t) t.focus({ preventScroll: true });
   }
-  function openInbox() {
+  function openInbox(key) {
     openSheet("inbox", null, null);
-    const r = $("sheet-body").querySelector(".irow");
+    const body = $("sheet-body");
+    const r = (key && [...body.querySelectorAll(".irow")].find((x) => x.dataset.row === key)) || body.querySelector(".irow");
     if (r) r.focus({ preventScroll: true });
   }
   function openAdd(tab, floor) {
@@ -2021,6 +2067,7 @@
   // Deep links from phone pushes: #dog=<role> opens that worker's floor and card, #inbox opens the inbox.
   // Applied once the state has arrived, then replaced by the plain floor address so a reload does not reopen it.
   let route = null;
+  const homeAddr = () => (view === "overview" ? "#overview" : `#${room}`);
   function takeRoute() {
     const hsh = decodeURIComponent((location.hash || "").slice(1));
     if (/^(dog|swarm)=[\w-]+$/.test(hsh) || hsh === "inbox" || hsh === "perms") route = hsh;
@@ -2029,26 +2076,27 @@
     if (!route || !state) return;
     const r = route; route = null;
     if (r === "inbox" || r === "perms") {
-      history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
+      history.replaceState(null, "", homeAddr());
       if (r === "inbox") openInbox(); else openPerms();
       return;
     }
     if (r.startsWith("swarm=")) {
-      history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
+      history.replaceState(null, "", homeAddr());
       openSwarm(r.slice(6));
       return;
     }
     const w = state.workers.find((x) => x.id === r.slice(4));
-    if (!w) { history.replaceState(null, "", location.pathname); return; }
-    if (roomOf(w) !== room) goFloor(roomOf(w));
-    history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
+    if (!w) { history.replaceState(null, "", homeAddr()); return; }
+    if (view === "floor" && roomOf(w) !== room) goFloor(roomOf(w));
+    history.replaceState(null, "", homeAddr());
     openDog(w.id);
   }
   window.addEventListener("hashchange", () => {
     takeRoute();
     if (route) { followRoute(); return; }
     const id = (location.hash || "").slice(1);
-    if (state && state.rooms && state.rooms.some((x) => x.id === id)) goFloor(id);
+    if (id === "overview" || !id) goOverview();
+    else if (state && state.rooms && state.rooms.some((x) => x.id === id)) goFloor(id);
   });
 
   function connect() {
@@ -2076,7 +2124,10 @@
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {
     ART = m;
     takeRoute();
-    room = route ? "hq" : (location.hash || "").slice(1) || "hq";
+    const hsh0 = (location.hash || "").slice(1);
+    view = route || !hsh0 || hsh0 === "overview" ? "overview" : "floor";
+    room = view === "overview" ? "hq" : hsh0;
+    if (view === "overview") ovSince = ovSeen();
     drawRoom();
     setInterval(tickClock, 20000);
     connect();
