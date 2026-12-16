@@ -167,7 +167,7 @@
             {
               "@type": "Question",
               "name": "Does ModernTex work offline?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your files are ordinary files on your Mac and the compile runs on your Mac, so there is no server and no compile timeout. You need a TeX distribution, MacTeX or TinyTeX, and ModernTex can install TinyTeX for you. The license key is checked inside the app with no server involved. The optional AI features run on Apple Intelligence on your Mac, or on your own Claude or OpenAI account, which needs a connection." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your files are ordinary files on your Mac and the compile runs on your Mac, so there is no server and no compile timeout. You need a TeX distribution, MacTeX or TinyTeX, and ModernTex can install TinyTeX for you. The license key is checked inside the app with no server involved. The optional AI features run on Apple Intelligence on an Apple silicon Mac with macOS 26 or later, or on your own Claude or OpenAI account, which needs a connection." }
             },
             {
               "@type": "Question",
@@ -182,7 +182,7 @@
             {
               "@type": "Question",
               "name": "What does Fix with AI send?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Only when you click it on a build error. By default it runs on Apple Intelligence on your Mac and sends nothing. If you choose a Claude or OpenAI account instead, the app asks for your consent first, and then sends the lines around the error, some surrounding context and the document preamble to that provider. The repair is shown as a diff, and nothing changes until you accept it." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Only when you click it on a build error. By default it runs on Apple Intelligence on your Mac and sends nothing, when your Mac can run it: an Apple silicon Mac on macOS 26 or later with Apple Intelligence turned on. Otherwise it uses a Claude account you have signed in to, or an OpenAI key you have added. If you choose a Claude or OpenAI account instead, the app asks for your consent first, and then sends the lines around the error, some surrounding context and the document preamble to that provider. The repair is shown as a diff, and nothing changes until you accept it." }
             },
             {
               "@type": "Question",
@@ -646,7 +646,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
           <tr><th scope="row">TeX distribution</th><td>Uses MacTeX or TinyTeX. If neither is installed, ModernTex offers a one-click TinyTeX install.</td></tr>
           <tr><th scope="row">Your files</th><td>Ordinary .tex, .bib and figure files in a folder on your disk. No cloud storage and no account.</td></tr>
           <tr><th scope="row">Working with co-authors</th><td>No real-time co-editing. Get Changes and Send Changes sync between your Macs or with a co-author.</td></tr>
-          <tr><th scope="row">AI features</th><td>Optional. Fix with AI proposes a repair for a build error and shows it as a diff before anything changes. It runs on Apple Intelligence on your Mac, or on your own Claude or OpenAI account. Nothing leaves your Mac unless you sign in to Claude or add an OpenAI key, and the app asks for your consent before the first request to either. Purplelink charges nothing for it.</td></tr>
+          <tr><th scope="row">AI features</th><td>Optional. Fix with AI proposes a repair for a build error and shows it as a diff before anything changes. It runs on Apple Intelligence on an Apple silicon Mac with macOS 26 or later, or on your own Claude or OpenAI account. Nothing leaves your Mac unless you sign in to Claude or add an OpenAI key, and the app asks for your consent before the first request to either. Purplelink charges nothing for it.</td></tr>
           <tr><th scope="row">Updates</th><td>Checks once a day and installs in place, or choose Check for Updates.</td></tr>
           <tr><th scope="row">Current version</th><td>3.5.0, released December 5, 2026. <a href="#changelog">Every update since launch is listed below</a>.</td></tr>
         </tbody>
@@ -855,7 +855,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>What does it cost?</summary>
-          <div class="faq-body">$19.99, once, after a free 7-day trial. That covers all updates, forever. There is no subscription and no account. The optional AI features run on Apple Intelligence or your own Claude or OpenAI account.</div>
+          <div class="faq-body">$19.99, once, after a free 7-day trial. That covers all updates, forever. There is no subscription and no account. The optional AI features run on Apple Intelligence (Apple silicon, macOS 26 or later) or your own Claude or OpenAI account.</div>
         </details>
         <details class="faq-item">
           <summary>How is ModernTex different from TeXShop or Overleaf?</summary>
@@ -884,7 +884,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>Does ModernTex work offline?</summary>
-          <div class="faq-body">Yes. Your files are ordinary files on your Mac and the compile runs on your Mac, so there is no server and no compile timeout. You need a TeX distribution, MacTeX or TinyTeX, and ModernTex can install TinyTeX for you. The license key is checked inside the app with no server involved. The optional AI features run on Apple Intelligence on your Mac, or on your own Claude or OpenAI account, which needs a connection.</div>
+          <div class="faq-body">Yes. Your files are ordinary files on your Mac and the compile runs on your Mac, so there is no server and no compile timeout. You need a TeX distribution, MacTeX or TinyTeX, and ModernTex can install TinyTeX for you. The license key is checked inside the app with no server involved. The optional AI features run on Apple Intelligence on an Apple silicon Mac with macOS 26 or later, or on your own Claude or OpenAI account, which needs a connection.</div>
         </details>
         <details class="faq-item">
           <summary>What if I stop using ModernTex?</summary>
@@ -896,7 +896,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>What does Fix with AI send?</summary>
-          <div class="faq-body">Only when you click it on a build error. By default it runs on Apple Intelligence on your Mac and sends nothing. If you choose a Claude or OpenAI account instead, the app asks for your consent first, and then sends the lines around the error, some surrounding context and the document preamble to that provider. The repair is shown as a diff, and nothing changes until you accept it.</div>
+          <div class="faq-body">Only when you click it on a build error. By default it runs on Apple Intelligence on your Mac and sends nothing, when your Mac can run it: an Apple silicon Mac on macOS 26 or later with Apple Intelligence turned on. Otherwise it uses a Claude account you have signed in to, or an OpenAI key you have added. If you choose a Claude or OpenAI account instead, the app asks for your consent first, and then sends the lines around the error, some surrounding context and the document preamble to that provider. The repair is shown as a diff, and nothing changes until you accept it.</div>
         </details>
         <details class="faq-item">
           <summary>Does it work with my journal's or university's class file?</summary>
