@@ -73,6 +73,9 @@ test("checkout creates a $1 session on the experiment's own key with the referra
   assert.equal(form.get("metadata[ref]"), "aaaaaaaa");
   assert.match(form.get("success_url"), /\/labs\/one-dollar\/thanks\/\?session_id=\{CHECKOUT_SESSION_ID\}$/);
   assert.ok(mem.data.has(`k/test/${VID_B}`));
+  assert.equal(Number(form.get("expires_at")), Math.floor(clock / 1000) + 1800);
+  await post({ action: "checkout", vid: VID_A, qa: true });
+  assert.ok(!mem.data.has(`k/test/${VID_A}`), "QA checkouts are not counted");
 });
 
 test("self-referral is dropped and rate limit is honoured", async () => {

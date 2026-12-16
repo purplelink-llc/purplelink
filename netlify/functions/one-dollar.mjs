@@ -233,6 +233,8 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     const ref = REF.test(String(body.ref || "")) && body.ref !== refOf(vid) ? body.ref : "";
     const form = new URLSearchParams({
       mode: "payment",
+      // 30 minutes is Stripe's minimum. It bounds how long a session opened before a pause can still be paid.
+      expires_at: String(Math.floor(now() / 1000) + 30 * 60),
       "line_items[0][quantity]": "1",
       "line_items[0][price_data][currency]": "usd",
       "line_items[0][price_data][unit_amount]": String(AMOUNT_CENTS),
@@ -263,7 +265,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       console.error("one-dollar: session create failed", resp.status, data?.error?.message);
       return json({ error: "Checkout could not start. Try again." }, 502);
     }
-    await store().setJSON(`k/${mode}/${vid}`, { t: now() }).catch(() => {});
+    if (!body.qa) await store().setJSON(`k/${mode}/${vid}`, { t: now() }).catch(() => {});
     return json({ url: data.url });
   }
 

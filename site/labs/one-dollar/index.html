@@ -76,7 +76,7 @@
           <div><dt>Unique browsers</dt><dd id="d-visitors">0</dd></div>
           <div><dt>Conversion</dt><dd id="d-conversion">0%</dd></div>
           <div><dt>Opened checkout</dt><dd id="d-starts">0</dd></div>
-          <div><dt>Left checkout without paying</dt><dd id="d-abandon">n/a</dd></div>
+          <div><dt>Left checkout without paying (provisional)</dt><dd id="d-abandon">n/a</dd></div>
           <div><dt>Came by a shared link</dt><dd id="d-refvisitors">0</dd></div>
           <div><dt>Gave after a shared link</dt><dd id="d-refcontrib">0</dd></div>
           <div><dt>New browsers per gift (viral coefficient)</dt><dd id="d-viral">n/a</dd></div>
@@ -117,6 +117,7 @@
           <li><strong>Channel:</strong> the utm_source on the link a browser arrived from, or "direct". Channels with fewer than 5 browsers are grouped as "other".</li>
           <li><strong>Fees:</strong> 2.9% plus 30 cents per payment, the standard US card price. Cards from other countries cost more, and Stripe keeps the fee when a gift is refunded.</li>
         </ul>
+        <p>While the page is in test mode, payments use Stripe's test cards and cost nothing. They show that checkout and the counts work. They cannot show whether anyone will give a real dollar, so no conversion figure from test mode is a result.</p>
         <p>The counts have three limits. First, bot filtering only catches crawlers that name themselves. Second, a shared link is credited only when the visitor opens it in the same browser where they later pay. Third, the $100 budget is a research budget: at a 0.01% conversion rate, 10,000 browsers bring about one gift.</p>
       </section>
 
@@ -136,7 +137,9 @@
         <ul>
           <li><strong>Visits:</strong> a random ID kept in your browser, so a return visit counts once, plus the link's utm_source and your country (from Netlify's network, not your exact location). No name, email or IP address goes into the counts, and a country with fewer than 5 browsers is shown only as "Other".</li>
           <li><strong>Payments:</strong> Stripe handles the payment page and holds what you type there. This site stores only that a dollar arrived, when, and whether it came by a shared link.</li>
-          <li><strong>Bots:</strong> known crawlers and our own testing are left out of the visitor count.</li>
+          <li><strong>Rate limit:</strong> to stop stolen-card testing, each IP address may open checkout 5 times a day. Only a one-way hash of the address is kept, and only for that day.</li>
+          <li><strong>Bots:</strong> known crawlers and our own testing are left out of the counts.</li>
+          <li><strong>How long:</strong> the counts are kept while the experiment runs and deleted when it ends, except the totals published in the final report.</li>
         </ul>
         <p>Details are in the <a href="/privacy/">privacy policy</a>.</p>
       </section>

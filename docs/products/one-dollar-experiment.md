@@ -30,6 +30,15 @@ ever: distribution is opt-in posts, each approved by Ben.
    - `ONE_DOLLAR_LIVE=on`: required before a live key is accepted
    - `ONE_DOLLAR_SPEND_CENTS`: distribution spend so far, shown against the $100 budget
 
+## Before the 100-browser test-mode stage (ChatGPT's last check)
+
+1. Open the page yourself only with `?qa=1` once per browser, so your visits and checkouts stay out of the counts.
+2. Clear the store for a clean baseline: delete every key in the `one-dollar` Blobs store (it holds only this
+   experiment's counts), then note the date as the start of stage 1.
+3. Test the pause in production: set `paused`, confirm the page shows closed and Give $1 is refused, then delete it.
+   Sessions opened before a pause expire 30 minutes after they were created.
+4. Read test-mode conversion as a check of the flow only. It says nothing about willingness to give real money.
+
 ## Emergency stop (no deploy needed)
 
     netlify blobs:set one-dollar paused 1

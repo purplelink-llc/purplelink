@@ -114,7 +114,7 @@
     give.disabled = true;
     give.textContent = "Opening Stripe…";
     try {
-      const r = await post({ action: "checkout", vid, ref, utm });
+      const r = await post({ action: "checkout", vid, ref, utm, qa });
       const data = await r.json().catch(() => ({}));
       if (r.ok && data.url && data.url.startsWith("https://checkout.stripe.com/")) { location.assign(data.url); return; }
       showError(data.error || "Checkout could not start. Try again.");
