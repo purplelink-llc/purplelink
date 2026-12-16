@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Thank you | The One Dollar Experiment</title>
-    <meta name="description" content="Your dollar arrived. Here is your contributor number.">
+    <title>Thanks | The One Dollar Experiment</title>
+    <meta name="description" content="Thanks for taking part in The One Dollar Experiment. The live counts and a link to share.">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
     <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -31,20 +31,30 @@
 
     <main id="main-content" class="od od-thanks" data-page="thanks">
       <section class="od-hero" aria-labelledby="od-title">
-        <p class="od-kicker">The One Dollar Experiment</p>
+        <p class="od-kicker">An experiment by <a href="/about/">Ben Ampel</a> at Purplelink LLC</p>
         <h1 id="od-title">Thank you</h1>
-        <p class="od-lead" id="od-receipt" aria-live="polite">Waiting for Stripe to confirm your dollar.</p>
+        <p class="od-lead" id="od-receipt" aria-live="polite">Thank you for visiting.</p>
+
+        <div class="od-counter" id="od-counter" aria-busy="true">
+          <p class="od-count-label" id="od-count-label">Gifts received</p>
+          <p class="od-count" id="od-count" role="status" aria-atomic="true">&ndash;</p>
+          <p class="od-raised" id="od-raised-line" hidden><span id="od-raised">&ndash;</span> received in total</p>
+          <p class="od-since">Counting from 16 December 2026. Updated <span id="od-updated">&ndash;</span>.</p>
+          <p class="od-count-note" id="od-count-note">The count includes the occasional tip left on the same Buy Me a Coffee page by my free tools.</p>
+          <noscript><p class="od-nojs">The live counts need JavaScript.</p></noscript>
+        </div>
       </section>
       <section class="od-section" aria-labelledby="od-share">
-        <h2 id="od-share">Share your link</h2>
-        <p>People who arrive through your link are counted under your code on the public dashboard.</p>
+        <h2 id="od-share">Share it, even if you don't give</h2>
+        <p>Anyone who arrives through your link is counted under your code. The code is the first 8 characters of a random ID kept in your browser, so nobody can see who you are.</p>
         <div class="od-sharebox">
           <label for="od-link" class="od-label">Your link</label>
           <input id="od-link" type="text" readonly value="https://purplelink.llc/labs/one-dollar/">
           <button type="button" class="btn btn-secondary" id="od-copy">Copy link</button>
+          <button type="button" class="btn btn-secondary" id="od-share-btn" hidden>Share</button>
           <span class="od-copied" id="od-copied" role="status"></span>
         </div>
-        <p><a href="/labs/one-dollar/#od-dash">See the live dashboard</a></p>
+        <p><a href="/labs/one-dollar/#od-dash">See all the numbers</a></p>
       </section>
     </main>
 
