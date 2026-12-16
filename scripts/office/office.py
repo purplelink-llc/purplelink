@@ -20,6 +20,7 @@ proposals). Binds to 127.0.0.1 only; every API call needs the per-launch token. 
 """
 import argparse
 from datetime import datetime
+import hashlib
 import json
 import os
 import queue
@@ -476,6 +477,33 @@ def queue_ask(path):
         return None
     m = re.search(r"^##\s*Ask\s*\n+(.+)", text, re.M)
     return ap.clip(m.group(1).strip(), 200) if m else None
+
+
+QUEUE_BODY_MAX = 12000     # the inbox shows a draft in full; a longer one is flagged and cannot be approved from the page
+
+
+def queue_rev(text):
+    """Version of a queue item: a hash of the whole file. The page sends back the one it rendered; approve recomputes it
+    from the file on disk, so an edit after Ben opened the draft can never inherit his yes."""
+    return hashlib.sha256((text or "").encode("utf-8", "replace")).hexdigest()
+
+
+def queue_view(text):
+    """The parts of a queue item the inbox renders: its channel, recipient and full body (the text after the frontmatter)."""
+    body = text.split("---", 2)[2] if text.startswith("---") and text.count("---") >= 2 else text
+    while body.lstrip().startswith("---") and body.lstrip().count("---") >= 2:    # an edited item can repeat its frontmatter
+        body = body.lstrip().split("---", 2)[2]
+    body = body.strip()
+    return {"body": body[:QUEUE_BODY_MAX], "body_clipped": len(body) > QUEUE_BODY_MAX}
+
+
+def queue_is_outward(fm):
+    """An item whose approval makes something leave the building (or asks Ben to): needs a matching version to approve."""
+    return str(fm.get("channel") or "").lower() in OUTWARD_CHANNELS or str(fm.get("kind") or "").lower() in ("email", "post", "submission")
+
+
+OUTWARD_CHANNELS = ("email", "instagram", "reddit", "linkedin", "bluesky", "threads", "mastodon", "facebook", "x", "tiktok",
+                    "youtube", "post")
 
 
 def suggest(kind, item, kit=()):
@@ -4487,8 +4515,12 @@ class Office:
             fm = read_frontmatter(p)
             if not fm.get("id"):
                 continue
-            it = {k: fm.get(k) for k in ("id", "job", "kind", "target", "expires", "risk", "needs_ben")}
-            it |= {"role": self.role_for_job(fm.get("job") or ""), "ask": queue_ask(p)}
+            it = {k: fm.get(k) for k in ("id", "job", "kind", "target", "expires", "risk", "needs_ben", "channel", "recipient")}
+            try:
+                raw = p.read_text(errors="replace")
+            except OSError:
+                continue
+            it |= {"role": self.role_for_job(fm.get("job") or ""), "ask": queue_ask(p), "rev": queue_rev(raw)} | queue_view(raw)
             items.append(it | {"suggest": suggest("queue", it)})
         with self.lock:
             changed = items != self.queue_items
@@ -4505,9 +4537,38 @@ class Office:
                 return rid
         return None
 
-    def queue_action(self, action, item_id, reason=None):
+    def _queue_stale(self, item_id, rev):
+        """Why an approve must be refused, or None. An outward item needs the version the page rendered; any other item
+        that came with one must still match it."""
+        path, fm = None, {}
+        for folder in ("pending", "snoozed"):
+            for p in sorted((QUEUE_DIR / folder).glob("*.md")):
+                f = read_frontmatter(p)
+                if f.get("id") == item_id:
+                    path, fm = p, f
+                    break
+            if path:
+                break
+        if path is None:
+            return "stale: this item is no longer waiting" if rev else None
+        if not rev:
+            return "stale: no version sent with the approval" if queue_is_outward(fm) else None
+        try:
+            cur = queue_rev(path.read_text(errors="replace"))
+        except OSError:
+            return "stale: this item is no longer readable"
+        return None if cur == rev else "stale: this draft changed after you opened it; check it again"
+
+    def queue_action(self, action, item_id, reason=None, rev=None):
         if not item_id or not all(c.isalnum() or c in "-_" for c in item_id):
             raise ValueError("bad id")
+        if action == "approve":
+            why = self._queue_stale(item_id, rev)
+            if why:
+                self.log(ev="queue", action="approve-refused", id=item_id, why="stale")
+                self.scan_queue()
+                self.broadcast()
+                return {"ok": False, "stale": True, "output": why}
         aq = [sys.executable, str(REPO / "scripts" / "queue" / "approval_queue.py")]
         if action == "approve":
             cmd = aq + ["approve", item_id, "--by-ben", "--note", "approved by Ben in the office"]
@@ -4882,7 +4943,7 @@ def make_handler(office, token, port):
                 elif path == "/api/stop":
                     out = office.stop(body.get("role"))
                 elif path == "/api/queue/approve":
-                    out = office.queue_action("approve", body.get("id"))
+                    out = office.queue_action("approve", body.get("id"), rev=body.get("rev"))
                 elif path == "/api/queue/reject":
                     out = office.queue_action("reject", body.get("id"), body.get("reason"))
                 elif path == "/api/backlog/add":

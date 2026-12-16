@@ -3171,7 +3171,7 @@ class OversightTests(Base):
         html = (HERE / "web" / "index.html").read_text()
         self.assertLess(html.index("inbox.js"), html.index("office.js"))
         js = (HERE / "web" / "office.js").read_text()
-        for needle in ("Ready for review", "Needs you", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
+        for needle in ("Decisions", "Missing inputs", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
                        "document.title"):
             self.assertIn(needle, js)
 

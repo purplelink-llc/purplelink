@@ -644,3 +644,23 @@ work; `#inbox`, `#dog=<role>` and `#perms` still open their sheet, over the Over
 - Switch: `"overview": false` in `autopilot.json` leaves the key out and the tab shows a plain note. A failure inside the
   builder never breaks `/api/state`; the key then carries `{"error": ...}`.
 - Tests: `test_overview.py` (fixtures: empty, full, budget-held, shared outage, mixed blockers, nine pending items).
+
+## Inbox decision workflow
+
+The inbox now reads top to bottom as Decisions (worker asks, permissions, PRs to review, ideas), Missing inputs (asks
+that need a sign-in, a key or a file only Ben has), Outward drafts grouped by channel with counts (Email, Instagram,
+Reddit, other), then History (done, auto-approved, office PRs, digest), collapsed. The rules live in `web/inbox.js` and
+are tested with node in `test_inbox.py`.
+
+Each outward draft shows its account, destination and full text, and its buttons say what they do. A paste-by-hand item
+(its text says "by hand") has Copy comment, Open post (https links only), "Approve, I'll paste it" and Reject. An email has
+"Approve send" and Reject. Nothing is ever approved in bulk, and a swipe never approves a draft.
+
+Keyboard: J/K move. A approves only the focused item, and for a draft only after its whole text has been in view for
+600 ms; a held or repeated A never approves, and the next draft needs the key released first. Enter takes the suggestion
+on a worker decision only, never on a draft or a queue item.
+
+Version binding: the queue snapshot carries a hash of each item's file (`rev`). The page sends it with Approve and
+`/api/queue/approve` recomputes it from the file; an outward item with no hash, or a changed one, is refused as stale
+and the page gets the new version to read again. Approval stays page-only (Origin-checked). There is no switch for this;
+it is a safety rule, not a feature.
