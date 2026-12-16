@@ -62,8 +62,7 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.od-since,
-.od-count-note {
+.od-since {
   margin: 0.6rem 0 0;
   font-size: 0.9rem;
   line-height: 1.5;
@@ -131,7 +130,6 @@
   .od-count { font-size: clamp(2.5rem, 13vw, 3.5rem); }
   .od-raised { margin-top: 0.3rem; font-size: 1.1rem; }
   .od-since { margin-top: 0.4rem; }
-  .od-count-note { margin-top: 0.4rem; font-size: 0.85rem; line-height: 1.4; }
   .od-banner { margin-bottom: 0.75rem; }
   .od-pre { margin-bottom: 0.6rem; font-size: 0.95rem; line-height: 1.4; }
   .od-fee { margin-top: 0.6rem; }

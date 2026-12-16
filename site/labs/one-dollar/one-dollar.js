@@ -84,11 +84,8 @@
     setText("od-updated", new Date(s.updated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
     const isolated = s.giftsIsolated === true;
     if (s.wallet && (s.wallet.mode === "live" || qa)) startWallet(s.wallet);
-    if (walletOn) {
-      setText("od-count-note", "The count includes Apple Pay and Google Pay gifts, and the occasional tip left on the same Buy Me a Coffee page by my free tools.");
-      setText("od-source", "Gifts come from Stripe's and Buy Me a Coffee's signed payment notices and this site's own counter. The Buy Me a Coffee page also takes occasional tips from my free tools, so the count includes those.");
-    } else setText("od-count-note", isolated ? "Gifts are counted apart from other tips on the Buy Me a Coffee page." : "The count includes the occasional tip left on the same Buy Me a Coffee page by my free tools.");
-    if (!walletOn) setText("od-source", isolated
+    if (walletOn) setText("od-source", "Gifts come from Stripe's and Buy Me a Coffee's signed payment notices and this site's own counter. The Buy Me a Coffee page also takes occasional tips from my free tools, so the count includes those.");
+    else setText("od-source", isolated
       ? "Gifts come from Buy Me a Coffee's signed payment notices and this site's own counter. Other tips on the same page are separated out and not counted here."
       : "Gifts come from Buy Me a Coffee's signed payment notices and this site's own counter. The same page also takes occasional tips from my free tools, so the count includes those.");
     setText("d-visitors", num(s.visitors));
@@ -159,7 +156,6 @@
       if (counter) counter.setAttribute("aria-busy", "false");
       setText("od-count", "Unavailable");
       setText("od-updated", "not yet");
-      setText("od-count-note", "The counts could not load. Reload to try again.");
     }
   }
 
