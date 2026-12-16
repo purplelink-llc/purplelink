@@ -30,7 +30,7 @@
           "author": { "@id": "https://purplelink.llc/about/#person" },
           "publisher": { "@id": "https://purplelink.llc/#organization" },
           "datePublished": "2026-10-15",
-          "dateModified": "2026-10-15",
+          "dateModified": "2026-12-16",
           "image": "https://purplelink.llc/assets/og/cards/guides-submit-latex-source-to-journal-zip.jpg",
           "mainEntityOfPage": "https://purplelink.llc/guides/submit-latex-source-to-journal-zip/"
         },
@@ -256,7 +256,7 @@ figures/fig2.png</code></pre>
           <li>Check the contents with <code>unzip -l ../submission.zip</code>. Every line should be a file name with no <code>/</code> in it.</li>
         </ol>
         <p>I used <code>zip -X</code> on purpose. I made a test archive with <code>ditto</code>, the command-line tool that produces the same kind of ZIP as Finder's <strong>Compress</strong>, from a folder whose files carried macOS extended attributes. The archive held the folder itself plus a <code>__MACOSX</code> folder of <code>._</code> files. I did not click through Finder, and I did not try uploading such an archive to a journal. A folder entry is, however, the thing the Elsevier and Springer Nature pages say to avoid, so check the listing before you upload. The <code>zip -X</code> archive from the same files held only the two files.</p>
-        <p>ModernTex's submission export builds a ZIP of the manuscript without build files, and it is built for blind review, not for these systems. In the source I read on October 15, 2026, it keeps subfolders and leaves out the <code>.bbl</code>, so it does not produce a journal-ready ZIP for Editorial Manager. Treat its output as a starting point and apply the steps above.</p>
+        <p>ModernTex's Export Project as ZIP collects the main file, the files it reads with <code>\input</code> or <code>\include</code>, the figures, the <code>.bib</code> and <code>.bbl</code> files and your class and style files, without build files. It keeps your folders by default, and a choice for arXiv puts everything in one folder with the references rewritten. I checked this against the product page and the export's source file on December 16, 2026. A journal's system can still want something different, so compare the ZIP's contents with that journal's rules and apply the steps above.</p>
 
         <h2>Checklist</h2>
         <ol>
@@ -288,7 +288,7 @@ figures/fig2.png</code></pre>
           <li>Springer Nature: <a href="https://www.springernature.com/la/authors/campaigns/latex-author-support" rel="noopener">LaTeX author support</a>.</li>
           <li>arXiv: <a href="https://info.arxiv.org/help/submit_tex.html" rel="noopener">Submitting TeX/LaTeX</a>.</li>
           <li>Overleaf: <a href="https://docs.overleaf.com/managing-projects-and-files/downloading-a-project" rel="noopener">Downloading a project</a>, <a href="https://docs.overleaf.com/navigating-in-the-editor/generated-files" rel="noopener">Generated files</a> and <a href="https://docs.overleaf.com/troubleshooting-and-support/checklist-for-arxiv-submissions" rel="noopener">Checklist for arXiv submissions</a>.</li>
-          <li>ModernTex: <a href="/moderntex/">the product page</a>, and its export source file <code>SubmissionExportService.swift</code>, which I read on the same date.</li>
+          <li>ModernTex: <a href="/moderntex/">the product page</a>, and its export source file <code>SubmissionExportService.swift</code>, which I re-read on December 16, 2026.</li>
         </ul>
         <p>I did not cover IEEE or ACM. ACM's author pages returned an access block when I tried to read them, and I found no IEEE page that states rules for LaTeX source ZIPs. If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
       </article>
@@ -307,7 +307,6 @@ figures/fig2.png</code></pre>
           <li><a href="/tools/submission-checklist/">Submission checklist</a></li>
           <li><a href="/guides/fix-bibtex-errors/">Fix common BibTeX errors</a></li>
           <li><a href="/guides/camera-ready-checklist/">Camera-ready checklist</a></li>
-          <li><a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac</a></li>
           <li><a href="/guides/latex/">LaTeX guides hub</a></li>
         </ul>
       </nav>

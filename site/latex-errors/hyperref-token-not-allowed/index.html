@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Token not allowed in a PDF string: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the hyperref warning &#x27;Token not allowed in a PDF string&#x27; means: a real log excerpt, three usual causes (math in a heading, a citation or footnote in a heading, math in the PDF title) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/hyperref-token-not-allowed/">
+    <meta property="og:title" content="Token not allowed in a PDF string: what it means and how to fix it">
+    <meta property="og:description" content="What the hyperref warning &#x27;Token not allowed in a PDF string&#x27; means: a real log excerpt, three usual causes (math in a heading, a citation or footnote in a heading, math in the PDF title) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/hyperref-token-not-allowed/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Token not allowed in a PDF string: what it means and how to fix it">
+    <meta name="twitter:description" content="What the hyperref warning &#x27;Token not allowed in a PDF string&#x27; means: a real log excerpt, three usual causes (math in a heading, a citation or footnote in a heading, math in the PDF title) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Token not allowed in a PDF string: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Token not allowed in a PDF string: what it means and how to fix it",
+      "description": "What the hyperref warning 'Token not allowed in a PDF string' means: a real log excerpt, three usual causes (math in a heading, a citation or footnote in a heading, math in the PDF title) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/hyperref-token-not-allowed/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/hyperref-token-not-allowed/",
+      "inLanguage": "en",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-16",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is this an error, and does it stop my PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is a hyperref warning, not an error. In the runs for this page that gave only this warning, TeX wrote a PDF. The warning is about the text hyperref builds for the PDF bookmark, or for the title field when the title is set in \\hypersetup. That text is missing the parts it removed. Open the bookmarks panel in a PDF viewer to see what it made."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does it say \"removing `math shift'\"?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The dollar sign that starts math is a token too. A heading with $\\alpha$ in it gave three warnings in the run for this page: the math shift, \\alpha, and the closing math shift. Each token hyperref cannot use gets its own warning."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do bold, monospace and \\LaTeX in a heading cause it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not in the runs for this page. \\textbf, \\texttt, \\LaTeX and \\href in a \\section title all compiled with no token warning."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Token not allowed in a PDF string",
+          "item": "https://purplelink.llc/latex-errors/hyperref-token-not-allowed/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Token not allowed in a PDF string</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-16">December 16, 2026</time></p>
+        <p class="post-lede">A heading or title holds something that cannot go into a PDF bookmark, so hyperref drops it from the bookmark. It is a warning, and the PDF is still written.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>The <code>hyperref</code> package copies each heading into the PDF's bookmark panel, and bookmarks hold plain text only. When a heading has math, a citation or another command that cannot become plain text, <code>hyperref</code> leaves that part out and warns you. This is a warning, not an error. In the runs behind this page that gave only this message, TeX wrote a PDF. The one case that did more is the footnote in a heading, covered below.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers it. The heading has math in it:</p>
+        <pre><code>\documentclass{article}
+\usepackage{hyperref}
+\begin{document}
+\section{The $\alpha$ test}
+Text.
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file reports:</p>
+        <pre><code>Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift&#x27; on input line 4.
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `\alpha&#x27; on input line 4.
+
+Package hyperref Warning: Token not allowed in a PDF string (Unicode):
+(hyperref)                removing `math shift&#x27; on input line 4.</code></pre>
+        <p>Each warning names one thing <code>hyperref</code> removed: the dollar sign that starts the math, the <code>\alpha</code> command, and the dollar sign that ends it. The line number is the line of the <code>\section</code>. With a <code>\tableofcontents</code> in the document the same three warnings appeared, again on the line of the <code>\section</code>. Look for the heading, not for an error message.</p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the warning, the After file does not.</p>
+        <h3>1. Math in a heading</h3>
+        <p>Math in a <code>\section</code>, <code>\chapter</code> or similar heading is the usual cause. <code>hyperref</code> removes the math from the bookmark. Wrap the math in <code>\texorpdfstring</code>, which takes the version for the page first and a plain-text version for the bookmark second.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\section{The $\alpha$ test}
+% Token not allowed in a PDF string (three warnings)</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\section{The \texorpdfstring{$\alpha$}{alpha} test}</code></pre>
+        <p>Defining the command for PDF strings with <code>\pdfstringdefDisableCommands</code> was not enough on its own. In my test it removed the <code>\alpha</code> warning, and the two "math shift" warnings stayed.</p>
+        <h3>2. A citation or footnote in a heading</h3>
+        <p>A <code>\cite</code> in a heading gave one warning, naming <code>\@ifnextchar</code>, an internal command that <code>\cite</code> uses. Give the bookmark plain text, as in the first cause.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\section{After \cite{x}}
+% Token not allowed in a PDF string, removing `\@ifnextchar&#x27;</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\section{After \texorpdfstring{\cite{x}}{the cited work}}</code></pre>
+        <p>A <code>\footnote</code> in a heading did much worse. It gave the same warning, then 100 errors reading "Use of \@xfootnote doesn't match its definition", and TeX stopped with "Fatal error occurred, no output PDF file produced!". Put the footnote after the heading, in the text.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\section{Results\footnote{Preliminary.}}</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\section{Results}
+Text.\footnote{Preliminary.}</code></pre>
+        <h3>3. Math in the PDF title</h3>
+        <p>The same warning appears when a PDF field is set with math in it. <code>\hypersetup{pdftitle={The $\alpha$ test}}</code> gave three warnings, on the line of the <code>\hypersetup</code>. Write the title in plain text.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\hypersetup{pdftitle={The $\alpha$ test}}
+% Token not allowed in a PDF string (three warnings)</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\hypersetup{pdftitle={The alpha test}}</code></pre>
+        <h3>What did not cause it</h3>
+        <p>These in a <code>\section</code> title compiled with no token warning in my tests, so they are not the cause: <code>\textbf</code>, <code>\texttt</code>, <code>\LaTeX</code>, <code>\href</code>, and a macro such as <code>\R</code> defined as <code>\ensuremath{\mathbb{R}}</code>.</p>
+
+        <h2>How to find the line</h2>
+        <p>The warning gives <code>on input line N</code>. Open that line. It is a heading, or a <code>\hypersetup</code> line, and the part it names is the part to wrap with <code>\texorpdfstring</code> or rewrite as plain text. Warnings for several tokens on the same line all belong to the same heading. If the line is inside an <code>\input</code> file, the line number is that file's.</p>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at errors and prints a <code>?</code> prompt, but warnings like this one never stop it. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so errors start with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>: when a command is not defined, which can also appear in a heading.</li>
+          <li><a href="/latex-errors/citation-undefined/">Citation `x' undefined</a>: when a <code>\cite</code> key does not match any entry.</li>
+          <li><a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a>: when math is opened and not closed.</li>
+        </ul>
+      </article>
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Is this an error, and does it stop my PDF?</summary><div class="faq-body">It is a hyperref warning, not an error. In the runs for this page that gave only this warning, TeX wrote a PDF. The warning is about the text hyperref builds for the PDF bookmark, or for the title field when the title is set in \hypersetup. That text is missing the parts it removed. Open the bookmarks panel in a PDF viewer to see what it made.</div></details>
+        <details><summary>Why does it say &quot;removing `math shift&#x27;&quot;?</summary><div class="faq-body">The dollar sign that starts math is a token too. A heading with $\alpha$ in it gave three warnings in the run for this page: the math shift, \alpha, and the closing math shift. Each token hyperref cannot use gets its own warning.</div></details>
+        <details><summary>Do bold, monospace and \LaTeX in a heading cause it?</summary><div class="faq-body">Not in the runs for this page. \textbf, \texttt, \LaTeX and \href in a \section title all compiled with no token warning.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:hyperref-token-not-allowed:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:hyperref-token-not-allowed:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

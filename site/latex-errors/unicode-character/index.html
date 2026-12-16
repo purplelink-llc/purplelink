@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Unicode character not set up for use with LaTeX: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX error &#x27;Unicode character not set up for use with LaTeX&#x27; (older wording: &#x27;Package inputenc Error&#x27;) means: a real log excerpt, three usual causes (a symbol, a pasted minus sign, narrow spaces) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/unicode-character/">
+    <meta property="og:title" content="Unicode character not set up for use with LaTeX: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX error &#x27;Unicode character not set up for use with LaTeX&#x27; (older wording: &#x27;Package inputenc Error&#x27;) means: a real log excerpt, three usual causes (a symbol, a pasted minus sign, narrow spaces) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/unicode-character/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Unicode character not set up for use with LaTeX: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX error &#x27;Unicode character not set up for use with LaTeX&#x27; (older wording: &#x27;Package inputenc Error&#x27;) means: a real log excerpt, three usual causes (a symbol, a pasted minus sign, narrow spaces) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Unicode character not set up for use with LaTeX: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Unicode character not set up for use with LaTeX: what it means and how to fix it",
+      "description": "What the LaTeX error 'Unicode character not set up for use with LaTeX' (older wording: 'Package inputenc Error') means: a real log excerpt, three usual causes (a symbol, a pasted minus sign, narrow spaces) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/unicode-character/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/unicode-character/",
+      "inLanguage": "en",
+      "author": {
+        "@id": "https://purplelink.llc/about/#person"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is it \"Package inputenc Error\" or \"LaTeX Error\"?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Older LaTeX releases print it as \"Package inputenc Error: Unicode character ... not set up for use with LaTeX\". In TeX Live 2026 it begins \"LaTeX Error:\", and it reads the same when you load inputenc yourself. The cause and the fixes are the same."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Will \\usepackage[utf8]{inputenc} fix it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. In the run for this page the error stayed with that line added. inputenc tells LaTeX how your file is encoded. It does not give LaTeX a way to typeset a character it has no definition for."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does the error stop the PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. TeX recovered in every run for this page and wrote a PDF. Fix it anyway, and check the PDF where the character was."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Unicode character not set up",
+          "item": "https://purplelink.llc/latex-errors/unicode-character/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Unicode character not set up for use with LaTeX</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-14">December 14, 2026</time></p>
+        <p class="post-lede">pdfLaTeX read a character it has no definition for. The message names the character and its code, so you can find it and replace it.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>pdfLaTeX reads your file as UTF-8 text, but it can only typeset the characters it has been told how to draw. When the file holds a character outside that set, such as a Greek letter typed straight into the text, it stops with this error. Older releases begin the message with "Package inputenc Error:", which is the wording in many forum threads. In TeX Live 2026, the version I ran, it begins "LaTeX Error:", and it reads the same when you load <code>inputenc</code> yourself. TeX recovered in every run behind this page and wrote a PDF.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers it. The Greek letter is typed as a character, not as a command:</p>
+        <pre><code>\documentclass{article}
+\begin{document}
+The effect was strong (β = 0.42, p &lt; 0.01).
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file holds this:</p>
+        <pre><code>! LaTeX Error: Unicode character β (U+03B2)
+               not set up for use with LaTeX.
+
+See the LaTeX manual or LaTeX Companion for explanation.
+Type  H &lt;return&gt;  for immediate help.
+ ...
+
+l.3 The effect was strong (β
+                              = 0.42, p &lt; 0.01).
+You may provide a definition with
+\DeclareUnicodeCharacter </code></pre>
+        <p>The first line names the character and its Unicode code, <code>U+03B2</code>. The <code>l.3</code> line gives the source line and breaks it right after the character TeX could not set up, so the character is the last thing before the gap. The last two lines tell you that you may define the character yourself with <code>\DeclareUnicodeCharacter</code>. Most documents do better with one of the fixes below. Run with <code>--file-line-error</code> and the first line starts with the file and line in place of the <code>!</code>: <code>./u1-greek-in-text.tex:3: LaTeX Error: Unicode character β (U+03B2)</code>.</p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the error, the After file does not.</p>
+        <h3>1. A letter or symbol typed as a character</h3>
+        <p>Statistics, units and equations are often pasted with their Greek letters and signs as characters. LaTeX has commands for them, and the commands belong in math mode. Replace the character with its command inside <code>$...$</code>.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>The effect was strong (β = 0.42, p &lt; 0.01).
+% LaTeX Error: Unicode character β (U+03B2) not set up for use with LaTeX.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>The effect was strong ($\beta = 0.42$, $p &lt; 0.01$).</code></pre>
+        <p>The same fix covers other letters and signs that LaTeX has a command for. Look up the command for the code in the message (<code>U+03B2</code> above).</p>
+        <h3>2. A minus sign from Word or a PDF</h3>
+        <p>A true minus sign, <code>U+2212</code>, looks like a long hyphen and can arrive when text is copied from Word, a PDF or a web page. LaTeX does not set it up as a character. Use a hyphen-minus inside math mode, where LaTeX turns it into a proper minus.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>The score changed by −3 points.
+% LaTeX Error: Unicode character − (U+2212) not set up for use with LaTeX.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>The score changed by $-3$ points.</code></pre>
+        <h3>3. Spaces that look ordinary</h3>
+        <p>A narrow no-break space, <code>U+202F</code>, can sit between a number and its unit when text is copied from a word processor, a web page or a PDF. You cannot see it, and the message prints a blank where the character should be. The code <code>U+202F</code> in the message is the clue. Each one raises its own error, so a file with many of them gives many. Retype the space, or use the thin space that LaTeX has for this job.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>The sample weighed 12 kg and the control 14 kg.
+% LaTeX Error: Unicode character   (U+202F) not set up for use with LaTeX.   (twice)</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>The sample weighed 12\,kg and the control 14\,kg.</code></pre>
+        <p>Another route is to compile with XeLaTeX or LuaLaTeX, which read these characters directly when the font has them. I did not run either for this page, and your fonts decide what shows up.</p>
+
+        <h2>How to find the line</h2>
+        <p>Read the first line of the message for the character and its code, then look at the <code>l.</code> line: the break falls right after the character. If the message shows a blank, search your file for the code's character, or retype the space. Adding <code>\usepackage[utf8]{inputenc}</code> does not help. In the run for this page the error stayed with that line added.</p>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/missing-dollar-inserted/">Missing $ inserted</a>: the next error you meet when you replace the character with its math command but forget the dollar signs.</li>
+          <li><a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>: when the command you typed in place of the character does not exist.</li>
+          <li><a href="/latex-errors/file-not-found/">File `x.sty' not found</a>: when a package you add to cover the characters is not installed.</li>
+        </ul>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Is it &quot;Package inputenc Error&quot; or &quot;LaTeX Error&quot;?</summary><div class="faq-body">Older LaTeX releases print it as &quot;Package inputenc Error: Unicode character ... not set up for use with LaTeX&quot;. In TeX Live 2026 it begins &quot;LaTeX Error:&quot;, and it reads the same when you load inputenc yourself. The cause and the fixes are the same.</div></details>
+        <details><summary>Will \usepackage[utf8]{inputenc} fix it?</summary><div class="faq-body">No. In the run for this page the error stayed with that line added. inputenc tells LaTeX how your file is encoded. It does not give LaTeX a way to typeset a character it has no definition for.</div></details>
+        <details><summary>Does the error stop the PDF?</summary><div class="faq-body">No. TeX recovered in every run for this page and wrote a PDF. Fix it anyway, and check the PDF where the character was.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:unicode-character:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:unicode-character:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

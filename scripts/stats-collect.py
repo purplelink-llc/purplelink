@@ -1782,6 +1782,21 @@ def append_snapshots(entry):
     print(f"wrote {SNAPSHOTS} ({len(rows)} rows)")
 
 
+def _faa_signed_in(ctx):
+    """True when FAA's control panel opens without bouncing to a sign-in page (own tab, closed after)."""
+    page = ctx.new_page()
+    try:
+        page.goto(LOGIN_URLS["fineartamerica"], wait_until="domcontentloaded", timeout=30_000)
+        page.wait_for_timeout(3000)
+        u = page.url.lower()
+        return "fineartamerica.com/controlpanel" in u and "login" not in u and "signin" not in u
+    except Exception as e:
+        print(f"  (FAA check: {type(e).__name__}; treating as not signed in)")
+        return False
+    finally:
+        page.close()
+
+
 def login():
     from playwright.sync_api import sync_playwright
     # One tab per platform, taken from LOGIN_URLS so this list can never drift from
@@ -1806,7 +1821,19 @@ def login():
             except Exception as e:   # a redirecting sign-in page (Adobe) aborts the first navigation; the tab is still open
                 print(f"  (tab for {url}: {type(e).__name__}, leaving it open)")
         input("\nPress Enter here once you've signed in to all of them...")
-    save_session_cookies(["fineartamerica", "getty"])
+        # FAA's login lives in one session-only cookie (PHPSESSID) that this script copies to
+        # ~/.purplelink/session-cookies.json for the daily run. It used to copy it without looking,
+        # so a signed-out FAA tab overwrote a good saved login and still printed "saved" (2026-12-14:
+        # the very next run was "not signed in"). Check first; save only a login that works.
+        while not _faa_signed_in(ctx):
+            ans = input("\nFine Art America is NOT signed in. Sign in on its tab (choose Artist),\n"
+                        "then press Enter to check again, or type s and Enter to skip FAA: ")
+            if ans.strip().lower().startswith("s"):
+                print("  FAA skipped: its saved login was left as it was.")
+                break
+        else:
+            print("  FAA: signed in")
+            save_session_cookies(["fineartamerica"])
     # graceful quit so the cookies actually reach disk
     quit_chrome(proc)
     print("sessions saved to", PROFILE)
