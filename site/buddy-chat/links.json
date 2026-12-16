@@ -216,6 +216,7 @@
 "/latex-errors/environment-undefined/",
 "/latex-errors/extra-alignment-tab/",
 "/latex-errors/file-not-found/",
+"/latex-errors/hyperref-token-not-allowed/",
 "/latex-errors/infinite-glue-shrinkage/",
 "/latex-errors/misplaced-alignment-tab/",
 "/latex-errors/missing-begin-document/",
