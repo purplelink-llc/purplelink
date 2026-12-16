@@ -180,6 +180,11 @@ class BridgeTests(unittest.TestCase):
         (self.home / "auth.json").write_text(json.dumps({"auth_mode": "chatgpt", "last_refresh": when,
                                                          "tokens": {"account_id": acct, "access_token": "x"}}))
 
+    @staticmethod
+    def fp(acct):
+        import hashlib
+        return hashlib.sha256(acct.encode()).hexdigest()[:12]
+
     def saved(self):
         return json.loads((self.tmp / "codex-balance.json").read_text())
 
@@ -204,24 +209,25 @@ class BridgeTests(unittest.TestCase):
         self.sign_in_as("acct-old", when="2020-01-01T00:00:00Z")
         env = dict(self.env, FAKE_CX_AFTER=json.dumps(limits(5.0, bal="246.40")))
         self.run_bridge("hi", env=env)
-        self.assertEqual(self.saved()["tag"], "acct-old:go")
+        self.assertEqual(self.saved()["tag"], cb.tag({"plan_type": "go"}, self.fp("acct-old")))
         self.sign_in_as("acct-new", when="2020-01-02T00:00:00Z")
         env = dict(self.env, FAKE_CX_AFTER=json.dumps(limits(5.0, bal="10.00")))
         self.run_bridge("hi", env=env)
         self.assertFalse(self.stop.exists())
-        self.assertEqual((self.saved()["balance"], self.saved()["tag"]), (10.0, "acct-new:go"))
+        self.assertNotIn("acct-new", (self.tmp / "codex-balance.json").read_text())    # only a fingerprint is stored
+        self.assertEqual((self.saved()["balance"], self.saved()["tag"]), (10.0, cb.tag({"plan_type": "go"}, self.fp("acct-new"))))
 
     def test_a_reading_older_than_the_sign_in_is_never_compared(self):
         self.seed(limits(5.0, bal="246.40"))                       # written before the sign-in below
         self.sign_in_as("acct-new", when="2099-01-01T00:00:00Z")
-        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 300.0, "tag": "acct-new:go"}))
+        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 300.0, "tag": self.fp("acct-new") + ":go"}))
         res = [e for e in self.run_bridge("hi") if e["type"] == "result"]
         self.assertFalse(self.stop.exists() or res[0]["is_error"])
 
     def test_a_real_drain_on_the_same_account_and_plan_still_stops(self):
         self.sign_in_as("acct-1", when="2020-01-01T00:00:00Z")
         self.seed(limits(99.0, start_ago_s=43200 * 60 - 60, bal="246.40", plan="team"))
-        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 246.40, "tag": "acct-1:team"}))
+        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 246.40, "tag": self.fp("acct-1") + ":team"}))
         cb_env = dict(self.env, FAKE_CX_AFTER=json.dumps(limits(5.0, bal="0", plan="team", has=False)))
         self.seed(limits(5.0, bal="246.40", plan="team"))
         res = [e for e in self.run_bridge("hi", "again", env=cb_env) if e["type"] == "result"]

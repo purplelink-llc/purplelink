@@ -27,6 +27,7 @@ Its error texts never contain the phrases the office reads as "the Claude plan i
 a Codex cap never pauses the Claude workers.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -93,13 +94,15 @@ def latest_reading(home=CODEX_HOME):
 
 
 def sign_in(home=CODEX_HOME):
-    """-> (account_id, epoch of the last sign-in or token refresh) from auth.json; (None, None) when unreadable.
+    """-> (fingerprint of the account_id, epoch of the last sign-in or token refresh) from auth.json; (None, None) when unreadable.
     Only the account id is read, never a token."""
     try:
         a = json.loads((home / "auth.json").read_text())
     except (OSError, ValueError):
         return None, None
-    acct = ((a.get("tokens") or {}).get("account_id")) if isinstance(a, dict) else None
+    raw = ((a.get("tokens") or {}).get("account_id")) if isinstance(a, dict) else None
+    # Only a short fingerprint leaves this function: it is all the tag needs, and nothing from auth.json is stored.
+    acct = hashlib.sha256(str(raw).encode()).hexdigest()[:12] if raw else None
     try:
         t = datetime.fromisoformat(str(a.get("last_refresh")).replace("Z", "+00:00")).timestamp()
     except ValueError:
