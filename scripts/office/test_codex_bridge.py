@@ -39,11 +39,11 @@ out({"type": "turn.completed", "usage": {"output_tokens": 42}})
 '''
 
 
-def limits(used, win_min=43200, start_ago_s=None, bal="246.40", reached=None):
+def limits(used, win_min=43200, start_ago_s=None, bal="246.40", reached=None, plan="go", has=True):
     now = time.time()
     start = now - (start_ago_s if start_ago_s is not None else win_min * 60 / 2)
     return {"primary": {"used_percent": used, "window_minutes": win_min, "resets_at": int(start + win_min * 60)},
-            "credits": {"has_credits": True, "balance": bal}, "plan_type": "go", "rate_limit_reached_type": reached}
+            "credits": {"has_credits": has, "balance": bal}, "plan_type": plan, "rate_limit_reached_type": reached}
 
 
 class BridgeTests(unittest.TestCase):
@@ -170,11 +170,83 @@ class BridgeTests(unittest.TestCase):
         self.assertIn("CODEX STOPPED", res[0]["result"])
 
     def test_a_drop_between_turns_stops_before_the_next_turn(self):
-        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 246.40}))
+        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 246.40, "tag": "?:go"}))
         self.seed(limits(5.0, bal="230.00"))
         res = [e for e in self.run_bridge("hi") if e["type"] == "result"]
         self.assertTrue(res[0]["is_error"] and self.stop.exists())
         self.assertFalse([c for c in self.calls() if c[0] == "exec"])
+
+    def sign_in_as(self, acct, when="2026-12-15T02:38:07Z"):
+        f = self.home / "auth.json"
+        f.write_text(json.dumps({"auth_mode": "chatgpt", "tokens": {"account_id": acct, "access_token": "x"}}))
+        e = self.epoch(when)
+        os.utime(f, (e, e))
+
+    @staticmethod
+    def epoch(when):
+        from datetime import datetime
+        return datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
+
+    def lab(self, when):
+        return str(int(self.epoch(when)))
+
+    def saved(self):
+        return json.loads((self.tmp / "codex-balance.json").read_text())
+
+    def test_a_switch_to_a_workspace_without_credits_is_not_a_drain(self):
+        # 2026-12-16: the "go" plan held $246.40; Codex was signed in to a "team" workspace with no credits.
+        self.seed(limits(5.0, bal="246.4046325000"))
+        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 246.4046325, "tag": "?:go"}))
+        env = dict(self.env, FAKE_CX_AFTER=json.dumps(limits(22.0, bal="0", plan="team", has=False)))
+        res = [e for e in self.run_bridge("hi", "again", env=env) if e["type"] == "result"]
+        self.assertFalse(self.stop.exists())
+        self.assertFalse(any(r["is_error"] for r in res))
+        self.assertEqual((self.saved()["balance"], self.saved()["tag"]), (0.0, "?:team"))
+
+    def test_a_reading_from_another_plan_between_turns_is_a_new_baseline(self):
+        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 246.40, "tag": "?:go"}))
+        self.seed(limits(5.0, bal="0", plan="team", has=False))
+        res = [e for e in self.run_bridge("hi") if e["type"] == "result"]
+        self.assertFalse(self.stop.exists() or res[0]["is_error"])
+        self.assertEqual(self.saved()["tag"], "?:team")
+
+    def test_another_account_on_the_same_plan_is_not_a_drain(self):
+        self.sign_in_as("acct-old", when="2020-01-01T00:00:00Z")
+        env = dict(self.env, FAKE_CX_AFTER=json.dumps(limits(5.0, bal="246.40")))
+        self.run_bridge("hi", env=env)
+        self.assertEqual(self.saved()["tag"], cb.tag({"plan_type": "go"}, self.lab("2020-01-01T00:00:00Z")))
+        self.sign_in_as("acct-new", when="2020-01-02T00:00:00Z")
+        env = dict(self.env, FAKE_CX_AFTER=json.dumps(limits(5.0, bal="10.00")))
+        self.run_bridge("hi", env=env)
+        self.assertFalse(self.stop.exists())
+        self.assertNotIn("acct-new", (self.tmp / "codex-balance.json").read_text())    # auth.json contents never stored
+        self.assertEqual((self.saved()["balance"], self.saved()["tag"]), (10.0, cb.tag({"plan_type": "go"}, self.lab("2020-01-02T00:00:00Z"))))
+
+    def test_a_reading_older_than_the_sign_in_is_never_compared(self):
+        self.seed(limits(5.0, bal="246.40"))                       # written before the sign-in below
+        self.sign_in_as("acct-new", when="2099-01-01T00:00:00Z")
+        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 300.0, "tag": self.lab("2099-01-01T00:00:00Z") + ":go"}))
+        res = [e for e in self.run_bridge("hi") if e["type"] == "result"]
+        self.assertFalse(self.stop.exists() or res[0]["is_error"])
+
+    def test_a_real_drain_on_the_same_account_and_plan_still_stops(self):
+        self.sign_in_as("acct-1", when="2020-01-01T00:00:00Z")
+        self.seed(limits(99.0, start_ago_s=43200 * 60 - 60, bal="246.40", plan="team"))
+        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 246.40, "tag": self.lab("2020-01-01T00:00:00Z") + ":team"}))
+        cb_env = dict(self.env, FAKE_CX_AFTER=json.dumps(limits(5.0, bal="0", plan="team", has=False)))
+        self.seed(limits(5.0, bal="246.40", plan="team"))
+        res = [e for e in self.run_bridge("hi", "again", env=cb_env) if e["type"] == "result"]
+        self.assertTrue(self.stop.exists())
+        self.assertIn("CODEX STOPPED", res[0]["result"])
+        self.assertIn("(team)", self.stop.read_text())
+        self.assertTrue(res[1]["is_error"])
+
+    def test_an_untagged_saved_balance_is_a_new_baseline(self):
+        (self.tmp / "codex-balance.json").write_text(json.dumps({"balance": 0.0, "t": 1}))   # written before tags
+        env = dict(self.env, FAKE_CX_AFTER=json.dumps(limits(5.0, bal="246.40")))
+        self.run_bridge("hi", env=env)
+        self.assertFalse(self.stop.exists())
+        self.assertEqual(self.saved()["tag"], "?:go")
 
     def test_codex_limit_text_never_reads_as_the_claude_plan_spent(self):
         env = dict(self.env, FAKE_CX_FAIL="You've hit your usage limit. Upgrade to Plus.")
