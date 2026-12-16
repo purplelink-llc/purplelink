@@ -27,13 +27,17 @@ const pct = (a, b) => (b > 0 ? Math.round((100 * a) / b) : 0);
 const FIELDS = ["visitors", "contributors", "grossCents", "feesCents", "netCents", "refunds"];
 export const snapOf = (date, s, extra = {}) => ({ date, ...Object.fromEntries(FIELDS.map((k) => [k, s[k]])), ...extra });
 
+/** Gifts that are the owner's own (contributor #1 is the owner's test gift). The endpoint has no owner marker, so this is an assumption: raise it
+ *  (--owner-gifts or ONE_DOLLAR_OWNER_GIFTS) if the owner gives again. Strangers are only ever counted above it. */
+export const OWNER_GIFTS = 1;
 export const VISITOR_MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000];
 export const GIFT_MILESTONES = [5, 10, 25, 50, 100, 250, 500, 1000];
 const crossed = (list, from, to) => list.filter((m) => from < m && m <= to).pop() || 0;
 
 // ---------------------------------------------------------------- context
 /** snaps: frozen snapshots of earlier days (any order); today: pickStats() of today's response. Throws on an inconsistent history. */
-export function buildContext(date, today, snaps = []) {
+export function buildContext(date, today, snaps = [], opts = {}) {
+  const owner = Number.isInteger(opts.ownerGifts) && opts.ownerGifts >= 0 ? opts.ownerGifts : OWNER_GIFTS;
   const day = dayNumber(date);
   const prior = snaps.filter((s) => s.date < date).sort((a, b) => (a.date < b.date ? -1 : 1));
   const prev = prior.length ? prior[prior.length - 1] : null;
@@ -51,9 +55,9 @@ export function buildContext(date, today, snaps = []) {
   for (let i = 1; i < series.length; i++) if (series[i].date === addDays(series[i - 1].date, 1)) daily.push({ date: series[i].date, visitors: series[i].visitors - series[i - 1].visitors, gifts: series[i].contributors - series[i - 1].contributors });
   const before = daily.filter((d) => d.date < date).slice(-7);
   const yesterdayDelta = consecutive && before.length && before[before.length - 1].date === prev.date ? before[before.length - 1] : null;
-  const c = { date, day, today, prev, consecutive, delta, series, daily, before, yesterdayDelta, weekly: day % 7 === 0, retro: [30, 50, 100].includes(day) };
-  c.conv = today.visitors >= 10 ? pct(today.contributors, today.visitors) : null; // gifts recorded per 100 visits, only once the base is not tiny
-  c.strangers = Math.max(0, today.contributors - 1); // contributor #1 is the owner's own test gift
+  const c = { date, day, today, prev, consecutive, delta, series, daily, before, yesterdayDelta, weekly: day % 7 === 0, retro: [30, 50, 100].includes(day), owner };
+  c.strangers = Math.max(0, today.contributors - owner);
+  c.conv = today.visitors >= 10 && c.strangers > 0 ? pct(c.strangers, today.visitors) : null; // gifts per 100 visitors, never counting the owner's own, and only once the base is not tiny
   c.week = weekBlock(c);
   return c;
 }
@@ -82,8 +86,8 @@ export function classify(c) {
   }
   if (!d) return { id: "status", params: { reason: `last snapshot is ${p.date}, not yesterday` } };
   // 1 first gift from someone who is not the owner: gift #1 is the owner's, so it needs contributors above 1 and none above 1 before
-  if (p.contributors <= 1 && t.contributors > 1 && d.refunds === 0) return { id: "first_stranger_gift", params: { gifts: t.contributors - Math.max(1, p.contributors) } };
-  if (p.contributors === 0 && t.contributors === 1) return { id: "first_recorded_gift", params: {} };
+  if (p.contributors <= c.owner && t.contributors > c.owner && d.refunds === 0) return { id: "first_stranger_gift", params: { gifts: t.contributors - Math.max(c.owner, p.contributors), from: Math.max(c.owner, p.contributors) + 1 } };
+  if (p.contributors === 0 && t.contributors >= 1 && t.contributors <= c.owner) return { id: "first_recorded_gift", params: {} };
   if (d.refunds > 0) return { id: "refund", params: { refunds: d.refunds } };
   const vm = crossed(VISITOR_MILESTONES, p.visitors, t.visitors);
   if (vm) return { id: "visitor_milestone", params: { milestone: vm } };
@@ -102,7 +106,7 @@ export function classify(c) {
 export function hookFor(ev, c) {
   const t = c.today, d = c.delta || {};
   const H = {
-    first_stranger_gift: { statement: "A stranger just gave", number: { value: t.contributors, fmt: "int", label: plural(t.contributors, "gift so far", "gifts so far") }, title: "The first gift from a stranger" },
+    first_stranger_gift: { statement: ev.params.gifts > 1 ? "Strangers just gave" : "A stranger just gave", number: { value: t.contributors, fmt: "int", label: plural(t.contributors, "gift so far", "gifts so far") }, title: ev.params.gifts > 1 ? "The first gifts from strangers" : "The first gift from a stranger" },
     first_recorded_gift: { statement: "First recorded gift", number: { value: t.contributors, fmt: "int", label: plural(t.contributors, "gift", "gifts") }, title: "First recorded gift" },
     refund: { statement: "Someone asked for their dollar back", number: { value: ev.params.refunds, fmt: "int", label: plural(ev.params.refunds, "refund today", "refunds today") }, title: "Someone asked for their dollar back" },
     visitor_milestone: { statement: "Visitor milestone", number: { value: ev.params.milestone, fmt: "int", label: "visitors" }, title: `${ev.params.milestone} visitors` },
@@ -198,7 +202,6 @@ function observations(ev, c, h) {
       conversational: [`Here is the week. ${people(w.visitors)} visited, and ${gifts(Math.max(0, w.gifts))} came in.${cmp}`, `This week ${w.visitors} ${plural(w.visitors, "visit", "visits")}, ${gifts(Math.max(0, w.gifts))}, ${cents(Math.max(0, w.net))} kept.${cmp}`],
     };
   }
-  if (c.retro && !d) return null;
   const E = ev.id;
   if (E === "first_recorded_gift" || E === "baseline") {
     const first = E === "baseline" ? ["The counter is at zero gifts.", "No gifts yet.", "No gifts so far."] : ["One gift is on the books.", "The count starts with one gift.", "One gift has been recorded."];
@@ -208,7 +211,8 @@ function observations(ev, c, h) {
     return { documentary: ["The count is taken once a day.", "Here is where the count stands."], analytical: ["Current count below.", "Current totals follow."], conversational: ["Here is where things stand.", "Here is the count right now."] };
   }
   if (E === "first_stranger_gift") {
-    const n = t.contributors; // the hook already said "a stranger just gave": the observation adds the gift number, not the same words
+    const n = t.contributors, f = ev.params.from, many = ev.params.gifts > 1; // the hook already said it: the observation adds the gift number, not the same words
+    if (many) return { documentary: [`Gifts number ${f} through ${n} did not come from the owner. ${visToday(c, 0)}`, `For the first time, people other than the owner gave: gifts ${f} through ${n}.`], analytical: [`Gifts ${f} through ${n}, none of them the owner's. ${visToday(c, 1)}`, `New gifts, numbers ${f} through ${n}, not the owner's.`], conversational: [`Those are gifts ${f} through ${n}, and none came from us. ${visToday(c, 2)}`, `Gifts ${f} through ${n}, from people we do not know. ${visToday(c, 2)}`] };
     return { documentary: [`Gift number ${n} is the first that did not come from the owner. ${visToday(c, 0)}`, `For the first time, someone other than the owner gave: gift number ${n}.`], analytical: [`Gift number ${n}, and it is not the owner's. ${visToday(c, 1)}`, `New gift, number ${n}, not the owner's.`], conversational: [`That is gift number ${n}, and it did not come from us. ${visToday(c, 2)}`, `Gift number ${n}, from someone we do not know. ${visToday(c, 2)}`] };
   }
   if (E === "refund") {
@@ -248,7 +252,7 @@ const cumTotals = (c) => {
 };
 function cumulatives(ev, c) {
   const t = c.today, { gifts_, fees, refunds } = cumTotals(c), short = ev.id === "quiet";
-  const conv = c.conv !== null && t.contributors > 0 ? ` That is ${c.conv} gifts for every 100 visitors.` : "";
+  const conv = c.conv !== null && t.contributors > 0 ? ` Not counting the owner's own, that is ${c.conv} ${plural(c.conv, "gift", "gifts")} for every 100 visitors.` : "";
   if (short) {
     const g = t.contributors === 0 ? "No gifts yet." : `${gifts(t.contributors)}, ${cents(t.netCents)} kept.`;
     return { documentary: [`So far, ${t.visitors} ${plural(t.visitors, "visit", "visits")}. ${gifts_}${refunds}`, `${t.visitors} ${plural(t.visitors, "visit", "visits")} in all. ${g}`], analytical: [`Totals: ${t.visitors} visitors. ${g}`, `Running total: ${t.visitors} visitors. ${g}`], conversational: [`${t.visitors} ${plural(t.visitors, "visitor", "visitors")} so far. ${g}`, `That is ${t.visitors} ${plural(t.visitors, "visit", "visits")} and ${t.contributors === 0 ? "no gifts" : gifts(t.contributors)} so far.`] };
@@ -309,6 +313,7 @@ export function allowedNumbers(c, ev) {
   if (c.yesterdayDelta) ok.add(c.yesterdayDelta.visitors);
   if (c.conv !== null) ok.add(c.conv);
   if (ev.params && ev.params.milestone) ok.add(ev.params.milestone);
+  if (ev.params && ev.params.from) ok.add(ev.params.from);
   if (c.week) { const w = c.week; for (const v of [w.visitors, w.gifts, w.net, w.index, w.conv, w.prevVisitors, w.prevGifts]) if (Number.isFinite(v)) ok.add(Math.abs(v)); ok.add(Math.floor(Math.max(0, w.net) / 100)); ok.add(Math.max(0, w.net) % 100); }
   return ok;
 }
@@ -319,9 +324,10 @@ export function checkScenes(scenes, c, ev) {
   for (const sc of scenes) {
     const text = sc.narration.replace(URL_SPOKEN, "").replace("purplelink dot L L C", "");
     for (const m of text.match(/\d+/g) || []) if (!ok.has(Number(m))) bad.push(`${sc.key}: number ${m} is not in the snapshot or derived from it`);
-    if (t.contributors <= 2 && /\b(people|strangers|donors?|supporters?|folks|everyone)\b[^.]*\b(gave|given|donated|paid|giving)\b/i.test(text)) bad.push(`${sc.key}: implies people gave while contributors <= 2`);
+    if (ev.id !== "first_stranger_gift" && t.contributors <= c.owner + 1 && /\b(people|strangers|someone|anyone|donors?|supporters?|folks|everyone)\b[^.]*\b(gave|given|donated|paid|giving)\b/i.test(text)) bad.push(`${sc.key}: implies people gave while contributors <= ${c.owner + 1}`);
+    if (/for every 100 visitors/i.test(text) && !(t.contributors > c.owner)) bad.push(`${sc.key}: a gifts-per-visitor rate that would count only the owner's own gift`);
     if (/\bstrangers?\b|\bsomeone (we do not know|other than the owner)\b/i.test(text) && ev.id !== "first_stranger_gift") bad.push(`${sc.key}: calls a gift a stranger's outside the first-stranger-gift event`);
-    if (/\bstrangers?\b/i.test(text) && !(t.contributors > 1)) bad.push(`${sc.key}: stranger claim while contributors <= 1`);
+    if (/\bstrangers?\b/i.test(text) && !(t.contributors > c.owner)) bad.push(`${sc.key}: stranger claim while contributors <= 1`);
     if (PROCESSORS.test(text)) bad.push(`${sc.key}: names a payment processor`);
     if (!c.delta && /\b(today|yesterday|since yesterday|new)\b/i.test(text)) bad.push(`${sc.key}: a day-over-day claim without yesterday's snapshot`);
     if (/\bday ([0-9]+)\b/i.test(text)) for (const m of text.matchAll(/\bday ([0-9]+)\b/gi)) if (Number(m[1]) !== c.day) bad.push(`${sc.key}: wrong day number ${m[1]}`);
@@ -331,9 +337,9 @@ export function checkScenes(scenes, c, ev) {
 
 // ---------------------------------------------------------------- the whole episode
 /** Everything the renderer and the posters need, or a thrown Error (no video). */
-export function planEpisode(date, rawStats, snaps, history) {
+export function planEpisode(date, rawStats, snaps, history, opts = {}) {
   const today = pickStats(rawStats);
-  const c = buildContext(date, today, snaps);
+  const c = buildContext(date, today, snaps, opts);
   const ev = classify(c), hook = hookFor(ev, c);
   const m = chooseMotif(ev, c, !!hook.weekly), nar = pickNarration(ev, c, hook, history, (sc) => checkScenes(sc, c, ev).length === 0);
   const problems = checkScenes(nar.scenes, c, ev);

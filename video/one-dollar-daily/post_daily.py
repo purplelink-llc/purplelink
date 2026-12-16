@@ -249,7 +249,7 @@ def step_tiktok(ep: dict, pl: dict) -> dict:
 # ---------------------------------------------------------------- reconcile queued Reels
 def reconcile(hp: Path) -> int:
     h = load_hist(hp)
-    n = 0
+    n = changed = 0
     for e in h["episodes"]:
         for plat, tag in (("instagram", "ig-reel"), ("facebook", "fb-reel")):
             p = (e.get("posts") or {}).get(plat)
@@ -262,9 +262,11 @@ def reconcile(hp: Path) -> int:
                 if res.get("status") == "posted":
                     e["posts"][plat] = {**p, "status": "posted", "id": res.get("id"), "url": res.get("url"), "posted_at": res.get("posted_at")}
                     n += 1
+                    changed += 1
                 elif res.get("status") in ("failed", "error"):
                     e["posts"][plat] = {**p, "status": "failed", "error": str(res.get("error"))[:200]}
-    if n:
+                    changed += 1
+    if changed:
         save_hist(hp, h)
     log(f"reconcile: {n} queued Reel(s) now posted")
     return n

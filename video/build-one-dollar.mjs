@@ -1,6 +1,9 @@
-// node build-one-dollar.mjs [--date YYYY-MM-DD] [--data-dir DIR] [--out DIR] [--stats-file FILE] [--dry-run] [--force]
+// node build-one-dollar.mjs [--date YYYY-MM-DD] [--data-dir DIR] [--out DIR] [--stats-file FILE] [--dry-run] [--force] [--owner-gifts N]
 //                           [--skip-narrate] [--no-bed] [--stills 2,9] [--concurrency N]
-// The daily Short for The One Dollar Experiment (purplelink.llc/labs/one-dollar), 1080x1920, 15-18 s on a quiet day, 20-30 s otherwise.
+// The daily Short for The One Dollar Experiment (purplelink.llc/labs/one-dollar), 1080x1920: 15-18 s on a quiet day, 25-40 s on busier
+// days (renders run 30-36 s; the gate allows 16-40). --owner-gifts N (or ONE_DOLLAR_OWNER_GIFTS): how many of the gifts are the owner's own
+// (default 1, the test gift); the endpoint has no owner marker, so a gift is only called a stranger's above this count.
+// Day 30/50/100 retrospectives are flagged in the plan but not built.
 //   1. freeze today's snapshot (integer cents) from the public stats endpoint into <data-dir>/snapshots/<date>.json; a day's snapshot is
 //      written once and reused by every later run that day, so a retry never changes the numbers
 //   2. classify the day (episode.js), pick the hook, motif, look and narration against the episode history, run the number guards
@@ -77,7 +80,7 @@ const reuse = !force && !flag("stills") && ep && ep.snapshotHash === snapHash &&
 let plan;
 if (reuse) { plan = ep.plan; say(`render reused: ${mp4}`); }
 else {
-  try { plan = planEpisode(date, rawToday, snaps, hist.episodes); } catch (e) { die(/script check failed|no narration variant/.test(e.message) ? 2 : 4, e.message); }
+  try { plan = planEpisode(date, rawToday, snaps, hist.episodes, { ownerGifts: Number(opt("owner-gifts", process.env.ONE_DOLLAR_OWNER_GIFTS || 1)) }); } catch (e) { die(/script check failed|no narration variant/.test(e.message) ? 2 : 4, e.message); }
 }
 say(`day ${plan.day}: event ${plan.event.id}, motif ${plan.motif.why}, style ${plan.style}, look ${JSON.stringify(plan.variation)}`);
 say(`hook: ${plan.hook.statement} | ${plan.hook.number.value} ${plan.hook.number.label}`);

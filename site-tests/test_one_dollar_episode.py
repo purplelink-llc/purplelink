@@ -97,6 +97,34 @@ class Classifier(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("node"), "node not installed")
 class MotifsAndSnapshots(unittest.TestCase):
+    def test_rate_line_never_counts_only_the_owners_gift(self):
+        # 19 visitors and only the owner's test gift: no "gifts for every 100 visitors" line, in any style, across many days
+        prior = [snap(day(1), 2, 1), snap(day(2), 9, 1), snap(day(3), 14, 1)]
+        for d in range(4, 10):
+            p = self.plan(day(d), snap(day(d), 19, 1), prior + [snap(day(i), 19, 1) for i in range(4, d)])
+            self.assertNotIn("for every 100", p["text"])
+        # once a stranger has given, the line (when it appears) says it does not count the owner's
+        r = node(f"(() => {{ const c = m.buildContext({json.dumps(day(5))}, m.pickStats({json.dumps(raw(snap(day(5), 40, 3)))}), [{json.dumps(snap(day(4), 38, 3))}]); return [c.conv, m.checkScenes([{{ key: 'cum', narration: 'That is 5 gifts for every 100 visitors.' }}], m.buildContext({json.dumps(day(5))}, m.pickStats({json.dumps(raw(snap(day(5), 40, 1)))}), [{json.dumps(snap(day(4), 38, 1))}]), {{ id: 'ordinary', params: {{}} }}).length]; }})()")
+        self.assertEqual(r, [5, 1])  # 2 non-owner gifts per 40 visitors = 5 per 100; the guard refuses the line when only the owner's gift exists
+
+    def test_two_new_gifts_after_the_owners_are_worded_as_a_range(self):
+        p = self.plan(day(3), snap(day(3), 20, 3), [snap(day(2), 14, 1)])
+        self.assertEqual(p["event"], "first_stranger_gift")
+        self.assertRegex(p["text"], r"(?i)strangers just gave")
+        self.assertRegex(p["text"], r"2 through 3")
+        self.assertNotRegex(p["text"], r"(?i)gift number 3 is the first")
+
+    def test_owner_gift_count_is_explicit(self):
+        # with two of the gifts the owner's, gift 2 is not a stranger's
+        prior = [snap(day(1), 2, 1)]
+        r = node(f"(() => {{ const c = m.buildContext({json.dumps(day(2))}, m.pickStats({json.dumps(raw(snap(day(2), 5, 2)))}), {json.dumps(prior)}, {{ ownerGifts: 2 }}); return m.classify(c).id; }})()")
+        self.assertEqual(r, "new_gift")
+
+    def test_retrospective_days_do_not_crash(self):
+        for n in (30, 50, 100):
+            prior = [snap(day(i), 100 + i, 1) for i in range(n - 8, n)]
+            self.assertTrue(self.plan(day(n), snap(day(n), 100 + n + 3, 1), prior)["text"])
+
     def plan(self, date, today, prior, hist=()):
         return node(f"(() => {{ const p = m.planEpisode({json.dumps(date)}, {json.dumps(raw(today))}, {json.dumps(prior)}, {json.dumps(list(hist))}); return {{ event: p.event.id, motif: p.motif.motif, data: p.motifData, text: p.narrationText, record: p.record, weekly: p.weekly, variation: p.variation }}; }})()")
 
