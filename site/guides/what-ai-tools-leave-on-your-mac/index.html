@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-10-11",
-      "dateModified": "2026-11-16",
+      "dateModified": "2026-12-16",
       "image": "https://purplelink.llc/assets/og/legroom.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/what-ai-tools-leave-on-your-mac/"
     },
@@ -178,7 +178,7 @@
         <p>Docker and Xcode are the two largest items outside the AI tools themselves. Docker's data (1.72 GB here) should be cleaned with <code>docker system prune</code> rather than by deleting the folder. Xcode's DerivedData (2.05 GB) is the biggest single folder on the list and is the safest: it is build output.</p>
 
         <h2>What Legroom does here, and what it does not</h2>
-        <p>Legroom's Space Map shows where the space on your disk is, and a cleaning rule can point at any folder you choose, with a preview of what it would remove and your approval before anything goes to the Trash or is deleted. It recommends known caches such as Xcode DerivedData, Homebrew downloads and the npm cache. Its Developer leftovers window lists local AI models from Ollama, Hugging Face and LM Studio, and moves only the ones you tick to the Trash. It measures Ollama's models folder as a whole, so its figure can be larger than the total in <code>ollama list</code>. It has no cleaning rule for Claude Code logs; for those you would add a folder rule yourself. It is $9.99 once after a 7-day trial; the full details are on <a href="/legroom/">its page</a>.</p>
+        <p>Legroom's Space Map shows where the space on your disk is, and a cleaning rule can point at any folder you choose, with a preview of what it would remove and your approval before anything goes to the Trash or is deleted. It recommends known caches such as Xcode DerivedData, Homebrew downloads and the npm cache. Its Developer leftovers window lists local AI models from Ollama, Hugging Face and LM Studio, and moves only the ones you tick to the Trash. It measures Ollama's models folder as a whole, so its figure can be larger than the total in <code>ollama list</code>. For Claude Code logs it has a preset that compresses session transcripts untouched for 14 days. It deletes nothing, and you can run gunzip on a file to resume its session. Removing them is a folder rule you add yourself. It is $9.99 once after a 7-day trial; the full details are on <a href="/legroom/">its page</a>.</p>
         <p>You do not need it for any of this. Every command above is free, and the Terminal line measures what you have.</p>
 
         <h2>Frequently asked</h2>
