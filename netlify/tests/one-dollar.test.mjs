@@ -4,7 +4,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { createHandler, checkoutMode, verifyStripeSignature, verifyBmcSignature, FEE_CENTS } from "../functions/one-dollar.mjs";
+import { createHandler, checkoutMode, walletMode, verifyStripeSignature, verifyBmcSignature, FEE_CENTS } from "../functions/one-dollar.mjs";
 
 function memoryStore() {
   const data = new Map();
@@ -378,4 +378,96 @@ test("shop item: the id is ignored on the stripe provider and when not digits", 
   envVars.ONE_DOLLAR_BMC_EXTRA_ID = "777";
   envVars.ONE_DOLLAR_PROVIDER = "stripe";
   assert.equal((await (await get("stats")).json()).giftsIsolated, false);
+});
+
+// ---- Wallet button (Apple Pay / Google Pay beside BMC) ----
+
+const BMC_LIVE = { ONE_DOLLAR_BMC_URL: "https://buymeacoffee.com/bampel", ONE_DOLLAR_LIVE: "on", ONE_DOLLAR_BMC_WEBHOOK_SECRET: "bmcsec" };
+const WALLET_TEST = { ONE_DOLLAR_WALLET: "on", ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_test_abc", ONE_DOLLAR_STRIPE_PUBLISHABLE_KEY: "pk_test_abcdefghijkl", ONE_DOLLAR_STRIPE_WEBHOOK_SECRET: WHSEC };
+const intentEvent = (id, extra = {}, livemode = false, obj = {}) => ({
+  type: "payment_intent.succeeded", livemode,
+  data: { object: { id, status: "succeeded", amount_received: 100, currency: "usd", metadata: { experiment: "one-dollar", flow: "wallet", vid: VID_B, ...extra }, ...obj } },
+});
+
+test("wallet: needs its switch, a matching key pair and the webhook secret; live needs ONE_DOLLAR_LIVE", () => {
+  const m = (e) => walletMode((k) => e[k]);
+  assert.equal(m({}), "off");
+  assert.equal(m({ ...WALLET_TEST, ONE_DOLLAR_WALLET: "" }), "off");
+  assert.equal(m(WALLET_TEST), "test");
+  assert.equal(m({ ...WALLET_TEST, ONE_DOLLAR_STRIPE_PUBLISHABLE_KEY: "" }), "off");
+  assert.equal(m({ ...WALLET_TEST, ONE_DOLLAR_STRIPE_WEBHOOK_SECRET: "" }), "off");
+  assert.equal(m({ ...WALLET_TEST, ONE_DOLLAR_STRIPE_PUBLISHABLE_KEY: "pk_live_abcdefghijkl" }), "off", "mixed pair");
+  const live = { ...WALLET_TEST, ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_live_x", ONE_DOLLAR_STRIPE_PUBLISHABLE_KEY: "pk_live_abcdefghijkl" };
+  assert.equal(m(live), "off");
+  assert.equal(m({ ...live, ONE_DOLLAR_LIVE: "on" }), "live");
+});
+
+test("wallet off: stats carry no wallet field and the intent action is refused without calling Stripe", async () => {
+  envVars = { ...BMC_LIVE };
+  const s = await (await get("stats")).json();
+  assert.equal("wallet" in s, false);
+  assert.equal(s.mode, "live");
+  const r = await post({ action: "intent", vid: VID_A });
+  assert.equal(r.status, 503);
+  assert.equal(stripeCalls.length, 0);
+});
+
+test("wallet on beside BMC: stats expose mode and publishable key, BMC stays the provider", async () => {
+  envVars = { ...BMC_LIVE, ...WALLET_TEST };
+  const s = await (await get("stats")).json();
+  assert.deepEqual(s.wallet, { mode: "test", key: "pk_test_abcdefghijkl" });
+  assert.equal(s.provider, "bmc");
+  assert.equal(s.mode, "live");
+  await mem.getStore().set("paused", "1");
+  await mem.getStore().delete("stats-cache");
+  assert.equal("wallet" in (await (await get("stats")).json()), false, "paused hides the wallet");
+});
+
+test("wallet intent: fixed $1, wallet flow marker, referral attached, idempotent per browser and minute", async () => {
+  envVars = { ...BMC_LIVE, ...WALLET_TEST };
+  const fetchFn = async (url, opts) => { stripeCalls.push({ url, opts }); return new Response(JSON.stringify({ id: "pi_test_123", client_secret: "pi_test_123_secret_x" }), { status: 200 }); };
+  handler = createHandler({ getStore: mem.getStore, env: (k) => envVars[k], fetchFn, now: () => clock, overLimit: async () => limited });
+  const r = await post({ action: "intent", vid: VID_B, ref: "aaaaaaaa", utm: "reddit", amount: 9999 });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).clientSecret, "pi_test_123_secret_x");
+  const { url, opts } = stripeCalls[0];
+  assert.equal(url, "https://api.stripe.com/v1/payment_intents");
+  const form = new URLSearchParams(opts.body);
+  assert.equal(form.get("amount"), "100", "page cannot set the amount");
+  assert.equal(form.get("currency"), "usd");
+  assert.equal(form.get("metadata[flow]"), "wallet");
+  assert.equal(form.get("metadata[ref]"), "aaaaaaaa");
+  assert.equal(form.get("metadata[utm]"), "reddit");
+  assert.match(opts.headers["Idempotency-Key"], /^od-w-bbbbbbbb33334444-\d+$/);
+  assert.ok(mem.data.has(`k/test/${VID_B}`));
+  limited = true;
+  assert.equal((await post({ action: "intent", vid: VID_A })).status, 429);
+});
+
+test("wallet webhook: payment_intent.succeeded records once, gives a receipt, and refunds through charge.refunded", async () => {
+  envVars = { ...BMC_LIVE, ...WALLET_TEST };
+  const id = "pi_3WalletGift0001";
+  assert.equal((await (await signed(intentEvent(id, {}, true))).json()).recorded, true);
+  assert.equal((await (await signed(intentEvent(id, {}, true))).json()).duplicate, true);
+  const rc = await (await get(`receipt=${id}`)).json();
+  assert.equal(rc.number, 1);
+  assert.equal(rc.mode, "live");
+  let s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 1);
+  assert.equal(s.live.feesCents, 33, "Stripe direct fee, not BMC's");
+  const refund = { type: "charge.refunded", livemode: true, data: { object: { refunded: true, payment_intent: id } } };
+  assert.equal((await (await signed(refund)).json()).refunded, true);
+  s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 0);
+  assert.equal(s.live.refunds, 1);
+});
+
+test("wallet webhook ignores Checkout-route intents, other products, wrong amounts and unpaid intents", async () => {
+  envVars = { ...BMC_LIVE, ...WALLET_TEST };
+  const j = async (e) => (await signed(e)).json();
+  assert.equal((await j(intentEvent("pi_3CheckoutRoute01", { flow: undefined }))).ignored, "not a wallet gift");
+  assert.equal((await j(intentEvent("pi_3OtherProduct001", { experiment: "store" }))).ignored, "not a wallet gift");
+  assert.equal((await j(intentEvent("pi_3WrongAmount0001", {}, false, { amount_received: 500 }))).ignored, "not paid");
+  assert.equal((await j(intentEvent("pi_3NotDoneYet00001", {}, false, { status: "processing" }))).ignored, "not paid");
+  assert.equal([...mem.data.keys()].some((k) => k.startsWith("paid/")), false);
 });

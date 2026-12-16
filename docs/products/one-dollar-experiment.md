@@ -107,6 +107,50 @@ BMC's "Send test event" for `extra_purchase.created` and compare. Status is comp
 Refunds: issue them in the Stripe dashboard. The `charge.refunded` webhook takes the dollar out of the totals and keeps
 the contributor numbers and Stripe's fee as they were.
 
+## Wallet button: Apple Pay and Google Pay on the page (dormant, Ben 2026-12-16)
+
+Why: the BMC route takes about five steps (new tab, type 1, Support, wallet, confirm). Ben asked for the fewest clicks
+possible and chose a wallet button on our own page: tap, then Face ID or fingerprint. BMC stays beside it as "Pay another
+way" for browsers without a wallet (most desktop browsers).
+
+How it works: Stripe's Express Checkout Element draws the button. On confirm the page asks the function for a $1
+PaymentIntent (`action:"intent"`; the amount is fixed on the server, metadata `flow=wallet`), then confirms it in the
+wallet sheet. Stripe's `payment_intent.succeeded` webhook records the gift under the intent id (`pi_…`), and
+`charge.refunded` takes it out. The Checkout route's intents carry no `flow` marker, so nothing is counted twice. The
+fee per gift is Stripe's 2.9% + 30 cents (about 33 cents) against BMC's 38.
+
+Dormant: with `ONE_DOLLAR_WALLET` unset, the stats response and the page are exactly as before, and Stripe.js is never
+loaded. A test key shows the button only to `?qa=1` browsers, so the public never sees a test checkout.
+
+Stripe.js cannot be self-hosted (Stripe requires `js.stripe.com` for card-data security), so the CSP in
+`netlify.toml` allows `js.stripe.com` and `*.js.stripe.com` (scripts and frames), `hooks.stripe.com` (frames) and
+`api.stripe.com` (connect). This is a deliberate exception to the self-host rule, approved with the feature.
+
+Before real money (the gates from the fallback section below still apply):
+
+1. **Stripe written approval** for unconditional gifts to a for-profit LLC (the request draft is below). Do not open
+   the button without it.
+2. **Fraud setup**: Radar on, block elevated risk, statement descriptor, dispute alerts. The intent endpoint shares the
+   5-a-day per-IP limit with checkout; wallets also make card testing harder than a card form.
+3. **CPA**: same question as for BMC gifts.
+
+Setup (Ben, in the separate Stripe account, never the store's):
+
+1. Settings, Payment method domains: add `purplelink.llc`. For Apple Pay, download the domain association file it
+   offers; it goes in the repo at `site/.well-known/apple-developer-merchantid-domain-association` (a PR, then the next
+   build), then press Verify. Stripe's old universal file URL now serves an empty file, so it must come from the dashboard.
+2. Webhook endpoint `https://purplelink.llc/.netlify/functions/one-dollar` with `payment_intent.succeeded` and
+   `charge.refunded`.
+3. Netlify env vars, test keys first: `ONE_DOLLAR_STRIPE_SECRET_KEY` (sk_test), `ONE_DOLLAR_STRIPE_PUBLISHABLE_KEY`
+   (pk_test), `ONE_DOLLAR_STRIPE_WEBHOOK_SECRET`, `ONE_DOLLAR_WALLET=on`. Leave `ONE_DOLLAR_PROVIDER` unset: BMC stays
+   the provider and the wallet runs beside it.
+4. After the next build, open the page with `?qa=1` on an iPhone or a Mac with Apple Pay and pay with a test card
+   in the wallet. Check `?stats`: the test count rises and `wallet.mode` is `test`.
+5. Once Stripe approves: swap in the live key pair. `ONE_DOLLAR_LIVE=on` is already set, so the button opens for everyone at
+   the next build.
+
+Not proven yet: the wallet sheet itself. Apple Pay cannot run headless or on localhost; the first real check is step 4.
+
 ## Fallback: own Stripe route (`ONE_DOLLAR_PROVIDER=stripe`)
 
 Only if BMC stops working. Before real money on this route, clear these:
