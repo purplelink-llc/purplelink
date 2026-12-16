@@ -284,3 +284,15 @@ class PageHelperTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InputDedupeAndPlanLine(unittest.TestCase):
+    def test_same_missing_input_twice_is_one_row_and_plan_hides_an_off_limit(self):
+        snap = {"workers": [{"id": "tester", "name": "Hugo", "backlog": [
+                    {"id": "a", "text": "Once Ben prints the first coupon plate, measure it", "waits": "Ben prints the first coupon plate", "wait": {"kind": "ben"}},
+                    {"id": "b", "text": "After Ben prints the first coupon plate, log it", "waits": "Ben prints the first coupon plate.", "wait": {"kind": "ben"}}]}],
+                "usage": {"pct": 59, "limit": 101}}
+        out = ov.build(snap, now=1797440000)
+        self.assertEqual(out["needs_ben"]["inputs_n"], 1)
+        self.assertEqual(out["needs_ben"]["inputs"][0].get("n"), 2)
+        self.assertNotIn("allowed", out["plan"]["line"])

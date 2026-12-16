@@ -127,6 +127,11 @@ def _needs_ben(snap, workers):
         for it in w.get("backlog") or []:
             if _wait_kind(it) == "ben":
                 wt = it.get("wait") if isinstance(it.get("wait"), dict) else {}
+                what = clip(wt.get("what") or it.get("waits") or it.get("text"), 160)
+                same = next((x for x in inputs if x["role"] == w.get("id") and _norm(x["line"]) == _norm(what)), None)
+                if same:                    # one row per thing Ben must give, however many items wait on it
+                    same["n"] = same.get("n", 1) + 1
+                    continue
                 inputs.append({"key": f"in-{w.get('id')}-{it.get('id')}", "role": w.get("id"), "name": w.get("name"),
                                "line": clip(wt.get("what") or it.get("waits") or it.get("text"), 160),
                                "task": clip(it.get("text"), 120), "t": it.get("t"),
@@ -141,7 +146,7 @@ def _needs_ben(snap, workers):
         g = drafts.setdefault(ch, {"count": 0, "items": []})
         g["count"] += 1
         if len(g["items"]) < CAP_LIST:
-            g["items"].append({"key": f"q-{q.get('id')}", "role": q.get("role"), "name": _name(workers, q.get("role")),
+            g["items"].append({"key": f"q-{q.get('id')}", "role": q.get("role"), "name": (_name(workers, q.get("role")) if q.get("role") else None) or _channel_name(ch),
                                "line": clip(q.get("ask") or q.get("target") or q.get("id"), 160),
                                "target": clip(q.get("target"), 80) or None,
                                "risk": q.get("risk") if q.get("risk") not in (None, "", "low") else None,
@@ -152,7 +157,9 @@ def _needs_ben(snap, workers):
     decisions.sort(key=by_age)
     perms.sort(key=by_age)
     inputs.sort(key=by_age)
-    total = len(decisions) + len(inputs) + len(perms) + sum(g["count"] for g in drafts.values())
+    # the same count as the top bar's "N need you" pill: inputs Ben owes are listed, but they are backlog items
+    # already counted under Blocked, so they do not add to it (one meaning for one number)
+    total = len(decisions) + len(perms) + sum(g["count"] for g in drafts.values())
     out = {"total": total, "decisions": decisions[:CAP_LIST], "decisions_n": len(decisions),
            "inputs": inputs[:CAP_LIST], "inputs_n": len(inputs), "perms": perms[:CAP_LIST], "perms_n": len(perms),
            "drafts_by_channel": drafts, "drafts_n": sum(g["count"] for g in drafts.values())}
@@ -318,6 +325,17 @@ def _health(snap, incidents, quar):
             "signed_out": bool(snap.get("signed_out")), "out_of_usage": bool(snap.get("out_of_usage"))}
 
 
+def _channel_name(kind):
+    """A queue item with no owning worker: name the channel instead of showing nothing."""
+    return {"email": "Email", "post": "Post", "comment": "Comment", "reddit": "Reddit"}.get(str(kind).lower(),
+                                                                                        str(kind or "Draft").capitalize())
+
+
+def _norm(text):
+    """Lower case, words only: 'Ben starts the coupon plate.' and 'Ben starts the coupon plate' are one input."""
+    return " ".join(re.findall(r"[a-z0-9]+", str(text or "").lower()))
+
+
 # ---------- plan ----------
 
 def _plan(snap, now):
@@ -328,7 +346,7 @@ def _plan(snap, now):
     if pct is None:
         line = "Plan usage not read yet" + (f" ({clip(u.get('error'), 80)})" if u.get("error") else "")
     else:
-        line = f"Weekly plan {pct:.0f}% used" + (f" of {lim}% allowed" if lim else "")
+        line = f"Weekly plan {pct:.0f}% used" + (f" of {lim}% allowed" if lim and lim < 100 else "")
         if reset:
             line += f", resets in {duration(reset - now)}" if reset > now else ", reset due"
         if pace:
