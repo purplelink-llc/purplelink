@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, follow">
+    <title>The One Dollar Experiment</title>
+    <meta name="description" content="Will strangers give one dollar for nothing? Every visit, dollar and fee is counted on this page.">
+    <link rel="canonical" href="https://purplelink.llc/labs/one-dollar/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="The One Dollar Experiment">
+    <meta property="og:description" content="Will strangers give one dollar for nothing? Every visit, dollar and fee is counted in public.">
+    <meta property="og:url" content="https://purplelink.llc/labs/one-dollar/">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <link rel="stylesheet" href="/labs/one-dollar/one-dollar.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/labs/one-dollar/one-dollar.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation"><a href="/products/" aria-current="page">Products</a><a href="/publication-suite/">Publication suite</a><a href="/tools/">Tools</a><a href="/guides/">Guides</a><a href="/about/">About</a></nav>
+    </header>
+
+    <main id="main-content" class="od">
+      <p class="od-banner" id="od-mode" hidden></p>
+
+      <section class="od-hero" aria-labelledby="od-title">
+        <p class="od-kicker">An experiment by Purplelink LLC</p>
+        <h1 id="od-title">The One Dollar Experiment</h1>
+        <p class="od-lead">Give one dollar and get nothing back. This page asks one question: how many strangers will give a dollar for no reason? Every visit, dollar and fee is counted below.</p>
+
+        <div class="od-counter" aria-live="polite">
+          <p class="od-raised"><span id="od-raised">$0</span> <span class="od-of">of $1,000,000</span></p>
+          <progress id="od-progress" max="1000000" value="0" aria-label="Share of the $1,000,000 goal raised">0%</progress>
+          <p class="od-sub"><span id="od-contributors">0</span> people have given a dollar.</p>
+        </div>
+
+        <button type="button" class="btn btn-primary od-give" id="od-give">Give $1</button>
+        <p class="od-error" id="od-error" role="alert" hidden></p>
+        <p class="od-fine">The button opens Ben Ampel's page on Buy Me a Coffee. Type 1 in the amount box and press Support (card, Apple Pay or Google Pay, no account needed). Leave "Make this monthly" off. The dollar is a gift to Purplelink LLC. It is not a charity donation, it is not tax deductible and it buys nothing.</p>
+      </section>
+
+      <section class="od-section" aria-labelledby="od-where">
+        <h2 id="od-where">Where your dollar goes</h2>
+        <p>About 38 cents of each dollar goes in fees: 5 cents to Buy Me a Coffee, 33 cents to Stripe for the card payment (2.9% plus 30 cents, more for cards from other countries), and 0.5% for the payout. The other 62 cents goes to Purplelink LLC, which reports it as income. The dashboard shows both figures as they change.</p>
+        <p>Changed your mind? Write to <a href="/support/">support</a> within 30 days and you get the dollar back. Refunded dollars leave the totals.</p>
+      </section>
+
+      <section class="od-section" aria-labelledby="od-dash">
+        <h2 id="od-dash">Live dashboard</h2>
+        <h3 class="od-h3">Money</h3>
+        <dl class="od-grid">
+          <div><dt>Gifts</dt><dd id="d-contributors">0</dd></div>
+          <div><dt>Raised</dt><dd id="d-gross">$0.00</dd></div>
+          <div><dt>Stripe fees (estimate)</dt><dd id="d-fees">$0.00</dd></div>
+          <div><dt>Kept (estimate)</dt><dd id="d-net">$0.00</dd></div>
+          <div><dt>Kept per unique browser</dt><dd id="d-npv">n/a</dd></div>
+          <div><dt>Refunded</dt><dd id="d-refunds">0</dd></div>
+        </dl>
+        <h3 class="od-h3">Behaviour</h3>
+        <dl class="od-grid">
+          <div><dt>Unique browsers</dt><dd id="d-visitors">0</dd></div>
+          <div><dt>Conversion</dt><dd id="d-conversion">0%</dd></div>
+          <div><dt>Opened checkout</dt><dd id="d-starts">0</dd></div>
+          <div><dt>Left checkout without paying (provisional)</dt><dd id="d-abandon">n/a</dd></div>
+          <div><dt>Came by a shared link</dt><dd id="d-refvisitors">0</dd></div>
+          <div><dt>Gave after a shared link</dt><dd id="d-refcontrib">0</dd></div>
+          <div><dt>New browsers per gift (viral coefficient)</dt><dd id="d-viral">n/a</dd></div>
+          <div><dt>Test payments (not money)</dt><dd id="d-test">0</dd></div>
+        </dl>
+        <h3 class="od-h3">Spend</h3>
+        <dl class="od-grid">
+          <div><dt>Spent on distribution</dt><dd id="d-spend">$0.00</dd></div>
+          <div><dt>Left of the $100 budget</dt><dd id="d-remaining">$100.00</dd></div>
+          <div><dt>Cost per unique browser</dt><dd id="d-cpv">n/a</dd></div>
+          <div><dt>Cost per gift</dt><dd id="d-cpg">n/a</dd></div>
+          <div><dt>Kept minus spend</dt><dd id="d-result">$0.00</dd></div>
+        </dl>
+        <div class="od-tables">
+          <table class="od-table">
+            <caption>By channel (<span id="d-chmode">gifts</span>)</caption>
+            <thead><tr><th scope="col">Channel</th><th scope="col">Browsers</th><th scope="col">Gifts</th><th scope="col">Conversion</th></tr></thead>
+            <tbody id="d-channels"><tr><td colspan="4">No data yet</td></tr></tbody>
+          </table>
+          <table class="od-table">
+            <caption>By country</caption>
+            <thead><tr><th scope="col">Country</th><th scope="col">Browsers</th></tr></thead>
+            <tbody id="d-countries"><tr><td colspan="2">No data yet</td></tr></tbody>
+          </table>
+        </div>
+        <p class="od-updated">Updated <span id="d-updated">just now</span>. Counts refresh every 30 seconds. <a href="/.netlify/functions/one-dollar?stats" download="one-dollar-stats.json">Download these numbers (JSON)</a></p>
+      </section>
+
+      <section class="od-section" aria-labelledby="od-method">
+        <h2 id="od-method">Method</h2>
+        <p>The question is how many people who see this page will give a dollar for nothing. The page runs in three stages: 100 browsers to check that checkout and the counts work, 1,000 to see which channels bring people who give, and 10,000 to report the result, including a null one.</p>
+        <ul>
+          <li><strong>Unique browser:</strong> a browser that loaded this page at least once. One person on two devices counts twice, and a cleared browser counts again, so this is not a count of people.</li>
+          <li><strong>Gift:</strong> a $1 payment that Stripe confirmed as paid, minus refunds. Each gift keeps its contributor number for good, even when an earlier gift is refunded.</li>
+          <li><strong>Conversion:</strong> gifts divided by unique browsers.</li>
+          <li><strong>Left checkout without paying:</strong> 1 minus gifts divided by browsers that opened checkout. Recent checkouts may still be paying, so this figure runs high for the last hour.</li>
+          <li><strong>Viral coefficient:</strong> browsers that arrived through a shared link, divided by gifts. Above 1 means each gift brings more than one new browser.</li>
+          <li><strong>Channel:</strong> the utm_source on the link a browser arrived from, or "direct". Channels with fewer than 5 browsers are grouped as "other".</li>
+          <li><strong>Fees:</strong> Buy Me a Coffee's 5%, Stripe's 2.9% plus 30 cents for a US card, and a 0.5% payout fee. Cards from other countries cost more, and the fees are kept when a gift is refunded.</li>
+          <li><strong>Shared page:</strong> the Buy Me a Coffee page also takes the occasional tip from Purplelink's free tools, and those count as gifts too. Before this experiment the page had one supporter in total, so the overlap is small.</li>
+          <li><strong>Gifts by channel:</strong> Buy Me a Coffee does not pass our link codes through its checkout, so gifts are counted in total but not by channel or shared link. Browsers are still counted by both.</li>
+        </ul>
+        <p>Test payments cost nothing and are counted apart from real gifts. They show that the counts work. They cannot show whether anyone will give a real dollar, so no figure from a test payment is a result.</p>
+        <p>The counts have three limits. First, bot filtering only catches crawlers that name themselves. Second, a shared link is credited only when the visitor opens it in the same browser where they later pay. Third, the $100 budget is a research budget: at a 0.01% conversion rate, 10,000 browsers bring about one gift.</p>
+      </section>
+
+      <section class="od-section" aria-labelledby="od-share">
+        <h2 id="od-share">Share your link</h2>
+        <p>Visitors who arrive through your link are counted under your code. Nobody can see who you are.</p>
+        <div class="od-sharebox">
+          <label for="od-link" class="od-label">Your link</label>
+          <input id="od-link" type="text" readonly value="https://purplelink.llc/labs/one-dollar/">
+          <button type="button" class="btn btn-secondary" id="od-copy">Copy link</button>
+          <span class="od-copied" id="od-copied" role="status"></span>
+        </div>
+      </section>
+
+      <section class="od-section" aria-labelledby="od-privacy">
+        <h2 id="od-privacy">What is counted</h2>
+        <ul>
+          <li><strong>Visits:</strong> a random ID kept in your browser, so a return visit counts once, plus the link's utm_source and your country (from Netlify's network, not your exact location). No name, email or IP address goes into the counts, and a country with fewer than 5 browsers is shown only as "Other".</li>
+          <li><strong>Payments:</strong> Buy Me a Coffee and Stripe handle the payment and hold what you type there, under their own privacy policies. This site stores only that a gift arrived, when, and how much.</li>
+          <li><strong>Rate limit:</strong> to stop stolen-card testing, each IP address may open checkout 5 times a day. Only a one-way hash of the address is kept, and only for that day.</li>
+          <li><strong>Bots:</strong> known crawlers and our own testing are left out of the counts.</li>
+          <li><strong>How long:</strong> the counts are kept while the experiment runs and deleted when it ends, except the totals published in the final report.</li>
+        </ul>
+        <p>Details are in the <a href="/privacy/">privacy policy</a>.</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  </body>
+</html>
