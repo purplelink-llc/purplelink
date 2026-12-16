@@ -6,10 +6,55 @@ holds what was agreed.
 
 ## Status
 
-Test mode only. Real payments stay off until all three gates below are cleared. No email lists, no unsolicited email,
-ever: distribution is opt-in posts, each approved by Ben.
+Payments go through **Buy Me a Coffee** (Ben's choice, 2026-12-16). Giving money for nothing in return is what that
+platform exists for, which removes the Stripe eligibility question. Our own Stripe Checkout route stays in the code
+behind `ONE_DOLLAR_PROVIDER=stripe` as a fallback. No email lists, no unsolicited email, ever: distribution is opt-in
+posts, each approved by Ben.
 
-## Gates before real money (all three)
+## Gates before the button opens
+
+1. **A page that serves only this experiment.** The webhook reports every coffee the page receives, and
+   `buymeacoffee.com/bampel` is the tip link on about 80 free-tool pages. Sharing it would count tool tips as experiment
+   gifts, and a $1 coffee price would cut every tool tip from $5 to $1. Use a separate Buy Me a Coffee page.
+2. **Coffee price of $1** on that page (BMC's default is $5; the official docs do not state the minimum).
+3. **CPA.** Confirm how the gifts are classified and reported for Purplelink LLC.
+
+## Setup (Ben)
+
+1. Buy Me a Coffee page for the experiment, coffee price $1.
+2. In its dashboard: Webhooks, endpoint `https://purplelink.llc/.netlify/functions/one-dollar`, events
+   `donation.created` and `donation.refunded`. Use "Send test event" once; it lands as a test gift.
+3. Netlify env vars (they apply at the next build):
+   - `ONE_DOLLAR_BMC_URL`: `https://buymeacoffee.com/<handle>`
+   - `ONE_DOLLAR_BMC_WEBHOOK_SECRET`: the webhook's signing secret
+   - `ONE_DOLLAR_LIVE=on`: opens the button (BMC has no test checkout)
+   - `ONE_DOLLAR_SPEND_CENTS`: distribution spend so far, shown against the $100 budget
+
+What BMC costs: gifts can no longer be credited to a channel or shared link (BMC's checkout does not carry our codes),
+and the thanks page with contributor numbers is not used. Visits are still counted by channel, country and shared link.
+Fees per $1: BMC 5%, Stripe 2.9% + 30c, payout 0.5%, so about 62 cents is kept. BMC pays out from a $10 balance.
+
+## Before the first 100 browsers (ChatGPT's last check)
+
+1. Open the page yourself only with `?qa=1` once per browser, so your visits and checkouts stay out of the counts.
+2. Clear the store for a clean baseline: delete every key in the `one-dollar` Blobs store (it holds only this
+   experiment's counts), then note the date as the start of stage 1.
+3. Test the pause in production: set `paused`, confirm the page shows closed and Give $1 is refused, then delete it.
+   Pausing stops the button; it cannot stop someone who already has the BMC page open.
+4. With BMC there is no test checkout: the first 100 browsers give real dollars, so the stage checks comprehension and
+   counts, and its conversion is a real (if tiny) result.
+
+## Emergency stop (no deploy needed)
+
+    netlify blobs:set one-dollar paused 1
+    netlify blobs:delete one-dollar paused
+
+Refunds: issue them in the Stripe dashboard. The `charge.refunded` webhook takes the dollar out of the totals and keeps
+the contributor numbers and Stripe's fee as they were.
+
+## Fallback: own Stripe route (`ONE_DOLLAR_PROVIDER=stripe`)
+
+Only if BMC stops working. Before real money on this route, clear these:
 
 1. **Stripe written approval.** Stripe's rules on tips, donations and fundraising may not cover unconditional gifts to a
    for-profit LLC, and a separate account does not change that. Send the request below through Stripe Support and ask
@@ -19,7 +64,7 @@ ever: distribution is opt-in posts, each approved by Ben.
    'elevated'` or higher, a recognizable statement descriptor (for example PURPLELINK ONE DOLLAR), and dispute email
    alerts. The function already limits each IP to 5 checkouts a day.
 
-## Setup (Ben)
+Setup:
 
 1. Create the separate Stripe account (not the store's).
 2. Webhook endpoint `https://purplelink.llc/.netlify/functions/one-dollar`, events `checkout.session.completed`,
@@ -30,24 +75,7 @@ ever: distribution is opt-in posts, each approved by Ben.
    - `ONE_DOLLAR_LIVE=on`: required before a live key is accepted
    - `ONE_DOLLAR_SPEND_CENTS`: distribution spend so far, shown against the $100 budget
 
-## Before the 100-browser test-mode stage (ChatGPT's last check)
-
-1. Open the page yourself only with `?qa=1` once per browser, so your visits and checkouts stay out of the counts.
-2. Clear the store for a clean baseline: delete every key in the `one-dollar` Blobs store (it holds only this
-   experiment's counts), then note the date as the start of stage 1.
-3. Test the pause in production: set `paused`, confirm the page shows closed and Give $1 is refused, then delete it.
-   Sessions opened before a pause expire 30 minutes after they were created.
-4. Read test-mode conversion as a check of the flow only. It says nothing about willingness to give real money.
-
-## Emergency stop (no deploy needed)
-
-    netlify blobs:set one-dollar paused 1
-    netlify blobs:delete one-dollar paused
-
-Refunds: issue them in the Stripe dashboard. The `charge.refunded` webhook takes the dollar out of the totals and keeps
-the contributor numbers and Stripe's fee as they were.
-
-## Request to Stripe (draft from the ChatGPT review)
+### Request to Stripe (draft from the ChatGPT review)
 
 > Hello Stripe Support,
 >
@@ -68,7 +96,7 @@ the contributor numbers and Stripe's fee as they were.
 > Thank you,
 > Ben Ampel, Purplelink LLC
 
-## If Stripe declines
+### If Stripe declines
 
 ChatGPT found no processor whose published terms clearly allow this exact arrangement. Ask these in parallel with the
 same description:
@@ -96,8 +124,8 @@ Tag every link with `utm_source` (and `utm_content` from `hub.py utm`) so the ch
 
 ## Economics
 
-Stripe keeps about 33 cents of each dollar. At a 0.01% conversion rate, 10,000 browsers bring about one gift ($0.67
-kept). Breaking even on the full $100 budget needs about a 1.49% conversion rate, so the $100 is a research budget.
+Fees take about 38 cents of each dollar through BMC. At a 0.01% conversion rate, 10,000 browsers bring about one gift
+($0.62 kept). Breaking even on the full $100 budget needs about a 1.6% conversion rate, so the $100 is a research budget.
 
 ## Not built yet
 

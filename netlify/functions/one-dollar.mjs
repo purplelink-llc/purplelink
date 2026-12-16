@@ -2,9 +2,16 @@
  * Netlify Function: The One Dollar Experiment (/labs/one-dollar/).
  *
  * Strangers are asked for $1 and get nothing back. Every visit, payment and fee is counted in public.
- * Payments run on a SEPARATE Stripe account from the Purplelink store, so a review of this experiment can
- * never touch store checkout. It reads its own env vars and none of the store's:
+ * Two payment routes, picked by ONE_DOLLAR_PROVIDER. Neither touches the store's Stripe account or env vars.
  *
+ * "bmc" (default): Give $1 opens a Buy Me a Coffee page, and BMC's signed webhook reports each gift.
+ *   ONE_DOLLAR_BMC_URL                the page, e.g. https://buymeacoffee.com/<handle>. Use a page that serves only this
+ *                                     experiment: the webhook reports every coffee the page receives.
+ *   ONE_DOLLAR_BMC_WEBHOOK_SECRET     the webhook's signing secret (events donation.created, donation.refunded)
+ *   ONE_DOLLAR_LIVE                   "on" opens the button. BMC has no test checkout, so without it the page is closed;
+ *                                     BMC's "Send test event" (live_mode false) still lands as a test gift.
+ *
+ * "stripe": our own $1 Stripe Checkout on a separate Stripe account.
  *   ONE_DOLLAR_STRIPE_SECRET_KEY      sk_test_… (or sk_live_… once real payments are open)
  *   ONE_DOLLAR_STRIPE_WEBHOOK_SECRET  whsec_… of the endpoint https://purplelink.llc/.netlify/functions/one-dollar
  *   ONE_DOLLAR_LIVE                   "on" allows a live key. Without it a live key is refused, so pasting the wrong
@@ -57,6 +64,8 @@ const VID = /^[a-f0-9]{16,32}$/;
 const REF = /^[a-f0-9]{8}$/;
 const UTM = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
+const BMC_URL = /^https:\/\/(www\.)?buymeacoffee\.com\/[A-Za-z0-9_-]{1,64}\/?$/;
+const MAX_GIFT_CENTS = 100_000;
 const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|curl|wget|python|node-fetch|go-http/i;
 
 const json = (body, status = 200, extra = {}) =>
@@ -108,13 +117,38 @@ export function channelGroups(visitKeys, giftKeys) {
   return out.map((c) => ({ ...c, conversion: c.visitors ? c.gifts / c.visitors : null }));
 }
 
-/** Which mode checkout would run in, from the key and the switch. "off" when no usable key is set. */
+export const provider = (env) => (String(env("ONE_DOLLAR_PROVIDER") || "").trim().toLowerCase() === "stripe" ? "stripe" : "bmc");
+export const bmcUrl = (env) => { const u = String(env("ONE_DOLLAR_BMC_URL") || "").trim(); return BMC_URL.test(u) ? u : ""; };
+const liveSwitch = (env) => String(env("ONE_DOLLAR_LIVE") || "").trim().toLowerCase() === "on";
+
+/** Estimated fee in cents for one gift. Stripe direct: 2.9% + 30c. BMC: its 5% plus Stripe's 2.9% + 30c plus a 0.5%
+ * payout fee. Fees are kept by the processor when a gift is refunded. */
+export function feeFor(giftId, cents) {
+  return giftId.startsWith("bmc_") ? Math.round(cents * 0.084 + 30) : Math.round(cents * 0.029 + 30);
+}
+
+/** Parse paid/<mode>/<ms13>.<gift>.c<cents> or refund/<mode>/<gift>.c<cents>. */
+function giftOf(key) {
+  const m = /([^/.]+)\.c(\d+)$/.exec(key);
+  return m ? { id: m[1], cents: Number(m[2]) } : { id: "", cents: AMOUNT_CENTS };
+}
+
+/** Which mode checkout would run in. "off" when it cannot take a gift. */
 export function checkoutMode(env) {
+  if (provider(env) === "bmc") return bmcUrl(env) && liveSwitch(env) ? "live" : "off";
   const key = String(env("ONE_DOLLAR_STRIPE_SECRET_KEY") || "").trim();
   if (!key) return "off";
   const live = /^(sk|rk)_live_/.test(key);
   if (!live) return "test";
-  return String(env("ONE_DOLLAR_LIVE") || "").trim().toLowerCase() === "on" ? "live" : "off";
+  return liveSwitch(env) ? "live" : "off";
+}
+
+/** Verify BMC's x-signature-sha256: hex HMAC-SHA256 of the raw body with the webhook's signing secret. */
+export function verifyBmcSignature(raw, header, secret) {
+  if (!header || !secret) return false;
+  const expected = Buffer.from(createHmac("sha256", secret).update(raw).digest("hex"));
+  const got = Buffer.from(String(header).trim().toLowerCase());
+  return got.length === expected.length && timingSafeEqual(got, expected);
 }
 
 /** Verify a Stripe-Signature header (t=…,v1=…) against the raw body. */
@@ -144,23 +178,29 @@ async function keysWith(store, prefix) {
   return blobs.map((b) => b.key).sort();
 }
 
-export async function computeStats(store, mode, now, spendCents = 0) {
+export async function computeStats(store, mode, now, spendCents = 0, via = "stripe") {
   const giftMode = mode === "live" ? "live" : "test";
-  const [visitors, referredVisitors, liveStarts, testStarts, livePaidAll, testPaidAll, liveRef, testRef, liveRefunds, testRefunds, geoKeys, utmKeys, utmGiftKeys] = await Promise.all([
+  const [visitors, referredVisitors, liveStarts, testStarts, livePaidKeys, testPaidAll, liveRef, testRef, liveRefundKeys, testRefunds, geoKeys, utmKeys, utmGiftKeys] = await Promise.all([
     countPrefix(store, "v/"), countPrefix(store, "r/"), countPrefix(store, "k/live/"), countPrefix(store, "k/test/"),
-    countPrefix(store, "paid/live/"), countPrefix(store, "paid/test/"),
-    countPrefix(store, "rp/live/"), countPrefix(store, "rp/test/"), countPrefix(store, "refund/live/"), countPrefix(store, "refund/test/"),
+    keysWith(store, "paid/live/"), countPrefix(store, "paid/test/"),
+    countPrefix(store, "rp/live/"), countPrefix(store, "rp/test/"), keysWith(store, "refund/live/"), countPrefix(store, "refund/test/"),
     keysWith(store, "g/"), keysWith(store, "u/"), keysWith(store, `pu/${giftMode}/`),
   ]);
+  const livePaidAll = livePaidKeys.length, liveRefunds = liveRefundKeys.length;
   const livePaid = livePaidAll - liveRefunds;
   const testPaid = testPaidAll - testRefunds;
-  const gross = livePaid * AMOUNT_CENTS;
-  // Stripe keeps its fee on a refunded payment, so fees count every payment ever made.
-  const fees = livePaidAll * FEE_CENTS;
+  const sum = (keys, f) => keys.reduce((a, k) => a + f(giftOf(k)), 0);
+  // Gifts are counted at what was actually paid (a BMC supporter can buy more than one coffee).
+  const gross = sum(livePaidKeys, (g) => g.cents) - sum(liveRefundKeys, (g) => g.cents);
+  // The processor keeps its fee on a refunded payment, so fees count every payment ever made.
+  const fees = sum(livePaidKeys, (g) => feeFor(g.id, g.cents));
   const net = gross - fees;
   const ratio = (a, b) => (b ? a / b : null);
   return {
     mode,
+    provider: via,
+    // BMC cannot carry our referral or channel tags through its checkout, so gifts there have no channel.
+    giftAttribution: via === "stripe",
     goal: GOAL_DOLLARS,
     visitors,
     referredVisitors,
@@ -179,7 +219,7 @@ export async function computeStats(store, mode, now, spendCents = 0) {
     countries: countryGroups(geoKeys),
     channels: channelGroups(utmKeys, utmGiftKeys),
     channelGiftsMode: giftMode,
-    feePerDollarCents: FEE_CENTS,
+    feePerDollarCents: feeFor(via === "bmc" ? "bmc_x" : "cs_x", AMOUNT_CENTS),
     updated: new Date(now).toISOString(),
   };
 }
@@ -191,9 +231,9 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     const s = store();
     const cached = await s.get("stats-cache", { type: "json" }).catch(() => null);
     const mode = (await s.get("paused").catch(() => null)) ? "off" : checkoutMode(env);
-    if (cached && now() - Date.parse(cached.updated) < STATS_TTL_MS && cached.mode === mode) return cached;
+    if (cached && now() - Date.parse(cached.updated) < STATS_TTL_MS && cached.mode === mode && cached.provider === provider(env)) return cached;
     const spend = Math.max(0, Number.parseInt(String(env("ONE_DOLLAR_SPEND_CENTS") || "0"), 10) || 0);
-    const fresh = await computeStats(s, mode, now(), spend);
+    const fresh = await computeStats(s, mode, now(), spend, provider(env));
     await s.setJSON("stats-cache", fresh).catch(() => {});
     return fresh;
   }
@@ -205,7 +245,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     if (!rec) return json({ pending: true }, 404);
     if (rec.refunded) return json({ refunded: true, mode: rec.mode });
     const keys = await keysWith(s, `paid/${rec.mode}/`);
-    const idx = keys.findIndex((k) => k.endsWith(`.${session}`));
+    const idx = keys.findIndex((k) => k.includes(`.${session}.`));
     return json({ number: idx + 1, mode: rec.mode, ref: rec.vid ? refOf(rec.vid) : null });
   }
 
@@ -230,6 +270,10 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
     const vid = String(body.vid || "");
     if (!VID.test(vid)) return json({ error: "Reload the page and try again." }, 400);
     if (await overLimit(clientIp(request))) return json({ error: "Too many tries today. Try again tomorrow." }, 429);
+    if (provider(env) === "bmc") {
+      if (!body.qa) await store().setJSON(`k/${mode}/${vid}`, { t: now() }).catch(() => {});
+      return json({ url: bmcUrl(env) });
+    }
     const ref = REF.test(String(body.ref || "")) && body.ref !== refOf(vid) ? body.ref : "";
     const form = new URLSearchParams({
       mode: "payment",
@@ -288,7 +332,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       const vid = VID.test(String(obj.metadata.vid || "")) ? obj.metadata.vid : "";
       const ref = REF.test(String(obj.metadata.ref || "")) ? obj.metadata.ref : "";
       await s.setJSON(`s/${obj.id}`, { mode, t, vid, ref, pi: obj.payment_intent || "" });
-      await s.set(`paid/${mode}/${String(t).padStart(13, "0")}.${obj.id}`, "1");
+      await s.set(`paid/${mode}/${String(t).padStart(13, "0")}.${obj.id}.c${AMOUNT_CENTS}`, "1");
       if (ref) await s.set(`rp/${mode}/${obj.id}`, ref);
       await s.set(`pu/${mode}/${utmOf(obj.metadata.utm) || "direct"}/${obj.id}`, "1");
       if (obj.payment_intent) await s.set(`pi/${obj.payment_intent}`, obj.id);
@@ -304,8 +348,44 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       if (!rec || rec.refunded) return json({ duplicate: true });
       await s.delete(`rp/${rec.mode}/${session}`).catch(() => {});
       for (const k of await keysWith(s, `pu/${rec.mode}/`)) if (k.endsWith(`/${session}`)) await s.delete(k);
-      await s.set(`refund/${rec.mode}/${session}`, "1");
+      await s.set(`refund/${rec.mode}/${session}.c${rec.cents || AMOUNT_CENTS}`, "1");
       await s.setJSON(`s/${session}`, { ...rec, refunded: true });
+      await s.delete("stats-cache").catch(() => {});
+      return json({ refunded: true });
+    }
+
+    return json({ ignored: event.type });
+  }
+
+  async function bmcWebhook(raw, header) {
+    if (!verifyBmcSignature(raw, header, env("ONE_DOLLAR_BMC_WEBHOOK_SECRET"))) return json({ error: "Bad signature." }, 400);
+    let event;
+    try { event = JSON.parse(raw); } catch { return json({ error: "Bad body." }, 400); }
+    const d = event.data || {};
+    const mode = event.live_mode === false ? "test" : "live";
+    if (!Number.isSafeInteger(Number(d.id)) || Number(d.id) <= 0) return json({ ignored: "no payment id" });
+    const gid = `bmc_${Number(d.id)}`;
+    const s = store();
+
+    if (event.type === "donation.created") {
+      if (d.status !== "succeeded" || String(d.refunded) === "true") return json({ ignored: "not paid" });
+      if (String(d.currency || "").toUpperCase() !== "USD") return json({ ignored: "not usd" });
+      const cents = Math.round(Number(d.amount) * 100);
+      if (!Number.isSafeInteger(cents) || cents <= 0 || cents > MAX_GIFT_CENTS) return json({ ignored: "bad amount" });
+      if (await s.get(`s/${gid}`)) return json({ duplicate: true });
+      const t = now();
+      await s.setJSON(`s/${gid}`, { mode, t, cents, coffees: Number(d.coffee_count) || 1 });
+      await s.set(`paid/${mode}/${String(t).padStart(13, "0")}.${gid}.c${cents}`, "1");
+      await s.delete("stats-cache").catch(() => {});
+      return json({ recorded: true });
+    }
+
+    if (event.type === "donation.refunded") {
+      const rec = await s.get(`s/${gid}`, { type: "json" });
+      if (!rec) return json({ ignored: "unknown payment" });
+      if (rec.refunded) return json({ duplicate: true });
+      await s.set(`refund/${rec.mode}/${gid}.c${rec.cents}`, "1");
+      await s.setJSON(`s/${gid}`, { ...rec, refunded: true });
       await s.delete("stats-cache").catch(() => {});
       return json({ refunded: true });
     }
@@ -325,6 +405,8 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
       const raw = await readBodyText(request, 64 * 1024);
       if (raw === null) return json({ error: "Too large." }, 413);
       if (request.headers.get("stripe-signature")) return await webhook(raw, request);
+      const bmcSig = request.headers.get("x-signature-sha256") || request.headers.get("x-bmc-signature");
+      if (bmcSig) return await bmcWebhook(raw, bmcSig);
       let body = {};
       try { body = JSON.parse(raw || "{}"); } catch { return json({ error: "Bad body." }, 400); }
       if (body.action === "visit") return await visit(body, request, context);

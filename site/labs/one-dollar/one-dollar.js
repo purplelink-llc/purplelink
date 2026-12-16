@@ -82,14 +82,16 @@
     setText("d-cpg", maybe(s.spend.perGiftCents, usd));
     setText("d-result", (s.spend.resultCents < 0 ? "−" : "") + usd(Math.abs(s.spend.resultCents)));
     setText("d-chmode", s.channelGiftsMode === "live" ? "gifts" : "test gifts");
-    fillRows("d-channels", s.channels, [(r) => r.channel, (r) => num(r.visitors), (r) => num(r.gifts), (r) => pct(r.conversion)], "No data yet");
+    const attr = s.giftAttribution !== false;
+    if (!attr) setText("d-chmode", "gifts not traceable through Buy Me a Coffee");
+    fillRows("d-channels", s.channels, [(r) => r.channel, (r) => num(r.visitors), (r) => (attr ? num(r.gifts) : "n/a"), (r) => (attr ? pct(r.conversion) : "n/a")], "No data yet");
     fillRows("d-countries", s.countries, [(r) => regionName(r.country), (r) => num(r.visitors)], "No data yet");
     setText("d-gross", usd(s.live.grossCents));
     setText("d-fees", usd(s.live.feesCents));
     setText("d-net", usd(s.live.netCents));
     setText("d-starts", num(s.checkoutStarts));
     setText("d-refvisitors", num(s.referredVisitors));
-    setText("d-refcontrib", num(s.live.referred));
+    setText("d-refcontrib", s.giftAttribution === false ? "n/a" : num(s.live.referred));
     setText("d-refunds", num(s.live.refunds));
     setText("d-test", num(s.test.contributors));
     setText("d-updated", new Date(s.updated).toLocaleTimeString());
@@ -97,6 +99,7 @@
     const give = $("od-give");
     if (banner) {
       if (s.mode === "test") { banner.textContent = "Test mode: no real money moves. Use Stripe's test card 4242 4242 4242 4242."; banner.hidden = false; }
+      else if (s.mode === "off" && s.provider === "bmc") { banner.textContent = "Giving opens soon. The counts already update."; banner.hidden = false; }
       else if (s.mode === "off") { banner.textContent = "Checkout is closed for now. The counts still update."; banner.hidden = false; }
       else banner.hidden = true;
     }
@@ -112,11 +115,11 @@
   const give = $("od-give");
   if (give) give.addEventListener("click", async () => {
     give.disabled = true;
-    give.textContent = "Opening Stripe…";
+    give.textContent = "Opening…";
     try {
       const r = await post({ action: "checkout", vid, ref, utm, qa });
       const data = await r.json().catch(() => ({}));
-      if (r.ok && data.url && data.url.startsWith("https://checkout.stripe.com/")) { location.assign(data.url); return; }
+      if (r.ok && data.url && /^https:\/\/(checkout\.stripe\.com|(www\.)?buymeacoffee\.com)\//.test(data.url)) { location.assign(data.url); return; }
       showError(data.error || "Checkout could not start. Try again.");
     } catch { showError("No connection. Try again."); }
     give.disabled = false;

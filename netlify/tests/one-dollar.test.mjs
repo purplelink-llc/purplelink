@@ -4,7 +4,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { createHandler, checkoutMode, verifyStripeSignature, FEE_CENTS } from "../functions/one-dollar.mjs";
+import { createHandler, checkoutMode, verifyStripeSignature, verifyBmcSignature, FEE_CENTS } from "../functions/one-dollar.mjs";
 
 function memoryStore() {
   const data = new Map();
@@ -24,7 +24,7 @@ const WHSEC = "whsec_test_secret";
 let mem, envVars, stripeCalls, clock, handler, limited;
 beforeEach(() => {
   mem = memoryStore();
-  envVars = { ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_test_abc", ONE_DOLLAR_STRIPE_WEBHOOK_SECRET: WHSEC };
+  envVars = { ONE_DOLLAR_PROVIDER: "stripe", ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_test_abc", ONE_DOLLAR_STRIPE_WEBHOOK_SECRET: WHSEC };
   stripeCalls = [];
   clock = Date.UTC(2026, 11, 15, 12);
   limited = false;
@@ -47,11 +47,20 @@ const paidEvent = (id, extra = {}, livemode = false) => ({
   data: { object: { id, payment_status: "paid", amount_total: 100, currency: "usd", payment_intent: `pi_${id.slice(-6)}`, metadata: { experiment: "one-dollar", vid: VID_B, ...extra } } },
 });
 
-test("mode: no key is off, test key is test, live key needs the switch", () => {
-  assert.equal(checkoutMode(() => ""), "off");
-  assert.equal(checkoutMode((k) => ({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_test_1" })[k]), "test");
-  assert.equal(checkoutMode((k) => ({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_live_1" })[k]), "off");
-  assert.equal(checkoutMode((k) => ({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_live_1", ONE_DOLLAR_LIVE: "on" })[k]), "live");
+test("stripe mode: no key is off, test key is test, live key needs the switch", () => {
+  const m = (e) => checkoutMode((k) => ({ ONE_DOLLAR_PROVIDER: "stripe", ...e })[k]);
+  assert.equal(m({}), "off");
+  assert.equal(m({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_test_1" }), "test");
+  assert.equal(m({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_live_1" }), "off");
+  assert.equal(m({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_live_1", ONE_DOLLAR_LIVE: "on" }), "live");
+});
+
+test("bmc is the default route and opens only with a valid page URL and the switch", () => {
+  const m = (e) => checkoutMode((k) => e[k]);
+  assert.equal(m({}), "off");
+  assert.equal(m({ ONE_DOLLAR_BMC_URL: "https://buymeacoffee.com/onedollar" }), "off");
+  assert.equal(m({ ONE_DOLLAR_BMC_URL: "https://evil.example/x", ONE_DOLLAR_LIVE: "on" }), "off");
+  assert.equal(m({ ONE_DOLLAR_BMC_URL: "https://buymeacoffee.com/onedollar", ONE_DOLLAR_LIVE: "on" }), "live");
 });
 
 test("a live key without ONE_DOLLAR_LIVE never reaches Stripe", async () => {
@@ -204,4 +213,70 @@ test("the paused flag in Blobs stops checkout at once and shows the page as clos
   assert.equal((await post({ action: "checkout", vid: VID_A })).status, 503);
   assert.equal(stripeCalls.length, 0);
   assert.equal((await (await get("stats")).json()).mode, "off");
+});
+
+// ---- Buy Me a Coffee route ----
+const BMC_SECRET = "bmc_signing_secret";
+function bmcEnv() {
+  envVars = { ONE_DOLLAR_BMC_URL: "https://buymeacoffee.com/onedollar", ONE_DOLLAR_LIVE: "on", ONE_DOLLAR_BMC_WEBHOOK_SECRET: BMC_SECRET };
+}
+function bmcSigned(event, secret = BMC_SECRET, header = "x-signature-sha256") {
+  const raw = JSON.stringify(event);
+  const sig = createHmac("sha256", secret).update(raw).digest("hex");
+  return handler(new Request(BASE, { method: "POST", headers: { [header]: sig, "content-type": "application/json" }, body: raw }));
+}
+const donation = (id, amount = 1, extra = {}, live = true) => ({
+  event_id: id * 10, type: "donation.created", live_mode: live, created: 1719825600, attempt: 1,
+  data: { id, object: "payment", status: "succeeded", refunded: "false", amount, coffee_count: Math.max(1, Math.round(amount)), coffee_price: 1, currency: "USD", ...extra },
+});
+
+test("bmc: Give $1 returns the BMC page, counts the checkout open, never calls Stripe", async () => {
+  bmcEnv();
+  const r = await post({ action: "checkout", vid: VID_A });
+  assert.equal((await r.json()).url, "https://buymeacoffee.com/onedollar");
+  assert.equal(stripeCalls.length, 0);
+  assert.ok(mem.data.has(`k/live/${VID_A}`));
+});
+
+test("bmc: signed donation.created is recorded once at the amount paid, with BMC's fees", async () => {
+  bmcEnv();
+  assert.deepEqual(await (await bmcSigned(donation(501, 1))).json(), { recorded: true });
+  assert.deepEqual(await (await bmcSigned(donation(501, 1))).json(), { duplicate: true });
+  clock += 1000;
+  await bmcSigned(donation(502, 3), BMC_SECRET, "x-bmc-signature");
+  const s = await (await get("stats")).json();
+  assert.equal(s.provider, "bmc");
+  assert.equal(s.giftAttribution, false);
+  assert.equal(s.live.contributors, 2);
+  assert.equal(s.live.grossCents, 400);
+  assert.equal(s.live.feesCents, Math.round(100 * 0.084 + 30) + Math.round(300 * 0.084 + 30));
+});
+
+test("bmc: bad signatures, test events, non-USD and unpaid donations", async () => {
+  bmcEnv();
+  assert.equal((await bmcSigned(donation(601), "wrong")).status, 400);
+  await bmcSigned(donation(602, 1, { currency: "EUR" }));
+  await bmcSigned(donation(603, 1, { status: "refunded", refunded: "true" }));
+  await bmcSigned(donation(604, 1, {}, false));
+  const s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 0);
+  assert.equal(s.test.contributors, 1, "BMC's Send test event lands as a test gift");
+});
+
+test("bmc: donation.refunded takes the gift out of the totals and keeps the fee", async () => {
+  bmcEnv();
+  await bmcSigned(donation(701, 1));
+  await bmcSigned({ ...donation(701, 1), type: "donation.refunded", data: { ...donation(701, 1).data, status: "refunded", refunded: "true" } });
+  const s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 0);
+  assert.equal(s.live.refunds, 1);
+  assert.equal(s.live.grossCents, 0);
+  assert.equal(s.live.feesCents, Math.round(100 * 0.084 + 30));
+});
+
+test("bmc signature helper", () => {
+  const sig = createHmac("sha256", "k").update("{}").digest("hex");
+  assert.equal(verifyBmcSignature("{}", sig, "k"), true);
+  assert.equal(verifyBmcSignature("{}", sig.toUpperCase(), "k"), true);
+  assert.equal(verifyBmcSignature("{}", "00", "k"), false);
 });

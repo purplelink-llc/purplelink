@@ -51,12 +51,12 @@
 
         <button type="button" class="btn btn-primary od-give" id="od-give">Give $1</button>
         <p class="od-error" id="od-error" role="alert" hidden></p>
-        <p class="od-fine">One payment of $1 through Stripe (card, Apple Pay or Google Pay). No subscription and no account. The dollar is a gift to Purplelink LLC. It is not a charity donation, it is not tax deductible and it buys nothing.</p>
+        <p class="od-fine">The button opens Purplelink's page on Buy Me a Coffee, where one coffee costs $1 (card, Apple Pay or Google Pay, no account needed). No subscription. The dollar is a gift to Purplelink LLC. It is not a charity donation, it is not tax deductible and it buys nothing.</p>
       </section>
 
       <section class="od-section" aria-labelledby="od-where">
         <h2 id="od-where">Where your dollar goes</h2>
-        <p>Stripe keeps about 33 cents of each dollar (2.9% plus 30 cents for a US card, more for cards from other countries). The other 67 cents goes to Purplelink LLC, which reports it as income. The dashboard shows both figures as they change.</p>
+        <p>About 38 cents of each dollar goes in fees: 5 cents to Buy Me a Coffee, 33 cents to Stripe for the card payment (2.9% plus 30 cents, more for cards from other countries), and 0.5% for the payout. The other 62 cents goes to Purplelink LLC, which reports it as income. The dashboard shows both figures as they change.</p>
         <p>Changed your mind? Write to <a href="/support/">support</a> within 30 days and you get the dollar back. Refunded dollars leave the totals.</p>
       </section>
 
@@ -115,9 +115,10 @@
           <li><strong>Left checkout without paying:</strong> 1 minus gifts divided by browsers that opened checkout. Recent checkouts may still be paying, so this figure runs high for the last hour.</li>
           <li><strong>Viral coefficient:</strong> browsers that arrived through a shared link, divided by gifts. Above 1 means each gift brings more than one new browser.</li>
           <li><strong>Channel:</strong> the utm_source on the link a browser arrived from, or "direct". Channels with fewer than 5 browsers are grouped as "other".</li>
-          <li><strong>Fees:</strong> 2.9% plus 30 cents per payment, the standard US card price. Cards from other countries cost more, and Stripe keeps the fee when a gift is refunded.</li>
+          <li><strong>Fees:</strong> Buy Me a Coffee's 5%, Stripe's 2.9% plus 30 cents for a US card, and a 0.5% payout fee. Cards from other countries cost more, and the fees are kept when a gift is refunded.</li>
+          <li><strong>Gifts by channel:</strong> Buy Me a Coffee does not pass our link codes through its checkout, so gifts are counted in total but not by channel or shared link. Browsers are still counted by both.</li>
         </ul>
-        <p>While the page is in test mode, payments use Stripe's test cards and cost nothing. They show that checkout and the counts work. They cannot show whether anyone will give a real dollar, so no conversion figure from test mode is a result.</p>
+        <p>Test payments cost nothing and are counted apart from real gifts. They show that the counts work. They cannot show whether anyone will give a real dollar, so no figure from a test payment is a result.</p>
         <p>The counts have three limits. First, bot filtering only catches crawlers that name themselves. Second, a shared link is credited only when the visitor opens it in the same browser where they later pay. Third, the $100 budget is a research budget: at a 0.01% conversion rate, 10,000 browsers bring about one gift.</p>
       </section>
 
@@ -136,7 +137,7 @@
         <h2 id="od-privacy">What is counted</h2>
         <ul>
           <li><strong>Visits:</strong> a random ID kept in your browser, so a return visit counts once, plus the link's utm_source and your country (from Netlify's network, not your exact location). No name, email or IP address goes into the counts, and a country with fewer than 5 browsers is shown only as "Other".</li>
-          <li><strong>Payments:</strong> Stripe handles the payment page and holds what you type there. This site stores only that a dollar arrived, when, and whether it came by a shared link.</li>
+          <li><strong>Payments:</strong> Buy Me a Coffee and Stripe handle the payment and hold what you type there, under their own privacy policies. This site stores only that a gift arrived, when, and how much.</li>
           <li><strong>Rate limit:</strong> to stop stolen-card testing, each IP address may open checkout 5 times a day. Only a one-way hash of the address is kept, and only for that day.</li>
           <li><strong>Bots:</strong> known crawlers and our own testing are left out of the counts.</li>
           <li><strong>How long:</strong> the counts are kept while the experiment runs and deleted when it ends, except the totals published in the final report.</li>
