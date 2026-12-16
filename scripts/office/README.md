@@ -490,3 +490,23 @@ are refused (Codex has no subagents).
   since a headless turn has no one to approve them.
 - Config (`autopilot.json`): `codex_bin` (default: the CLI inside ChatGPT.app on the SSD), `codex_max_pct`. A role
   `model:` that starts with `gpt` is passed to Codex; anything else uses Codex's own default model.
+
+## Inbox decision workflow
+
+The inbox now reads top to bottom as Decisions (worker asks, permissions, PRs to review, ideas), Missing inputs (asks
+that need a sign-in, a key or a file only Ben has), Outward drafts grouped by channel with counts (Email, Instagram,
+Reddit, other), then History (done, auto-approved, office PRs, digest), collapsed. The rules live in `web/inbox.js` and
+are tested with node in `test_inbox.py`.
+
+Each outward draft shows its account, destination and full text, and its buttons say what they do. A paste-by-hand item
+(its text says "by hand") has Copy comment, Open post (https links only), "Approve, I'll paste it" and Reject. An email has
+"Approve send" and Reject. Nothing is ever approved in bulk, and a swipe never approves a draft.
+
+Keyboard: J/K move. A approves only the focused item, and for a draft only after its whole text has been in view for
+600 ms; a held or repeated A never approves, and the next draft needs the key released first. Enter takes the suggestion
+on a worker decision only, never on a draft or a queue item.
+
+Version binding: the queue snapshot carries a hash of each item's file (`rev`). The page sends it with Approve and
+`/api/queue/approve` recomputes it from the file; an outward item with no hash, or a changed one, is refused as stale
+and the page gets the new version to read again. Approval stays page-only (Origin-checked). There is no switch for this;
+it is a safety rule, not a feature.

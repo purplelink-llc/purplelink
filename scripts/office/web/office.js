@@ -1176,13 +1176,15 @@
     }
     const live = it.filter((x) => !gone.has(x.key));
     const size = {};
+    for (const x of live) if (Inbox.isOutward(x)) x.group = null;
     for (const x of live) if (x.group) size[x.group] = (size[x.group] || 0) + 1;
     for (const x of live) if (x.group && size[x.group] < 2) x.group = null;     // a group of one is just a row
+    for (const x of live) if (Inbox.isOutward(x)) x.group = null;               // an outward draft is only ever approved alone
     return live;
   }
 
   function serverCall(item, action, reason) {
-    if (item.type === "queue") return api("POST", `/api/queue/${action}`, { id: item.q.id, reason })
+    if (item.type === "queue") return api("POST", `/api/queue/${action}`, { id: item.q.id, reason, rev: item.q.rev })   // rev: the version Ben saw; the server refuses a changed draft
       .then((d) => { if (!d.ok) throw new Error(clip(d.output, 160) || "Refused"); });
     if (item.type === "done") return api("POST", `/api/done/${action}`, { id: item.d.id, text: reason });
     if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.runBy || item.p.role });
@@ -1193,6 +1195,7 @@
   function decide(list, action, reason) {
     list = list.filter((i) => ["queue", "done", "idea"].includes(i.type));
     if (!list.length) return;
+    if (action === "approve" && !Inbox.bulkAllowed(list)) { toast("Outward drafts are approved one at a time", null); return; }
     flushUndo();
     const rows = [...$("sheet-body").querySelectorAll(".irow")].map((r) => r.dataset.row);
     const after = rows.slice(rows.indexOf(list[list.length - 1].key) + 1).find((k) => !list.some((i) => i.key === k))
@@ -1254,6 +1257,7 @@
 
   // What Enter does on a row: the suggested action.
   function takeRec(item) {
+    if (!Inbox.enterAccepts(item)) { expand(item); return; }       // never an outward draft, never a queue item
     if (item.type === "ask") { openReply(item); return; }
     if (item.type === "perm") { if (item.one && item.rec) permRow(item, item.rec); else openDog(item.w.id); return; }
     if (item.rec === "approve") decide([item], "approve");
@@ -1292,7 +1296,64 @@
     const b = Inbox.prBadge(pr);
     return b ? h("span", { class: `prb prb-${b.cls}` }, b.label) : null;
   }
+  function rejectBlock(item) {
+    if (sheet.reject !== item.key) return null;
+    const f = h("input", { type: "text", "data-keep": `why-${item.key}`, "aria-label": "Reason (optional)",
+      autocomplete: "off", maxlength: 200 });
+    const go = () => decide([item], "reject", f.value.trim());
+    f.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sheet.reject = null; focusKey = item.key; sheet.sig = ""; renderSheet(); } });
+    return h("div", { class: "inline why" }, suggestBox(f, item.reason || "", go, true), btn("Reject", "btn-danger", go));
+  }
+
+  // Outward drafts: the whole text, the account and the destination on one card, and buttons named for what they do.
+  // Approve never sends from here for a paste-by-hand item; it only tells the queue Ben will paste it himself.
+  const seen = Inbox.seenTracker(), keys = Inbox.keyGuard(), tops = new Set();
+  let seenIO = null;
+  const seenKey = (item) => `${item.key}@${String(item.q.rev || "").slice(0, 12)}`;     // an edited draft starts its wait again
+  function watchDraft(box, k) {
+    if (typeof IntersectionObserver === "undefined") return;
+    seenIO = seenIO || new IntersectionObserver((es) => {
+      for (const e of es) {
+        const key = e.target.dataset.seen, r = e.boundingClientRect, vh = (e.rootBounds || { height: innerHeight }).height;
+        if (e.intersectionRect.top <= r.top + 1 && e.isIntersecting) tops.add(key);
+        const whole = r.height <= vh ? e.intersectionRect.height >= r.height - 1
+          : tops.has(key) && e.intersectionRect.bottom >= r.bottom - 1;
+        if (e.isIntersecting && whole && document.visibilityState === "visible") seen.show(key, e.time);
+        else { seen.hide(key); tops.delete(key); }
+      }
+    }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+    box.dataset.seen = k;
+    seenIO.observe(box);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { seen.clear(); tops.clear(); } });
+  dlg.addEventListener("keyup", (e) => keys.up(e.key));
+  function draftRow(item) {
+    const q = item.q, v = Inbox.draftView(q);
+    const box = h("div", { class: "draft-box" }, h("pre", { class: "draft-text", tabindex: "0", "aria-label": "Draft text" }, v.content));
+    watchDraft(box, seenKey(item));
+    const meta = h("dl", { class: "draft-meta" },
+      v.account ? [h("dt", {}, "Account"), h("dd", {}, v.account)] : null,
+      v.destination ? [h("dt", {}, v.email ? "To" : "Where"), h("dd", {}, v.destination)] : null);
+    const acts = [];
+    if (v.copyLabel) acts.push(btn(v.copyLabel, "", () => {
+      const t = v.content;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject(new Error("no clipboard")))
+        .then(() => toast("Comment copied", null)).catch(() => toast("Could not copy; select the text above", null));
+    }));
+    if (v.openLabel) acts.push(h("a", { class: "btn", href: v.url, target: "_blank", rel: "noopener noreferrer" }, v.openLabel));
+    acts.push(v.clipped ? h("span", { class: "muted small" }, "Too long to check here: open it in the queue")
+      : btn(v.approveLabel, "btn-good", () => decide([item], "approve")), btn("Reject", "btn-danger", () => askReason(item)));
+    const kids = [
+      h("div", { class: "draft-head" }, h("span", { class: "chan" }, v.channel), h("span", { class: "card-text" },
+        h("span", { class: "clamp1" }, q.target || q.id), h("small", {}, [q.job, q.expires ? `expires ${q.expires}` : "", q.id].filter(Boolean).join(" · ")))),
+      meta, box, h("div", { class: "acts irow-acts" }, ...acts)];
+    const why = rejectBlock(item);
+    if (why) kids.push(why);
+    return h("div", { class: "irow card irow-draft", "data-row": item.key, tabindex: "-1", role: "group",
+      "aria-label": `${v.channel} draft: ${clip(q.target || q.id, 80)}` }, ...kids);
+  }
   function row(item) {
+    if (Inbox.isOutward(item)) return draftRow(item);
     const open = sheet.open.has(item.key);
     const kids = [];
     const line = h("button", { class: "irow-line", type: "button", "aria-expanded": String(open), on: { click: () => expand(item) } },
@@ -1319,13 +1380,8 @@
     }
     kids.push(h("div", { class: "acts irow-acts" }, ...acts));
     if (open) kids.push(h("div", { class: "card-more" }, ...detail(item)));
-    if (sheet.reject === item.key) {
-      const f = h("input", { type: "text", "data-keep": `why-${item.key}`, "aria-label": "Reason (optional)",
-        autocomplete: "off", maxlength: 200 });
-      const go = () => decide([item], "reject", f.value.trim());
-      f.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sheet.reject = null; focusKey = item.key; sheet.sig = ""; renderSheet(); } });
-      kids.push(h("div", { class: "inline why" }, suggestBox(f, item.reason || "", go, true), btn("Reject", "btn-danger", go)));
-    }
+    const why = rejectBlock(item);
+    if (why) kids.push(why);
     const r = h("div", { class: "irow card", "data-row": item.key, tabindex: "-1", role: "group", "aria-label": clip(item.line, 80), "data-rec": item.rec === "approve" || item.rec === "always" || item.rec === "once" || item.rec === "send" ? "right" : item.rec === "reject" || item.rec === "deny" ? "left" : null }, ...kids);
     swipe(r, item);
     return r;
@@ -1360,7 +1416,7 @@
 
   // Phone: swipe right approves, left rejects (with the suggested reason). The suggested side is hinted.
   function swipe(r, item) {
-    if (!["queue", "done", "idea"].includes(item.type)) return;
+    if (!["queue", "done", "idea"].includes(item.type) || Inbox.isOutward(item)) return;   // a swipe never approves a draft
     let x0 = null, y0 = 0, dx = 0, id = null;
     r.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" || e.target.closest(".irow-acts, .card-more, .why, a, input, textarea, select")) return;
@@ -1616,7 +1672,7 @@
       `${nameOf(a.role)}${a.undone ? " · taken back" : ""}`, a.t, null, acts, null);
   }
   function inboxSheet() {
-    const sec = Inbox.sections(inboxItems()), items = [...sec.review, ...sec.needs];   // the display order: J/K follow it
+    const lay = Inbox.layout(inboxItems()), items = Inbox.flat(lay);   // the display order: J/K follow it
     rowItems = new Map(items.map((i) => [i.key, i]));
     const older = (state.done || []).filter((d) => d.status !== "new").slice(0, 20), jobs = state.jobs || [];
     const working = state.workers.filter((w) => w.status === "working");
@@ -1633,9 +1689,12 @@
       return blocks;
     };
     const head2 = (t, n) => h("h3", { class: "ihead" }, t, h("span", { class: "count" }, String(n)));
+    const nDrafts = lay.drafts.reduce((n, g) => n + g.items.length, 0);
     const list = items.length ? h("div", { class: "ilist" },
-      ...(sec.review.length ? [head2("Ready for review", sec.review.length), ...sec.review.map(row)] : []),   // one row per PR
-      ...(sec.needs.length ? [head2("Needs you", sec.needs.length), ...blocksOf(sec.needs)] : []))
+      ...(lay.decisions.length ? [head2("Decisions", lay.decisions.length), ...blocksOf(lay.decisions)] : []),
+      ...(lay.missing.length ? [head2("Missing inputs", lay.missing.length), ...lay.missing.map(row)] : []),
+      ...(nDrafts ? [head2("Outward drafts", nDrafts), ...lay.drafts.flatMap((g) =>
+        [h("h4", { class: "ihead-sub" }, g.channel, h("span", { class: "count" }, String(g.items.length))), ...g.items.map(row)])] : []))
       : h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"));
     const workingList = working.length ? h("div", { class: "ilist" }, head2("Working", working.length),
       ...working.map((w) => card(`wk-${w.id}`, w, taskTitle(w.task || ""), `Waiting for the run to finish · ${w.label || "working"}`,
@@ -1643,16 +1702,17 @@
     const auto = state.auto_recent || [];
     const g = state.gate || {};
     return [np > 1 ? h("div", { class: "acts" }, btn(`Allow ${np} one by one`, "btn-primary", () => openPerms())) : null, list,
-      h("p", { class: "keys muted small" }, "J K move · A approve · R reject · Enter suggested · E open"),
+      h("p", { class: "keys muted small" }, "J K move · A approve (a draft only after it has been in view a moment, one at a time) · R reject · Enter takes the suggestion on a decision · E open"),
       workingList,
-      older.length ? section("recent", "Done, accepted by the office", older.length, ...older.map(doneCard)) : null,
-      auto.length ? section("auto", "Recently auto-approved", auto.length, ...auto.map(autoCard)) : null,
-      jobs.length ? section("prs", "Office PRs", jobs.length, ...jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
-        `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
-        j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : []))) : null,
-      section("digest", "Digest", null,
-        h("p", { class: "muted" }, g.open ? `Self-start on until ${(state.usage || {}).limit}% of the plan.` : `Self-start stopped: ${g.why}.`),
-        state.digest ? h("div", { class: "text digest" }, state.digest.text) : h("p", { class: "empty" }, "The first digest is written at 08:00."))];
+      section("history", "History", older.length + auto.length + jobs.length,
+        older.length ? section("recent", "Done, accepted by the office", older.length, ...older.map(doneCard)) : null,
+        auto.length ? section("auto", "Recently auto-approved", auto.length, ...auto.map(autoCard)) : null,
+        jobs.length ? section("prs", "Office PRs", jobs.length, ...jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
+          `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
+          j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : []))) : null,
+        section("digest", "Digest", null,
+          h("p", { class: "muted" }, g.open ? `Self-start on until ${(state.usage || {}).limit}% of the plan.` : `Self-start stopped: ${g.why}.`),
+          state.digest ? h("div", { class: "text digest" }, state.digest.text) : h("p", { class: "empty" }, "The first digest is written at 08:00.")))];
   }
 
   // ---------- the permission queue (Ben 2026-12-13: "one tap, a list of all of them that automatically go to the
@@ -1860,7 +1920,17 @@
     if (k === "j" || (k === "arrowdown" && cur === e.target)) { e.preventDefault(); rows[Math.min(i + 1, rows.length - 1)].focus(); }
     else if (k === "k" || (k === "arrowup" && cur === e.target)) { e.preventDefault(); rows[Math.max(i - 1, 0)].focus(); }
     else if (!item) return;
-    else if (k === "a") { e.preventDefault(); if (item.type === "perm") takeRec(item); else decide([item], "approve"); }
+    else if (k === "a") {
+      e.preventDefault();
+      if (item.type === "perm") { takeRec(item); return; }
+      if (e.repeat) return;                                   // a held key approves nothing
+      if (Inbox.isOutward(item)) {
+        const g = Inbox.approveGate(item, { now: performance.now(), seenSince: seen.since(seenKey(item)), repeat: e.repeat, armed: keys.armed() });
+        if (!g.ok) { toast(`Not approved: ${g.why}`, null); return; }
+        keys.spent();                                         // the next outward approve needs this key released first
+      }
+      decide([item], "approve");
+    }
     else if (k === "r") { e.preventDefault(); if (item.type === "perm") permRow(item, "deny"); else if (item.type !== "ask") askReason(item); }
     else if (k === "e") { e.preventDefault(); expand(item); }
     else if (k === "enter" && e.target === cur) { e.preventDefault(); takeRec(item); }
