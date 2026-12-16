@@ -533,3 +533,25 @@ and `wait_at`.
 
 Switch: `"wait_structured": false` in `autopilot.json` restores the old rules (daily re-check, any named role
 finishing wakes the item). Code: `quiet.py` (`parse_wait`, `ready`, `wakes`), tests: `test_waiting.py`.
+
+## Chain budgets (2026-12-16)
+
+The 72 h log showed 558 NEXT additions and workers handing work back and forth with no end. Every autonomous task now
+belongs to a root (an objective), kept in `state.json["roots"]` and as `root=` on backlog lines. NEXT lines, ASK and
+HANDOFF items, proposals, triggers caused by the same objective and swarm members inherit the root. Each run after the
+root's first claims one unit of its allowance: Ben's task 6, a trigger 3, a self-start 2, a standalone approved proposal
+3, an old item with no root 2. The claim is made and saved just before the process starts, so a crash can cost a unit
+but never grant one. A refused start gives its unit back.
+
+When a root is used up, its continuations park: they stay in the backlog (skipped), a refused NEXT, ASK or HANDOFF is
+kept in the root's `parked` list, and `root-exhausted` is logged once with no push. Approving a proposal does not reset
+its root; a proposal from a used-up chain cannot be approved, give the work to a worker as a task instead. Ben's own
+tasks always start a fresh root and are never blocked. Roots are dropped 7 days after their last activity when nothing
+of theirs is queued, waiting or running.
+
+Self-starts: one at a time, at most `selfstart_daily_max` (20) self-start roots office-wide in any rolling 24 h, the
+role with the fewest today goes first, and the 6 h per-role gap stays. A self-start whose first report line
+near-duplicates a root from the last 24 h is treated as that root (`self-dup`), and the prompt lists used-up objectives
+to avoid.
+
+Switch off with `"lineage": false` in `autopilot.json`. Code: `lineage.py`; tests: `test_lineage.py`.

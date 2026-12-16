@@ -72,7 +72,7 @@ def main_checkout(path):
 # source and dedup key; Ben can edit the file by hand and lines without the comment still work.
 
 META = re.compile(r"\s*<!--\s*(.*?)\s*-->\s*$")
-EXTRA_META = ("depth", "thread", "frm", "wait", "woke", "wn", "wpark", "wfp", "wseen")   # wait: when a waiting item was last checked; wn/wpark/wfp/wseen: unchanged checks, parked text sig, file fingerprint, last wake event
+EXTRA_META = ("depth", "thread", "frm", "wait", "woke", "wn", "wpark", "wfp", "wseen", "root")   # wait: when a waiting item was last checked; wn/wpark/wfp/wseen: unchanged checks, parked text sig, file fingerprint, last wake event
 
 
 def new_id():
