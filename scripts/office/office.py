@@ -881,7 +881,9 @@ class Office:
             items.insert(0, item) if top else items.append(item)
             self._backlog_write(rid, items)
         if new and item.get("src") in WAKE_SRC and rid in self.roles:   # news from a co-worker or a trigger
-            self.wake(rid, f"{item['src']} from a co-worker" if item["src"] in PARTNER_SRC else "a trigger fired")
+            self.wake(rid, f"{item['src']} from a co-worker" if item["src"] in PARTNER_SRC else "a trigger fired",
+                      source="handoff" if item["src"] in PARTNER_SRC else "trigger", frm=item.get("frm"),
+                      event=item["id"])
 
     def backlog_add(self, rid, text, src="backlog", key=None, top=False):
         self._bl_check(rid)
@@ -904,6 +906,10 @@ class Office:
                 item["wait"] = int(now())
         if waits:
             item.setdefault("wait", int(now()))
+            if self._structured():
+                fp = self._fingerprint(rid, self._wait_spec(rid, item))
+                if fp:
+                    item["wfp"] = fp
         self._remember(rid, text)
         self.backlog_put(rid, item, top=top)
         self.log(ev="backlog-add", role=rid, src=src, key=key, id=item["id"],
@@ -922,11 +928,55 @@ class Office:
         r.append([now(), ap.clip(text, 600)])
         self.recent[rid] = r[-60:]
 
+    def _structured(self):
+        return bool(self.cfg.get("wait_structured", True))
+
+    def _wait_spec(self, rid, it):
+        """The wait as a dict {kind, at, ben, roles, paths, words}: a dict already on the item, or its text read now."""
+        if isinstance(it.get("wait"), dict):
+            return qt.parse_wait(it["wait"])
+        return qt.parse_wait(self._waits(it), {r: x["name"] for r, x in self.roles.items()}, rid)
+
+    def _cwd_of(self, rid):
+        return Path(os.path.expanduser(self.roles[rid].get("cwd") or str(self.home / rid))) if rid in self.roles else self.home
+
+    def _fingerprint(self, rid, spec):
+        """A short token for the files a wait names (size and mtime; 'none' while missing); '' when it names none."""
+        if not spec.get("paths"):
+            return ""
+        cwd, parts = self._cwd_of(rid), []
+        for p in spec["paths"]:
+            f = Path(os.path.expanduser(p))
+            f = f if f.is_absolute() else cwd / f
+            try:
+                st = f.stat()
+                parts.append(f"{p}:{st.st_mtime_ns}:{st.st_size}")
+            except OSError:
+                parts.append(f"{p}:none")
+        return qt.sig("|".join(parts))
+
     def _ready(self, rid, it):
-        """A waiting item may run: something woke it, its date came, or a day passed since it was last checked."""
+        """A waiting item may run: something woke it, its date came, or its kind's own rule says so. Structured waits
+        (wait_structured, default on) never poll a known dependency: time sleeps until its moment, ben and handoff
+        wait for that news, file for a changed fingerprint, unknown backs off at 6 h, 24 h, 72 h and then parks."""
         cond = self._waits(it)
         if not cond:
             return True
+        if self._structured():
+            spec = self._wait_spec(rid, it)
+            fp = self._fingerprint(rid, spec)
+            if spec["paths"] and not it.get("wfp"):      # no baseline (an old item): a file newer than the last check
+                since, changed = float(it.get("wait") or it.get("t") or 0), False
+                cwd = self._cwd_of(rid)
+                for p in spec["paths"]:
+                    f = Path(os.path.expanduser(p))
+                    try:
+                        changed = changed or (f if f.is_absolute() else cwd / f).stat().st_mtime > since
+                    except OSError:
+                        pass
+            else:
+                changed = bool(fp) and fp != it.get("wfp")
+            return qt.ready(spec, it, now(), changed)
         day = qt.date_of(cond)
         if day:
             return now() >= day                  # a dated item sleeps until its day, whatever else happens
@@ -934,7 +984,7 @@ class Office:
             return True
         if now() - float(it.get("wait") or it.get("t") or 0) >= qt.RECHECK_S:
             return True
-        cwd = Path(os.path.expanduser(self.roles[rid].get("cwd") or str(self.home / rid))) if rid in self.roles else self.home
+        cwd = self._cwd_of(rid)
         since = float(it.get("wait") or it.get("t") or 0)
         for p in qt.paths(cond):
             f = Path(os.path.expanduser(p))
@@ -946,29 +996,70 @@ class Office:
                 pass
         return False
 
-    def wake(self, rid, why, only=None):
-        """Mark a role's waiting items ready (all, or those `only` picks) so the next free desk runs them."""
+    def _wait_info(self, rid, it):
+        """What the page shows for a waiting item: its kind, whether it is parked, and when it sleeps until."""
+        if not self._waits(it) or not self._structured():
+            return {}
+        spec = self._wait_spec(rid, it)
+        return {"wait_kind": spec["kind"], "parked": qt.parked(it), "wait_at": spec["at"]}
+
+    def wake(self, rid, why, only=None, source=None, frm=None, event=None, text=""):
+        """Mark a role's waiting items ready so the next free desk runs them. `only` picks items (legacy); `source`
+        (ben | handoff | result | trigger) lets each item's kind decide, so a time or Ben wait ignores an unrelated
+        role finishing. `event` is consumed once per item: the same event again wakes nothing."""
         if rid not in self.roles:
             return 0
+        structured = self._structured()
         with self.lock:
             items, n = self.backlog(rid), 0
             for it in items:
-                if self._waits(it) and not it.get("woke") and (only is None or only(it)):
-                    it["woke"], n = str(int(now())), n + 1
+                if not self._waits(it) or it.get("woke") or (only is not None and not only(it)):
+                    continue
+                if structured:
+                    if event and it.get("wseen") == event:
+                        continue
+                    spec = self._wait_spec(rid, it)
+                    if source and not qt.wakes(spec, source, frm, text, now()):
+                        continue
+                    if not source and spec["at"] is not None and now() < spec["at"]:
+                        continue                 # a dated item sleeps until its moment, whatever else happens
+                    if event:
+                        it["wseen"] = str(event)
+                it["woke"], n = str(int(now())), n + 1
             if n:
                 self._backlog_write(rid, items)
         if n:
             self.log(ev="backlog-wake", role=rid, why=why, n=n)
         return n
 
-    def _wake_related(self, rid):
-        """A finished run of `rid`: wake other roles' items whose condition names it (by id or name)."""
+    def _wait_unchanged(self, rid, it, why):
+        """A woken check found the same thing missing: count it, move the file baseline, park an unknown wait after
+        its third backoff (6 h, 24 h, 72 h). The item then waits for its kind's own news."""
+        spec = self._wait_spec(rid, it)
+        upd = qt.unchanged(spec, it)
+        fp = self._fingerprint(rid, spec)
+        if fp:
+            it["wfp"] = fp
+        it["wn"] = str(upd["wn"])
+        self.log(ev="wait-unchanged", role=rid, id=it.get("id"), kind=spec["kind"], n=upd["wn"], why=ap.clip(why, 160))
+        if upd["park"]:
+            it["wpark"] = qt.sig(it.get("text"))
+            self.log(ev="wait-park", role=rid, id=it.get("id"), kind=spec["kind"], n=upd["wn"])
+
+    def _wake_related(self, rid, text=""):
+        """A finished run of `rid`: wake other roles' items whose condition names it (by id or name). Structured: only
+        a handoff-kind item naming `rid`, and only when the result mentions the item's key words."""
         names = {rid.lower(), self.roles[rid]["name"].lower()} if rid in self.roles else {rid.lower()}
         pat = re.compile(r"\b(?:" + "|".join(re.escape(x) for x in names) + r")(?:'s)?\b", re.I)
+        who = self.roles.get(rid, {}).get("name", rid)
         for other in self.roles:
-            if other != rid:
-                self.wake(other, f"{self.roles.get(rid, {}).get('name', rid)} finished a task",
-                          only=lambda it: bool(pat.search(self._waits(it) or "")))
+            if other == rid:
+                continue
+            if self._structured():
+                self.wake(other, f"{who} finished a task", only=lambda it: bool(pat.search(self._waits(it) or "")),
+                          source="result", frm=rid, text=text, event=f"res:{rid}:{qt.sig(text)}")
+            else:
+                self.wake(other, f"{who} finished a task", only=lambda it: bool(pat.search(self._waits(it) or "")))
 
     def cooled(self, rid):
         return self.cool.get(rid, 0) > now()
@@ -1238,7 +1329,8 @@ class Office:
         with self.lock:
             w.inbox.append(task if origin == BEN else {"text": task, "origin": origin})
             if wake:     # Ben's own words (page, MCP, an answer): his news may be what an item waits on
-                threading.Thread(target=self.wake, args=(rid, "a message from Ben"), daemon=True).start()
+                threading.Thread(target=self.wake, args=(rid, "a message from Ben"),
+                                 kwargs={"source": "ben", "event": f"ben:{int(now() * 1000)}"}, daemon=True).start()
             w.waiting_ben, w.recommend, w.ask_ctx, w.ask_kind = None, None, None, None
             if rid not in self.order and not w.running:
                 self.order.append(rid)
@@ -1257,7 +1349,8 @@ class Office:
             if w.running and w.task and not w.ask_fixing:   # after a result its stdin is closed; then the message becomes the next task
                 self._send(w, "Message from Ben (CEO), mid-task: " + text)
                 self._push_event(rid, {"kind": "ben", "text": text[:600]})
-                threading.Thread(target=self.wake, args=(rid, "a message from Ben"), daemon=True).start()
+                threading.Thread(target=self.wake, args=(rid, "a message from Ben"),
+                                 kwargs={"source": "ben", "event": f"ben:{int(now() * 1000)}"}, daemon=True).start()
                 return {"delivered": "now"}
         self.assign(rid, "Message from Ben (CEO): " + text, wake=True)
         return {"delivered": "queued as next task"}
@@ -2625,12 +2718,14 @@ class Office:
         still = re.search(r"^\W*WAITING:\s*(.+)$", text or "", re.M)
         if still and w.origin not in (BEN, None) and w.item and self._waits(w.item):
             it = {k: v for k, v in w.item.items() if k != "woke"}
-            it["wait"] = int(now())              # back to waiting: next wake or tomorrow's check
+            it["wait"] = int(now())              # back to waiting: its kind's next wake, never a quick re-check
+            if self._structured():
+                self._wait_unchanged(rid, it, still.group(1))
             self.backlog_put(self._bl_of(rid, w.item), it)
             self.log(ev="still-waiting", role=rid, why=ap.clip(still.group(1), 200))   # no Done item: nothing done
             return
         if ok and not qt.blocked(text):
-            self._wake_related(rid)
+            self._wake_related(rid, text)
         # A background turn (its task already reported) keeps the task's origin: before 2026-12-14 it fell back to
         # BEN, so a backlog task's later turns skipped the usage gate in manager review and read as Ben's work.
         task, origin = (w.task, w.origin) if w.origin is not None or not w.bg else w.bg
@@ -2715,7 +2810,7 @@ class Office:
                 body = (f"Reply from {name} ({rid}) to your ASK \"{ap.clip(th['text'], 300)}\":\n{ap.clip(text, 3000)}"
                         "\nCarry on with the work that needed it. This reply comes from a co-worker, not Ben.")
                 self.backlog_put(th["from"], {"id": ap.new_id(), "text": body, "src": "reply", "t": now(),
-                                              "depth": th["depth"], "thread": th["id"]}, top=True)
+                                              "depth": th["depth"], "thread": th["id"], "frm": rid}, top=True)
             if th.get("project"):
                 self._project_log(th["project"], f"{name} {'answered' if th['kind'] == 'ask' else 'finished'} "
                                                  f"{self.roles.get(th['from'], {}).get('name', th['from'])}'s "
@@ -4043,7 +4138,8 @@ class Office:
              "ask_kind": w.ask_kind if w.waiting_ben else None, "ask_cmds": self._ask_cmds(rid) if w.waiting_ben else None, "auto_perms": list(w.auto_perms)[::-1],
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
-             "backlog": [dict(x, waits=self._waits(x), ready=self._ready(rid, x)) for x in self.backlog(rid)[:30]],
+             "backlog": [dict(x, waits=self._waits(x), ready=self._ready(rid, x), **self._wait_info(rid, x))
+                         for x in self.backlog(rid)[:30]],
              "cooldown_until": self.cool.get(rid) if self.cooled(rid) else None, "tools": r["tools"],
              "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()),
                                   cards=perm_cards(w.perm_request)) if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,

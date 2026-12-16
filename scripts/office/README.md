@@ -490,3 +490,29 @@ are refused (Codex has no subagents).
   since a headless turn has no one to approve them.
 - Config (`autopilot.json`): `codex_bin` (default: the CLI inside ChatGPT.app on the SSD), `codex_max_pct`. A role
   `model:` that starts with `gpt` is passed to Codex; anything else uses Codex's own default model.
+
+## Deterministic waiting (2026-12-16)
+
+A backlog item that waits on a condition ("once the tester's handoff is recorded") is now read into a kind, and the
+kind alone decides when it may run again. No model call is made to find out. The item still starts with the
+WAIT_CHECK prompt when it does run, and still ends `WAITING: <what is missing>` when nothing changed.
+
+- `time` ("on or after 2027-01-22", "04:33 on 2026-12-15", ISO datetimes, local time zone): sleeps until then. Wakes,
+  Ben's messages and files do not touch it before that. After it, the first check is free, then the unknown backoff.
+- `ben` (needs Ben: "confirmed", "approval", "allowlist", a CSV or export he supplies, "sign in", "his answer"):
+  wakes only when Ben messages that role or answers its ask, or when a file it names changes. Never on a daily
+  re-check, never because another role finished.
+- `handoff` (names a role or worker: "the tester's handoff", "Mika answers"): wakes only when that role sends this
+  role a handoff, ask or reply, or finishes a task whose result mentions the item's key words.
+- `file` (a path): wakes when the file's fingerprint (size and mtime) changes.
+- `unknown`: re-checked after 6 h, 24 h and 72 h, then parked (log `wait-park`, shown as parked on the page). Only
+  Ben's message, a co-worker's handoff or an edit of the item's text wakes a parked item.
+
+A woken item whose check says WAITING logs `wait-unchanged` and follows the same rules again, so it is never re-run
+every few minutes. Each wake event is consumed once per item (`wseen`), so a duplicate or replayed event wakes
+nothing, and the counters live in the backlog file's meta comment (`wn`, `wpark`, `wfp`, `wseen`) so a restart keeps
+them. Old string waits are parsed the same way on the fly. `/api/state` backlog entries gain `wait_kind`, `parked`
+and `wait_at`.
+
+Switch: `"wait_structured": false` in `autopilot.json` restores the old rules (daily re-check, any named role
+finishing wakes the item). Code: `quiet.py` (`parse_wait`, `ready`, `wakes`), tests: `test_waiting.py`.
