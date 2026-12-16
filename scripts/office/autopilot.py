@@ -13,11 +13,14 @@ import time
 import urllib.request
 from pathlib import Path
 
+import routing
+
 HOMEDIR = Path.home()
 
 # ---------- config (private, outside the repo) ----------
 
 DEFAULTS = {
+    "routing_enforce": True,       # never lists (routing.py) reject routed tasks, proposals and handoffs; false = off
     "usage_limit_pct": 50,         # self-started work stops at this share of the weekly plan
     "pace_enabled": True,          # spread what is left of the week evenly over the days to the reset
     "pace_floor_pct": 1.0,         # the daily budget never drops under this, so there is always a little work
@@ -148,7 +151,10 @@ def parse_project(path):
     pid = fm.get("id") or path.stem
     if not members or not PROJECT_ID.match(pid):
         return None
-    return {"id": pid, "name": fm.get("name") or pid, "members": members, "path": str(path)}
+    pr = {"id": pid, "name": fm.get("name") or pid, "members": members, "path": str(path)}
+    if fm.get("owner"):
+        pr["owner"] = fm["owner"].strip()          # optional: the member who owns the project's deliverables
+    return pr
 
 
 def load_projects(folder):
@@ -567,10 +573,16 @@ def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
 ROUTE_MAX, TASK_MAX, WHY_MAX = 3, 1500, 200
 
 
-def parse_routing(text, roles):
+STATUSES = ("ok", "no_eligible_worker", "needs_input", "ben_only")
+
+
+def parse_routing(text, roles, registry=None):
     """The router's reply, validated. roles: {id: name}. Returns {"routes": [{role, task, why}], "none": str|None,
-    "dropped": [why]}. Unknown roles, repeats, empty tasks and anything past ROUTE_MAX are dropped (and said so);
-    tasks and reasons are cut to TASK_MAX / WHY_MAX. Raises ValueError when no JSON object can be read."""
+    "dropped": [why], "hire", "status", "question", "ben_steps", "rejected"}. Unknown roles, repeats, empty tasks and
+    anything past ROUTE_MAX are dropped (and said so); tasks and reasons are cut to TASK_MAX / WHY_MAX. With a
+    registry (routing.build_registry), an assignment whose task needs something on that worker's never list is also
+    dropped, with its reason in "rejected". status is ok | no_eligible_worker | needs_input | ben_only; an empty answer
+    with one of the last three is a valid reply, not an error. Raises ValueError when no JSON object can be read."""
     s = text or ""
     start, end = s.find("{"), s.rfind("}")
     if start < 0 or end <= start:
@@ -602,10 +614,25 @@ def parse_routing(text, roles):
         else:
             seen.add(rid)
             routes.append({"role": rid, "task": task[:TASK_MAX], "why": why[:WHY_MAX]})
+    rejected = []
+    if registry is not None and routes:
+        routes, rej = routing.validate_routes(registry, routes)
+        rejected = [{"role": r, "why": w} for r, w in rej]
+        dropped += [f"{r}: {w}" for r, w in rej]
     none = data.get("none")
     none = " ".join(str(none).split())[:300] if none and not routes else None
     hire = data.get("hire") if isinstance(data.get("hire"), dict) else None
-    return {"routes": routes, "none": none, "dropped": dropped, "hire": hire}
+    status = str(data.get("status") or "ok").strip().lower()
+    status = status if status in STATUSES else "ok"
+    question = " ".join(str(data.get("question") or "").split())[:300] or None
+    steps = data.get("ben_steps")
+    steps = [" ".join(str(x).split())[:300] for x in steps if str(x).strip()][:6] if isinstance(steps, list) else []
+    if routes and status != "ok":
+        status = "ok"                              # it did assign someone: that is the answer
+    if not routes and rejected and status == "ok":
+        status = "ben_only" if steps else "no_eligible_worker"
+    return {"routes": routes, "none": none, "dropped": dropped, "hire": hire, "status": status,
+            "question": question, "ben_steps": steps, "rejected": rejected}
 
 
 def text_problems(*texts):

@@ -490,3 +490,26 @@ are refused (Codex has no subagents).
   since a headless turn has no one to approve them.
 - Config (`autopilot.json`): `codex_bin` (default: the CLI inside ChatGPT.app on the SSD), `codex_max_pct`. A role
   `model:` that starts with `gpt` is passed to Codex; anything else uses Codex's own default model.
+
+## Routing and ownership (Delphi round 1)
+
+`routing.py` builds a capability registry from the role files and one validator is used by the idea router, approved
+proposals and ASK/HANDOFF lines. Each worker gets aliases (name, id, title words), a `can` list and a `never` list. Add
+`can:` / `never:` lines to a role's frontmatter to set them by hand; otherwise `never` is read from the brief
+("never upload, post or send ...") and from the draft-only limits.
+
+- The router now names the deliverable, picks one accountable owner (up to two more only for independent work) and
+  splits preparation from execution: the outward step (upload, post, send, publish, pay, sign up, merge) goes in
+  `ben_steps` for Ben. It replies with a `status` of `ok`, `needs_input`, `ben_only` or `no_eligible_worker`; an empty
+  answer with a status is valid. It may still propose a hire.
+- An assignment whose task asks for something on that worker's never list is dropped with a reason (log `route-reject`).
+  The never list beats keyword similarity.
+- An approved proposal picks its owner by precedence: Ben's pick if eligible; the project owner (an optional `owner:`
+  line in the project file); the recipient the proposer named, if eligible; a unique registry match; otherwise the card
+  says "pick an owner" and approving without a pick fails. The proposer gets no preference. The page data carries
+  `owner`, `owner_why` and `owner_options`; the owner is checked again at approve (log `proposal-owner`). Auto-approval of
+  a worker's own proposal now also needs that worker to be the owner.
+- ASK/HANDOFF to names that are not workers ("manager", "game-designer") are never queued; the Done item says so.
+  A HANDOFF that needs a banned action is refused. Known non-partner targets still become proposals.
+
+Switch off: `"routing_enforce": false` in autopilot.json lifts every never list; to loosen one worker, add `can: <action>` to its role file.

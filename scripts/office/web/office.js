@@ -1185,7 +1185,7 @@
     if (item.type === "queue") return api("POST", `/api/queue/${action}`, { id: item.q.id, reason })
       .then((d) => { if (!d.ok) throw new Error(clip(d.output, 160) || "Refused"); });
     if (item.type === "done") return api("POST", `/api/done/${action}`, { id: item.d.id, text: reason });
-    if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.runBy || item.p.role });
+    if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.runBy || null });
     return Promise.reject(new Error("not a decision"));
   }
 
@@ -1354,8 +1354,10 @@
     }
     const sel = h("select", { "aria-label": "Run by", "data-keep": `runby-${item.p.id}`,
       on: { change: () => { item.runBy = sel.value; runBy[item.p.id] = sel.value; } } },
-      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === (runBy[item.p.id] || item.p.role) ? "" : null }, w.name)));
-    return [h("div", { class: "text" }, clip(item.p.text, 2000)), h("label", { class: "field" }, h("span", {}, "Run by"), sel)];
+      ...(item.p.owner ? [] : [h("option", { value: "", selected: runBy[item.p.id] ? null : "" }, "Pick an owner")]),
+      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === (runBy[item.p.id] || item.p.owner) ? "" : null }, w.name)));
+    sel.addEventListener("change", () => { item.runBy = sel.value || null; });
+    return [h("div", { class: "text" }, clip(item.p.text, 2000)), item.p.owner_why ? h("p", { class: "muted small" }, `Owner: ${item.p.owner ? nameOf(item.p.owner) + ", " : ""}${item.p.owner_why}`) : null, h("label", { class: "field" }, h("span", {}, "Run by"), sel)];
   }
 
   // Phone: swipe right approves, left rejects (with the suggested reason). The suggested side is hinted.
@@ -1576,7 +1578,8 @@
     return h("div", { class: "idea-plan" },
       h("p", { class: "muted small" }, clip(idea.text, 160)),
       ...cards,
-      idea.none ? h("div", { class: "card idea-card" }, h("p", {}, `No worker fits. ${idea.none}`)) : null,
+      idea.none ? h("div", { class: "card idea-card" }, h("p", {}, idea.answer === "no_eligible_worker" || !idea.answer ? `No worker fits. ${idea.none}` : idea.none)) : null,
+      idea.ben_steps && idea.ben_steps.length ? h("div", { class: "card idea-card" }, h("p", { class: "muted small" }, "Your steps"), ...idea.ben_steps.map((t) => h("p", {}, t))) : null,
       !keep.length && !idea.none && !idea.hire ? h("p", { class: "muted small" }, "Everyone removed.") : null,
       pick ? pick.node : null,
       keep.length ? h("div", { class: "acts" }, send) : null,

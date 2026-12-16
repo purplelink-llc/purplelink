@@ -44,6 +44,7 @@ import hourly  # noqa: E402
 import bencmd  # noqa: E402
 import quiet as qt  # noqa: E402
 import swarm as sw  # noqa: E402
+import routing  # noqa: E402
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
 REPO = Path(os.environ.get("OFFICE_REPO", HERE.parent.parent))
 QUEUE_DIR = Path(os.environ.get("OFFICE_QUEUE_DIR", Path.home() / ".purplelink" / "queue"))
@@ -184,16 +185,28 @@ NO_CI = "waiting for Ben: no CI"
 DENIAL_CAP = 3               # runs in a row that hit a denial or a block: the worker is held and Ben gets one push
 AUTO_RECENT_S = 48 * 3600    # the "Recently auto-approved" list on the page
 
-ROUTER_PROMPT = """You route one idea from Ben, the CEO, to the workers of his office. Pick the fewest workers who can
-act on it: 1 to 3, only workers whose role covers the work. Write each one a task it can finish in one sitting, inside
-its own role and draft-only: nothing is posted, sent, published, bought, merged or signed up for by the worker; code
-goes on a branch. Be concrete: name the product, the files or channel, and what done looks like. Use partners
-together when the idea spans their roles.
+ROUTER_PROMPT = """You route one idea from Ben, the CEO, to the workers of his office. First name the deliverable (what
+exists when it is done) and the capabilities it needs. Then pick ONE accountable owner: the worker whose role covers
+that deliverable. Add a second or third worker (3 at most) only for a separate deliverable that does not depend on the
+owner's. Write each one a task it can finish in one sitting, inside its own role and draft-only: nothing is posted,
+sent, published, bought, merged, uploaded or signed up for by the worker; code goes on a branch. Be concrete: name the
+product, the files or channel, and what done looks like.
 
-Never answer that nothing fits. Try hard to delegate: pick the closest workers and write each task so it works for
-them (split the idea into the parts each one can do). When no worker reasonably covers the idea, also propose a new
-worker in "hire" (you may do both; Ben picks). A hire needs: a first name not used below and not one of {reserved};
-a short job title; a floor from the free-desk list that fits the work (or "new" with "floor_name" when every fitting
+Split preparation from execution. A worker prepares (titles, descriptions, copy, a checklist, a branch); the outward
+step itself (upload, post, send, publish, pay, sign up, merge) is never a worker's task. List it in "ben_steps" as one
+short line for Ben. Example: "upload 3 videos" gives the channels worker the titles, descriptions and an upload
+checklist, and "Upload the 3 videos to YouTube" goes in ben_steps. Each worker line below ends with what it must never
+do: never give it a task that needs that, however well the topic matches.
+
+Always reply with a status:
+- "ok": at least one assignment (ben_steps may come with it).
+- "needs_input": you cannot tell who owns it (two workers fit equally, or the product is unclear). Put one short
+  question in "question" and leave assignments empty.
+- "ben_only": nothing here is a worker's job, only Ben's own steps. List them in "ben_steps".
+- "no_eligible_worker": nobody listed can do it. Leave assignments empty. You may also propose a hire.
+Do not stretch a worker to cover work outside its role; an empty answer with a clear status is correct. When no worker
+reasonably covers the idea and a new worker would own it, also propose that worker in "hire" (Ben picks). A hire
+needs: a first name not used below and not one of {reserved}; a short job title; a floor from the free-desk list that fits the work (or "new" with "floor_name" when every fitting
 floor is full); a breed and an outfit from the lists; a one-line persona; a brief of 3 to 8 short lines saying what
 it owns and how it works (the office adds the hard limits); a preset (reader, editor or builder); and up to 4 seeds,
 the first one being the idea itself written as a task for the new worker.
@@ -205,7 +218,9 @@ work that splits into parallel parts touching different files (size = 1 to 3 tea
 same-file edits or small jobs; leave "shape" null then.
 
 Reply with JSON only, no prose and no code fence:
-{{"assignments": [{{"role": "<worker id>", "task": "<the task, written to that worker>", "why": "<one line>"}}],
+{{"status": "ok|needs_input|ben_only|no_eligible_worker", "question": null or "<one question for Ben>",
+ "ben_steps": ["<an outward step only Ben takes>"],
+ "assignments": [{{"role": "<worker id>", "task": "<the task, written to that worker>", "why": "<one line>"}}],
  "shape": null or {{"name": "fanout|best|squad", "size": 0, "why": "<one line>"}},
  "hire": null or {{"name": "", "title": "", "room": "<floor id or new>", "floor_name": "", "breed": "", "outfit": "",
           "persona": "", "brief": "", "preset": "", "seeds": ["<the idea, as a task>"], "why": "<one line>"}}}}
@@ -1284,13 +1299,24 @@ class Office:
 
     # --- ideas: Ben's idea, routed by one plan-billed model call, sent only on his tap ---
     def roster(self):
-        lines = []
+        lines, reg = [], self.registry()
         for rid, r in self.roles.items():
             first = next((x.strip().lstrip("#-* ").strip() for x in r["brief"].splitlines()
                           if x.strip() and not x.strip().startswith("#")), "")
+            nv = reg.get(rid, {}).get("never") or []
             lines.append(" | ".join([rid, r["name"], r.get("title") or "", self.room_name(r.get("room")),
-                                     ",".join(self.reachable(rid)) or "-", ap.clip(first, 160)]))
+                                     ",".join(self.reachable(rid)) or "-", ap.clip(first, 160)])
+                         + (f" | never: {', '.join(nv).replace('signup', 'sign up')}" if nv else ""))
         return "\n".join(lines)
+
+    def registry(self):
+        """The capability registry (routing.py), rebuilt from the loaded roles and projects each time: cheap, and a
+        reloaded role file or project owner takes effect at once."""
+        reg = routing.build_registry(self.roles, self.projects)
+        if not self.cfg.get("routing_enforce", True):      # autopilot.json: "routing_enforce": false lifts every never list
+            for w in reg.values():
+                w["never"] = []
+        return reg
 
     def route_idea(self, text):
         """One short Sonnet call through the plan (same CLI and billing checks as the workers), no tools. The result
@@ -1346,24 +1372,33 @@ class Office:
                 raise ValueError("router run was not billed to the claude.ai plan")
             if result is None:
                 raise ValueError("router gave no answer")
-            r = ap.parse_routing(result, {rid: x["name"] for rid, x in self.roles.items()})
+            r = ap.parse_routing(result, {rid: x["name"] for rid, x in self.roles.items()}, self.registry())
             hire = None
             if isinstance(r.get("hire"), dict):
                 try:
                     hire = self.check_hire(r["hire"], text)
                 except ValueError as ex:
                     r["dropped"].append(f"the new worker it suggested: {ex}")
-            if not r["routes"] and not hire:
+            if not r["routes"] and not hire and r["status"] == "ok":
                 raise ValueError("the router gave neither a worker nor a hire" +
                                  (": " + "; ".join(r["dropped"]) if r["dropped"] else "") + ". Try rewording the idea.")
         finally:
             self.router_lock.release()
+        why_none = None
+        if not r["routes"] and r["status"] != "ok":
+            why_none = r["question"] or "; ".join(x["why"] for x in r["rejected"]) or {
+                "ben_only": "These steps are yours, no worker is needed.",
+                "needs_input": "I need one answer before I can pick an owner.",
+                "no_eligible_worker": "Nobody in the office can take this."}[r["status"]]
         idea = {"id": ap.new_id(), "text": text, "t": now(), "status": "proposed", "routes": r["routes"],
-                "none": None, "hire": hire, "dropped": r["dropped"], "sent": [], "shape": sw.suggestion(result)}
+                "none": why_none, "hire": hire, "dropped": r["dropped"], "sent": [], "shape": sw.suggestion(result),
+                "answer": r["status"], "question": r["question"], "ben_steps": r["ben_steps"]}
         with self.lock:
             self.ideas.append(idea)
+        for x in r["rejected"]:
+            self.log(ev="route-reject", kind="idea", id=idea["id"], role=x["role"], why=x["why"])
         self.log(ev="idea", id=idea["id"], state="proposed", roles=[x["role"] for x in r["routes"]],
-                 dropped=r["dropped"])
+                 dropped=r["dropped"], answer=r["status"])
         self.save()
         self.broadcast()
         return idea
@@ -2649,9 +2684,15 @@ class Office:
         self._links_out(w, d, m["links"], text)
         for pr in m["proposals"]:
             title, _, brief = pr["text"].partition("::")
-            target = pr["role"] if pr["role"] in self.roles else rid
-            p = {"id": ap.new_id(), "from_role": rid, "role": target, "title": title.strip()[:200],
-                 "text": (brief.strip() or title.strip())[:3000], "t": now(), "status": "pending"}
+            named = pr["role"] in self.roles
+            target = pr["role"] if named else rid
+            p = {"id": ap.new_id(), "from_role": rid, "role": target, "role_explicit": named,
+                 "title": title.strip()[:200], "text": (brief.strip() or title.strip())[:3000], "t": now(),
+                 "status": "pending"}
+            res = self._proposal_owner(p)
+            p.update(owner=res["owner"], owner_why=res["why"])
+            self.log(ev="proposal-owner", id=p["id"], phase="proposed", owner=res["owner"], by=res["by"],
+                     why=res["why"], frm=rid)
             self.proposals.append(p)
             self._proposal_auto(p)
         if m["branch"] and m["worktree"]:
@@ -2723,11 +2764,14 @@ class Office:
         depth = int((w.item or {}).get("depth") or 0) + 1
         notes = []
         for lk in links:
-            to = self._resolve(lk["target"])
+            st, got = routing.check_link(self.registry(), lk["target"], lk["text"], lk["kind"])
+            to = self._resolve(lk["target"]) or (got if st == "ok" else None)
             th = {"id": ap.new_id(), "kind": lk["kind"], "from": rid, "to": to or lk["target"], "text": lk["text"][:2000],
                   "t": now(), "depth": depth, "state": "waiting", "done_id": d["id"], "project": None}
             if not to or to == rid:
                 th.update(state="refused", why=f"no worker called {lk['target']!r}" if not to else "asked itself")
+            elif st == "blocked":
+                th.update(state="refused", why=got)
             elif to not in self.reachable(rid):
                 th.update(state="refused", why=f"{self.roles[to]['name']} is not a partner or project co-member; "
                                                "sent to Ben as a proposal")
@@ -2751,6 +2795,8 @@ class Office:
                 if th["project"]:
                     self._project_log(th["project"], f"{name} {lk['kind'].upper()} {self.roles[to]['name']}: "
                                                      f"{ap.clip(lk['text'], 300)}")
+            if st != "ok" or (th["state"] == "refused" and not to):
+                self.log(ev="route-reject", kind=lk["kind"], frm=rid, to=lk["target"], why=th.get("why") or got)
             self.links.append(th)
             self.log(ev="link", kind=th["kind"], frm=rid, to=th["to"], state=th["state"], depth=depth, id=th["id"],
                      why=th.get("why"))
@@ -2905,6 +2951,19 @@ class Office:
         self.broadcast()
         return {"ok": True, "status": d["status"]}
 
+    def _proposal_owner(self, p, pick=None):
+        """Who should own an approved proposal (routing.resolve_owner): Ben's pick, the project owner, the recipient
+        the proposer named, a unique registry match, else nobody ("pick an owner"). The proposer, as such, gets no
+        preference. A proposal made without a recipient defaults to its proposer in p["role"]; that default is not
+        a named recipient."""
+        recipient = p["role"] if p.get("role_explicit", True) else None
+        return routing.resolve_owner(self.registry(), f"{p['title']}. {p['text']}", pick=pick, proposer=p["from_role"],
+                                     recipient=recipient, projects=self.projects)
+
+    def _owner_view(self, p):
+        res = self._proposal_owner(p)
+        return {"owner": res["owner"], "owner_why": res["why"], "owner_options": res["options"]}
+
     def _proposal_auto(self, p):
         """A safe in-role proposal goes straight into the proposing worker's backlog (gated and counted like any
         backlog item); anything else stays for Ben."""
@@ -2913,6 +2972,15 @@ class Office:
         ok, why = ap.proposal_screen(p["title"], p["text"], p["from_role"], p["role"])
         if not ok:
             p["held_why"] = why
+            return False
+        text = f"{p['title']}. {p['text']}"
+        owner = p.get("owner")
+        if routing.blocked(self.registry(), p["role"], text):
+            p["held_why"] = f"{self.roles[p['role']]['name']} cannot take it: it needs " + \
+                            "/".join(routing.blocked(self.registry(), p["role"], text))
+            return False
+        if owner and owner != p["role"]:       # the proposer's own backlog is only for work that is theirs
+            p["held_why"] = f"belongs to {self.roles[owner]['name']} ({p.get('owner_why')})"
             return False
         try:
             item = self.backlog_add(p["role"], f"{p['title']}. {p['text']}" if p["text"] != p["title"] else p["title"],
@@ -3001,9 +3069,16 @@ class Office:
             if p["status"] != "pending":
                 raise ValueError(f"already {p['status']}")
             if action == "approve":
-                rid = role or p["role"]
+                res = self._proposal_owner(p, pick=role or None)
+                self.log(ev="proposal-owner", id=pid, phase="approve", owner=res["owner"], by=res["by"], why=res["why"],
+                         pick=role or None)
+                if not res["owner"]:
+                    names = ", ".join(self.roles[x]["name"] for x in res["options"] if x in self.roles)
+                    raise ValueError((res.get("error") or "pick an owner") + (f" (candidates: {names})" if names else "")
+                                     + "; the proposal stays pending")
+                rid = res["owner"]
                 self._worker(rid)
-                p["status"], p["role"] = "approved", rid
+                p["status"], p["role"], p["owner"], p["owner_why"] = "approved", rid, rid, res["why"]
             elif action == "reject":
                 p["status"] = "rejected"
             else:
@@ -4078,7 +4153,7 @@ class Office:
                     "gate": g, "self_start": self.cfg["self_start"] and not (self.home / "NO_SELF_START").exists(),
                     "done": [dict(d, suggest=suggest("done", d), cmd_view=self._cmd_view(d) if d.get("commands") else None)
                              for d in list(self.done)[-60:][::-1]],
-                    "proposals": [dict(p, suggest=suggest("proposal", p))
+                    "proposals": [dict(p, suggest=suggest("proposal", p), **self._owner_view(p))
                                   for p in self.proposals if p["status"] == "pending"][::-1],
                     "jobs": [{k: j.get(k) for k in ("id", "role", "branch", "state", "why", "pr_url", "done_id", "checks")}
                              for j in self.jobs if j["state"] not in ("merged", "closed", "cancelled")],
