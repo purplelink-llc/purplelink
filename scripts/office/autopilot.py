@@ -961,11 +961,15 @@ def ask_kind(text):
     return None
 
 
+# Outward verbs ASK_SCREEN does not list: a timeout answer must never carry one of these out (notification broker).
+AUTO_OUTWARD = re.compile(r"\b(upload|deploy|tweet|release|webhook|stripe|checkout|force[- ]push|git push|merge|ship|announce)\b", re.I)
+
+
 def can_autoresolve(kind, question, rec):
     """A routine ask with a recommendation and none of the screen words (money, posting, accounts, deleting...)."""
     if kind != "routine" or not rec:
         return False, "not marked routine" if kind != "routine" else "no recommendation"
-    hit = ASK_SCREEN.search(f"{question or ''} {rec}")
+    hit = ASK_SCREEN.search(f"{question or ''} {rec}") or AUTO_OUTWARD.search(f"{question or ''} {rec}")
     if hit:
         return False, f"mentions {hit.group(0).lower()!r}"
     return True, ""
