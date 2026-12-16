@@ -1,0 +1,152 @@
+// Tests for one-dollar.mjs (The One Dollar Experiment). Blobs and Stripe are in-memory stand-ins.
+// Run with: node --test netlify/tests/one-dollar.test.mjs
+
+import { test, beforeEach } from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { createHandler, checkoutMode, verifyStripeSignature, FEE_CENTS } from "../functions/one-dollar.mjs";
+
+function memoryStore() {
+  const data = new Map();
+  return {
+    data,
+    getStore: () => ({
+      get: async (k, o) => { const v = data.get(k); return v === undefined ? null : o?.type === "json" ? JSON.parse(v) : v; },
+      set: async (k, v) => { data.set(k, String(v)); },
+      setJSON: async (k, v) => { data.set(k, JSON.stringify(v)); },
+      delete: async (k) => { data.delete(k); },
+      list: async ({ prefix = "" } = {}) => ({ blobs: [...data.keys()].filter((k) => k.startsWith(prefix)).map((key) => ({ key })) }),
+    }),
+  };
+}
+
+const WHSEC = "whsec_test_secret";
+let mem, envVars, stripeCalls, clock, handler, limited;
+beforeEach(() => {
+  mem = memoryStore();
+  envVars = { ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_test_abc", ONE_DOLLAR_STRIPE_WEBHOOK_SECRET: WHSEC };
+  stripeCalls = [];
+  clock = Date.UTC(2026, 11, 15, 12);
+  limited = false;
+  const fetchFn = async (url, opts) => { stripeCalls.push({ url, opts }); return new Response(JSON.stringify({ id: "cs_test_x", url: "https://checkout.stripe.com/c/pay/cs_test_x" }), { status: 200 }); };
+  handler = createHandler({ getStore: mem.getStore, env: (k) => envVars[k], fetchFn, now: () => clock, overLimit: async () => limited });
+});
+
+const BASE = "https://purplelink.llc/.netlify/functions/one-dollar";
+const post = (body, headers = {}) => handler(new Request(BASE, { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0", ...headers }, body: JSON.stringify(body) }));
+const get = (q) => handler(new Request(`${BASE}?${q}`));
+const VID_A = "aaaaaaaa11112222", VID_B = "bbbbbbbb33334444";
+
+function signed(event, secret = WHSEC, t = Math.floor(clock / 1000)) {
+  const raw = JSON.stringify(event);
+  const sig = createHmac("sha256", secret).update(`${t}.${raw}`).digest("hex");
+  return handler(new Request(BASE, { method: "POST", headers: { "stripe-signature": `t=${t},v1=${sig}` }, body: raw }));
+}
+const paidEvent = (id, extra = {}, livemode = false) => ({
+  type: "checkout.session.completed", livemode,
+  data: { object: { id, payment_status: "paid", amount_total: 100, currency: "usd", payment_intent: `pi_${id.slice(-6)}`, metadata: { experiment: "one-dollar", vid: VID_B, ...extra } } },
+});
+
+test("mode: no key is off, test key is test, live key needs the switch", () => {
+  assert.equal(checkoutMode(() => ""), "off");
+  assert.equal(checkoutMode((k) => ({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_test_1" })[k]), "test");
+  assert.equal(checkoutMode((k) => ({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_live_1" })[k]), "off");
+  assert.equal(checkoutMode((k) => ({ ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_live_1", ONE_DOLLAR_LIVE: "on" })[k]), "live");
+});
+
+test("a live key without ONE_DOLLAR_LIVE never reaches Stripe", async () => {
+  envVars.ONE_DOLLAR_STRIPE_SECRET_KEY = "sk_live_real";
+  const r = await post({ action: "checkout", vid: VID_A });
+  assert.equal(r.status, 503);
+  assert.equal(stripeCalls.length, 0);
+});
+
+test("checkout creates a $1 session on the experiment's own key with the referral attached", async () => {
+  const r = await post({ action: "checkout", vid: VID_B, ref: "aaaaaaaa" });
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).url, "https://checkout.stripe.com/c/pay/cs_test_x");
+  const { opts } = stripeCalls[0];
+  assert.equal(opts.headers.Authorization, "Bearer sk_test_abc");
+  const form = new URLSearchParams(opts.body);
+  assert.equal(form.get("line_items[0][price_data][unit_amount]"), "100");
+  assert.equal(form.get("mode"), "payment");
+  assert.equal(form.get("metadata[ref]"), "aaaaaaaa");
+  assert.match(form.get("success_url"), /\/labs\/one-dollar\/thanks\/\?session_id=\{CHECKOUT_SESSION_ID\}$/);
+  assert.ok(mem.data.has(`k/${VID_B}`));
+});
+
+test("self-referral is dropped and rate limit is honoured", async () => {
+  await post({ action: "checkout", vid: VID_A, ref: "aaaaaaaa" });
+  assert.equal(new URLSearchParams(stripeCalls[0].opts.body).get("metadata[ref]"), null);
+  limited = true;
+  assert.equal((await post({ action: "checkout", vid: VID_A })).status, 429);
+});
+
+test("visits count once per browser; bots and QA are not counted; referrals are tracked", async () => {
+  await post({ action: "visit", vid: VID_A });
+  await post({ action: "visit", vid: VID_A });
+  await post({ action: "visit", vid: VID_B, ref: "aaaaaaaa" });
+  await post({ action: "visit", vid: "cccccccc55556666", qa: true });
+  await post({ action: "visit", vid: "dddddddd77778888" }, { "user-agent": "Googlebot/2.1" });
+  const s = await (await get("stats")).json();
+  assert.equal(s.visitors, 2);
+  assert.equal(s.referredVisitors, 1);
+});
+
+test("webhook records a paid test contribution once, gives a receipt number, and counts it apart from live", async () => {
+  assert.equal((await signed(paidEvent("cs_test_aaaaaaaaaaaa", { ref: "aaaaaaaa" }))).status, 200);
+  assert.deepEqual(await (await signed(paidEvent("cs_test_aaaaaaaaaaaa"))).json(), { duplicate: true });
+  clock += 1000;
+  await signed(paidEvent("cs_test_bbbbbbbbbbbb"));
+  const r = await (await get("receipt=cs_test_bbbbbbbbbbbb")).json();
+  assert.equal(r.number, 2);
+  assert.equal(r.mode, "test");
+  const s = await (await get("stats")).json();
+  assert.equal(s.test.contributors, 2);
+  assert.equal(s.test.referred, 1);
+  assert.equal(s.live.contributors, 0);
+  assert.equal(s.live.grossCents, 0);
+});
+
+test("live contributions produce gross, fee and net figures", async () => {
+  await signed(paidEvent("cs_live_aaaaaaaaaaaa", {}, true));
+  const s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 1);
+  assert.equal(s.live.grossCents, 100);
+  assert.equal(s.live.feesCents, FEE_CENTS);
+  assert.equal(s.live.netCents, 100 - FEE_CENTS);
+});
+
+test("bad signatures, stale timestamps, other products and unpaid sessions are not recorded", async () => {
+  assert.equal((await signed(paidEvent("cs_test_aaaaaaaaaaaa"), "whsec_wrong")).status, 400);
+  assert.equal((await signed(paidEvent("cs_test_aaaaaaaaaaaa"), WHSEC, Math.floor(clock / 1000) - 3600)).status, 400);
+  const other = paidEvent("cs_test_cccccccccccc"); other.data.object.metadata.experiment = "store";
+  await signed(other);
+  const unpaid = paidEvent("cs_test_dddddddddddd"); unpaid.data.object.payment_status = "unpaid";
+  await signed(unpaid);
+  const wrongAmount = paidEvent("cs_test_eeeeeeeeeeee"); wrongAmount.data.object.amount_total = 50;
+  await signed(wrongAmount);
+  assert.equal([...mem.data.keys()].filter((k) => k.startsWith("paid/")).length, 0);
+});
+
+test("a full refund removes the contribution from the totals", async () => {
+  await signed(paidEvent("cs_live_aaaaaaaaaaaa", { ref: "aaaaaaaa" }, true));
+  await signed({ type: "charge.refunded", livemode: true, data: { object: { refunded: true, payment_intent: "pi_aaaaaa" } } });
+  const s = await (await get("stats")).json();
+  assert.equal(s.live.contributors, 0);
+  assert.equal(s.live.refunds, 1);
+  assert.equal(s.live.referred, 0);
+  assert.equal((await (await get("receipt=cs_live_aaaaaaaaaaaa")).json()).refunded, true);
+});
+
+test("receipt is pending (404) until the webhook lands, and rejects junk ids", async () => {
+  assert.equal((await get("receipt=cs_test_zzzzzzzzzzzz")).status, 404);
+  assert.equal((await get("receipt=../../etc")).status, 400);
+});
+
+test("signature helper accepts any matching v1 among several", () => {
+  const raw = "{}", t = 1000;
+  const good = createHmac("sha256", "k").update(`${t}.${raw}`).digest("hex");
+  assert.equal(verifyStripeSignature(raw, `t=${t},v1=deadbeef,v1=${good}`, "k", t), true);
+  assert.equal(verifyStripeSignature(raw, `t=${t},v1=deadbeef`, "k", t), false);
+});

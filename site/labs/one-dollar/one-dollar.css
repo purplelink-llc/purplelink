@@ -1,0 +1,129 @@
+/* The One Dollar Experiment. Colours come from the site tokens in /styles.css, so dark (default) and light both work. */
+.od {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+.od-banner {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warn);
+  border-radius: 0.5rem;
+  color: var(--ink);
+  background: var(--purple-xlight);
+}
+.od-kicker {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.od h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  line-height: 1.05;
+  margin: 0 0 1rem;
+}
+.od-lead {
+  font-size: 1.15rem;
+  line-height: 1.6;
+  margin: 0 0 2rem;
+}
+.od-counter {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--panel);
+  margin-bottom: 1.5rem;
+}
+.od-raised {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 7vw, 3rem);
+  font-variant-numeric: tabular-nums;
+}
+.od-of {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--muted);
+}
+.od-counter progress {
+  width: 100%;
+  height: 0.75rem;
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--purple-xlight);
+  overflow: hidden;
+}
+.od-counter progress::-webkit-progress-bar { background: var(--purple-xlight); border-radius: 999px; }
+.od-counter progress::-webkit-progress-value { background: var(--purple); border-radius: 999px; }
+.od-counter progress::-moz-progress-bar { background: var(--purple); border-radius: 999px; }
+.od-sub {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+}
+.od-give {
+  font-size: 1.15rem;
+  padding: 0.85rem 2rem;
+  min-height: 3rem;
+}
+.od-give:disabled { opacity: 0.55; cursor: not-allowed; }
+.od-error {
+  margin: 0.75rem 0 0;
+  color: var(--danger);
+}
+.od-fine {
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.od-section { margin-top: 3rem; }
+.od-section h2 {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  margin: 0 0 0.75rem;
+}
+.od-section p, .od-section li { line-height: 1.65; }
+.od-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.od-grid div {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+}
+.od-grid dt {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.od-grid dd {
+  margin: 0.25rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.od-updated { font-size: 0.9rem; color: var(--muted); }
+.od-sharebox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.od-label { flex-basis: 100%; font-weight: 600; }
+.od-sharebox input {
+  flex: 1 1 18rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 0.5rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+.od-copied { color: var(--ok); min-height: 1.5rem; }
+

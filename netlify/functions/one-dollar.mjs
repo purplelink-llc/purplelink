@@ -1,0 +1,258 @@
+/**
+ * Netlify Function: The One Dollar Experiment (/labs/one-dollar/).
+ *
+ * Strangers are asked for $1 and get nothing back. Every visit, payment and fee is counted in public.
+ * Payments run on a SEPARATE Stripe account from the Purplelink store, so a review of this experiment can
+ * never touch store checkout. It reads its own env vars and none of the store's:
+ *
+ *   ONE_DOLLAR_STRIPE_SECRET_KEY      sk_test_… (or sk_live_… once real payments are open)
+ *   ONE_DOLLAR_STRIPE_WEBHOOK_SECRET  whsec_… of the endpoint https://purplelink.llc/.netlify/functions/one-dollar
+ *   ONE_DOLLAR_LIVE                   "on" allows a live key. Without it a live key is refused, so pasting the wrong
+ *                                     key can never start taking real money.
+ *
+ * Routes (all on /.netlify/functions/one-dollar):
+ *   GET  ?stats              public dashboard numbers (cached 30 s)
+ *   GET  ?receipt=<session>  contributor number for the thanks page (404 until the webhook lands)
+ *   POST {action:"visit"}    count a unique visitor (random browser id, no IP or email stored)
+ *   POST {action:"checkout"} create a $1 Stripe Checkout Session, answer {url}
+ *   POST (Stripe-Signature)  Stripe webhook: checkout.session.completed / async_payment_succeeded / charge.refunded
+ *
+ * Storage (Blobs store "one-dollar"); counts come from key listings, so concurrent writes never lose a count:
+ *   v/<vid>                       unique visitor          r/<vid>             visitor who came through a referral link
+ *   k/<vid>                       visitor who opened checkout
+ *   paid/<mode>/<ms13>.<session>  one paid contribution   rp/<mode>/<session> paid contribution that came by referral
+ *   s/<session>                   session record (idempotency, receipt)   pi/<payment_intent>  -> session id
+ *   refund/<mode>/<session>       refunded contribution (its paid/ key is deleted)
+ */
+
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { getStore as blobsGetStore } from "@netlify/blobs";
+import { readBodyText } from "../lib/body.mjs";
+import { clientIp, overDailyLimit } from "../lib/ratelimit.mjs";
+
+export const STORE = "one-dollar";
+export const ORIGIN = "https://purplelink.llc";
+export const PAGE = "/labs/one-dollar/";
+export const AMOUNT_CENTS = 100;
+// Stripe's standard US card price: 2.9% + 30 cents. International cards cost more, so the dashboard calls it an estimate.
+export const FEE_CENTS = Math.round(AMOUNT_CENTS * 0.029 + 30);
+export const GOAL_DOLLARS = 1_000_000;
+const STATS_TTL_MS = 30_000;
+const SIG_TOLERANCE_S = 300;
+const CHECKOUTS_PER_IP_PER_DAY = 20;
+
+const VID = /^[a-f0-9]{16,32}$/;
+const REF = /^[a-f0-9]{8}$/;
+const SESSION = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/;
+const BOT_UA = /bot|crawl|spider|slurp|headless|lighthouse|preview|curl|wget|python|node-fetch|go-http/i;
+
+const json = (body, status = 200, extra = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
+
+export const refOf = (vid) => vid.slice(0, 8);
+
+/** Which mode checkout would run in, from the key and the switch. "off" when no usable key is set. */
+export function checkoutMode(env) {
+  const key = String(env("ONE_DOLLAR_STRIPE_SECRET_KEY") || "").trim();
+  if (!key) return "off";
+  const live = /^(sk|rk)_live_/.test(key);
+  if (!live) return "test";
+  return String(env("ONE_DOLLAR_LIVE") || "").trim().toLowerCase() === "on" ? "live" : "off";
+}
+
+/** Verify a Stripe-Signature header (t=…,v1=…) against the raw body. */
+export function verifyStripeSignature(raw, header, secret, nowS) {
+  if (!header || !secret) return false;
+  const parts = Object.create(null);
+  const sigs = [];
+  for (const p of header.split(",")) {
+    const [k, v] = p.split("=");
+    if (k === "v1") sigs.push(v); else parts[k] = v;
+  }
+  const t = Number(parts.t);
+  if (!Number.isFinite(t) || Math.abs(nowS - t) > SIG_TOLERANCE_S || sigs.length === 0) return false;
+  const expected = Buffer.from(createHmac("sha256", secret).update(`${t}.${raw}`).digest("hex"));
+  return sigs.some((s) => { const b = Buffer.from(String(s)); return b.length === expected.length && timingSafeEqual(b, expected); });
+}
+
+async function countPrefix(store, prefix) {
+  let n = 0;
+  const { blobs } = await store.list({ prefix });
+  n += blobs.length;
+  return n;
+}
+
+async function keysWith(store, prefix) {
+  const { blobs } = await store.list({ prefix });
+  return blobs.map((b) => b.key).sort();
+}
+
+export async function computeStats(store, mode, now) {
+  const [visitors, referredVisitors, checkoutStarts, livePaid, testPaid, liveRef, testRef, liveRefunds] = await Promise.all([
+    countPrefix(store, "v/"), countPrefix(store, "r/"), countPrefix(store, "k/"),
+    countPrefix(store, "paid/live/"), countPrefix(store, "paid/test/"),
+    countPrefix(store, "rp/live/"), countPrefix(store, "rp/test/"), countPrefix(store, "refund/live/"),
+  ]);
+  const gross = livePaid * AMOUNT_CENTS;
+  const fees = livePaid * FEE_CENTS;
+  return {
+    mode,
+    goal: GOAL_DOLLARS,
+    visitors,
+    referredVisitors,
+    checkoutStarts,
+    live: { contributors: livePaid, referred: liveRef, refunds: liveRefunds, grossCents: gross, feesCents: fees, netCents: gross - fees },
+    test: { contributors: testPaid, referred: testRef },
+    conversion: visitors ? livePaid / visitors : 0,
+    feePerDollarCents: FEE_CENTS,
+    updated: new Date(now).toISOString(),
+  };
+}
+
+export function createHandler({ getStore = blobsGetStore, env = (k) => globalThis.Netlify?.env?.get(k) ?? process.env[k], fetchFn = fetch, now = () => Date.now(), overLimit = (ip) => overDailyLimit("one-dollar-checkout", ip, CHECKOUTS_PER_IP_PER_DAY) } = {}) {
+  const store = () => getStore({ name: STORE, consistency: "strong" });
+
+  async function stats() {
+    const s = store();
+    const cached = await s.get("stats-cache", { type: "json" }).catch(() => null);
+    const mode = checkoutMode(env);
+    if (cached && now() - Date.parse(cached.updated) < STATS_TTL_MS && cached.mode === mode) return cached;
+    const fresh = await computeStats(s, mode, now());
+    await s.setJSON("stats-cache", fresh).catch(() => {});
+    return fresh;
+  }
+
+  async function receipt(session) {
+    if (!SESSION.test(session)) return json({ error: "Unknown session." }, 400);
+    const s = store();
+    const rec = await s.get(`s/${session}`, { type: "json" });
+    if (!rec) return json({ pending: true }, 404);
+    if (rec.refunded) return json({ refunded: true, mode: rec.mode });
+    const keys = await keysWith(s, `paid/${rec.mode}/`);
+    const idx = keys.findIndex((k) => k.endsWith(`.${session}`));
+    return json({ number: idx + 1, mode: rec.mode, ref: rec.vid ? refOf(rec.vid) : null });
+  }
+
+  async function visit(body, request) {
+    const vid = String(body.vid || "");
+    if (!VID.test(vid)) return json({ error: "Bad id." }, 400);
+    if (body.qa || BOT_UA.test(request.headers.get("user-agent") || "")) return new Response(null, { status: 204 });
+    const s = store();
+    if (await s.get(`v/${vid}`)) return new Response(null, { status: 204 });
+    const ref = REF.test(String(body.ref || "")) && body.ref !== refOf(vid) ? body.ref : "";
+    await s.setJSON(`v/${vid}`, { t: now(), ref });
+    if (ref) await s.setJSON(`r/${vid}`, { t: now(), ref });
+    return new Response(null, { status: 204 });
+  }
+
+  async function checkout(body, request) {
+    const mode = checkoutMode(env);
+    if (mode === "off") return json({ error: "Checkout is not open yet." }, 503);
+    const vid = String(body.vid || "");
+    if (!VID.test(vid)) return json({ error: "Reload the page and try again." }, 400);
+    if (await overLimit(clientIp(request))) return json({ error: "Too many tries today. Try again tomorrow." }, 429);
+    const ref = REF.test(String(body.ref || "")) && body.ref !== refOf(vid) ? body.ref : "";
+    const form = new URLSearchParams({
+      mode: "payment",
+      "line_items[0][quantity]": "1",
+      "line_items[0][price_data][currency]": "usd",
+      "line_items[0][price_data][unit_amount]": String(AMOUNT_CENTS),
+      "line_items[0][price_data][product_data][name]": "One dollar (The One Dollar Experiment)",
+      "line_items[0][price_data][product_data][description]": "A $1 gift to Purplelink LLC. You get nothing in return. Not a charity donation.",
+      success_url: `${ORIGIN}${PAGE}thanks/?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${ORIGIN}${PAGE}?cancelled=1`,
+      "metadata[experiment]": "one-dollar",
+      "metadata[vid]": vid,
+      "payment_intent_data[metadata][experiment]": "one-dollar",
+    });
+    if (ref) form.set("metadata[ref]", ref);
+    let resp;
+    try {
+      resp = await fetchFn("https://api.stripe.com/v1/checkout/sessions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env("ONE_DOLLAR_STRIPE_SECRET_KEY").trim()}`, "content-type": "application/x-www-form-urlencoded", "Idempotency-Key": `od-${vid}-${Math.floor(now() / 60000)}` },
+        body: form.toString(),
+        signal: AbortSignal.timeout(8000),
+      });
+    } catch (err) {
+      console.error("one-dollar: stripe unreachable", err?.message);
+      return json({ error: "Stripe did not answer. Try again." }, 502);
+    }
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.url) {
+      console.error("one-dollar: session create failed", resp.status, data?.error?.message);
+      return json({ error: "Checkout could not start. Try again." }, 502);
+    }
+    await store().setJSON(`k/${vid}`, { t: now() }).catch(() => {});
+    return json({ url: data.url });
+  }
+
+  async function webhook(raw, request) {
+    if (!verifyStripeSignature(raw, request.headers.get("stripe-signature"), env("ONE_DOLLAR_STRIPE_WEBHOOK_SECRET"), Math.floor(now() / 1000))) {
+      return json({ error: "Bad signature." }, 400);
+    }
+    let event;
+    try { event = JSON.parse(raw); } catch { return json({ error: "Bad body." }, 400); }
+    const mode = event.livemode ? "live" : "test";
+    const s = store();
+    const obj = event.data?.object || {};
+
+    if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
+      if (obj.metadata?.experiment !== "one-dollar") return json({ ignored: "other product" });
+      if (obj.payment_status !== "paid" || obj.amount_total !== AMOUNT_CENTS || obj.currency !== "usd") return json({ ignored: "not paid" });
+      if (!SESSION.test(obj.id)) return json({ ignored: "bad id" });
+      if (await s.get(`s/${obj.id}`)) return json({ duplicate: true });
+      const t = now();
+      const vid = VID.test(String(obj.metadata.vid || "")) ? obj.metadata.vid : "";
+      const ref = REF.test(String(obj.metadata.ref || "")) ? obj.metadata.ref : "";
+      await s.setJSON(`s/${obj.id}`, { mode, t, vid, ref, pi: obj.payment_intent || "" });
+      await s.set(`paid/${mode}/${String(t).padStart(13, "0")}.${obj.id}`, "1");
+      if (ref) await s.set(`rp/${mode}/${obj.id}`, ref);
+      if (obj.payment_intent) await s.set(`pi/${obj.payment_intent}`, obj.id);
+      await s.delete("stats-cache").catch(() => {});
+      return json({ recorded: true });
+    }
+
+    if (event.type === "charge.refunded") {
+      if (!obj.refunded || !obj.payment_intent) return json({ ignored: "partial or no intent" });
+      const session = await s.get(`pi/${obj.payment_intent}`);
+      if (!session) return json({ ignored: "unknown payment" });
+      const rec = await s.get(`s/${session}`, { type: "json" });
+      if (!rec || rec.refunded) return json({ duplicate: true });
+      const paidKey = (await keysWith(s, `paid/${rec.mode}/`)).find((k) => k.endsWith(`.${session}`));
+      if (paidKey) await s.delete(paidKey);
+      await s.delete(`rp/${rec.mode}/${session}`).catch(() => {});
+      await s.set(`refund/${rec.mode}/${session}`, "1");
+      await s.setJSON(`s/${session}`, { ...rec, refunded: true });
+      await s.delete("stats-cache").catch(() => {});
+      return json({ refunded: true });
+    }
+
+    return json({ ignored: event.type });
+  }
+
+  return async function handler(request) {
+    const url = new URL(request.url);
+    try {
+      if (request.method === "GET") {
+        if (url.searchParams.has("stats")) return json(await stats(), 200, { "cache-control": "public, max-age=15" });
+        if (url.searchParams.has("receipt")) return await receipt(url.searchParams.get("receipt") || "");
+        return json({ error: "Not found." }, 404);
+      }
+      if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+      const raw = await readBodyText(request, 64 * 1024);
+      if (raw === null) return json({ error: "Too large." }, 413);
+      if (request.headers.get("stripe-signature")) return await webhook(raw, request);
+      let body = {};
+      try { body = JSON.parse(raw || "{}"); } catch { return json({ error: "Bad body." }, 400); }
+      if (body.action === "visit") return await visit(body, request);
+      if (body.action === "checkout") return await checkout(body, request);
+      return json({ error: "Unknown action." }, 400);
+    } catch (err) {
+      console.error("one-dollar: failed", err?.message);
+      return json({ error: "Something went wrong. Try again." }, 500);
+    }
+  };
+}
+
+export default createHandler();
