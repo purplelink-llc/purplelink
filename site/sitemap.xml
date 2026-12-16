@@ -1128,6 +1128,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/labs/one-dollar/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/latex-errors/citation-undefined/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
