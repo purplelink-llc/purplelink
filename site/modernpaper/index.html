@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>ModernPaper - PDF Reader and Editor for Academics</title>
+    <title>ModernPaper - PDF Reader for Researchers on Mac</title>
     <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
     <script src="/theme.js"></script>
@@ -12,18 +12,18 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/motion.js" defer></script>
     <script src="/product-flair.js" defer></script>
-    <meta name="description" content="ModernPaper is a Mac PDF reader and editor for academics: annotations, a search index, OCR, read-aloud, forms, page tools and redaction. $49 once, with a 7-day trial.">
+    <meta name="description" content="A Mac PDF reader for researchers: highlight papers, export your notes to Markdown with BibTeX cite keys, search your PDF library and OCR scans. $49 once, 7-day trial.">
     <link rel="canonical" href="https://purplelink.llc/modernpaper/">
-    <meta property="og:title" content="ModernPaper - PDF Reader and Editor for Academics">
-    <meta property="og:description" content="Annotate, search across your library, read scans with OCR, fill forms and redact, all on your Mac with no account. $49 once, with a 7-day trial.">
+    <meta property="og:title" content="ModernPaper - PDF Reader for Researchers on Mac">
+    <meta property="og:description" content="Highlight papers and export your notes as Markdown that cites each passage by page. Library search, OCR and redaction, on your Mac with no account. $49 once.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/modernpaper.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/modernpaper/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="ModernPaper - PDF Reader and Editor for Academics">
-    <meta name="twitter:description" content="Annotate, search across your library, read scans with OCR, fill forms and redact, all on your Mac with no account. $49 once, with a 7-day trial.">
+    <meta name="twitter:title" content="ModernPaper - PDF Reader for Researchers on Mac">
+    <meta name="twitter:description" content="Highlight papers and export your notes as Markdown that cites each passage by page. Library search, OCR and redaction, on your Mac with no account. $49 once.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/modernpaper.png">
     <script type="application/ld+json">
 {
@@ -35,7 +35,7 @@
       "name": "ModernPaper",
       "softwareVersion": "1.2.0",
       "applicationCategory": "ProductivityApplication",
-      "applicationSubCategory": "PDF reader and editor",
+      "applicationSubCategory": "PDF reader for researchers",
       "operatingSystem": "macOS 14 or later",
       "url": "https://purplelink.llc/modernpaper/",
       "description": "ModernPaper is a Mac PDF reader and editor for people who read papers for a living. It annotates, searches across a library of PDFs, reads scans with OCR, reads pages aloud, fills forms, rearranges pages and redacts text, and it runs on the Mac with no account.",
@@ -115,7 +115,7 @@
           <span class="product-status product-status-live">7-day trial &middot; <span id="price">$49</span> once</span>
         </div>
         <h1 class="app-hero-name">ModernPaper</h1>
-        <p class="app-hero-tagline">A PDF reader and editor for people who read papers for a living. It annotates, searches across your whole library, reads scans with OCR, fills forms and redacts, and it all runs on your Mac with no account.</p>
+        <p class="app-hero-tagline">A PDF reader for people who read papers for a living. Highlight and comment as you read, then export your notes as a Markdown file that cites every passage by page. It also searches your whole PDF library, reads scans with OCR and redacts, all on your Mac with no account.</p>
         <div class="app-hero-actions" id="buy">
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="modernpaper">Buy ModernPaper, $49</button>
           <a class="btn btn-ghost" id="trial-download" href="/.netlify/functions/modernpaper-download?download=1">Try it free for 7 days</a>
@@ -144,12 +144,12 @@
       </div>
       <div class="features-grid">
         <div class="feature-item">
-          <h3>Read and mark up</h3>
-          <p>Highlights, notes and drawings, with a Read mode that can read the page aloud with a system voice.</p>
+          <h3>Notes you can cite</h3>
+          <p>Highlights, notes and drawings save into the PDF. Your highlights and comments also export as a Markdown note keyed by a BibTeX cite key, so a passage lands in Obsidian, Zettlr or a Pandoc draft as <code>[@key, p. 12]</code>.</p>
         </div>
         <div class="feature-item">
           <h3>Find things</h3>
-          <p>A search index across your PDFs, and OCR so scanned articles search like any other file.</p>
+          <p>A search index across your PDFs, and OCR so scanned articles search like any other file. Read mode reads a paper aloud and can skip the citations and the reference list.</p>
         </div>
         <div class="feature-item">
           <h3>Fix the file</h3>
@@ -238,6 +238,26 @@
       </figure>
     </section>
 
+    <section class="features-section" aria-labelledby="notes-h">
+      <div class="features-header">
+        <h2 id="notes-h">From highlights to a literature note</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-item">
+          <h3>One line per passage</h3>
+          <p>File &gt; Export Annotations (Shift-Command-E) writes what you marked as one Markdown file. Each highlight keeps its quote, colour and page, with your comment under it and replies nested under that. The page is the printed page number when the PDF has one.</p>
+        </div>
+        <div class="feature-item">
+          <h3>A citation on every line</h3>
+          <p>The note's front matter holds the title, authors, year, DOI and a cite key in Google Scholar's style (<code>smith2024deep</code>), and every passage ends in a Pandoc citation. You can edit the details before saving, and a matching .bib entry can go beside the note.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Free after the trial</h3>
+          <p>Exporting your notes keeps working without a key, like reading and searching. Saving new marks into the PDF is what needs one.</p>
+        </div>
+      </div>
+    </section>
+
     <section class="features-section" aria-labelledby="new12-h">
       <div class="features-header">
         <h2 id="new12-h">New in 1.2</h2>
@@ -306,7 +326,7 @@
         </div>
         <div class="feature-item">
           <h3>What stays free</h3>
-          <p>After the trial, reading, searching and read-aloud keep working. Saving annotations, forms, page tools, redaction and the Claude panel need a license key.</p>
+          <p>After the trial, reading, searching, read-aloud and exporting your notes keep working. Saving annotations, forms, page tools, redaction and the Claude panel need a license key.</p>
         </div>
         <div class="feature-item">
           <h3>$49, once</h3>
