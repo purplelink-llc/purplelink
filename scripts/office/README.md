@@ -490,3 +490,177 @@ are refused (Codex has no subagents).
   since a headless turn has no one to approve them.
 - Config (`autopilot.json`): `codex_bin` (default: the CLI inside ChatGPT.app on the SSD), `codex_max_pct`. A role
   `model:` that starts with `gpt` is passed to Codex; anything else uses Codex's own default model.
+
+## Accounting and the fresh-session experiment
+
+`python3 scripts/office/metrics.py --hours 72 [--log PATH] [--json]` reads `log.jsonl` and prints one row per role
+(every role file, idle ones too): top-level starts, swarm-member starts and results (counted apart, so a swarm never
+inflates its lead's ok count), ok and failed, instant failures (under 1 s, no output), waiting and unchanged results,
+NEEDS BEN, pushes, median run seconds and median `run_in`. Duplicate terminal lines count once; a field a line never
+carried shows as `-`, not zero. It only reads.
+
+The `start`, `result` and `done` log lines gain `top` (false for a swarm member) and `kind` (delivered, waiting,
+blocked, needs_ben, failed, nothing or status, from `metrics.classify`). `start` also logs `fresh`.
+
+Opt-in experiment: `fresh_session_roles` in `autopilot.json` (default `[]`, so nothing changes). For a listed role a new
+independent task (backlog, self-start, trigger, proposal, Ben's new assignment) starts without `--resume`. Answers to
+the worker's own question, steering, permission reruns, WAIT checks, follow-ups, CI and stall fixes, tasks a restart cut
+short, and any run after one that said it was still running or asked Ben all keep the session. Turn it off by emptying
+the list.
+
+## Deterministic waiting (2026-12-16)
+
+A backlog item that waits on a condition ("once the tester's handoff is recorded") is now read into a kind, and the
+kind alone decides when it may run again. No model call is made to find out. The item still starts with the
+WAIT_CHECK prompt when it does run, and still ends `WAITING: <what is missing>` when nothing changed.
+
+- `time` ("on or after 2027-01-22", "04:33 on 2026-12-15", ISO datetimes, local time zone): sleeps until then. Wakes,
+  Ben's messages and files do not touch it before that. After it, the first check is free, then the unknown backoff.
+- `ben` (needs Ben: "confirmed", "approval", "allowlist", a CSV or export he supplies, "sign in", "his answer"):
+  wakes only when Ben messages that role or answers its ask, or when a file it names changes. Never on a daily
+  re-check, never because another role finished.
+- `handoff` (names a role or worker: "the tester's handoff", "Mika answers"): wakes only when that role sends this
+  role a handoff, ask or reply, or finishes a task whose result mentions the item's key words.
+- `file` (a path): wakes when the file's fingerprint (size and mtime) changes.
+- `unknown`: re-checked after 6 h, 24 h and 72 h, then parked (log `wait-park`, shown as parked on the page). Only
+  Ben's message, a co-worker's handoff or an edit of the item's text wakes a parked item.
+
+A woken item whose check says WAITING logs `wait-unchanged` and follows the same rules again, so it is never re-run
+every few minutes. Each wake event is consumed once per item (`wseen`), so a duplicate or replayed event wakes
+nothing, and the counters live in the backlog file's meta comment (`wn`, `wpark`, `wfp`, `wseen`) so a restart keeps
+them. Old string waits are parsed the same way on the fly. `/api/state` backlog entries gain `wait_kind`, `parked`
+and `wait_at`.
+
+Switch: `"wait_structured": false` in `autopilot.json` restores the old rules (daily re-check, any named role
+finishing wakes the item). Code: `quiet.py` (`parse_wait`, `ready`, `wakes`), tests: `test_waiting.py`.
+
+## Chain budgets (2026-12-16)
+
+The 72 h log showed 558 NEXT additions and workers handing work back and forth with no end. Every autonomous task now
+belongs to a root (an objective), kept in `state.json["roots"]` and as `root=` on backlog lines. NEXT lines, ASK and
+HANDOFF items, proposals, triggers caused by the same objective and swarm members inherit the root. Each run after the
+root's first claims one unit of its allowance: Ben's task 6, a trigger 3, a self-start 2, a standalone approved proposal
+3, an old item with no root 2. The claim is made and saved just before the process starts, so a crash can cost a unit
+but never grant one. A refused start gives its unit back.
+
+When a root is used up, its continuations park: they stay in the backlog (skipped), a refused NEXT, ASK or HANDOFF is
+kept in the root's `parked` list, and `root-exhausted` is logged once with no push. Approving a proposal does not reset
+its root; a proposal from a used-up chain cannot be approved, give the work to a worker as a task instead. Ben's own
+tasks always start a fresh root and are never blocked. Roots are dropped 7 days after their last activity when nothing
+of theirs is queued, waiting or running.
+
+Self-starts: one at a time, at most `selfstart_daily_max` (20) self-start roots office-wide in any rolling 24 h, the
+role with the fewest today goes first, and the 6 h per-role gap stays. A self-start whose first report line
+near-duplicates a root from the last 24 h is treated as that root (`self-dup`), and the prompt lists used-up objectives
+to avoid.
+
+Switch off with `"lineage": false` in `autopilot.json`. Code: `lineage.py`; tests: `test_lineage.py`.
+
+## Shared outage breaker (health.py)
+
+On 2026-12-15 six workers failed at start for hours on one cause that was not theirs, and the office kept starting
+them every five minutes. `health.py` now tells a shared outage from one worker's own fault.
+
+- Each failed run that ends in under a second with no output gets a fingerprint: exit code plus the error text with
+  timestamps, ids and paths removed. The check runs when the process exits.
+- Two different workers with the same fingerprint within 120 seconds open one incident (`incident-open` in the log,
+  `incidents` in `/api/state` and `state.json`). Starts of backlog items, self-starts and manager reviews on the
+  affected engine pause for 10 minutes, or until a usage reset time the error text names. Then one probe start runs.
+  A failed probe waits 10, 20, 40 and then 60 minutes; a clean run closes the incident (`incident-close`). A Codex
+  outage does not stop Claude workers, and the other way round, unless the same failure shows on both engines.
+- The same fingerprint three times in a row on one worker, with no other worker failing, quarantines that worker
+  (`quarantine`): its backlog keeps its items and only Ben's own tasks start it. A change to its role file, a message
+  from Ben or a clean run lifts it (`unquarantine`). Incident failures never count toward quarantine.
+- Ben's own tasks are never held back by either one. The cause is never guessed: the log carries the fingerprint and a
+  short sample of the text, nothing more.
+
+Switch it off with `"health_breaker": false` in `~/.purplelink/office/autopilot.json`. Tests: `test_health.py`,
+including a replay of the 2026-12-15 outage from the live log.
+
+## Routing and ownership (Delphi round 1)
+
+`routing.py` builds a capability registry from the role files and one validator is used by the idea router, approved
+proposals and ASK/HANDOFF lines. Each worker gets aliases (name, id, title words), a `can` list and a `never` list. Add
+`can:` / `never:` lines to a role's frontmatter to set them by hand; otherwise `never` is read from the brief
+("never upload, post or send ...") and from the draft-only limits.
+
+- The router now names the deliverable, picks one accountable owner (up to two more only for independent work) and
+  splits preparation from execution: the outward step (upload, post, send, publish, pay, sign up, merge) goes in
+  `ben_steps` for Ben. It replies with a `status` of `ok`, `needs_input`, `ben_only` or `no_eligible_worker`; an empty
+  answer with a status is valid. It may still propose a hire.
+- An assignment whose task asks for something on that worker's never list is dropped with a reason (log `route-reject`).
+  The never list beats keyword similarity.
+- An approved proposal picks its owner by precedence: Ben's pick if eligible; the project owner (an optional `owner:`
+  line in the project file); the recipient the proposer named, if eligible; a unique registry match; otherwise the card
+  says "pick an owner" and approving without a pick fails. The proposer gets no preference. The page data carries
+  `owner`, `owner_why` and `owner_options`; the owner is checked again at approve (log `proposal-owner`). Auto-approval of
+  a worker's own proposal now also needs that worker to be the owner.
+- ASK/HANDOFF to names that are not workers ("manager", "game-designer") are never queued; the Done item says so.
+  A HANDOFF that needs a banned action is refused. Known non-partner targets still become proposals.
+
+Switch off: `"routing_enforce": false` in autopilot.json lifts every never list; to loosen one worker, add `can: <action>` to its role file.
+
+## Notification broker (attention.py)
+
+Raising a hand no longer buzzes Ben's phone by itself. `attention.py` sorts every hand into a class:
+
+- **urgent**: out of plan usage, signed out, an open health incident, a customer-facing question (paid-but-undelivered,
+  Stripe, webhook, license words) and an `ASK-KIND: ben` question with a real deadline ("today", "by 3pm", "before
+  2026-12-20"). One push at once, once per fingerprint; the `push` log event carries `why: urgent:<reason>`.
+- **digest**: ordinary NEEDS BEN asks, permission requests, holds and squad plans. No immediate push (`push-batched`
+  is logged). At each window in `attn_windows` (default `09:00,13:00,17:00,21:00`, local time) the office sends ONE push,
+  "N things need you: <top 3>", linking to the inbox. It sends only when the set holds a question the last digest did not
+  contain, and never when empty. A window the office slept through by more than 90 minutes is skipped.
+- **routine**: an ask the 20-minute auto-answer will settle. Never pushed; if it is still open ten minutes after that time
+  (auto-answer off or refused) it joins the digest.
+- **page**: outward drafts. Page only.
+
+`state.json` keeps `attn`: one entry per decision (normalized text + role): id, raised_at, notified_at, resolved. The
+same question raised again keeps its identity and is not pushed again; a restart keeps that. The auto-answer is a little
+stricter now: a recommendation that mentions upload, deploy, release, merge, ship, Stripe or a webhook stays for Ben.
+Nothing here approves or answers anything. `/api/state` gains `attn` (counts per class, age of the oldest open question).
+
+Switch off: `"attn_batch": false` in `autopilot.json` brings back one push per hand (logged `why: legacy`). Windows:
+`"attn_windows": "08:00,12:00,18:00"`.
+
+## Overview tab (Delphi round 1)
+
+The page now opens on an **Overview** tab (URL `#overview`; a bare address is the same). It answers four questions
+without opening anything: what needs Ben, what is running, why a desk is idle, and whether the office itself is
+healthy. The seven illustrated floors are unchanged and one click away (`#hq`, `#lab` and the other floor hashes still
+work; `#inbox`, `#dog=<role>` and `#perms` still open their sheet, over the Overview).
+
+- `overview.py` builds `state["overview"]` for `/api/state`. It is deterministic and makes no model calls: it only reads
+  the same snapshot the page already gets. It holds: Needs you (decisions, missing inputs, outward drafts grouped by
+  channel, permissions), Running (busy of cap), idle reasons (paused, update drain, signed out, out of usage, a shared
+  incident, a closed plan gate, cooldowns, a swarm holding desks, every backlog waiting, nothing queued; several can
+  apply at once), Ready / Blocked / Held counts with the roles and tasks behind them, unhealthy workers (held, help
+  desk, quarantined; one shared incident is one row however many workers it touches), the plan line, and the last 12
+  results. It reads `incidents` and `quarantine` from the state when the health module writes them.
+- `web/overview.js` and `web/overview.css` draw it: about 65/35 columns from 1024 px, one column on a phone. Every
+  row opens the existing inbox item or worker sheet. "Delivered since you last looked" uses the time the page was last
+  hidden or left for a floor (kept in the browser only).
+- `snapshot_worker` gained `held_why` and `ask_t` (additive).
+- Switch: `"overview": false` in `autopilot.json` leaves the key out and the tab shows a plain note. A failure inside the
+  builder never breaks `/api/state`; the key then carries `{"error": ...}`.
+- Tests: `test_overview.py` (fixtures: empty, full, budget-held, shared outage, mixed blockers, nine pending items).
+
+## Inbox decision workflow
+
+The inbox now reads top to bottom as Decisions (worker asks, permissions, PRs to review, ideas), Missing inputs (asks
+that need a sign-in, a key or a file only Ben has), Outward drafts grouped by channel with counts (Email, Instagram,
+Reddit, other), then History (done, auto-approved, office PRs, digest), collapsed. The rules live in `web/inbox.js` and
+are tested with node in `test_inbox.py`.
+
+Each outward draft shows its account, destination and full text, and its buttons say what they do. A paste-by-hand item
+(its text says "by hand") has Copy comment, Open post (https links only), "Approve, I'll paste it" and Reject. An email has
+"Approve send" and Reject. Nothing is ever approved in bulk, and a swipe never approves a draft.
+
+Keyboard: J/K move. A approves only the focused item, and for a draft only after its whole text has been in view for
+600 ms; a held or repeated A never approves, and the next draft needs the key released first. Enter takes the suggestion
+on a worker decision only, never on a draft or a queue item.
+
+Version binding: the queue snapshot carries a hash of each item's file (`rev`). The page sends it with Approve and
+`/api/queue/approve` recomputes it from the file; an outward item with no hash, or a changed one, is refused as stale
+and the page gets the new version to read again. Approval stays page-only (Origin-checked). There is no switch for this;
+it is a safety rule, not a feature.

@@ -921,6 +921,7 @@ class AutopilotWorkerTests(Base):
         pushed = []
         orig = ap.push
         ap.push = lambda title, body, priority="high", click=None: pushed.append((title, body, click)) or True
+        self.o.cfg["attn_batch"] = False     # the old one-push-per-hand route (the batched route: test_attention.py)
         try:
             self.o.assign("alpha", "QUESTIONME me")
             w = self.o.workers["alpha"]
@@ -1332,6 +1333,7 @@ class PermissionTests(Base):
             self.assertEqual(ap.grant_check(narrow)[:2], (True, False), narrow)
 
     def test_denied_tool_raises_hand_then_allow_once(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         log = TMP / f"args-{self._testMethodName}.jsonl"
         os.environ["FAKE_ARGS_LOG"] = str(log)
         pushed = []
@@ -1763,6 +1765,7 @@ class PermQueueTests(Base):
         self.assertIsNone(self.o.workers["alpha"].perm_request)
 
     def test_permission_pushes_open_the_queue(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         pushed, orig = [], ap.push
         ap.push = lambda t, b, priority="high", click=None: pushed.append((t, click)) or True
         self.o.cfg["tailnet"] = {"host": "box.example.ts.net", "login": "x"}
@@ -2939,7 +2942,7 @@ class IdeaHireTests(GrowTests):
         finally:
             os.environ.pop("FAKE_MGR_LOG")
         prompt = json.loads(log.read_text().splitlines()[0])[1]
-        self.assertIn("Never answer that nothing fits", prompt)
+        self.assertIn("Always reply with a status", prompt)          # Delphi: a clear status replaces "never say none"
         self.assertIn("Floors with free desks", prompt)
         self.assertIn("corgi", prompt)
 
@@ -3062,6 +3065,7 @@ class OversightTests(Base):
         super().tearDown()
 
     def test_three_denials_in_a_row_hold_the_worker_and_push_once(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         w = self.o.workers["alpha"]
         self.o._streak(w, True)
         self.o._streak(w, False, ok=True)                      # a clean run resets
@@ -3167,7 +3171,7 @@ class OversightTests(Base):
         html = (HERE / "web" / "index.html").read_text()
         self.assertLess(html.index("inbox.js"), html.index("office.js"))
         js = (HERE / "web" / "office.js").read_text()
-        for needle in ("Ready for review", "Needs you", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
+        for needle in ("Decisions", "Missing inputs", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
                        "document.title"):
             self.assertIn(needle, js)
 
@@ -3336,6 +3340,7 @@ class SwarmTests(Base):
             self.assertIsNone(o.workers[rid].swarm)
 
     def test_squad_plan_needs_ben_then_claims_stay_disjoint(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         o = self.o
         s = o.swarm_start("alpha", "Split the docs", "squad", 1)
         self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "plan_ready", 10), self.swarm(s["id"]))
@@ -3674,7 +3679,7 @@ class QuietTests(Base):
         os.utime(flag, (time.time() + 5, time.time() + 5))
         self.assertTrue(o._ready("alpha", it))
         it2 = o.backlog_add("alpha", "Check the totals once Beta's export lands, then report")
-        o.assign("beta", "Export the totals")                         # a related Done item: Beta finished a task
+        o.assign("beta", r"SAY[The export lands now.\nHere are the totals]SAY")   # Beta finished a task that names the item's words
         self.assertTrue(wait(lambda: any(e["role"] == "alpha" and e["why"] == "Beta finished a task"
                                          for e in self.evs("backlog-wake"))))
         it3 = o.backlog_add("gamma", "On or after 2099-01-01: renew the certificate")

@@ -20,6 +20,7 @@ proposals). Binds to 127.0.0.1 only; every API call needs the per-launch token. 
 """
 import argparse
 from datetime import datetime
+import hashlib
 import json
 import os
 import queue
@@ -39,11 +40,18 @@ from urllib.parse import parse_qs, urlparse
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
+import attention  # noqa: E402
 import grow  # noqa: E402
+import health as hl  # noqa: E402
+
+import overview as ov  # noqa: E402
 import hourly  # noqa: E402
+import metrics  # noqa: E402
+import lineage as ln  # noqa: E402
 import bencmd  # noqa: E402
 import quiet as qt  # noqa: E402
 import swarm as sw  # noqa: E402
+import routing  # noqa: E402
 HOME = Path(os.environ.get("OFFICE_HOME", Path.home() / ".purplelink" / "office"))
 REPO = Path(os.environ.get("OFFICE_REPO", HERE.parent.parent))
 QUEUE_DIR = Path(os.environ.get("OFFICE_QUEUE_DIR", Path.home() / ".purplelink" / "queue"))
@@ -177,6 +185,8 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 
 ASK_FIX = ("Add the ask block for your question: ASK-KIND (ben or routine), RECOMMEND, WHY and 2 to 4 OPTION lines "
            "(OPTION: <reply> :: <what happens>), nothing else.")
+RESUME_TASK = re.compile(r"(?:Ben granted |The office allowed |Ben is away: go with|Follow-up from Ben on your task|"
+                         r"Ben says done: |Message from Ben \(CEO\): the office answered|This backlog item waits)")
 AWAY = "Ben is away: go with your recommendation ({rec}). Note the choice in your notes and carry on."
 
 
@@ -184,16 +194,28 @@ NO_CI = "waiting for Ben: no CI"
 DENIAL_CAP = 3               # runs in a row that hit a denial or a block: the worker is held and Ben gets one push
 AUTO_RECENT_S = 48 * 3600    # the "Recently auto-approved" list on the page
 
-ROUTER_PROMPT = """You route one idea from Ben, the CEO, to the workers of his office. Pick the fewest workers who can
-act on it: 1 to 3, only workers whose role covers the work. Write each one a task it can finish in one sitting, inside
-its own role and draft-only: nothing is posted, sent, published, bought, merged or signed up for by the worker; code
-goes on a branch. Be concrete: name the product, the files or channel, and what done looks like. Use partners
-together when the idea spans their roles.
+ROUTER_PROMPT = """You route one idea from Ben, the CEO, to the workers of his office. First name the deliverable (what
+exists when it is done) and the capabilities it needs. Then pick ONE accountable owner: the worker whose role covers
+that deliverable. Add a second or third worker (3 at most) only for a separate deliverable that does not depend on the
+owner's. Write each one a task it can finish in one sitting, inside its own role and draft-only: nothing is posted,
+sent, published, bought, merged, uploaded or signed up for by the worker; code goes on a branch. Be concrete: name the
+product, the files or channel, and what done looks like.
 
-Never answer that nothing fits. Try hard to delegate: pick the closest workers and write each task so it works for
-them (split the idea into the parts each one can do). When no worker reasonably covers the idea, also propose a new
-worker in "hire" (you may do both; Ben picks). A hire needs: a first name not used below and not one of {reserved};
-a short job title; a floor from the free-desk list that fits the work (or "new" with "floor_name" when every fitting
+Split preparation from execution. A worker prepares (titles, descriptions, copy, a checklist, a branch); the outward
+step itself (upload, post, send, publish, pay, sign up, merge) is never a worker's task. List it in "ben_steps" as one
+short line for Ben. Example: "upload 3 videos" gives the channels worker the titles, descriptions and an upload
+checklist, and "Upload the 3 videos to YouTube" goes in ben_steps. Each worker line below ends with what it must never
+do: never give it a task that needs that, however well the topic matches.
+
+Always reply with a status:
+- "ok": at least one assignment (ben_steps may come with it).
+- "needs_input": you cannot tell who owns it (two workers fit equally, or the product is unclear). Put one short
+  question in "question" and leave assignments empty.
+- "ben_only": nothing here is a worker's job, only Ben's own steps. List them in "ben_steps".
+- "no_eligible_worker": nobody listed can do it. Leave assignments empty. You may also propose a hire.
+Do not stretch a worker to cover work outside its role; an empty answer with a clear status is correct. When no worker
+reasonably covers the idea and a new worker would own it, also propose that worker in "hire" (Ben picks). A hire
+needs: a first name not used below and not one of {reserved}; a short job title; a floor from the free-desk list that fits the work (or "new" with "floor_name" when every fitting
 floor is full); a breed and an outfit from the lists; a one-line persona; a brief of 3 to 8 short lines saying what
 it owns and how it works (the office adds the hard limits); a preset (reader, editor or builder); and up to 4 seeds,
 the first one being the idea itself written as a task for the new worker.
@@ -205,7 +227,9 @@ work that splits into parallel parts touching different files (size = 1 to 3 tea
 same-file edits or small jobs; leave "shape" null then.
 
 Reply with JSON only, no prose and no code fence:
-{{"assignments": [{{"role": "<worker id>", "task": "<the task, written to that worker>", "why": "<one line>"}}],
+{{"status": "ok|needs_input|ben_only|no_eligible_worker", "question": null or "<one question for Ben>",
+ "ben_steps": ["<an outward step only Ben takes>"],
+ "assignments": [{{"role": "<worker id>", "task": "<the task, written to that worker>", "why": "<one line>"}}],
  "shape": null or {{"name": "fanout|best|squad", "size": 0, "why": "<one line>"}},
  "hire": null or {{"name": "", "title": "", "room": "<floor id or new>", "floor_name": "", "breed": "", "outfit": "",
           "persona": "", "brief": "", "preset": "", "seeds": ["<the idea, as a task>"], "why": "<one line>"}}}}
@@ -235,6 +259,7 @@ RAN_CHECK = ("Ben says done: he ran the commands you gave for your task \"{task}
              "one line CHECK OK: <what you saw>. If not, reply NEEDS BEN: the check failed: <exactly what is missing "
              "or different, and the one command that fixes it>.")
 
+WAIT_CHECK_HEAD = "This backlog item waits on a condition:"
 WAIT_CHECK = ("This backlog item waits on a condition: {cond}. First check only whether that has happened (read the "
               "file, log or note it depends on). If it has not, stop at once: do nothing else, write no NEXT lines, and "
               "end with one line WAITING: <what is still missing>. The office keeps the item and checks again later. "
@@ -454,6 +479,33 @@ def queue_ask(path):
     return ap.clip(m.group(1).strip(), 200) if m else None
 
 
+QUEUE_BODY_MAX = 12000     # the inbox shows a draft in full; a longer one is flagged and cannot be approved from the page
+
+
+def queue_rev(text):
+    """Version of a queue item: a hash of the whole file. The page sends back the one it rendered; approve recomputes it
+    from the file on disk, so an edit after Ben opened the draft can never inherit his yes."""
+    return hashlib.sha256((text or "").encode("utf-8", "replace")).hexdigest()
+
+
+def queue_view(text):
+    """The parts of a queue item the inbox renders: its channel, recipient and full body (the text after the frontmatter)."""
+    body = text.split("---", 2)[2] if text.startswith("---") and text.count("---") >= 2 else text
+    while body.lstrip().startswith("---") and body.lstrip().count("---") >= 2:    # an edited item can repeat its frontmatter
+        body = body.lstrip().split("---", 2)[2]
+    body = body.strip()
+    return {"body": body[:QUEUE_BODY_MAX], "body_clipped": len(body) > QUEUE_BODY_MAX}
+
+
+def queue_is_outward(fm):
+    """An item whose approval makes something leave the building (or asks Ben to): needs a matching version to approve."""
+    return str(fm.get("channel") or "").lower() in OUTWARD_CHANNELS or str(fm.get("kind") or "").lower() in ("email", "post", "submission")
+
+
+OUTWARD_CHANNELS = ("email", "instagram", "reddit", "linkedin", "bluesky", "threads", "mastodon", "facebook", "x", "tiktok",
+                    "youtube", "post")
+
+
 def suggest(kind, item, kit=()):
     if kind == "done":
         v, why = verdict(item.get("recommend"))
@@ -607,6 +659,12 @@ class Worker:
         self.bg = None                # (task, origin) of this process's task: background turns after its first result
         self.error = None
         self.runs = 0
+        self.answering = False        # the queued task answers this worker's own question: it resumes its session
+        self.last_kind = None         # metrics.classify() of its last result; a status/needs_ben run is unfinished
+        self.root = None              # chain budget root of the run in progress (kept after it ends)
+        self.auto_run = False         # the run is an autonomous continuation that came through the inbox
+        self.pop_meta = None          # root / auto flag of the inbox entry just popped
+        self.hruns = []               # this process's finished runs, for the outage breaker (health.py)
 
     @property
     def running(self):
@@ -642,6 +700,7 @@ class Office:
         self.usage_push_t = 0
         self.account = None
         self._instant_fails = 0
+        self.health = hl.Health()          # shared outage breaker: incidents and quarantined workers (health.py)
         for rid in roles:
             self._apply_grants(roles[rid])
         self.workers = {rid: Worker(r) for rid, r in roles.items()}
@@ -679,12 +738,18 @@ class Office:
         # cooling down after a run that ended at once or blocked: {rid: until}
         self.recent = {}
         self.cool = {}
+        self._resume_items = set()    # backlog items cut short by a restart: they resume their session
         self.pace_base = {}                 # pacing (2026-12-14): {"day": local date, "pct": weekly % at its start}
         self.swarms = []                    # swarm mode (2026-12-13): one task run by several workers at once
         self.judge_proc = None              # a best-of-N judge run (takes one of the swarm's reserved desks)
         self.router_lock = threading.Lock()
+        self.lin = ln.Lineage()             # chain budgets (2026-12-16): one root per objective, see lineage.py
+        self.lineage_t = 0
         self.load_projects()
         self.log_path.touch(exist_ok=True)
+        self.attn = {}                      # notification broker state (attention.py): decisions, windows, last digest
+        self.broker = attention.Broker(self.attn, lambda: self.cfg, lambda t, b, pr="high", click=None: ap.push(t, b, priority=pr, click=click),
+                                       self.log, self.page_link, self.save)
         self._load_state()
 
     # --- persistence ---
@@ -705,6 +770,7 @@ class Office:
             w.last_result = s.get("last_result")
             w.last_end = s.get("last_end")
             w.waiting_ben = s.get("waiting_ben")
+            w.answering = bool(w.waiting_ben and w.inbox)
             w.recommend = s.get("recommend") if w.waiting_ben else None
             w.ask_ctx = s.get("ask_ctx") if w.waiting_ben else None
             w.ask_kind = s.get("ask_kind") if w.waiting_ben else None
@@ -715,12 +781,14 @@ class Office:
             w.runs = s.get("runs", 0)
             w.streak = s.get("streak", 0)
             w.perm_request = s.get("perm_request")
+            w.root = s.get("root")
             if w.inbox:
                 self.order.append(rid)
             if s.get("pending_item"):    # a non-Ben task cut short by a restart goes back on top of its backlog
                 it = s["pending_item"]
                 if not any(x["id"] == it.get("id") for x in self.backlog(self._bl_of(rid, it))):
                     self._requeue(rid, it)
+                self._resume_items.add(it.get("id"))     # cut short by a restart: its session has the context
         self.done.extend(st.get("done") or [])
         self.proposals.extend(st.get("proposals") or [])
         self.jobs = st.get("jobs") or []
@@ -733,6 +801,7 @@ class Office:
         self.auto_recent.extend(st.get("auto_recent") or [])
         self.swarms = st.get("swarms") or []
         self.recent = st.get("recent") or {}
+        self.lin.load(st.get("roots"))
         self.pace_base = st.get("pace_base") or {}
         self.cool = {k: v for k, v in (st.get("cool") or {}).items() if v > now()}
         m = st.get("meter") or {}
@@ -749,9 +818,11 @@ class Office:
         self.hourly_last = st.get("hourly_last")     # the last hour key the hourly digest looked at
         self.signed_out = st.get("signed_out")
         self.signout_push_t = st.get("signout_push_t") or 0
+        self.broker.load(st.get("attn"))
         self.out_of_usage = st.get("out_of_usage")
         self.usage_push_t = st.get("usage_push_t") or 0
         self.account = st.get("account")
+        self.health = hl.Health(st.get("incidents"), st.get("quarantine"))
         u = st.get("usage") or {}
         if u.get("ok_t"):
             self.usage.update({k: u.get(k) for k in ("ok_t", "pct", "resets_at")})
@@ -765,20 +836,22 @@ class Office:
             busy = lambda w: w.task and w.running
             st = {"workers": {rid: {
                 "session_id": w.session_id,
-                "inbox": list(w.inbox) + ([w.task] if busy(w) and w.origin == BEN and not w.swarm else []),
+                "inbox": list(w.inbox) + ([self._task_entry(w)] if busy(w) and w.origin == BEN and not w.swarm else []),
                 "pending_item": w.item if busy(w) and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
                 "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "held_why": w.held_why, "runs": w.runs, "streak": w.streak,
-                "perm_request": w.perm_request,
+                "perm_request": w.perm_request, "root": w.root,
                 "ask_kind": w.ask_kind, "ask_t": w.ask_t, "auto_perms": list(w.auto_perms)} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
                 "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "links": list(self.links), "ideas": list(self.ideas),
                 "auto_recent": list(self.auto_recent), "swarms": self.swarms[-30:], "meter": self.meter,
-                "recent": self.recent, "cool": self.cool, "pace_base": self.pace_base,
+                "recent": self.recent, "cool": self.cool, "pace_base": self.pace_base, "roots": self.lin.dump(),
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
-                "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
+                "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")},
+                "attn": self.broker.dump()}
+            st["incidents"], st["quarantine"] = self.health.export()
             seen = json.dumps(self.seen)
         with self.save_lock:
             tmp = self._state_path().with_suffix(".tmp")
@@ -881,14 +954,21 @@ class Office:
             items.insert(0, item) if top else items.append(item)
             self._backlog_write(rid, items)
         if new and item.get("src") in WAKE_SRC and rid in self.roles:   # news from a co-worker or a trigger
-            self.wake(rid, f"{item['src']} from a co-worker" if item["src"] in PARTNER_SRC else "a trigger fired")
+            self.wake(rid, f"{item['src']} from a co-worker" if item["src"] in PARTNER_SRC else "a trigger fired",
+                      source="handoff" if item["src"] in PARTNER_SRC else "trigger", frm=item.get("frm"),
+                      event=item["id"])
 
-    def backlog_add(self, rid, text, src="backlog", key=None, top=False):
+    def backlog_add(self, rid, text, src="backlog", key=None, top=False, root=None):
         self._bl_check(rid)
         text = " ".join(str(text or "").split())
         if not text:
             raise ValueError("empty task")
+        ok, root = self._enqueue_root(rid, src, root, text, key)      # chain budget: an exhausted chain adds nothing
+        if not ok:
+            return None
         item = {"id": ap.new_id(), "text": text[:4000], "src": src, "key": key, "t": now()}
+        if root:
+            item["root"] = root
         waits = self._waits(item)
         if src not in WAKE_SRC and src != "backlog" and not rid.startswith("project:"):
             # a worker's own add (NEXT, proposal): drop a near-copy of what is queued, or of what it added or ran in
@@ -904,6 +984,10 @@ class Office:
                 item["wait"] = int(now())
         if waits:
             item.setdefault("wait", int(now()))
+            if self._structured():
+                fp = self._fingerprint(rid, self._wait_spec(rid, item))
+                if fp:
+                    item["wfp"] = fp
         self._remember(rid, text)
         self.backlog_put(rid, item, top=top)
         self.log(ev="backlog-add", role=rid, src=src, key=key, id=item["id"],
@@ -922,11 +1006,55 @@ class Office:
         r.append([now(), ap.clip(text, 600)])
         self.recent[rid] = r[-60:]
 
+    def _structured(self):
+        return bool(self.cfg.get("wait_structured", True))
+
+    def _wait_spec(self, rid, it):
+        """The wait as a dict {kind, at, ben, roles, paths, words}: a dict already on the item, or its text read now."""
+        if isinstance(it.get("wait"), dict):
+            return qt.parse_wait(it["wait"])
+        return qt.parse_wait(self._waits(it), {r: x["name"] for r, x in self.roles.items()}, rid)
+
+    def _cwd_of(self, rid):
+        return Path(os.path.expanduser(self.roles[rid].get("cwd") or str(self.home / rid))) if rid in self.roles else self.home
+
+    def _fingerprint(self, rid, spec):
+        """A short token for the files a wait names (size and mtime; 'none' while missing); '' when it names none."""
+        if not spec.get("paths"):
+            return ""
+        cwd, parts = self._cwd_of(rid), []
+        for p in spec["paths"]:
+            f = Path(os.path.expanduser(p))
+            f = f if f.is_absolute() else cwd / f
+            try:
+                st = f.stat()
+                parts.append(f"{p}:{st.st_mtime_ns}:{st.st_size}")
+            except OSError:
+                parts.append(f"{p}:none")
+        return qt.sig("|".join(parts))
+
     def _ready(self, rid, it):
-        """A waiting item may run: something woke it, its date came, or a day passed since it was last checked."""
+        """A waiting item may run: something woke it, its date came, or its kind's own rule says so. Structured waits
+        (wait_structured, default on) never poll a known dependency: time sleeps until its moment, ben and handoff
+        wait for that news, file for a changed fingerprint, unknown backs off at 6 h, 24 h, 72 h and then parks."""
         cond = self._waits(it)
         if not cond:
             return True
+        if self._structured():
+            spec = self._wait_spec(rid, it)
+            fp = self._fingerprint(rid, spec)
+            if spec["paths"] and not it.get("wfp"):      # no baseline (an old item): a file newer than the last check
+                since, changed = float(it.get("wait") or it.get("t") or 0), False
+                cwd = self._cwd_of(rid)
+                for p in spec["paths"]:
+                    f = Path(os.path.expanduser(p))
+                    try:
+                        changed = changed or (f if f.is_absolute() else cwd / f).stat().st_mtime > since
+                    except OSError:
+                        pass
+            else:
+                changed = bool(fp) and fp != it.get("wfp")
+            return qt.ready(spec, it, now(), changed)
         day = qt.date_of(cond)
         if day:
             return now() >= day                  # a dated item sleeps until its day, whatever else happens
@@ -934,7 +1062,7 @@ class Office:
             return True
         if now() - float(it.get("wait") or it.get("t") or 0) >= qt.RECHECK_S:
             return True
-        cwd = Path(os.path.expanduser(self.roles[rid].get("cwd") or str(self.home / rid))) if rid in self.roles else self.home
+        cwd = self._cwd_of(rid)
         since = float(it.get("wait") or it.get("t") or 0)
         for p in qt.paths(cond):
             f = Path(os.path.expanduser(p))
@@ -946,29 +1074,70 @@ class Office:
                 pass
         return False
 
-    def wake(self, rid, why, only=None):
-        """Mark a role's waiting items ready (all, or those `only` picks) so the next free desk runs them."""
+    def _wait_info(self, rid, it):
+        """What the page shows for a waiting item: its kind, whether it is parked, and when it sleeps until."""
+        if not self._waits(it) or not self._structured():
+            return {}
+        spec = self._wait_spec(rid, it)
+        return {"wait_kind": spec["kind"], "parked": qt.parked(it), "wait_at": spec["at"]}
+
+    def wake(self, rid, why, only=None, source=None, frm=None, event=None, text=""):
+        """Mark a role's waiting items ready so the next free desk runs them. `only` picks items (legacy); `source`
+        (ben | handoff | result | trigger) lets each item's kind decide, so a time or Ben wait ignores an unrelated
+        role finishing. `event` is consumed once per item: the same event again wakes nothing."""
         if rid not in self.roles:
             return 0
+        structured = self._structured()
         with self.lock:
             items, n = self.backlog(rid), 0
             for it in items:
-                if self._waits(it) and not it.get("woke") and (only is None or only(it)):
-                    it["woke"], n = str(int(now())), n + 1
+                if not self._waits(it) or it.get("woke") or (only is not None and not only(it)):
+                    continue
+                if structured:
+                    if event and it.get("wseen") == event:
+                        continue
+                    spec = self._wait_spec(rid, it)
+                    if source and not qt.wakes(spec, source, frm, text, now()):
+                        continue
+                    if not source and spec["at"] is not None and now() < spec["at"]:
+                        continue                 # a dated item sleeps until its moment, whatever else happens
+                    if event:
+                        it["wseen"] = str(event)
+                it["woke"], n = str(int(now())), n + 1
             if n:
                 self._backlog_write(rid, items)
         if n:
             self.log(ev="backlog-wake", role=rid, why=why, n=n)
         return n
 
-    def _wake_related(self, rid):
-        """A finished run of `rid`: wake other roles' items whose condition names it (by id or name)."""
+    def _wait_unchanged(self, rid, it, why):
+        """A woken check found the same thing missing: count it, move the file baseline, park an unknown wait after
+        its third backoff (6 h, 24 h, 72 h). The item then waits for its kind's own news."""
+        spec = self._wait_spec(rid, it)
+        upd = qt.unchanged(spec, it)
+        fp = self._fingerprint(rid, spec)
+        if fp:
+            it["wfp"] = fp
+        it["wn"] = str(upd["wn"])
+        self.log(ev="wait-unchanged", role=rid, id=it.get("id"), kind=spec["kind"], n=upd["wn"], why=ap.clip(why, 160))
+        if upd["park"]:
+            it["wpark"] = qt.sig(it.get("text"))
+            self.log(ev="wait-park", role=rid, id=it.get("id"), kind=spec["kind"], n=upd["wn"])
+
+    def _wake_related(self, rid, text=""):
+        """A finished run of `rid`: wake other roles' items whose condition names it (by id or name). Structured: only
+        a handoff-kind item naming `rid`, and only when the result mentions the item's key words."""
         names = {rid.lower(), self.roles[rid]["name"].lower()} if rid in self.roles else {rid.lower()}
         pat = re.compile(r"\b(?:" + "|".join(re.escape(x) for x in names) + r")(?:'s)?\b", re.I)
+        who = self.roles.get(rid, {}).get("name", rid)
         for other in self.roles:
-            if other != rid:
-                self.wake(other, f"{self.roles.get(rid, {}).get('name', rid)} finished a task",
-                          only=lambda it: bool(pat.search(self._waits(it) or "")))
+            if other == rid:
+                continue
+            if self._structured():
+                self.wake(other, f"{who} finished a task", only=lambda it: bool(pat.search(self._waits(it) or "")),
+                          source="result", frm=rid, text=text, event=f"res:{rid}:{qt.sig(text)}")
+            else:
+                self.wake(other, f"{who} finished a task", only=lambda it: bool(pat.search(self._waits(it) or "")))
 
     def cooled(self, rid):
         return self.cool.get(rid, 0) > now()
@@ -1088,10 +1257,8 @@ class Office:
             self.signed_out = {"since": now(), "why": why}
         self.log(ev="signed-out", why=why, push=push_now)
         if push_now:
-            link = self.page_link("inbox")
-            ok = ap.push("Office signed out", SIGNOUT_TEXT + ". Workers are paused; Ben's messages still queue."
-                         + ("\nTap to open the office." if link else ""), click=link)
-            self.log(ev="push", role="office", ok=ok, why="signed-out")
+            self.broker.urgent("signed-out", "office", "Office signed out",
+                               SIGNOUT_TEXT + ". Workers are paused; Ben's messages still queue.", click_frag="inbox")
         self.save()
         self.broadcast()
         return True
@@ -1160,10 +1327,8 @@ class Office:
             self._instant_fails = 0
         self.log(ev="out-of-usage", why=why, account=self.account, resets_at=resets_at, push=push_now)
         if push_now:
-            link = self.page_link("hq")
-            ok = ap.push("Office out of plan usage", self.usage_text() + ". Workers are paused; Ben's messages still queue."
-                         + ("\nTap to open the office." if link else ""), click=link)
-            self.log(ev="push", role="office", ok=ok, why="out-of-usage")
+            self.broker.urgent("out-of-usage", "office", "Office out of plan usage",
+                               self.usage_text() + ". Workers are paused; Ben's messages still queue.", click_frag="hq")
         self.save()
         self.broadcast()
         return True
@@ -1208,6 +1373,46 @@ class Office:
             self.log(ev="account-change", old=old, new=email)
             self.broadcast()
 
+    # --- shared outage breaker (health.py) ---
+    def _health_on(self):
+        return bool(self.cfg.get("health_breaker", True))
+
+    @staticmethod
+    def _engine(w):
+        return w.role.get("engine") or "claude"
+
+    def _health_admit(self, w, claim=True):
+        """May a non-Ben start of this worker go ahead (no open incident on its engine, not quarantined)? With claim,
+        the first start after an incident's pause takes the one probe slot. Ben's own tasks never ask."""
+        if not self._health_on():
+            return True
+        ok, evs = self.health.admit(w.role["id"], self._engine(w), hl.role_mtime(w.role), claim, now())
+        for ev in evs:
+            self.log(**ev)
+        return ok
+
+    def _health_release(self, w):
+        if self._health_on():
+            self.health.release(self._engine(w), w.role["id"])
+
+    def _health_exit(self, w, code, early):
+        """At a process exit: feed each finished run to the breaker. A process that died before any result counts
+        as one failed run (its stderr is the error text)."""
+        runs, w.hruns = w.hruns, []
+        if not self._health_on():
+            return
+        rid, engine, t = w.role["id"], self._engine(w), now()
+        errs = " ".join(x.get("text", "") for x in list(w.events)[-12:]
+                        if x.get("kind") == "stderr" and x.get("t", 0) >= (w.started or 0))[-600:]
+        if early and not runs:
+            runs = [{"ok": False, "ms": (t - w.started) * 1000 if w.started else 0, "out": 0, "text": ""}]
+        for r in runs:
+            text = ((r.get("text") or "") + " " + errs).strip()
+            fp = None if r["ok"] else hl.fingerprint(engine, code, r.get("ms"), r.get("out"), text)
+            at, _ = ap.usage_reset(text) if not r["ok"] else (None, None)
+            for ev in self.health.note_run(rid, engine, r["ok"], fp, t, at, hl.role_mtime(w.role)):
+                self.log(**ev)
+
     def _note_result(self, ok, turns, out_tokens):
         """Two worker runs in a row that end at once (no output, at most one turn) mean the CLI cannot reach the plan."""
         instant = (not ok) and (turns or 0) <= 1 and not out_tokens
@@ -1229,16 +1434,156 @@ class Office:
         self._count_ok(rid)
         self.counts["n"][rid] = self.counts["n"].get(rid, 0) + 1
 
+    # --- chain budgets (2026-12-16): every autonomous task has a root, see lineage.py ---
+    def _lin_on(self):
+        return bool(self.cfg.get("lineage", True))
+
+    @staticmethod
+    def _task_entry(w):
+        """The inbox form of a Ben-origin task that is running: Ben's own stays a plain string (a fresh root when it
+        runs again); an autonomous continuation keeps its root, so a restart never grants it a new allowance."""
+        return {"text": w.task, "origin": BEN, "root": w.root, "auto": True} if w.auto_run else w.task
+
+    def _root_exhausted(self, root, rid, text, src=None):
+        """A continuation was held back because its chain used its allowance: log it, once per root, with no push."""
+        if root and self.lin.first_exhaustion(root):
+            r = self.lin.get(root) or {}
+            self.log(ev="root-exhausted", root=root, role=rid, src=r.get("src"), used=r.get("used"),
+                     allow=r.get("allow"), text=ap.clip(text, 160))
+
+    def _blocked_by_root(self, root, rid, text):
+        if not root or not self._lin_on() or self.lin.can_run(root):
+            return False
+        self._root_exhausted(root, rid, text)
+        return True
+
+    def _begin(self, w, task, origin, item):
+        """Claim one run of the chain budget for the task about to start; call it before the process starts and save
+        after. Ben's own tasks open a new root (free, never blocked). Returns "free", "paid", "swarm" or "off", or None
+        when the root has used its allowance (the caller parks the task)."""
+        meta, w.pop_meta, w.auto_run = w.pop_meta or {}, None, False
+        if not self._lin_on():
+            w.root = None
+            return "off"
+        rid = w.role["id"]
+        if item is not None and (task or "").startswith(WAIT_CHECK_HEAD) and not w.swarm and origin != BEN:
+            w.root = item.get("root")       # a wait check only reads a file or log: free, claims no run of the chain
+            return "off"
+        if w.swarm:                         # members were claimed together at launch (_swarm_launch)
+            s = self._swarm(w.swarm) or {}
+            if not s.get("root"):
+                s["root"], _ = self.lin.start(None, "ben", rid, s.get("task"))
+            w.root = s["root"]
+            return "swarm"
+        if origin == BEN and not meta.get("auto"):
+            w.root, kind = self.lin.start(None, "ben", rid, task)
+            return kind
+        if origin in (BEN, "proposal"):     # an approved proposal or an automatic rerun: the chain it came from
+            root, hint = meta.get("root"), "proposal" if origin == "proposal" else "legacy"
+        elif origin == "self":
+            root, hint = None, "self"
+        else:
+            root = (item or {}).get("root")
+            hint = ln.SRC_FOR_ITEM.get((item or {}).get("src"), "legacy")
+        got, kind = self.lin.start(root, hint, rid, task, key=(item or {}).get("key"))
+        if kind is None:
+            self._root_exhausted(got, rid, task)
+            return None
+        w.root, w.auto_run = got, origin == BEN
+        if item is not None:
+            item["root"] = got
+        return kind
+
+    def _admit_inbox(self, w):
+        """True when the head of the inbox may run. A continuation of an exhausted chain (an approved proposal, an
+        automatic rerun) is parked instead: a proposal goes back to pending. Ben's own tasks always pass."""
+        while w.inbox:
+            t = w.inbox[0]
+            if not self._lin_on() or not isinstance(t, dict) or (t.get("origin", BEN) == BEN and not t.get("auto")) \
+                    or self.lin.can_run(t.get("root")):
+                return True
+            w.inbox.popleft()
+            self._root_exhausted(t.get("root"), w.role["id"], t.get("text"))
+            p = next((x for x in self.proposals if x["id"] == t.get("pid")), None) if t.get("pid") else None
+            if p and p["status"] == "approved":
+                p["status"], p["held_why"] = "pending", "its chain has used its budget; give it to a worker as a task to authorize more"
+            self.log(ev="chain-park", role=w.role["id"], root=t.get("root"), src=t.get("origin"),
+                     text=ap.clip(t.get("text"), 160))
+        return False
+
+    def _enqueue_root(self, rid, src, root, text, key):
+        """-> (ok, root) for a task being queued. A continuation of an exhausted chain is refused (its text is kept in
+        the root's parked list); a trigger with no chain starts one; Ben's own backlog adds get a root when they run."""
+        if not self._lin_on():
+            return True, None
+        if root:
+            if src != "reply" and not self.lin.admit(root, src, rid, text):
+                self._root_exhausted(root, rid, text)
+                self.log(ev="chain-park", role=rid, root=root, src=src, text=ap.clip(text, 160))
+                return False, root
+            self.lin.note_key(root, key)
+            return True, root
+        if src == "trigger":
+            return True, self.lin.new_root("trigger", rid, text, key=key)
+        return True, None
+
+    def _outstanding_roots(self):
+        """Roots that still have something queued, waiting or running (kept by the 7 day clean-up)."""
+        out = {w.root for w in self.workers.values() if w.root and (w.running or w.task)}
+        for w in self.workers.values():
+            out |= {t.get("root") for t in w.inbox if isinstance(t, dict)}
+        out |= {p.get("root") for p in self.proposals if p.get("status") == "pending"}
+        out |= {s.get("root") for s in self.swarms if s.get("state") in sw.ACTIVE}
+        for bl in list(self.roles) + [f"project:{p}" for p in self.projects]:
+            out |= {it.get("root") for it in self.backlog(bl)}
+        out.discard(None)
+        return out
+
+    def lineage_tick(self):
+        """Hourly: drop roots 7 days after their last activity with nothing outstanding."""
+        if now() - self.lineage_t < 3600:
+            return 0
+        self.lineage_t = now()
+        n = self.lin.gc(self._outstanding_roots(), now())
+        if n:
+            self.log(ev="root-gc", n=n)
+            self.save()
+        return n
+
+    def _self_objective(self, w, text):
+        """A finished self-start: its objective is the first line of the report. When that near-duplicates a root of
+        the last 24 h (active or used up) it is the same objective again: its NEXT lines and proposals go to that
+        older root, so starting over does not mint a fresh allowance."""
+        if not self._lin_on() or not w.root:
+            return
+        obj = hourly.first_line(text)
+        old = self.lin.near_dup_root(obj, now(), exclude=w.root)
+        if old:
+            self.log(ev="self-dup", role=w.role["id"], root=w.root, of=old, text=ap.clip(obj, 160))
+            w.root = old
+        else:
+            self.lin.set_text(w.root, obj)
+
     # --- orchestration ---
-    def assign(self, rid, task, origin=BEN, wake=False):
+    def assign(self, rid, task, origin=BEN, wake=False, root=None, auto=False, pid=None):
         w = self._worker(rid)
         task = str(task).strip()
         if not task:
             raise ValueError("empty task")
         with self.lock:
-            w.inbox.append(task if origin == BEN else {"text": task, "origin": origin})
+            if origin == BEN:
+                for ev in self.health.unquarantine(rid, "ben-message", now()):
+                    self.log(**ev)
+            if origin == BEN and not auto:
+                entry = task
+            else:       # a continuation keeps its chain: an approved proposal (root, pid), an automatic rerun (auto)
+                entry = {"text": task, "origin": origin, **({"root": root} if root else {}),
+                         **({"auto": True} if auto else {}), **({"pid": pid} if pid else {})}
+            w.inbox.append(entry)
+            w.answering = w.answering or bool(w.waiting_ben)     # an answer to its own ask keeps its session
             if wake:     # Ben's own words (page, MCP, an answer): his news may be what an item waits on
-                threading.Thread(target=self.wake, args=(rid, "a message from Ben"), daemon=True).start()
+                threading.Thread(target=self.wake, args=(rid, "a message from Ben"),
+                                 kwargs={"source": "ben", "event": f"ben:{int(now() * 1000)}"}, daemon=True).start()
             w.waiting_ben, w.recommend, w.ask_ctx, w.ask_kind = None, None, None, None
             if rid not in self.order and not w.running:
                 self.order.append(rid)
@@ -1257,7 +1602,8 @@ class Office:
             if w.running and w.task and not w.ask_fixing:   # after a result its stdin is closed; then the message becomes the next task
                 self._send(w, "Message from Ben (CEO), mid-task: " + text)
                 self._push_event(rid, {"kind": "ben", "text": text[:600]})
-                threading.Thread(target=self.wake, args=(rid, "a message from Ben"), daemon=True).start()
+                threading.Thread(target=self.wake, args=(rid, "a message from Ben"),
+                                 kwargs={"source": "ben", "event": f"ben:{int(now() * 1000)}"}, daemon=True).start()
                 return {"delivered": "now"}
         self.assign(rid, "Message from Ben (CEO): " + text, wake=True)
         return {"delivered": "queued as next task"}
@@ -1284,13 +1630,24 @@ class Office:
 
     # --- ideas: Ben's idea, routed by one plan-billed model call, sent only on his tap ---
     def roster(self):
-        lines = []
+        lines, reg = [], self.registry()
         for rid, r in self.roles.items():
             first = next((x.strip().lstrip("#-* ").strip() for x in r["brief"].splitlines()
                           if x.strip() and not x.strip().startswith("#")), "")
+            nv = reg.get(rid, {}).get("never") or []
             lines.append(" | ".join([rid, r["name"], r.get("title") or "", self.room_name(r.get("room")),
-                                     ",".join(self.reachable(rid)) or "-", ap.clip(first, 160)]))
+                                     ",".join(self.reachable(rid)) or "-", ap.clip(first, 160)])
+                         + (f" | never: {', '.join(nv).replace('signup', 'sign up')}" if nv else ""))
         return "\n".join(lines)
+
+    def registry(self):
+        """The capability registry (routing.py), rebuilt from the loaded roles and projects each time: cheap, and a
+        reloaded role file or project owner takes effect at once."""
+        reg = routing.build_registry(self.roles, self.projects)
+        if not self.cfg.get("routing_enforce", True):      # autopilot.json: "routing_enforce": false lifts every never list
+            for w in reg.values():
+                w["never"] = []
+        return reg
 
     def route_idea(self, text):
         """One short Sonnet call through the plan (same CLI and billing checks as the workers), no tools. The result
@@ -1346,24 +1703,33 @@ class Office:
                 raise ValueError("router run was not billed to the claude.ai plan")
             if result is None:
                 raise ValueError("router gave no answer")
-            r = ap.parse_routing(result, {rid: x["name"] for rid, x in self.roles.items()})
+            r = ap.parse_routing(result, {rid: x["name"] for rid, x in self.roles.items()}, self.registry())
             hire = None
             if isinstance(r.get("hire"), dict):
                 try:
                     hire = self.check_hire(r["hire"], text)
                 except ValueError as ex:
                     r["dropped"].append(f"the new worker it suggested: {ex}")
-            if not r["routes"] and not hire:
+            if not r["routes"] and not hire and r["status"] == "ok":
                 raise ValueError("the router gave neither a worker nor a hire" +
                                  (": " + "; ".join(r["dropped"]) if r["dropped"] else "") + ". Try rewording the idea.")
         finally:
             self.router_lock.release()
+        why_none = None
+        if not r["routes"] and r["status"] != "ok":
+            why_none = r["question"] or "; ".join(x["why"] for x in r["rejected"]) or {
+                "ben_only": "These steps are yours, no worker is needed.",
+                "needs_input": "I need one answer before I can pick an owner.",
+                "no_eligible_worker": "Nobody in the office can take this."}[r["status"]]
         idea = {"id": ap.new_id(), "text": text, "t": now(), "status": "proposed", "routes": r["routes"],
-                "none": None, "hire": hire, "dropped": r["dropped"], "sent": [], "shape": sw.suggestion(result)}
+                "none": why_none, "hire": hire, "dropped": r["dropped"], "sent": [], "shape": sw.suggestion(result),
+                "answer": r["status"], "question": r["question"], "ben_steps": r["ben_steps"]}
         with self.lock:
             self.ideas.append(idea)
+        for x in r["rejected"]:
+            self.log(ev="route-reject", kind="idea", id=idea["id"], role=x["role"], why=x["why"])
         self.log(ev="idea", id=idea["id"], state="proposed", roles=[x["role"] for x in r["routes"]],
-                 dropped=r["dropped"])
+                 dropped=r["dropped"], answer=r["status"])
         self.save()
         self.broadcast()
         return idea
@@ -1561,7 +1927,7 @@ class Office:
                         and self.workers[rid].swarm == s["id"]]
         return v
 
-    def swarm_start(self, rid, task, shape, size):
+    def swarm_start(self, rid, task, shape, size, root=None):
         """Ben's Swarm toggle. Solo is a plain assign. The others wait for their desks (holding them meanwhile)."""
         w = self._worker(rid)
         task = str(task or "").strip()
@@ -1601,7 +1967,8 @@ class Office:
                  "members": [rid], "desks": sw.desks(shape, size), "est": sw.estimate(shape, size, self._calib()), "runs": 0,
                  "cost": 0.0, "models": {}, "color": next((c for c in range(6) if c not in used), 0), "wts": {},
                  "tries": [], "jobs": [], "kept": [], "blocked": [], "judge": None, "board": None,
-                 "items": size if shape == "fanout" else None, "pushed": False}
+                 "items": size if shape == "fanout" else None, "pushed": False,
+                 "root": root or (self.lin.new_root("ben", rid, task) if self._lin_on() else None)}
             self.swarms.append(s)
             self.swarms = self.swarms[-30:]
         self.log(ev="swarm-start", id=s["id"], lead=rid, shape=shape, size=size, est=s["est"]["x"],
@@ -1634,6 +2001,11 @@ class Office:
             mates = self._swarm_pick(s, need)
             if mates is None:
                 s["why"] = f"waiting for {need} free worker{'s' if need > 1 else ''}"
+                continue
+            if self._lin_on() and s.get("root") and not self.lin.reserve(
+                    s["root"], 1 if s["shape"] == "fanout" else 1 + len(mates)):   # members of one chain: claimed together
+                self._root_exhausted(s["root"], s["lead"], s["task"])
+                self._swarm_end(s, "stopped", "its chain has used its budget of follow-up runs")
                 continue
             s["members"] = [s["lead"]] + mates
             s["t_launch"], s["why"] = now(), ""
@@ -1781,11 +2153,11 @@ class Office:
             self.log(ev="swarm-plan", id=s["id"], lead=rid, tasks=len(tasks))
             if not s["pushed"]:
                 s["pushed"] = True
-                link = self.page_link(f"swarm={s['id']}")
-                threading.Thread(target=ap.push, daemon=True, args=(
-                    f"Office: {w.role['name']}'s squad plan is ready",
-                    f"{len(tasks)} tasks for {len(s['members'])} workers. Approve it to start."
-                    + ("\nTap to look." if link else ""),), kwargs={"click": link}).start()
+                threading.Thread(target=lambda: self.broker.hand(
+                    rid, w.role["name"], f"{w.role['name']}'s squad plan is ready: {len(tasks)} tasks for "
+                    f"{len(s['members'])} workers. Approve it to start.", source="plan", token=f"plan:{s['id']}",
+                    title=f"Office: {w.role['name']}'s squad plan is ready", click_frag=f"swarm={s['id']}"),
+                    daemon=True).start()
             return
         if s["state"] != "running":
             return
@@ -2139,7 +2511,7 @@ class Office:
             for rid, w in self.workers.items():
                 if w.running and w.proc is not None:
                     if w.origin == BEN and w.task and not w.swarm:
-                        w.inbox.appendleft(w.task)      # Ben's own task runs again first after the restart
+                        w.inbox.appendleft(self._task_entry(w))   # Ben's own task runs again first after the restart
                     cut.append(rid)
             self.save()                                 # cut-short backlog items are saved as pending_item
             for rid in cut:
@@ -2176,7 +2548,8 @@ class Office:
                         self.order.remove(rid)
                     continue
                 self.order.remove(rid)
-                self._start(w)
+                if self._admit_inbox(w):       # a continuation of a used-up chain is parked, Ben's tasks always pass
+                    self._start(w)
             # 1b. swarms Ben started, once their desks are free (until then they hold them: see _reserved)
             self._swarm_launch()
             # 2. the manager's reviews of finished branches
@@ -2191,7 +2564,11 @@ class Office:
                     rid = w.role["id"]
                     if not self._count_ok(rid):
                         continue
+                    if not self._health_admit(w):
+                        continue
                     it = self._take_item(rid)
+                    if not it:
+                        self._health_release(w)
                     if it:
                         cond = self._waits(it)
                         task = WAIT_CHECK.format(cond=cond, task=it["text"]) if cond else it["text"]
@@ -2201,23 +2578,38 @@ class Office:
             if self.running_count() + self._reserved() < CAP and gate["open"] and self.cfg["self_start"] \
                     and not (self.home / "NO_SELF_START").exists() \
                     and now() - self.self_any >= self.cfg["self_start_gap_min"] * 60 \
-                    and not any(w.inbox for w in self.workers.values()):
+                    and not any(w.inbox for w in self.workers.values()) \
+                    and self._self_start_room():
                 every = self.cfg["self_start_every_h"] * 3600
                 idle = sorted((w for w in self.workers.values() if self._free(w) and w.role["self_start"]
-                               and not self.cooled(w.role["id"])
+                               and not self.cooled(w.role["id"]) and self._health_admit(w, claim=False)
                                and now() - self.self_last.get(w.role["id"], 0) >= every
                                and self._count_ok(w.role["id"])
                                and not any(self._ready(w.role["id"], x) for x in self.backlog(w.role["id"]))),
-                              key=lambda w: self.self_last.get(w.role["id"], 0))
+                              key=lambda w: (self.lin.self_count(now(), w.role["id"]) if self._lin_on() else 0,
+                                             self.self_last.get(w.role["id"], 0)))     # fair: fewest roots today first
                 if idle:
                     w = idle[0]
-                    self.self_last[w.role["id"]] = self.self_any = now()
-                    self._start(w, SELF_START, "self", None)
+                    if self._health_admit(w):
+                        self.self_last[w.role["id"]] = self.self_any = now()
+                        avoid = self.lin.avoid(now()) if self._lin_on() else []
+                        self._start(w, SELF_START + ("\nThese objectives were already worked on in the last day; pick "
+                                                      "something else:\n- " + "\n- ".join(avoid) if avoid else ""),
+                                    "self", None)
             started = any(w.running and w.origin not in (None, BEN) and w.started and now() - w.started < 2
                           for w in self.workers.values())
         if started:
             self.save()   # a cut-short backlog item goes back on top after a restart
         self.broadcast()
+
+    def _self_start_room(self):
+        """At most one self-started run at a time, and at most selfstart_daily_max self-start roots office-wide in
+        any rolling 24 hours."""
+        if not self._lin_on():
+            return True
+        if any(w.running and w.origin == "self" for w in self.workers.values()):
+            return False
+        return self.lin.self_count(now()) < self.cfg.get("selfstart_daily_max", 20)
 
     def _take_item(self, rid):
         """Pop the next backlog item for a free role: its own backlog (partner asks sit on top), then the backlogs
@@ -2228,6 +2620,8 @@ class Office:
             for i, it in enumerate(items):
                 if not self._ready(rid, it):
                     continue                     # waiting on its condition: never started until something wakes it
+                if self._blocked_by_root(it.get("root"), rid, it.get("text")):
+                    continue                     # its chain used its allowance: parked in the backlog, not dropped
                 woke_after = float(it.get("woke") or 0) > self.cool.get(rid, 0) - qt.COOLDOWN_S
                 if cooled and it.get("src") not in WAKE_SRC and not woke_after:
                     continue                     # cooling down: only news (co-workers, triggers, a fresh wake) runs
@@ -2353,13 +2747,28 @@ class Office:
             return
         if task is None:
             task, origin = self._pop_inbox(w)
+        kind = self._begin(w, task, origin, item)      # the chain budget: claimed before the process starts, saved below
+        if kind is None:                                # its chain used its allowance: parked, never dropped
+            self._health_release(w)                     # a probe slot claimed for this start goes back
+            if item:
+                self._requeue(rid, item)
+            return
+        if kind in ("free", "paid"):
+            self.save()
         env["PURPLELINK_OFFICE_ROLE"] = rid
         w.run_tools, w.once_tools = list(w.once_tools), []
+        fresh, kept_session = self._fresh_start(w, task, item), w.session_id
+        w.answering = False
+        if fresh:
+            w.session_id = None          # the opt-in experiment: a new independent task, a new session
         try:
             w.proc = subprocess.Popen(self.command(w), cwd=w.cwd_override or w.role["cwd"], env=env, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
                                       start_new_session=True)
         except OSError as ex:
+            w.session_id = kept_session
+            self.lin.refund(w.root, kind)
+            self._health_release(w)
             if item:
                 self._requeue(rid, item)
             elif origin != "self":
@@ -2376,16 +2785,33 @@ class Office:
             th.update(state="working", t_start=now())
         w.pose, w.label = "walking", "picking up a task"
         w.runs += 1
-        self.log(ev="start", role=rid, task=task[:300], session=w.session_id, origin=origin)
+        self.log(ev="start", role=rid, task=task[:300], session=w.session_id, origin=origin, top=not w.swarm,
+                 fresh=fresh, root=w.root)
         if origin != BEN:
             self._push_event(rid, {"kind": "assigned", "text": f"[{origin}] " + task[:600]})
         self._send(w, task)
         threading.Thread(target=self._read, args=(w, w.proc), daemon=True).start()
         threading.Thread(target=self._drain_err, args=(w, w.proc), daemon=True).start()
 
+    def _fresh_start(self, w, task, item):
+        """True when this start is a NEW independent task of a role in `fresh_session_roles` (opt-in, default none):
+        it then runs without --resume. Unfinished context always resumes: an answer to the worker's own ask, steering,
+        a permission rerun, a WAIT check, a follow-up or CI/stall fix for its own work, a task a restart cut short,
+        and a worker whose last run said it was still running or asked Ben."""
+        if w.role["id"] not in (self.cfg.get("fresh_session_roles") or []) or w.swarm or not w.session_id:
+            return False
+        if w.answering or w.waiting_ben or w.last_kind in ("status", "needs_ben") or w.bg:
+            return False
+        if RESUME_TASK.match(task or ""):
+            return False
+        if item and (item.get("id") in self._resume_items or str(item.get("key") or "").startswith(("ci:", "stall:"))):
+            return False
+        return True
+
     @staticmethod
     def _pop_inbox(w):
         t = w.inbox.popleft()
+        w.pop_meta = {"root": t.get("root"), "auto": bool(t.get("auto"))} if isinstance(t, dict) else None
         return (t["text"], t.get("origin", BEN)) if isinstance(t, dict) else (t, BEN)
 
     def _send(self, w, text):
@@ -2420,7 +2846,7 @@ class Office:
                 if w.task:   # exited before a result: put the task back unless Ben stopped it
                     if not w.held and not w.swarm:
                         if w.origin == BEN:
-                            w.inbox.appendleft(w.task)
+                            w.inbox.appendleft(self._task_entry(w))
                         elif w.item:
                             self._requeue(rid, w.item)
                     self._push_event(rid, {"kind": "error", "text": f"process ended (code {proc.returncode})"})
@@ -2428,6 +2854,7 @@ class Office:
                         # the CLI died before init (signed out): no daily_cap is used, so the sign-in guard is what
                         # stops the put-back task from restarting in a loop
                         threading.Thread(target=self._note_result, args=(False, 0, 0), daemon=True).start()
+                self._health_exit(w, proc.returncode, bool(w.task and not w.held and not w.swarm))
                 w.task, w.origin, w.item, w.bg = None, None, None, None
                 w.run_tools = []
                 if w.swarm:
@@ -2485,6 +2912,7 @@ class Office:
                 self._swarm_note(w, run)
             w.last_result = {"text": text[:2000], "task": (w.task or "")[:300], "t": now(),
                              "ok": e.get("subtype") == "success" and not e.get("is_error")}
+            w.last_kind = kind = metrics.classify(text, w.last_result["ok"])
             asked_before = w.waiting_ben
             w.waiting_ben = needs_ben(text)
             w.recommend = recommend(text) if w.waiting_ben else None
@@ -2505,11 +2933,13 @@ class Office:
                 del solo[:-40]
             # run_*: this run alone; session_cost: the CLI's running total (note_cost_usd, same figure, kept for
             # older readers). out_tokens is the lead's last turn only; run_in/run_out include subagents.
+            w.hruns.append({"ok": w.last_result["ok"], "ms": e.get("duration_ms"), "out": usage.get("output_tokens"),
+                            "text": text})
             self.log(ev="result", role=rid, ok=w.last_result["ok"], turns=e.get("num_turns"),
                      ms=e.get("duration_ms"), out_tokens=usage.get("output_tokens"),
                      run_cost=run["cost"], run_in=run["in"], run_out=run["out"],
                      session_cost=e.get("total_cost_usd"), note_cost_usd=e.get("total_cost_usd"),
-                     session=w.session_id, swarm=w.swarm, models=run["models"])
+                     session=w.session_id, swarm=w.swarm, models=run["models"], top=not w.swarm, kind=kind)
             threading.Thread(target=self._note_result, daemon=True,
                              args=(w.last_result["ok"], e.get("num_turns"), usage.get("output_tokens"))).start()
             if w.waiting_ben and not w.recommend and not (w.ask_ctx or {}).get("options") \
@@ -2531,8 +2961,11 @@ class Office:
                 w.pose, w.label = "walking", "picking up the next squad task"
                 self._push_event(rid, {"kind": "assigned", "text": w.task[:600]})
                 self._send(w, w.task)
-            elif w.inbox and not w.held and not w.waiting_ben and not self.paused() and not w.swarm:
+            elif w.inbox and not w.held and not w.waiting_ben and not self.paused() and not w.swarm \
+                    and self._admit_inbox(w):
                 w.task, w.origin = self._pop_inbox(w)
+                if self._begin(w, w.task, w.origin, None) in ("free", "paid"):
+                    self.save()
                 w.pose, w.label = "walking", "picking up the next task"
                 self._push_event(rid, {"kind": "assigned", "text": w.task[:600]})
                 self._send(w, w.task)
@@ -2550,7 +2983,7 @@ class Office:
         rid = w.role["id"]
         if w.task:
             if w.origin == BEN:
-                w.inbox.appendleft(w.task)
+                w.inbox.appendleft(self._task_entry(w))
             elif w.item:
                 self._requeue(rid, w.item)
         w.task, w.origin, w.item, w.ask_fixing = None, None, None, False
@@ -2591,8 +3024,10 @@ class Office:
         self._denials(w, e.get("permission_denials") or [])
         self.log(ev="ask-fixed", role=rid, recommend=bool(w.recommend), options=len(w.ask_ctx["options"]))
         w.task, w.origin, w.item = None, None, None
-        if w.inbox and not w.held and not w.waiting_ben and not self.paused():   # Ben answered meanwhile
+        if w.inbox and not w.held and not w.waiting_ben and not self.paused() \
+                and self._admit_inbox(w):   # Ben answered meanwhile
             w.task, w.origin = self._pop_inbox(w)
+            self._begin(w, w.task, w.origin, None)
             w.pose, w.label = "walking", "picking up the next task"
             self._push_event(rid, {"kind": "assigned", "text": w.task[:600]})
             self._send(w, w.task)
@@ -2617,20 +3052,24 @@ class Office:
             self._swarm_result(w, s, text, ok)
             return
         m = ap.markers(text)
+        if w.origin == "self" and not m["nothing"]:
+            self._self_objective(w, text)
         if not re.search(r"^\W*WAITING:", text or "", re.M):
-            self._refill(rid, m["next"])
+            self._refill(rid, m["next"], w.root)
         if w.origin == "self" and m["nothing"] and not m["proposals"]:
             self.log(ev="self-idle", role=rid)
             return
         still = re.search(r"^\W*WAITING:\s*(.+)$", text or "", re.M)
         if still and w.origin not in (BEN, None) and w.item and self._waits(w.item):
             it = {k: v for k, v in w.item.items() if k != "woke"}
-            it["wait"] = int(now())              # back to waiting: next wake or tomorrow's check
+            it["wait"] = int(now())              # back to waiting: its kind's next wake, never a quick re-check
+            if self._structured():
+                self._wait_unchanged(rid, it, still.group(1))
             self.backlog_put(self._bl_of(rid, w.item), it)
             self.log(ev="still-waiting", role=rid, why=ap.clip(still.group(1), 200))   # no Done item: nothing done
             return
         if ok and not qt.blocked(text):
-            self._wake_related(rid)
+            self._wake_related(rid, text)
         # A background turn (its task already reported) keeps the task's origin: before 2026-12-14 it fell back to
         # BEN, so a backlog task's later turns skipped the usage gate in manager review and read as Ben's work.
         task, origin = (w.task, w.origin) if w.origin is not None or not w.bg else w.bg
@@ -2649,9 +3088,15 @@ class Office:
         self._links_out(w, d, m["links"], text)
         for pr in m["proposals"]:
             title, _, brief = pr["text"].partition("::")
-            target = pr["role"] if pr["role"] in self.roles else rid
-            p = {"id": ap.new_id(), "from_role": rid, "role": target, "title": title.strip()[:200],
-                 "text": (brief.strip() or title.strip())[:3000], "t": now(), "status": "pending"}
+            named = pr["role"] in self.roles
+            target = pr["role"] if named else rid
+            p = {"id": ap.new_id(), "from_role": rid, "role": target, "role_explicit": named,
+                 "title": title.strip()[:200], "text": (brief.strip() or title.strip())[:3000], "t": now(),
+                 "status": "pending", "root": w.root}
+            res = self._proposal_owner(p)
+            p.update(owner=res["owner"], owner_why=res["why"])
+            self.log(ev="proposal-owner", id=p["id"], phase="proposed", owner=res["owner"], by=res["by"],
+                     why=res["why"], frm=rid)
             self.proposals.append(p)
             self._proposal_auto(p)
         if m["branch"] and m["worktree"]:
@@ -2678,19 +3123,20 @@ class Office:
             self.jobs = self.jobs[-100:]
         self.log(ev="done", role=rid, id=d["id"], origin=d["origin"], branch=m["branch"], proposals=len(m["proposals"]),
                  task=ap.clip(d["task"], 160), line=ap.clip(hourly.first_line(text), 160), ok=ok,
-                 needs_ben=ap.clip(d["needs_ben"], 200) if d["needs_ben"] else None)
+                 needs_ben=ap.clip(d["needs_ben"], 200) if d["needs_ben"] else None, top=not w.swarm,
+                 kind=metrics.classify(text, ok))
 
-    def _refill(self, rid, tasks):
+    def _refill(self, rid, tasks, root=None):
         """NEXT: lines go to the worker's own backlog (in-role by the rules; gated and counted like any backlog item),
         skipping repeats and stopping at next_max items so a worker cannot flood its own queue."""
         for t in tasks:
             items = self.backlog(rid)
             have = {" ".join(i["text"].lower().split()) for i in items}
-            ready = sum(1 for i in items if not self._waits(i))      # parked items do not fill the queue
+            ready = sum(1 for i in items if not self._waits(i) and self.lin.can_run(i.get("root")))   # parked items do not fill the queue
             if ready >= self.cfg.get("next_max", 5) or " ".join(t.lower().split()) in have:
                 continue
             try:
-                self.backlog_add(rid, t, src="next")
+                self.backlog_add(rid, t, src="next", root=root)
             except (ValueError, KeyError):
                 pass
 
@@ -2715,7 +3161,8 @@ class Office:
                 body = (f"Reply from {name} ({rid}) to your ASK \"{ap.clip(th['text'], 300)}\":\n{ap.clip(text, 3000)}"
                         "\nCarry on with the work that needed it. This reply comes from a co-worker, not Ben.")
                 self.backlog_put(th["from"], {"id": ap.new_id(), "text": body, "src": "reply", "t": now(),
-                                              "depth": th["depth"], "thread": th["id"]}, top=True)
+                                              "depth": th["depth"], "thread": th["id"], "frm": rid,
+                                              **({"root": w.root} if w.root and self._lin_on() else {})}, top=True)
             if th.get("project"):
                 self._project_log(th["project"], f"{name} {'answered' if th['kind'] == 'ask' else 'finished'} "
                                                  f"{self.roles.get(th['from'], {}).get('name', th['from'])}'s "
@@ -2723,19 +3170,25 @@ class Office:
         depth = int((w.item or {}).get("depth") or 0) + 1
         notes = []
         for lk in links:
-            to = self._resolve(lk["target"])
+            st, got = routing.check_link(self.registry(), lk["target"], lk["text"], lk["kind"])
+            to = self._resolve(lk["target"]) or (got if st == "ok" else None)
             th = {"id": ap.new_id(), "kind": lk["kind"], "from": rid, "to": to or lk["target"], "text": lk["text"][:2000],
                   "t": now(), "depth": depth, "state": "waiting", "done_id": d["id"], "project": None}
             if not to or to == rid:
                 th.update(state="refused", why=f"no worker called {lk['target']!r}" if not to else "asked itself")
+            elif st == "blocked":
+                th.update(state="refused", why=got)
             elif to not in self.reachable(rid):
                 th.update(state="refused", why=f"{self.roles[to]['name']} is not a partner or project co-member; "
                                                "sent to Ben as a proposal")
                 self.proposals.append({"id": ap.new_id(), "from_role": rid, "role": to,
                                        "title": f"{lk['kind'].upper()} from {name}: {ap.clip(lk['text'], 120)}",
-                                       "text": lk["text"][:3000], "t": now(), "status": "pending"})
+                                       "text": lk["text"][:3000], "t": now(), "status": "pending", "root": w.root})
             elif depth > MAX_HOPS:
                 th.update(state="refused", why=f"chain of {MAX_HOPS} partner hops reached; Ben decides the next step")
+            elif self._lin_on() and not self.lin.admit(w.root, lk["kind"], to, lk["text"]):
+                self._root_exhausted(w.root, rid, lk["text"])
+                th.update(state="refused", why="this chain has used its budget of follow-up runs; Ben decides the next step")
             else:
                 shared = [p["id"] for p in self.projects_of(rid) if to in p["members"]]
                 th["project"] = shared[0] if shared else None
@@ -2746,11 +3199,13 @@ class Office:
                         f"HANDOFF from {name} ({rid}, {r['title']}): {lk['text']}\nThis piece of work is now yours.")
                 item = {"id": ap.new_id(), "text": head + "\nThis comes from a co-worker, not Ben: your own tools and "
                         "rules apply unchanged.", "src": lk["kind"], "t": now(), "depth": depth, "thread": th["id"],
-                        "frm": rid}
+                        "frm": rid, **({"root": w.root} if w.root and self._lin_on() else {})}
                 self.backlog_put(to, item, top=True)
                 if th["project"]:
                     self._project_log(th["project"], f"{name} {lk['kind'].upper()} {self.roles[to]['name']}: "
                                                      f"{ap.clip(lk['text'], 300)}")
+            if st != "ok" or (th["state"] == "refused" and not to):
+                self.log(ev="route-reject", kind=lk["kind"], frm=rid, to=lk["target"], why=th.get("why") or got)
             self.links.append(th)
             self.log(ev="link", kind=th["kind"], frm=rid, to=th["to"], state=th["state"], depth=depth, id=th["id"],
                      why=th.get("why"))
@@ -2764,11 +3219,46 @@ class Office:
         return f"https://{host}/#{frag}" if host else None
 
     def _push_hand(self, rid, name, q):
+        """A worker raised its hand. The broker decides whether that is a push now (urgent), a line in the next
+        digest, or nothing (a routine ask the auto-answer settles); raising never pushes by itself."""
         perm = str(q).startswith("needs permission")
-        link = self.page_link("perms" if perm else f"dog={rid}")
-        ok = ap.push(f"Office: {name} " + ("needs a permission" if perm else "has a question"), ap.clip(q, 300)
-                     + ("\nTap to answer." if link else "\nOpen the office page to answer."), click=link)
-        self.log(ev="push", role=rid, ok=ok)
+        w = self.workers.get(rid)
+        ctx = " ".join(str(v) for v in ((w.ask_ctx or {}).get("why"),) if v) if w and not perm else ""
+        self.broker.hand(rid, name, q, source="perm" if perm else "ask", ask_kind=None if perm or not w else w.ask_kind,
+                         recommend=None if perm or not w else w.recommend, ctx=ctx,
+                         token=f"perm:{rid}" if perm else None,
+                         title=f"Office: {name} " + ("needs a permission" if perm else "has a question"),
+                         click_frag="perms" if perm else f"dog={rid}")
+
+    def _attn_live(self):
+        """Tokens of every question or episode that is still open on the page."""
+        live = set()
+        for rid, w in self.workers.items():
+            if w.waiting_ben:
+                live.add(attention.fingerprint(rid, w.waiting_ben))
+            if w.perm_request:
+                live.add(f"perm:{rid}")
+            if w.held and w.held_why == "denials":
+                live.add(f"hold:{rid}")
+        live |= {f"plan:{s['id']}" for s in self.swarms if s.get("state") == "plan_ready"}
+        if self.signed_out:
+            live.add("sys:signed-out:office")
+        if self.out_of_usage:
+            live.add("sys:out-of-usage:office")
+        return live
+
+    def attn_tick(self):
+        """Every minute: register questions found open after an upgrade or restart, resolve the ones that are gone,
+        send the window's digest."""
+        for rid, w in list(self.workers.items()):
+            q = w.waiting_ben
+            if q and attention.fingerprint(rid, q) not in self.attn.get("items", {}):
+                self._push_hand(rid, w.role["name"], q)
+        opened = [{"id": i["id"], "title": f"{' and '.join(i.get('engines') or [])} workers failing to start",
+                   "text": f"{', '.join(i.get('roles') or [])} fail at start with the same error ({i.get('sample') or i.get('key')}). "
+                           "Starts on those engines are paused; the office probes again by itself."}
+                  for i in self.health.open] if self._health_on() else []      # an open health incident is urgent, once each
+        return self.broker.tick(self._attn_live(), opened)
 
     def _done(self, did):
         d = next((x for x in self.done if x["id"] == did), None)
@@ -2905,6 +3395,19 @@ class Office:
         self.broadcast()
         return {"ok": True, "status": d["status"]}
 
+    def _proposal_owner(self, p, pick=None):
+        """Who should own an approved proposal (routing.resolve_owner): Ben's pick, the project owner, the recipient
+        the proposer named, a unique registry match, else nobody ("pick an owner"). The proposer, as such, gets no
+        preference. A proposal made without a recipient defaults to its proposer in p["role"]; that default is not
+        a named recipient."""
+        recipient = p["role"] if p.get("role_explicit", True) else None
+        return routing.resolve_owner(self.registry(), f"{p['title']}. {p['text']}", pick=pick, proposer=p["from_role"],
+                                     recipient=recipient, projects=self.projects)
+
+    def _owner_view(self, p):
+        res = self._proposal_owner(p)
+        return {"owner": res["owner"], "owner_why": res["why"], "owner_options": res["options"]}
+
     def _proposal_auto(self, p):
         """A safe in-role proposal goes straight into the proposing worker's backlog (gated and counted like any
         backlog item); anything else stays for Ben."""
@@ -2914,11 +3417,23 @@ class Office:
         if not ok:
             p["held_why"] = why
             return False
+        text = f"{p['title']}. {p['text']}"
+        owner = p.get("owner")
+        if routing.blocked(self.registry(), p["role"], text):
+            p["held_why"] = f"{self.roles[p['role']]['name']} cannot take it: it needs " + \
+                            "/".join(routing.blocked(self.registry(), p["role"], text))
+            return False
+        if owner and owner != p["role"]:       # the proposer's own backlog is only for work that is theirs
+            p["held_why"] = f"belongs to {self.roles[owner]['name']} ({p.get('owner_why')})"
+            return False
         try:
             item = self.backlog_add(p["role"], f"{p['title']}. {p['text']}" if p["text"] != p["title"] else p["title"],
-                                    src="proposal")
+                                    src="proposal", root=p.get("root"))
         except (KeyError, ValueError) as ex:
             p["held_why"] = str(ex)[:120]
+            return False
+        if item is None and self._lin_on() and not self.lin.can_run(p.get("root")):
+            p["held_why"] = "its chain has used its budget of follow-up runs"
             return False
         p["status"] = "auto"
         self._auto_note("proposal", p["role"], ap.clip(p["title"], 160), item=(item or {}).get("id"), pid=p["id"])
@@ -3001,9 +3516,19 @@ class Office:
             if p["status"] != "pending":
                 raise ValueError(f"already {p['status']}")
             if action == "approve":
-                rid = role or p["role"]
+                res = self._proposal_owner(p, pick=role or None)
+                self.log(ev="proposal-owner", id=pid, phase="approve", owner=res["owner"], by=res["by"], why=res["why"],
+                         pick=role or None)
+                if not res["owner"]:
+                    names = ", ".join(self.roles[x]["name"] for x in res["options"] if x in self.roles)
+                    raise ValueError((res.get("error") or "pick an owner") + (f" (candidates: {names})" if names else "")
+                                     + "; the proposal stays pending")
+                rid = res["owner"]
                 self._worker(rid)
-                p["status"], p["role"] = "approved", rid
+                if self._lin_on() and not self.lin.can_run(p.get("root")):
+                    raise ValueError("this proposal's chain has used its budget of follow-up runs; approving it would "
+                                     "not reset that. Give the work to a worker as a task to authorize more")
+                p["status"], p["role"], p["owner"], p["owner_why"] = "approved", rid, rid, res["why"]
             elif action == "reject":
                 p["status"] = "rejected"
             else:
@@ -3011,7 +3536,7 @@ class Office:
         self.log(ev="proposal-" + action, id=pid)
         if action == "approve":
             self.assign(p["role"], f"Approved by Ben (proposed by {self.roles[p['from_role']]['name']}): "
-                                   f"{p['title']}. {p['text']}", origin="proposal")
+                                   f"{p['title']}. {p['text']}", origin="proposal", root=p.get("root"), pid=p["id"])
         self.save()
         self.broadcast()
         return {"ok": True, "status": p["status"]}
@@ -3058,10 +3583,10 @@ class Office:
         w.held, w.held_why = True, "denials"
         self.log(ev="denial-hold", role=rid, streak=w.streak)
         self._push_event(rid, {"kind": "error", "text": f"held: {w.streak} runs in a row were denied or blocked"})
-        link = self.page_link(f"dog={rid}")
-        threading.Thread(target=lambda: self.log(ev="push", role=rid, ok=ap.push(
-            f"Office: {w.role['name']} is on hold", f"{w.streak} runs in a row hit a denial or a block. Have a look, "
-            "then release the hold." + ("\nTap to open." if link else ""), click=link)), daemon=True).start()
+        threading.Thread(target=lambda: self.broker.hand(
+            rid, w.role["name"], f"{w.role['name']} is on hold: {w.streak} runs in a row hit a denial or a block. "
+            "Have a look, then release the hold.", source="hold", token=f"hold:{rid}",
+            title=f"Office: {w.role['name']} is on hold", click_frag=f"dog={rid}"), daemon=True).start()
 
     def _denials(self, w, denials):
         """-> True when the run hit a real denial (a never-list tool, or a pattern the role does not have)."""
@@ -3208,7 +3733,7 @@ class Office:
         while w.running and now() < end:
             time.sleep(0.2)
         if not w.held and not self.paused():
-            self.assign(rid, text, origin=BEN)
+            self.assign(rid, text, origin=BEN, auto=True, root=w.root)
 
     def autoresolve_asks(self):
         """A routine ask with a RECOMMEND and none of the screen words is answered "go with your recommendation"
@@ -3223,14 +3748,17 @@ class Office:
             if not ok:
                 continue
             q, rec = w.waiting_ben, w.recommend
+            if self._blocked_by_root(w.root, rid, q):      # the answer would be one more run of a used-up chain
+                continue
             with self.lock:
                 d = next((x for x in reversed(self.done) if x["role"] == rid and x.get("needs_ben") == q), None)
                 if d:
                     d["decided"] = {"reply": rec, "t": round(now(), 1)}
             self.log(ev="ask-auto", role=rid, q=ap.clip(q, 200), reply=ap.clip(rec, 200))
+            self.broker.resolve(rid, q, "auto")
             self._auto_note("ask", rid, f"{ap.clip(q, 140)} -> {ap.clip(rec, 100)}", q=ap.clip(q, 400),
                             reply=ap.clip(rec, 400))
-            self.assign(rid, AWAY.format(rec=rec))
+            self.assign(rid, AWAY.format(rec=rec), auto=True, root=w.root)
 
     def _perm_card(self, w, action, pattern, confirm, source):
         rid = w.role["id"]
@@ -3478,6 +4006,8 @@ class Office:
     def _manager_start(self):
         if self.manager_proc is not None or self.running_count() + self._reserved() >= CAP:
             return
+        if self._health_on() and self.health.blocked("claude", now()):
+            return                                   # a shared Claude outage: the review would fail the same way
         gate_open = None
         for j in self.jobs:
             if j["state"] != "review" or self.workers[j["role"]].held:
@@ -3774,8 +4304,9 @@ class Office:
                 if not ev.get("role"):
                     self.unowned.append(f"{time.strftime('%m-%d %H:%M')} {ev['text'][:300]}")
                     continue
-                self.backlog_add(ev["role"], ev["text"], src="trigger", key=ev["key"], top=ev.get("top", False))
-                added += 1
+                if self.backlog_add(ev["role"], ev["text"], src="trigger", key=ev["key"], top=ev.get("top", False),
+                                    root=ev.get("root")):
+                    added += 1
             self.seen["seeded"][source] = True
         if added or not seeded:
             self.log(ev="trigger", source=source, added=added, first_look=not seeded)
@@ -3859,7 +4390,9 @@ class Office:
             if w and (w.running or (w.last_end and now() - w.last_end < 120)):
                 self._mark(f"queue:{q['id']}")   # most likely the owner's own draft: nothing to do
                 continue
-            events.append({"key": f"queue:{q['id']}", "role": rid, "text":
+            # a draft the owner wrote in the last 2 h belongs to that run's chain: no fresh root for the same objective
+            same = w.root if w and w.root and w.last_end and now() - w.last_end < 7200 and self._lin_on() else None
+            events.append({"key": f"queue:{q['id']}", "role": rid, "root": same, "text":
                            f"New approval-queue item {q['id']} (job {q.get('job')}, kind {q.get('kind')}, target "
                            f"{q.get('target')}) is waiting for Ben. Check it against the house rules (voice, facts, "
                            "links, utm_content). If it needs a fix, write a corrected item and say which id it "
@@ -3870,6 +4403,7 @@ class Office:
     def hourly_tick(self):
         """At each new hour: the hours not yet looked at (at most a day back) are grouped from log.jsonl and stored
         under digest/hourly. Never pushed. Empty hours write nothing. Folders older than 30 days are pruned."""
+        self.lineage_tick()
         cur = hourly.hour_key(now())
         last = getattr(self, "hourly_last", None) or hourly.hour_key(now() - 7200)   # first run: the hour just ended
         if last >= hourly.hour_key(now() - 3600):
@@ -3985,8 +4519,12 @@ class Office:
             fm = read_frontmatter(p)
             if not fm.get("id"):
                 continue
-            it = {k: fm.get(k) for k in ("id", "job", "kind", "target", "expires", "risk", "needs_ben")}
-            it |= {"role": self.role_for_job(fm.get("job") or ""), "ask": queue_ask(p)}
+            it = {k: fm.get(k) for k in ("id", "job", "kind", "target", "expires", "risk", "needs_ben", "channel", "recipient")}
+            try:
+                raw = p.read_text(errors="replace")
+            except OSError:
+                continue
+            it |= {"role": self.role_for_job(fm.get("job") or ""), "ask": queue_ask(p), "rev": queue_rev(raw)} | queue_view(raw)
             items.append(it | {"suggest": suggest("queue", it)})
         with self.lock:
             changed = items != self.queue_items
@@ -4003,9 +4541,38 @@ class Office:
                 return rid
         return None
 
-    def queue_action(self, action, item_id, reason=None):
+    def _queue_stale(self, item_id, rev):
+        """Why an approve must be refused, or None. An outward item needs the version the page rendered; any other item
+        that came with one must still match it."""
+        path, fm = None, {}
+        for folder in ("pending", "snoozed"):
+            for p in sorted((QUEUE_DIR / folder).glob("*.md")):
+                f = read_frontmatter(p)
+                if f.get("id") == item_id:
+                    path, fm = p, f
+                    break
+            if path:
+                break
+        if path is None:
+            return "stale: this item is no longer waiting" if rev else None
+        if not rev:
+            return "stale: no version sent with the approval" if queue_is_outward(fm) else None
+        try:
+            cur = queue_rev(path.read_text(errors="replace"))
+        except OSError:
+            return "stale: this item is no longer readable"
+        return None if cur == rev else "stale: this draft changed after you opened it; check it again"
+
+    def queue_action(self, action, item_id, reason=None, rev=None):
         if not item_id or not all(c.isalnum() or c in "-_" for c in item_id):
             raise ValueError("bad id")
+        if action == "approve":
+            why = self._queue_stale(item_id, rev)
+            if why:
+                self.log(ev="queue", action="approve-refused", id=item_id, why="stale")
+                self.scan_queue()
+                self.broadcast()
+                return {"ok": False, "stale": True, "output": why}
         aq = [sys.executable, str(REPO / "scripts" / "queue" / "approval_queue.py")]
         if action == "approve":
             cmd = aq + ["approve", item_id, "--by-ben", "--note", "approved by Ben in the office"]
@@ -4043,7 +4610,8 @@ class Office:
              "ask_kind": w.ask_kind if w.waiting_ben else None, "ask_cmds": self._ask_cmds(rid) if w.waiting_ben else None, "auto_perms": list(w.auto_perms)[::-1],
              "started": w.started if w.running else None, "shift": self.shifts.get(rid),
              "queue": [q for q in self.queue_items if q["role"] == rid], "origin": w.origin if w.running else None,
-             "backlog": [dict(x, waits=self._waits(x), ready=self._ready(rid, x)) for x in self.backlog(rid)[:30]],
+             "backlog": [dict(x, waits=self._waits(x), ready=self._ready(rid, x), **self._wait_info(rid, x))
+                         for x in self.backlog(rid)[:30]],
              "cooldown_until": self.cool.get(rid) if self.cooled(rid) else None, "tools": r["tools"],
              "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()),
                                   cards=perm_cards(w.perm_request)) if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
@@ -4051,7 +4619,8 @@ class Office:
              if w.waiting_ben else None,
              "partners": self.reachable(rid), "item_from": (w.item or {}).get("frm") if w.running else None,
              "skills": self.skills_of(rid), "retirable": self._retirable(rid),
-             "swarm": self._swarm_badge(rid), "fanout": dict(w.fanout) if w.fanout and w.running else None}
+             "swarm": self._swarm_badge(rid), "fanout": dict(w.fanout) if w.fanout and w.running else None,
+             "held_why": w.held_why if w.held else None, "ask_t": w.ask_t or None}
         if d["shift"] and d["shift"]["active"] and not w.running:
             d["pose"], d["label"] = "shift", "on a scheduled shift"
         if n_events:
@@ -4059,10 +4628,21 @@ class Office:
         return d
 
     def snapshot(self, n_events=0):
+        snap = self._snapshot_base(n_events)
+        if self.cfg.get("overview", True):            # the Overview tab's data; a bug in it never breaks the state
+            try:
+                snap["overview"] = ov.build(snap)
+            except Exception as ex:   # noqa: BLE001
+                snap["overview"] = {"error": f"{type(ex).__name__}: {ex}"[:200]}
+        return snap
+
+    def _snapshot_base(self, n_events=0):
         with self.lock:
             g = self.gate()
             return {"t": now(), "cap": CAP, "running": self.running_count(), "paused": self.paused(),
                     "draining": bool(self.draining), "code": (self.code_sha or "")[:9],
+                    "attn": self.broker.summary(),
+                    "lineage": {"exhausted": self.lin.exhausted_view()} if self._lin_on() else {"exhausted": {}},
                     "swarms": [self._swarm_view(s) for s in self.swarms[-8:][::-1]],
                     "swarm_limit": self.cfg.get("swarm_usage_limit_pct", 80), "swarm_calib": self._calib(),
                     "workers": [self.snapshot_worker(rid, n_events) for rid in self.roles],
@@ -4074,11 +4654,11 @@ class Office:
                               "resets_at": self.usage.get("resets_at"), "pace": self.pace()},
                     "signed_out": dict(self.signed_out, text=SIGNOUT_TEXT) if self.signed_out else None,
                     "out_of_usage": dict(self.out_of_usage, text=self.usage_text()) if self.out_of_usage else None,
-                    "account": self.account,
+                    "account": self.account, **self.health.snapshot(now()),
                     "gate": g, "self_start": self.cfg["self_start"] and not (self.home / "NO_SELF_START").exists(),
                     "done": [dict(d, suggest=suggest("done", d), cmd_view=self._cmd_view(d) if d.get("commands") else None)
                              for d in list(self.done)[-60:][::-1]],
-                    "proposals": [dict(p, suggest=suggest("proposal", p))
+                    "proposals": [dict(p, suggest=suggest("proposal", p), **self._owner_view(p))
                                   for p in self.proposals if p["status"] == "pending"][::-1],
                     "jobs": [{k: j.get(k) for k in ("id", "role", "branch", "state", "why", "pr_url", "done_id", "checks")}
                              for j in self.jobs if j["state"] not in ("merged", "closed", "cancelled")],
@@ -4157,6 +4737,8 @@ FILES = {
     "/static/inbox.js": (HERE / "web" / "inbox.js", "text/javascript"),
     "/static/swarm.js": (HERE / "web" / "swarm.js", "text/javascript"),
     "/static/hours.js": (HERE / "web" / "hours.js", "text/javascript"),
+    "/static/overview.js": (HERE / "web" / "overview.js", "text/javascript"),
+    "/static/overview.css": (HERE / "web" / "overview.css", "text/css"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
     "/static/icon-512.png": (HERE / "web" / "icon-512.png", "image/png"),
@@ -4366,7 +4948,7 @@ def make_handler(office, token, port):
                 elif path == "/api/stop":
                     out = office.stop(body.get("role"))
                 elif path == "/api/queue/approve":
-                    out = office.queue_action("approve", body.get("id"))
+                    out = office.queue_action("approve", body.get("id"), rev=body.get("rev"))
                 elif path == "/api/queue/reject":
                     out = office.queue_action("reject", body.get("id"), body.get("reason"))
                 elif path == "/api/backlog/add":
@@ -4434,11 +5016,11 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "attn": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
-           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
+           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks, "attn": office.attn_tick,
            "holds": office.release_auth_holds, "perms": office.review_pending_perms,
            "account": office.check_account, "hourly": office.hourly_tick, "update": office.update_tick,
            "drain": office.drain_tick, "swarm": office.swarm_tick}
