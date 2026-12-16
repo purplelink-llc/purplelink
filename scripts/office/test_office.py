@@ -2939,7 +2939,7 @@ class IdeaHireTests(GrowTests):
         finally:
             os.environ.pop("FAKE_MGR_LOG")
         prompt = json.loads(log.read_text().splitlines()[0])[1]
-        self.assertIn("Never answer that nothing fits", prompt)
+        self.assertIn("Always reply with a status", prompt)          # Delphi: a clear status replaces "never say none"
         self.assertIn("Floors with free desks", prompt)
         self.assertIn("corgi", prompt)
 
