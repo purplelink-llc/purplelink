@@ -128,8 +128,10 @@ Stripe.js cannot be self-hosted (Stripe requires `js.stripe.com` for card-data s
 
 Before real money (the gates from the fallback section below still apply):
 
-1. **Stripe written approval** for unconditional gifts to a for-profit LLC (the request draft is below). Do not open
-   the button without it.
+1. **Stripe written approval: waived by Ben on 2026-12-16.** He accepts the risk that Stripe later refuses or closes the
+   account, given the ambiguity in Stripe's wording and that BMC (itself on Stripe) takes the same kind of gift. If
+   Stripe objects, turn the wallet off (`ONE_DOLLAR_WALLET` unset) and BMC carries on. Do not relabel the gift as a
+   purchase, donation or tip to pass a review.
 2. **Fraud setup**: Radar on, block elevated risk, statement descriptor, dispute alerts. The intent endpoint shares the
    5-a-day per-IP limit with checkout; wallets also make card testing harder than a card form.
 3. **CPA**: same question as for BMC gifts.
@@ -146,7 +148,7 @@ Setup (Ben, in the separate Stripe account, never the store's):
    the provider and the wallet runs beside it.
 4. After the next build, open the page with `?qa=1` on an iPhone or a Mac with Apple Pay and pay with a test card
    in the wallet. Check `?stats`: the test count rises and `wallet.mode` is `test`.
-5. Once Stripe approves: swap in the live key pair. `ONE_DOLLAR_LIVE=on` is already set, so the button opens for everyone at
+5. After the test payment works: swap in the live key pair. `ONE_DOLLAR_LIVE=on` is already set, so the button opens for everyone at
    the next build.
 
 Not proven yet: the wallet sheet itself. Apple Pay cannot run headless or on localhost; the first real check is step 4.
