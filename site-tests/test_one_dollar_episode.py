@@ -237,7 +237,7 @@ class AntiRepetitionAndGuards(unittest.TestCase):
         quiet = [e for e in eps if e["event"] == "quiet" and "Week" not in e["text"]]  # a 7th day leads with the look-back
         self.assertTrue(quiet)
         for e in quiet:
-            self.assertLessEqual(len(e["text"].split()), 30)  # about 17 s of Charlotte
+            self.assertLessEqual(len(e["text"].split()), 33)  # about 17 s of Charlotte with the 14-word fixed opener
 
 
 def norm(s):
@@ -361,3 +361,55 @@ class Registry(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("node"), "node not installed")
+class FixedOpener(unittest.TestCase):
+    """Ben, 2026-12-16: every episode opens with the same line, and it is the only place a million is mentioned."""
+
+    def plan(self, date, today, prior):
+        return node(f"(() => {{ const p = m.planEpisode({json.dumps(date)}, {json.dumps(raw(today))}, {json.dumps(prior)}, []); return {{ scenes: p.scenes, opener: p.opener, platforms: m.platformTexts(p), quiet: p.quiet, text: p.narrationText }}; }})()")
+
+    def test_every_episode_opens_with_the_fixed_line(self):
+        cases = [(day(1), snap(day(1), 2, 1), []), (day(2), snap(day(2), 5, 2), [snap(day(1), 2, 1)]), (day(3), snap(day(3), 2, 1), [snap(day(2), 2, 1)]),
+                 (day(4), snap(day(4), 9, 1), [snap(day(3), 4, 1)])]
+        for d, today, prior in cases:
+            p = self.plan(d, today, prior)
+            n = int(d[-2:]) - 15
+            self.assertEqual(p["scenes"][0]["key"], "open")
+            self.assertEqual(p["scenes"][0]["narration"], f"Day {n} of trying to make a million dollars, one dollar at a time.")
+            self.assertEqual(p["scenes"][1]["key"], "hook")
+            for s in p["scenes"][1:]:
+                self.assertNotRegex(s["narration"], r"(?i)million")
+
+    def test_progress_line_is_the_snapshot_truncated(self):
+        for cents, want in [(67, "$0.67 of $1,000,000"), (5, "$0.05 of $1,000,000"), (123456, "$1,234.56 of $1,000,000"), (1999, "$19.99 of $1,000,000")]:
+            self.assertEqual(node(f"m.progressLine({cents})"), want)
+        self.assertIsNone(node("m.progressLine(-5)"))
+        self.assertIsNone(node("m.progressLine(1.5)"))
+
+    def test_plan_carries_the_progress_line_from_the_snapshot(self):
+        p = self.plan(day(1), snap(day(1), 2, 1), [])
+        self.assertEqual(p["opener"]["progress"], "$0.67 of $1,000,000")
+
+    def test_a_million_anywhere_else_is_refused(self):
+        bad = node("""(() => { const c = m.buildContext('2026-12-17', m.pickStats({mode:'live',visitors:3,live:{contributors:1,grossCents:100,feesCents:33,netCents:67,refunds:0}}), [m.snapOf('2026-12-16', m.pickStats({mode:'live',visitors:2,live:{contributors:1,grossCents:100,feesCents:33,netCents:67,refunds:0}}))]);
+          const ev = m.classify(c);
+          return { ok: m.checkScenes([{key:'open',narration:m.openerLine(c.day)},{key:'hook',narration:'One new visitor.'}], c, ev),
+                   million: m.checkScenes([{key:'open',narration:m.openerLine(c.day)},{key:'hook',narration:'We are close to a million.'}], c, ev),
+                   altered: m.checkScenes([{key:'open',narration:'Day 2 of the experiment.'},{key:'hook',narration:'One new visitor.'}], c, ev) }; })()""")
+        self.assertEqual(bad["ok"], [])
+        self.assertTrue(any("million" in x for x in bad["million"]))
+        self.assertTrue(any("fixed opener" in x for x in bad["altered"]))
+
+    def test_titles_and_captions_lead_with_the_fixed_line(self):
+        p = self.plan(day(2), snap(day(2), 5, 2), [snap(day(1), 2, 1)])
+        yt = p["platforms"]["youtube"]
+        self.assertTrue(yt["title"].startswith("Day 2 of trying to make $1,000,000, one dollar at a time: "), yt["title"])
+        self.assertLessEqual(len(yt["title"]), 100)
+        self.assertTrue(yt["description"].startswith("Day 2 of trying to make a million dollars, one dollar at a time."))
+        self.assertTrue(p["platforms"]["tiktok"]["caption"].startswith("Day 2 of trying to make a million dollars, one dollar at a time."))
+
+    def test_title_falls_back_to_the_first_part_when_too_long(self):
+        t = node("""(() => { const base = { day: 9, today: { visitors: 3, contributors: 1, netCents: 67 }, scenes: [{ key: 'obs', narration: 'x.' }], hook: { title: 'A very long event title that keeps going well beyond what a title can hold ok' } }; return m.platformTexts(base).youtube.title; })()""")
+        self.assertEqual(t, "Day 9 of trying to make $1,000,000, one dollar at a time")

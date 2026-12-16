@@ -122,7 +122,7 @@ export function hookFor(ev, c) {
   if (c.weekly && c.week && !["first_stranger_gift", "refund"].includes(ev.id)) { // the 7th day leads with the look-back
     h.statement = `Week ${c.week.index} in numbers`; h.number = { value: c.week.visitors, fmt: "int", label: plural(c.week.visitors, "visitor this week", "visitors this week") }; h.title = `Week ${c.week.index} in numbers`; h.weekly = true;
   }
-  h.spoken = h.weekly ? h.statement : ev.id === "quiet" ? "The experiment continues" : ev.id === "ordinary" ? `${ev.params.visitors} new ${plural(ev.params.visitors, "visitor", "visitors")} today` : h.statement.replace(/\.$/, ""); // quiet days: the card shows "Another day." too, only the short half is spoken (15-18 s)
+  h.spoken = h.weekly ? h.statement : ev.id === "quiet" ? "Nothing new today" : ev.id === "ordinary" ? `${ev.params.visitors} new ${plural(ev.params.visitors, "visitor", "visitors")} today` : h.statement.replace(/\.$/, ""); // quiet days: the card shows "Another day." too, only the short half is spoken (15-18 s)
   return h;
 }
 
@@ -177,10 +177,18 @@ export function motifData(motif, c) {
 const STYLES = ["documentary", "analytical", "conversational"];
 const lead = { documentary: "doc", analytical: "ana", conversational: "conv" };
 
+/** The fixed opener every episode speaks first (Ben, 2026-12-16). The only place "a million" may be spoken or shown. */
+export const openerLine = (day) => `Day ${day} of trying to make a million dollars, one dollar at a time.`;
+export const OPENER_TITLE = (day) => `Day ${day} of trying to make $1,000,000, one dollar at a time`;
+/** "$0.67 of $1,000,000": the snapshot's net, truncated to the cent (never rounded up); null when there is nothing honest to show. */
+export const progressLine = (netCents) => (Number.isInteger(netCents) && netCents >= 0 ? `$${Math.floor(netCents / 100).toLocaleString("en-US")}.${String(netCents % 100).padStart(2, "0")} of $1,000,000` : null);
+const QUIET_WORDS = 33; // opener 14 + event beat + totals + closing name: 15-18 s
+
+/** The event beat: the second spoken line, short. The fixed opener already says the day. */
 const HOOKS = {
-  documentary: [(c, h) => `Day ${c.day} of the One Dollar Experiment. ${h.spoken}.`, (c, h) => `${h.spoken}. This is day ${c.day} of the One Dollar Experiment.`, (c, h) => `The One Dollar Experiment, day ${c.day}. ${h.spoken}.`],
-  analytical: [(c, h) => `Day ${c.day}. ${h.spoken}.`, (c, h) => `Update for day ${c.day}. ${h.spoken}.`, (c, h) => `${h.spoken}. Day ${c.day} of the count.`],
-  conversational: [(c, h) => `Okay, day ${c.day}. ${h.spoken}.`, (c, h) => `${h.spoken}. That's day ${c.day}.`, (c, h) => `Day ${c.day} check-in. ${h.spoken}.`],
+  documentary: [(c, h) => `${h.spoken}.`, (c, h) => `Today. ${h.spoken}.`, (c, h) => `The update. ${h.spoken}.`],
+  analytical: [(c, h) => `Update. ${h.spoken}.`, (c, h) => `Latest. ${h.spoken}.`, (c, h) => `${h.spoken}.`],
+  conversational: [(c, h) => `Okay. ${h.spoken}.`, (c, h) => `Right. ${h.spoken}.`, (c, h) => `So. ${h.spoken}.`],
 };
 
 const visToday = (c, s) => {
@@ -254,8 +262,8 @@ function cumulatives(ev, c) {
   const t = c.today, { gifts_, fees, refunds } = cumTotals(c), short = ev.id === "quiet";
   const conv = c.conv !== null && t.contributors > 0 ? ` Not counting the owner's own, that is ${c.conv} ${plural(c.conv, "gift", "gifts")} for every 100 visitors.` : "";
   if (short) {
-    const g = t.contributors === 0 ? "No gifts yet." : `${gifts(t.contributors)}, ${cents(t.netCents)} kept.`;
-    return { documentary: [`So far, ${t.visitors} ${plural(t.visitors, "visit", "visits")}. ${gifts_}${refunds}`, `${t.visitors} ${plural(t.visitors, "visit", "visits")} in all. ${g}`], analytical: [`Totals: ${t.visitors} visitors. ${g}`, `Running total: ${t.visitors} visitors. ${g}`], conversational: [`${t.visitors} ${plural(t.visitors, "visitor", "visitors")} so far. ${g}`, `That is ${t.visitors} ${plural(t.visitors, "visit", "visits")} and ${t.contributors === 0 ? "no gifts" : gifts(t.contributors)} so far.`] };
+    const g = t.contributors === 0 ? "No gifts yet." : `${gifts(t.contributors)}.`;
+    return { documentary: [`So far, ${t.visitors} ${plural(t.visitors, "visit", "visits")}. ${g}${refunds}`, `${t.visitors} ${plural(t.visitors, "visit", "visits")} in all. ${g}`], analytical: [`Totals: ${t.visitors} visitors. ${g}`, `Running total: ${t.visitors} visitors. ${g}`], conversational: [`${t.visitors} ${plural(t.visitors, "visitor", "visitors")} so far. ${g}`, `That is ${t.visitors} ${plural(t.visitors, "visit", "visits")} and ${t.contributors === 0 ? "no gifts" : gifts(t.contributors)} so far.`] };
   }
   return {
     documentary: [`${people(t.visitors)} ${plural(t.visitors, "has", "have")} visited. ${gifts_}${fees}${refunds}`, `So far, ${t.visitors} ${plural(t.visitors, "visit", "visits")}. ${gifts_}${fees}${refunds}`],
@@ -280,18 +288,18 @@ export function pickNarration(ev, c, hook, history = [], ok = () => true) {
   const gen = (quietDay) => { // quietDay: short wording, at most 30 spoken words (15-18 s); a day whose facts do not fit falls back to the full wording
   const cands = [];
   for (const style of order) {
-    const hs = HOOKS[style], os = obsAll[style], cs = cumAll[style], ls = (quietDay ? CLOSE_SHORT : CLOSE)[style];
+    const hs = HOOKS[style], os = quietDay ? [""] : obsAll[style], cs = cumAll[style], ls = (quietDay ? CLOSE_SHORT : CLOSE)[style];
     const combos = [];
     hs.forEach((_, hi) => os.forEach((_, oi) => cs.forEach((_, ci) => ls.forEach((_, li) => combos.push([hi, oi, ci, li])))));
     const wc = ([hi, oi, ci, li]) => hs[hi](c, hook).split(" ").length + os[oi].split(" ").length + cs[ci].split(" ").length;
     const ordered = shuffled(`${c.date}|${ev.id}|${style}`, combos);
     if (quietDay) ordered.sort((x, y) => wc(x) - wc(y)); // quiet days run 15-18 s: the shortest wordings first (stable, so the hash still orders ties)
     for (const [hi, oi, ci, li] of ordered) {
-      const code = lead[style], ids = [`${code}.hook.${hi}`, `${code}.obs.${ev.id}.${oi}`, `${code}.cum.${ci}`, `${code}.close.${li}`];
-      const scenes = [{ key: "hook", narration: hs[hi](c, hook) }, { key: "obs", narration: os[oi] }, { key: "cum", narration: cs[ci] }, { key: "url", narration: `${ls[li]} ${quietDay ? "purplelink dot L L C" : URL_SPOKEN}.`, urlLead: ls[li] }];
-      if (quietDay && scenes.map((x) => x.narration).join(" ").split(/\s+/).length > 30) continue; // quiet days: 15-18 s means at most 30 spoken words
+      const code = lead[style], ids = [`${code}.hook.${hi}`, (quietDay ? `${code}.obs.none` : `${code}.obs.${ev.id}.${oi}`), `${code}.cum.${ci}`, `${code}.close.${li}`];
+      const scenes = [{ key: "open", narration: openerLine(c.day) }, { key: "hook", narration: hs[hi](c, hook) }, ...(quietDay ? [] : [{ key: "obs", narration: os[oi] }]), { key: "cum", narration: cs[ci] }, { key: "url", narration: `${ls[li]} ${quietDay ? "purplelink dot L L C" : URL_SPOKEN}.`, urlLead: ls[li] }];
+      if (quietDay && scenes.map((x) => x.narration).join(" ").split(/\s+/).length > QUIET_WORDS) continue; // quiet days: 15-18 s means at most 30 spoken words
       if (!ok(scenes)) continue; // a wording the guards refuse for today's numbers is skipped, never spoken
-      cands.push({ style, ids, scenes, short: quietDay, structure: ids.join("|"), opening: norm(scenes[0].narration), text: norm(scenes.map((s) => s.narration).join(" ")) });
+      cands.push({ style, ids, scenes, short: quietDay, structure: ids.join("|"), opening: norm(scenes[1].narration), text: norm(scenes.slice(1).map((s) => s.narration).join(" ")) });
     }
   }
   return cands;
@@ -322,6 +330,8 @@ const PROCESSORS = /stripe|buy ?me ?a ?coffee|\bbmc\b|paypal|apple pay|google pa
 export function checkScenes(scenes, c, ev) {
   const ok = allowedNumbers(c, ev), bad = [], t = c.today;
   for (const sc of scenes) {
+    if (sc.key === "open") { if (sc.narration !== openerLine(c.day)) bad.push("open: the fixed opener was altered"); continue; } // the only line that may say a million
+    if (/\bmillion\b/i.test(sc.narration)) bad.push(`${sc.key}: a million is spoken outside the fixed opener`);
     const text = sc.narration.replace(URL_SPOKEN, "").replace("purplelink dot L L C", "");
     for (const m of text.match(/\d+/g) || []) if (!ok.has(Number(m))) bad.push(`${sc.key}: number ${m} is not in the snapshot or derived from it`);
     if (ev.id !== "first_stranger_gift" && t.contributors <= c.owner + 1 && /\b(people|strangers|someone|anyone|donors?|supporters?|folks|everyone)\b[^.]*\b(gave|given|donated|paid|giving)\b/i.test(text)) bad.push(`${sc.key}: implies people gave while contributors <= ${c.owner + 1}`);
@@ -343,26 +353,27 @@ export function planEpisode(date, rawStats, snaps, history, opts = {}) {
   const ev = classify(c), hook = hookFor(ev, c);
   const m = chooseMotif(ev, c, !!hook.weekly), nar = pickNarration(ev, c, hook, history, (sc) => checkScenes(sc, c, ev).length === 0);
   const problems = checkScenes(nar.scenes, c, ev);
+  if (!nar.scenes[0] || nar.scenes[0].key !== "open") problems.push("open: the fixed opener is not the first scene");
   if (hook.statement && /stranger/i.test(hook.statement) && ev.id !== "first_stranger_gift") problems.push("hook: stranger claim outside the first-stranger-gift event");
   if (problems.length) throw new Error(`script check failed:\n${problems.join("\n")}`);
   const quiet = nar.short;
-  return { date, day: c.day, event: ev, hook, today, prev: c.prev, delta: c.delta, motif: m, motifData: motifData(m.motif, c), variation: variationFor(date, ev.id), style: nar.style, scenes: nar.scenes, narrationText: nar.scenes.map((s) => s.narration).join(" "), record: nar.record, quiet, weekly: !!hook.weekly, retro: c.retro, conv: c.conv };
+  return { date, day: c.day, opener: { line: openerLine(c.day), progress: progressLine(today.netCents) }, event: ev, hook, today, prev: c.prev, delta: c.delta, motif: m, motifData: motifData(m.motif, c), variation: variationFor(date, ev.id), style: nar.style, scenes: nar.scenes, narrationText: nar.scenes.map((s) => s.narration).join(" "), record: nar.record, quiet, weekly: !!hook.weekly, retro: c.retro, conv: c.conv };
 }
 
 // ---------------------------------------------------------------- platform text (links are filled in by the poster)
 const LINKS = "{link:youtube}";
 export function platformTexts(p) {
-  const t = p.today, tail = p.day === 1 ? "The $1 experiment begins." : "The $1 experiment continues.";
-  const title = `Day ${p.day}: ${p.hook.title}. ${tail}`, opener = p.day === 1 ? "Day 1 of the $1 experiment." : "Another day of the $1 experiment.";
-  const obs = p.scenes.find((s) => s.key === "obs").narration;
+  const t = p.today, first = OPENER_TITLE(p.day), opener = openerLine(p.day);
+  const full = `${first}: ${p.hook.title}`, title = full.length <= 100 ? full : first;
+  const obs = (p.scenes.find((s) => s.key === "obs") || p.scenes.find((s) => s.key === "cum")).narration;
   const kept = `$${(t.netCents / 100).toFixed(2)}`;
   const tags = "#OneDollarExperiment #SocialExperiment #Transparency";
   const observation = obs.replace(/\s+/g, " ").trim();
   const factsLine = `Daily experiment update, Day ${p.day}. ${t.visitors} ${plural(t.visitors, "visitor", "visitors")}, ${gifts(t.contributors)}, ${kept} retained.`;
   return {
-    youtube: { title: title.length <= 100 ? title : `Day ${p.day}: ${p.hook.title}.`.slice(0, 100), description: `${opener} ${observation}\n\n${factsLine}\n\n${LINKS}\n\n${tags}\n` },
+    youtube: { title, description: `${opener} ${observation}\n\n${factsLine}\n\n${LINKS}\n\n${tags}\n` },
     instagram: { note: "built by the social pipeline from the YouTube title and description (Link in bio)", intended: `${opener} ${observation} Follow the experiment as it unfolds.\n\n${tags}` },
     facebook: { note: "the same Reel through the social pipeline, with the tagged link", intended: factsLine },
-    tiktok: { caption: `Would you give $1 and get absolutely nothing? Day ${p.day}: ${p.hook.title}. {link:tiktok} #OneDollarExperiment #SocialExperiment` },
+    tiktok: { caption: `${opener} ${p.hook.title}. Would you give $1 and get absolutely nothing? {link:tiktok} #OneDollarExperiment #SocialExperiment` },
   };
 }

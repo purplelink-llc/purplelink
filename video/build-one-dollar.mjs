@@ -114,7 +114,7 @@ if (!reuse) {
   }
   const bodySeconds = at;
   const lowKey = plan.quiet; // quiet, status and baseline days run 15-18 s: the tail is trimmed or padded to land there
-  const tail = lowKey ? Math.max(1.5, 15.6 - bodySeconds) : 3.2;
+  const tail = lowKey ? Math.max(0.9, 15.6 - bodySeconds) : 3.2;
   parts.push(new Int16Array(Math.round(tail * SR)));
   const all = new Int16Array(parts.reduce((n, p) => n + p.length, 0)); { let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } }
   const seconds = all.length / SR, frames = Math.round(seconds * FPS);
