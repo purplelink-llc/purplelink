@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-10-12",
-      "dateModified": "2026-10-12",
+      "dateModified": "2026-12-16",
       "image": "https://purplelink.llc/assets/og/summonly.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/find-files-on-mac-when-spotlight-cant/"
     },
@@ -158,7 +158,7 @@
       </div>
 
       <article class="post-body">
-        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes one app on this list, <a href="/summonly/">Summonly</a> (a free 7-day trial, then $9.99 once). It is new and it searches only the folders you choose. Where another tool is the better fit, I say so.</p>
+        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes one app on this list, <a href="/summonly/">Summonly</a> (a free 7-day trial, then $9.99 once). It is new. It searches the folders you choose and, by name, drives you have connected. Where another tool is the better fit, I say so.</p>
         <p>The Spotlight steps come from Apple's Mac User Guide pages, read on October 12, 2026, where Apple's current pages are written for macOS 27. I checked the Terminal commands on a Mac running macOS 27 on the same day. I describe third-party tools from their own pages, which I read on October 12, 2026. I did not install or test them. Menu names change between macOS versions, so where I am not sure of the exact wording I describe the path in general terms and say so.</p>
 
         <h2>The short answer</h2>
@@ -277,7 +277,7 @@ mdfind -onlyin ~/Documents "kMDItemContentType == 'com.adobe.pdf'"</code></pre>
         <p>Summonly keeps its own small index of the folders you choose. The default folders are Desktop, Documents, Downloads and your Applications folders, or your whole home folder if you choose it, with Library and the Trash always left out. Press Option-Space and type. It finds files, folders and apps by name. It reads the start of text, code and Markdown files and RTF files, the first pages of PDFs, and the text of Word, Excel, PowerPoint and OpenDocument files. Pages and Keynote files are found by name only.</p>
         <p>It supports the operators this guide has been describing: quoted phrases, a minus sign to leave a word out, OR, <code>name:</code> and <code>size:</code>, and filters such as <code>kind:pdf</code>, <code>ext:docx</code>, <code>in:Documents</code> and <code>modified:week</code>. An optional question search, off until you turn it on, reads inside documents and shows the file and passage. It finds the words you use and can miss a question worded very differently from the document.</p>
         <p>The part that matches this guide is the check in Settings. Choose a file and Summonly says whether it is indexed. If it is not, Summonly names the rule that applies. The possible rules are outside your folders, hidden, inside a build folder, left out by you, in iCloud and not downloaded, or too large to read inside. A file on a drive that is not connected is hidden and comes back when the drive does. Summonly does not need Full Disk Access, and macOS asks permission before it reads Desktop, Documents and Downloads.</p>
-        <p><strong>What it does not do:</strong> it does not search Mail, Messages, Contacts or Calendar, and it will not find a file outside the folders you gave it. Spotlight searches more kinds of content than Summonly does. <strong>Pick it if</strong> the files are in your own folders and you want fast, precise search and a clear reason when one is missing.</p>
+        <p><strong>What it does not do:</strong> it does not search Mail, Messages, Contacts or Calendar, and it will not find a file outside your folders or a connected drive. On a drive it finds names only, unless you add a folder there. Spotlight searches more kinds of content than Summonly does. <strong>Pick it if</strong> the files are in your own folders and you want fast, precise search and a clear reason when one is missing.</p>
 
         <h2>Quick picks</h2>
         <ul>
