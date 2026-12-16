@@ -212,6 +212,7 @@
 "/labs/",
 "/latex-errors/",
 "/latex-errors/citation-undefined/",
+"/latex-errors/dimension-too-large/",
 "/latex-errors/environment-undefined/",
 "/latex-errors/extra-alignment-tab/",
 "/latex-errors/file-not-found/",
