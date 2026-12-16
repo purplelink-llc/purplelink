@@ -599,3 +599,26 @@ proposals and ASK/HANDOFF lines. Each worker gets aliases (name, id, title words
   A HANDOFF that needs a banned action is refused. Known non-partner targets still become proposals.
 
 Switch off: `"routing_enforce": false` in autopilot.json lifts every never list; to loosen one worker, add `can: <action>` to its role file.
+
+## Notification broker (attention.py)
+
+Raising a hand no longer buzzes Ben's phone by itself. `attention.py` sorts every hand into a class:
+
+- **urgent**: out of plan usage, signed out, an open health incident, a customer-facing question (paid-but-undelivered,
+  Stripe, webhook, license words) and an `ASK-KIND: ben` question with a real deadline ("today", "by 3pm", "before
+  2026-12-20"). One push at once, once per fingerprint; the `push` log event carries `why: urgent:<reason>`.
+- **digest**: ordinary NEEDS BEN asks, permission requests, holds and squad plans. No immediate push (`push-batched`
+  is logged). At each window in `attn_windows` (default `09:00,13:00,17:00,21:00`, local time) the office sends ONE push,
+  "N things need you: <top 3>", linking to the inbox. It sends only when the set holds a question the last digest did not
+  contain, and never when empty. A window the office slept through by more than 90 minutes is skipped.
+- **routine**: an ask the 20-minute auto-answer will settle. Never pushed; if it is still open ten minutes after that time
+  (auto-answer off or refused) it joins the digest.
+- **page**: outward drafts. Page only.
+
+`state.json` keeps `attn`: one entry per decision (normalized text + role): id, raised_at, notified_at, resolved. The
+same question raised again keeps its identity and is not pushed again; a restart keeps that. The auto-answer is a little
+stricter now: a recommendation that mentions upload, deploy, release, merge, ship, Stripe or a webhook stays for Ben.
+Nothing here approves or answers anything. `/api/state` gains `attn` (counts per class, age of the oldest open question).
+
+Switch off: `"attn_batch": false` in `autopilot.json` brings back one push per hand (logged `why: legacy`). Windows:
+`"attn_windows": "08:00,12:00,18:00"`.

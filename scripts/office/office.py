@@ -39,6 +39,7 @@ from urllib.parse import parse_qs, urlparse
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
+import attention  # noqa: E402
 import grow  # noqa: E402
 import health as hl  # noqa: E402
 import hourly  # noqa: E402
@@ -716,6 +717,9 @@ class Office:
         self.lineage_t = 0
         self.load_projects()
         self.log_path.touch(exist_ok=True)
+        self.attn = {}                      # notification broker state (attention.py): decisions, windows, last digest
+        self.broker = attention.Broker(self.attn, lambda: self.cfg, lambda t, b, pr="high", click=None: ap.push(t, b, priority=pr, click=click),
+                                       self.log, self.page_link, self.save)
         self._load_state()
 
     # --- persistence ---
@@ -784,6 +788,7 @@ class Office:
         self.hourly_last = st.get("hourly_last")     # the last hour key the hourly digest looked at
         self.signed_out = st.get("signed_out")
         self.signout_push_t = st.get("signout_push_t") or 0
+        self.broker.load(st.get("attn"))
         self.out_of_usage = st.get("out_of_usage")
         self.usage_push_t = st.get("usage_push_t") or 0
         self.account = st.get("account")
@@ -814,7 +819,8 @@ class Office:
                 "recent": self.recent, "cool": self.cool, "pace_base": self.pace_base, "roots": self.lin.dump(),
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
                 "out_of_usage": self.out_of_usage, "usage_push_t": self.usage_push_t, "account": self.account,
-                "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")}}
+                "usage": {k: self.usage.get(k) for k in ("ok_t", "pct", "resets_at")},
+                "attn": self.broker.dump()}
             st["incidents"], st["quarantine"] = self.health.export()
             seen = json.dumps(self.seen)
         with self.save_lock:
@@ -1221,10 +1227,8 @@ class Office:
             self.signed_out = {"since": now(), "why": why}
         self.log(ev="signed-out", why=why, push=push_now)
         if push_now:
-            link = self.page_link("inbox")
-            ok = ap.push("Office signed out", SIGNOUT_TEXT + ". Workers are paused; Ben's messages still queue."
-                         + ("\nTap to open the office." if link else ""), click=link)
-            self.log(ev="push", role="office", ok=ok, why="signed-out")
+            self.broker.urgent("signed-out", "office", "Office signed out",
+                               SIGNOUT_TEXT + ". Workers are paused; Ben's messages still queue.", click_frag="inbox")
         self.save()
         self.broadcast()
         return True
@@ -1293,10 +1297,8 @@ class Office:
             self._instant_fails = 0
         self.log(ev="out-of-usage", why=why, account=self.account, resets_at=resets_at, push=push_now)
         if push_now:
-            link = self.page_link("hq")
-            ok = ap.push("Office out of plan usage", self.usage_text() + ". Workers are paused; Ben's messages still queue."
-                         + ("\nTap to open the office." if link else ""), click=link)
-            self.log(ev="push", role="office", ok=ok, why="out-of-usage")
+            self.broker.urgent("out-of-usage", "office", "Office out of plan usage",
+                               self.usage_text() + ". Workers are paused; Ben's messages still queue.", click_frag="hq")
         self.save()
         self.broadcast()
         return True
@@ -2121,11 +2123,11 @@ class Office:
             self.log(ev="swarm-plan", id=s["id"], lead=rid, tasks=len(tasks))
             if not s["pushed"]:
                 s["pushed"] = True
-                link = self.page_link(f"swarm={s['id']}")
-                threading.Thread(target=ap.push, daemon=True, args=(
-                    f"Office: {w.role['name']}'s squad plan is ready",
-                    f"{len(tasks)} tasks for {len(s['members'])} workers. Approve it to start."
-                    + ("\nTap to look." if link else ""),), kwargs={"click": link}).start()
+                threading.Thread(target=lambda: self.broker.hand(
+                    rid, w.role["name"], f"{w.role['name']}'s squad plan is ready: {len(tasks)} tasks for "
+                    f"{len(s['members'])} workers. Approve it to start.", source="plan", token=f"plan:{s['id']}",
+                    title=f"Office: {w.role['name']}'s squad plan is ready", click_frag=f"swarm={s['id']}"),
+                    daemon=True).start()
             return
         if s["state"] != "running":
             return
@@ -3187,11 +3189,42 @@ class Office:
         return f"https://{host}/#{frag}" if host else None
 
     def _push_hand(self, rid, name, q):
+        """A worker raised its hand. The broker decides whether that is a push now (urgent), a line in the next
+        digest, or nothing (a routine ask the auto-answer settles); raising never pushes by itself."""
         perm = str(q).startswith("needs permission")
-        link = self.page_link("perms" if perm else f"dog={rid}")
-        ok = ap.push(f"Office: {name} " + ("needs a permission" if perm else "has a question"), ap.clip(q, 300)
-                     + ("\nTap to answer." if link else "\nOpen the office page to answer."), click=link)
-        self.log(ev="push", role=rid, ok=ok)
+        w = self.workers.get(rid)
+        ctx = " ".join(str(v) for v in ((w.ask_ctx or {}).get("why"),) if v) if w and not perm else ""
+        self.broker.hand(rid, name, q, source="perm" if perm else "ask", ask_kind=None if perm or not w else w.ask_kind,
+                         recommend=None if perm or not w else w.recommend, ctx=ctx,
+                         token=f"perm:{rid}" if perm else None,
+                         title=f"Office: {name} " + ("needs a permission" if perm else "has a question"),
+                         click_frag="perms" if perm else f"dog={rid}")
+
+    def _attn_live(self):
+        """Tokens of every question or episode that is still open on the page."""
+        live = set()
+        for rid, w in self.workers.items():
+            if w.waiting_ben:
+                live.add(attention.fingerprint(rid, w.waiting_ben))
+            if w.perm_request:
+                live.add(f"perm:{rid}")
+            if w.held and w.held_why == "denials":
+                live.add(f"hold:{rid}")
+        live |= {f"plan:{s['id']}" for s in self.swarms if s.get("state") == "plan_ready"}
+        if self.signed_out:
+            live.add("sys:signed-out:office")
+        if self.out_of_usage:
+            live.add("sys:out-of-usage:office")
+        return live
+
+    def attn_tick(self):
+        """Every minute: register questions found open after an upgrade or restart, resolve the ones that are gone,
+        send the window's digest."""
+        for rid, w in list(self.workers.items()):
+            q = w.waiting_ben
+            if q and attention.fingerprint(rid, q) not in self.attn.get("items", {}):
+                self._push_hand(rid, w.role["name"], q)
+        return self.broker.tick(self._attn_live(), getattr(self, "incidents", None))
 
     def _done(self, did):
         d = next((x for x in self.done if x["id"] == did), None)
@@ -3516,10 +3549,10 @@ class Office:
         w.held, w.held_why = True, "denials"
         self.log(ev="denial-hold", role=rid, streak=w.streak)
         self._push_event(rid, {"kind": "error", "text": f"held: {w.streak} runs in a row were denied or blocked"})
-        link = self.page_link(f"dog={rid}")
-        threading.Thread(target=lambda: self.log(ev="push", role=rid, ok=ap.push(
-            f"Office: {w.role['name']} is on hold", f"{w.streak} runs in a row hit a denial or a block. Have a look, "
-            "then release the hold." + ("\nTap to open." if link else ""), click=link)), daemon=True).start()
+        threading.Thread(target=lambda: self.broker.hand(
+            rid, w.role["name"], f"{w.role['name']} is on hold: {w.streak} runs in a row hit a denial or a block. "
+            "Have a look, then release the hold.", source="hold", token=f"hold:{rid}",
+            title=f"Office: {w.role['name']} is on hold", click_frag=f"dog={rid}"), daemon=True).start()
 
     def _denials(self, w, denials):
         """-> True when the run hit a real denial (a never-list tool, or a pattern the role does not have)."""
@@ -3688,6 +3721,7 @@ class Office:
                 if d:
                     d["decided"] = {"reply": rec, "t": round(now(), 1)}
             self.log(ev="ask-auto", role=rid, q=ap.clip(q, 200), reply=ap.clip(rec, 200))
+            self.broker.resolve(rid, q, "auto")
             self._auto_note("ask", rid, f"{ap.clip(q, 140)} -> {ap.clip(rec, 100)}", q=ap.clip(q, 400),
                             reply=ap.clip(rec, 400))
             self.assign(rid, AWAY.format(rec=rec), auto=True, root=w.root)
@@ -4530,6 +4564,7 @@ class Office:
             g = self.gate()
             return {"t": now(), "cap": CAP, "running": self.running_count(), "paused": self.paused(),
                     "draining": bool(self.draining), "code": (self.code_sha or "")[:9],
+                    "attn": self.broker.summary(),
                     "swarms": [self._swarm_view(s) for s in self.swarms[-8:][::-1]],
                     "swarm_limit": self.cfg.get("swarm_usage_limit_pct", 80), "swarm_calib": self._calib(),
                     "workers": [self.snapshot_worker(rid, n_events) for rid in self.roles],
@@ -4901,11 +4936,11 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "attn": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
-           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks,
+           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks, "attn": office.attn_tick,
            "holds": office.release_auth_holds, "perms": office.review_pending_perms,
            "account": office.check_account, "hourly": office.hourly_tick, "update": office.update_tick,
            "drain": office.drain_tick, "swarm": office.swarm_tick}
