@@ -589,3 +589,8 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .cmd-confirm pre, .cmd-out pre, pre.cmd-out { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--raise);
   font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow: auto; }
 .cmd-refuse { color: var(--warn); }
+
+/* Images attached to a message: small previews under the box */
+.thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.thumbs:empty { display: none; }
+.thumbs img { height: 64px; max-width: 120px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }

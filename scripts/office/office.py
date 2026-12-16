@@ -80,6 +80,14 @@ WAKE_SRC = PARTNER_SRC + ("trigger",)            # news for a role: never waits,
 MANAGER_TOOLS = ["Read", "Grep", "Glob", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)",
                  "Bash(git status:*)"]
 
+# Images Ben pastes into a chat on the page: saved under <office home>/uploads and named in the message, so the
+# worker opens them with Read. Only these types, checked by their first bytes, never by the browser's word alone.
+IMAGE_TYPES = {"image/png": (".png", (b"\x89PNG\r\n\x1a\n",)), "image/jpeg": (".jpg", (b"\xff\xd8\xff",)),
+               "image/gif": (".gif", (b"GIF87a", b"GIF89a")), "image/webp": (".webp", (b"RIFF",))}
+IMAGE_MAX = 10 * 1024 * 1024
+IMAGE_NAME = re.compile(r"\d{8}-\d{6}-[0-9a-f]{8}\.(png|jpg|gif|webp)")
+
+
 DENY = [
     "Bash(git push origin main:*)", "Bash(git push -f:*)", "Bash(git push --force:*)",
     "Bash(netlify api:*)", "Bash(rm -rf:*)", "Bash(sudo:*)",
@@ -1254,6 +1262,26 @@ class Office:
         self.assign(rid, "Message from Ben (CEO): " + text, wake=True)
         return {"delivered": "queued as next task"}
 
+    def uploads_dir(self):
+        return self.home / "uploads"
+
+    def save_image(self, ctype, data):
+        """One image pasted on the page -> a file under uploads/, its absolute path returned for the message text."""
+        kind = IMAGE_TYPES.get((ctype or "").split(";")[0].strip().lower())
+        if not kind:
+            raise ValueError("only PNG, JPEG, GIF or WebP images")
+        if not data or len(data) > IMAGE_MAX:
+            raise ValueError("the image is empty or over 10 MB")
+        ext, magics = kind
+        if not any(data.startswith(m) for m in magics) or (ext == ".webp" and data[8:12] != b"WEBP"):
+            raise ValueError("that file is not the image type it claims to be")
+        d = self.uploads_dir()
+        d.mkdir(parents=True, exist_ok=True)
+        name = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(4) + ext
+        (d / name).write_bytes(data)
+        self.log(ev="image", name=name, bytes=len(data))
+        return {"name": name, "path": str(d / name)}
+
     # --- ideas: Ben's idea, routed by one plan-billed model call, sent only on his tap ---
     def roster(self):
         lines = []
@@ -2259,6 +2287,7 @@ class Office:
         # The role's own office folder (notes, drafts) and, for project members, the shared project folder: a worker
         # whose cwd is another repo could otherwise not append to its own notes file.
         own = [self.notes_path(r["id"]).parent] + ([self.home / "projects"] if self.projects_of(r["id"]) else [])
+        own.append(self.uploads_dir())      # images Ben pasted into a chat; the message names the file
         cmd += [x for d in own if d.is_dir() for x in ("--add-dir", str(d))]
         if w.session_id:
             cmd += ["--resume", w.session_id]
@@ -4233,6 +4262,14 @@ def make_handler(office, token, port):
                 return self._send(200, {"ok": True})
             if not self._guard():
                 return
+            if path.startswith("/api/upload/"):
+                name = path.rsplit("/", 1)[-1]
+                f = office.uploads_dir() / name
+                if not IMAGE_NAME.fullmatch(name) or not f.is_file():
+                    return self._send(404, {"error": "not found"})
+                ext = f.suffix
+                ctype = next(t for t, (e, _) in IMAGE_TYPES.items() if e == ext)
+                return self._send(200, f.read_bytes(), ctype, {"Cache-Control": "private, max-age=86400"})
             if path == "/api/state":
                 return self._send(200, office.snapshot(int((q.get("events") or ["0"])[0])))
             if path.startswith("/api/events/"):
@@ -4304,9 +4341,19 @@ def make_handler(office, token, port):
             path = urlparse(self.path).path
             # Approving, granting and growing the office happen only by Ben's click on the page, never over MCP.
             page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/",
-                                                "/api/idea/", "/api/auto/", "/api/swarm/", "/api/cmd/"))
+                                                "/api/idea/", "/api/auto/", "/api/swarm/", "/api/cmd/",
+                                                "/api/upload"))
             if not self._guard(page_only=page_only):
                 return
+            if path == "/api/upload":        # page only: raw image bytes, not JSON
+                try:
+                    n = int(self.headers.get("Content-Length") or 0)
+                    if n > IMAGE_MAX:
+                        raise ValueError("the image is over 10 MB")
+                    out = office.save_image(self.headers.get("Content-Type"), self.rfile.read(n))
+                except ValueError as ex:
+                    return self._send(400, {"error": str(ex)})
+                return self._send(200, out)
             try:
                 n = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(min(n, 65536)) or b"{}")

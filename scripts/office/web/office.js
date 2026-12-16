@@ -791,6 +791,38 @@
     b.addEventListener("click", onClick);
     return b;
   }
+  // Images pasted, dropped or picked into a message box: uploaded to the office, then named in the text, so the
+  // worker opens the file with Read. The thumbnails are drawn from the text, so they survive a redraw of the sheet.
+  const IMG_TYPES = /^image\/(png|jpeg|gif|webp)$/;
+  const IMG_REF = /\/uploads\/(\d{8}-\d{6}-[0-9a-f]{8}\.(?:png|jpg|gif|webp))\]/g;
+  function imageBox(ta, o) {
+    const strip = h("div", { class: "thumbs" });
+    const sync = () => strip.replaceChildren(...[...ta.value.matchAll(IMG_REF)].map((m) =>
+      h("img", { src: `/api/upload/${m[1]}?token=${encodeURIComponent(TOKEN)}`, alt: "Attached image", loading: "lazy" })));
+    const add = async (files) => {
+      for (const f of files) {
+        if (!IMG_TYPES.test(f.type)) { if (o) o.textContent = "Only PNG, JPEG, GIF or WebP images"; continue; }
+        if (o) o.textContent = "Attaching image…";
+        try {
+          const r = await fetch("/api/upload", { method: "POST", headers: { "X-Office-Token": TOKEN, "Content-Type": f.type }, body: f });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || r.statusText);
+          ta.value = `${ta.value.replace(/\s+$/, "")}\n[Image attached, open it with Read: ${d.path}]`.replace(/^\n/, "");
+          sync();
+          if (o) o.textContent = "Image attached";
+        } catch (e) { if (o) o.textContent = `Image not attached: ${e.message}`; }
+      }
+    };
+    const imgs = (list) => [...(list || [])].filter((f) => f.type.startsWith("image/"));
+    ta.addEventListener("paste", (e) => { const f = imgs(e.clipboardData && e.clipboardData.files); if (f.length) { e.preventDefault(); add(f); } });
+    ta.addEventListener("dragover", (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+    ta.addEventListener("drop", (e) => { const f = imgs(e.dataTransfer && e.dataTransfer.files); if (f.length) { e.preventDefault(); add(f); } });
+    ta.addEventListener("input", sync);
+    ta.addEventListener("restored", sync);
+    const file = h("input", { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp", multiple: "", hidden: "" });
+    file.addEventListener("change", () => { add([...file.files]); file.value = ""; });
+    return { strip, file, pick: btn("Add image", "", () => file.click()) };
+  }
   // Runs a call with the button disabled; errors land in the out line.
   function act(b, o, fn) {
     return async () => {
@@ -828,8 +860,9 @@
         return { status: d.delivered === "now" ? "Sent" : "Queued as the next task" };
       });
       send.addEventListener("click", go);
+      const im = imageBox(ta, o);
       kids.push(h("div", { class: "card card-ask" }, h("p", {}, w.needs_ben), askContext(w, ta), suggestBox(ta, w.recommend || "", go),
-        h("div", { class: "acts" }, send)));
+        im.strip, h("div", { class: "acts" }, send, im.pick), im.file));
     }
     for (const q of w.queue) kids.push(queueCard(q));
 
@@ -858,7 +891,9 @@
         if (window.confirm(`Stop ${w.name} now?`)) api("POST", "/api/stop", { role: w.id }).catch((e) => (o.textContent = e.message));
       }) : null,
       btn(`Permissions`, "btn-big", () => { const d = $("sheet-body").querySelector('[data-keep="perm"]'); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); } })));
-    kids.push(h("div", { class: "composer", hidden: sheet.compose ? null : "" }, msg, pick ? pick.node : null, h("div", { class: "acts" }, send)), o);
+    const im = imageBox(msg, o);
+    kids.push(h("div", { class: "composer", hidden: sheet.compose ? null : "" }, msg, im.strip, pick ? pick.node : null,
+      h("div", { class: "acts" }, send, im.pick), im.file), o);
     if (w.swarm) kids.splice(1, 0, h("button", { class: `card swarm-link team-edge-${w.swarm.color % 6}`, type: "button",
       on: { click: () => openSwarm(w.swarm.id) } }, w.swarm.lead ? "Leading a swarm" : "In a swarm", h("small", {}, " · open")));
 
@@ -1299,7 +1334,9 @@
     if (item.type === "ask") {
       const ta = h("textarea", { rows: 2, "data-keep": `reply-${item.w.id}`, "aria-label": `Reply to ${item.w.name}` });
       const send = () => { const v = ta.value.trim(); if (v) { ta.value = ""; sendReply(item, v); } };
-      return [askContext(item.w, ta), suggestBox(ta, item.say || "", send), h("div", { class: "acts" }, btn("Send", "btn-primary", send), btn("Open", "", () => openDog(item.w.id)))];
+      const im = imageBox(ta, null);
+      return [askContext(item.w, ta), suggestBox(ta, item.say || "", send), im.strip,
+        h("div", { class: "acts" }, btn("Send", "btn-primary", send), im.pick, btn("Open", "", () => openDog(item.w.id))), im.file];
     }
     if (item.type === "perm") return [h("p", { class: "muted small" }, (item.w.perm_request.task || "").slice(0, 300)),
       h("div", { class: "acts" }, btn("Open", "", () => openDog(item.w.id)))];
