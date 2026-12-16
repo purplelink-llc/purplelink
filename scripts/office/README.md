@@ -490,3 +490,20 @@ are refused (Codex has no subagents).
   since a headless turn has no one to approve them.
 - Config (`autopilot.json`): `codex_bin` (default: the CLI inside ChatGPT.app on the SSD), `codex_max_pct`. A role
   `model:` that starts with `gpt` is passed to Codex; anything else uses Codex's own default model.
+
+## Accounting and the fresh-session experiment
+
+`python3 scripts/office/metrics.py --hours 72 [--log PATH] [--json]` reads `log.jsonl` and prints one row per role
+(every role file, idle ones too): top-level starts, swarm-member starts and results (counted apart, so a swarm never
+inflates its lead's ok count), ok and failed, instant failures (under 1 s, no output), waiting and unchanged results,
+NEEDS BEN, pushes, median run seconds and median `run_in`. Duplicate terminal lines count once; a field a line never
+carried shows as `-`, not zero. It only reads.
+
+The `start`, `result` and `done` log lines gain `top` (false for a swarm member) and `kind` (delivered, waiting,
+blocked, needs_ben, failed, nothing or status, from `metrics.classify`). `start` also logs `fresh`.
+
+Opt-in experiment: `fresh_session_roles` in `autopilot.json` (default `[]`, so nothing changes). For a listed role a new
+independent task (backlog, self-start, trigger, proposal, Ben's new assignment) starts without `--resume`. Answers to
+the worker's own question, steering, permission reruns, WAIT checks, follow-ups, CI and stall fixes, tasks a restart cut
+short, and any run after one that said it was still running or asked Ben all keep the session. Turn it off by emptying
+the list.
