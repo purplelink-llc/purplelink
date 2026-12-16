@@ -21,15 +21,17 @@ function memoryStore() {
 }
 
 const WHSEC = "whsec_test_secret";
-let mem, envVars, stripeCalls, clock, handler, limited;
+let mem, envVars, stripeCalls, clock, handler, limited, noteLimited, checkoutLimiterCalls;
 beforeEach(() => {
   mem = memoryStore();
   envVars = { ONE_DOLLAR_PROVIDER: "stripe", ONE_DOLLAR_STRIPE_SECRET_KEY: "sk_test_abc", ONE_DOLLAR_STRIPE_WEBHOOK_SECRET: WHSEC };
   stripeCalls = [];
   clock = Date.UTC(2026, 11, 15, 12);
   limited = false;
+  noteLimited = false;
+  checkoutLimiterCalls = 0;
   const fetchFn = async (url, opts) => { stripeCalls.push({ url, opts }); return new Response(JSON.stringify({ id: "cs_test_x", url: "https://checkout.stripe.com/c/pay/cs_test_x" }), { status: 200 }); };
-  handler = createHandler({ getStore: mem.getStore, env: (k) => envVars[k], fetchFn, now: () => clock, overLimit: async () => limited });
+  handler = createHandler({ getStore: mem.getStore, env: (k) => envVars[k], fetchFn, now: () => clock, overLimit: async () => { checkoutLimiterCalls++; return limited; }, noteOverLimit: async () => noteLimited });
 });
 
 const BASE = "https://purplelink.llc/.netlify/functions/one-dollar";
@@ -514,7 +516,7 @@ test("note: every field is cleaned and capped, unknown channels are dropped, rat
   assert.equal(Array.from(rec.other).length, 80);
   assert.equal(cleanText(12, 5), "");
   assert.equal(cleanText("😀".repeat(10), 3), "😀😀😀");
-  limited = true;
+  noteLimited = true;
   assert.equal((await noteOf(GIFT, { why: "again" })).status, 429);
 });
 
@@ -551,4 +553,15 @@ test("note: no IP address or other request detail is stored anywhere", async () 
   await signed(paidEvent(GIFT));
   await post({ action: "note", session_id: GIFT, fields: { why: "ok", consent: true } }, { "x-nf-client-connection-ip": "203.0.113.77", "x-forwarded-for": "203.0.113.77", "user-agent": "UniqueAgent/9.9" });
   for (const [k, v] of mem.data) assert.ok(!/203\.0\.113\.77|UniqueAgent/.test(k + v), `leaked in ${k}`);
+});
+
+test("note: has its own limiter; checkout's is never called by a note, and a checkout block does not stop a note", async () => {
+  await signed(paidEvent(GIFT));
+  limited = true;
+  assert.equal((await noteOf(GIFT, { why: "still fine" })).status, 200);
+  assert.equal(checkoutLimiterCalls, 0);
+  noteLimited = true;
+  limited = false;
+  assert.equal((await noteOf(GIFT, { why: "blocked" })).status, 429);
+  assert.equal((await post({ action: "checkout", vid: VID_A })).status, 200, "checkout is not blocked by the note limiter");
 });

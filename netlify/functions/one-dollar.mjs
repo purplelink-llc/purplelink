@@ -73,6 +73,7 @@ export const GOAL_DOLLARS = 1_000_000;
 const STATS_TTL_MS = 30_000;
 const SIG_TOLERANCE_S = 300;
 const CHECKOUTS_PER_IP_PER_DAY = 5;
+const NOTES_PER_IP_PER_DAY = 10;
 export const BUDGET_CENTS = 10_000;
 // A country with fewer visitors than this is folded into "Other", so the breakdown cannot single anyone out.
 export const MIN_GROUP = 5;
@@ -289,7 +290,7 @@ export function walletMode(env) {
   return liveSwitch(env) ? "live" : "off";
 }
 
-export function createHandler({ getStore = blobsGetStore, env = (k) => globalThis.Netlify?.env?.get(k) ?? process.env[k], fetchFn = fetch, now = () => Date.now(), overLimit = (ip) => overDailyLimit("one-dollar-checkout", ip, CHECKOUTS_PER_IP_PER_DAY) } = {}) {
+export function createHandler({ getStore = blobsGetStore, env = (k) => globalThis.Netlify?.env?.get(k) ?? process.env[k], fetchFn = fetch, now = () => Date.now(), overLimit = (ip) => overDailyLimit("one-dollar-checkout", ip, CHECKOUTS_PER_IP_PER_DAY), noteOverLimit = (ip) => overDailyLimit("one-dollar-note", ip, NOTES_PER_IP_PER_DAY) } = {}) {
   const store = () => getStore({ name: STORE, consistency: "strong" });
 
   async function stats() {
@@ -323,7 +324,7 @@ export function createHandler({ getStore = blobsGetStore, env = (k) => globalThi
   async function note(body, request) {
     const id = String(body.session_id || body.payment_intent || "");
     if (!SESSION.test(id) && !INTENT.test(id)) return json({ error: "Unknown gift." }, 400);
-    if (await overLimit(clientIp(request))) return json({ error: "Too many tries today. Try again tomorrow." }, 429);
+    if (await noteOverLimit(clientIp(request))) return json({ error: "Too many tries today. Try again tomorrow." }, 429);
     const s = store();
     const rec = await s.get(`s/${id}`, { type: "json" });
     if (!rec || rec.refunded || (rec.mode !== "live" && rec.mode !== "test")) return json({ error: "No recorded gift for this note." }, 404);
