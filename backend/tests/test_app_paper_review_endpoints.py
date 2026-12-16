@@ -2185,7 +2185,7 @@ def test_ready_email_names_the_product_and_offers_one_next_step():
     pr = delivery.html_review_ready(status_url="https://x/s", manuscript_title="<i>T</i>", amount_cents=900)
     assert "Your Paper Review is ready" in pr and "&lt;i&gt;T&lt;/i&gt;" in pr and "Citation Gap" in pr
     cl = delivery.html_review_ready(status_url="https://x/s", amount_cents=200, product="cover-letter")
-    assert "Your cover letter draft is ready" in cl and "Paper Review is ready" not in cl and "$2" in cl
+    assert "Your cover letter checklist is ready" in cl and "Paper Review is ready" not in cl and "$2" in cl
     rr = delivery.html_review_ready(status_url="https://x/s", amount_cents=500, product="resume-review")
     assert "Your Resume Review is ready" in rr and "utm_campaign=ready" not in rr
     for key in ("cover-letter", "anonymity-check", "citation-gap", "revision-review", "response-review", "resume-review"):
@@ -2441,7 +2441,7 @@ def test_sweep_sends_one_waiting_reminder_with_the_start_link(client, monkeypatc
     out = backend_app.lifecycle_email_sweep.local()
     assert out.get("purchase_waiting") == 2
     subjects = sorted(m["subject"] for m in sent)
-    assert subjects == ["Your Paper Review is still waiting", "Your cover letter draft is still waiting"]
+    assert subjects == ["Your Paper Review is still waiting", "Your cover letter checklist is still waiting"]
     by_to = {m["to"]: m["html"] for m in sent}
     assert "direct_token=tok-cs_wait" in by_to["buyer@example.com"]
     assert "/tools/cover-letter/compose/?session_id=cs_cover" in by_to["other@example.com"]
