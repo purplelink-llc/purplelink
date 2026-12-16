@@ -1,5 +1,6 @@
-"""One Dollar live-counter Short: the script uses only numbers from the stats endpoint and never implies strangers gave
-while live.contributors is 1 (the owner's own test gift). No network, no render."""
+"""One Dollar daily Short, number and wording guards: the script uses only numbers from the frozen snapshot (or values derived from
+it) and never implies strangers gave while live.contributors is 1 (the owner's own test gift). No network, no render.
+The classifier, anti-repetition and posting tests are in test_one_dollar_episode.py."""
 import json
 import shutil
 import subprocess
@@ -11,12 +12,15 @@ STATS = {"mode": "live", "visitors": 2, "live": {"contributors": 1, "grossCents"
 
 
 def run(expr):
-    js = f"import * as m from {json.dumps(str(VIDEO / 'src/onedollar/script.js'))}; console.log(JSON.stringify({expr}));"
+    js = f"import * as m from {json.dumps(str(VIDEO / 'src/onedollar/episode.js'))}; console.log(JSON.stringify({expr}));"
     return json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True).stdout)
 
 
-def script(stats, date="2026-12-16"):
-    return run(f"(() => {{ const s = m.pickStats({json.dumps(stats)}); const d = m.dayNumber({json.dumps(date)}); const sc = m.buildScenes(s, d); return {{ text: sc.map(x => x.narration).join(' '), bad: m.checkScenes(sc, s, d) }}; }})()")
+def script(stats, date="2026-12-16", snaps=()):
+    """The narration planEpisode builds for one day (no history), plus the guard's verdict on it."""
+    return run(f"(() => {{ const p = m.planEpisode({json.dumps(date)}, {json.dumps(stats)}, {json.dumps(list(snaps))}, []); "
+               f"const c = m.buildContext({json.dumps(date)}, p.today, {json.dumps(list(snaps))}); "
+               f"return {{ text: p.narrationText, event: p.event.id, bad: m.checkScenes(p.scenes, c, p.event) }}; }})()")
 
 
 @unittest.skipUnless(shutil.which("node"), "node not installed")
@@ -24,8 +28,11 @@ class OneDollarShort(unittest.TestCase):
     def test_day_one_text(self):
         r = script(STATS)
         self.assertEqual(r["bad"], [])
-        self.assertTrue(r["text"].startswith("Day 1 of the One Dollar Experiment. 2 people have visited. 1 gift so far. Payment fees took 33 cents, and 67 cents was kept."))
-        self.assertNotIn("Stripe", r["text"])
+        self.assertEqual(r["event"], "first_recorded_gift")  # the owner's own test gift is never "a stranger"
+        for part in ("2 people have visited", "1 gift so far", "Payment fees took 33 cents", "67 cents was kept"):
+            self.assertIn(part, r["text"])
+        self.assertIn("day 1", r["text"].lower())
+        self.assertNotRegex(r["text"], r"(?i)stripe|buy me a coffee|stranger")
 
     def test_day_numbers(self):
         self.assertEqual(run('m.dayNumber("2026-12-17")'), 2)
@@ -42,8 +49,8 @@ class OneDollarShort(unittest.TestCase):
     def test_many_gifts_and_refund(self):
         r = script({"mode": "live", "visitors": 1, "live": {"contributors": 3, "grossCents": 350, "feesCents": 99, "netCents": 251, "refunds": 1}}, "2026-12-20")
         self.assertEqual(r["bad"], [])
-        self.assertIn("Day 5 ", r["text"])
-        self.assertIn("1 person has visited", r["text"])
+        self.assertRegex(r["text"], r"(?i)day 5")
+        self.assertRegex(r["text"], r"1 (visit|person|visitor)")
         self.assertIn("3 gifts so far, 3 dollars and 50 cents in all", r["text"])
         self.assertIn("1 gift was refunded", r["text"])
 

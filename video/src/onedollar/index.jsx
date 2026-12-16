@@ -3,7 +3,7 @@ import React from "react";
 import { Composition, registerRoot } from "remotion";
 import { OneDollar } from "./OneDollar.jsx";
 
-const EMPTY = { track: { stats: { visitors: 0, contributors: 0, feesCents: 0, netCents: 0 }, day: 1, starts: {}, words: [], shot: "", shotAspect: 1, url: "", disclosure: "", frames: 30 } };
+const EMPTY = { track: { plan: { day: 1, hook: { statement: "", number: { value: 0, fmt: "int", label: "" } }, motif: { motif: "D" }, motifData: { rows: [] }, variation: { palette: "violet", transition: "fade", layout: "center", camera: "zoom-in" }, today: { visitors: 0, contributors: 0, netCents: 0 } }, starts: {}, words: [], url: "", frames: 30 } };
 const Root = () => (
   <Composition id="OneDollar" component={OneDollar} width={1080} height={1920} fps={30} durationInFrames={30} defaultProps={EMPTY}
     calculateMetadata={({ props }) => ({ durationInFrames: props.track.frames })} />

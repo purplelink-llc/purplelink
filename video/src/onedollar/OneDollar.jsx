@@ -1,27 +1,39 @@
 import React from "react";
-import { AbsoluteFill, Audio, Img, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { C, FONT_BODY, FONT_DISPLAY, FORMATS, clamp01, expoOut } from "../theme.js";
+import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { FONT_BODY, FONT_DISPLAY, FORMATS, clamp01, expoOut } from "../theme.js";
 import { Captions } from "../Captions.jsx";
 import { useFonts } from "../V2.jsx";
+import { Counter, Field, Jar, Ledger, Timeline, fmtVal } from "./Motifs.jsx";
 
-const BG = "oklch(17% 0.08 310)";
-const CARD = "oklch(24% 0.1 310)";
-const LINE = "oklch(36% 0.1 310)";
-const TEXT = "oklch(97% 0.01 310)";
-const MUTED = "oklch(78% 0.05 310)";
-const ACCENT = "oklch(82% 0.13 310)";
+// Four colour treatments; the variation hash (date + event) picks one, so the same episode always renders the same way.
+const HUES = { violet: 310, ember: 38, teal: 195, dusk: 262 };
+const palette = (name) => { const h = HUES[name] ?? 310; return { bg: `oklch(17% 0.07 ${h})`, bg2: `oklch(22% 0.1 ${h})`, card: `oklch(24% 0.09 ${h})`, line: `oklch(40% 0.09 ${h})`, accent: `oklch(82% 0.13 ${h})`, text: "oklch(97% 0.01 310)", muted: `oklch(78% 0.05 ${h})`, warn: "oklch(78% 0.14 55)" }; };
+const HOOK_END = 2.5, TRANS = 0.55;
 
-const fmtInt = (n) => String(Math.round(n));
-const fmtMoney = (c) => `$${(c / 100).toFixed(2)}`;
-
-// One stat tile. `at` is the second its scene starts; the number counts up over 0.8 s from then, and the tile is dim until it does.
-function Tile({ label, value, format, at, t, x, y, w }) {
-  const p = clamp01((t - at) / 0.8), lit = clamp01((t - at + 0.1) / 0.25);
-  const shown = format(value * expoOut(p));
+// The opening: a typographic statement, then the number counts up under it. Everything here comes from the episode plan.
+function Hook({ hook, t, P, layout, transition }) {
+  const words = hook.statement.split(" "), left = layout === "left", out = clamp01((t - HOOK_END) / TRANS);
+  const numP = expoOut(clamp01((t - 0.55) / 1.1)), n = hook.number;
+  const shown = n.fmt === "day" ? Math.round(n.value * numP) : fmtVal(n.value * numP, n.fmt);
+  const exit = transition === "slide" ? { transform: `translateY(${-out * 420}px)`, opacity: 1 - out } : transition === "wipe" ? { clipPath: `inset(0 0 ${out * 100}% 0)` } : { opacity: 1 - out };
   return (
-    <div style={{ position: "absolute", left: x, top: y, width: w, height: 150, borderRadius: 28, background: CARD, border: `2px solid ${lit > 0.5 ? ACCENT : LINE}`, padding: "20px 28px", boxSizing: "border-box", opacity: 0.45 + 0.55 * lit }}>
-      <div style={{ fontFamily: FONT_BODY, fontSize: 28, color: MUTED, fontWeight: 600, letterSpacing: 0.3 }}>{label}</div>
-      <div style={{ fontFamily: FONT_DISPLAY, fontSize: 72, color: TEXT, fontWeight: 600, lineHeight: 1.05, fontVariantNumeric: "tabular-nums" }}>{lit > 0 ? shown : "–"}</div>
+    <div style={{ position: "absolute", left: 72, right: 72, top: 360, textAlign: left ? "left" : "center", ...exit, display: out >= 1 ? "none" : "block" }}>
+      <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 650, fontSize: words.length > 5 ? 100 : 128, lineHeight: 1.04, color: P.text }}>
+        {words.map((w, i) => { const p = expoOut(clamp01((t - 0.05 - i * 0.11) / 0.35)); return <span key={i} style={{ display: "inline-block", marginRight: "0.28em", opacity: p, transform: `translateY(${(1 - p) * 40}px)` }}>{w}</span>; })}
+      </div>
+      <div style={{ marginTop: 70, opacity: clamp01((t - 0.5) / 0.3) }}>
+        <div style={{ fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 300, lineHeight: 1, color: P.accent, fontVariantNumeric: "tabular-nums" }}>{shown}</div>
+        <div style={{ fontFamily: FONT_BODY, fontWeight: 700, fontSize: 46, color: P.muted, letterSpacing: 1, marginTop: 6 }}>{n.label}</div>
+      </div>
+    </div>
+  );
+}
+
+function Strip({ stats, at, t, P }) {
+  const items = [["Visitors", String(stats.visitors)], ["Gifts", String(stats.contributors)], ["Kept after fees", fmtVal(stats.netCents, "money")]], p = expoOut(clamp01((t - at) / 0.6));
+  return (
+    <div style={{ position: "absolute", left: 72, right: 72, top: 1180, display: "flex", gap: 20, opacity: p, transform: `translateY(${(1 - p) * 30}px)` }}>
+      {items.map(([k, v]) => <div key={k} style={{ flex: 1, background: P.card, border: `2px solid ${P.line}`, borderRadius: 26, padding: "18px 20px 22px" }}><div style={{ fontFamily: FONT_BODY, fontSize: 26, color: P.muted, fontWeight: 600 }}>{k}</div><div style={{ fontFamily: FONT_DISPLAY, fontSize: 64, color: P.text, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{v}</div></div>)}
     </div>
   );
 }
@@ -29,34 +41,36 @@ function Tile({ label, value, format, at, t, x, y, w }) {
 export function OneDollar({ track }) {
   useFonts();
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const t = frame / fps;
-  const { stats, day, starts, words, shot, shotAspect, url, disclosure } = track;
+  const { fps, durationInFrames } = useVideoConfig();
+  const t = frame / fps, total = durationInFrames / fps;
+  const { plan, starts, words, url } = track;
+  const P = palette(plan.variation.palette), v = plan.variation;
   const S = (k) => (starts[k] === undefined ? 1e9 : starts[k]);
-  const urlP = expoOut(clamp01((t - S("url") + 0.1) / 0.5));
-  const dayP = expoOut(clamp01((t - 0.05) / 0.5));
-  const shotW = 640, shotH = Math.round(shotW * shotAspect), shotX = (1080 - shotW) / 2, shotY = 350;
-  const gridY = shotY + shotH + 40, tw = 456;
+  const urlP = expoOut(clamp01((t - S("url") + 0.1) / 0.5)), tm = t - HOOK_END, mp = expoOut(clamp01(tm / TRANS));
+  const prog = t / total;
+  const cam = { "zoom-in": `scale(${1 + 0.05 * prog})`, "zoom-out": `scale(${1.05 - 0.05 * prog})`, "drift-left": `translateX(${-28 * prog}px) scale(1.03)`, "drift-right": `translateX(${28 * prog}px) scale(1.03)` }[v.camera];
+  const enter = v.transition === "slide" ? { transform: `translateY(${(1 - mp) * 260}px)`, opacity: mp } : v.transition === "wipe" ? { clipPath: `inset(0 ${(1 - mp) * 100}% 0 0)` } : { opacity: mp };
+  const M = plan.motif.motif, D = plan.motifData, left = v.layout === "left";
+  const body = { A: <Jar data={D} t={tm} P={P} />, B: <Ledger data={D} t={tm} P={P} />, C: <Timeline data={D} t={tm} P={P} />, D: <Counter data={D} t={tm} starts={{ cum: S("cum") - HOOK_END }} P={P} />, E: <Field data={D} t={tm} P={P} /> }[M];
   return (
-    <AbsoluteFill style={{ background: BG }}>
-      <div style={{ position: "absolute", top: 118, left: 0, right: 0, textAlign: "center", fontFamily: FONT_BODY, fontSize: 24, color: MUTED, fontWeight: 600 }}>{disclosure}</div>
-      <div style={{ position: "absolute", top: 196, left: 0, right: 0, textAlign: "center", opacity: dayP, transform: `translateY(${(1 - dayP) * 24}px)` }}>
-        <div style={{ fontFamily: FONT_BODY, fontSize: 34, color: ACCENT, fontWeight: 700, letterSpacing: 3 }}>{`DAY ${day}`}</div>
-        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 64, color: TEXT, fontWeight: 600, lineHeight: 1.1, marginTop: 6 }}>The One Dollar Experiment</div>
-      </div>
-      <div style={{ position: "absolute", left: shotX, top: shotY, width: shotW, height: shotH, borderRadius: 32, overflow: "hidden", border: `2px solid ${LINE}`, boxShadow: "0 24px 60px oklch(8% 0.05 310 / 0.6)", opacity: expoOut(clamp01((t - 0.2) / 0.6)) }}>
-        <Img src={staticFile(shot)} style={{ width: "100%", height: "100%", display: "block" }} />
-      </div>
-      <div style={{ opacity: 1 - urlP }}>
-        <Tile label="People who visited" value={stats.visitors} format={fmtInt} at={S("visitors")} t={t} x={72} y={gridY} w={tw} />
-        <Tile label="Gifts so far" value={stats.contributors} format={fmtInt} at={S("gifts")} t={t} x={72 + tw + 24} y={gridY} w={tw} />
-        <Tile label="Payment fees" value={stats.feesCents} format={fmtMoney} at={S("fees")} t={t} x={72} y={gridY + 174} w={tw} />
-        <Tile label="Kept after fees" value={stats.netCents} format={fmtMoney} at={S("fees")} t={t} x={72 + tw + 24} y={gridY + 174} w={tw} />
-      </div>
-      <div style={{ position: "absolute", left: 72, right: 72, top: gridY, height: 324, borderRadius: 32, background: CARD, border: `2px solid ${ACCENT}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, opacity: urlP, transform: `scale(${0.96 + 0.04 * urlP})` }}>
-        <div style={{ fontFamily: FONT_BODY, fontSize: 32, color: MUTED, fontWeight: 600 }}>Live numbers, updated all day</div>
-        <div style={{ fontFamily: FONT_DISPLAY, fontSize: 60, color: TEXT, fontWeight: 600, textAlign: "center", lineHeight: 1.1 }}>{url}</div>
-      </div>
+    <AbsoluteFill style={{ background: `linear-gradient(180deg, ${P.bg} 0%, ${P.bg2} 100%)` }}>
+      <AbsoluteFill style={{ transform: cam, transformOrigin: "50% 45%" }}>
+        <Hook hook={plan.hook} t={t} P={P} layout={v.layout} transition={v.transition} />
+        {tm > -0.05 && (
+          <>
+            <div style={{ position: "absolute", top: 210, left: 72, right: 72, textAlign: left ? "left" : "center", opacity: mp }}>
+              <div style={{ fontFamily: FONT_BODY, fontSize: 34, color: P.accent, fontWeight: 700, letterSpacing: 3 }}>{`DAY ${plan.day}`}</div>
+              <div style={{ fontFamily: FONT_DISPLAY, fontSize: 60, color: P.text, fontWeight: 600, lineHeight: 1.1, marginTop: 4 }}>The One Dollar Experiment</div>
+            </div>
+            <div style={{ position: "absolute", left: 72, right: 72, top: 400, height: M === "D" ? 880 : 770, display: "flex", justifyContent: "center", alignItems: M === "A" ? "flex-start" : "center", ...enter, opacity: (enter.opacity ?? 1) * (1 - urlP) }}>{body}</div>
+            {M !== "D" && <div style={{ opacity: 1 - urlP }}><Strip stats={plan.today} at={S("cum") - 0.1} t={t} P={P} /></div>}
+          </>
+        )}
+        <div style={{ position: "absolute", left: 72, right: 72, top: 720, height: 340, borderRadius: 36, background: P.card, border: `2px solid ${P.accent}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, opacity: urlP, transform: `scale(${0.96 + 0.04 * urlP})`, pointerEvents: "none" }}>
+          <div style={{ fontFamily: FONT_BODY, fontSize: 34, color: P.muted, fontWeight: 600 }}>Live numbers, updated all day</div>
+          <div style={{ fontFamily: FONT_DISPLAY, fontSize: 62, color: P.text, fontWeight: 600, textAlign: "center", lineHeight: 1.1 }}>{url}</div>
+        </div>
+      </AbsoluteFill>
       <Captions words={words} t={t} fmt={FORMATS["9x16"]} />
       <Audio src={staticFile("onedollar/narration.wav")} />
     </AbsoluteFill>

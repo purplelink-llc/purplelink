@@ -44,29 +44,3 @@ export function cents(c) {
   return r === 0 ? dollars : `${dollars} and ${r} ${plural(r, "cent", "cents")}`;
 }
 export const money = (c) => `$${(c / 100).toFixed(2)}`;
-
-/** Scenes: [{ key, narration }]. The last scene carries the URL. */
-export function buildScenes(s, day) {
-  const out = [{ key: "day", narration: `Day ${day} of the One Dollar Experiment.` }];
-  out.push({ key: "visitors", narration: `${s.visitors} ${plural(s.visitors, "person has", "people have")} visited.` });
-  if (s.contributors === 0) out.push({ key: "gifts", narration: "No gifts yet." });
-  else if (s.contributors === 1) out.push({ key: "gifts", narration: "1 gift so far." });
-  else out.push({ key: "gifts", narration: `${s.contributors} gifts so far, ${cents(s.grossCents)} in all.` });
-  if (s.contributors > 0) out.push({ key: "fees", narration: `Payment fees took ${cents(s.feesCents)}, and ${cents(s.netCents)} was kept.` });
-  if (s.refunds > 0) out.push({ key: "refunds", narration: `${s.refunds} ${plural(s.refunds, "gift was", "gifts were")} refunded.` });
-  out.push({ key: "url", narration: `Follow along at ${URL_SPOKEN}.` });
-  return out;
-}
-
-/** Every number spoken must trace to the stats or the day count. Returns problems (empty when clean). */
-export function checkScenes(scenes, s, day) {
-  const ok = new Set([day, s.visitors, s.contributors, s.refunds]);
-  for (const c of [s.feesCents, s.netCents, s.grossCents]) { ok.add(Math.floor(c / 100)); ok.add(c % 100); ok.add(c); }
-  const bad = [];
-  for (const sc of scenes) {
-    for (const m of sc.narration.replace(URL_SPOKEN, "").match(/\d+/g) || []) if (!ok.has(Number(m))) bad.push(`${sc.key}: number ${m} is not in the stats`);
-    if (s.contributors <= 1 && /\b(people|strangers?|someone|anyone|donors?|supporters?)\b[^.]*\b(gave|given|donated|paid)\b/i.test(sc.narration)) bad.push(`${sc.key}: implies people gave while contributors <= 1`);
-    if (/stripe|buy me a coffee/i.test(sc.narration)) bad.push(`${sc.key}: names a payment processor`);
-  }
-  return bad;
-}
