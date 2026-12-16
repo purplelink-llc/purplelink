@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-10-08",
-      "dateModified": "2026-11-09",
+      "dateModified": "2026-12-16",
       "image": "https://purplelink.llc/assets/og/products.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/mac-privacy-permissions-explained/"
     },
@@ -230,6 +230,7 @@
             </thead>
             <tbody>
               <tr><td class="u-cell">Legroom</td><td class="u-cell">Full Disk Access</td><td class="u-cell">Optional, never required. It asks only if you choose to give it. It lets Legroom read folders macOS protects, such as Desktop, Documents and Downloads. Without it, Legroom skips them and says which ones it could not read.</td></tr>
+              <tr><td class="u-cell">Legroom</td><td class="u-cell">Notifications</td><td class="u-cell">Optional. Legroom uses them for the low-space alert. Without them the menu-bar readout still works.</td></tr>
               <tr><td class="u-cell">Keyfeel</td><td class="u-cell">Input Monitoring</td><td class="u-cell">Required. Without it Keyfeel cannot hear your keyboard and stays silent. It reads the key code, which says which key was pressed, never the characters, and works offline.</td></tr>
               <tr><td class="u-cell">Keyfeel</td><td class="u-cell">Accessibility</td><td class="u-cell">Optional, for two features: stopping scroll sounds at the end of a page, and sounds for Mission Control, Application windows and Show Desktop.</td></tr>
               <tr><td class="u-cell">Outbound Veil</td><td class="u-cell">Accessibility</td><td class="u-cell">Required. Without it the app has nothing to check. It reads the text field you are typing in so it can check it for personal information. The check runs on the Mac, and nothing you type is stored or sent.</td></tr>
@@ -239,7 +240,7 @@
         </div>
         <ul>
           <li><strong><a href="/legroom/">Legroom</a></strong> and the network: the readout, rules and measurements stay on the Mac. Apart from the Buy link, the only network use is the once-a-day update check. That check carries the app's name and version and an update token, plus what any web request carries (such as an IP address). Its page says it does not clean inside system folders. <a href="/guides/best-disk-space-analyzer-for-mac/">The disk space guide</a> has more on what to expect from a cleaner.</li>
-          <li><strong><a href="/keyfeel/">Keyfeel</a></strong> and passwords: the page says that when a password field has focus, macOS stops delivering keystrokes to apps like Keyfeel, so it hears nothing there. Its only network use is the update check. <a href="/guides/mechvibes-sound-packs-on-mac/">The Mechvibes guide</a> covers what it needs from sound packs.</li>
+          <li><strong><a href="/keyfeel/">Keyfeel</a></strong> and passwords: the page says that when a password field has focus, macOS stops delivering keystrokes to apps like Keyfeel, so it hears nothing there. Its network use is the update check, plus a download only if you choose to import a sound pack from a link and confirm the address. <a href="/guides/mechvibes-sound-packs-on-mac/">The Mechvibes guide</a> covers what it needs from sound packs.</li>
           <li><strong><a href="/outbound-veil/">Outbound Veil</a></strong> and its limits: it will miss some things and is not a compliance product. It lowers the chance of a mistake and does not remove it. Its <a href="/outbound-veil/start/">setup guide</a> walks through granting Accessibility.</li>
         </ul>
         <p>You do not have to take my word for these. You can check part of it yourself: the permission lists in System Settings show what each app has been given, and a network monitor shows what it connects to. The <a href="/privacy/">privacy page</a> has the site-wide statement.</p>
