@@ -58,3 +58,7 @@ Decision (Ben, 2026-12-16): pull the weakest, keep the rest without ad units.
 - OG card PNGs of the pulled guides were deleted; no test needed them.
 - Tests that pinned pulled pages were removed (converters guide, latexdiff guide) or had the pin dropped (Nee, PII checker, new-guides list).
 - Not done: noindex on the kept pages. Ben chose 'Noindex + pull weakest', the brief for this PR was pull plus ad-tag removal. Add `noindex` to the kept untested guides if the review fails again.
+
+## Restored: 1 (Ben, 2026-12-16, "keep the guides that are driving sales")
+
+`overleaf-alternative-mac` is back (301 removed, relisted, no ad unit): it is the only pulled guide with a paid order in the Stripe attribution (1 ModernTex order, first or last touch). No other pulled guide shows a sale.
