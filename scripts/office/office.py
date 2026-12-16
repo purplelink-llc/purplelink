@@ -3254,7 +3254,11 @@ class Office:
             q = w.waiting_ben
             if q and attention.fingerprint(rid, q) not in self.attn.get("items", {}):
                 self._push_hand(rid, w.role["name"], q)
-        return self.broker.tick(self._attn_live(), getattr(self, "incidents", None))
+        opened = [{"id": i["id"], "title": f"{' and '.join(i.get('engines') or [])} workers failing to start",
+                   "text": f"{', '.join(i.get('roles') or [])} fail at start with the same error ({i.get('sample') or i.get('key')}). "
+                           "Starts on those engines are paused; the office probes again by itself."}
+                  for i in self.health.open] if self._health_on() else []      # an open health incident is urgent, once each
+        return self.broker.tick(self._attn_live(), opened)
 
     def _done(self, did):
         d = next((x for x in self.done if x["id"] == did), None)
@@ -4638,6 +4642,7 @@ class Office:
             return {"t": now(), "cap": CAP, "running": self.running_count(), "paused": self.paused(),
                     "draining": bool(self.draining), "code": (self.code_sha or "")[:9],
                     "attn": self.broker.summary(),
+                    "lineage": {"exhausted": self.lin.exhausted_view()} if self._lin_on() else {"exhausted": {}},
                     "swarms": [self._swarm_view(s) for s in self.swarms[-8:][::-1]],
                     "swarm_limit": self.cfg.get("swarm_usage_limit_pct", 80), "swarm_calib": self._calib(),
                     "workers": [self.snapshot_worker(rid, n_events) for rid in self.roles],

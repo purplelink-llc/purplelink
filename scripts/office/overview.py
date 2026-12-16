@@ -118,7 +118,9 @@ def _needs_ben(snap, workers):
     for p in snap.get("proposals") or []:
         decisions.append({"key": f"p-{p.get('id')}", "type": "idea", "role": p.get("from_role"),
                           "name": _name(workers, p.get("from_role")), "line": clip(p.get("title") or "Idea", 160),
-                          "note": "idea waiting for your OK", "rec": clip((p.get("suggest") or {}).get("action"), 40) or None,
+                          "note": "idea waiting for your OK" + (
+                              f"; owner {_name(workers, p.get('owner'))}" if p.get("owner") and p.get("owner") in workers
+                              else "; pick an owner" if p.get("owner_options") or "owner" in p else ""), "rec": clip((p.get("suggest") or {}).get("action"), 40) or None,
                           "t": p.get("t"), "open": _open("inbox", key=f"p-{p.get('id')}")})
     # a task waiting for something only Ben can give: the missing item and the roles it holds up
     for w in snap.get("workers") or []:
@@ -174,7 +176,10 @@ def _backlogs(snap, now):
             kind = _wait_kind(it)
             parked = bool(it.get("parked")) or (isinstance(it.get("wait"), dict) and bool(it["wait"].get("parked")))
             ben_struct = isinstance(it.get("wait"), dict) and kind == "ben"      # a structured wait on Ben never runs
-            if (kind and not it.get("ready")) or ben_struct or parked:
+            spent = bool(it.get("root")) and it.get("root") in ((snap.get("lineage") or {}).get("exhausted") or {})
+            if spent:       # its chain used its allowance of follow-up runs: it stays queued but is skipped
+                blocked.append(row | {"why": "chain budget used", "kind": "chain"})
+            elif (kind and not it.get("ready")) or ben_struct or parked:
                 blocked.append(row | {"why": "parked" if parked else kind, "kind": kind})
             elif hold:
                 held.append(row | {"why": hold})
@@ -201,10 +206,10 @@ def _incidents(snap):
     for r in recs:
         if not isinstance(r, dict) or r.get("closed") or r.get("t_close") or str(r.get("state") or r.get("status") or "open") in ("closed", "resolved"):
             continue
-        out.append({"id": r.get("id"), "text": clip(r.get("text") or r.get("why") or r.get("summary") or r.get("label")
+        out.append({"id": r.get("id"), "text": clip(r.get("text") or r.get("why") or r.get("summary") or r.get("sample") or r.get("label")
                                                     or r.get("scope") or "A shared failure", 200),
                     "since": r.get("since") or r.get("t_open") or r.get("t"),
-                    "until": r.get("until") or r.get("resume_at") or r.get("next_probe"),
+                    "until": r.get("until") or r.get("resume_at") or r.get("next_probe") or r.get("paused_until"),
                     "roles": [str(x) for x in (r.get("workers") or r.get("roles") or [])]})
     return out
 

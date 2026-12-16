@@ -318,7 +318,7 @@ class OfficeWiringTests(Base):
         o = self.o
         o.cfg["ask_autoresolve_min"] = 0
         sent = []
-        o.assign = lambda rid, text, origin=None, wake=False: sent.append((rid, text))
+        o.assign = lambda rid, text, origin=None, wake=False, **kw: sent.append((rid, text))
         w = o.workers["alpha"]
         w.waiting_ben, w.ask_kind, w.recommend, w.ask_t = "Tabs or spaces?", "routine", "spaces", time.time() - 3600
         o._push_hand("alpha", "Ada", w.waiting_ben)
@@ -333,7 +333,7 @@ class OfficeWiringTests(Base):
         o = self.o
         o.cfg["ask_autoresolve_min"] = 0
         sent = []
-        o.assign = lambda rid, text, origin=None, wake=False: sent.append((rid, text))
+        o.assign = lambda rid, text, origin=None, wake=False, **kw: sent.append((rid, text))
         w = o.workers["alpha"]
         w.waiting_ben, w.ask_kind, w.recommend, w.ask_t = "Which post goes live?", "routine", "release it today", time.time() - 3600
         o._push_hand("alpha", "Ada", w.waiting_ben)

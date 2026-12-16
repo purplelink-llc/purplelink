@@ -79,6 +79,12 @@ class Lineage:
             r = self.roots.get(rid) if rid else None
             return bool(r) and self._exhausted(r)
 
+    def exhausted_view(self):
+        """root id -> {src, role, text, parked} for every root that has used its allowance (the Overview's Blocked list)."""
+        with self.lock:
+            return {k: {"src": r["src"], "role": r.get("role"), "text": r.get("text"), "parked": list(r.get("parked") or [])[-5:]}
+                    for k, r in self.roots.items() if self._exhausted(r)}
+
     def can_run(self, rid):
         """Would a claim succeed now? An unknown or missing root can run (it gets a root when it starts)."""
         with self.lock:
