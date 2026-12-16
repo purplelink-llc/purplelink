@@ -3674,7 +3674,7 @@ class QuietTests(Base):
         os.utime(flag, (time.time() + 5, time.time() + 5))
         self.assertTrue(o._ready("alpha", it))
         it2 = o.backlog_add("alpha", "Check the totals once Beta's export lands, then report")
-        o.assign("beta", "Export the totals")                         # a related Done item: Beta finished a task
+        o.assign("beta", r"SAY[The export lands now.\nHere are the totals]SAY")   # Beta finished a task that names the item's words
         self.assertTrue(wait(lambda: any(e["role"] == "alpha" and e["why"] == "Beta finished a task"
                                          for e in self.evs("backlog-wake"))))
         it3 = o.backlog_add("gamma", "On or after 2099-01-01: renew the certificate")

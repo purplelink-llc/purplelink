@@ -24,6 +24,7 @@ DEFAULTS = {
     "swarm_usage_limit_pct": 80,   # no swarm (fan-out, best-of-N, squad) starts at or over this share
     "usage_max_age_s": 900,        # an older reading counts as unreadable
     "self_start": True,
+    "wait_structured": True,       # waits are read as time/ben/handoff/file/unknown and woken only by their own news
     "self_start_every_h": 6,       # per role
     "self_start_gap_min": 10,      # between any two self-starts
     "fresh_session_roles": [],     # opt-in: these roles start every NEW independent task on a fresh session
@@ -71,7 +72,7 @@ def main_checkout(path):
 # source and dedup key; Ben can edit the file by hand and lines without the comment still work.
 
 META = re.compile(r"\s*<!--\s*(.*?)\s*-->\s*$")
-EXTRA_META = ("depth", "thread", "frm", "wait", "woke")   # wait: when a waiting item was last checked
+EXTRA_META = ("depth", "thread", "frm", "wait", "woke", "wn", "wpark", "wfp", "wseen")   # wait: when a waiting item was last checked; wn/wpark/wfp/wseen: unchanged checks, parked text sig, file fingerprint, last wake event
 
 
 def new_id():
