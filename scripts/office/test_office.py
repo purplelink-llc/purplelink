@@ -502,6 +502,45 @@ class HttpTests(Base):
         self.assertEqual(self.req("/api/assign", {"role": "nobody", "task": "x"}, tok)[0], 400)
 
 
+class ImageUploadTests(HttpTests):
+    PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+    def up(self, data, ctype="image/png", page=True):
+        h = {"X-Office-Token": self.token, "Content-Type": ctype}
+        if page:
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+        r = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/upload", data=data, headers=h)
+        try:
+            resp = urllib.request.urlopen(r, timeout=5)
+            return resp.status, json.loads(resp.read())
+        except urllib.error.HTTPError as ex:
+            return ex.code, json.loads(ex.read() or b"{}")
+
+    def test_image_saved_served_and_readable_by_workers(self):
+        code, out = self.up(self.PNG)
+        self.assertEqual(code, 200, out)
+        f = Path(out["path"])
+        self.assertEqual(f.parent, self.o.uploads_dir())
+        self.assertEqual(f.read_bytes(), self.PNG)
+        code, body = self.req(f"/api/upload/{out['name']}?token={self.token}", headers={"Content-Type": "x"})
+        self.assertEqual((code, body), (200, self.PNG))
+        cmd = self.o.command(self.o.workers["alpha"])
+        self.assertIn(str(self.o.uploads_dir()), [cmd[i + 1] for i, x in enumerate(cmd) if x == "--add-dir"])
+
+    def test_upload_is_page_only_and_checks_the_bytes(self):
+        self.assertEqual(self.up(self.PNG, page=False)[0], 403)            # MCP or curl without the page's Origin
+        self.assertEqual(self.up(b"<svg onload=alert(1)>", "image/svg+xml")[0], 400)
+        self.assertEqual(self.up(b"not a png at all", "image/png")[0], 400)  # the bytes must match the claimed type
+        self.assertEqual(self.up(b"RIFF\x00\x00\x00\x00WAVE", "image/webp")[0], 400)
+        self.assertEqual(self.up(b"", "image/png")[0], 400)
+        self.assertFalse(self.o.uploads_dir().exists() and any(self.o.uploads_dir().iterdir()))
+
+    def test_served_names_cannot_escape(self):
+        self.assertEqual(self.req(f"/api/upload/..%2Foffice.json?token={self.token}")[0], 404)
+        self.assertEqual(self.req(f"/api/upload/20261216-000000-deadbeef.png?token={self.token}")[0], 404)
+        self.assertEqual(self.req("/api/upload/20261216-000000-deadbeef.png")[0], 401)
+
+
 class McpTests(unittest.TestCase):
     def test_tools_list_has_no_approve(self):
         import mcp_server
