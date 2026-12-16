@@ -199,7 +199,7 @@ xcrun simctl list devices</code></pre>
         <p>I did not see this on my Mac, and I do not suggest touching the protected folder. If a runtime does not show in Xcode but still takes space, update Xcode and try Xcode's own removal again, or ask on the forums.</p>
 
         <h2 id="legroom">Where Legroom fits</h2>
-        <p>Legroom is the app I make. It measures simulator runtimes and CoreSimulator data, so you can see their sizes before you act. It also has a rule that removes simulator runtimes you have not used for a set time. The default is a week, and the rule runs Xcode's own <code>xcrun simctl runtime delete</code> command. The rule also removes the simulators that depend on that runtime. Legroom does not delete anything under <code>/System</code> by hand. Any disk analyzer shows these folders, and the guide on <a href="/guides/best-disk-space-analyzer-for-mac/">disk space analyzers for Mac</a> compares several. <a href="https://purplelink.llc/legroom/?utm_source=site&amp;utm_medium=social&amp;utm_campaign=hub-legroom&amp;utm_content=legroom-site-261109">Legroom is here</a>.</p>
+        <p>Legroom is the app I make. It measures simulator runtimes and CoreSimulator data, so you can see their sizes before you act. It also has a rule that removes simulator runtimes you have not used for a set time. The default is a week, and the rule runs Xcode's own <code>xcrun simctl runtime delete</code> command. The rule also removes the simulators that depend on that runtime. Legroom does not delete anything under <code>/System</code> by hand. Any disk analyzer shows these folders, and the guide on <a href="/guides/mac-system-data-huge/">disk space analyzers for Mac</a> compares several. <a href="https://purplelink.llc/legroom/?utm_source=site&amp;utm_medium=social&amp;utm_campaign=hub-legroom&amp;utm_content=legroom-site-261109">Legroom is here</a>.</p>
 
         <h2>Frequently asked</h2>
         <h3>Is it safe to delete DerivedData?</h3>
@@ -216,7 +216,6 @@ xcrun simctl list devices</code></pre>
         <h2>Related guides</h2>
         <ul>
           <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac?</a>: the other usual causes, and what is safe to remove.</li>
-          <li><a href="/guides/best-disk-space-analyzer-for-mac/">Best disk space analyzer and cleaner for Mac (2026)</a>: tools that show these folders.</li>
           <li><a href="/legroom/">Legroom</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
         </ul>
       </article>

@@ -356,7 +356,7 @@ test("/nee/success/ shows the server's reason when refused, and never fetches fo
 
 // ---- spelling: "Née" for people, ASCII "nee" for machines (Ben, 2026-11-02) ------------------
 test("the product name reads Née, and every URL, id and file name uses ASCII nee", () => {
-  for (const p of ["nee/index.html", "nee/success/index.html", "guides/free-offline-file-converters-mac/index.html", "suite/index.html"]) {
+  for (const p of ["nee/index.html", "nee/success/index.html", "suite/index.html"]) {
     const html = read(p);
     const text = visibleText(html);
     assert.match(text, /Née/, `${p}: the name is shown as Née`);
