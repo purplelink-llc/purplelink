@@ -43,6 +43,57 @@
           <noscript><p class="od-nojs">The live counts need JavaScript.</p></noscript>
         </div>
       </section>
+      <section class="od-section od-note" id="od-note-section" aria-labelledby="od-note-h" hidden>
+        <h2 id="od-note-h">Tell us about your dollar</h2>
+        <p>All of this is optional. Skip any part of it, or all of it. It is not used for marketing email, and there is no email field. To have a note deleted, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>. <a href="/privacy/#one-dollar">What is kept</a></p>
+        <form class="od-form" id="od-note-form" novalidate>
+          <div class="od-field">
+            <label for="od-n-name">First name or nickname</label>
+            <input id="od-n-name" name="name" type="text" maxlength="40" autocomplete="off">
+          </div>
+          <div class="od-field">
+            <label for="od-n-place">City or country</label>
+            <input id="od-n-place" name="place" type="text" maxlength="60" autocomplete="off">
+          </div>
+          <div class="od-field">
+            <label for="od-n-why">Why did you give?</label>
+            <textarea id="od-n-why" name="why" rows="3" maxlength="280" aria-describedby="od-n-why-count"></textarea>
+            <p class="od-hint" id="od-n-why-count">280 characters left</p>
+          </div>
+          <div class="od-field">
+            <label for="od-n-heard">Where did you see this?</label>
+            <select id="od-n-heard" name="heard">
+              <option value="">Choose one</option>
+              <option value="tiktok">TikTok</option>
+              <option value="youtube">YouTube</option>
+              <option value="instagram">Instagram</option>
+              <option value="facebook">Facebook</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="bluesky">Bluesky</option>
+              <option value="threads">Threads</option>
+              <option value="mastodon">Mastodon</option>
+              <option value="reddit">Reddit</option>
+              <option value="friend">A friend</option>
+              <option value="news">News or a newsletter</option>
+              <option value="search">Search</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="od-field" id="od-n-other-wrap" hidden>
+            <label for="od-n-other">Where was it?</label>
+            <input id="od-n-other" name="other" type="text" maxlength="80" autocomplete="off">
+          </div>
+          <div class="od-check">
+            <input id="od-n-consent" name="consent" type="checkbox">
+            <label for="od-n-consent">You may show my first name, city and reason on the page</label>
+          </div>
+          <div class="od-formrow">
+            <button type="submit" class="btn btn-secondary" id="od-n-send">Send</button>
+            <p class="od-ok od-n-status" id="od-n-ok" role="status"></p>
+            <p class="od-error od-n-status" id="od-n-err" role="alert"></p>
+          </div>
+        </form>
+      </section>
       <section class="od-section" aria-labelledby="od-share">
         <h2 id="od-share">Share it, even if you don't give</h2>
         <p>Anyone who arrives through your link is counted under your code. The code is the first 8 characters of a random ID kept in your browser, so nobody can see who you are.</p>

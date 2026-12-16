@@ -233,3 +233,13 @@ Fees take about 38 cents of each dollar through BMC. At a 0.01% conversion rate,
 - Ledger reconciliation against Stripe's API (independent of webhook delivery). Needed before live volume.
 - A shareable receipt image for the thanks page.
 - Abandonment measured on matured checkout cohorts (today it counts all opens; the page says recent ones run high).
+
+## Giver notes (added 2026-12-16)
+
+The thanks page offers an optional note after the receipt (first name, city or country, reason up to 280 characters, where they saw it, and a consent box that is off by default). No email field.
+
+- Action `note` on `/.netlify/functions/one-dollar`: `{action:"note", session_id, fields:{name, place, why, heard, other, consent}}`. Accepted only when `s/<id>` exists and is not refunded (the receipt lookup), in live or test mode. Has its own limiter `noteOverLimit` (kind "one-dollar-note", 10 a day per IP), separate from checkout.
+- One note per gift: a later submit replaces the earlier one. Fields are stripped of control characters and capped (40, 60, 280, 80 code points); an unknown channel is dropped.
+- Storage: `note/<mode>/<id>` (full record, private), `heard/<mode>/<channel>/<id>` (counts), `pn/<mode>/<ms13>.<id>` (consented notes). No IP or user agent is stored.
+- `?stats` gains `heardFrom` (counts per channel, no text) and `notes` (newest 20 consented notes: name, place, why; refunded gifts dropped). The main page shows them under the counter and hides the block when empty.
+- Delete a note on request: `netlify blobs:delete one-dollar note/<mode>/<id>`, plus its `pn/` and `heard/` keys (read them from the record first), then `netlify blobs:delete one-dollar stats-cache`.
