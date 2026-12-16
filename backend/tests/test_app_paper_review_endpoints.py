@@ -2666,7 +2666,7 @@ def test_the_modertex_before_you_submit_email_points_at_the_free_preview_and_say
     html = delivery.html_lifecycle_mtx_before_submit(unsubscribe_url="https://example.invalid/u")
     assert "tools/paper-review/?utm_source=email&amp;utm_campaign=mtx-d21#pr-preview-h" in html
     assert "retracted" in html and "Word file" in html
-    assert "30 minutes" in html                      # the retention wording matches the product page
+    assert "within about a day" in html               # the retention wording matches the product page
     assert "four AI reviewers" not in html
 
 

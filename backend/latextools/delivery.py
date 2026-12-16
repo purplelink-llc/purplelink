@@ -300,8 +300,8 @@ def build_report_attachment(
 
 
 _READY_DELETION = (
-    "The manuscript and the online copy are deleted 30 minutes after you "
-    "first open the result, or after 24 hours."
+    "The manuscript and the online copy are deleted within about a day after "
+    "you first open the result, or within 48 hours if you never do."
 )
 
 
@@ -325,8 +325,8 @@ def html_review_ready(
     else:
         retention = (
             "Open it within 24 hours and save a copy when the page loads. The result "
-            "is deleted from our server 30 minutes after you first open it, or after "
-            "24 hours if you never do."
+            "is deleted from our server within about a day after you first open it, or "
+            "within 48 hours if you never do."
         )
     name = _READY_NAMES.get(product, "result")
     refund_amount = f"${amount_cents / 100:.2f}".rstrip("0").rstrip(".")
@@ -707,7 +707,7 @@ def html_lifecycle_mtx_before_submit(*, unsubscribe_url: str, **_ignored) -> str
     review ($14) adds AI reviewers on methods, statistics and data integrity,
     a table pairing your central claims with the evidence offered for them,
     and quotes of the passages it questions. Results in minutes; the
-    manuscript is deleted 30 minutes after you first open the result.</li>
+    manuscript is deleted within about a day after you first open the result.</li>
   </ol>
   <p>
     <a href="https://purplelink.llc/tools/paper-review/?utm_source=email&amp;utm_campaign=mtx-d21"
