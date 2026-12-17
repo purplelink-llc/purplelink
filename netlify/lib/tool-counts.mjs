@@ -24,7 +24,7 @@ export const TOOL_SLUGS = [
   "metadata-cleaner", "paper-review", "pdf-citation-generator", "pdf-redaction-checker", "pdf-structure", "pdf-to-jpg", "pdf-to-text", "pdf-tools", "photo-to-logo", "pii-checker", "png-to-icns", "wording-review", "png-to-ico", "png-to-jpg",
   "reference-converter",
   "reproducibility-checker", "response-letter-template", "response-review", "resume-review", "retraction-check", "srt-to-vtt",
-  "stock-keyword-cleaner", "submission-checklist", "svg-to-png", "thesis-format-checker", "tiff-to-jpg", "transcript-cleaner", "vtt-to-srt", "webp-to-png", "word-counter",
+  "stock-keyword-checker", "stock-keyword-cleaner", "submission-checklist", "svg-to-png", "thesis-format-checker", "tiff-to-jpg", "transcript-cleaner", "vtt-to-srt", "webp-to-png", "word-counter",
   "word-to-latex", "xlsx-to-csv", "xlsx-to-json", "xlsx-to-latex",
 ];
 export const OUTCOMES = ["ok", "error", "limit", "user_input", "server"];

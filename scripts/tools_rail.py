@@ -80,7 +80,7 @@ GROUPS = [
     ("util", "Everyday utilities", [
         ("word-counter", "Word Counter"), ("academic-email-signature", "Academic Email Signature"),
         ("mac-keyboard-tester", "Mac Keyboard Tester"), ("keyboard-sound-test", "Keyboard Sound Test"),
-        ("stock-keyword-cleaner", "Stock Keyword Cleaner"),
+        ("stock-keyword-cleaner", "Stock Keyword Cleaner"), ("stock-keyword-checker", "Stock Keyword Checker"),
         ("alt-text-generator", "Alt Text Generator")]),
 ]
 
@@ -147,7 +147,7 @@ APP_FOR = {
     "pdf-to-text": "tapefolio", "vtt-to-srt": "tapefolio", "srt-to-vtt": "tapefolio",
     # Other
     "mac-keyboard-tester": "keyfeel", "keyboard-sound-test": "keyfeel",
-    "stock-keyword-cleaner": "lenscrib", "caption-safe-zone-checker": "lenscrib", "alt-text-generator": "lenscrib",
+    "stock-keyword-cleaner": "lenscrib", "stock-keyword-checker": "lenscrib", "caption-safe-zone-checker": "lenscrib", "alt-text-generator": "lenscrib",
     # paper-review, response-review (paid products themselves), retraction-check, photo-to-logo: no card.
 }
 
