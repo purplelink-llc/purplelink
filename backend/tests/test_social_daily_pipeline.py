@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from social_daily_helpers import FakeHttp, denv, env, site  # noqa: F401
+from social_daily_helpers import FakeHttp, denv, env, site, with_apps  # noqa: F401
 from social_helpers import make_png  # noqa: F401
 from socialpost import engine, items, paths
 from socialpost.adapters.base import Adapter, Result
@@ -269,3 +269,15 @@ def test_an_item_blocked_everywhere_is_skipped(denv):
     res, _ = go(denv)
     assert res["candidate"] != "release:panely:1.1.0"
     assert any("already posted on every platform" in e for e in res["excluded"])
+
+
+def test_a_quiet_day_picks_an_app_page_and_queues_it_as_a_studio_post(denv):
+    http = with_apps(site(panely="1.0.0"))                    # no fresh release, guide, tool or video
+    res, _ = go(denv, http=http, added={}, stats={})      # stats down: every page ranks 0, apps hold their fixed weight
+    assert res["status"] == "queued" and res["candidate"].startswith("evergreen:app:"), res
+    it = items.find(res["item"])
+    assert it.campaign == "daily-evergreen" and it.meta["source"] == "social-daily"
+    assert it.link.startswith("https://purplelink.llc/") and it.approval_valid() == (True, "")
+    for p in it.platforms:
+        assert "From the studio:" in it.render(p) and "utm_campaign=daily-evergreen" in it.render(p)
+    assert http.posted() == []
