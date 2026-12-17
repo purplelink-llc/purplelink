@@ -28,9 +28,9 @@ def make_snapshot(tmp_path, date="2026-12-17"):
     return snap, tmp_path / "claude"
 
 
-def run(tmp_path, snap, claude_root, dests, free_kb=BIG_FREE_KB, path_prefix=None, mode="full"):
+def run(tmp_path, snap, claude_root, dests, free_kb=BIG_FREE_KB, path_prefix=None, mode="full", not_uploaded=""):
     env = dict(os.environ, HB_STAGE=str(tmp_path / "stage"), HB_DESTS=":".join(str(d) for d in dests),
-               HB_CLAUDE_ROOT=str(claude_root), HB_MODE=mode, HB_PART_BYTES=str(PART))
+               HB_CLAUDE_ROOT=str(claude_root), HB_MODE=mode, HB_PART_BYTES=str(PART), HB_NOT_UPLOADED=not_uploaded)
     if free_kb is not None:
         env["HB_DISK_FREE_KB"] = free_kb
     if path_prefix:
@@ -173,3 +173,57 @@ def test_delta_nights_still_send_one_whole_file(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert "home-delta-2026-12-17.tar.gz" in names(dest) or any(
         n.startswith("home-delta-2026-12-17.tar.gz.p") for n in names(dest))
+
+
+# --- upload confirmation (2026-12-17) ---------------------------------------------------------------------------------
+TONIGHT = "home-full-essentials-2026-12-17.tar.gz"
+
+
+def seed(dest, *names_):
+    dest.mkdir(exist_ok=True)
+    for n in names_:
+        (dest / n).write_bytes(b"x")
+
+
+def test_a_full_that_is_only_local_prunes_nothing_and_is_not_recorded(tmp_path):
+    # 2026-12-06: tonight's full matched in size in the sync folder, never reached the cloud, and the older fulls went
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    seed(dest, "home-full-essentials-2026-12-01.tar.gz", "home-full-essentials-2026-12-08.tar.gz",
+         "home-delta-2026-12-02.tar.gz")
+    r = run(tmp_path, snap, claude, [dest], not_uploaded=TONIGHT)
+    assert r.returncode == 4, r.stdout + r.stderr
+    assert "not confirmed uploaded" in r.stdout
+    left = names(dest)
+    assert {"home-full-essentials-2026-12-01.tar.gz", "home-full-essentials-2026-12-08.tar.gz",
+            "home-delta-2026-12-02.tar.gz"} <= set(left)
+    assert any(n.startswith("home-full-essentials-2026-12-17") for n in left)          # left for the client to finish
+    assert not (snap.parent / ".last-cloud-full").exists()
+
+
+def test_an_older_full_that_never_uploaded_does_not_count_toward_the_two_kept(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    seed(dest, "home-full-essentials-2026-12-01.tar.gz", "home-full-essentials-2026-12-08.tar.gz",
+         "home-full-essentials-2026-12-14.tar.gz", "home-delta-2026-12-10.tar.gz")
+    r = run(tmp_path, snap, claude, [dest], not_uploaded="home-full-essentials-2026-12-14.tar.gz")
+    assert r.returncode == 0, r.stdout + r.stderr
+    left = names(dest)
+    assert "home-full-essentials-2026-12-08.tar.gz" in left        # kept: 12-14 is only local, so 12-08 is the second full
+    assert "home-delta-2026-12-10.tar.gz" in left
+    assert "home-full-essentials-2026-12-01.tar.gz" not in left
+    assert (snap.parent / ".last-cloud-full").read_text().strip() == "2026-12-17"
+
+
+def test_every_destination_waits_for_the_upload_before_pruning(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    a, b = tmp_path / "icloud", tmp_path / "onedrive"
+    for d in (a, b):
+        seed(d, "home-full-essentials-2026-12-01.tar.gz", "home-full-essentials-2026-12-08.tar.gz")
+    r = run(tmp_path, snap, claude, [a, b])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "home-full-essentials-2026-12-01.tar.gz" not in names(a)
+    assert "home-full-essentials-2026-12-01.tar.gz" not in names(b)
+    r2 = run(tmp_path, snap, claude, [a, b], not_uploaded=TONIGHT)
+    assert r2.returncode == 4
+    assert "home-full-essentials-2026-12-08.tar.gz" in names(a) and "home-full-essentials-2026-12-08.tar.gz" in names(b)
