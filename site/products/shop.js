@@ -11,6 +11,14 @@
   var PART_PRICE = {"moderntex":1999,"outbound-veil":2999,"legroom":999,"keyfeel":999,"tapefolio":2999,"panely":999,"summonly":999,"nee":1499,"lenses":499,"modernpaper":4900,"vitae-plus":2399};
   var PART_NAME = {"moderntex":"ModernTex","outbound-veil":"Outbound Veil","legroom":"Legroom","keyfeel":"Keyfeel","tapefolio":"Tapefolio","panely":"Panely","summonly":"Summonly","nee":"Née","lenses":"Lenses","modernpaper":"ModernPaper","vitae-plus":"Vitae Plus"};
 
+  // The named sets (Academic, Mac desk, Private AI) are presets for the tray below: each is just a list of parts. The
+  // price shown on a set is worked out by the same bundleCents() the tray uses, never typed in.
+  var SETS = {
+    "academic": ["moderntex", "modernpaper", "tapefolio"],
+    "desk": ["panely", "summonly", "keyfeel"],
+    "private-ai": ["outbound-veil", "tapefolio"]
+  };
+
   var CHECKOUT_URL = "/.netlify/functions/checkout";
   var referralCode = new URLSearchParams(window.location.search).get("ref") || "";
 
@@ -227,8 +235,39 @@
         });
     });
 
+    // Set buttons: fill the tray with the set's parts (replacing what was there). ?set=academic does the same on load,
+    // which is how the "pairs well with" lines on the app pages link here.
+    var applySet = function (key) {
+      var parts = SETS[key];
+      if (!parts) return false;
+      chosen = parts.slice();
+      trayStatus.textContent = "";
+      trayStatus.classList.remove("shop-error");
+      renderTray();
+      return true;
+    };
+    Array.prototype.forEach.call(document.querySelectorAll("button[data-set]"), function (b) {
+      b.addEventListener("click", function () {
+        applySet(b.getAttribute("data-set"));
+        trayBuy.focus();
+      });
+    });
+    var wanted = new URLSearchParams(window.location.search).get("set");
     renderTray();
+    if (wanted) applySet(wanted);
   }
+
+  // The price line on each set card: separate total struck through, the bundle price, the percent off.
+  Array.prototype.forEach.call(document.querySelectorAll("[data-set-price]"), function (el) {
+    var parts = SETS[el.getAttribute("data-set-price")];
+    if (!parts) return;
+    var separate = parts.reduce(function (sum, slug) { return sum + PART_PRICE[slug]; }, 0);
+    var price = bundleCents(separate, parts.length);
+    var strike = document.createElement("s");
+    strike.textContent = money(separate);
+    el.textContent = "";
+    el.append(strike, " " + money(price) + ", " + BUNDLE_PERCENT[String(parts.length)] + "% off");
+  });
 
   // Coming back from Stripe with the Back button restores the page from the cache, busy labels and all.
   window.addEventListener("pageshow", function (e) {
