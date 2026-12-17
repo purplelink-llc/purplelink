@@ -1,0 +1,135 @@
+"""Tests for scripts/backup/home-backup-cloud.sh on throwaway folders: fake snapshot, fake cloud folders, fake free space.
+
+Nothing here touches the real SSD, iCloud, OneDrive or the Mac's disk. HB_DESTS makes the script skip the iCloud
+release step, HB_PART_BYTES makes parts small, HB_DISK_FREE_KB (or a fake df) sets the free space.
+"""
+import os
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SCRIPT = Path(__file__).with_name("home-backup-cloud.sh")
+BIG_FREE_KB = str(100 * 1024 * 1024)          # 100 GB: the 15 GB floor never bites
+PART = 1_000_000
+
+
+def make_snapshot(tmp_path, date="2026-12-17"):
+    root = tmp_path / "root"
+    snap = root / date
+    (snap / "Documents").mkdir(parents=True)
+    (snap / "Downloads").mkdir()
+    (snap / "Documents" / "big.bin").write_bytes(os.urandom(2_600_000))     # incompressible: stays over one part
+    (snap / "Downloads" / "small.bin").write_bytes(os.urandom(100_000))     # under one part
+    claude = tmp_path / "claude" / date / "dot-claude"
+    claude.mkdir(parents=True)
+    (claude / "notes.bin").write_bytes(os.urandom(1_700_000))
+    return snap, tmp_path / "claude"
+
+
+def run(tmp_path, snap, claude_root, dests, free_kb=BIG_FREE_KB, path_prefix=None, mode="full"):
+    env = dict(os.environ, HB_STAGE=str(tmp_path / "stage"), HB_DESTS=":".join(str(d) for d in dests),
+               HB_CLAUDE_ROOT=str(claude_root), HB_MODE=mode, HB_PART_BYTES=str(PART))
+    if free_kb is not None:
+        env["HB_DISK_FREE_KB"] = free_kb
+    if path_prefix:
+        env["PATH"] = f"{path_prefix}:{env['PATH']}"
+    return subprocess.run(["bash", str(SCRIPT), str(snap)], env=env, capture_output=True, text=True, timeout=120)
+
+
+def names(d):
+    return sorted(p.name for p in Path(d).iterdir())
+
+
+def test_big_archives_become_parts_and_join_back_to_the_same_files(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud dir"          # a space in the path, like "Mobile Documents"
+    r = run(tmp_path, snap, claude, [dest])
+    assert r.returncode == 0, r.stdout + r.stderr
+    got = names(dest)
+    ess = [n for n in got if n.startswith("home-full-essentials-2026-12-17.tar.gz")]
+    assert len(ess) >= 3 and all(n.rsplit(".", 1)[1].startswith("p") for n in ess)      # .paaa .paab .paac
+    assert "home-full-essentials-2026-12-17.tar.gz" not in got                         # no whole big archive beside it
+    assert "home-full-bulk-2026-12-17.tar.gz" in got                                    # under one part: stays whole
+    assert any(n.startswith("home-full-claude-2026-12-17.tar.gz.p") for n in got)
+    out = tmp_path / "restore"
+    out.mkdir()
+    parts = sorted(str(dest / n) for n in ess)
+    cat = subprocess.run(["cat"] + parts, capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-xzf", "-", "-C", str(out)], input=cat, check=True)
+    assert (out / "Documents" / "big.bin").read_bytes() == (snap / "Documents" / "big.bin").read_bytes()
+    assert (tmp_path / "root" / ".last-cloud-full").read_text().strip() == "2026-12-17"
+    assert not list((tmp_path / "stage").glob("home-*"))                                 # staging is emptied
+
+
+def test_guard_still_skips_when_even_one_part_would_cross_the_floor(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    free = str(15 * 1024 * 1024 + 100)                    # floor plus 100 KB: no 1 MB part fits
+    r = run(tmp_path, snap, claude, [dest], free_kb=free)
+    assert r.returncode == 4, r.stdout + r.stderr
+    assert "skipped home-full-essentials-2026-12-17.tar.gz" in r.stdout
+    assert "not confirmed" in r.stdout
+    # nothing half-sent is left behind; the 100 KB bulk archive does fit in 100 KB of headroom, so it may be there
+    assert [n for n in names(dest) if "essentials" in n or "claude" in n] == []
+
+
+def test_headroom_for_one_part_is_enough_where_a_whole_archive_was_not(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    free = str(15 * 1024 * 1024 + 2 * 1024)               # floor plus 2 MB: a 1 MB part fits, the 2.6 MB archive did not
+    r = run(tmp_path, snap, claude, [dest], free_kb=free)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert any(n.startswith("home-full-essentials-2026-12-17.tar.gz.p") for n in names(dest))
+
+
+def test_a_set_that_cannot_be_finished_is_removed_again(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    counter = tmp_path / "count"
+    df = fake / "df"
+    df.write_text(
+        "#!/bin/bash\n"
+        f"n=$(cat {counter} 2>/dev/null || echo 0); n=$((n+1)); echo $n > {counter}\n"
+        "echo 'Filesystem 1K-blocks Used Available Capacity'\n"
+        "if [ $n -le 2 ]; then echo 'x 1 1 104857600 x'; else echo 'x 1 1 15728640 x'; fi\n"   # roomy twice, then at the floor
+    )
+    df.chmod(df.stat().st_mode | stat.S_IXUSR)
+    r = run(tmp_path, snap, claude, [dest], free_kb=None, path_prefix=str(fake))
+    assert r.returncode == 4, r.stdout + r.stderr
+    assert "skipped" in r.stdout
+    assert [n for n in names(dest) if n.startswith("home-full-essentials")] == []       # the two sent parts were taken back
+
+
+def test_prune_understands_part_sets(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    dest.mkdir()
+    for n in ["home-full-essentials-2026-12-01.tar.gz.paaa", "home-full-essentials-2026-12-01.tar.gz.paab",
+              "home-full-essentials-2026-12-08.tar.gz",
+              "home-full-essentials-2026-12-14.tar.gz.paaa", "home-full-essentials-2026-12-14.tar.gz.paab",
+              "home-full-bulk-2026-12-08.tar.gz", "home-delta-2026-12-10.tar.gz", "home-delta-2026-12-15.tar.gz"]:
+        (dest / n).write_bytes(b"x")
+    r = run(tmp_path, snap, claude, [dest])
+    assert r.returncode == 0, r.stdout + r.stderr
+    left = names(dest)
+    assert not [n for n in left if "2026-12-01" in n or "2026-12-08" in n]               # two older fulls and the old bulk are gone
+    assert "home-delta-2026-12-10.tar.gz" not in left                                    # a delta older than the oldest kept full
+    assert "home-delta-2026-12-15.tar.gz" in left
+    assert [n for n in left if n.startswith("home-full-essentials-2026-12-14")] == [
+        "home-full-essentials-2026-12-14.tar.gz.paaa", "home-full-essentials-2026-12-14.tar.gz.paab"]
+    assert any(n.startswith("home-full-essentials-2026-12-17") for n in left)
+
+
+def test_delta_nights_still_send_one_whole_file(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    prev = tmp_path / "root" / "2026-12-16"
+    prev.mkdir()
+    dest = tmp_path / "cloud"
+    r = run(tmp_path, snap, claude, [dest], mode="delta")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "home-delta-2026-12-17.tar.gz" in names(dest) or any(
+        n.startswith("home-delta-2026-12-17.tar.gz.p") for n in names(dest))
