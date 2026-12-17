@@ -13,7 +13,7 @@ fallback). Nothing here raises to the job except CustomerDataRefused, which is a
 
 Keys (one line each, chmod 600), read from ~/.purplelink/secrets/ or the environment:
   gemini-api.key  (GEMINI_API_KEY)   exa-api.key (EXA_API_KEY)   tavily-api.key (TAVILY_API_KEY)
-  jina-api.key    (JINA_API_KEY, optional: Jina Reader works without a key at 20 requests a minute)
+  jina-api.key    (JINA_API_KEY; keyless reads are refused from Ben's network, so in practice it is needed)
 State: ~/.purplelink/free-ai/usage.json (counters, file-locked; shared by every repo) and calls.jsonl (one line per
 call: provider, purpose, outcome; never the prompt or the reply). Limits: DEFAULT_LIMITS, overridden per key by
 ~/.purplelink/free-ai/limits.json.
@@ -56,7 +56,7 @@ DEFAULT_LIMITS = {
     "gemini": {"model": "gemini-flash-lite-latest", "rpm": 10, "rpd": 400, "max_wait_s": 15},
     # $10 of credit a month; auto search about $0.007, page text $0.001 a page. The response carries costDollars.
     "exa": {"monthly_usd": 8.0, "est_usd_per_search": 0.008, "rpm": 30, "max_wait_s": 5},
-    # Without a key, 20 requests a minute per IP. Stay under it.
+    # 20 a minute without a key (refused from AT&T, Dec 2026: "bad network reputation"); far more with one. Stay low.
     "jina": {"rpm": 18, "max_wait_s": 70},
     # 1,000 credits a month, no card; a basic search is 1 credit. Requests stop when credits run out.
     "tavily": {"monthly_credits": 900, "rpm": 30, "max_wait_s": 5},
@@ -458,6 +458,8 @@ def read(url: str, *, purpose: str, public: bool, timeout: float = 60.0, max_cha
         return None
     if code == 429:
         back_off("jina", 90)
+    elif code in (401, 402, 403):
+        back_off("jina", 86400)    # no or spent key (keyless reads are refused on some networks): stop for a day
     if code != 200:
         _log("jina", purpose, "error", why=f"http {code}")
         return None
@@ -477,7 +479,7 @@ def status() -> dict:
         state = json.loads((state_dir() / "usage.json").read_text())
     except (OSError, ValueError):
         state = {}
-    return {p: {"key": "present" if key(p) else ("not needed" if p == "jina" else "missing"),
+    return {p: {"key": "present" if key(p) else "missing",
                 "limits": limits(p), "usage": {k: v for k, v in (state.get(p) or {}).items() if k != "minute"}}
             for p in DEFAULT_LIMITS}
 
