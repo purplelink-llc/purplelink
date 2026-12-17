@@ -8,7 +8,7 @@
 | Gemini API (Flash-Lite) | NL Toon shot plans, NL hooks and setup cards (TikTokPipeline) | about 15 a minute, 500 a day; resets midnight Pacific | 10 a minute, 400 a day |
 | Exa search | dashboard "What changed and why" outside leads, lab lead finding | $10 credit a month | stops at $8.00 a month |
 | Tavily search | backup when Exa has no key, is spent or fails | 1,000 credits a month, no card; requests stop when spent | stops at 900 credits |
-| Jina Reader (`r.jina.ai`) | contest-finder rules pages built by scripts or PDFs; lab pages | 20 a minute without a key | 18 a minute, waits for a slot |
+| Jina Reader (`r.jina.ai`) | contest-finder rules pages built by scripts or PDFs; lab pages | 20 a minute without a key, but keyless reads are refused from our network: key needed | 18 a minute, waits for a slot |
 
 Limits sit in `DEFAULT_LIMITS`; override any value in `~/.purplelink/free-ai/limits.json`, for example
 `{"gemini": {"model": "gemini-flash-lite-latest", "rpd": 450}}`. Google publishes no fixed free numbers, so check
@@ -53,8 +53,9 @@ the key up on their next run.
    or stop and tell me. Save to `~/.purplelink/secrets/exa-api.key`.
 3. **Tavily**: https://app.tavily.com, the free Researcher plan (no card). Save to
    `~/.purplelink/secrets/tavily-api.key`.
-4. **Jina**: nothing to do; it works without a key. (Optional: a free key from https://jina.ai/reader saved to
-   `~/.purplelink/secrets/jina-api.key`. Its 10M free tokens are one-time, so the code stays at 18 a minute either way.)
+4. **Jina**: https://jina.ai/reader, then "API key" (free, no card; it comes with a one-time token allowance).
+   Needed: on 2026-12-17 Jina refused keyless reads from this network ("bad network reputation", AT&T).
+   Save to `~/.purplelink/secrets/jina-api.key`. The code stays at 18 reads a minute either way.
 
 Then run `python3 scripts/free_ai/free_ai.py verify`: one live call each, which prints ok, skipped or FAILED.
 

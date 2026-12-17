@@ -266,5 +266,21 @@ def test_jina_failure_returns_none(monkeypatch):
 def test_status_reports_keys_without_values(sandbox):
     put_key(sandbox, "exa", "SHOULD-NOT-PRINT")
     s = fa.status()
-    assert s["exa"]["key"] == "present" and s["gemini"]["key"] == "missing" and s["jina"]["key"] == "not needed"
+    assert s["exa"]["key"] == "present" and s["gemini"]["key"] == "missing" and s["jina"]["key"] == "missing"
     assert "SHOULD-NOT-PRINT" not in json.dumps(s)
+
+
+def test_jina_401_backs_off_for_a_day(monkeypatch):
+    fake = FakeHTTP((401, b"AuthenticationRequiredError: anonymous queries blocked"))
+    monkeypatch.setattr(fa, "_http", fake)
+    assert fa.read("https://example.com/", purpose="t", public=True) is None
+    assert fa.read("https://example.org/", purpose="t", public=True) is None
+    assert len(fake.calls) == 1
+
+
+def test_jina_sends_key_when_present(sandbox, monkeypatch):
+    put_key(sandbox, "jina", "JK")
+    fake = FakeHTTP((200, b"text"))
+    monkeypatch.setattr(fa, "_http", fake)
+    assert fa.read("https://example.com/", purpose="t", public=True) == "text"
+    assert fake.calls[0]["headers"]["Authorization"] == "Bearer JK"
