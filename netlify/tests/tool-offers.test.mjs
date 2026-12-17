@@ -221,11 +221,13 @@ test("tool rail app clicks (rail:<app>) are counted apart from the offer card", 
   const before = counts("latex-to-pdf") || {};
   await post({ t: "offer_click", p: "/tools/latex-to-pdf/", m: "rail:moderntex" });
   await post({ t: "offer_click", p: "/tools/latex-to-pdf/", m: "rail:modernpaper" });
-  for (const m of ["rail:keyfeel", "rail:", "rail:MODERNTEX", "rail:moderntex:x", "rails:moderntex"]) {
+  await post({ t: "offer_click", p: "/tools/latex-to-pdf/", m: "rail:keyfeel" });
+  await post({ t: "offer_click", p: "/tools/latex-to-pdf/", m: "rail:lenses" });
+  for (const m of ["rail:legroom", "rail:", "rail:MODERNTEX", "rail:moderntex:x", "rails:moderntex"]) {
     await post({ t: "offer_click", p: "/tools/latex-to-pdf/", m });
   }
   const after = counts("latex-to-pdf");
-  assert.equal(after.railClicks - (before.railClicks || 0), 2);
+  assert.equal(after.railClicks - (before.railClicks || 0), 4);
   assert.equal(after.offerClicks, before.offerClicks || 0);
 });
 
