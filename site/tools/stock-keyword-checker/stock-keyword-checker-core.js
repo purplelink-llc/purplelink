@@ -23,6 +23,8 @@
   // Emoji and pictographs, plus the symbols that carry no meaning in a keyword.
   var EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/u;
   var SYMBOLS = /[#@$%^&*+=<>{}\[\]\\\/|~`_"“”‘’!?:()]/;
+  var EMOJI_ALL = new RegExp(EMOJI.source, "gu");
+  var SYMBOLS_ALL = new RegExp(SYMBOLS.source, "g");
 
   // Splits on commas, semicolons, pipes, tabs and line breaks. Spaces stay inside a keyword.
   function split(text) {
@@ -66,7 +68,7 @@
   function charProblems(k) {
     var p = [];
     if (EMOJI.test(k)) p.push("emoji");
-    var m = k.replace(EMOJI, "").match(SYMBOLS);
+    var m = k.replace(EMOJI_ALL, "").match(SYMBOLS);
     if (m) p.push("symbol " + m[0]);
     if (/\d{5,}/.test(k)) p.push("long number (case numbers are not allowed on Shutterstock)");
     return p;
@@ -143,7 +145,7 @@
       var out = [];
       list.forEach(function (k, i) {
         if (drop[i]) return;
-        var c = k.replace(EMOJI, "").replace(SYMBOLS, " ").replace(/\s+/g, " ").trim().toLowerCase();
+        var c = k.replace(EMOJI_ALL, "").replace(SYMBOLS_ALL, " ").replace(/\s+/g, " ").trim().toLowerCase();
         if (c) out.push(c);
       });
       return { kept: out.slice(0, a.maxKeywords), cut: out.slice(a.maxKeywords) };

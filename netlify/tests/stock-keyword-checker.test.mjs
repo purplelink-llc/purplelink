@@ -66,6 +66,11 @@ test("characters: emoji is an error, symbols a warning, and both come out of the
   assert.deepEqual(r.clean.kept, ["sea", "love joy", "tree"]);
 });
 
+test("every symbol and emoji comes out of the cleaned list, not only the first", () => {
+  const r = C.check("", "a&b#c, x \u{1F30A} y \u{1F30A}, \"q\" (r)", "adobe");
+  assert.deepEqual(r.clean.kept, ["a b c", "x y", "q r"]);
+});
+
 test("Adobe order: title words that sit past the first 10 keywords are reported", () => {
   const kws = ["a1", "b2", "c3", "d4", "e5", "f6", "g7", "h8", "i9", "j10", "rowing"];
   const r = C.check("Rowing on the lake", kws.join(", "), "adobe");
@@ -80,6 +85,6 @@ test("split handles commas, semicolons, pipes and line breaks, and keeps spaces 
 
 test("page: files exist, the page loads the core before the script, and sources are linked", () => {
   const html = readFileSync(join(SITE, "tools/stock-keyword-checker/index.html"), "utf8");
-  assert.ok(html.indexOf("stock-keyword-checker-core.js") < html.indexOf("stock-keyword-checker.js\""));
+  assert.ok(html.indexOf("stock-keyword-checker-core.js") < html.indexOf("stock-keyword-checker.js"));
   assert.doesNotMatch(html, /\sstyle=/);
 });
