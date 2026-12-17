@@ -254,7 +254,7 @@
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: niche (legal) but near-zero free Mac options, many vendor guides target it; only one community thread found.",
    "sources": [
-    "https://discussions-jp-prz.apple.com/thread/255460252"
+    "https://forums.macrumors.com/threads/pdf-expert-for-mac-any-good.1956732/"
    ],
    "manual_fix": "No free built-in fix found; Preview cannot do it",
    "fix_doc": null,
@@ -262,7 +262,7 @@
    "modernpaper": "Pages > Add Page Numbers, Bates style (prefix, zero-padded digits, start number carried to the next file)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "done"
   },
   {
    "rank": 14,

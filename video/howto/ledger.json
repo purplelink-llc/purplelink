@@ -1697,5 +1697,36 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-bates-numbering-mac",
+  "app": "modernpaper",
+  "date": "2026-12-17",
+  "title": "Add Bates numbers to a PDF on Mac (Preview has no Bates tool)",
+  "long_id": "e7DynJ-RpqA",
+  "short_id": "pzgVFU86Bu8",
+  "link_arm": "A",
+  "link_utm_content": "howto-bates-numbering-mac",
+  "short_utm_content": "howto-bates-numbering-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/pdf-expert-for-mac-any-good.1956732/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "e7DynJ-RpqA",
+    "caption_id": "AUieDaYDkYrxtrKhOjANHHUMqm_9QyVPD6yuD1mGudnYkXeaVRYg51HS"
+   },
+   "short": {
+    "video_id": "pzgVFU86Bu8",
+    "caption_id": "AUieDaY9x2ajCRDPhQN-FtKbyD3IcyBSHID4NNMRRHNrAdfGEdlMOp3Z"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-bates-numbering-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
