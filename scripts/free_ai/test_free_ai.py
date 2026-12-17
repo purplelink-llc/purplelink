@@ -284,3 +284,24 @@ def test_jina_sends_key_when_present(sandbox, monkeypatch):
     monkeypatch.setattr(fa, "_http", fake)
     assert fa.read("https://example.com/", purpose="t", public=True) == "text"
     assert fake.calls[0]["headers"]["Authorization"] == "Bearer JK"
+
+
+def test_auth_back_off_ends_when_a_new_key_is_saved(sandbox, monkeypatch):
+    monkeypatch.setattr(fa, "_http", FakeHTTP((401, b"AuthenticationRequiredError")))
+    assert fa.read("https://example.com/", purpose="t", public=True) is None          # keyless: refused, backs off
+    assert "backing off" in fa.reserve("jina")
+    put_key(sandbox, "jina", "NEWKEY")
+    fake = FakeHTTP((200, b"page text"))
+    monkeypatch.setattr(fa, "_http", fake)
+    assert fa.read("https://example.com/", purpose="t", public=True) == "page text"   # new key: goes out at once
+    usage = json.loads((fa.state_dir() / "usage.json").read_text())
+    assert "NEWKEY" not in json.dumps(usage)
+
+
+def test_back_off_holds_for_the_same_key(sandbox, monkeypatch):
+    put_key(sandbox, "gemini", "BADKEY")
+    fake = FakeHTTP((403, {"error": {"message": "API key not valid"}}))
+    monkeypatch.setattr(fa, "_http", fake)
+    assert fa.gemini("x", purpose="t", public=True) is None
+    assert fa.gemini("x", purpose="t", public=True) is None
+    assert len(fake.calls) == 1

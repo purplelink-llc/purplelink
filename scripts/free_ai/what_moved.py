@@ -40,6 +40,12 @@ TOPICS = [
 CACHE_DAYS = 7
 
 
+def clean(text, limit: int) -> str:
+    """Search results are other people's text that later sessions read: drop control and zero-width characters, cap."""
+    t = re.sub(r"[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f]", " ", str(text or ""))
+    return re.sub(r"\s+", " ", t).strip()[:limit]
+
+
 def topic_query(series: str, date: str) -> str | None:
     try:
         month = dt.date.fromisoformat(date).strftime("%B %Y")
@@ -84,7 +90,8 @@ def enrich(rows: list[dict], search_fn=None, cache: dict | None = None, max_call
                 st["no_answer"] += 1
                 continue
             res = {"at": now, "provider": got["provider"],
-                   "results": [{k: x.get(k, "") for k in ("title", "url", "published")} for x in got["results"]]}
+                   "results": [{"title": clean(x.get("title"), 160), "url": clean(x.get("url"), 500),
+                                "published": clean(x.get("published"), 30)} for x in got["results"]]}
             cache[q] = res
         else:
             continue
