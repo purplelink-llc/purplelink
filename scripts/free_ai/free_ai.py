@@ -13,7 +13,7 @@ fallback). Nothing here raises to the job except CustomerDataRefused, which is a
 
 Keys (one line each, chmod 600), read from ~/.purplelink/secrets/ or the environment:
   gemini-api.key  (GEMINI_API_KEY)   exa-api.key (EXA_API_KEY)   tavily-api.key (TAVILY_API_KEY)
-  jina-api.key    (JINA_API_KEY; keyless reads are refused from Ben's network, so in practice it is needed)
+  jina-api.key    (JINA_API_KEY; Jina refuses keyless reads from some networks, ours included, so it is needed)
 State: ~/.purplelink/free-ai/usage.json (counters, file-locked; shared by every repo) and calls.jsonl (one line per
 call: provider, purpose, outcome; never the prompt or the reply). Limits: DEFAULT_LIMITS, overridden per key by
 ~/.purplelink/free-ai/limits.json.
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import hashlib
 import inspect
 import ipaddress
 import json
@@ -56,7 +57,7 @@ DEFAULT_LIMITS = {
     "gemini": {"model": "gemini-flash-lite-latest", "rpm": 10, "rpd": 400, "max_wait_s": 15},
     # $10 of credit a month; auto search about $0.007, page text $0.001 a page. The response carries costDollars.
     "exa": {"monthly_usd": 8.0, "est_usd_per_search": 0.008, "rpm": 30, "max_wait_s": 5},
-    # 20 a minute without a key (refused from AT&T, Dec 2026: "bad network reputation"); far more with one. Stay low.
+    # 20 a minute without a key (refused from some networks, ours included); far more with one. Stay low.
     "jina": {"rpm": 18, "max_wait_s": 70},
     # 1,000 credits a month, no card; a basic search is 1 credit. Requests stop when credits run out.
     "tavily": {"monthly_credits": 900, "rpm": 30, "max_wait_s": 5},
@@ -143,6 +144,13 @@ def limits(provider: str) -> dict:
     return out
 
 
+def key_tag(provider: str) -> str:
+    """A short fingerprint of the current key ("none" when absent), so a back-off earned by one key (or by no key)
+    ends as soon as Ben saves a different one. Never the key itself."""
+    k = key(provider)
+    return hashlib.sha256(k.encode()).hexdigest()[:8] if k else "none"
+
+
 def _pacific_day(now: float) -> str:
     return dt.datetime.fromtimestamp(now, _PACIFIC).date().isoformat()
 
@@ -192,11 +200,14 @@ def reserve(provider: str, cost: float = 0.0, now_fn=time.time, sleep_fn=time.sl
     """Take one request slot. Returns None when the call may go ahead (and counts it), else the reason it may not.
     Waits up to the provider's max_wait_s for a per-minute slot; a daily or monthly cap is never waited out."""
     lim = limits(provider)
+    tag = key_tag(provider)
     deadline = now_fn() + float(lim.get("max_wait_s", 0))
     while True:
         with _locked_state() as state:
             now = now_fn()
             s = state.setdefault(provider, {})
+            if s.get("blocked_until", 0) > now and s.get("blocked_key", tag) != tag:
+                s.pop("blocked_until", None)          # a new key: the old refusal no longer applies
             if s.get("blocked_until", 0) > now:
                 return f"backing off until {dt.datetime.fromtimestamp(s['blocked_until']).isoformat(timespec='minutes')}"
             day, month = _pacific_day(now), _month(now)
@@ -237,8 +248,10 @@ def settle(provider: str, estimated: float, actual: float) -> None:
 
 
 def back_off(provider: str, seconds: float, now_fn=time.time) -> None:
+    tag = key_tag(provider)
     with _locked_state() as state:
-        state.setdefault(provider, {})["blocked_until"] = now_fn() + seconds
+        s = state.setdefault(provider, {})
+        s["blocked_until"], s["blocked_key"] = now_fn() + seconds, tag
 
 
 def _until_pacific_midnight(now: float) -> float:
@@ -489,7 +502,7 @@ def verify() -> dict:
     out = {}
     purpose = "verify"
     out["gemini"] = ("skipped: no key" if not key("gemini") else
-                     "ok" if (gemini("Reply with the single word: ready", purpose=purpose, public=True, max_tokens=16)
+                     "ok" if (gemini("Reply with the single word: ready", purpose=purpose, public=True, max_tokens=256)
                               or "").strip() else "FAILED (see ~/.purplelink/free-ai/calls.jsonl)")
     for p, fn in (("exa", exa_search), ("tavily", tavily_search)):
         if not key(p):
