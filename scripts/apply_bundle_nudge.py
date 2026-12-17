@@ -41,6 +41,25 @@ PAGES = {
     "lenses": "lenses",
 }
 
+# The named sets on /products/ (site/products/shop.js SETS; a test keeps the two equal) and the sets each app page
+# points to. Lenscrib is not a bundle part, so it has no line. Legroom, Née and Lenses are in no set of their own and
+# point to the Mac desk set.
+PAIRS_START = "<!-- pairs-well:start -->"
+PAIRS_END = "<!-- pairs-well:end -->"
+SETS = {
+    "academic": ("Academic set", ["moderntex", "modernpaper", "tapefolio"]),
+    "desk": ("Mac desk set", ["panely", "summonly", "keyfeel"]),
+    "private-ai": ("Private AI set", ["outbound-veil", "tapefolio"]),
+}
+NAMES = {"moderntex": "ModernTex", "modernpaper": "ModernPaper", "tapefolio": "Tapefolio", "panely": "Panely",
+         "summonly": "Summonly", "keyfeel": "Keyfeel", "outbound-veil": "Outbound Veil"}
+PAIRS = {
+    "moderntex": ["academic"], "modernpaper": ["academic"], "tapefolio": ["academic", "private-ai"],
+    "outbound-veil": ["private-ai"], "panely": ["desk"], "summonly": ["desk"], "keyfeel": ["desk"],
+    "legroom": ["desk"], "nee": ["desk"], "lenses": ["desk"],
+}
+
+
 def _js_object(src: str, name: str) -> dict:
     m = re.search(name + r"\s*=\s*(\{[^}]*\})", src)
     if not m:
@@ -69,6 +88,31 @@ def markup(slug: str, text: str) -> str:
             f'<a href="{link(slug)}">Choose the apps</a>.</p>{END}')
 
 
+def _names(slugs: list[str]) -> str:
+    n = [NAMES[x] for x in slugs]
+    return n[0] if len(n) == 1 else ", ".join(n[:-1]) + " and " + n[-1]
+
+
+def pairs_markup(slug: str, tiers: dict) -> str:
+    """One paragraph: which set this app belongs in (or, for an app in none, the desk set) and the percent off."""
+    parts = []
+    for i, key in enumerate(PAIRS[slug]):
+        label, members = SETS[key]
+        n = len(members)
+        pct = tiers[str(n)]
+        others = [m for m in members if m != slug]
+        href = (f"/products/?set={key}&amp;utm_source=purplelink&amp;utm_medium=product-page"
+                f"&amp;utm_campaign=pairs-well&amp;utm_content={slug}-{key}")
+        a = (f'<a href="{href}" data-track="home_cta" data-track-meta="pairs-{slug}-{key}">{label}</a>')
+        how = "both" if n == 2 else "all three"
+        if slug in members:
+            parts.append(f"{_names(others)} in the {a}, {pct}% off {how}")
+        else:
+            parts.append(f"the {a}: {_names(members)}, {pct}% off {how}")
+    text = "Pairs well with " + ", or with ".join(parts) + "."
+    return f'{PAIRS_START}<p class="buy-bundle">{text}</p>{PAIRS_END}'
+
+
 BLOCK = re.compile(r"[ \t]*" + re.escape(START) + r".*?" + re.escape(END) + r"\n", re.S)
 ACTIONS = re.compile(r'<div class="app-hero-actions"[^>]*>.*?</div>\n', re.S)
 AFTER = [
@@ -78,31 +122,44 @@ AFTER = [
 ]
 
 
-def render(text: str, slug: str, line: str | None, rel: str) -> str:
+PAIRS_BLOCK = re.compile(r"[ \t]*" + re.escape(PAIRS_START) + r".*?" + re.escape(PAIRS_END) + r"\n", re.S)
+STATUS = re.compile(r'[ \t]*<p class="tool-status" id="checkout-status"[^>]*></p>\n')
+
+
+def render(text: str, slug: str, line: str | None, rel: str, tiers: dict | None = None) -> str:
     text = BLOCK.sub("", text, count=1)
+    text = PAIRS_BLOCK.sub("", text, count=1)
     if line is None:
         return text
     actions = ACTIONS.search(text)
     if not actions:
         raise SystemExit(f"{rel}: no app-hero-actions div")
     anchor = actions
-    for pat in AFTER:
+    if slug not in PAGES:
+        st = STATUS.match(text, actions.end())
+        if st:
+            anchor = st
+    for pat in AFTER if slug in PAGES else []:
         m = pat.search(text, actions.end())
         if m and m.start() - actions.end() < 3000:
             anchor = m
             break
-    return text[: anchor.end()] + "        " + markup(slug, line) + "\n" + text[anchor.end():]
+    out = "        " + markup(slug, line) + "\n" if slug in PAGES else ""
+    if tiers and slug in PAIRS:
+        out += "        " + pairs_markup(slug, tiers) + "\n"
+    return text[: anchor.end()] + out + text[anchor.end():]
 
 
 def main(argv: list[str]) -> int:
     check = "--check" in argv
-    line = sentence(percents())
+    tiers = percents()
+    line = sentence(tiers)
     stale = []
-    for slug in PAGES:
+    for slug in dict.fromkeys([*PAGES, *PAIRS]):
         path = SITE / slug / "index.html"
         rel = str(path.relative_to(ROOT))
         old = path.read_text(encoding="utf-8")
-        new = render(old, slug, line, rel)
+        new = render(old, slug, line, rel, tiers)
         if new != old:
             stale.append(rel)
             if not check:

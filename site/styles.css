@@ -3781,6 +3781,7 @@ dd {
 
 .pr-field-help-spaced { margin-top: 1rem; }
 .success-next { margin-top: 32px; }
+.success-pair-actions { display: flex; justify-content: center; margin-top: 12px; }
 
 /* Baseline: section headings inside main use the display face unless a
    component sets its own. Several paid-tool sections ("What you get") had no
