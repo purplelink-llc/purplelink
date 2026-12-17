@@ -18,7 +18,7 @@
  */
 
 export const TOOL_SLUGS = [
-  "abstract-checker", "academic-email-signature", "alt-text-generator", "anonymity-check", "arxiv-latex-cleaner", "avif-to-jpg", "bib-builder", "bib-validator",
+  "abstract-checker", "academic-email-signature", "alt-text-generator", "anonymity-check", "ar-glasses-text-test", "arxiv-latex-cleaner", "avif-to-jpg", "bib-builder", "bib-validator",
   "camera-ready-checker", "caption-safe-zone-checker", "citation-gap", "citation-generator", "cover-letter", "csv-to-json", "csv-to-xlsx", "equation-renderer", "file-to-markdown",
   "heic-to-jpg", "icns-to-png", "ico-to-png", "image-to-base64", "jpg-to-pdf", "json-to-csv", "keyboard-sound-test", "latex-diff", "latex-table-generator", "latex-to-pdf", "latex-to-word", "lecture-video-to-slides", "mac-keyboard-tester", "markdown-to-pdf",
   "metadata-cleaner", "paper-review", "pdf-citation-generator", "pdf-redaction-checker", "pdf-structure", "pdf-to-jpg", "pdf-to-text", "pdf-tools", "photo-to-logo", "pii-checker", "png-to-icns", "wording-review", "png-to-ico", "png-to-jpg",

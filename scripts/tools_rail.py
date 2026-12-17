@@ -81,7 +81,7 @@ GROUPS = [
         ("word-counter", "Word Counter"), ("academic-email-signature", "Academic Email Signature"),
         ("mac-keyboard-tester", "Mac Keyboard Tester"), ("keyboard-sound-test", "Keyboard Sound Test"),
         ("stock-keyword-cleaner", "Stock Keyword Cleaner"), ("stock-keyword-checker", "Stock Keyword Checker"),
-        ("alt-text-generator", "Alt Text Generator")]),
+        ("alt-text-generator", "Alt Text Generator"), ("ar-glasses-text-test", "AR Glasses Text Test")]),
 ]
 
 APPS = {
@@ -112,6 +112,9 @@ APPS = {
     "lenscrib": ("Lenscrib", "/lenscrib/", "/assets/lenscrib-icon-128.webp",
                  "Drafts a title, description and keywords for each stock photo, and writes them into your files.",
                  "$19.99 once, after a free 7-day trial."),
+    "lenses": ("Lenses", "/lenses/", "/assets/lenses-icon-128.webp",
+               "Applies a sharp display mode, 120 Hz and an edge margin when AR glasses connect to a Mac, and puts the Mac back when you unplug.",
+               "$4.99 once, after a free 7-day trial."),
     "paper-review": ("Paper Review", "/tools/paper-review/", "/assets/purplelink-mark.svg",
                      "Seven AI reviewers read your manuscript before you submit, and every reference is checked.",
                      "$14, $24 or $39. Ready in 4 to 8 minutes."),
@@ -147,7 +150,7 @@ APP_FOR = {
     "pdf-to-text": "tapefolio", "vtt-to-srt": "tapefolio", "srt-to-vtt": "tapefolio",
     # Other
     "mac-keyboard-tester": "keyfeel", "keyboard-sound-test": "keyfeel",
-    "stock-keyword-cleaner": "lenscrib", "stock-keyword-checker": "lenscrib", "caption-safe-zone-checker": "lenscrib", "alt-text-generator": "lenscrib",
+    "stock-keyword-cleaner": "lenscrib", "stock-keyword-checker": "lenscrib", "ar-glasses-text-test": "lenses", "caption-safe-zone-checker": "lenscrib", "alt-text-generator": "lenscrib",
     # paper-review, response-review (paid products themselves), retraction-check, photo-to-logo: no card.
 }
 
