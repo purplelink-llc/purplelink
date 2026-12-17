@@ -79,7 +79,8 @@ GROUPS = [
         ("transcript-cleaner", "Transcript Cleaner")]),
     ("util", "Everyday utilities", [
         ("word-counter", "Word Counter"), ("academic-email-signature", "Academic Email Signature"),
-        ("mac-keyboard-tester", "Mac Keyboard Tester"), ("stock-keyword-cleaner", "Stock Keyword Cleaner"),
+        ("mac-keyboard-tester", "Mac Keyboard Tester"), ("keyboard-sound-test", "Keyboard Sound Test"),
+        ("stock-keyword-cleaner", "Stock Keyword Cleaner"),
         ("alt-text-generator", "Alt Text Generator")]),
 ]
 
@@ -145,7 +146,7 @@ APP_FOR = {
     "xlsx-to-json": "suite", "csv-to-json": "suite", "json-to-csv": "suite",
     "pdf-to-text": "tapefolio", "vtt-to-srt": "tapefolio", "srt-to-vtt": "tapefolio",
     # Other
-    "mac-keyboard-tester": "keyfeel",
+    "mac-keyboard-tester": "keyfeel", "keyboard-sound-test": "keyfeel",
     "stock-keyword-cleaner": "lenscrib", "caption-safe-zone-checker": "lenscrib", "alt-text-generator": "lenscrib",
     # paper-review, response-review (paid products themselves), retraction-check, photo-to-logo: no card.
 }

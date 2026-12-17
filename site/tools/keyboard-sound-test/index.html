@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Keyboard Sound Test: Hear Clicky, Tactile, Linear and Soft Keys | Purplelink</title>
+    <meta name="description" content="Type in a box and hear four keyboard sounds (clicky, tactile, linear, soft) made in your browser. Free, silent until you turn it on, and nothing you type is stored.">
+    <link rel="canonical" href="https://purplelink.llc/tools/keyboard-sound-test/">
+    <meta property="og:title" content="Keyboard Sound Test">
+    <meta property="og:description" content="Type and hear four synthesized keyboard sounds: clicky, tactile, linear and soft. Free, off until you turn it on, and nothing you type is stored or sent.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://purplelink.llc/tools/keyboard-sound-test/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/tools-keyboard-sound-test.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Keyboard Sound Test">
+    <meta name="twitter:description" content="Type and hear four synthesized keyboard sounds: clicky, tactile, linear and soft. Free, off until you turn it on, and nothing you type is stored or sent.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/tools-keyboard-sound-test.jpg">
+    <meta name="twitter:image:alt" content="Keyboard Sound Test">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "dateModified": "2026-12-17",
+          "name": "Keyboard Sound Test",
+          "url": "https://purplelink.llc/tools/keyboard-sound-test/",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any (web-based)",
+          "browserRequirements": "Requires JavaScript",
+          "description": "A free keyboard sound test. Type in a box and hear four keyboard sounds (clicky, tactile, linear, soft) that the page synthesizes with the Web Audio API. Sound is off until you turn it on.",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "featureList": [
+            "Four synthesized profiles: clicky, tactile, linear and soft",
+            "Press and release sounds, with a deeper sound for Space, Return and Delete",
+            "Volume control, and sound is off until you turn it on",
+            "No sound files and no upload; nothing you type is stored or sent"
+          ],
+          "provider": {
+            "@type": "Organization",
+            "name": "Purplelink LLC",
+            "url": "https://purplelink.llc/"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Are these real keyboard recordings?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. The page makes every click from filtered noise and a short tone with the Web Audio API in your browser. It loads no sound files. For recordings of real switches, the Mac keyboard tester plays three recorded sets, and Keyfeel plays recorded packs in every app on a Mac."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does the page record what I type?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. The page reacts to a key press to start the sound. It does not store, log or send the text, and the only thing it reports is an anonymous count that the tool was used."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Why is there no sound at first?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Browsers block audio until you act on the page, and sound that starts by itself is rude. The switch is off until you turn it on."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the difference between clicky, tactile and linear?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "A clicky switch makes a sharp click when it registers a press. A tactile switch has a bump you can feel and a quieter tick. A linear switch moves smoothly with no bump, so it sounds like a low thock. The soft profile imitates a quiet laptop key."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I use this to add key sounds to other apps?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. A web page cannot hear or change typing outside its own tab. Keyfeel, a Mac app, does that system-wide."
+              }
+            }
+          ]
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://purplelink.llc/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Tools",
+              "item": "https://purplelink.llc/tools/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Keyboard Sound Test",
+              "item": "https://purplelink.llc/tools/keyboard-sound-test/"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/tools/shell.css">
+    <link rel="stylesheet" href="/motion.css">
+    <link rel="stylesheet" href="/tools/keyboard-sound-test/keyboard-sound-test.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+    <script src="/tools/shell.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/" aria-current="page">Tools</a>
+        <a href="/guides/">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <!-- tools-rail -->
+    <nav class="tool-rail" id="tool-rail" aria-label="Tools" data-tool-rail>
+      <div class="tool-rail-head">
+        <a class="tool-rail-title" href="/tools/">All tools</a>
+      </div>
+      <div class="tool-rail-groups">
+        <div class="tool-rail-group" data-group="latex">
+          <p class="tool-rail-group-head" id="rail-h-latex"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5l1-3.5 7.5-7.5 2.5 2.5-7.5 7.5z"/><path d="M11.5 6l2.5 2.5"/></svg><span class="tool-rail-group-name">Write in LaTeX</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-latex" aria-labelledby="rail-h-latex">
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/equation-renderer/">Equation Renderer</a></li>
+            <li><a href="/tools/latex-table-generator/">LaTeX Table Generator</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="convert">
+          <p class="tool-rail-group-head" id="rail-h-convert"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h11M12 4.5l3 3-3 3"/><path d="M16 12.5H5M8 9.5l-3 3 3 3"/></svg><span class="tool-rail-group-name">Convert between formats</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-convert" aria-labelledby="rail-h-convert">
+            <li><a href="/tools/latex-to-word/">LaTeX to Word</a></li>
+            <li><a href="/tools/word-to-latex/">Word to LaTeX</a></li>
+            <li><a href="/tools/markdown-to-pdf/">Markdown to PDF or Word</a></li>
+            <li><a href="/tools/file-to-markdown/">File to Markdown</a></li>
+            <li><a href="/tools/pdf-structure/">PDF to Structured Data</a></li>
+            <li><a href="/tools/lecture-video-to-slides/">Lecture Video to Slides PDF</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="cites">
+          <p class="tool-rail-group-head" id="rail-h-cites"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg><span class="tool-rail-group-name">Citations and references</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-cites" aria-labelledby="rail-h-cites">
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/retraction-check/">Retraction Checker</a></li>
+            <li><a href="/tools/bib-builder/">BibTeX Builder</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/pdf-citation-generator/">PDF Citation Generator</a></li>
+            <li><a href="/tools/reference-converter/">Reference Converter</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="submit">
+          <p class="tool-rail-group-head" id="rail-h-submit"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M7.2 10.2l2 2 3.8-4"/></svg><span class="tool-rail-group-name">Before you submit</span><span class="tool-rail-count">7</span></p>
+          <ul id="rail-g-submit" aria-labelledby="rail-h-submit">
+            <li><a href="/tools/submission-checklist/">Submission Checklist</a></li>
+            <li><a href="/tools/abstract-checker/">Abstract Checker</a></li>
+            <li><a href="/tools/thesis-format-checker/">Thesis Format Checker</a></li>
+            <li><a href="/tools/camera-ready-checker/">Camera-Ready PDF Checker</a></li>
+            <li><a href="/tools/reproducibility-checker/">Replication Package Checker</a></li>
+            <li><a href="/tools/arxiv-latex-cleaner/">arXiv LaTeX Cleaner</a></li>
+            <li><a href="/tools/response-letter-template/">Response Letter Template</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="review">
+          <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-review" aria-labelledby="rail-h-review">
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/wording-review/">Wording Review</a></li>
+            <li><a href="/tools/response-review/">Response to Reviewers</a></li>
+            <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
+            <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
+            <li><a href="/tools/resume-review/">Resume Review</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="files">
+          <p class="tool-rail-group-head" id="rail-h-files"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M4 14l4-4 3 3 2-2 3 3"/></svg><span class="tool-rail-group-name">Convert files</span><span class="tool-rail-count">22</span></p>
+          <ul id="rail-g-files" aria-labelledby="rail-h-files">
+            <li><a href="/tools/heic-to-jpg/">HEIC to JPG</a></li>
+            <li><a href="/tools/webp-to-png/">WebP to PNG</a></li>
+            <li><a href="/tools/png-to-jpg/">PNG to JPG</a></li>
+            <li><a href="/tools/avif-to-jpg/">AVIF to JPG</a></li>
+            <li><a href="/tools/tiff-to-jpg/">TIFF to JPG</a></li>
+            <li><a href="/tools/svg-to-png/">SVG to PNG</a></li>
+            <li><a href="/tools/png-to-icns/">PNG to ICNS</a></li>
+            <li><a href="/tools/icns-to-png/">ICNS to PNG</a></li>
+            <li><a href="/tools/png-to-ico/">PNG to ICO</a></li>
+            <li><a href="/tools/ico-to-png/">ICO to PNG</a></li>
+            <li><a href="/tools/image-to-base64/">Image to Base64</a></li>
+            <li><a href="/tools/jpg-to-pdf/">JPG to PDF</a></li>
+            <li><a href="/tools/pdf-to-jpg/">PDF to JPG</a></li>
+            <li><a href="/tools/pdf-to-text/">PDF to Text</a></li>
+            <li><a href="/tools/csv-to-xlsx/">CSV to XLSX</a></li>
+            <li><a href="/tools/xlsx-to-csv/">XLSX to CSV</a></li>
+            <li><a href="/tools/xlsx-to-json/">XLSX to JSON</a></li>
+            <li><a href="/tools/xlsx-to-latex/">Excel to LaTeX</a></li>
+            <li><a href="/tools/csv-to-json/">CSV to JSON</a></li>
+            <li><a href="/tools/json-to-csv/">JSON to CSV</a></li>
+            <li><a href="/tools/vtt-to-srt/">VTT to SRT</a></li>
+            <li><a href="/tools/srt-to-vtt/">SRT to VTT</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="design">
+          <p class="tool-rail-group-head" id="rail-h-design"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><rect x="9.5" y="9.5" width="7" height="7" rx="1"/></svg><span class="tool-rail-group-name">Make a logo</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-design" aria-labelledby="rail-h-design">
+            <li><a href="/tools/photo-to-logo/">Photo to Logo</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="social">
+          <p class="tool-rail-group-head" id="rail-h-social"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M8.5 7.8l3.5 2.2-3.5 2.2z"/></svg><span class="tool-rail-group-name">Video and social</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-social" aria-labelledby="rail-h-social">
+            <li><a href="/tools/caption-safe-zone-checker/">Caption Safe-Zone Checker</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="privacy">
+          <p class="tool-rail-group-head" id="rail-h-privacy"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l5.5 2v4.5c0 3.5-2.5 5.5-5.5 6.5-3-1-5.5-3-5.5-6.5V5.5z"/></svg><span class="tool-rail-group-name">Files and privacy</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-privacy" aria-labelledby="rail-h-privacy">
+            <li><a href="/tools/pdf-tools/">PDF Tools</a></li>
+            <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a></li>
+            <li><a href="/tools/pdf-redaction-checker/">PDF Redaction Checker</a></li>
+            <li><a href="/tools/pii-checker/">PII Checker</a></li>
+            <li><a href="/tools/transcript-cleaner/">Transcript Cleaner</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="util" data-current>
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-util" aria-labelledby="rail-h-util">
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
+            <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/keyboard-sound-test/" aria-current="page">Keyboard Sound Test</a></li>
+            <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="tool-rail-app" aria-label="Keyfeel, from the same studio">
+        <p class="tool-rail-app-by">From the same studio</p>
+        <a class="tool-rail-app-link" href="/keyfeel/?utm_source=tool-keyboard-sound-test&amp;utm_medium=tool&amp;utm_campaign=keyfeel&amp;utm_content=rail" data-track="offer_click" data-track-meta="rail:keyfeel">
+          <img src="/assets/keyfeel-icon-128.webp" alt="" width="36" height="36" loading="lazy" decoding="async">
+          <span class="tool-rail-app-name">Keyfeel</span>
+        </a>
+        <p class="tool-rail-app-line">Plays recorded keyboard-switch sounds as you type, plus click sounds and scroll ticks.</p>
+        <p class="tool-rail-app-meta">$9.99 once, after a free 7-day trial.</p>
+      </aside>
+    </nav>
+    <!-- /tools-rail -->
+
+    <main id="main-content">
+      <a class="back-link" href="/tools/">&larr; All tools</a>
+      <div class="tools-hero">
+        <h1>Keyboard sound test</h1>
+        <p>Type in the box and hear what a keyboard sounds like before you decide how you want yours to sound. The page builds each click from filtered noise and a short tone, so these are sketches of four switch types, not recordings. Sound stays off until you turn it on.</p>
+        <p class="page-updated">Updated <time datetime="2026-12-17">December 17, 2026</time></p>
+      </div>
+
+      <div class="tool-app ks-app">
+        <section class="ks-box" aria-labelledby="ks-sound-h">
+          <h2 id="ks-sound-h">Sound</h2>
+          <div class="ks-row">
+            <button class="btn btn-secondary ks-switch" id="ks-toggle" type="button" role="switch" aria-checked="false">Sound off</button>
+            <label class="ks-vol" for="ks-volume">Volume <input id="ks-volume" type="range" min="0" max="100" step="5" value="50"> <output class="ks-out" id="ks-volume-out" for="ks-volume">50%</output></label>
+          </div>
+          <fieldset class="ks-profiles">
+            <legend>Switch type</legend>
+            <div class="ks-profile"><label><input type="radio" name="ks-profile" value="clicky"> Clicky</label><button class="btn btn-ghost" type="button" data-sample="clicky">Play a sample</button></div>
+            <div class="ks-profile"><label><input type="radio" name="ks-profile" value="tactile" checked> Tactile</label><button class="btn btn-ghost" type="button" data-sample="tactile">Play a sample</button></div>
+            <div class="ks-profile"><label><input type="radio" name="ks-profile" value="linear"> Linear</label><button class="btn btn-ghost" type="button" data-sample="linear">Play a sample</button></div>
+            <div class="ks-profile"><label><input type="radio" name="ks-profile" value="soft"> Soft</label><button class="btn btn-ghost" type="button" data-sample="soft">Play a sample</button></div>
+          </fieldset>
+          <p class="ks-note" id="ks-note"></p>
+          <p class="ks-status" id="ks-status" role="status" aria-live="polite">Sound is off.</p>
+        </section>
+
+        <section class="ks-box" aria-labelledby="ks-type-h">
+          <h2 id="ks-type-h">Type here</h2>
+          <label class="visually-hidden" for="ks-box">Type to hear the keyboard sound</label>
+          <textarea id="ks-box" class="ks-type" spellcheck="false" placeholder="Turn sound on, then type here."></textarea>
+          <div class="ks-row">
+            <button class="btn btn-ghost" id="ks-clear" type="button">Clear</button>
+            <p class="ks-stat"><strong id="ks-count">0</strong> <span>key presses</span></p>
+          </div>
+        </section>
+
+        <section class="ks-box ks-limits" aria-labelledby="ks-limits-h">
+          <h2 id="ks-limits-h">What this page is, and is not</h2>
+          <ul>
+            <li>These sounds are synthesized in your browser. They suggest the character of four switch types, and a real keyboard sounds richer.</li>
+            <li>The page only makes sound while you type in the box. It cannot hear or add sound to typing in other apps.</li>
+            <li>Your speakers and headphones change how clicks sound. Lower the volume before you try the clicky profile in headphones.</li>
+          </ul>
+        </section>
+
+        <aside class="ks-product" aria-labelledby="ks-product-h">
+          <h2 id="ks-product-h">Keyfeel plays recorded packs in every app</h2>
+          <p>Keyfeel, our Mac app, plays recorded keyboard and mouse click sounds system-wide, in any app you type in. It reads key codes, not what you type. $9.99 once, after a free 7-day trial.</p>
+          <p><a class="btn btn-ghost" data-track="tool_next" data-track-meta="keyboard-sound-test" href="/keyfeel/?utm_source=tool-keyboard-sound-test&amp;utm_medium=tool&amp;utm_campaign=keyfeel&amp;utm_content=aside">About Keyfeel</a></p>
+        </aside>
+
+        <p class="tool-privacy">The page reads key presses only inside the box above, and only to time the sound. It keeps nothing and sends nothing.</p>
+      </div>
+
+      <section class="tool-howto">
+        <h2>How to try the keyboard sounds</h2>
+        <ol>
+          <li><strong>Turn sound on.</strong> The switch is off when the page loads. Turn it on, then set the volume.</li>
+          <li><strong>Pick a sound.</strong> Press Play a sample to hear a key press, a release and a Space bar press without typing.</li>
+          <li><strong>Type in the box.</strong> Each key plays a press and a release. Space, Return, Tab and Delete play a deeper sound.</li>
+          <li><strong>Compare.</strong> Switch the sound while you type to hear the difference between clicky and linear.</li>
+        </ol>
+      </section>
+
+
+      <section class="tool-faq">
+        <h2>About this tool</h2>
+        <details><summary>Are these real keyboard recordings?</summary><div class="faq-body">No. The page makes every click from filtered noise and a short tone with the Web Audio API in your browser. It loads no sound files. For recordings of real switches, <a href="/tools/mac-keyboard-tester/">the Mac keyboard tester</a> plays three recorded sets, and Keyfeel plays recorded packs in every app on a Mac.</div></details>
+        <details><summary>Does the page record what I type?</summary><div class="faq-body">No. The page reacts to a key press to start the sound. It does not store, log or send the text, and the only thing it reports is an anonymous count that the tool was used.</div></details>
+        <details><summary>Why is there no sound at first?</summary><div class="faq-body">Browsers block audio until you act on the page, and sound that starts by itself is rude. The switch is off until you turn it on.</div></details>
+        <details><summary>What is the difference between clicky, tactile and linear?</summary><div class="faq-body">A clicky switch makes a sharp click when it registers a press. A tactile switch has a bump you can feel and a quieter tick. A linear switch moves smoothly with no bump, so it sounds like a low thock. The soft profile imitates a quiet laptop key.</div></details>
+        <details><summary>Can I use this to add key sounds to other apps?</summary><div class="faq-body">No. A web page cannot hear or change typing outside its own tab. Keyfeel, a Mac app, does that system-wide.</div></details>
+      </section>
+
+      <nav class="tool-related" aria-label="Related">
+        <h2>Related</h2>
+        <ul>
+          <li><a href="/tools/mac-keyboard-tester/">Mac keyboard tester, with recorded sounds</a></li>
+          <li><a href="/guides/keyboard-sounds-on-mac/">Keyboard sounds on Mac</a></li>
+          <li><a href="/keyfeel/">Keyfeel</a></li>
+          <li><a href="/tools/">All free tools</a></li>
+        </ul>
+      </nav>
+
+      <p class="tool-support">If this saves you time, you can <a href="https://buymeacoffee.com/bampel" target="_blank" rel="noopener">leave a tip</a>. It helps keep these tools free and online.</p>
+
+      <script src="/tools/keyboard-sound-test/keyboard-sound-test.js" defer></script>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
