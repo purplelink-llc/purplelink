@@ -8,6 +8,7 @@ from common import ROOT, SITE, EMOJI, read_site
 
 TOOLS = {
     "keyboard-sound-test": {"app": "/keyfeel/", "guides": ["keyboard-sounds-on-mac"]},
+    "stock-keyword-checker": {"app": "/lenscrib/", "guides": ["ai-keywording-stock-photos-mac"]},
 }
 
 
@@ -73,6 +74,18 @@ class FreeToolsFunnel(unittest.TestCase):
         # the AudioContext may only be created from the switch or a sample button, never at load
         self.assertNotRegex(js, r"^\s*unlock\(\);", )
         self.assertIn("if (e.repeat", js)
+
+    def test_stock_keyword_checker_cites_sources_with_a_date_and_labels_heuristics(self):
+        html = page("stock-keyword-checker")
+        for url in ("helpx.adobe.com/stock/contributor/content-policies-guidelines/metadata/tips-effective-titles-keywords.html",
+                    "submit.shutterstock.com/help/en/articles/10617427-content-publishing-standards-contextual-metadata"):
+            self.assertIn(url, html)
+        self.assertEqual(html.count("Read 17 December 2026"), 2)
+        for fact in ("49", "2048", "ideally under 70", "first 10"):
+            self.assertIn(fact, html)
+        js = assets("stock-keyword-checker")
+        self.assertIn("This tool's check", js)
+        self.assertIn('href="/tools/stock-keyword-checker/"', read_site("lenscrib/index.html"))
 
 
 if __name__ == "__main__":
