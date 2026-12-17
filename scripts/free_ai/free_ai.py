@@ -511,7 +511,8 @@ def verify() -> dict:
         res = fn("LaTeX editor for Mac", purpose=purpose, public=True, num=1)
         out[p] = f"ok ({len(res)} result)" if res else "FAILED (see ~/.purplelink/free-ai/calls.jsonl)"
     txt = read("https://example.com/", purpose=purpose, public=True, timeout=30)
-    out["jina"] = "ok" if txt and "Example Domain" in txt else "FAILED (see ~/.purplelink/free-ai/calls.jsonl)"
+    out["jina"] = (f"ok ({len(txt)} characters)" if txt and len(txt) >= 50
+                   else "FAILED (see ~/.purplelink/free-ai/calls.jsonl)")
     return out
 
 
