@@ -8,6 +8,7 @@ from common import ROOT, SITE, EMOJI, read_site
 
 TOOLS = {
     "keyboard-sound-test": {"app": "/keyfeel/", "guides": ["keyboard-sounds-on-mac"]},
+    "ar-glasses-text-test": {"app": "/lenses/", "guides": ["ar-glasses-mac-setup"]},
     "stock-keyword-checker": {"app": "/lenscrib/", "guides": ["ai-keywording-stock-photos-mac"]},
 }
 
@@ -86,6 +87,23 @@ class FreeToolsFunnel(unittest.TestCase):
         js = assets("stock-keyword-checker")
         self.assertIn("This tool's check", js)
         self.assertIn('href="/tools/stock-keyword-checker/"', read_site("lenscrib/index.html"))
+
+    def test_ar_glasses_text_test_has_every_pane_and_keeps_styling_external(self):
+        html = page("ar-glasses-text-test")
+        for pane in ("text", "contrast", "lines", "edges"):
+            self.assertIn(f'id="at-pane-{pane}"', html)
+            self.assertIn(f'name="at-pane" value="{pane}"', html)
+        for bg in ("black", "gray", "light", "white"):
+            self.assertIn(f'name="at-bg" value="{bg}"', html)
+        for size in (9, 12, 14, 32):
+            self.assertIn(f"at-s{size}", html)
+        js = assets("ar-glasses-text-test")
+        self.assertNotIn(".style.", js)
+        self.assertNotIn("setAttribute(\"style\"", js)
+        self.assertIn("devicePixelRatio", js)
+        self.assertIn("requestFullscreen", js)
+        self.assertIn("/guides/ar-glasses-mac-setup/", html)
+        self.assertIn("/tools/ar-glasses-text-test/", read_site("lenses/index.html"))
 
 
 if __name__ == "__main__":
