@@ -1665,5 +1665,37 @@
    "ok": true,
    "utm_content": "howto-natbib-author-undefined-citet-plain-style-reel"
   }
+ },
+ {
+  "slug": "howto-held-key-shows-accent-menu-not-repeat",
+  "app": "keyfeel",
+  "date": "2026-12-17",
+  "title": "Held key shows accents, won't repeat on Mac (turn off press and hold)",
+  "long_id": "-EF6a4vbjHo",
+  "short_id": "BCBfCOmea1Y",
+  "link_arm": "A",
+  "link_utm_content": "howto-held-key-shows-accent-menu-not-repeat",
+  "short_utm_content": "howto-held-key-shows-accent-menu-not-repeat-short",
+  "affiliate": null,
+  "sources": [
+   "https://discussions.apple.com/thread/3646726",
+   "https://discussions.apple.com/thread/6677447"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "-EF6a4vbjHo",
+    "caption_id": "AUieDaZY-Aq283nBwfgTJh8JWtA3b4zA9rwOuDVDIZwjRhHE7LYDXO0U"
+   },
+   "short": {
+    "video_id": "BCBfCOmea1Y",
+    "caption_id": "AUieDab6acUwS0qjfQ6yylt6l5ZbEDkr1oYnF5fqIBGyjQji3kYumaHH"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-held-key-shows-accent-menu-not-repeat-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
