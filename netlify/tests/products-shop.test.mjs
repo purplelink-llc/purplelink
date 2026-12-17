@@ -105,7 +105,7 @@ test("the ModernTex success page offers ModernPaper + Tapefolio as bundle-2 at t
   assert.match(offer, /product: "bundle-2", apps: APPS\.slice\(\)/);
   assert.match(offer, /var APPS = \["modernpaper", "tapefolio"\];/);
   assert.equal(lib.bundleCents(["modernpaper", "tapefolio"]), 5924); // (4900 + 2999) * 0.75, rounded
-  assert.match(page, /src="\/moderntex\/success-offer\.js"/);
+  assert.match(page, /src="\/moderntex\/success-offer\.js(\?v=\w+)?"/);
   assert.match(page, /id="pair-buy" data-track="home_cta"/);
   assert.doesNotMatch(page, /<[^>]+ style=/);
 });
