@@ -124,6 +124,46 @@ def test_prune_understands_part_sets(tmp_path):
     assert any(n.startswith("home-full-essentials-2026-12-17") for n in left)
 
 
+def test_a_failed_gzip_test_is_retried_once_and_logged(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    counter = tmp_path / "gzcount"
+    gz = fake / "gzip"      # only the compressing call (-c) is faked; gzip -t stays the real one
+    gz.write_text(
+        "#!/bin/bash\n"
+        'if [ "$1" = "-c" ]; then\n'
+        f"  n=$(cat {counter} 2>/dev/null || echo 0); n=$((n+1)); echo $n > {counter}\n"
+        "  if [ $n -eq 1 ]; then cat > /dev/null; echo 'not a gzip stream, as if the disk had filled'; exit 0; fi\n"
+        "fi\n"
+        'exec /usr/bin/gzip "$@"\n'
+    )
+    gz.chmod(gz.stat().st_mode | stat.S_IXUSR)
+    r = run(tmp_path, snap, claude, [dest], path_prefix=str(fake))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "failed gzip test" in r.stdout and "MB free" in r.stdout        # the cause is logged with the staging disk's space
+    assert "retrying home-full-essentials-2026-12-17.tar.gz once" in r.stdout
+    assert any(n.startswith("home-full-essentials-2026-12-17.tar.gz.p") for n in names(dest))
+
+
+def test_two_failures_in_a_row_still_stop_the_run(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    gz = fake / "gzip"
+    gz.write_text(
+        "#!/bin/bash\n"
+        'if [ "$1" = "-c" ]; then cat > /dev/null; echo \'not a gzip stream\'; exit 0; fi\n'
+        'exec /usr/bin/gzip "$@"\n'
+    )
+    gz.chmod(gz.stat().st_mode | stat.S_IXUSR)
+    r = run(tmp_path, snap, claude, [dest], path_prefix=str(fake))
+    assert r.returncode == 3, r.stdout + r.stderr                          # the key archive could not be built
+    assert not dest.exists() or names(dest) == []
+
+
 def test_delta_nights_still_send_one_whole_file(tmp_path):
     snap, claude = make_snapshot(tmp_path)
     prev = tmp_path / "root" / "2026-12-16"

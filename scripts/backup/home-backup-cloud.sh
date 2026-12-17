@@ -31,8 +31,11 @@
 # (OneDrive copies failed with ENOSPC) and iCloud left 31 GB of .part files in CloudDocs/session/i; the size of that
 # folder is now logged after each run.
 # Parts (2026-12-17): the guard is checked per file, so with the Mac at 95-96% full (17 GiB free) every archive over
-# about 2 GiB was skipped, night after night. Archives are now cut into parts of HB_PART_BYTES, so the guard only needs
-# one part of headroom and iCloud evicts each part before the next. The floor itself is unchanged. OneDrive has no
+# about 2 GiB was skipped, night after night. Archives are now cut into parts of HB_PART_BYTES (tar is piped into split,
+# so the staging disk never holds an archive twice), so the guard only needs one part of headroom and iCloud evicts
+# each part before the next. A failed pack is retried once and logs the staging disk's free space: "failed gzip test"
+# on home-full-claude (and once home-full-bulk) hit the full-mode runs of 2026-12-01, 12-13 and 12-15 while the SSD
+# that holds the staging folder was at 96%, which fits a truncated archive; not proven. The floor itself is unchanged. OneDrive has no
 # evict step here, so its copies stay on the Mac until its own client frees them; the guard still protects the disk
 # and a set that cannot be completed is removed again.
 #
@@ -68,20 +71,34 @@ EXCL=(--exclude './.ssh' --exclude './.config' --exclude './Library/Keychains' -
   # encrypted backups instead (2026-10-23).
   --exclude './.purplelink/helm/backups' --exclude './.purplelink/helm/work' --exclude '*.sqlite' --exclude '*.sqlite-wal')
 
-pack() {   # $1 = archive name, rest = tar args
+stage_free_mb() { df -k "$STAGE" 2>/dev/null | awk 'NR==2{printf "%d", $4 / 1024}'; }
+
+pack_once() {   # $1 = archive name, rest = tar args. Streams tar into split, so a big archive never sits on the
+  # staging disk twice (whole file and parts); one part means a small archive and is renamed to the plain name.
   local name="$1"; shift
-  tar -czf "$STAGE/$name.part" "$@" 2>/dev/null
-  local rc=$?
+  rm -f "$STAGE/$name" "$STAGE/$name".p[a-z][a-z][a-z]
+  # tar -cf - | gzip -c, not tar -czf -: tar pads a stream it writes to a pipe with zero blocks after the gzip trailer,
+  # which gzip -t reports as "trailing garbage" (exit 2).
+  tar -cf - "$@" 2>/dev/null | gzip -c | split -b "$PART_BYTES" -a 3 - "$STAGE/$name.p"
+  local rc=${PIPESTATUS[0]} gz=${PIPESTATUS[1]} src=${PIPESTATUS[2]} parts
+  parts=("$STAGE/$name".p[a-z][a-z][a-z])
   # rc 1 = some file changed or unreadable; the archive is still written
-  if [ $rc -gt 1 ] || [ ! -s "$STAGE/$name.part" ]; then echo "$(date): cloud step: tar failed rc=$rc for $name"; rm -f "$STAGE/$name.part"; return 1; fi
-  gzip -t "$STAGE/$name.part" 2>/dev/null || { echo "$(date): cloud step: $name failed gzip test"; rm -f "$STAGE/$name.part"; return 1; }
-  mv "$STAGE/$name.part" "$STAGE/$name"
-  # Cut a big archive into parts (see the Parts note above). The whole archive passed gzip -t first; the parts are
-  # byte slices of it, so cat of the parts in order gives the same file back.
-  if [ "$(stat -f %z "$STAGE/$name")" -gt "$PART_BYTES" ]; then
-    split -b "$PART_BYTES" -a 3 "$STAGE/$name" "$STAGE/$name.p" || { echo "$(date): cloud step: split failed for $name"; rm -f "$STAGE/$name" "$STAGE/$name".p[a-z][a-z][a-z]; return 1; }
-    rm -f "$STAGE/$name"
+  if [ "$rc" -gt 1 ] || [ "$gz" -ne 0 ] || [ "$src" -ne 0 ] || [ ! -s "${parts[0]}" ]; then
+    echo "$(date): cloud step: tar failed rc=$rc gzip rc=$gz split rc=$src for $name (stage has $(stage_free_mb) MB free)"
+    rm -f "$STAGE/$name".p[a-z][a-z][a-z]; return 1
   fi
+  if ! cat "${parts[@]}" | gzip -t 2>/dev/null; then
+    echo "$(date): cloud step: $name failed gzip test (${#parts[@]} part(s), stage has $(stage_free_mb) MB free)"
+    rm -f "$STAGE/$name".p[a-z][a-z][a-z]; return 1
+  fi
+  [ "${#parts[@]}" -eq 1 ] && mv "${parts[0]}" "$STAGE/$name"
+  return 0
+}
+
+pack() {   # one retry: a failed gzip test on home-full-claude was seen on 2026-12-01, 12-13 and 12-15 (SSD at 96%)
+  pack_once "$@" && return 0
+  echo "$(date): cloud step: retrying $1 once"
+  pack_once "$@"
 }
 
 # --- full or delta ------------------------------------------------------------------------------------------------
