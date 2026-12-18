@@ -157,6 +157,15 @@ class BalanceRows(unittest.TestCase):
         self.assertGreaterEqual(sum(by_platform.values()) + 2.0, monthly)  # + Getty's 2.0 rise, which has no rows here
         self.assertEqual(monthly, 2.5)
 
+    def test_an_etsy_sale_is_booked_net_of_etsy_fees(self):
+        # Etsy reports the sale price; the seller keeps price less 6.5% + 3% + $0.25 an order (2026-12-18: $24.99 -> $22.37)
+        data = {"2026-12-17": {("etsy", "revenue"): 0.0, ("etsy", "sales"): 0.0},
+                "2026-12-18": {("etsy", "revenue"): 24.99, ("etsy", "sales"): 1.0}}
+        with mock.patch.object(td, "_load_photo_dashboard_module", lambda: fake_photo_module(data)):
+            rows = [r for r in td.photo_balance_rows([]) if r["detail"] == "Etsy"]
+        self.assertEqual([(r["date"], r["gross"], r["net"]) for r in rows], [("2026-12-18", 2499, 2237)])
+        self.assertIn("before Etsy fees", rows[0]["item"])
+
     def test_without_photo_tracking_there_are_no_rows(self):
         with mock.patch.object(td, "_load_photo_dashboard_module", side_effect=FileNotFoundError("none")):
             self.assertEqual(td.photo_balance_rows([]), [])

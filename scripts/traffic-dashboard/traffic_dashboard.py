@@ -6270,13 +6270,25 @@ def photo_balance_rows(listed: list[dict]) -> list[dict]:
         dates = sorted(data)
         out: list[dict] = []
         prev: dict[str, float] = {}
+        prev_sales: dict[str, float] = {}
         for day in dates:
             _t, _s, money_rows = pd.platform_money_asof(data, dates, day)
-            for label, bal, *_rest in money_rows:
+            for label, bal, sal, *_rest in money_rows:
                 bal = bal or 0.0
                 rise = _cents(bal - prev.get(label, 0.0))
                 prev[label] = bal
+                new_sales = max(0, int((sal or 0) - prev_sales.get(label, 0)))
+                prev_sales[label] = sal or 0
                 if rise > 0 and not _photo_platform_has_ledger(label, listed):
+                    if label == "Etsy":
+                        # Etsy's figure is the sale price before Etsy's fees (Dot 12-18: a $24.99 sale was counted as
+                        # $24.99 net). Keep price less 6.5% transaction + 3% processing + $0.25 per order.
+                        n = new_sales or 1
+                        kept = max(0, rise - round(rise * 0.095) - 25 * n)
+                        out.append({"date": day, "source": "Photo licensing", "detail": label,
+                                    "item": f"Etsy sale{'s' if n != 1 else ''}, ${rise / 100:,.2f} before Etsy fees "
+                                            "(6.5% + 3% + $0.25 an order)", "gross": rise, "net": kept})
+                        continue
                     out.append({"date": day, "source": "Photo licensing", "detail": label,
                                 "item": "balance rose (sale not itemised by the platform)", "gross": None,
                                 "net": rise})
