@@ -36,8 +36,9 @@ class BibBuilderCsv(unittest.TestCase):
 
     def test_page_wiring(self):
         t = read_site("tools/bib-builder/index.html")
-        self.assertIn('src="/tools/bib-builder/csv-doi.js"', t)
-        self.assertNotIn("style=", re.sub(r"<script.*?</script>", "", t, flags=re.S).split("<main")[1].split("</main>")[0])
+        # CI stamps ?v=<hash> on assets before the tests run, so allow an optional stamp.
+        self.assertRegex(t, r'src="/tools/bib-builder/csv-doi\.js(\?v=[^"]*)?"')
+        self.assertNotIn("style=", re.sub(r"<script\b.*?</script\s*>", "", t, flags=re.S | re.I).split("<main")[1].split("</main>")[0])
         self.assertIn("Can I turn a CSV export into BibTeX?", t)
         for name in ("Scopus", "IEEE", "Springer"):
             self.assertNotIn(name, t, "database named without a checked real export")
