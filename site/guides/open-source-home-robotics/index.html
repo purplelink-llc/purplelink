@@ -159,6 +159,7 @@
           <h2 id="what-changed-h">What changed</h2>
           <!-- changelog:start -->
           <ul>
+            <li><strong>December 18, 2026, links.</strong> The printing section now links to a new guide on 3D printing parts for home robots.</li>
             <li><strong>December 18, 2026, update.</strong> The Unitree Go2 row now says which models allow your own code: Unitree's comparison table shows none for the AIR and PRO and full support for the EDU. Added photos of the SO-101, LeKiwi and a wrist camera mount from their repositories, two drawn diagrams, and plainer wording throughout.</li>
           <li><strong>December 18, 2026.</strong> First version. Since mid-2026, ROS 2 Kilted Kaiju reached end of life (November 30), Hello Robot replaced Stretch 3 with Stretch 4, NVIDIA's developer FAQ raised the Jetson Orin Nano Super kit to $399, and LeRobot reached version 0.7.1 (December 10).</li>
           </ul>
@@ -312,6 +313,7 @@
           </table>
         </div>
         <p>The SO-101 repository's settings are PLA+, a 0.4 mm nozzle at 0.2 mm layers and 15% infill. For supports, it says to support everywhere but ignore slopes greater than 45 degrees to the horizontal, and to leave supports out of screw holes with horizontal axes. On a P2S, use the 220 × 220 mm files (<code>STL/SO101/Follower/Ender_Follower_SO101.stl</code> and <code>STL/SO101/Leader/Ender_Leader_SO101.stl</code>). They come already oriented to minimize supports, so import them into Bambu Studio without rotating them, pick the P2S printer, 0.4 mm nozzle and PLA+ profiles, and print at 100% scale. Because they are plain STL files, they bring no slicer settings of their own. Print one motor holder first and check that a servo seats in it before you print the rest. If the fit is off, confirm you have the right file and servo first, then look at the slicer, and it costs one part to find out instead of a whole arm. XLeRobot suggests PETG or a tougher PLA for stronger arms, and drying filament first in humid rooms.</p>
+        <p>To change printed parts or design your own (materials for loads and heat, inserts, grippers, and exporting CAD to a robot model), see <a href="/guides/3d-printing-robot-parts/">3D printing parts for home robots</a>.</p>
 
         <h2 id="mac">What works on a Mac</h2>
         <p>An Apple silicon Mac covers the first path from assembly through training ACT. It does not run CUDA, so the large models and NVIDIA's simulators need a machine with a supported NVIDIA GPU, local or rented. Each tool lists its own supported operating systems.</p>
@@ -532,6 +534,7 @@ lerobot-edit-dataset --repo_id local/block_to_bin --root "$HOME/robot-data/block
       <nav class="tool-related" aria-label="Related guides">
         <h2>Related guides</h2>
         <ul>
+          <li><a href="/guides/3d-printing-robot-parts/">3D printing parts for home robots</a></li>
           <li><a href="/guides/">All guides</a></li>
         </ul>
       </nav>

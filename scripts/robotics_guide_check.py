@@ -8,7 +8,7 @@ repositories. It changes nothing: it prints a report (and writes JSON with
 --json PATH) that the weekly job uses to decide what to edit.
 
 Exit code is 0 unless --strict is given and something needs attention.
-Usage: python3 scripts/robotics_guide_check.py [--json out.json] [--no-links] [--strict]
+Usage: python3 scripts/robotics_guide_check.py [--manifest path.json] [--json out.json] [--no-links] [--strict]
 """
 from __future__ import annotations
 
@@ -128,13 +128,15 @@ def watch_releases(repos: list[str], since: dt.date) -> list[dict]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--manifest", default=str(MANIFEST), help="manifest to check (default: the robotics guide's); its 'page' key names the page")
     ap.add_argument("--json", help="write the full report as JSON to this path")
     ap.add_argument("--no-links", action="store_true", help="skip the page link check")
     ap.add_argument("--since-days", type=int, default=8, help="window for new releases in watched repos")
     ap.add_argument("--strict", action="store_true", help="exit 1 when anything changed or broke")
     a = ap.parse_args()
 
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    manifest_path = Path(a.manifest)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     page = ROOT / manifest["page"]
     with cf.ThreadPoolExecutor(8) as ex:
         items = list(ex.map(check_item, manifest["items"]))
@@ -152,7 +154,7 @@ def main() -> int:
     manual = [i for i in items if i["status"] == "manual"]
     broken = [l for l in links if l["status"] == "broken"]
     blocked = [l for l in links if l["status"] == "blocked"]
-    print(f"Robotics guide check {report['run']}")
+    print(f"Guide check ({manifest['page']}) {report['run']}")
     print(f"Facts: {len(items)} tracked, {len(changed)} changed, {len(unreadable)} unreadable, {len(manual)} to re-read by hand")
     for i in changed:
         print(f"  CHANGED  {i['label']}: page shows {i['shown']!r}, source now {i.get('found', 'no longer contains ' + repr(i.get('expect')))}  {i['url']}")
