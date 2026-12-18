@@ -158,6 +158,7 @@
         <section class="guide-changelog" id="what-changed" aria-labelledby="what-changed-h">
           <h2 id="what-changed-h">What changed</h2>
           <!-- changelog:start -->
+          <li><strong>December 18, 2026, folding.</strong> Added a worked example on towel folding with two SO-101 arms, with success rates for seven policies computed from the ArmnetBench dataset.</li>
           <ul>
             <li><strong>December 18, 2026, update.</strong> The Unitree Go2 row now says which models allow your own code: Unitree's comparison table shows none for the AIR and PRO and full support for the EDU. Added photos of the SO-101, LeKiwi and a wrist camera mount from their repositories, two drawn diagrams, and plainer wording throughout.</li>
           <li><strong>December 18, 2026.</strong> First version. Since mid-2026, ROS 2 Kilted Kaiju reached end of life (November 30), Hello Robot replaced Stretch 3 with Stretch 4, NVIDIA's developer FAQ raised the Jetson Orin Nano Super kit to $399, and LeRobot reached version 0.7.1 (December 10).</li>
@@ -177,6 +178,7 @@
             <li><a href="#train">How to train your first policy, step by step</a></li>
             <li><a href="#models">Open models, from ACT to vision-language-action</a></li>
             <li><a href="#data">Datasets and sim-to-real</a></li>
+            <li><a href="#folding">Worked example: a towel-folding robot</a></li>
             <li><a href="#off-the-shelf">Robots you can buy that are open or hackable</a></li>
             <li><a href="#integrations">Home Assistant, voice and LLM control</a></li>
             <li><a href="#troubleshooting">Common problems</a></li>
@@ -423,6 +425,34 @@ lerobot-edit-dataset --repo_id local/block_to_bin --root "$HOME/robot-data/block
         </ul>
         <p>Sim-to-real means training in simulation and running the result on the real robot. MuJoCo Playground's SO-101 pick-cube task is a beginner example on the same arm, because its README reports a policy trained in simulation and deployed to the physical arm. LeRobot's HIL-SERL tutorial (human-in-the-loop reinforcement learning) is an advanced step for after imitation learning works. The robot practises a short task on its own while you take over with a keyboard or gamepad when it goes wrong, and your corrections become training data. It needs an NVIDIA GPU, a URDF file for the arm, a way to mark success (by key press or a trained reward classifier) and a reset between tries, and LeRobot suggests tasks that finish within 5 to 10 seconds.</p>
 
+        <h2 id="folding">Worked example: a towel-folding robot</h2>
+        <p>A home robot can learn to fold one towel laid on a table. Folding a basket of mixed laundry is still a research problem. Cloth is a deformable object (it changes shape every time it is touched), so the robot cannot rely on fixed grasp points, and a fold needs two arms working together. The clearest public evidence at hobby scale is <a href="https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_bimanual_so101" rel="noopener">ArmnetBench v0.1</a> (Apache-2.0), which ran seven policies on two SO-101 arms folding the same brown tea towel and labelled every attempt.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Tea-towel folding on two SO-101 arms, from ArmnetBench's per-attempt labels, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Policy</th><th class="u-th" scope="col">Successes</th><th class="u-th" scope="col">Rate</th><th class="u-th" scope="col">95% range</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell">pi0.5</td><td class="u-cell">21 of 30</td><td class="u-cell">70%</td><td class="u-cell">52% to 83%</td></tr>
+              <tr><td class="u-cell">pi0</td><td class="u-cell">15 of 30</td><td class="u-cell">50%</td><td class="u-cell">33% to 67%</td></tr>
+              <tr><td class="u-cell">Diffusion Policy</td><td class="u-cell">15 of 30</td><td class="u-cell">50%</td><td class="u-cell">33% to 67%</td></tr>
+              <tr><td class="u-cell">GR00T N1.7</td><td class="u-cell">4 of 30</td><td class="u-cell">13%</td><td class="u-cell">5% to 30%</td></tr>
+              <tr><td class="u-cell">MolmoAct 2</td><td class="u-cell">6 of 60</td><td class="u-cell">10%</td><td class="u-cell">5% to 20%</td></tr>
+              <tr><td class="u-cell">SmolVLA</td><td class="u-cell">5 of 60</td><td class="u-cell">8%</td><td class="u-cell">4% to 18%</td></tr>
+              <tr><td class="u-cell">ACT</td><td class="u-cell">3 of 60</td><td class="u-cell">5%</td><td class="u-cell">2% to 14%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Every policy was trained or fine-tuned on the same 50 teleoperated demonstrations, and folds the benchmark labelled suboptimal count as failures here. I computed the rates and the Wilson ranges from the dataset's episode table. The table supports three observations. First, ACT, the first policy this guide recommends for the block task, succeeded in 3 of 60 tries, so 50 demonstrations are not enough for cloth with a policy trained from scratch. Second, the pretrained pi0.5 and pi0 models did best. However, openpi lists more than 22.5 GB of GPU memory to fine-tune pi0 with LoRA, so that step needs a rented GPU. Third, the ranges overlap at 30 tries, so pi0.5 leads Diffusion Policy and pi0 by a margin the data cannot pin down. Taken together, the results suggest that a two-arm towel fold is a realistic second project once the block task works.</p>
+        <p>The hardware is two SO-101 pairs, about $460 in parts from the repository's list, plus three cameras. ArmnetBench used a camera on each wrist and one overhead. LeRobot 0.7.1 drives two arms as one robot with the <code>bi_so_follower</code> and <code>bi_so_leader</code> types, and each arm takes its own port and motion limit.</p>
+        <pre><code>lerobot-teleoperate --robot.type=bi_so_follower --robot.id=bimanual_follower --robot.left_arm_config.port=/dev/tty.usbmodemLEFT --robot.right_arm_config.port=/dev/tty.usbmodemRIGHT --robot.left_arm_config.max_relative_target=5.0 --robot.right_arm_config.max_relative_target=5.0 --teleop.type=bi_so_leader --teleop.id=bimanual_leader --teleop.left_arm_config.port=/dev/tty.usbmodemLEFTLEADER --teleop.right_arm_config.port=/dev/tty.usbmodemRIGHTLEADER --display_data=true</code></pre>
+        <ol>
+          <li><strong>Fix the task.</strong> Use one towel of one size, start it flat on a marked spot, and fold it the same way every time (for example, in half twice). ArmnetBench's 50 reference demonstrations average about 34 seconds each (33,650 frames at 20 frames per second).</li>
+          <li><strong>Test your training setup on public data first.</strong> ArmnetBench's reference set, <a href="https://huggingface.co/datasets/villekuosmanen/armnetbench_fold_tea_towel" rel="noopener">villekuosmanen/armnetbench_fold_tea_towel</a> (Apache-2.0, 50 episodes), trains on the same arm type. Its cameras and table are not yours, so record your own demonstrations before you run a policy on your arms.</li>
+          <li><strong>Record at least 50 demonstrations, then train two policies.</strong> Train Diffusion Policy and fine-tune pi0.5, the two that did best here, on a rented GPU. Keep the motion limits from the safety section on both arms.</li>
+          <li><strong>Grade it like the block task.</strong> Run 20 or more tries with the towel shifted and rotated a little each time, and report the successes with their 95% range.</li>
+        </ol>
+        <p>Larger folding projects show how much data varied clothing takes. <a href="https://huggingface.co/datasets/lerobot/high_quality_folding" rel="noopener">lerobot/high_quality_folding</a> (Apache-2.0) holds 1,200 folding episodes, about 30 hours at 30 frames per second, recorded on two OpenArm arms. openpi's pi0-ALOHA-towel checkpoint folds varied towels on ALOHA robots, which are a different arm from the SO-101. Physical Intelligence's <a href="https://arxiv.org/abs/2410.24164" rel="noopener">pi0 paper</a> describes a laundry policy that takes clothes from a dryer, carries them to a table and folds each item, after fine-tuning on high-quality data from its own robots. That full chain (picking from a pile, flattening and recognizing each garment) is beyond a home build today.</p>
+
         <h2 id="off-the-shelf">Robots you can buy that are open or hackable</h2>
         <div class="u-scroll-x">
           <table class="u-table-wide">
@@ -507,6 +537,7 @@ lerobot-edit-dataset --repo_id local/block_to_bin --root "$HOME/robot-data/block
               <tr><td class="u-cell">LeRobot datasets on the Hub</td><td class="u-cell">90,710</td><td class="u-cell"><a href="https://huggingface.co/datasets?other=LeRobot" rel="noopener">Hugging Face</a></td><td class="u-cell">2026-12-18</td></tr>
               <tr><td class="u-cell">RTX 4090 rental</td><td class="u-cell">$0.89 an hour</td><td class="u-cell"><a href="https://www.runpod.io/pricing" rel="noopener">RunPod</a></td><td class="u-cell">2026-12-18</td></tr>
               <tr><td class="u-cell">TurtleBot 4 Lite</td><td class="u-cell">$1,754</td><td class="u-cell"><a href="https://www.robotshop.com/products/clearpath-robotics-turtlebot-4-lite-mobile-robot" rel="noopener">RobotShop</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">ArmnetBench towel fold, pi0.5</td><td class="u-cell">21 of 30</td><td class="u-cell"><a href="https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_bimanual_so101" rel="noopener">Hugging Face</a></td><td class="u-cell">2026-12-18</td></tr>
               <tr><td class="u-cell">Unitree Go2 AIR</td><td class="u-cell">$1,600</td><td class="u-cell"><a href="https://www.unitree.com/go2" rel="noopener">Unitree</a></td><td class="u-cell">2026-12-18</td></tr>
               <tr><td class="u-cell">Unitree G1</td><td class="u-cell">$13.5K</td><td class="u-cell"><a href="https://www.unitree.com/g1" rel="noopener">Unitree</a></td><td class="u-cell">2026-12-18</td></tr>
               <tr><td class="u-cell">Stretch 4</td><td class="u-cell">$29,950</td><td class="u-cell"><a href="https://www.hello-robot.com/purchase" rel="noopener">Hello Robot</a></td><td class="u-cell">2026-12-18</td></tr>
