@@ -23,6 +23,7 @@
     {"id": "lerobot-datasets", "label": "LeRobot datasets on the Hub", "shown": "90,710", "kind": "manual", "url": "https://huggingface.co/datasets?other=LeRobot", "checked": "2026-12-18"},
     {"id": "runpod-4090", "label": "RTX 4090 rental", "shown": "$0.89 an hour", "kind": "manual", "url": "https://www.runpod.io/pricing", "checked": "2026-12-18"},
     {"id": "turtlebot4-lite", "label": "TurtleBot 4 Lite", "shown": "$1,754", "kind": "manual", "url": "https://www.robotshop.com/products/clearpath-robotics-turtlebot-4-lite-mobile-robot", "checked": "2026-12-18"},
+    {"id": "armnetbench-towel", "label": "ArmnetBench towel fold, pi0.5", "shown": "21 of 30", "kind": "manual", "url": "https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_bimanual_so101", "checked": "2026-12-18"},
     {"id": "go2", "label": "Unitree Go2 AIR", "shown": "$1,600", "kind": "manual", "url": "https://www.unitree.com/go2", "checked": "2026-12-18"},
     {"id": "g1", "label": "Unitree G1", "shown": "$13.5K", "kind": "manual", "url": "https://www.unitree.com/g1", "checked": "2026-12-18"},
     {"id": "stretch4", "label": "Stretch 4", "shown": "$29,950", "kind": "page_contains", "url": "https://www.hello-robot.com/purchase", "expect": "29,950", "checked": "2026-12-18"},
