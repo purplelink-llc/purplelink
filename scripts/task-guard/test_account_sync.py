@@ -108,3 +108,44 @@ def test_dry_run_changes_nothing(sync, capsys):
     assert b.is_symlink()
     assert "would repair symlinked folder" in capsys.readouterr().out
     assert log_lines(sync) == []
+
+
+def test_malformed_task_list_is_not_spread(sync):
+    """2026-12-18: {"scheduledTasks":[{}]} parsed as JSON, so it used to overwrite every good copy."""
+    a, b, c = (sync.root / f for f in sync.FOLDERS)
+    (sync.tasks / "x").mkdir()
+    (sync.tasks / "x" / "SKILL.md").write_text("s")
+    old = time.time() - 3600
+    for d in (b, c):
+        put(d / "scheduled-tasks.json", '{"scheduledTasks":[{"id":"x"}]}', old)
+    put(a / "scheduled-tasks.json", '{"scheduledTasks":[{}]}')
+    assert sync.run(str(sync.root), str(sync.tasks)) == 1
+    for d in (b, c):
+        assert '"x"' in (d / "scheduled-tasks.json").read_text()
+    assert any("malformed" in l for l in log_lines(sync))
+
+
+def test_write_after_scan_is_not_overwritten(sync, monkeypatch):
+    a, b, _ = (sync.root / f for f in sync.FOLDERS)
+    put(a / "local_s1.json", '{"v":1}')
+    put(b / "local_s1.json", '{"v":0}', time.time() - 3600)
+    real = sync.files_under
+
+    def scan_then_app_writes(d):
+        out = real(d)
+        if d == str(b):
+            time.sleep(0.01)
+            (b / "local_s1.json").write_text('{"v":2}')
+        return out
+
+    monkeypatch.setattr(sync, "files_under", scan_then_app_writes)
+    sync.run(str(sync.root), str(sync.tasks))
+    assert (b / "local_s1.json").read_text() == '{"v":2}'
+
+
+def test_repair_stopped_between_unlink_and_rename_is_finished(sync):
+    b = sync.root / sync.FOLDERS[1]
+    put(b / "local_s1.json", "{}")
+    b.rename(str(b) + ".repair-tmp")
+    sync.run(str(sync.root), str(sync.tasks))
+    assert (b / "local_s1.json").exists() and not os.path.exists(str(b) + ".repair-tmp")
