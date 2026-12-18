@@ -3526,8 +3526,11 @@ class Office:
                 rid = res["owner"]
                 self._worker(rid)
                 if self._lin_on() and not self.lin.can_run(p.get("root")):
-                    raise ValueError("this proposal's chain has used its budget of follow-up runs; approving it would "
-                                     "not reset that. Give the work to a worker as a task to authorize more")
+                    # Ben's click is the authorization the used-up chain asks for (2026-12-18: he clicked approve
+                    # ten times and the card kept coming back). The work starts as its own chain, like a
+                    # standalone proposal; the old chain stays used up, so nothing automatic gains runs.
+                    self.log(ev="proposal-new-chain", id=pid, old_root=p.get("root"))
+                    p["root"] = None
                 p["status"], p["role"], p["owner"], p["owner_why"] = "approved", rid, rid, res["why"]
             elif action == "reject":
                 p["status"] = "rejected"
