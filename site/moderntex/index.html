@@ -244,7 +244,7 @@
           <span class="product-status product-status-live">Free 7-day trial · $19.99 to keep · v3.5.0</span>
         </div>
         <h1 class="app-hero-name">ModernTex</h1>
-        <p class="app-hero-tagline">A native macOS LaTeX editor for researchers. It has multi-file editing, a synchronized PDF preview, and the full academic manuscript workflow in one app.</p>
+        <p class="app-hero-tagline">A Mac LaTeX editor for journal articles and dissertations. Find a reference by author or title, read compile errors in plain language, and check the manuscript before you submit. It compiles on your Mac, with no account.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" href="/.netlify/functions/moderntex-download?trial=1">Download the free trial</a>
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">Buy ModernTex, $19.99</button>
@@ -252,7 +252,6 @@
         <!-- trial-pair:start --><p class="buy-pair" id="trial-pair" hidden><button type="button" class="buy-pair-btn" id="trial-pair-buy" data-track="home_cta" data-track-meta="trial-pair">Or get ModernTex with ModernPaper as a pair, 25% off.</button></p><!-- trial-pair:end -->
         <p class="buy-assurance">Checkout shows your local currency. Updates are included forever, and a refund takes one email within 14 days.</p>
         <!-- release-proof:start --><p class="buy-proof buy-releases">70 updates since launch on September 4. The latest, 3.5.0, came out December 5. <a href="#changelog">See every update</a></p><!-- release-proof:end -->
-        <p class="buy-suite">Or get it with ten other Mac apps in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-buy">Mac Suite</a>, $99.99 once.</p>
         <!-- send-to-mac:start -->
         <form class="send-to-mac" data-send-to-mac data-product="moderntex" hidden novalidate aria-labelledby="s2m-head">
           <p class="send-to-mac-head" id="s2m-head">On Windows or a phone? ModernTex runs on a Mac, so I can email you the download link to open there.</p>
@@ -268,8 +267,6 @@
           <p class="trial-remind-note"><a href="/.netlify/functions/moderntex-download?trial=1" data-s2m-anyway>Download the disk image here anyway</a> · <a href="/privacy/#send-to-mac">Privacy</a></p>
         </form>
         <!-- send-to-mac:end -->
-        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=moderntex#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
-        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with ModernPaper and Tapefolio in the <a href="/products/?set=academic&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=moderntex-academic" data-track="home_cta" data-track-meta="pairs-moderntex-academic">Academic set</a>, 40% off all three.</p><!-- pairs-well:end -->
         <p class="buy-proof"><span class="buy-proof-quote">&ldquo;Because you&rsquo;re an academic you know the game and it shows in your products.&rdquo;</span> Michael, biologist at Wake Forest University. <a href="#customers">More from customers</a></p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <form class="trial-remind" data-trial-signup hidden novalidate>
@@ -398,6 +395,26 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         <figcaption>The same kind of mistake in the app, captured from ModernTex 3.4.2 on an invented paper: a mistyped <code>\lambda</code>, then the fix and a clean build. While a build fails, the PDF pane keeps the last good PDF and says so. The button in the note makes the change for you.</figcaption>
       </figure>
       <button type="button" class="btn btn-ghost fix-replay" data-motion-replay hidden>Replay the example</button>
+    </section>
+
+    <section class="features-section" id="switching" aria-labelledby="switching-h">
+      <div class="features-header">
+        <h2 id="switching-h">Coming from another editor</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-item">
+          <h3>From Overleaf</h3>
+          <p>Bring the project over as a zip, or as a Git clone if your Overleaf plan has Git. It builds on your Mac, so there is no compile timeout. There is no real-time co-editing, so a co-author can stay in Overleaf. <a href="#coauthors">How that works</a>, and <a href="#vs-overleaf">the comparison</a>.</p>
+        </div>
+        <div class="feature-item">
+          <h3>From TeXShop or TeXstudio</h3>
+          <p>Open the same folder; there is nothing to convert. What changes is plain-language errors, bibliography search by author or title, and submission checks. It is Mac only. <a href="#vs-free-editors">The comparison</a>.</p>
+        </div>
+        <div class="feature-item">
+          <h3>From VS Code</h3>
+          <p>VS Code with LaTeX Workshop is free and very configurable. ModernTex is for people who want build, PDF, bibliography and submission checks to work without setting anything up. If you like building your own setup, stay where you are. <a href="/guides/best-mac-latex-editors/#hands-on">What I tested</a>.</p>
+        </div>
+      </div>
     </section>
 
     <section class="screenshots-section mt-pair-section" aria-labelledby="new21-h">
@@ -598,25 +615,6 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
       <p class="mt-not-for"><strong>Not the right fit if</strong> several co-authors need to type in the same document at the same moment (keep Overleaf for that draft), you work on Windows, Linux or an iPad, or you would rather not have a TeX distribution on your Mac. ModernTex was first released in September 2026, so it has less of a track record than TeXShop or Texifier. The <a href="/guides/best-mac-latex-editors/">comparison of Mac LaTeX editors</a> covers the alternatives.</p>
     </section>
 
-    <section class="features-section" id="switching" aria-labelledby="switching-h">
-      <div class="features-header">
-        <h2 id="switching-h">Coming from another editor</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>From Overleaf</h3>
-          <p>Bring the project over as a zip, or as a Git clone if your Overleaf plan has Git. It builds on your Mac, so there is no compile timeout. There is no real-time co-editing, so a co-author can stay in Overleaf. <a href="#coauthors">How that works</a>, and <a href="#vs-overleaf">the comparison</a>.</p>
-        </div>
-        <div class="feature-item">
-          <h3>From TeXShop or TeXstudio</h3>
-          <p>Open the same folder; there is nothing to convert. What changes is plain-language errors, bibliography search by author or title, and submission checks. It is Mac only. <a href="#vs-free-editors">The comparison</a>.</p>
-        </div>
-        <div class="feature-item">
-          <h3>From VS Code</h3>
-          <p>VS Code with LaTeX Workshop is free and very configurable. ModernTex is for people who want build, PDF, bibliography and submission checks to work without setting anything up. If you like building your own setup, stay where you are. <a href="/guides/best-mac-latex-editors/#hands-on">What I tested</a>.</p>
-        </div>
-      </div>
-    </section>
 
     <section class="features-section bg-purple-xlight" id="speech" aria-labelledby="speech-h">
       <h2 id="speech-h">Hear your manuscript, and dictate into it</h2>
@@ -793,6 +791,14 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         <button type="submit">Tell me about major releases</button>
       </form>
       <p class="waitlist-fine-print">Your email is used for release notes and nothing else. <a href="/privacy/">Privacy Policy</a> · <a href="/blog/the-latex-editor-academics-want/">Why ModernTex →</a></p>
+    </section>
+
+    <section class="specs-section" id="more-apps" aria-labelledby="more-apps-h">
+      <h2 id="more-apps-h">With other Purplelink apps</h2>
+      <p class="buy-suite">ModernTex is also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-buy">Mac Suite</a> with ten other Mac apps, $99.99 once.</p>
+      <!-- bundle-lines:here -->
+      <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=moderntex#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+      <!-- pairs-well:start --><p class="buy-bundle">Pairs well with ModernPaper and Tapefolio in the <a href="/products/?set=academic&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=moderntex-academic" data-track="home_cta" data-track-meta="pairs-moderntex-academic">Academic set</a>, 40% off all three.</p><!-- pairs-well:end -->
     </section>
 
     <section class="specs-section" id="departments" aria-labelledby="departments-h">
