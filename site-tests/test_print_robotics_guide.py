@@ -1,6 +1,6 @@
 """The 3D printing for home robots guide and its weekly-check manifest stay in sync.
 
-The weekly job (scripts/robotics_guide_check.py --manifest ...) re-reads every fact listed in
+The weekly job (scripts/print_robotics_guide_check.py) re-reads every fact listed in
 scripts/data/print_robotics_guide_sources.json. These tests make sure each tracked fact is
 actually shown in the page's Last checked table, with the same source link, and that the
 change log the job appends to still has its markers.
