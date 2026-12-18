@@ -1760,5 +1760,37 @@
   },
   "upload": "api",
   "abtest": "queued"
+ },
+ {
+  "slug": "howto-delete-blank-pages-pdf",
+  "app": "modernpaper",
+  "date": "2026-12-18",
+  "title": "Remove blank pages from a scanned PDF on Mac (Preview can't)",
+  "long_id": "jUJBhH0Olao",
+  "short_id": "nsfWRrWPd_U",
+  "link_arm": "A",
+  "link_utm_content": "howto-delete-blank-pages-pdf",
+  "short_utm_content": "howto-delete-blank-pages-pdf-short",
+  "affiliate": null,
+  "sources": [
+   "https://discourse.devontechnologies.com/t/automatically-delete-blank-pages/17040",
+   "https://forums.macrumors.com/threads/document-scanner-with-feeder.2244232/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "jUJBhH0Olao",
+    "caption_id": "AUieDaaht4bfFy4x_Cw6nXyoAEiYl_C0k_hZPSBzQ79TgfYGwLeNaF0r"
+   },
+   "short": {
+    "video_id": "nsfWRrWPd_U",
+    "caption_id": "AUieDaYWL_xIxXUVIHvpPxX2DchJDL38-O6idjBKG-CAz2rWL7rYcY3H"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-delete-blank-pages-pdf-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
  }
 ]

@@ -280,8 +280,8 @@
    "free_mac_fix": false,
    "modernpaper": "Pages > Delete Blank Pages (lists them first; Edit > Undo puts them back)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 15,
