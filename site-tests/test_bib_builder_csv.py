@@ -1,14 +1,39 @@
 """BibTeX Builder CSV loader: parses quoted fields, a BOM, header variants, and stays in the browser."""
 import json
-import re
 import shutil
 import subprocess
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
 from common import ROOT, read_site
 
 JS = ROOT / "site/tools/bib-builder/csv-doi.js"
 FIX = Path(__file__).resolve().parent / "fixtures" / "bib_builder_csv.csv"
+
+
+class _MainStyles(HTMLParser):
+    """Collects tags inside <main> that carry a style attribute (an HTML parser, not a regex)."""
+
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.found = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "main":
+            self.depth += 1
+        if self.depth and any(k == "style" for k, _ in attrs):
+            self.found.append(tag)
+
+    def handle_endtag(self, tag):
+        if tag == "main" and self.depth:
+            self.depth -= 1
+
+
+def _inline_styles_in_main(html):
+    p = _MainStyles()
+    p.feed(html)
+    return p.found
 
 
 def run_node(expr):
@@ -38,7 +63,7 @@ class BibBuilderCsv(unittest.TestCase):
         t = read_site("tools/bib-builder/index.html")
         # CI stamps ?v=<hash> on assets before the tests run, so allow an optional stamp.
         self.assertRegex(t, r'src="/tools/bib-builder/csv-doi\.js(\?v=[^"]*)?"')
-        self.assertNotIn("style=", re.sub(r"<script\b.*?</script\s*>", "", t, flags=re.S | re.I).split("<main")[1].split("</main>")[0])
+        self.assertEqual(_inline_styles_in_main(t), [])
         self.assertIn("Can I turn a CSV export into BibTeX?", t)
         for name in ("Scopus", "IEEE", "Springer"):
             self.assertNotIn(name, t, "database named without a checked real export")
