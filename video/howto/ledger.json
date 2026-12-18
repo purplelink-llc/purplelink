@@ -1791,6 +1791,38 @@
    "utm_content": "howto-delete-blank-pages-pdf-reel"
   },
   "upload": "api",
+  "abtest": "dropped 2026-12-18"
+ },
+ {
+  "slug": "howto-bibtex-repeated-entry-duplicate-key",
+  "app": "vitae",
+  "date": "2026-12-18",
+  "title": "BibTeX Repeated entry on Mac (find the duplicate key in your .bib)",
+  "long_id": "Z60jM_rjJGw",
+  "short_id": "tApjrvIYCXQ",
+  "link_arm": "A",
+  "link_utm_content": "howto-bibtex-repeated-entry-duplicate-key",
+  "short_utm_content": "howto-bibtex-repeated-entry-duplicate-key-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.zotero.org/discussion/comment/397161",
+   "https://forums.zotero.org/discussion/comment/308363"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Z60jM_rjJGw",
+    "caption_id": "AUieDaZaGo26P-SnYotzwDBePRNk2H--LVCWOClgJilw3KuLgxkDB4Gd"
+   },
+   "short": {
+    "video_id": "tApjrvIYCXQ",
+    "caption_id": "AUieDaapSse4CNmMkUWTYwnD9WcGoKK9VlelwpoT7Ckj8pcH6p3JG0oz"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-bibtex-repeated-entry-duplicate-key-reel"
+  },
+  "upload": "api",
   "abtest": "queued"
  }
 ]
