@@ -10,6 +10,8 @@ pages). No deadline, no countdown, no "limited" wording.
 
 The line sits between the bundle-nudge markers, after the last line that belongs to the buy buttons (the
 send-to-mac block, else the .buy-suite sentence, else the .buy-assurance line, else the app-hero-actions div).
+A page that carries the HERE marker gets both lines right after the marker instead, so it can keep its hero to the
+buy buttons alone (ModernTex since 2026-12-17: the lines sit in its "With other Purplelink apps" section).
 
   python3 scripts/apply_bundle_nudge.py           # rewrite in place
   python3 scripts/apply_bundle_nudge.py --check   # exit 1 if any page is out of date
@@ -26,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 BUNDLE_JS = SITE / "suite" / "bundle.js"
 START = "<!-- bundle-nudge:start -->"
+HERE = "<!-- bundle-lines:here -->"
 END = "<!-- bundle-nudge:end -->"
 
 # page slug -> part key (every app page in the Suite)
@@ -131,6 +134,13 @@ def render(text: str, slug: str, line: str | None, rel: str, tiers: dict | None 
     text = PAIRS_BLOCK.sub("", text, count=1)
     if line is None:
         return text
+    here = re.search(r"([ \t]*)" + re.escape(HERE) + r"\n", text)
+    if here:
+        pad = here.group(1)
+        out = pad + markup(slug, line) + "\n" if slug in PAGES else ""
+        if tiers and slug in PAIRS:
+            out += pad + pairs_markup(slug, tiers) + "\n"
+        return text[: here.end()] + out + text[here.end():]
     actions = ACTIONS.search(text)
     if not actions:
         raise SystemExit(f"{rel}: no app-hero-actions div")

@@ -1514,6 +1514,9 @@ dd {
   color: var(--muted);
 }
 
+/* The ModernTex page keeps its hero to the buy buttons; the Suite and bundle lines sit in its own section at body size. */
+#more-apps :is(.buy-suite, .buy-bundle) { margin: 0 0 10px; max-width: 65ch; font-size: 1rem; line-height: 1.6; color: var(--ink); }
+
 /* The pair option under the Buy button when the app's Buy link sent the visitor (site/moderntex/trial-pair.js). */
 .buy-pair { margin: 4px 0 0; font-size: 0.88rem; line-height: 1.55; }
 .buy-pair[hidden] { display: none; }

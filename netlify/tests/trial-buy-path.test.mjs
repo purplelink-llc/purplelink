@@ -158,12 +158,17 @@ test("/moderntex/buy/ is noindex, loads analytics before its own script, and aut
 const suiteCents = Number(checkoutSrc.match(/"app-suite":\s+\{ amount: (\d+),/)[1]);
 const suitePrice = `$${(suiteCents / 100).toFixed(2)}`;
 
-test("the Suite sentence sits right under the ModernTex buy buttons and uses the catalog price", () => {
+// Since 2026-12-17 the ModernTex hero carries the buy buttons alone; the Suite and bundle lines sit in its
+// "With other Purplelink apps" section further down (a GSC/funnel review found no Suite or bundle checkout started
+// from this page in 60 days).
+test("the Suite sentence sits in the ModernTex 'With other Purplelink apps' section and uses the catalog price", () => {
   const html = read("site/moderntex/index.html");
-  const at = html.indexOf('id="checkout-btn"');
+  const hero = html.slice(html.indexOf('class="app-hero"'), html.indexOf('class="app-hero-window'));
+  assert.ok(!hero.includes('class="buy-suite"') && !hero.includes("bundle-nudge:start"), "not in the hero");
+  const sec = html.indexOf('id="more-apps"');
   const sentence = html.match(/<p class="buy-suite">(.*?)<\/p>/s);
   assert.ok(sentence, "buy-suite paragraph present");
-  assert.ok(html.indexOf('class="buy-suite"') > at && html.indexOf('class="buy-suite"') - at < 800, "directly under the buttons");
+  assert.ok(sec > 0 && html.indexOf('class="buy-suite"') > sec && html.indexOf('class="buy-suite"') - sec < 400, "inside #more-apps");
   assert.ok(sentence[1].includes(`${suitePrice} once`), `says ${suitePrice}`);
   assert.ok(sentence[1].includes('href="/suite/?utm_source=purplelink'));
 });
