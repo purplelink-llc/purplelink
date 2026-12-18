@@ -3883,6 +3883,14 @@ main h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
 .post-body .page-toc ol ol li { margin: 3px 0; }
 .post-body .page-toc a { color: var(--purple); text-decoration: none; }
 .post-body .page-toc a:hover { text-decoration: underline; }
+/* Living guides: dated change log and glossary (guides/open-source-home-robotics) */
+.post-body .guide-changelog { margin: 1.6rem 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in oklch, var(--purple) 4%, var(--bg)); }
+.post-body .guide-changelog h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.post-body .guide-changelog ul { margin: 0; }
+.post-body .guide-glossary { margin: 1rem 0 1.6rem; }
+.post-body .guide-glossary dt { margin-top: 0.9em; font-weight: 700; color: var(--ink); }
+.post-body .guide-glossary dd { margin: 0.2em 0 0; color: var(--muted); }
+.post-body .u-table-wide caption { caption-side: top; margin-bottom: 8px; text-align: left; color: var(--muted); font-size: 0.85rem; }
 
 /* ─── 404: a way back into the site ───────────────────────────────────── */
 
