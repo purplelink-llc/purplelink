@@ -1708,9 +1708,12 @@ class Office:
                   "/api/backlog/add": "backlog add", "/api/backlog/remove": "backlog drop",
                   "/api/backlog/move": "backlog move", "/api/queue/approve": "queue approve",
                   "/api/queue/reject": "queue reject", "/api/create/retire": "retire worker",
-                  "/api/swarm/approve": "swarm approve", "/api/swarm/stop": "swarm stop"}
+                  "/api/swarm/approve": "swarm approve", "/api/swarm/stop": "swarm stop",
+                  "/api/done/approve": "done approve", "/api/done/reject": "done reject", "/api/done/followup": "done follow-up",
+                  "/api/proposals/approve": "proposal approve", "/api/proposals/reject": "proposal reject",
+                  "/api/perm/once": "permission once", "/api/perm/always": "permission always",
+                  "/api/perm/deny": "permission deny"}
     AUDIT_EVENTS = {"ben": None, "role-edit": "role edit", "role-revert": "role revert", "create-worker": "new worker",
-                    "done-approve": "done approve", "proposal-approve": "proposal approve", "perm-grant": "permission grant",
                     "file": "file attached"}
 
     def audit_note(self, path, body):
@@ -1719,7 +1722,7 @@ class Office:
         act = self.AUDIT_ACTS.get(path)
         if not act or not isinstance(body, dict):
             return
-        text = body.get("text") or body.get("task") or body.get("reason") or ""
+        text = body.get("text") or body.get("task") or body.get("reason") or body.get("pattern") or ""
         extra = {}
         if path == "/api/hold":
             extra["on"] = bool(body.get("on", True))
@@ -1751,7 +1754,7 @@ class Office:
             act = e.get("act") if ev == "ben" else self.AUDIT_EVENTS[ev]
             out.append({"t": e.get("t"), "act": act, "role": e.get("role"),
                         "text": chats.clip(chats.mask(str(e.get("text") or e.get("pattern") or e.get("version") or e.get("name") or "")), 160),
-                        "on": e.get("on")})
+                        "on": e.get("on"), "id": e.get("id") if ev == "ben" else None})
             if len(out) >= max(1, min(int(limit), 500)):
                 break
         return {"events": out}

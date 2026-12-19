@@ -102,8 +102,13 @@
     if (st.tab === "chats" && st.sel) loadChat(st.sel, true);
     if (st.tab === "backlog") loadBacklog();
   }
+  const PLACEHOLDER = { chats: "Search chats", roles: "Search roles", backlog: "Search the backlog", audit: "Search activity" };
   function setTab(tab) {
+    st.qs = st.qs || {};
+    if (st.tab) st.qs[st.tab] = $("chats-search").value;
     st.tab = tab;
+    $("chats-search").value = st.qs[tab] !== undefined ? st.qs[tab] : tab === "chats" ? (LS.getItem("office.chats.q") || "") : "";
+    st.q = $("chats-search").value;
     for (const b of root.querySelectorAll(".ws-tabs [data-tab]")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
     $("chats-body").dataset.section = tab;
     $("chats-chatpane").hidden = tab !== "chats";
@@ -111,7 +116,8 @@
     $("backlog-pane").hidden = tab !== "backlog";
     $("audit-pane").hidden = tab !== "audit";
     $("chats-filters").hidden = tab !== "chats";
-    $("chats-search").placeholder = tab === "chats" ? "Search chats" : tab === "roles" ? "Search roles" : "Search the backlog";
+    $("chats-search").placeholder = PLACEHOLDER[tab];
+    if (tab === "audit") $("chats-body").dataset.view = "detail";      // Activity has no list column: show its pane on a phone too
     if (tab === "roles") loadRoles();
     if (tab === "backlog") loadBacklog();
     if (tab === "audit") loadAudit();
@@ -189,7 +195,7 @@
   field.value = st.q;
   let searchTimer = null, searchSeq = 0;
   field.addEventListener("input", () => {
-    st.q = field.value; LS.setItem("office.chats.q", st.q); renderList(); if (st.tab === "backlog") renderBacklogPane(); if (st.tab === "audit") loadAudit();
+    st.q = field.value; if (st.tab === "chats") LS.setItem("office.chats.q", st.q); renderList(); if (st.tab === "backlog") renderBacklogPane(); if (st.tab === "audit") loadAudit();
     clearTimeout(searchTimer);
     if (st.tab !== "chats" || st.q.trim().length < 3) { st.hits = []; renderHits(); return; }
     searchTimer = setTimeout(runSearch, 350);
@@ -389,7 +395,7 @@
       if (i > 0) {
         const t = el("button", "btn small", "Move to top");
         t.type = "button";
-        t.setAttribute("aria-label", `Move to top: ${b.text.slice(0, 40)}`);
+        t.setAttribute("aria-label", `Move to top: ${short(b.text, 40)}`);
         t.addEventListener("click", async () => {
           try { await api("POST", "/api/backlog/move", { role: st.sel, id: b.id, to: "top" }); say("Moved to the top of the backlog"); loadChat(st.sel, true); }
           catch (e) { say(e.message); }
@@ -460,6 +466,7 @@
   });
   $("chat-back").addEventListener("click", () => { backToList(); const r = $("chats-list").querySelector('[aria-current="true"]'); if (r) r.focus(); else $("chats-search").focus(); });
 
+  const short = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); if (t.length <= n) return t; const c = t.slice(0, n); return c.slice(0, Math.max(c.lastIndexOf(" "), 12)) + "..."; };
   // ---------- backlog (every worker's queue in one list) ----------
   async function loadBacklog() {
     try { const d = await api("GET", "/api/backlog"); st.bl = d.items; st.blRoles = d.roles; }
@@ -487,9 +494,11 @@
   function renderBacklogPane() {
     const box = $("backlog-pane"); box.textContent = "";
     const q = st.q.trim().toLowerCase();
-    const rows = (st.bl || []).filter((i) => (!st.blRole || i.role === st.blRole) && (!q || `${i.name} ${i.text}`.toLowerCase().includes(q)));
+    let rows = (st.bl || []).filter((i) => (!st.blRole || i.role === st.blRole) && (!q || `${i.name} ${i.text}`.toLowerCase().includes(q)));
+    const total = rows.length, CAP = 30;
+    if (!st.blRole && !q && rows.length > CAP) rows = rows.slice(0, CAP);
     const back = el("button", "btn back", "Back to list"); back.type = "button"; back.addEventListener("click", backToList);
-    box.append(back, el("h2", null, st.blRole ? `Backlog: ${(st.blRoles.find((r) => r.id === st.blRole) || {}).name}` : "Backlog: all workers"));
+    box.append(back, el("h3", null, st.blRole ? `Backlog: ${(st.blRoles.find((r) => r.id === st.blRole) || {}).name}` : "Backlog: all workers"));
     if (!rows.length) { box.append(el("p", "muted", "Nothing queued.")); return; }
     const ul = el("ul", "bl-all");
     for (const i of rows) {
@@ -500,12 +509,12 @@
       li.append(body);
       if (i.pos > 1) {
         const top = el("button", "btn small", "Move to top"); top.type = "button";
-        top.setAttribute("aria-label", `Move to top for ${i.name}: ${i.text.slice(0, 40)}`);
+        top.setAttribute("aria-label", `Move to top for ${i.name}: ${short(i.text, 40)}`);
         top.addEventListener("click", async () => { try { await api("POST", "/api/backlog/move", { role: i.role, id: i.id, to: "top" }); say("Moved to the top"); loadBacklog(); } catch (e) { say(e.message); } });
         li.append(top);
       }
       const rm = el("button", "btn small", "Drop"); rm.type = "button";
-      rm.setAttribute("aria-label", `Drop for ${i.name}: ${i.text.slice(0, 40)}`);
+      rm.setAttribute("aria-label", `Drop for ${i.name}: ${short(i.text, 40)}`);
       rm.addEventListener("click", async () => {
         if (!window.confirm(`Drop this item from ${i.name}'s backlog?\n\n${i.text.slice(0, 200)}`)) return;
         try { await api("POST", "/api/backlog/remove", { role: i.role, id: i.id }); say("Dropped"); loadBacklog(); } catch (e) { say(e.message); }
@@ -514,6 +523,7 @@
       ul.append(li);
     }
     box.append(ul);
+    if (rows.length < total) box.append(el("p", "muted small", `Showing the first ${rows.length} of ${total}. Pick a worker on the left, or search, to see the rest.`));
   }
 
   // ---------- activity: what Ben changed, newest first ----------
@@ -521,8 +531,8 @@
     try { st.audit = (await api("GET", "/api/audit")).events; } catch (e) { say("Could not load activity: " + e.message); return; }
     renderList();
     const box = $("audit-pane"); box.textContent = "";
-    const back = el("button", "btn back", "Back"); back.type = "button"; back.addEventListener("click", backToList);
-    box.append(back, el("h2", null, "Activity"), el("p", "muted small", "Your messages, holds, backlog changes, approvals and role edits. Newest first."));
+    const ah = el("h3", null, "Activity"); ah.tabIndex = -1;
+    box.append(ah, el("p", "muted small", "Your messages, holds, backlog changes, approvals and role edits. Newest first."));
     const q = st.q.trim().toLowerCase();
     const rows = st.audit.filter((e) => !q || `${e.act} ${e.role || ""} ${e.text || ""}`.toLowerCase().includes(q));
     if (!rows.length) { box.append(el("p", "muted", "Nothing logged yet.")); return; }
@@ -530,8 +540,11 @@
     for (const e of rows) {
       const li = el("li", "bl"), body = el("span", "bl-body");
       body.append(el("span", null, `${e.act}${e.role ? " - " + e.role : ""}${e.on === false ? " (resume)" : ""}`));
-      if (e.text) body.append(el("span", "muted small", e.text));
-      body.append(el("span", "muted small", e.t ? new Date(e.t * 1000).toLocaleString() : ""));
+      const detail = [e.text, e.id ? "item " + e.id : ""].filter(Boolean).join(" - ");
+      if (detail) body.append(el("span", "muted small", detail));
+      const tm = el("time", "muted small", e.t ? new Date(e.t * 1000).toLocaleString() : "");
+      if (e.t) tm.dateTime = new Date(e.t * 1000).toISOString();
+      body.append(tm);
       li.append(body); ul.append(li);
     }
     box.append(ul);
@@ -668,6 +681,8 @@
   function palItems() {
     const a = [{ label: "Open Chats", run: () => { if (!st.open) open("chats"); else setTab("chats"); } },
       { label: "Open Roles", run: () => { if (!st.open) open("roles"); else setTab("roles"); } },
+      { label: "Open Backlog", run: () => { if (!st.open) open("backlog"); else setTab("backlog"); } },
+      { label: "Open Activity", run: () => { if (!st.open) open("audit"); else setTab("audit"); } },
       { label: "Close Chats", run: close }];
     for (const c of st.list) a.push({ label: `Chat with ${c.name} (${c.title || c.id})`, run: () => { if (!st.open) open("chats", c.id); else { setTab("chats"); selectChat(c.id, true); } } });
     return a;
@@ -682,7 +697,7 @@
     });
     $("palette-status").textContent = `${plist.children.length} result${plist.children.length === 1 ? "" : "s"}`;
   }
-  async function openPalette() { if (!st.list.length) await refreshList(); pin.value = ""; palRender(); pal.showModal(); pin.focus(); }
+  async function openPalette() { st.palFrom = document.activeElement; if (!st.list.length) await refreshList(); pin.value = ""; palRender(); pal.showModal(); pin.focus(); }
   pin.addEventListener("input", palRender);
   pin.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { const f = plist.querySelector("button"); if (f) f.click(); }
@@ -694,11 +709,20 @@
     if (e.key === "ArrowUp") { e.preventDefault(); (bs[i - 1] || pin).focus(); }
   });
   $("palette-close").addEventListener("click", () => pal.close());
+  pal.addEventListener("close", () => {     // Escape, Close or a pick: put focus back where it was (or on the search box)
+    const f = st.palFrom; st.palFrom = null;
+    setTimeout(() => { if (st.open && (!document.activeElement || document.activeElement === document.body)) (f && f.isConnected ? f : $("chats-search")).focus(); }, 0);
+  });
 
   // ---------- wiring ----------
   $("btn-chats").addEventListener("click", () => open("chats"));
   $("chats-close").addEventListener("click", close);
-  for (const b of root.querySelectorAll(".ws-tabs [data-tab]")) b.addEventListener("click", () => { setTab(b.dataset.tab); showPane("list"); });
+  for (const b of root.querySelectorAll(".ws-tabs [data-tab]")) b.addEventListener("click", () => {
+    setTab(b.dataset.tab); if (b.dataset.tab !== "audit") showPane("list");
+    const h = $(b.dataset.tab === "chats" ? "chats-heading" : b.dataset.tab + "-pane"); const hh = h && (h.querySelector("h2, h3") || h);
+    b.focus();      // keep the chip focused: its node is never rebuilt, so a screen reader keeps its place
+    say(`${b.textContent.trim()} tab`);
+  });
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (pal.open) pal.close(); else openPalette(); return; }
     if (!st.open || pal.open) return;
