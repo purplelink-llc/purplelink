@@ -264,6 +264,23 @@ SITES = [
         # The service account must be a user on the property; a 403 here means it is not, and is non-fatal.
         "gsc_property": "sc-domain:rubblefront.com",
     },
+    {
+        # Cambium (cambiumgoods.com, the wood-dial watch concept site; repo /Volumes/Extreme SSD/Cambium), 2026-12-19.
+        # Same pattern as RubbleFront: its analytics.js beacons to Purplelink's collector with h="cambiumgoods.com" and
+        # stats.mjs keeps those records out of Purplelink's own numbers. Its double opt-in waitlist reports counts only
+        # (CAMBIUM_WAITLIST_TOKEN, fetch_cambium_waitlist). No addresses ever leave the site.
+        "key": "cambium",
+        "label": "Cambium",
+        "domain": "cambiumgoods.com",
+        "url": "https://purplelink.llc/.netlify/functions/stats",
+        "stats_host": "cambiumgoods.com",
+        "token_env": "PURPLELINK_STATS_TOKEN",
+        "secondaries": [("waitlistSubmits", "waitlist forms sent"), ("waitlistConfirmed", "waitlist confirmations"),
+                        ("outboundClicks", "outbound clicks")],
+        # URL-prefix property (verified 2026-11-30 by the HTML file in site/). Until the service account is added as a
+        # user, Search Console answers 403 and the site's gscStatus reads "waiting for access".
+        "gsc_property": "https://cambiumgoods.com/",
+    },
 ]
 
 # Service-account key for the Search Console API. Absent on a machine that has
@@ -504,6 +521,9 @@ def fetch_sparkle_updates(token: str) -> dict | None:
 # purplelink byDay archive as the "vitaeDownloads" metric.
 VITAE_STATS_URL = "https://purplelink.llc/.netlify/functions/vitae-download"
 VITAE_STATS_TOKEN_ENV = "VITAE_STATS_TOKEN"
+# Cambium's waitlist counts (cambiumgoods.com, waitlist.mjs ?stats=1, 2026-12-19): counts only, never an address.
+CAMBIUM_WAITLIST_URL = "https://cambiumgoods.com/.netlify/functions/waitlist?stats=1"
+CAMBIUM_WAITLIST_TOKEN_ENV = "CAMBIUM_WAITLIST_TOKEN"
 PURPLELINK_SITE_ID = "b264591f-fbbe-4048-9d9d-7051cf497823"
 
 
@@ -664,6 +684,32 @@ def fetch_vitae_downloads(token: str) -> dict | None:
             last = exc
     print(f"  ! Vitae downloads unavailable: {str(last)[:80]}", file=sys.stderr)
     return None
+
+
+def fetch_cambium_waitlist(token: str) -> dict:
+    """{"confirmed": n, "confirmedByDay": {date: n}, "askedByDay": {date: n}} or {"error": why}. Counts only: the
+    endpoint never returns an address, and a wrong or missing token gets a plain 404."""
+    req = urllib.request.Request(CAMBIUM_WAITLIST_URL, headers={"User-Agent": "purplelink-traffic-dashboard",
+                                                                "Authorization": f"Bearer {token}"})
+    last: Exception | None = None
+    for attempt in range(RETRIES):
+        if attempt:
+            time.sleep(RETRY_BACKOFF * (2 ** (attempt - 1)))
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT, context=_ssl_context()) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            if not isinstance(payload, dict) or payload.get("error") or "confirmed" not in payload:
+                raise RuntimeError(str((payload or {}).get("error") or "bad answer"))
+            return {"confirmed": int(payload["confirmed"]),
+                    "confirmedByDay": {d: int(n) for d, n in (payload.get("confirmedByDay") or {}).items()},
+                    "askedByDay": {d: int(n) for d, n in (payload.get("askedByDay") or {}).items()}}
+        except urllib.error.HTTPError as exc:
+            if exc.code < 500 and exc.code != 429:
+                return {"error": f"HTTP {exc.code}" + (" (token not accepted)" if exc.code == 404 else "")}
+            last = exc
+        except (OSError, http.client.HTTPException, json.JSONDecodeError, RuntimeError, ValueError) as exc:
+            last = exc
+    return {"error": str(last)[:80]}
 
 
 def merge_sparkle_updates(history: dict, by_file: dict) -> dict:
@@ -7614,6 +7660,23 @@ def main() -> int:
                     if ev is not None:
                         forms_note += f", in-app counts from {len(ev['firstEvent'])} app(s)"
 
+                if site["key"] == "cambium":
+                    wt = cfg.get(CAMBIUM_WAITLIST_TOKEN_ENV)
+                    wl = fetch_cambium_waitlist(wt) if wt else {"error": f"{CAMBIUM_WAITLIST_TOKEN_ENV} not set"}
+                    if wl.get("error"):
+                        entry["waitlistError"] = wl["error"]
+                        print(f"  ! {site['label']}: waitlist counts unavailable ({wl['error']})", file=sys.stderr)
+                    else:
+                        payload.setdefault("byDay", {})
+                        for day, n in wl["confirmedByDay"].items():
+                            payload["byDay"].setdefault(day, {})["waitlistConfirmed"] = n
+                        for day, n in wl["askedByDay"].items():
+                            payload["byDay"].setdefault(day, {})["waitlistAsked"] = n
+                        entry["waitlist"] = {"confirmed": wl["confirmed"], "asOf": dt.datetime.now(dt.timezone.utc)
+                                             .strftime("%Y-%m-%dT%H:%M:%SZ")}
+                        entry.pop("waitlistError", None)
+                        forms_note += f", {wl['confirmed']} confirmed on the waitlist"
+
                 merge_history(history, site["key"], payload)
                 entry.pop("error", None)
                 print(f"  ok {site['label']}: {payload.get('totals', {}).get('pageviews', 0)} "
@@ -7635,7 +7698,13 @@ def main() -> int:
                               f"{sp['natural']['impressions']} impr, "
                               f"{sp['natural']['top10_impressions']} at pos<=10; "
                               f"operator-style {sp['operator']['impressions']} impr")
+                if gsc and not gsc.get("error"):
+                    entry["gscStatus"] = "ok"
                 elif gsc:
+                    # 403 / "permission" = the service account is not a user on the property yet (a person adds it).
+                    denied = "403" in gsc["error"] or "permission" in gsc["error"].lower()
+                    entry["gscStatus"] = "waiting for access" if denied else gsc["error"][:120]
+                if gsc and gsc.get("error"):
                     print(f"  ! {site['label']}: Search Console unavailable "
                           f"({gsc['error'][:80]})", file=sys.stderr)
             except (OSError, http.client.HTTPException, RuntimeError, ValueError) as exc:
