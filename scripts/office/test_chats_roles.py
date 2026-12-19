@@ -68,6 +68,14 @@ class Chats(unittest.TestCase):
         self.assertNotIn("skip me", json.dumps(out))
         self.assertNotIn("hidden\"", json.dumps(out).replace("[hidden]", ""))
 
+    def test_search_finds_text_not_tools_or_secrets(self):
+        r = C.search(self.projects, [("ada", "Ada", SID)], "do the thing")
+        self.assertEqual([h["who"] for h in r["hits"]], ["ben"])
+        self.assertEqual(C.search(self.projects, [("ada", "Ada", SID)], "git status")["hits"], [])   # tool lines are not searched
+        self.assertEqual(C.search(self.projects, [("ada", "Ada", SID)], "abcdefghijklmnop")["hits"], [])  # masked secret
+        self.assertTrue(C.search(self.projects, [("ada", "Ada", SID)], "ab")["short"])
+        self.assertEqual(C.search(self.projects, [("ada", "Ada", "../../etc/passwd")], "root")["hits"], [])
+
     def test_paging(self):
         out = C.read_transcript(self.projects, SID, limit=2)
         self.assertEqual(len(out["messages"]), 2)

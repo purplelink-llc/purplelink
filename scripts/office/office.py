@@ -1675,6 +1675,10 @@ class Office:
         workers = [self.snapshot_worker(rid) for rid in self.roles]
         return {"chats": chats.build_list(workers, chats.load_seen(self.home), PROJECTS)}
 
+    def chat_search(self, q):
+        sess = [(rid, self.roles[rid]["name"], self._worker(rid).session_id) for rid in self.roles]
+        return chats.search(PROJECTS, [x for x in sess if x[2]], q)
+
     def chat_view(self, rid, limit=80, before=None):
         w = self._worker(rid)
         out = chats.read_transcript(PROJECTS, w.session_id, limit, before)
@@ -4965,6 +4969,8 @@ def make_handler(office, token, port):
                 return self._send(200, f.read_bytes(), ctype, {"Cache-Control": "private, max-age=86400"})
             if path == "/api/chats":
                 return self._send(200, office.chat_list())
+            if path == "/api/chats/search":
+                return self._send(200, office.chat_search((q.get("q") or [""])[0]))
             if path.startswith("/api/chat/"):
                 rid = path.rsplit("/", 1)[-1]
                 try:
