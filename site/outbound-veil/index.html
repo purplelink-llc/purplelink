@@ -48,7 +48,7 @@
           "softwareVersion": "1.9.0",
           "operatingSystem": "macOS 14+",
           "url": "https://purplelink.llc/outbound-veil/",
-          "description": "Outbound Veil is a Mac menu-bar app that checks what you type for personal information before you send it. The checking runs on your Mac, nothing you type is stored or sent, and the app has no analytics.",
+          "description": "Outbound Veil is a Mac menu-bar app that checks what you type for personal information before you send it. The checking runs on your Mac, nothing you type is stored or sent, and the app has no analytics apart from the anonymous trial counts.",
           "screenshot": "https://purplelink.llc/assets/outbound-veil-screens/marked.webp",
           "softwareRequirements": "macOS 14 (Sonoma) or later, Apple silicon or Intel.",
           "processorRequirements": "Apple silicon or Intel",
@@ -57,7 +57,7 @@
             "Shows a badge when it finds something",
             "Redact or ignore each finding",
             "Optional send hold in apps you choose",
-            "Runs on your Mac with no accounts and no analytics"
+            "Runs on your Mac with no accounts and no analytics apart from anonymous trial counts"
           ],
           "offers": {
             "@type": "Offer",
@@ -98,7 +98,7 @@
             {
               "@type": "Question",
               "name": "Does it send what I type anywhere?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. What you type is checked on your Mac. Nothing you type is stored or sent, and the app has no analytics. Apart from the download itself, the only network use is the check for a new version." }
+              "acceptedAnswer": { "@type": "Answer", "text": "No. What you type is checked on your Mac. Nothing you type is stored or sent, and the app has no analytics apart from the anonymous trial counts. Apart from the download itself and those counts, the only network use is the check for a new version." }
             },
             {
               "@type": "Question",
@@ -337,7 +337,7 @@
       <div class="features-grid">
         <div class="feature-item">
           <h3>Checked on your Mac</h3>
-          <p>What you type is checked by a model that runs on your Mac. Nothing you type is stored or sent. There are no accounts and no analytics in the app.</p>
+          <p>What you type is checked by a model that runs on your Mac. Nothing you type is stored or sent. There are no accounts in the app, and no analytics apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>.</p>
         </div>
         <div class="feature-item">
           <h3>Accessibility permission</h3>
@@ -348,7 +348,7 @@
           <p>This second permission is requested only if you turn on send hold, so the app can notice the send key. If you never use send hold, you never grant it.</p>
         </div>
       </div>
-      <p>Apart from the download itself, the only network use is the check for a new version. Details are on the <a href="/privacy/">privacy page</a>.</p>
+      <p>Apart from the download itself and the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>, the only network use is the check for a new version. Details are on the <a href="/privacy/">privacy page</a>.</p>
     </section>
 
     <section class="specs-section" aria-labelledby="limits-h">
@@ -381,7 +381,7 @@
         </details>
         <details class="faq-item">
           <summary>Does it send what I type anywhere?</summary>
-          <div class="faq-body">No. What you type is checked on your Mac. Nothing you type is stored or sent, and the app has no analytics. Apart from the download itself, the only network use is the check for a new version.</div>
+          <div class="faq-body">No. What you type is checked on your Mac. Nothing you type is stored or sent, and the app has no analytics apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>. Apart from the download itself and those counts, the only network use is the check for a new version.</div>
         </details>
         <details class="faq-item">
           <summary>Are updates included?</summary>

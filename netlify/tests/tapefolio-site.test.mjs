@@ -554,7 +554,7 @@ test("the update check is described the same way everywhere: app name, version, 
   assert.match(text, /the app's name, its version, the macOS version and the app's update token to purplelink\.llc/);
   assert.match(text, /come from Hugging Face, once each/);
   assert.match(text, /macOS itself may download Apple's own speech model once if you use Apple's speech recognition/);
-  assert.match(text, /There is no analytics and no account/);
+  assert.match(text, /There is no analytics apart from the anonymous trial counts ?, and no account/);
   assert.doesNotMatch(text, /carries the app's name and version and nothing/);
   const faq = jsonLd(page).find((n) => n["@type"] === "FAQPage").mainEntity.find((q) => q.name === "Do my recordings leave my Mac?");
   assert.match(faq.acceptedAnswer.text, /app's name, its version, the macOS version and the app's update token/);
