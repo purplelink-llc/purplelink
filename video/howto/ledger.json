@@ -1759,7 +1759,7 @@
    "utm_content": "howto-battery-time-remaining-not-showing-reel"
   },
   "upload": "api",
-  "abtest": "queued"
+  "abtest": "dropped 2026-12-19"
  },
  {
   "slug": "howto-delete-blank-pages-pdf",
@@ -1821,6 +1821,38 @@
   "instagram": {
    "ok": true,
    "utm_content": "howto-bibtex-repeated-entry-duplicate-key-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-19"
+ },
+ {
+  "slug": "howto-keyboard-sound-app-no-sound-input-monitoring",
+  "app": "keyfeel",
+  "date": "2026-12-19",
+  "title": "Keyboard sound app makes no sound on Mac (turn on Input Monitoring)",
+  "long_id": "0-F5ygDFhL4",
+  "short_id": "90wrL_WxIak",
+  "link_arm": "A",
+  "link_utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring",
+  "short_utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/kamillobinski/thock/issues/108",
+   "https://github.com/kamillobinski/thock/issues/50"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "0-F5ygDFhL4",
+    "caption_id": "AUieDaY6oPhPMD1dLaXt_Pn2-5RyzV2db03U_dmIB8BEyqUYH11de46d"
+   },
+   "short": {
+    "video_id": "90wrL_WxIak",
+    "caption_id": "AUieDaZJhTfd1I8msKOFQoI5nsGFD0Dy7KL3AeGHlSvCBsVaBHyPkYxY"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring-reel"
   },
   "upload": "api",
   "abtest": "queued"
