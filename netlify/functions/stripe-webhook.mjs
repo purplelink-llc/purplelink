@@ -252,6 +252,7 @@ export const BLOB_DELIVERED_PRODUCTS = new Map([
   // lists only the chosen parts; each download function and vitae-license.mjs read metadata.apps back.
   ["bundle-2",          { name: "the Purplelink Mac Suite custom bundle", successPath: "/suite/success/" }],
   ["bundle-3",          { name: "the Purplelink Mac Suite custom bundle", successPath: "/suite/success/" }],
+  ["bundle-4",          { name: "the Purplelink Mac Suite custom bundle", successPath: "/suite/success/" }],
   ["sheet-submission",  { name: "the Journal Submission & R&R Tracker", successPath: "/sheets/success/" }],
   ["sheet-tenure",      { name: "the Tenure & Promotion Dossier Tracker", successPath: "/sheets/success/" }],
   ["sheet-jobmarket",   { name: "the Academic Job Market Tracker", successPath: "/sheets/success/" }],
@@ -645,7 +646,7 @@ export function paperReviewOffer(productKey, nowMs = Date.now()) {
 // Stop rule: no calendar sale by December 10 means this line comes out early.
 export const CALENDAR_LINE_LAST_DAY_MS = Date.UTC(2027, 0, 15, 23, 59, 59);
 const CALENDAR_LINE_PRODUCTS = new Set(["moderntex", "moderntex-seats", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee",
-  "panely", "summonly", "app-suite", "bundle-2", "bundle-3"]);
+  "panely", "summonly", "app-suite", "bundle-2", "bundle-3", "bundle-4"]);
 
 export function calendarOffer(productKey, nowMs = Date.now()) {
   if (!CALENDAR_LINE_PRODUCTS.has(productKey) || nowMs > CALENDAR_LINE_LAST_DAY_MS) return { text: "", html: "" };

@@ -4104,7 +4104,7 @@ def product_group(row: dict) -> str:
         return "Panely"
     if product == "summonly":
         return "Summonly"
-    if product in ("app-suite", "bundle-2", "bundle-3"):  # the Suite and its pick-2 / pick-3 bundles; revenue is not split per app
+    if product in ("app-suite", "bundle-2", "bundle-3", "bundle-4"):  # the Suite and its pick-2 / pick-3 bundles; revenue is not split per app
         return "Mac Suite"
     if product.startswith("kit-"):
         return "Kits"

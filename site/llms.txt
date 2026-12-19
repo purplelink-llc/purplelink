@@ -190,7 +190,7 @@
 ### Mac Suite (macOS bundle)
 - **Contents:** ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and a lifetime Vitae Plus key.
 - **Pricing:** $99.99 once. 14-day refund. Each app is the same single download with a 7-day trial; the license keys arrive in the receipt email.
-- **Pick your own:** any 2 of the eleven parts are 25% off their combined price, and any 3 are 40% off, whichever parts are chosen (Vitae Plus counts as one part, as a lifetime key, at its first-year price of $23.99); a bundle never costs less than its most expensive app alone. For four or more, the Suite has all eleven for $99.99; a few cheap apps can cost less on their own. The checkout page lists only the chosen parts.
+- **Pick your own:** any 2 of the eleven parts are 20% off their combined price, any 3 are 30% off, and any 4 to 10 are 30% off up to the Suite price of $99.99, whichever parts are chosen (Vitae Plus counts as one part, as a lifetime key, at its first-year price of $23.99); a bundle never costs less than its most expensive app alone. All eleven are the Suite for $99.99, and a bundle that would cost that much becomes the Suite. The checkout page lists only the chosen parts.
 - **Page:** https://purplelink.llc/suite/
 
 ### Vitae (macOS)

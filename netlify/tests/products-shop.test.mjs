@@ -93,7 +93,7 @@ test("named sets are real bundles, priced by the tray's own code, and the app pa
     assert.match(html, new RegExp(`data-set="${key}" data-track="home_cta"`), `${key} button is not tracked`);
   }
   assert.doesNotMatch(html, /shop-set-price"[^>]*>\s*\$/, "set prices must come from shop.js, not the HTML");
-  assert.equal(lib.bundleCents(sets["academic"]), 5939); // (1999 + 4900 + 2999) * 0.6
+  assert.equal(lib.bundleCents(sets["academic"]), 6929); // (1999 + 4900 + 2999) * 0.7
 });
 
 test("the ModernTex success page offers ModernPaper + Tapefolio as bundle-2 at the server's price", () => {
@@ -104,7 +104,7 @@ test("the ModernTex success page offers ModernPaper + Tapefolio as bundle-2 at t
   assert.equal(Number(offer.match(/var PERCENT = (\d+);/)[1]), lib.BUNDLES["bundle-2"].percent);
   assert.match(offer, /product: "bundle-2", apps: APPS\.slice\(\)/);
   assert.match(offer, /var APPS = \["modernpaper", "tapefolio"\];/);
-  assert.equal(lib.bundleCents(["modernpaper", "tapefolio"]), 5924); // (4900 + 2999) * 0.75, rounded
+  assert.equal(lib.bundleCents(["modernpaper", "tapefolio"]), 6319); // (4900 + 2999) * 0.8, rounded
   assert.match(page, /src="\/moderntex\/success-offer\.js(\?v=\w+)?"/);
   assert.match(page, /id="pair-buy" data-track="home_cta"/);
   assert.doesNotMatch(page, /<[^>]+ style=/);
