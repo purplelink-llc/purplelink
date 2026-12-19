@@ -88,3 +88,30 @@ Raised by one:
 Disagreed: the first step. ChatGPT says instrumentation first and hold the acquisition change; Gemini says fix the
 promo card routing first. Both changes are cheap, so the cleaner order is: add the extra events, ship, then change the
 routing a week later and compare. Needs Ben's call.
+
+## Plan, not built: Vitae as trial then one-time (Ben chose "plan it", 2026-12-19)
+
+Nothing below is implemented. No price, build or App Store change happens without Ben's separate go-ahead.
+
+Proposed model, matching ModernTex: free 7-day trial of the whole app, then a one-time $19.99. Today's free tier and
+the $2.99 / $23.99 Plus subscription would be replaced.
+
+Decisions Ben still has to make:
+1. Free tier after the trial: none (ModernTex style), or keep core record-keeping free and make the $19.99 an
+   unlock for the Plus features. The first gives the hard trial wall; the second keeps the lead-product role.
+2. Existing Plus subscribers and keys: there are none today (0 subscribers ever), so no migration cost. Best moment
+   to change.
+3. Suite: Vitae Plus is already in the $99.99 Suite; its key would become the one-time license.
+
+Work, in order:
+- Site: new `vitae` entry in `PRODUCT_CATALOG` (one-time, env-priced like ModernTex), `/vitae/` and `/vitae/plus/`
+  copy, promo card text, Suite and guide copy. Retire the two subscription products only after the new one is live.
+- Licensing: `vitae-license.mjs` signs a long-lived key from a one-time order instead of a subscription; the app's
+  key check, trial clock (install date plus 7 days, enforced locally like ModernTex) and expiry screen.
+- App Store edition: an auto-renewing subscription cannot simply become one-time. It needs a new non-consumable
+  in-app purchase (or a paid up-front app) and review; App Store trial rules differ from the direct edition.
+- Counts: ship the anonymous trial events (PR 127) with it; Vitae then has `app_trial_end` and `app_locked` too.
+- Release: a normal numbered release (version-bump skill), not a beta, after the funnel counts have a baseline.
+
+Risk: a hard trial wall on a niche, unknown app removes the free-use audience that gives Vitae its credibility and
+referrals. Measure two weeks of the new counts first if time allows; otherwise ship the trial model and compare.
