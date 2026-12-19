@@ -666,15 +666,53 @@
       showDiff(box, p.diff, { save: { changes, brief } });
     } catch (e) { showDiff(box, "Refused: " + e.message, null); }
   }
+  // Word-level diff of one changed line (longest common subsequence over words). Unchanged stretches longer than
+  // 80 characters are shortened so a one-word edit in a long paragraph is easy to spot. null when too long to compare.
+  function wordDiff(a, b) {
+    const A = a.split(/(\s+)/), B = b.split(/(\s+)/);
+    if (A.length * B.length > 250000) return null;
+    const L = Array.from({ length: A.length + 1 }, () => new Uint16Array(B.length + 1));
+    for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const ops = []; let i = 0, j = 0;
+    while (i < A.length || j < B.length) {
+      if (i < A.length && j < B.length && A[i] === B[j]) { ops.push(["=", A[i]]); i++; j++; }
+      else if (j < B.length && (i >= A.length || L[i][j + 1] >= L[i + 1][j])) { ops.push(["+", B[j]]); j++; }
+      else { ops.push(["-", A[i]]); i++; }
+    }
+    const build = (sign, keep) => {
+      const line = el("span", "dl " + (sign === "-" ? "del" : "add")); line.append(document.createTextNode(sign));
+      let eq = "";
+      const flushEq = (last) => {
+        if (!eq) return;
+        let t = eq;
+        if (t.length > 80) t = last ? t.slice(0, 36) + " ... " : (line.childNodes.length > 1 ? t.slice(0, 36) + " ... " + t.slice(-36) : " ... " + t.slice(-36));
+        line.append(document.createTextNode(t)); eq = "";
+      };
+      for (const [op, tok] of ops) {
+        if (op === "=") eq += tok;
+        else if (op === keep) { flushEq(false); line.append(el(keep === "-" ? "del" : "ins", "wd", tok)); }
+      }
+      flushEq(true);
+      return line;
+    };
+    return { del: build("-", "-"), add: build("+", "+") };
+  }
   function showDiff(box, diff, act) {
     box.hidden = false; box.textContent = "";
     box.append(el("h3", null, act && act.revert ? "Compare with the current file" : "Changes to review"));
     const pre = el("pre", "diff");
     let adds = 0, dels = 0;
-    for (let line of diff.split("\n")) {
-      if (!line) continue;
-      const add = line.startsWith("+") && !line.startsWith("+++"), del = line.startsWith("-") && !line.startsWith("---");
+    const lines = diff.split("\n").filter(Boolean);
+    const isAdd = (l) => l.startsWith("+") && !l.startsWith("+++"), isDel = (l) => l.startsWith("-") && !l.startsWith("---");
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i];
+      const add = isAdd(line), del = isDel(line);
       if (add) adds++; if (del) dels++;
+      // a changed line (one - followed by one +): show which words changed, not just two whole lines
+      if (del && lines[i + 1] && isAdd(lines[i + 1]) && !(lines[i + 2] && isAdd(lines[i + 2])) && !(lines[i - 1] && isDel(lines[i - 1]))) {
+        const w = wordDiff(line.slice(1), lines[i + 1].slice(1));
+        if (w) { adds++; pre.append(w.del, w.add); i++; continue; }
+      }
       if (!add && !del && line.length > 110) line = line.slice(0, 100) + ` ... (${line.length - 100} more characters, unchanged)`;
       pre.append(el("span", "dl" + (add ? " add" : del ? " del" : ""), line));
     }
