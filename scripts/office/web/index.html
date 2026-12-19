@@ -70,7 +70,7 @@
 </nav>
 
 
-<section class="chats" id="chats" aria-label="Chats and roles" hidden>
+<section class="chats" id="chats" role="dialog" aria-modal="true" aria-labelledby="chats-heading" hidden>
   <header class="chats-head">
     <h2 id="chats-heading" tabindex="-1">Workspace</h2>
     <div class="ws-tabs" role="group" aria-label="Section">
@@ -87,7 +87,7 @@
       <label class="vh" for="chats-search">Search</label>
       <input class="search" id="chats-search" type="search" autocomplete="off" placeholder="Search workers and last messages">
       <div class="filters" id="chats-filters" role="group" aria-label="Filter conversations"></div>
-      <p class="muted small list-count" id="chats-count"></p>
+      <p class="muted small list-count" id="chats-count" role="status"></p>
       <ul class="rows" id="chats-list"></ul>
       <div class="hits-box" id="chats-hits" hidden></div>
     </nav>
@@ -124,6 +124,7 @@
 <dialog class="palette" id="palette" aria-label="Command palette">
   <label class="vh" for="palette-input">Go to</label>
   <input class="search" id="palette-input" type="search" autocomplete="off" placeholder="Go to a chat, roles, or an action">
+  <p class="vh" id="palette-status" role="status" aria-live="polite"></p>
   <ul class="rows" id="palette-list"></ul>
   <button class="btn" id="palette-close" type="button">Close</button>
 </dialog>

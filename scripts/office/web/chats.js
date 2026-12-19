@@ -59,7 +59,11 @@
     clearInterval(st.timer);
     st.timer = setInterval(tick, 8000);
     if (window.matchMedia("(min-width: 900px)").matches) $("chats-search").focus(); else $("chats-heading").focus();
-    for (const s of ["main.main", ".top", ".dock"]) { const n = document.querySelector(s); if (n) n.inert = true; }
+    st.inerted = [];
+    for (const n of document.body.children) {      // everything behind the workspace, whatever the page adds
+      if (n === root || n.tagName === "SCRIPT" || n.tagName === "DIALOG" || n.id === "toast" || n.inert) continue;
+      n.inert = true; st.inerted.push(n);
+    }
   }
   // Browser history: opening Chats adds one entry and (on a phone) opening a conversation adds another, so the
   // back gesture steps conversation -> list -> page instead of leaving the Office.
@@ -87,7 +91,8 @@
     st.open = false;
     root.hidden = true;
     document.documentElement.classList.remove("locked");
-    for (const s of ["main.main", ".top", ".dock"]) { const n = document.querySelector(s); if (n) n.inert = false; }
+    for (const n of st.inerted || []) n.inert = false;
+    st.inerted = [];
     clearInterval(st.timer);
     if (st.opener && st.opener.focus) st.opener.focus();
   }
@@ -164,6 +169,7 @@
       const li = el("li");
       const b = el("button", "row");
       b.type = "button"; b.dataset.id = c.id;
+      b.setAttribute("aria-label", `${c.name}, ${c.title ? c.title + ", " : ""}${STATE_LABEL[c.state] || c.state}${c.unread ? ", unread" : ""}, ${ago(c.t)}. ${c.snippet || ""}`);
       if (st.sel === c.id) b.setAttribute("aria-current", "true");
       const top = el("span", "row-top");
       top.append(el("span", c.unread || c.state === "waiting" ? "row-name row-strong" : "row-name", c.name));
@@ -674,6 +680,7 @@
       b.addEventListener("click", () => { pal.close(); x.run(); });
       li.append(b); plist.append(li);
     });
+    $("palette-status").textContent = `${plist.children.length} result${plist.children.length === 1 ? "" : "s"}`;
   }
   async function openPalette() { if (!st.list.length) await refreshList(); pin.value = ""; palRender(); pal.showModal(); pin.focus(); }
   pin.addEventListener("input", palRender);
