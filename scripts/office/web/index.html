@@ -76,6 +76,7 @@
     <div class="ws-tabs" role="group" aria-label="Section">
       <button class="chip" type="button" data-tab="chats" aria-pressed="true">Chats</button>
       <button class="chip" type="button" data-tab="roles" aria-pressed="false">Roles</button>
+      <button class="chip" type="button" data-tab="backlog" aria-pressed="false">Backlog</button>
     </div>
     <button class="btn" id="chats-close" type="button">Close</button>
   </header>
@@ -114,6 +115,7 @@
         <p class="muted small" id="chat-result" aria-live="polite">Images, PDF, text, Markdown and CSV up to 10 MB.</p>
       </form>
     </section>
+    <section class="roles-pane" id="backlog-pane" aria-label="Backlog across workers" hidden></section>
     <section class="roles-pane" id="roles-pane" aria-label="Role" hidden><p class="muted">Pick a role to view or edit its brief.</p></section>
   </div>
 </section>

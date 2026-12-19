@@ -126,3 +126,7 @@
 .msg-table { border-collapse: collapse; font-size: .9em; min-width: 100%; }
 .msg-table th, .msg-table td { border: 1px solid var(--line, #3a3340); padding: .3rem .55rem; text-align: left; vertical-align: top; }
 .msg-table th { background: color-mix(in srgb, currentColor 8%, transparent); font-weight: 600; }
+
+.bl-all { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.bl-all .bl { display: flex; gap: .5rem; align-items: flex-start; flex-wrap: wrap; }
+.bl-body { flex: 1 1 14rem; display: grid; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
