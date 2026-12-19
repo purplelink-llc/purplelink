@@ -2,7 +2,8 @@
 """Stamp one honest bundle line under the buy buttons of each Mac-app product page
 (buyer revenue program, piece 7, docs/designs/buyer-revenue-program.md).
 
-Since 2026-11-06 every pair and every triple is a percent off the parts' own prices (any 2 or 3: priciest full price, the others half, Ben 2026-12-19), so every app page gets the same line and no page needs a computed saving. The percents come from
+Since 2026-11-06 every pair and every triple is a percent off the parts' own prices (any 2: 25% off, any 3: 40%
+off), so every app page gets the same line and no page needs a computed saving. The percents come from
 site/suite/bundle.js (BUNDLE_PERCENT), which a test keeps equal to the server's netlify/lib/bundles.mjs. The line
 states percents only, never a dollar figure (site-tests/test_intl_advertise.py allows catalog prices alone on these
 pages). No deadline, no countdown, no "limited" wording.
@@ -81,7 +82,8 @@ def link(slug: str) -> str:
 
 def sentence(tiers: dict) -> str:
     """The plain text of the line, the same for every page."""
-    return "Add a second or third Mac Suite app at half price each; the priciest app stays full price."
+    return (f"Add any second Mac Suite app and save {tiers['2']}% on both, or any third for {tiers['3']}% off all "
+            "three.")
 
 
 def markup(slug: str, text: str) -> str:
@@ -95,18 +97,21 @@ def _names(slugs: list[str]) -> str:
 
 
 def pairs_markup(slug: str, tiers: dict) -> str:
-    """One paragraph: which set this app belongs in (or, for an app in none, the desk set) and the half-price rule."""
+    """One paragraph: which set this app belongs in (or, for an app in none, the desk set) and the percent off."""
     parts = []
     for i, key in enumerate(PAIRS[slug]):
         label, members = SETS[key]
+        n = len(members)
+        pct = tiers[str(n)]
         others = [m for m in members if m != slug]
         href = (f"/products/?set={key}&amp;utm_source=purplelink&amp;utm_medium=product-page"
                 f"&amp;utm_campaign=pairs-well&amp;utm_content={slug}-{key}")
         a = (f'<a href="{href}" data-track="home_cta" data-track-meta="pairs-{slug}-{key}">{label}</a>')
+        how = "both" if n == 2 else "all three"
         if slug in members:
-            parts.append(f"{_names(others)} in the {a}, all but the priciest at half price")
+            parts.append(f"{_names(others)} in the {a}, {pct}% off {how}")
         else:
-            parts.append(f"the {a}: {_names(members)}, all but the priciest at half price")
+            parts.append(f"the {a}: {_names(members)}, {pct}% off {how}")
     text = "Pairs well with " + ", or with ".join(parts) + "."
     return f'{PAIRS_START}<p class="buy-bundle">{text}</p>{PAIRS_END}'
 

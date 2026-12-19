@@ -12,10 +12,9 @@
  * Tiers: decided 2026-11-06 (percent off the parts' own prices, replacing the fixed $34.99 and $44.99 of
  * docs/growth-briefs/custom-bundle-pricing-2026-10-11.md).
  *
- * Price floor: decided by Ben 2026-12-19. A bundle never costs less than its most expensive part plus half of the
- * other parts' prices (rounded up to the cent), so a cheap add-on can never make a pair or trio cost less than the
- * big app alone. Where the tier discount would go below that floor, the floor is the price. The floor is never above
- * the parts' own total, so a bundle never costs more than buying the parts separately.
+ * Price floor (Ben, 2026-12-19): a bundle never costs less than its most expensive part alone, so adding a cheap
+ * part can never make a pair or trio cheaper than the big app by itself (ModernPaper + Lenses is $49.00, not $40.49).
+ * Where the tier price is already above that, nothing changes. The floor is never above the parts' own total.
  */
 export const BUNDLE_PARTS = [
   { slug: "moderntex",     label: "ModernTex" },
@@ -48,18 +47,9 @@ export function bundleProductFor(count) {
   return Object.keys(BUNDLES).find((k) => BUNDLES[k].count === count) || null;
 }
 
-/** Half of the other parts' prices on top of the priciest part: the lowest a bundle of these part prices may cost. */
-export const BUNDLE_FLOOR_PERCENT_OF_OTHERS = 50;
-export function bundleFloorCents(prices) {
-  const top = Math.max(...prices);
-  const others = prices.reduce((t, c) => t + c, 0) - top;
-  return top + Math.ceil((others * BUNDLE_FLOOR_PERCENT_OF_OTHERS) / 100);
-}
-
 /**
  * The price in cents of a bundle of these parts (an array of slugs, in any order): the parts' own prices added up,
- * less the tier's percent, rounded to the nearest cent, but never below the price floor (bundleFloorCents).
- * Returns null unless it is exactly 2 or 3 different known parts.
+ * less the tier's percent, rounded to the nearest cent. Returns null unless it is exactly 2 or 3 different known parts.
  */
 export function bundleCents(parts) {
   if (!Array.isArray(parts)) return null;
@@ -69,7 +59,7 @@ export function bundleCents(parts) {
   if (!slugs) return null;
   const sum = slugs.reduce((t, slug) => t + PART_CENTS[slug], 0);
   const discounted = Math.round((sum * (100 - BUNDLES[product].percent)) / 100);
-  return Math.max(discounted, bundleFloorCents(slugs.map((slug) => PART_CENTS[slug])));
+  return Math.max(discounted, Math.max(...slugs.map((slug) => PART_CENTS[slug])));
 }
 
 export function isBundleProduct(product) {

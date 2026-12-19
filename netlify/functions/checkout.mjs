@@ -261,12 +261,12 @@ export const PRODUCT_CATALOG = {
   // ModernPaper download functions accept it, and vitae-license.mjs signs a 100-year Vitae Plus key from it. See
   // docs/products/app-suite.md.
   "app-suite":               { amount: 9999, name: "Purplelink Mac Suite: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life", successPath: "/suite/success/" },
-  // Custom bundles of the Mac Suite: any 2 or 3 parts, the priciest at full price and the others at half (netlify/lib/bundles.mjs), whichever parts
+  // Custom bundles of the Mac Suite: any 2 parts for 25% off their combined price, any 3 for 40% off, whichever parts
   // are chosen. The client sends only `apps`; the amount is computed per request from netlify/lib/bundles.mjs
   // (bundleCents), so these entries carry no fixed `amount`. Delivery reuses /suite/success/ and the per-app
   // download functions, which read metadata.apps back. See docs/products/app-suite.md.
-  "bundle-2":                { bundle: true, name: "Purplelink Mac Suite bundle", successPath: "/suite/success/" },
-  "bundle-3":                { bundle: true, name: "Purplelink Mac Suite bundle", successPath: "/suite/success/" },
+  "bundle-2":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-2"].percent}% off`, successPath: "/suite/success/" },
+  "bundle-3":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-3"].percent}% off`, successPath: "/suite/success/" },
   // Vitae Plus: optional subscription for the free Vitae app ($2.99/month or
   // $23.99/year, 7-day trial). The success page asks vitae-license.mjs for a
   // signed key; the app refreshes it from the same function about monthly.

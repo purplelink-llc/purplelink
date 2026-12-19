@@ -41,13 +41,11 @@ test("the pair option is hidden unless the visit came from the trial app", () =>
   }
   const r = run("?from=trial&d=3");
   assert.equal(r.box.hidden, false);
-  assert.equal(r.buy.textContent, "Or get ModernTex with ModernPaper as a pair, ModernTex at half price.");
+  assert.equal(r.buy.textContent, "Or get ModernTex with ModernPaper as a pair, 25% off.");
 });
 
-test("the label is true under the server's price floor, and no price is typed on the page", () => {
-  // ModernPaper is the priciest, so ModernTex is the half-price app.
-  assert.ok(lib.PART_CENTS.modernpaper > lib.PART_CENTS.moderntex);
-  assert.equal(lib.bundleCents(["moderntex", "modernpaper"]), lib.PART_CENTS.modernpaper + Math.ceil(lib.PART_CENTS.moderntex / 2));
+test("the label's percent is the server's, and no price is typed on the page", () => {
+  assert.equal(Number(js.match(/var PERCENT = (\d+);/)[1]), lib.BUNDLES["bundle-2"].percent);
   assert.deepEqual(JSON.parse(js.match(/var APPS = (\[[^\]]*\]);/)[1]), ["moderntex", "modernpaper"]);
   assert.ok(lib.bundleCents(["moderntex", "modernpaper"]) > 0);
   assert.doesNotMatch(js.match(/buy\.textContent = [^;]*;/)[0], /\$\d/);

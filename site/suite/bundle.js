@@ -1,4 +1,4 @@
-// Pick-your-own bundles on /suite/: any 2 or 3 parts, the priciest at full price and the others at half, whichever parts
+// Pick-your-own bundles on /suite/: any 2 parts for 25% off their combined price, any 3 for 40% off, whichever parts
 // are chosen. The server prices the order from the chosen parts and the tier (netlify/lib/bundles.mjs); these tables
 // are only for showing the price, and a test keeps them equal to the server's. Four or more parts are sent to the
 // whole Suite, said plainly: a few cheap apps can cost less on their own than the Suite does.
@@ -26,32 +26,32 @@
     statusEl.textContent = msg;
     statusEl.classList.toggle("bundle-error", Boolean(isError));
   }
-  // Never below the priciest part plus half of the others (netlify/lib/bundles.mjs, Ben 2026-12-19).
+  // Never below the priciest part alone (netlify/lib/bundles.mjs, Ben 2026-12-19).
   function bundleCents(slugs) {
-    var prices = slugs.map(function (slug) { return PART_PRICE[slug]; });
-    var sum = prices.reduce(function (t, c) { return t + c; }, 0);
-    var top = Math.max.apply(null, prices);
-    var discounted = Math.round(sum * (100 - BUNDLE_PERCENT[String(slugs.length)]) / 100);
-    return Math.max(discounted, top + Math.ceil((sum - top) * 50 / 100));
+    var sum = slugs.reduce(function (t, slug) { return t + PART_PRICE[slug]; }, 0);
+    var top = Math.max.apply(null, slugs.map(function (slug) { return PART_PRICE[slug]; }));
+    return Math.max(Math.round(sum * (100 - BUNDLE_PERCENT[String(slugs.length)]) / 100), top);
   }
   // The piece of the summary with the separate total struck through: [text, {s: "$49.98"}, text, ...].
   function priceLine(n, separate, price) {
-    return [n + " apps: ", { s: money(separate) }, " " + money(price) + ", you save " + money(separate - price) + "."];
+    var pct = BUNDLE_PERCENT[String(n)];
+    return [n + " apps: ", { s: money(separate) }, " " + money(price) + (price > Math.round(separate * (100 - pct) / 100) ? ", the priciest app's price, " : ", " + pct + "% off, ") + "you save " + money(separate - price) + "."];
   }
   function nextTierNudge(chosen, separate) {
     var cheapest = null;
     Object.keys(PART_PRICE).forEach(function (slug) {
       if (chosen.indexOf(slug) === -1 && (cheapest === null || PART_PRICE[slug] < PART_PRICE[cheapest])) cheapest = slug;
     });
-    var delta = bundleCents(chosen.concat([cheapest])) - bundleCents(chosen);
-    return " Add a third app: " + PART_NAME[cheapest] + " (" + money(PART_PRICE[cheapest]) + ") would add " + money(delta) + ".";
+    var now = separate - bundleCents(chosen);
+    var then = (separate + PART_PRICE[cheapest]) - bundleCents(chosen.concat([cheapest]));
+    return " Add a third app for " + BUNDLE_PERCENT["3"] + "% off all three. With " + PART_NAME[cheapest] + " (" + money(PART_PRICE[cheapest]) + ") your saving goes up by " + money(then - now) + ".";
   }
   function state() {
     var chosen = picks();
     var n = chosen.length;
     var separate = chosen.reduce(function (sum, slug) { return sum + (PART_PRICE[slug] || 0); }, 0);
     if (n === 0) return { parts: ["Choose two or three parts."], product: null, label: "Choose your parts" };
-    if (n === 1) return { parts: ["Choose one more. With two or three apps the priciest is full price and the others are half price."], product: null, label: "Choose one more" };
+    if (n === 1) return { parts: ["Choose one more for " + BUNDLE_PERCENT["2"] + "% off both. Two apps get " + BUNDLE_PERCENT["2"] + "% off, three get " + BUNDLE_PERCENT["3"] + "% off."], product: null, label: "Choose one more" };
     if (n >= 4) {
       var tail = separate < SUITE_CENTS
         ? ", or buy these on their own for " + money(separate) + "."
