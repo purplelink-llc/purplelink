@@ -1760,9 +1760,14 @@ def append_snapshots(entry):
     import csv as _csv
     ANALYTICS.mkdir(parents=True, exist_ok=True)
     rows = []
+    # Replace only the swept platforms' rows for the day. Rows for platforms entered by hand
+    # (record-photo-month.py: getty, vecteezy, fineartamerica) are kept even when dated today;
+    # dropping every row of the day would erase a month total entered before that day's sweep.
+    swept = set(entry["platforms"])
     if SNAPSHOTS.exists():
         rows = [r for r in _csv.DictReader(open(SNAPSHOTS))
-                if r["snapshot_date"] != entry["date"]]
+                if r["snapshot_date"] != entry["date"] or r["platform"] not in swept
+                or r["metric"] == "statement_month_total" or r["note"].endswith("entered by hand")]
     for platform, data in entry["platforms"].items():
         if not data.get("ok"):
             rows.append({"snapshot_date": entry["date"], "platform": platform,
