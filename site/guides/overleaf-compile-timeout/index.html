@@ -127,7 +127,7 @@
         <p class="post-date">How-to</p>
         <h1 class="post-title">Needs more compile time on Overleaf? Fix it or go local</h1>
         <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-05">October 5, 2026</time>, updated <time datetime="2026-10-13">October 13, 2026</time></p>
-        <p class="post-lede">Overleaf stops a compile that runs past its limit, which its plan-limits page lists as 10 seconds on the free plan and 240 seconds (4 minutes) on premium plans. Most timeouts come from a short list of causes you can fix inside the project. If yours is a heavy project that simply needs more time, a local build has no limit.</p>
+        <p class="post-lede">When Overleaf says &ldquo;Your project needs more compile time,&rdquo; turn on Stop on first error in the Recompile menu first. If the compile then fails quickly, <a href="#timeout-or-error">an error was hiding behind the timeout</a>. If it still times out, <a href="#fixes">a short list of fixes</a> (draft mode, externalized TikZ figures, lighter packages) usually brings it under the limit. Overleaf&rsquo;s plan-limits page lists that limit as 10 seconds on the free plan and 240 seconds (4 minutes) on premium plans, which many universities provide. A heavy project can also <a href="#time-it">build locally</a>, where there is no limit.</p>
       </div>
 
       <article class="post-body">
