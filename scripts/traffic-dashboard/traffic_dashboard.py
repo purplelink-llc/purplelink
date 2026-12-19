@@ -598,7 +598,9 @@ def fetch_app_stats_blobs(app: str) -> dict | None:
         by_day: dict[str, dict[str, int]] = {}
         for key, n in blobs_read(store, "day:").items():
             day, _, kind = key.partition(":")
-            if kind in ("public", "buyer"):
+            # people (2026-12-18, download-counts.mjs): trial downloads that look like a person on a Mac, once per
+            # address a day; public counts every served file, crawlers and repeats included
+            if kind in ("public", "buyer", "people"):
                 by_day.setdefault(day, {"public": 0, "buyer": 0})[kind] = n
         return {"updates": blobs_read(store, "downloads:"), "public": blobs_read(store, "public:"),
                 "buyer": blobs_read(store, "buyer:"), "byDay": by_day,
