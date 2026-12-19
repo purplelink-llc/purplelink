@@ -1000,7 +1000,10 @@ def collect_etsy(page):
     return out
 
 
-PLATFORMS = [("fineartamerica", collect_faa), ("adobe_stock", collect_adobe),
+# Fine Art America (collect_faa) left the daily crawl 2026-12-18 (Ben, photo overhaul plan): $0 since October, and its
+# session ends server-side within hours, so it cost a sign-in a day. Each month's order profit is entered by hand with
+# scripts/record-photo-month.py fineartamerica, on the same monthly reminder as Getty. collect_faa is kept.
+PLATFORMS = [("adobe_stock", collect_adobe),
              ("alamy", collect_alamy), ("alamy_qc", collect_alamy_qc),
              ("alamy_measures", collect_alamy_measures),
              ("alamy_sales", collect_alamy_sales),
@@ -1803,7 +1806,8 @@ def login():
     # the collectors again (the old hard-coded list sent FAA to a dead login.html
     # and never opened 123RF, Depositphotos or Etsy). getty_stats shares the
     # getty ESP login, so it gets no tab of its own.
-    tabs = [(k, u) for k, u in LOGIN_URLS.items() if k != "getty_stats"]
+    swept = {k for k, _ in PLATFORMS}
+    tabs = [(k, u) for k, u in LOGIN_URLS.items() if k != "getty_stats" and (k != "fineartamerica" or k in swept)]
     print("Opening a SEPARATE browser profile (~/.photo-automation-chrome), not your\n"
           "everyday Chrome. Signing in to your normal browser does NOT give the\n"
           "collector a session -- they keep different cookie stores.\n\n"
@@ -1825,15 +1829,16 @@ def login():
         # ~/.purplelink/session-cookies.json for the daily run. It used to copy it without looking,
         # so a signed-out FAA tab overwrote a good saved login and still printed "saved" (2026-12-14:
         # the very next run was "not signed in"). Check first; save only a login that works.
-        while not _faa_signed_in(ctx):
+        while any(k == "fineartamerica" for k, _ in PLATFORMS) and not _faa_signed_in(ctx):
             ans = input("\nFine Art America is NOT signed in. Sign in on its tab (choose Artist),\n"
                         "then press Enter to check again, or type s and Enter to skip FAA: ")
             if ans.strip().lower().startswith("s"):
                 print("  FAA skipped: its saved login was left as it was.")
                 break
         else:
-            print("  FAA: signed in")
-            save_session_cookies(["fineartamerica"])
+            if any(k == "fineartamerica" for k, _ in PLATFORMS):
+                print("  FAA: signed in")
+                save_session_cookies(["fineartamerica"])
     # graceful quit so the cookies actually reach disk
     quit_chrome(proc)
     print("sessions saved to", PROFILE)

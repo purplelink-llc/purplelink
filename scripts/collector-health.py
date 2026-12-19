@@ -132,7 +132,8 @@ else:
 # Itemized sales on the dashboard come only from these files. On 2026-10-20 the sweep failed and FAA's order list
 # went stale without any warning, so a $2.00 order was missing from the daily ledger. Flag any ledger not rewritten
 # within STALE_H; the fix is the same as for a failed sweep.
-LEDGERS = {"faa-sales.csv": "Fine Art America orders", "adobe-sales.csv": "Adobe Stock sales",
+# faa-sales.csv left this list 2026-12-18: FAA is entered by hand monthly, so its ledger no longer changes daily.
+LEDGERS = {"adobe-sales.csv": "Adobe Stock sales",
            "shutterstock-days.csv": "Shutterstock days"}
 if ssd:
     an = VOL / "photo-licensing-workspace" / "analytics"
