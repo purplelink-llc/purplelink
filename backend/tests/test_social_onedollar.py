@@ -32,12 +32,6 @@ def make_episode(tmp_path, *, simulated=False, recorded=True, day=1, gifts=1, ne
     return ep_dir
 
 
-@pytest.fixture(autouse=True)
-def frozen_clock(monkeypatch):
-    """The episode is fixed on 2026-12-16; approval refuses items more than 48 hours old, so pin the clock to that day."""
-    monkeypatch.setattr(items, "now", lambda: dt.datetime(2026, 12, 16, 15, 7, tzinfo=dt.timezone.utc))
-
-
 @pytest.fixture
 def noon(monkeypatch, tmp_path):
     monkeypatch.setattr(onedollar, "SERIES_PAUSE", tmp_path / "no-such-pause")
