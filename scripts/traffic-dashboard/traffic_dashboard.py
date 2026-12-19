@@ -795,6 +795,65 @@ def fetch_buddy_github_total(repo: str = BUDDY_GH_REPO) -> int | None:
         return None
 
 
+APP_COUNT_EVENTS = ("app_first_launch", "app_trial_end", "app_locked", "app_buy_click", "app_trial_screen")
+
+
+def merge_app_events(history: dict, by_day, today: str | None = None, window_days: int = FETCH_DAYS) -> dict | None:
+    """In-app trial counts (Ben 2026-12-18, "always"; contract docs/app-trial-counts.md). stats.mjs returns
+    appEventsByDay {day: {"<slug>:<event>": n}}, only for days with events. Kept in history["appEvents"]:
+      byDay       day -> {"<slug>:<event>": n}; a day inside a read's window is replaced by what the server says
+      coveredFrom first day of the first read that carried the field: from then on a missing day is a zero
+      lastRead    the day of the latest read
+      firstEvent  slug -> first day that app sent anything (an app is "not sending yet" until then, never 0)
+    by_day None (an older stats.mjs without the field) is no reading: nothing changes and None is returned."""
+    if by_day is None:
+        return None
+    today = today or _utc_today()
+    start = (dt.date.fromisoformat(today) - dt.timedelta(days=window_days - 1)).isoformat()
+    ev = history.setdefault("appEvents", {"byDay": {}, "firstEvent": {}})
+    ev.setdefault("byDay", {}); ev.setdefault("firstEvent", {})
+    if not ev.get("coveredFrom"):
+        ev["coveredFrom"] = start
+    for day in [d for d in ev["byDay"] if start <= d <= today]:
+        if day not in by_day:
+            del ev["byDay"][day]
+    for day, counts in by_day.items():
+        clean = {k: int(v) for k, v in (counts or {}).items()
+                 if ":" in k and k.split(":", 1)[1] in APP_COUNT_EVENTS and int(v) > 0}
+        if clean:
+            ev["byDay"][day] = clean
+            for k in clean:
+                slug = k.split(":", 1)[0]
+                if day < ev["firstEvent"].get(slug, "9999"):
+                    ev["firstEvent"][slug] = day
+        else:
+            ev["byDay"].pop(day, None)
+    ev["lastRead"] = today
+    return ev
+
+
+def app_events_summary(history: dict, slug: str, days: int = 7, today: str | None = None) -> dict:
+    """One app's in-app counts over the last `days` full days and since it started sending. sending False means the
+    app has never sent an event (no release with the counts yet): show "not sending yet", not zeros."""
+    ev = history.get("appEvents") or {}
+    first = (ev.get("firstEvent") or {}).get(slug)
+    out = {"slug": slug, "sending": bool(first), "since": first,
+           "days": days, "window": {e: 0 for e in APP_COUNT_EVENTS}, "all": {e: 0 for e in APP_COUNT_EVENTS}}
+    if not first:
+        return out
+    today = today or _utc_today()
+    lo = (dt.date.fromisoformat(today) - dt.timedelta(days=days)).isoformat()
+    for day, counts in (ev.get("byDay") or {}).items():
+        for k, n in counts.items():
+            s, e = k.split(":", 1)
+            if s != slug or e not in APP_COUNT_EVENTS:
+                continue
+            out["all"][e] += n
+            if lo <= day < today:
+                out["window"][e] += n
+    return out
+
+
 def merge_buddy_github(history: dict, total: int, today: str | None = None) -> dict:
     entry = history.setdefault("buddyGithub", {"snapshots": {}})
     entry["snapshots"][today or _utc_today()] = {"total": int(total)}
@@ -7551,6 +7610,9 @@ def main() -> int:
                         for day, n in wd["byDay"].items():
                             payload["byDay"].setdefault(day, {})["wallpaperDownloads"] = n
                         forms_note += f", {sum(wd['downloads'].values())} wallpaper download(s) lifetime"
+                    ev = merge_app_events(history, payload.get("appEventsByDay"))
+                    if ev is not None:
+                        forms_note += f", in-app counts from {len(ev['firstEvent'])} app(s)"
 
                 merge_history(history, site["key"], payload)
                 entry.pop("error", None)
