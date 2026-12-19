@@ -38,7 +38,7 @@ export const RECOVERY_PRODUCTS = Object.freeze({
   "summonly":                   { name: "Summonly", price: "$9.99", cents: 999, kind: "app" },
   "app-suite":                  { name: "the Purplelink Mac Suite", price: "$99.99", cents: 9999, kind: "app" },
   // A bundle's price depends on the apps chosen (netlify/lib/bundles.mjs), so it has no fixed price here: the email
-  // states the session's own amount when it has one, else the percent off.
+  // states the session's own amount when it has one, else the price rule.
   "bundle-2":                   { name: "a custom bundle of two Purplelink Mac apps", short: "Purplelink bundle", percent: 25, kind: "app" },
   "bundle-3":                   { name: "a custom bundle of three Purplelink Mac apps", short: "Purplelink bundle", percent: 40, kind: "app" },
   "paper-review-standard":      { name: "a Paper Review (Standard)", price: "$14.00", cents: 1400, kind: "once" },
@@ -112,7 +112,7 @@ export function recoveryEmail({ to, product, url, secret, cents }) {
   if (!p || !url) return null;
   const priceText = p.price || (Number.isInteger(cents) && cents > 0
     ? `$${(cents / 100).toFixed(2)}`
-    : `${p.percent}% off the apps' own prices`);
+    : "the priciest app at full price and the others at half price");
   const unsub = unsubscribeUrl(to, secret);
   const paragraphs = [
     `You started buying ${p.name} on purplelink.llc, and the checkout closed before payment, so nothing was charged.`,

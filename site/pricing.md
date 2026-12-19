@@ -22,7 +22,7 @@ Last checked: 2026-12-19. Prices are in US dollars. Each Mac app is one download
 | Buddy | Free, open source (MIT) | n/a | macOS 14 or later, Apple silicon, Claude Code | Notch companion for Claude Code: shows what each session is doing and opens when one needs you, with session usage and automatic updates. Network only for the daily update check and optional exact usage. Not affiliated with Anthropic. https://purplelink.llc/buddy/ |
 | Vitae | Free; Plus $2.99 a month or $23.99 a year | n/a | macOS 15 or later | Free Mac app for academics to keep submissions, grants and a CV record. https://purplelink.llc/vitae/ |
 
-Pick your own: any 2 of the eleven Suite parts are 25% off their combined price, and any 3 are 40% off (Vitae Plus counts as one part, at its first-year price). For four or more, the Suite has all eleven for $99.99. https://purplelink.llc/suite/
+Pick your own: any 2 or 3 of the eleven Suite parts cost the priciest at full price plus half the price of each other (Vitae Plus counts as one part, at its first-year price). For four or more, the Suite has all eleven for $99.99. https://purplelink.llc/suite/
 
 ## Web tools
 

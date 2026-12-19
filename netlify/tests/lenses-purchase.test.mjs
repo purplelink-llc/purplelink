@@ -88,7 +88,7 @@ test("the checkout refund sentence matches the Lenses section of /terms/ word fo
   let bare = li;
   for (let prev = ""; prev !== bare; ) { prev = bare; bare = bare.replace(/<[^>]*>/g, ""); }
   const text = bare.replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
-  assert.equal(msg, text);
+  assert.equal(msg, `${text} Prices include any applicable tax.`);
 });
 
 test("Lenses is a custom bundle part, and the Suite line names it", async () => {

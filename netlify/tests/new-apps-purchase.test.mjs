@@ -79,11 +79,11 @@ test("the Suite line names all eight apps and stays $99.99", async () => {
   assert.match(p.get("line_items[0][price_data][product_data][name]"), /Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life/);
 });
 
-test("a custom bundle can hold the two new apps, 25% off their prices", async () => {
+test("a custom bundle can hold the two new apps; equal prices make the floor equal the 25% price", async () => {
   await post({ product: "bundle-2", apps: ["summonly", "panely"] });
   const p = stripeParams();
   assert.equal(p.get("metadata[apps]"), "panely,summonly");
-  assert.equal(p.get("line_items[0][price_data][unit_amount]"), "1499"); // 2 x $9.99 = $19.98, less 25%, rounded
+  assert.equal(p.get("line_items[0][price_data][unit_amount]"), "1499"); // 2 x $9.99 = $19.98, less 25% = 14.985; the floor $9.99 + half of $9.99 rounded up is the same
 });
 
 // ---- delivery ----
