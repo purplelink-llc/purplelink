@@ -128,6 +128,10 @@ export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
 // apart from every site series (no pageview, unique, event or host count), keyed to the byDay / totals field they feed.
 // Version 0.0.0 is reserved for the end-to-end check after a deploy (a real post to /track): stored, never counted.
 export const APP_EVENT_FIELDS = { app_first_launch: "appFirstLaunches", app_trial_screen: "appTrialScreen" };
+// Every app count, per app and event ("<app>:<event>", e.g. "modernpaper:app_first_launch"), in the appEvents count map
+// and per UTC day in appEventsByDay. appFirstLaunches and appTrialScreen above stay ModernTex-only, as they were.
+export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click"];
+export const APP_COUNT_META_RE = /^([a-z-]{1,24}):[A-Za-z0-9.-]{1,24}$/;
 export const APP_SELFTEST_META = "moderntex:0.0.0";
 export const APP_LANDING_RE = /^\/moderntex\/(?:buy\/)?$/;
 export function appTrialSource(rec) {
@@ -277,7 +281,7 @@ function newDayRow(hostFilter) {
 // Plain count maps a day contributes to; merged by adding, in the order their keys first appeared.
 const COUNT_MAPS = ["byPath", "byReferrer", "byUtm", "byHost", "toolRuns", "checkoutByProduct", "checkoutByPath", "otherEvents",
   "otherEventDetail", "guideTrialByPlacement", "guidePageByPlacement", "guideCardClicksByPath", "guidePageviewsByPath", "excludedHosts",
-  "excludedScanner"];
+  "excludedScanner", "appEvents"];
 
 // The YouTube link scanner (found 2026-12-09 in the 2026-11-11 to 12-08 events): on the day a video goes up, about four
 // "visitors" from one country follow each link in its description within ten minutes. Each loads one page, and on a
@@ -342,9 +346,14 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   for (const rec of records) {
     if (!rec) continue;
     if (rec.vid && scanner.has(rec.vid)) { bump(p.excludedScanner, rec.type); continue; }
-    const appField = APP_EVENT_FIELDS[rec.type];
-    if (appField) {
-      if (!hostFilter && rec.host === "app" && !String(rec.meta || "").startsWith(APP_SELFTEST_META)) { p.totals[appField]++; p.row[appField]++; }
+    if (APP_COUNT_EVENTS.includes(rec.type)) {
+      const meta = String(rec.meta || "");
+      const am = APP_COUNT_META_RE.exec(meta);
+      if (!hostFilter && rec.host === "app" && am && !/:0\.0\.0$/.test(meta)) {
+        bump(p.appEvents, `${am[1]}:${rec.type}`);
+        const appField = APP_EVENT_FIELDS[rec.type];
+        if (appField && am[1] === "moderntex") { p.totals[appField]++; p.row[appField]++; }
+      }
       continue;
     }
     const recHost = normalizeHost(rec.host);
@@ -553,6 +562,7 @@ const newFunnel = (extra) => ({ ...extra, pageviews: 0, pageviewsByPath: {}, sen
 /** Adds one day's partial into the running stats. Days are merged newest first, the order the old loop read them in. */
 function mergePartial(s, p, hostFilter) {
   s.byDay[p.day] = p.row;
+  if (p.appEvents && Object.keys(p.appEvents).length) s.appEventsByDay[p.day] = p.appEvents;
   for (const [d, e] of Object.entries(p.et || {})) {
     const acc = s.etAcc[d] || (s.etAcc[d] = { row: newDayRow(hostFilter), vids: new Set() });
     for (const [k, v] of Object.entries(e.row)) if (k !== "uniques") acc.row[k] = (acc.row[k] || 0) + v;
@@ -590,8 +600,8 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 export const FINGERPRINT_PARTS = () => [
   dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
   foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids,
-  JSON.stringify({ SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
-  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
+  JSON.stringify({ SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
 ].map(String).join("\n");
 let fingerprint = "";
 export function aggregationFingerprint() {
@@ -709,7 +719,7 @@ export default async function handler(request) {
     byDay: {},
     funnelByChannel: {},
     funnelByContent: {},
-    journeysByDay: {},
+    journeysByDay: {}, appEventsByDay: {},
     etAcc: {},
     etNoTime: 0,
     geo: { countries: {}, unknown: 0 },
@@ -767,6 +777,9 @@ export default async function handler(request) {
     // Exact per-path counts, capped at 400 paths (see the pageview branch above).
     guideCardClicksByPath: Object.fromEntries(topN(s.guideCardClicksByPath, 400).map((x) => [x.key, x.count])),
     guidePageviewsByPath: Object.fromEntries(topN(s.guidePageviewsByPath, 400).map((x) => [x.key, x.count])),
+    // App counts per "<app>:<event>" (all of them, never cut) and per UTC day; see APP_COUNT_EVENTS.
+    appEvents: Object.fromEntries(Object.entries(s.appEvents).sort()),
+    appEventsByDay: Object.fromEntries(Object.entries(s.appEventsByDay).sort()),
     otherEvents: topN(s.otherEvents, 50),
     otherEventDetail: topN(s.otherEventDetail, 60),
     // Buddy chat and house promo events by meta, not cut to the overall top 60 (the dashboard's Buddy funnel and promo
