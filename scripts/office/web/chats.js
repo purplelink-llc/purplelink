@@ -47,6 +47,7 @@
   function open(tab, id) {
     st.opener = document.activeElement;
     st.open = true;
+    if (!(history.state && history.state.oc)) push("list");
     root.hidden = false;
     document.documentElement.classList.add("locked");
     setTab(tab || st.tab);
@@ -60,8 +61,29 @@
     if (window.matchMedia("(min-width: 900px)").matches) $("chats-search").focus(); else $("chats-heading").focus();
     for (const s of ["main.main", ".top", ".dock"]) { const n = document.querySelector(s); if (n) n.inert = true; }
   }
+  // Browser history: opening Chats adds one entry and (on a phone) opening a conversation adds another, so the
+  // back gesture steps conversation -> list -> page instead of leaving the Office.
+  const isPhone = () => !window.matchMedia("(min-width: 900px)").matches;
+  function push(v) { history.pushState({ oc: v }, "", "#chats"); st.pushed = (st.pushed || 0) + 1; }
   function close() {
     if (!st.open) return;
+    if (st.pushed) history.go(-st.pushed);      // popstate then closes the workspace
+    else closeUi();
+  }
+  window.addEventListener("popstate", () => {
+    if (!st.open) return;
+    const v = history.state && history.state.oc;
+    if (!v) { st.pushed = 0; closeUi(); return; }
+    st.pushed = v === "detail" ? 2 : 1;
+    showPane(v === "detail" ? "detail" : "list");
+  });
+  function backToList() {
+    if (isPhone() && history.state && history.state.oc === "detail") history.back();
+    else showPane("list");
+  }
+  function closeUi() {
+    if (!st.open) return;
+    st.pushed = 0;
     st.open = false;
     root.hidden = true;
     document.documentElement.classList.remove("locked");
@@ -85,7 +107,10 @@
     if (tab === "roles") loadRoles();
     renderList();
   }
-  function showPane(which) { $("chats-body").dataset.view = which; }
+  function showPane(which) {
+    $("chats-body").dataset.view = which;
+    if (which === "detail" && st.open && isPhone() && history.state && history.state.oc === "list") push("detail");
+  }
 
   // ---------- list ----------
   async function refreshList() {
@@ -417,7 +442,7 @@
     try { await api("POST", "/api/hold", { role: c.id, on: !c.held }); say(c.held ? "Resumed" : "Held: takes effect before the next turn"); loadChat(c.id, true); refreshList(); }
     catch (e) { say(e.message); }
   });
-  $("chat-back").addEventListener("click", () => { showPane("list"); const r = $("chats-list").querySelector('[aria-current="true"]'); if (r) r.focus(); else $("chats-search").focus(); });
+  $("chat-back").addEventListener("click", () => { backToList(); const r = $("chats-list").querySelector('[aria-current="true"]'); if (r) r.focus(); else $("chats-search").focus(); });
 
   // ---------- roles ----------
   async function loadRoles() {
@@ -454,7 +479,7 @@
   function renderRole() {
     const r = st.role, pane = $("roles-pane");
     pane.textContent = "";
-    const back = el("button", "btn back", "Back to roles"); back.type = "button"; back.addEventListener("click", () => showPane("list"));
+    const back = el("button", "btn back", "Back to roles"); back.type = "button"; back.addEventListener("click", backToList);
     pane.append(back, el("h2", null, `${r.editable.name || r.id} · role file`));
     const form = el("form", "role-form"); form.noValidate = true;
     for (const k of Object.keys(FIELD_LABEL)) {
