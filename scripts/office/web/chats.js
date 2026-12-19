@@ -16,7 +16,7 @@
 
   const st = { open: false, tab: "chats", list: [], sel: null, filter: LS.getItem("office.chats.filter") || "all",
     q: LS.getItem("office.chats.q") || "", chat: null, files: [], role: null, rolesList: [], pending: null, opener: null,
-    seenTotal: 0, timer: null };
+    seenTotal: 0, timer: null, hits: [] };
 
   async function api(method, path, body) {
     const r = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" },
@@ -148,7 +148,40 @@
   }
   const field = $("chats-search");
   field.value = st.q;
-  field.addEventListener("input", () => { st.q = field.value; LS.setItem("office.chats.q", st.q); renderList(); });
+  let searchTimer = null, searchSeq = 0;
+  field.addEventListener("input", () => {
+    st.q = field.value; LS.setItem("office.chats.q", st.q); renderList();
+    clearTimeout(searchTimer);
+    if (st.tab !== "chats" || st.q.trim().length < 3) { st.hits = []; renderHits(); return; }
+    searchTimer = setTimeout(runSearch, 350);
+  });
+  async function runSearch() {
+    const seq = ++searchSeq;
+    try {
+      const d = await api("GET", "/api/chats/search?q=" + encodeURIComponent(st.q.trim()));
+      if (seq !== searchSeq) return;
+      st.hits = d.hits || [];
+    } catch (e) { st.hits = []; }
+    renderHits();
+  }
+  function renderHits() {
+    const box = $("chats-hits");
+    box.textContent = "";
+    if (st.tab !== "chats" || !st.hits || !st.hits.length) { box.hidden = true; return; }
+    box.hidden = false;
+    box.append(el("h3", "hits-head small muted", `In conversations: ${st.hits.length} match${st.hits.length === 1 ? "" : "es"}`));
+    const ul = el("ul", "hits");
+    for (const h of st.hits) {
+      const li = el("li"), b = el("button", "row hit"); b.type = "button";
+      const top = el("span", "row-top"); top.append(el("span", "row-name", h.name), el("span", "row-time muted small", h.who === "ben" ? "You / office" : "Worker"));
+      const snip = el("span", "row-snip small");
+      snip.append(document.createTextNode(h.snippet.slice(0, h.at)), el("mark", null, h.snippet.slice(h.at, h.at + h.len)), document.createTextNode(h.snippet.slice(h.at + h.len)));
+      b.append(top, snip);
+      b.addEventListener("click", () => selectChat(h.id, true));
+      li.append(b); ul.append(li);
+    }
+    box.append(ul);
+  }
   $("chats-list").addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const rows = [...$("chats-list").querySelectorAll("button.row")];

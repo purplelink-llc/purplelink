@@ -117,6 +117,57 @@ def read_transcript(projects, sid, limit=80, before=None):
     return {"messages": msgs[start:end], "start": start, "total": total, "more": start > 0 or size > TAIL_BYTES}
 
 
+def search(projects, sessions, q, per=3, max_total=40):
+    """Full-text search of the readable messages (not tool lines) of each worker's transcript.
+    sessions: [(role id, name, session id)]. Case-insensitive; each hit is a short masked snippet around the match.
+    Only the tail that read_transcript reads is searched, and the query is matched against masked text, so a secret
+    can neither be found nor shown."""
+    q = re.sub(r"\s+", " ", (q or "")).strip().lower()
+    if len(q) < 3 or len(q) > 120:
+        return {"hits": [], "short": True}
+    hits = []
+    for rid, name, sid in sessions:
+        f = find_session(projects, sid)
+        if not f:
+            continue
+        got = 0
+        for i, m in reversed(list(enumerate(_all_messages(f)))):
+            if m["kind"] != "text":
+                continue
+            low = m["text"].lower()
+            at = low.find(q)
+            if at < 0:
+                continue
+            a = max(0, at - 60)
+            hits.append({"id": rid, "name": name, "who": m["who"], "t": m.get("t"), "index": i,
+                         "snippet": ("... " if a else "") + clip(re.sub(r"\s+", " ", m["text"][a:a + 200]), 160),
+                         "at": at - a + (4 if a else 0), "len": len(q)})
+            got += 1
+            if got >= per or len(hits) >= max_total:
+                break
+        if len(hits) >= max_total:
+            break
+    hits.sort(key=lambda h: h.get("t") or "", reverse=True)
+    return {"hits": hits, "short": False}
+
+
+def _all_messages(f):
+    size = f.stat().st_size
+    with f.open("rb") as fh:
+        if size > TAIL_BYTES:
+            fh.seek(size - TAIL_BYTES)
+            fh.readline()
+        raw = fh.read().decode("utf-8", "replace")
+    msgs = []
+    for line in raw.splitlines():
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        msgs.extend(_entries(d))
+    return msgs
+
+
 def last_activity(projects, sid):
     f = find_session(projects, sid)
     return f.stat().st_mtime if f else 0
