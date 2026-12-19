@@ -218,10 +218,60 @@
     if (grew && quiet) say(`${d.name} has ${d.total - st.seenTotal} new messages`);
     st.seenTotal = d.total;
   }
-  function inline(text) {      // `code` spans become <code>; everything else stays text
+  // Safe inline rendering: `code`, **bold**, [text](https://url) and bare https:// links. Built with DOM nodes only;
+  // never innerHTML, and only http(s) links are made clickable.
+  const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\[[^\]\n]{1,200}\]\(https?:\/\/[^\s)]{1,500}\)|https?:\/\/[^\s<>()\[\]]{1,500})/g;
+  function link(href, label) {
+    const a = el("a", "msg-link", label);
+    a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+    return a;
+  }
+  function inlineInto(node, text) {
+    let last = 0, m;
+    INLINE.lastIndex = 0;
+    while ((m = INLINE.exec(text))) {
+      if (m.index > last) node.append(document.createTextNode(text.slice(last, m.index)));
+      const t = m[0];
+      if (t[0] === "`") node.append(el("code", "ic", t.slice(1, -1)));
+      else if (t.startsWith("**")) node.append(el("strong", null, t.slice(2, -2)));
+      else if (t[0] === "[") { const i = t.indexOf("]("); node.append(link(t.slice(i + 2, -1), t.slice(1, i))); }
+      else { const u = t.replace(/[.,;:!?]+$/, ""); node.append(link(u, u)); if (u.length < t.length) node.append(document.createTextNode(t.slice(u.length))); }
+      last = m.index + t.length;
+    }
+    if (last < text.length) node.append(document.createTextNode(text.slice(last)));
+  }
+  function inline(text) {
     const p = el("p", "msg-text");
-    text.split("`").forEach((s, i) => { if (!s) return; if (i % 2) p.append(el("code", "ic", s)); else p.append(document.createTextNode(s)); });
+    const lead = text.match(/^(RECOMMEND|WHY|OPTION|NEED|DECISION)\s*:\s*/);
+    if (lead) { p.classList.add("msg-key"); p.append(el("strong", "msg-key-label", lead[1].toLowerCase())); text = text.slice(lead[0].length); }
+    inlineInto(p, text);
     return p;
+  }
+  function tableNode(rows) {
+    const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+    const head = cells(rows[0]), body = rows.slice(2).map(cells);
+    const wrap = el("div", "tbl-wrap"); wrap.tabIndex = 0; wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "Table");
+    const t = el("table", "msg-table"), th = el("thead"), tb = el("tbody"), hr = el("tr");
+    for (const h of head) { const c = el("th"); c.scope = "col"; inlineInto(c, h); hr.append(c); }
+    th.append(hr);
+    for (const r of body.slice(0, 60)) { const tr = el("tr"); for (let i = 0; i < head.length; i++) { const c = el("td"); inlineInto(c, r[i] || ""); tr.append(c); } tb.append(tr); }
+    t.append(th, tb); wrap.append(t);
+    return wrap;
+  }
+  const SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/;
+  function textBlocks(a, text) {     // paragraphs, with pipe tables pulled out as real tables
+    const lines = text.split("\n");
+    let buf = [];
+    const flush = () => { const s = buf.join("\n").trim(); buf = []; if (s) a.append(inline(s)); };
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].includes("|") && lines[i + 1] && SEP.test(lines[i + 1])) {
+        flush();
+        const rows = [lines[i], lines[i + 1]]; i += 2;
+        while (i < lines.length && lines[i].includes("|") && lines[i].trim()) rows.push(lines[i++]);
+        i--; a.append(tableNode(rows));
+      } else buf.push(lines[i]);
+    }
+    flush();
   }
   function msgNode(m) {
     if (m.kind === "tool" || m.kind === "result") {
@@ -238,7 +288,7 @@
     parts.forEach((p, i) => {
       if (!p.trim()) return;
       if (i % 2) a.append(el("pre", "code", p.replace(/^[a-z0-9+-]*\n/i, "").replace(/\n$/, "")));
-      else a.append(inline(p.trim()));
+      else textBlocks(a, p.trim());
     });
     if (m.who === "worker") {
       const opts = (m.text || "").split("\n").map((l) => l.match(/^\s*OPTION:\s*(.+)$/)).filter(Boolean).map((x) => x[1].trim());
