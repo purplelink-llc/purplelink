@@ -1402,6 +1402,122 @@ class PermissionTests(Base):
                          ["perm-denied", "perm-grant", "perm-remove", "perm-denied"])
         self.assertIn("perm-deny", [e["ev"] for e in evs])
 
+    def test_deny_matching_is_by_whole_words_and_per_part_of_a_chain(self):
+        deny = ["Bash(git -C:*)", "Bash(open:*)", "Bash(git push:*)"]
+        for pat in ("Bash(git -C:*)", 'Bash(git -C "/x" add:*)', "Bash(open:*)", "Bash(open -g -n a.app:*)", "Bash(git push origin x)"):
+            self.assertIsNotNone(ap.deny_for_pattern(pat, deny), pat)
+        for pat in ("Bash(git:*)", "Bash(git status:*)", "Bash(openssl:*)", "Bash(opener x:*)", "Bash(git -Cx:*)", "Read", "Bash"):
+            self.assertIsNone(ap.deny_for_pattern(pat, deny), pat)
+        self.assertEqual(ap.deny_for_command('cd /x && git -C /y add f', deny), "Bash(git -C:*)")
+        self.assertEqual(ap.deny_for_command("ls | open -a Foo", deny), "Bash(open:*)")
+        self.assertIsNone(ap.deny_for_command("cd /x && git add f && openssl version", deny))
+        self.assertIsNone(ap.deny_for_command("", deny))
+
+    def test_a_grant_the_deny_list_overrides_is_refused_with_the_reason(self):
+        # 2026-12-19: Ben granted git -C and open on the page; --disallowedTools wins, so they did nothing and gave no
+        # warning. Every grant route now refuses them, names the DENY entry and says what to do instead.
+        o = self.o
+        before = list(o.roles["beta"]["tools"])
+        for pat, entry, alt in (('Bash(git -C "/x/repo" worktree add:*)', "Bash(git -C:*)", "cd <worktree>"),
+                                ("Bash(git -C:*)", "Bash(git -C:*)", "cd <worktree>"),
+                                ("Bash(open -g -n /x/ModernTex.app:*)", "Bash(open:*)", "Contents/MacOS"),
+                                ("Bash(open:*)", "Bash(open:*)", "ad.sh")):
+            for action in ("once", "always", "add"):
+                o.workers["beta"].perm_request = {"id": ap.new_id(), "patterns": [pat], "refused": [], "task": "t",
+                                                  "t": time.time(), "wide": {}, "cmds": {}}
+                with self.assertRaises(ValueError) as cm:
+                    o.perm_action(action, "beta", pat, confirm=True)
+                msg = str(cm.exception)
+                self.assertIn("Blocked by the office deny list", msg)
+                self.assertIn(entry, msg)
+                self.assertIn("no effect", msg)
+                self.assertIn(alt, msg)
+        self.assertEqual(o.roles["beta"]["tools"], before)                         # nothing was added
+        evs = [json.loads(l) for l in (o.home / "log.jsonl").read_text().splitlines()]
+        self.assertEqual(len([e for e in evs if e["ev"] == "perm-grant-refused"]), 12)
+        self.assertFalse([e for e in evs if e["ev"] == "perm-grant"])
+
+    def test_the_queue_card_route_refuses_it_too(self):
+        w = self.o.workers["beta"]
+        w.perm_request = {"id": ap.new_id(), "patterns": ['Bash(git -C "/x" add:*)'], "refused": [], "task": "t",
+                          "t": time.time(), "wide": {}, "cmds": {}}
+        with self.assertRaises(ValueError) as cm:
+            self.o.perm_action("always", "beta", source='Bash(git -C "/x" add:*)')
+        self.assertIn("Blocked by the office deny list", str(cm.exception))
+        self.assertEqual(w.perm_request["patterns"], ['Bash(git -C "/x" add:*)'])   # the request is still there to deny
+
+    def test_wider_and_lookalike_grants_still_work_and_unblock_is_respected(self):
+        o = self.o
+        o.perm_action("add", "beta", "Bash(git:*)", confirm=True)                  # wider: the deny list still stops git -C
+        o.perm_action("add", "beta", "Bash(openssl version:*)")                    # a different command, not "open"
+        self.assertIn("Bash(openssl version:*)", o.roles["beta"]["tools"])
+        o._save_grants({"beta": {"add": [], "remove": [], "unblock": ["Bash(git -C:*)"]}})
+        o.reload_role("beta")
+        o.perm_action("add", "beta", 'Bash(git -C "/x" status:*)')                 # this role has git -C unblocked
+        self.assertIn('Bash(git -C "/x" status:*)', o.roles["beta"]["tools"])
+        with self.assertRaises(ValueError):
+            o.perm_action("add", "beta", "Bash(open:*)")                            # open was never unblocked
+
+    def test_a_denied_command_on_the_deny_list_raises_no_request_and_no_hand(self):
+        for auto in (False, True):
+            self.o.cfg["auto_perm"] = auto
+            w = self.o.workers["alpha"]
+            w.perm_request = None
+            denials = [{"tool_name": "Bash", "tool_input": {"command": 'git -C "/x/repo" worktree add /y -b b'}},
+                       {"tool_name": "Bash", "tool_input": {"command": "open -g -n /x/ModernTex.app"}},
+                       {"tool_name": "Bash", "tool_input": {"command": "cd /x && git -C /y add f.txt"}}]
+            self.assertTrue(self.o._denials(w, denials))                            # still counts as a denial
+            self.assertIsNone(w.perm_request)                                       # nothing for Ben to grant
+            text = " ".join(e["text"] for e in w.events if e.get("kind") == "error")
+            self.assertIn("Bash(git -C:*)", text)
+            self.assertIn("Bash(open:*)", text)
+            self.assertIn("cd <worktree>", text)
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        blocked = [e for e in evs if e["ev"] == "perm-blocked-by-deny"]
+        self.assertEqual(sorted({e["entry"] for e in blocked}), ["Bash(git -C:*)", "Bash(open:*)"])
+        self.assertFalse([e for e in evs if e["ev"] == "perm-denied"])               # no request was ever opened
+
+    def test_cards_show_a_blocked_pattern_as_deny_only_with_the_reason(self):
+        req = {"patterns": ["Bash(git:*)", "Bash(npm test:*)"],
+               "cmds": {"Bash(git:*)": 'git -C "/x" status', "Bash(npm test:*)": "npm test"}}
+        cards = {c["pattern"]: c for c in office.perm_cards(req, office.DENY)}
+        git = cards["Bash(git:*)"]
+        self.assertEqual((git["ok"], git["blocked"], git["narrow"]), (False, "Bash(git -C:*)", None))
+        self.assertIn("Blocked by the office deny list", git["why"])
+        self.assertTrue(cards["Bash(npm test:*)"]["ok"])
+        self.assertNotIn("blocked", cards["Bash(npm test:*)"])
+        plain = {c["pattern"]: c for c in office.perm_cards(req)}                    # no deny list given: as before
+        self.assertTrue(plain["Bash(git:*)"]["ok"])
+        # the snapshot the page reads carries the same cards, using the role's own deny list
+        self.o.workers["beta"].perm_request = dict(req, id="r", refused=[], task="t", t=time.time(), wide={})
+        snap = self.o.snapshot_worker("beta")["perm_request"]["cards"]
+        self.assertTrue(next(c for c in snap if c["pattern"] == "Bash(git:*)")["blocked"])
+
+    def test_the_page_shows_the_reason_and_offers_deny_only(self):
+        script = r"""
+        require(process.argv[1]);
+        const Q = globalThis.PermQ;
+        const w = { id: "ada", name: "Ada", perm_request: { t: 1, task: "t", cards: [
+          { pattern: "Bash(git:*)", cmd: "git -C x status", ok: false, wide: false, why: "Blocked by the office deny list: x", blocked: "Bash(git -C:*)" }] } };
+        const g = Q.queue([w], null, [])[0];
+        console.log(JSON.stringify({ blocked: g.blocked, ok: g.ok, primary: Q.choices(g).primary[1], small: Q.choices(g).small.length }));
+        """
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "permq.js")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {"blocked": "Bash(git -C:*)", "ok": False, "primary": "deny", "small": 0})
+        self.assertIn("g.blocked ? g.why", (HERE / "web" / "office.js").read_text())
+
+    def test_worker_rules_tell_workers_to_cd_and_not_to_use_git_dash_c_or_open(self):
+        rules = office.OFFICE_RULES.format(notes="n", queue="q", rid="r")
+        self.assertIn("Never use `git -C <dir> ...`", rules)
+        self.assertIn("run `cd <worktree>` as its own command", rules)
+        self.assertIn("Never use `open` to launch an app", rules)
+        self.assertIn("Contents/MacOS/<App>", rules)
+        self.assertIn("scripts/ui-test/ad.sh", rules)
+        for entry in ("Bash(git -C:*)", "Bash(open:*)"):
+            self.assertIn(entry, office.DENY)                                       # DENY itself is unchanged
+        self.assertEqual(office.UNBLOCKABLE, ("Bash(curl:*)", "Bash(wget:*)", "Bash(git -C:*)"))
+
     def test_wide_needs_second_confirmation_and_repo_roles_use_overlay(self):
         home = TMP / "home-perm-repo"
         o = office.Office(office.load_roles(office.HERE / "roles"), home=home)
@@ -1672,18 +1788,35 @@ class PendingPermTests(Base):
                           "wide": {}, **({"cmds": cmds} if cmds else {})}
         return w
 
-    def test_an_old_wide_request_is_granted_in_its_narrowest_form(self):
+    def test_an_old_wide_request_for_git_dash_c_is_not_granted_because_the_deny_list_wins(self):
+        # Until 2026-12-19 this was granted as Bash(git -C "<repo>" worktree add:*), which DENY then overrode: the
+        # grant looked fine on the page and the worker was refused again (Ada, Ziggy). Now nothing is granted, the
+        # request is closed with the reason logged, and the worker is not rerun for a grant that cannot take.
         wt = office.WORKTREES
         cmd = f'git -C "{self.o.roles["alpha"]["cwd"]}" worktree add "{wt}/R/office-x" -b office/x origin/main'
         w = self.pending("alpha", ["Bash(git:*)"])
         self.transcript(w.session_id, cmd)
         self.assertEqual(self.o.review_pending_perms(), ["alpha"])
-        grant = f'Bash(git -C "{self.o.roles["alpha"]["cwd"]}" worktree add:*)'
-        self.assertIn(grant, self.o.roles["alpha"]["tools"])
-        self.assertNotIn("Bash(git:*)", self.o.roles["alpha"]["tools"])       # the wide one is never granted
+        tools = self.o.roles["alpha"]["tools"]
+        self.assertFalse([t for t in tools if "git -C" in t])
+        self.assertNotIn("Bash(git:*)", tools)                                  # the wide one is never granted
         self.assertIsNone(w.perm_request)
-        self.assertTrue(wait(lambda: w.runs == 1 and not w.running))
-        self.assertIn("make the branch", w.last_result["task"])
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        self.assertTrue(any(e["ev"] == "perm-blocked-by-deny" and e["entry"] == "Bash(git -C:*)" for e in evs))
+        self.assertTrue(any(e["ev"] == "auto-perm" and e["decision"] == "blocked-by-deny" for e in evs))
+        self.assertTrue(any("deny list" in e["text"] and "cd <worktree>" in e["text"] for e in w.events))
+        time.sleep(0.5)
+        self.assertEqual(w.runs, 0)                                             # no rerun for a grant that cannot work
+
+    def test_an_open_request_naming_a_denied_command_is_dropped_but_the_rest_stays(self):
+        w = self.pending("alpha", ["Bash(open -g -n /x/ModernTex.app:*)", "Bash(rm:*)"],
+                         cmds={"Bash(open -g -n /x/ModernTex.app:*)": "open -g -n /x/ModernTex.app", "Bash(rm:*)": "rm x"})
+        self.o.cfg["auto_perm"] = False
+        self.o.review_pending_perms()
+        self.assertEqual(w.perm_request["patterns"], ["Bash(rm:*)"])
+        w2 = self.pending("beta", ["Bash(open:*)"])
+        self.o.review_pending_perms()
+        self.assertIsNone(w2.perm_request)
 
     def test_a_request_saved_with_its_commands_and_one_left_for_ben(self):
         w = self.pending("beta", ["Bash(LIFE_DIFF_RULES_OK=1:*)", "Bash(rm:*)"],
