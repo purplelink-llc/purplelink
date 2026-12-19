@@ -1855,6 +1855,39 @@
    "utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring-reel"
   },
   "upload": "api",
+  "abtest": "dropped 2026-12-19"
+ },
+ {
+  "slug": "howto-split-pdf-by-bookmarks",
+  "app": "modernpaper",
+  "date": "2026-12-19",
+  "title": "Split a PDF into chapters at its bookmarks on Mac (Preview can't)",
+  "long_id": "psB4o85S7gs",
+  "short_id": "wGSZ96GWOzE",
+  "link_arm": "A",
+  "link_utm_content": "howto-split-pdf-by-bookmarks",
+  "short_utm_content": "howto-split-pdf-by-bookmarks-short",
+  "affiliate": null,
+  "sources": [
+   "https://community.adobe.com/questions-9/how-can-i-split-a-large-book-pdf-in-to-separate-files-of-different-chapters-automatically-1651314",
+   "https://www.physicsforums.com/threads/splitting-a-352mb-pdf-calculus-textbook-by-chapters.1036901/",
+   "https://forums.macrumors.com/threads/split-pdf-file-into-multiple-pdf-files.1886574/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "psB4o85S7gs",
+    "caption_id": "AUieDabqg-cDVP1uBlxU1eWUOfl5ieQEVT-4iRY8m-39LDSWb_feECob"
+   },
+   "short": {
+    "video_id": "wGSZ96GWOzE",
+    "caption_id": "AUieDaZrTJNaKeOecFFG6cVj-VzTu8KoHUsjnnN6FuSyUmoo_DP1ST7y"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-split-pdf-by-bookmarks-reel"
+  },
+  "upload": "api",
   "abtest": "queued"
  }
 ]
