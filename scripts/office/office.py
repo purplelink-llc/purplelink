@@ -1197,9 +1197,28 @@ class Office:
             keep = [x for x in items if x["id"] != item_id]
             if len(keep) == len(items):
                 raise KeyError(f"no backlog item {item_id!r}")
+            pos = next(i for i, x in enumerate(items) if x["id"] == item_id)
             self._backlog_write(rid, keep)
+            dropped = getattr(self, "_dropped", {})
+            dropped = {k: v for k, v in dropped.items() if now() - v[2] < 600}      # undo lasts 10 minutes
+            dropped[(rid, item_id)] = (items[pos], pos, now())
+            self._dropped = dropped
         self.broadcast()
-        return {"removed": item_id}
+        return {"removed": item_id, "undo": True}
+
+    def backlog_restore(self, rid, item_id):
+        """Undo a drop made in the last 10 minutes: the item goes back where it was, unchanged (no wake-up)."""
+        self._bl_check(rid)
+        with self.lock:
+            got = getattr(self, "_dropped", {}).pop((rid, str(item_id or "")), None)
+            if not got or now() - got[2] >= 600:
+                raise KeyError("nothing to undo (drops can be undone for 10 minutes)")
+            item, pos, _ = got
+            items = [x for x in self.backlog(rid) if x["id"] != item["id"]]
+            items.insert(min(pos, len(items)), item)
+            self._backlog_write(rid, items)
+        self.broadcast()
+        return {"restored": item["id"]}
 
     def backlog_move(self, rid, item_id, to):
         """to: 'top', 'up', 'down' or 'bottom'."""
@@ -1706,7 +1725,7 @@ class Office:
 
     AUDIT_ACTS = {"/api/message": "message", "/api/hold": "hold", "/api/stop": "stop", "/api/assign": "assign",
                   "/api/backlog/add": "backlog add", "/api/backlog/remove": "backlog drop",
-                  "/api/backlog/move": "backlog move", "/api/queue/approve": "queue approve",
+                  "/api/backlog/move": "backlog move", "/api/backlog/restore": "backlog undo drop", "/api/queue/approve": "queue approve",
                   "/api/queue/reject": "queue reject", "/api/create/retire": "retire worker",
                   "/api/swarm/approve": "swarm approve", "/api/swarm/stop": "swarm stop",
                   "/api/done/approve": "done approve", "/api/done/reject": "done reject", "/api/done/followup": "done follow-up",
@@ -5271,6 +5290,8 @@ def make_handler(office, token, port):
                     out = office.backlog_add(body.get("role"), body.get("task"), top=bool(body.get("top")))
                 elif path == "/api/backlog/remove":
                     out = office.backlog_remove(body.get("role"), body.get("id"))
+                elif path == "/api/backlog/restore":
+                    out = office.backlog_restore(body.get("role"), body.get("id"))
                 elif path == "/api/backlog/move":
                     out = office.backlog_move(body.get("role"), body.get("id"), body.get("to"))
                 elif path == "/api/cmd/run":       # page only (Origin + token), after the confirm sheet

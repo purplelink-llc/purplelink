@@ -169,3 +169,5 @@
   .ws-tabs .chip { flex: none; padding: 0 12px; }
   #chats-close { flex: none; padding: 0 12px; }
 }
+
+.undo-bar { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin: 0 0 8px; padding: 6px 10px; border-radius: 10px; background: var(--raise); border-left: 4px solid var(--warn); }
