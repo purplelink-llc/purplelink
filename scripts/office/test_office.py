@@ -725,6 +725,14 @@ class AutopilotWorkerTests(Base):
         self.assertEqual([e["act"] for e in ev], ["hold", "backlog add"])
         self.assertNotIn("sk-ant", json.dumps(ev))
         self.assertIs(ev[0]["on"], False)
+        b2 = o.backlog_add("alpha", "second thing")
+        o.backlog_remove("alpha", it["id"])
+        self.assertEqual([x["id"] for x in o.backlog("alpha")], [b2["id"]])
+        o.backlog_restore("alpha", it["id"])
+        self.assertEqual([x["id"] for x in o.backlog("alpha")], [it["id"], b2["id"]])    # back in its old place
+        with self.assertRaises(KeyError):
+            o.backlog_restore("alpha", it["id"])                                         # only once
+        o.backlog_remove("alpha", b2["id"])
         rows = o.backlog_all()["items"]
         self.assertEqual([r["id"] for r in rows if r["role"] == "alpha"], [it["id"]])
         self.assertNotIn("sk-ant", json.dumps(rows))

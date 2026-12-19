@@ -526,6 +526,16 @@
     const total = rows.length, CAP = 30;
     if (!st.blRole && !q && rows.length > CAP) rows = rows.slice(0, CAP);
     const back = el("button", "btn back", "Back to list"); back.type = "button"; back.addEventListener("click", backToList);
+    if (st.undo) {
+      const u = st.undo, bar = el("p", "undo-bar");
+      bar.append(el("span", null, `Dropped from ${u.name}: ${short(u.text, 60)}`));
+      const ub = el("button", "btn small", "Undo"); ub.type = "button";
+      ub.addEventListener("click", async () => {
+        try { await api("POST", "/api/backlog/restore", { role: u.role, id: u.id }); st.undo = null; say("Put back"); loadBacklog(); }
+        catch (e) { st.undo = null; say(e.message); renderBacklogPane(); }
+      });
+      bar.append(ub); box.append(bar);
+    }
     box.append(back, el("h3", null, st.blRole ? `Backlog: ${(st.blRoles.find((r) => r.id === st.blRole) || {}).name}` : "Backlog: all workers"));
     if (!rows.length) { box.append(el("p", "muted", "Nothing queued.")); return; }
     const ul = el("ul", "bl-all");
@@ -545,7 +555,7 @@
       rm.setAttribute("aria-label", `Drop for ${i.name}: ${short(i.text, 40)}`);
       rm.addEventListener("click", async () => {
         if (!window.confirm(`Drop this item from ${i.name}'s backlog?\n\n${i.text.slice(0, 200)}`)) return;
-        try { await api("POST", "/api/backlog/remove", { role: i.role, id: i.id }); say("Dropped"); loadBacklog(); } catch (e) { say(e.message); }
+        try { await api("POST", "/api/backlog/remove", { role: i.role, id: i.id }); st.undo = i; say("Dropped. Undo is at the top of the list for 10 minutes."); loadBacklog(); } catch (e) { say(e.message); }
       });
       li.append(rm);
       ul.append(li);
