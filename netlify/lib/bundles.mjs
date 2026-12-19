@@ -6,7 +6,7 @@
  * The eleven parts are the ten Mac apps and a lifetime Vitae Plus key. The whole Suite (all eleven) stays its own
  * product, "app-suite", and is what four or more parts are sent to. The client chooses only WHICH parts; the price
  * is computed here from PART_CENTS and the tier, never taken from the request. A bundle's session carries
- * metadata.product ("bundle-2" or "bundle-3") and metadata.apps (the chosen part slugs, comma-separated, in the
+ * metadata.product ("bundle-2", "bundle-3" or "bundle-4" for 4 to 10 parts) and metadata.apps (the chosen part slugs, comma-separated, in the
  * canonical order below), and every entitlement check reads them back.
  *
  * Tiers: decided 2026-11-06 (percent off the parts' own prices, replacing the fixed $34.99 and $44.99 of
@@ -37,14 +37,23 @@ export const PART_CENTS = {
   "panely": 999, "summonly": 999, "nee": 1499, "lenses": 499, "modernpaper": 4900, "vitae-plus": 2399,
 };
 
+/** The Suite's price in cents: the most a bundle of four or more parts costs (and what all eleven cost). */
+export const SUITE_CENTS = 9999;
+
+/**
+ * Rule decided by Ben 2026-12-19 (replacing 25% / 40% / Suite for 4+): 2 parts 20% off, 3 parts 30% off, 4 to 10 parts
+ * 30% off but never more than the Suite's price; all eleven is the Suite. Every bundle also has the floor in bundleCents.
+ * "bundle-4" is one product key for 4 to 10 parts (min/max), so the other lists keyed by product need one more entry.
+ */
 export const BUNDLES = {
-  "bundle-2": { count: 2, percent: 25 },
-  "bundle-3": { count: 3, percent: 40 },
+  "bundle-2": { min: 2, max: 2, count: 2, percent: 20 },
+  "bundle-3": { min: 3, max: 3, count: 3, percent: 30 },
+  "bundle-4": { min: 4, max: BUNDLE_PARTS.length - 1, count: 4, percent: 30, cap: SUITE_CENTS },
 };
 
-/** The product key for a number of parts (2 or 3), or null. */
+/** The product key for a number of parts (2 to 10), or null. */
 export function bundleProductFor(count) {
-  return Object.keys(BUNDLES).find((k) => BUNDLES[k].count === count) || null;
+  return Object.keys(BUNDLES).find((k) => count >= BUNDLES[k].min && count <= BUNDLES[k].max) || null;
 }
 
 /**
@@ -58,7 +67,8 @@ export function bundleCents(parts) {
   const slugs = parseBundleParts(parts, parts.length);
   if (!slugs) return null;
   const sum = slugs.reduce((t, slug) => t + PART_CENTS[slug], 0);
-  const discounted = Math.round((sum * (100 - BUNDLES[product].percent)) / 100);
+  let discounted = Math.round((sum * (100 - BUNDLES[product].percent)) / 100);
+  if (BUNDLES[product].cap) discounted = Math.min(discounted, BUNDLES[product].cap);
   return Math.max(discounted, Math.max(...slugs.map((slug) => PART_CENTS[slug])));
 }
 
@@ -71,6 +81,8 @@ export function isBundleProduct(product) {
  * de-duplicated list when it is exactly `count` known parts, otherwise null.
  */
 export function parseBundleParts(value, count) {
+  const min = Array.isArray(count) ? count[0] : count;
+  const max = Array.isArray(count) ? count[1] : count;
   const raw = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : null;
   if (!raw) return null;
   const chosen = new Set();
@@ -80,7 +92,7 @@ export function parseBundleParts(value, count) {
     if (!BUNDLE_SLUGS.includes(slug)) return null;
     chosen.add(slug);
   }
-  if (chosen.size !== count || raw.length !== count) return null;
+  if (chosen.size < min || chosen.size > max || raw.length !== chosen.size) return null;
   return BUNDLE_SLUGS.filter((s) => chosen.has(s));
 }
 
@@ -88,7 +100,7 @@ export function parseBundleParts(value, count) {
 export function bundlePartsOf(metadata) {
   const product = metadata?.product || "";
   if (!isBundleProduct(product)) return [];
-  return parseBundleParts(metadata?.apps || "", BUNDLES[product].count) || [];
+  return parseBundleParts(metadata?.apps || "", [BUNDLES[product].min, BUNDLES[product].max]) || [];
 }
 
 /**

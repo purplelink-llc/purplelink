@@ -70,6 +70,7 @@ export const UPSELL = Object.freeze({
   "lenscrib": ["nee", "keyfeel", "legroom"],
   "bundle-2": [...ACADEMIC, ...MAC_UTILITIES, "nee"],
   "bundle-3": [...ACADEMIC, ...MAC_UTILITIES, "nee"],
+  "bundle-4": [...ACADEMIC, ...MAC_UTILITIES, "nee"],
   "app-suite": ACADEMIC,
 });
 

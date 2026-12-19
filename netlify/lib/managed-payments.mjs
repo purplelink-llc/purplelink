@@ -34,6 +34,7 @@ export const MP_TAX_CODES = Object.freeze({
   "app-suite": "txcd_10202000",
   "bundle-2": "txcd_10202000",
   "bundle-3": "txcd_10202000",
+  "bundle-4": "txcd_10202000",
 });
 
 /** True when STRIPE_MANAGED_PAYMENTS turns Managed Payments on for this product key. */

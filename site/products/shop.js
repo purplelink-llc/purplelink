@@ -1,11 +1,12 @@
 // The /products/ storefront: a Buy button on every product sold here, and an "Add to bundle" tray for the Mac apps.
 // Checkout takes one product per Stripe session, so there is no mixed cart. Each Buy link points at the product's own
 // page and works without JavaScript; with it, the click goes straight to Stripe Checkout. The tray builds the same
-// pick-your-own bundle as /suite/ (2 apps 25% off, 3 apps 40% off, 4 or more go to the Suite). The server prices every
+// pick-your-own bundle as /suite/ (2 apps 20% off, 3 apps 30% off, 4 to 10 apps 30% off up to the Suite's price). The server prices every
 // order (netlify/lib/bundles.mjs); the tables below are only for showing the price, and a test keeps them equal to the
 // server's and to site/suite/bundle.js.
 (function () {
-  var BUNDLE_PERCENT = {"2":25,"3":40};
+  var BUNDLE_PERCENT = {"2":20,"3":30,"4":30};
+  var SUITE_NEAR_CENTS = 1500; // the Suite is promoted only when it is under $15 more
   var SUITE_CENTS = 9999;
   // What each part costs on its own today (Vitae Plus is its first year, as in the Suite's own price stack).
   var PART_PRICE = {"moderntex":1999,"outbound-veil":2999,"legroom":999,"keyfeel":999,"tapefolio":2999,"panely":999,"summonly":999,"nee":1499,"lenses":499,"modernpaper":4900,"vitae-plus":2399};
@@ -92,42 +93,57 @@
   var addButtons = Array.prototype.slice.call(document.querySelectorAll("button[data-bundle]"));
   var chosen = [];
 
-  // Never below the priciest part alone (netlify/lib/bundles.mjs, Ben 2026-12-19).
+  function tierPercent(n) { return BUNDLE_PERCENT[n >= 4 ? "4" : String(n)]; }
+  // 2 apps 20% off, 3 apps 30% off, 4 to 10 apps 30% off but never more than the Suite, and never below the priciest
+  // app alone (netlify/lib/bundles.mjs, Ben 2026-12-19).
   function bundleCents(slugs) {
     var sum = slugs.reduce(function (t, slug) { return t + PART_PRICE[slug]; }, 0);
     var top = Math.max.apply(null, slugs.map(function (slug) { return PART_PRICE[slug]; }));
-    return Math.max(Math.round(sum * (100 - BUNDLE_PERCENT[String(slugs.length)]) / 100), top);
+    var price = Math.round(sum * (100 - tierPercent(slugs.length)) / 100);
+    if (slugs.length >= 4) price = Math.min(price, SUITE_CENTS);
+    return Math.max(price, top);
   }
   // The piece of the summary with the separate total struck through: [text, {s: "$49.98"}, text, ...].
   function priceLine(n, separate, price) {
-    var pct = BUNDLE_PERCENT[String(n)];
-    return [n + " apps: ", { s: money(separate) }, " " + money(price) + (price > Math.round(separate * (100 - pct) / 100) ? ", the priciest app's price, " : ", " + pct + "% off, ") + "you save " + money(separate - price) + "."];
+    var pct = tierPercent(n);
+    var floored = price > Math.round(separate * (100 - pct) / 100);
+    return [n + " apps: ", { s: money(separate) }, " " + money(price) + (floored ? ", the priciest app's price, " : ", " + pct + "% off, ") + "you save " + money(separate - price) + "."];
   }
-  function nextTierNudge(picked, separate) {
-    var cheapest = null;
-    Object.keys(PART_PRICE).forEach(function (slug) {
-      if (picked.indexOf(slug) === -1 && (cheapest === null || PART_PRICE[slug] < PART_PRICE[cheapest])) cheapest = slug;
-    });
-    var now = separate - bundleCents(picked);
-    var then = (separate + PART_PRICE[cheapest]) - bundleCents(picked.concat([cheapest]));
-    return " Add a third app for " + BUNDLE_PERCENT["3"] + "% off all three. With " + PART_NAME[cheapest] + " (" + money(PART_PRICE[cheapest]) + ") your saving goes up by " + money(then - now) + ".";
+  // What one more app costs, worked out by the same bundleCents() as checkout, and the Suite when it is close.
+  function nextAppLine(picked, price) {
+    var line = "";
+    if (picked.length < 10) {
+      var cheapest = null;
+      Object.keys(PART_PRICE).forEach(function (slug) {
+        if (picked.indexOf(slug) === -1 && (cheapest === null || PART_PRICE[slug] < PART_PRICE[cheapest])) cheapest = slug;
+      });
+      var more = bundleCents(picked.concat([cheapest]));
+      var delta = more - price;
+      var label = PART_NAME[cheapest] + " (" + money(PART_PRICE[cheapest]) + ")";
+      if (more >= SUITE_CENTS) line = " Add " + label + " and the price is the Suite's " + money(SUITE_CENTS) + ", with all eleven apps.";
+      else if (delta > 0) line = " Add " + label + " for " + money(delta) + " more.";
+      else if (delta === 0) line = " Add " + label + " at no extra cost.";
+      else line = " Add " + label + " and your total drops by " + money(-delta) + ".";
+    }
+    var gap = SUITE_CENTS - price;
+    if (gap > 0 && gap < SUITE_NEAR_CENTS) line += " The Suite, all eleven apps, is only " + money(gap) + " more.";
+    return line;
   }
   function state() {
-    var n = chosen.length;
-    var separate = chosen.reduce(function (sum, slug) { return sum + (PART_PRICE[slug] || 0); }, 0);
-    if (n === 0) return { parts: ["Choose two or three apps."], product: null, label: "Choose your apps" };
-    if (n === 1) return { parts: ["Choose one more for " + BUNDLE_PERCENT["2"] + "% off both. Two apps get " + BUNDLE_PERCENT["2"] + "% off, three get " + BUNDLE_PERCENT["3"] + "% off."], product: null, label: "Choose one more" };
-    if (n >= 4) {
-      var tail = separate < SUITE_CENTS
-        ? ", or buy these on their own for " + money(separate) + "."
-        : ". Bought on their own, these would cost " + money(separate) + ".";
-      return { parts: ["For four or more, the Suite has all eleven for " + money(SUITE_CENTS) + tail],
+    var sel = chosen.slice();
+    var n = sel.length;
+    var separate = sel.reduce(function (sum, slug) { return sum + (PART_PRICE[slug] || 0); }, 0);
+    if (n === 0) return { parts: ["Choose two or more apps."], product: null, label: "Choose your apps" };
+    if (n === 1) return { parts: ["Choose one more. Two apps are " + BUNDLE_PERCENT["2"] + "% off, three are " + BUNDLE_PERCENT["3"] + "% off, and four or more are " + BUNDLE_PERCENT["4"] + "% off, never more than the Suite's " + money(SUITE_CENTS) + "."], product: null, label: "Choose one more" };
+    var price = n >= 11 ? SUITE_CENTS : bundleCents(sel);
+    if (price >= SUITE_CENTS) {
+      return { parts: [n + " apps come to " + money(separate) + " at list. At the Suite's " + money(SUITE_CENTS) + " you get all eleven" + (separate > SUITE_CENTS ? ", saving " + money(separate - SUITE_CENTS) : "") + "."],
                product: "app-suite", label: "Buy the Suite, " + money(SUITE_CENTS) };
     }
-    var price = bundleCents(chosen);
     var parts = priceLine(n, separate, price);
-    if (n === 2) parts.push(nextTierNudge(chosen, separate));
-    return { parts: parts, product: "bundle-" + n, label: "Buy these " + n + ", " + money(price), apps: chosen.slice() };
+    var more = nextAppLine(sel, price);
+    if (more) parts.push(more);
+    return { parts: parts, product: "bundle-" + (n >= 4 ? 4 : n), label: "Buy these " + n + ", " + money(price), apps: sel.slice() };
   }
 
   if (tray && addButtons.length) {
@@ -260,7 +276,7 @@
     if (wanted) applySet(wanted);
   }
 
-  // The price line on each set card: separate total struck through, the bundle price, the percent off.
+  // The price line on each set card: separate total struck through, the bundle price, the percent off and the dollars saved.
   Array.prototype.forEach.call(document.querySelectorAll("[data-set-price]"), function (el) {
     var parts = SETS[el.getAttribute("data-set-price")];
     if (!parts) return;
@@ -269,7 +285,7 @@
     var strike = document.createElement("s");
     strike.textContent = money(separate);
     el.textContent = "";
-    el.append(strike, " " + money(price) + ", " + BUNDLE_PERCENT[String(parts.length)] + "% off");
+    el.append(strike, " " + money(price) + ", " + BUNDLE_PERCENT[String(parts.length)] + "% off, you save " + money(separate - price));
   });
 
   // Coming back from Stripe with the Back button restores the page from the cache, busy labels and all.

@@ -128,6 +128,8 @@ old "pick different parts" block is gone. Product keys `bundle-2` and `bundle-3`
 webhook and reports are unaffected. Buyer codes and the friend discount still never apply to bundles; a Stripe promotion
 code applies on top of the bundle amount. A bundle recovery email states the session's own amount, else the percent off.
 
+**Rule 2026-12-19 (Ben, "20%/30%, 4+ capped at $99.99"; PR after 1370).** Any 2 parts 20% off, any 3 30% off, any 4 to 10 30% off but never more than $99.99 (product key `bundle-4`, 4 to 10 parts); all eleven is the Suite. Price = `max(priciest part, min(sum x (1 - discount), 9999 for 4+))`. The picker shows the dollar saving, what the cheapest missing app would add, and promotes the Suite only when it is under $15 more; a selection whose price reaches $99.99 is sent to the Suite. Replaces 25%/40%/Suite for 4+.
+
 **Price floor (Ben, 2026-12-19, narrow version; replaces the "others at half" floor of PR 1368).** `bundleCents()` returns the larger of the tier
 price and the priciest part's own price, so a cheap add-on never makes a bundle cheaper than the big app alone (ModernPaper + Lenses $49.00,
 was $40.49). The Suite ($99.99) is unchanged.
