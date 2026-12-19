@@ -1,6 +1,5 @@
-// /vitae/plus/ — the two plan buttons (monthly, annual). Same checkout call as
-// /tools/paper-review/paid-tool-landing.js, which handles only one button per
-// page. Status text is set with textContent; nothing is parsed as HTML.
+// /vitae/plus/ — the Buy Vitae button (data-product="vitae", $24.99 once). Same checkout call as
+// /tools/paper-review/paid-tool-landing.js; this copy also handles more than one button. Status text is set with textContent; nothing is parsed as HTML.
 (function () {
   var buttons = document.querySelectorAll(".plus-plan-btn[data-product]");
   var statusEl = document.getElementById("checkout-status");

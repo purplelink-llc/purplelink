@@ -36,8 +36,8 @@
  *   STRIPE_PRICE_RESUME_REVIEW             (resume-review, $5) — first non-academic product
  *   STRIPE_PRICE_PROSE_REVIEW              (prose-review, $12, up to 12,000 words; optional, inline amount used when unset)
  *   STRIPE_PRICE_PROSE_REVIEW_LONG         (prose-review-long, $24, up to 40,000 words; optional)
- *   STRIPE_PRICE_VITAE_PLUS_MONTHLY        (vitae-plus-monthly, $2.99/month subscription, 7-day trial)
- *   STRIPE_PRICE_VITAE_PLUS_ANNUAL         (vitae-plus-annual, $23.99/year subscription, 7-day trial)
+ *   Vitae (vitae, $24.99 one-time) is priced inline and needs no Stripe Price. The old Vitae Plus subscription Prices
+ *   (STRIPE_PRICE_VITAE_PLUS_MONTHLY, STRIPE_PRICE_VITAE_PLUS_ANNUAL) are retired: no page sells them any more.
  *   STRIPE_PRICE_MODERNPAPER               (modernpaper, $49 one-time; optional, the inline amount is used when unset)
  *   STRIPE_SECRET_KEY (shared, sk_test_… or sk_live_…)
  */
@@ -111,7 +111,7 @@ export function cleanAppSource(v) {
 // Refund line shown beside the Pay button (Stripe custom_text.submit). Each string is the
 // "Refunds." sentence of that product's section on /terms/, word for word (a test compares
 // them against site/terms/index.html). Only products whose terms carry a no-reason 14-day
-// refund are listed; the others (reviews, kits, Vitae Plus, seats, bundles) get no line
+// refund are listed; the others (reviews, kits, retired Vitae Plus, seats, bundles) get no line
 // rather than a paraphrase of a different policy.
 const REFUND_EMAIL = "Email ben@purplelink.llc within 14 days of purchase and we will refund";
 const REFUND_TEXT = {
@@ -128,7 +128,8 @@ const REFUND_TEXT = {
   "summonly": `${REFUND_EMAIL} the full $9.99 to the original payment method. You don't need to give a reason. A refunded purchase's download link stops working.`,
   // The annual Paper Review plan. Mirrors the "Refunds." sentence of its /terms/ auto-renewal section.
   "paper-review-annual": "Renews at $79 a year on the same date until you cancel. Cancel in one click from any plan email. We email you 30 and 7 days before each renewal. Unused reviews end with the year; cancelling stops the next charge and is not a refund for the current year.",
-  "app-suite": `${REFUND_EMAIL} the full amount you paid to the original payment method. You don't need to give a reason. A refunded Suite's download links stop working, and its ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper license keys and its Vitae Plus key are no longer licensed for use.`,
+  "vitae": `${REFUND_EMAIL} the full $24.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
+  "app-suite": `${REFUND_EMAIL} the full amount you paid to the original payment method. You don't need to give a reason. A refunded Suite's download links stop working, and its ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper license keys and its Vitae license key are no longer licensed for use.`,
 };
 
 // Tax line beside the Pay button (Ben, 2026-12-19, "explain the tax line"). Prices are tax-inclusive since the new
@@ -254,13 +255,13 @@ export const PRODUCT_CATALOG = {
   // Delivery is the session-gated DMG from the panely-files / summonly-files Blobs stores. Pages: /panely/ and /summonly/.
   "panely":                { amount: 999, name: "Panely for macOS", successPath: "/panely/success/" },
   "summonly":                { amount: 999, name: "Summonly for macOS", successPath: "/summonly/success/" },
-  // Purplelink Mac Suite: ModernTex + Outbound Veil + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae Plus for life,
+  // Purplelink Mac Suite: ModernTex + Outbound Veil + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life,
   // $99.99 one-time since 2026-11-27, when ModernPaper joined (was $59.99 until then, $54.99 until 2026-10-12 and $54 until 2026-10-07; $49 with four apps, $39 before Legroom; Tapefolio
   // joined 2026-10-09 at the same price, Panely and Summonly joined 2026-10-12 and Née at launch, Lenses joined 2026-11-06, all at $59.99). Priced inline (no Stripe
   // Price to create). One session unlocks all eleven: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and
-  // ModernPaper download functions accept it, and vitae-license.mjs signs a 100-year Vitae Plus key from it. See
+  // ModernPaper download functions accept it, and vitae-license.mjs signs a 100-year Vitae key from it. See
   // docs/products/app-suite.md.
-  "app-suite":               { amount: 9999, name: "Purplelink Mac Suite: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life", successPath: "/suite/success/" },
+  "app-suite":               { amount: 9999, name: "Purplelink Mac Suite: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life", successPath: "/suite/success/" },
   // Custom bundles of the Mac Suite: any 2 parts for 20% off their combined price, any 3 for 30%, 4 to 10 for 30% capped at the Suite price (netlify/lib/bundles.mjs), whichever parts
   // are chosen. The client sends only `apps`; the amount is computed per request from netlify/lib/bundles.mjs
   // (bundleCents), so these entries carry no fixed `amount`. Delivery reuses /suite/success/ and the per-app
@@ -268,10 +269,14 @@ export const PRODUCT_CATALOG = {
   "bundle-2":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-2"].percent}% off`, successPath: "/suite/success/" },
   "bundle-3":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-3"].percent}% off`, successPath: "/suite/success/" },
   "bundle-4":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-4"].percent}% off`, successPath: "/suite/success/" },
-  // Vitae Plus: optional subscription for the free Vitae app ($2.99/month or
-  // $23.99/year, 7-day trial). The success page asks vitae-license.mjs for a
-  // signed key; the app refreshes it from the same function about monthly.
-  // cancel_url below maps /vitae/plus/success/ back to /vitae/plus/.
+  // Vitae for macOS: 7-day free trial from first launch, then $24.99 once, all future updates included (Ben, 2026-12-19).
+  // Priced inline like "nee" and "panely" (no Stripe Price to create). The session is a one-time payment; the success
+  // page asks vitae-license.mjs for a lifetime v2 key (payload p "vitae-plus", plan "lifetime"), the same key a Mac Suite
+  // buyer gets, so the shipped app accepts it unchanged. cancel_url below maps /vitae/plus/success/ back to /vitae/plus/.
+  "vitae":                   { amount: 2499, name: "Vitae for macOS", successPath: "/vitae/plus/success/" },
+  // RETIRED 2026-12-19: Vitae Plus subscriptions ($2.99/month, $23.99/year, 7-day trial). No page links these any more;
+  // the entries stay so an old link or an open tab cannot 404 mid-checkout, and the key refresh, portal and recover paths
+  // in vitae-license.mjs keep serving anyone who already subscribed (there were none). Do not re-link them.
   "vitae-plus-monthly": {
     envKey: "STRIPE_PRICE_VITAE_PLUS_MONTHLY",
     successPath: "/vitae/plus/success/",

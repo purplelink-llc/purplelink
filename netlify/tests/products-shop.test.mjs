@@ -61,9 +61,9 @@ test("every Buy link falls back to a page that exists", () => {
   }
 });
 
-test("every paid app, the Suite and Vitae Plus can be bought from the store", () => {
+test("every paid app, the Suite and Vitae can be bought from the store", () => {
   const keys = new Set(buys.map((b) => b.key));
-  for (const k of [...lib.BUNDLE_SLUGS.filter((s) => s !== "vitae-plus"), "app-suite", "vitae-plus-annual", "vitae-plus-monthly"]) {
+  for (const k of [...lib.BUNDLE_SLUGS.filter((s) => s !== "vitae-plus"), "app-suite", "vitae"]) {
     assert.ok(keys.has(k), `no Buy button for ${k}`);
   }
   const bundled = new Set([...html.matchAll(/data-bundle="([^"]+)"/g)].map((m) => m[1]));

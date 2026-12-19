@@ -76,7 +76,7 @@ test("the Suite line names all eight apps and stays $99.99", async () => {
   await post({ product: "app-suite" });
   const p = stripeParams();
   assert.equal(p.get("line_items[0][price_data][unit_amount]"), "9999");
-  assert.match(p.get("line_items[0][price_data][product_data][name]"), /Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life/);
+  assert.match(p.get("line_items[0][price_data][product_data][name]"), /Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life/);
 });
 
 test("a custom bundle can hold the two new apps, 20% off their prices", async () => {

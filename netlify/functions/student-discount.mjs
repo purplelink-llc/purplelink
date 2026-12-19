@@ -175,7 +175,7 @@ export function codePage(code, expiresAt, suite = null) {
     parts.push(
       `<h2>The Mac Suite, half off</h2>` +
       `<p>Your code: <code class="student-code">${escapeHtml(suite.code)}</code></p>` +
-      `<p>The <a href="/suite/">Mac Suite</a> (ten Mac apps plus Vitae Plus) for ${dollars(SUITE_CENTS - SUITE_AMOUNT_OFF)} instead of ${dollars(SUITE_CENTS)}, once, until ${escapeHtml(untilText(suite.expiresAt))}.</p>`);
+      `<p>The <a href="/suite/">Mac Suite</a> (ten Mac apps plus Vitae) for ${dollars(SUITE_CENTS - SUITE_AMOUNT_OFF)} instead of ${dollars(SUITE_CENTS)}, once, until ${escapeHtml(untilText(suite.expiresAt))}.</p>`);
   }
   return page("Student discount", code && suite?.code ? "Your student codes" : "Your student code",
     parts.join("") +
