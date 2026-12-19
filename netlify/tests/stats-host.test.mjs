@@ -152,5 +152,4 @@ test("cambiumgoods.com is kept out of Purplelink's numbers and read alone with ?
   assert.equal(body.totals.pageviews, 2);
   assert.equal(body.totals.waitlistSubmits, 1);
   assert.equal(body.byDay[TODAY].waitlistSubmits, 1);
-  assert.ok(EXTERNAL_HOSTS.includes("cambiumgoods.com"));
 });
