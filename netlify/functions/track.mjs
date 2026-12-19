@@ -43,11 +43,20 @@ export const MAX_BODY_BYTES = 2048;
 export const DAILY_EVENT_LIMIT = 500;
 const TYPE_RE = /^[a-z0-9_]{1,32}$/;
 
-// The two anonymous counts a trial copy of ModernTex sends (approved 2026-12-08; the app's TrialPing and the privacy
-// page describe them): the event and "moderntex:<version>", nothing else. Stored with host "app", no path, no visitor
-// hash and no country, so they never mix with page traffic. Any other app_ type, or a malformed version, is dropped.
-export const APP_EVENTS = new Set(["app_first_launch", "app_trial_screen"]);
-export const APP_META_RE = /^moderntex:[A-Za-z0-9.-]{1,24}$/;
+// The anonymous counts a copy of a Purplelink Mac app sends (ModernTex approved 2026-12-08; every app, Ben 2026-12-18:
+// "add the launch and trial events to ModernPaper and all of our applications, always"). Each is the event and
+// "<app>:<version>", nothing else; the app's TrialPing and the privacy page (#app-trial-counts) describe them.
+//   app_first_launch  once, in the launch that starts the trial (or the first launch of an app without a trial)
+//   app_trial_end     once, the first time the app finds its trial over
+//   app_trial_screen  at most once a UTC day while the expired-trial screen is shown (ModernTex)
+//   app_locked        at most once a UTC day, when a feature that needs a key is tried without one after the trial
+//   app_buy_click     at most once a UTC day, when Buy is pressed in the app
+// Stored with host "app", no path, no visitor hash and no country, so they never mix with page traffic. Any other app_
+// type, an app not listed here, or a malformed version is dropped. docs/app-trial-counts.md is the contract.
+export const APP_EVENTS = new Set(["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click"]);
+export const APP_SLUGS = ["moderntex", "modernpaper", "tapefolio", "keyfeel", "legroom", "outbound-veil", "lenscrib", "lenses",
+  "nee", "panely", "summonly", "vitae", "batterymeter"];
+export const APP_META_RE = new RegExp(`^(?:${APP_SLUGS.join("|")}):[A-Za-z0-9.-]{1,24}$`);
 export function appRecord(b, now = Date.now()) {
   if (!b || !APP_EVENTS.has(b.t) || typeof b.m !== "string" || !APP_META_RE.test(b.m)) return null;
   return { type: b.t, meta: b.m, host: "app", path: "", ts: now };
