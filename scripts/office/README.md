@@ -668,3 +668,23 @@ Version binding: the queue snapshot carries a hash of each item's file (`rev`). 
 `/api/queue/approve` recomputes it from the file; an outward item with no hash, or a changed one, is refused as stale
 and the page gets the new version to read again. Approval stays page-only (Origin-checked). There is no switch for this;
 it is a safety rule, not a feature.
+
+## Chats workspace (Ben 2026-12-19: "browse existing worker chats and reply in them, edit and steer roles, upload files")
+
+**Chats** (top-bar "Chats", or Ctrl/Command K)
+- One row per worker conversation: status (waiting on Ben, failed, working, on hold, idle), unread dot, last message, time. Waiting-on-Ben rows sort first. Search and filter chips (waiting, working, failed, on hold, idle, unread); filters and the last chat opened are remembered in the browser.
+- Opening a row shows the transcript read from the worker's own session file (`chats.py`, read-only): tool calls collapsed, secrets masked on the server, text only (no HTML), `OPTION:` lines from a worker offered as quick replies that fill the reply box.
+- The reply box goes through the same `/api/message` as before, so a running worker gets it now and an idle one takes it as its next task; the page says which. Drafts are kept per worker. "Redirect" prefixes the message so the worker drops its current approach.
+- Hold or Resume (takes effect before the next turn) and "Move to top" for backlog items reuse the existing endpoints.
+- Unread markers are Ben's own, kept in `chat_seen.json`.
+
+**Roles** (the Roles tab)
+- Private roles in `~/.purplelink/office/roles` can be edited from the page: the brief and name, title, persona, model, hue, self start, breed, outfit and partners. Review changes shows a diff, Save keeps the old file in `roles-history/<id>/` (outside the roles folder, 50 kept) and the worker uses the new brief from its next run. Compare or restore any version; a restore is a normal save and is snapshotted too.
+- Never editable here, and refused by the server (`roles_admin.py`): `tools`, `cwd`, `shifts`, `queue_jobs`, `pr_branches`, `room`, `unblock`, `id`. The always-blocked list (DENY) and the never list are shown read-only; they live in the office code, not in role files. Repo roles are read-only. Saves need the file's current hash, so a stale page cannot overwrite a newer file.
+- New workers still come from the existing "New worker" sheet (`/api/create/worker`), which checks tools against Ben's standard kit.
+- Every edit and revert is logged in `log.jsonl` (`role-edit`, `role-revert`).
+
+**Files**
+- Attach images, PDF, plain text, Markdown or CSV (10 MB, 200 a day) to a reply. They are stored under `~/.purplelink/office/uploads/` with generated names (mode 0600), checked by content, served back only through the token-guarded page-only endpoint as downloads, and the message tells the worker to treat them as data. Uploads to roles are not offered: a role changes only through the diff-and-history path.
+
+**Endpoints** (all need the page token; writes are page-only): `GET /api/chats`, `GET /api/chat/<role>?limit=&before=`, `POST /api/chat/seen`, `GET /api/roles`, `GET /api/role/<id>`, `GET /api/role/<id>/version/<v>`, `POST /api/role/preview|save|revert`, `POST /api/upload` (now any allowed file type).

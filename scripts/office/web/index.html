@@ -16,18 +16,21 @@
 <link rel="icon" type="image/png" href="/static/icon-192.png">
 <link rel="stylesheet" href="/static/office.css">
 <link rel="stylesheet" href="/static/overview.css">
+<link rel="stylesheet" href="/static/chats.css">
 <script src="/static/permq.js" defer></script>
 <script src="/static/inbox.js" defer></script>
 <script src="/static/swarm.js" defer></script>
 <script src="/static/hours.js" defer></script>
 <script src="/static/overview.js" defer></script>
 <script src="/static/office.js" defer></script>
+<script src="/static/chats.js" defer></script>
 </head>
 <body>
 <header class="top">
   <h1>Office</h1>
   <button class="chip chip-perms" id="btn-perms" type="button" hidden></button>
   <button class="chip chip-swarm" id="btn-swarm" type="button" hidden></button>
+  <button class="chip chip-chats" id="btn-chats" type="button" aria-label="Chats and roles (Ctrl or Command K)">Chats <span class="badge-inline" id="btn-chats-count" hidden></span></button>
   <button class="icon-btn log-btn" id="btn-log" type="button" aria-label="Log: what happened each hour">
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3.5 2"/></svg>
     <span class="badge" id="log-count" hidden></span>
@@ -65,6 +68,60 @@
     <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
   </button>
 </nav>
+
+
+<section class="chats" id="chats" aria-label="Chats and roles" hidden>
+  <header class="chats-head">
+    <h2 id="chats-heading" tabindex="-1">Workspace</h2>
+    <div class="ws-tabs" role="group" aria-label="Section">
+      <button class="chip" type="button" data-tab="chats" aria-pressed="true">Chats</button>
+      <button class="chip" type="button" data-tab="roles" aria-pressed="false">Roles</button>
+    </div>
+    <button class="btn" id="chats-close" type="button">Close</button>
+  </header>
+  <p class="vh" id="chats-status" role="status" aria-live="polite"></p>
+  <div class="chats-body" id="chats-body" data-view="list" data-section="chats">
+    <nav class="chats-side" aria-label="Conversations">
+      <label class="vh" for="chats-search">Search</label>
+      <input class="search" id="chats-search" type="search" autocomplete="off" placeholder="Search workers and last messages">
+      <div class="filters" id="chats-filters" role="group" aria-label="Filter conversations"></div>
+      <p class="muted small list-count" id="chats-count"></p>
+      <ul class="rows" id="chats-list"></ul>
+    </nav>
+    <section class="chat-main" id="chats-chatpane" aria-label="Conversation">
+      <header class="chat-head">
+        <button class="btn back" id="chat-back" type="button">Back</button>
+        <div class="chat-titles"><h2 id="chat-title" tabindex="-1">Pick a conversation</h2><p class="muted small" id="chat-sub"></p></div>
+        <button class="btn" id="chat-hold" type="button">Hold</button>
+      </header>
+      <p class="needs" id="chat-needs" hidden></p>
+      <div class="chat-log" id="chat-log" role="log" aria-live="off" aria-label="Transcript" tabindex="0"></div>
+      <details class="bl-wrap" id="chat-backlog-wrap" hidden><summary>Queued next (backlog)</summary><ul class="bls" id="chat-backlog"></ul></details>
+      <form class="chat-composer" id="chat-form">
+        <label for="chat-text">Reply to this worker</label>
+        <textarea id="chat-text" rows="3" placeholder="Ctrl or Command and Enter sends" aria-describedby="chat-result"></textarea>
+        <ul class="files" id="chat-files" aria-label="Attached files"></ul>
+        <div class="composer-row">
+          <input id="chat-file" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.csv">
+          <button class="btn" id="chat-attach" type="button">Attach file</button>
+          <fieldset class="mode"><legend class="vh">How to send</legend>
+            <label class="chk"><input type="radio" name="chat-mode" value="reply" checked> Reply</label>
+            <label class="chk"><input type="radio" name="chat-mode" value="redirect"> Redirect: drop the current approach</label>
+          </fieldset>
+          <button class="btn btn-primary" id="chat-send" type="submit">Send</button>
+        </div>
+        <p class="muted small" id="chat-result" aria-live="polite">Images, PDF, text, Markdown and CSV up to 10 MB.</p>
+      </form>
+    </section>
+    <section class="roles-pane" id="roles-pane" aria-label="Role" hidden><p class="muted">Pick a role to view or edit its brief.</p></section>
+  </div>
+</section>
+<dialog class="palette" id="palette" aria-label="Command palette">
+  <label class="vh" for="palette-input">Go to</label>
+  <input class="search" id="palette-input" type="search" autocomplete="off" placeholder="Go to a chat, roles, or an action">
+  <ul class="rows" id="palette-list"></ul>
+  <button class="btn" id="palette-close" type="button">Close</button>
+</dialog>
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
   <div class="sheet-grip" aria-hidden="true"></div>
