@@ -119,3 +119,10 @@
 .hits-head { margin: 0 0 .25rem; font-weight: 600; }
 .hits { list-style: none; margin: 0; padding: 0; }
 .hits mark { background: color-mix(in srgb, var(--accent, #a78bfa) 35%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+.msg-link { color: var(--accent, #a78bfa); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.msg-key-label { text-transform: uppercase; letter-spacing: .04em; font-size: .75em; margin-right: .4em; color: var(--muted, #b4abbd); }
+.tbl-wrap { overflow-x: auto; max-width: 100%; margin: .4rem 0; }
+.msg-table { border-collapse: collapse; font-size: .9em; min-width: 100%; }
+.msg-table th, .msg-table td { border: 1px solid var(--line, #3a3340); padding: .3rem .55rem; text-align: left; vertical-align: top; }
+.msg-table th { background: color-mix(in srgb, currentColor 8%, transparent); font-weight: 600; }
