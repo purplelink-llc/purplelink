@@ -166,6 +166,19 @@ class BalanceRows(unittest.TestCase):
         self.assertEqual([(r["date"], r["gross"], r["net"]) for r in rows], [("2026-12-18", 2499, 2237)])
         self.assertIn("before Etsy fees", rows[0]["item"])
 
+    def test_an_etsy_rise_the_order_ledger_already_lists_is_not_counted_twice(self):
+        # 2026-12-19: the Dec 17 Etsy order was in the marketplace ledger and its balance rise came back on Dec 18 under
+        # Photo licensing. A rise matching an unused ledger order (same gross, within 3 days) is skipped; a second rise
+        # with no order left to match still becomes a row.
+        data = {"2026-12-16": {("etsy", "revenue"): 0.0, ("etsy", "sales"): 0.0},
+                "2026-12-18": {("etsy", "revenue"): 24.99, ("etsy", "sales"): 1.0},
+                "2026-12-20": {("etsy", "revenue"): 49.98, ("etsy", "sales"): 2.0}}
+        orders = [{"date": "2026-12-17", "source": "Etsy, Gumroad, Payhip", "detail": "Etsy", "gross": 2499, "net": 2237}]
+        with mock.patch.object(td, "_load_photo_dashboard_module", lambda: fake_photo_module(data)):
+            rows = [r for r in td.photo_balance_rows([], orders) if r["detail"] == "Etsy"]
+        self.assertEqual([(r["date"], r["gross"]) for r in rows], [("2026-12-20", 2499)])
+        self.assertEqual(len(orders), 1)  # the caller's list is not consumed
+
     def test_without_photo_tracking_there_are_no_rows(self):
         with mock.patch.object(td, "_load_photo_dashboard_module", side_effect=FileNotFoundError("none")):
             self.assertEqual(td.photo_balance_rows([]), [])
@@ -199,7 +212,7 @@ class ByDay(unittest.TestCase):
 
 class Block(unittest.TestCase):
     def setUp(self):
-        for name, repl in (("photo_sale_rows", lambda: []), ("photo_balance_rows", lambda listed: []),
+        for name, repl in (("photo_sale_rows", lambda: []), ("photo_balance_rows", lambda listed, marketplace=None: []),
                            ("photo_totals_only_note", lambda listed: "")):
             p = mock.patch.object(td, name, repl)
             p.start()

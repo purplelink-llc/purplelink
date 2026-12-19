@@ -6367,7 +6367,24 @@ def _photo_platform_has_ledger(label: str, listed: list[dict]) -> bool:
     return any(label.lower().startswith(d.lower().split(" ")[0]) for d in details)
 
 
-def photo_balance_rows(listed: list[dict]) -> list[dict]:
+def _take_matching_order(orders: list[dict], day: str, gross_cents: int, window: int = 3) -> bool:
+    """Remove and report the first order whose gross equals gross_cents and whose date is within `window` days of day."""
+    try:
+        d0 = dt.date.fromisoformat(day)
+    except ValueError:
+        return False
+    for i, r in enumerate(orders):
+        try:
+            gap = abs((dt.date.fromisoformat(r.get("date", "")) - d0).days)
+        except ValueError:
+            continue
+        if gap <= window and int(r.get("gross") or 0) == int(gross_cents):
+            del orders[i]
+            return True
+    return False
+
+
+def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None) -> list[dict]:
     """Sales of photo platforms that only report a balance, as the day-to-day rises of that balance.
 
     Walks every snapshot day with photo-dashboard's platform_money_asof (the carry-forward helper, so a failed
@@ -6382,6 +6399,11 @@ def photo_balance_rows(listed: list[dict]) -> list[dict]:
         out: list[dict] = []
         prev: dict[str, float] = {}
         prev_sales: dict[str, float] = {}
+        # An Etsy order the marketplace ledger already itemises (Dec 17, $24.99) came back the next day as an Etsy balance
+        # rise under Photo licensing, so one sale counted twice (dashboard review 2026-12-19). Match each rise against an
+        # unused ledger order of the same gross dated up to 3 days before or after, and skip it when one is found.
+        etsy_orders = [r for r in (marketplace or []) if r.get("source") == "Etsy, Gumroad, Payhip"
+                       and r.get("detail") == "Etsy" and not r.get("refunded")]
         for day in dates:
             _t, _s, money_rows = pd.platform_money_asof(data, dates, day)
             for label, bal, sal, *_rest in money_rows:
@@ -6391,6 +6413,8 @@ def photo_balance_rows(listed: list[dict]) -> list[dict]:
                 new_sales = max(0, int((sal or 0) - prev_sales.get(label, 0)))
                 prev_sales[label] = sal or 0
                 if rise > 0 and not _photo_platform_has_ledger(label, listed):
+                    if label == "Etsy" and _take_matching_order(etsy_orders, day, rise):
+                        continue
                     if label == "Etsy":
                         # Etsy's figure is the sale price before Etsy's fees (Dot 12-18: a $24.99 sale was counted as
                         # $24.99 net). Keep price less 6.5% transaction + 3% processing + $0.25 per order.
@@ -6434,7 +6458,7 @@ def all_sales_rows(ledger_rows: list[dict], appstore: dict | None, admob: dict |
                          "item": f"Pro ({v.get('proUnits', 0)} unit(s))", "gross": None, "net": _cents(usd)})
     photo = photo_sale_rows()
     rows += photo
-    rows += photo_balance_rows(photo)
+    rows += photo_balance_rows(photo, rows)
     rows += tiktok_sale_rows()
     rows += admob_month_rows(admob, today)
     rows.sort(key=lambda r: (r["date"], r["source"]), reverse=True)
