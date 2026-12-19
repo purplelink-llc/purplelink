@@ -171,3 +171,26 @@ for (const a of APPS) {
     assert.ok(!logged.some((l) => l.includes(TOKEN)));
   });
 }
+
+// 2026-12-18: day:<date>:people counts a served trial only when it looks like a person on a Mac, once per address a day.
+const SAFARI = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15";
+for (const a of APPS.filter((x) => !x.updatesOnly)) {
+  test(`${a.app}: a Mac browser trial counts once a day under people; scripts, Windows and repeats do not`, async () => {
+    stage(a);
+    const door = a.download1 ? "download=1" : "trial=1";
+    await served(await call(a, door, { "user-agent": SAFARI, "sec-fetch-mode": "navigate" }));
+    await served(await call(a, door, { "user-agent": SAFARI, "sec-fetch-mode": "navigate" }));        // same address again
+    // each of these from its own address, so the once-a-day rule cannot hide them
+    await served(await call(a, door, { "user-agent": SAFARI, "sec-fetch-mode": "cors", "x-nf-client-connection-ip": "192.0.2.11" }));   // a script's fetch
+    await served(await call(a, door, { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0 Safari/537.36", "x-nf-client-connection-ip": "192.0.2.12" }));
+    await served(await call(a, door, { "user-agent": "python-requests/2.32", "x-nf-client-connection-ip": "192.0.2.13" }));
+    await served(await call(a, door, { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) HeadlessChrome/150.0", "x-nf-client-connection-ip": "192.0.2.14" }));
+    assert.equal(stores.get(`${a.app}-stats/day:${today()}:people`), "1");
+    assert.equal(stores.get(`${a.app}-stats/day:${today()}:public`), "6");
+    const other = a.handler(new Request(`https://purplelink.llc/.netlify/functions/${a.app}-download?${door}`, {
+      headers: { "x-nf-client-connection-ip": "203.0.113.9", "user-agent": SAFARI } }), {});
+    await served(await other);
+    assert.equal(stores.get(`${a.app}-stats/day:${today()}:people`), "2");                      // a second address counts
+    assert.ok(![...stores.keys()].some((k) => /198\.51|203\.0|192\.0/.test(k)));   // no raw address stored
+  });
+}
