@@ -30,13 +30,22 @@ def sha(text):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
+def child(folder, name):
+    """The entry of `folder` called exactly `name`, found by listing the folder. No path is built from the caller's
+    text, so nothing the caller sends can point outside the folder."""
+    try:
+        return next((p for p in Path(folder).iterdir() if p.name == name), None)
+    except OSError:
+        return None
+
+
 def role_path(home, rid):
     """The private role file for an id, or None. Names are validated, then the resolved path is checked."""
     if not ID.fullmatch(rid or ""):
         return None
     d = (Path(home) / "roles").resolve()
-    p = d / f"{rid}.md"
-    if p.is_symlink() or not p.is_file() or p.resolve().parent != d:
+    p = child(d, f"{rid}.md")
+    if p is None or p.is_symlink() or not p.is_file():
         return None
     return p
 
@@ -138,9 +147,23 @@ def preview(home, rid, base, changes, brief):
     return {"diff": diff(old, new, rid), "changed": new != old, "hash": sha(old)}
 
 
+def history_dir(home, rid, create=False):
+    base = Path(home) / "roles-history"
+    if create:
+        base.mkdir(parents=True, exist_ok=True)
+    if not ID.fullmatch(rid or ""):
+        return None
+    d = child(base, rid)
+    rp = role_path(home, rid) if create else None
+    if d is None and rp is not None:
+        (base / rp.stem).mkdir(exist_ok=True)     # rp.stem comes from a directory listing, not from the caller
+        d = child(base, rid)
+    return d if d is not None and d.is_dir() and not d.is_symlink() else None
+
+
 def history(home, rid):
-    d = Path(home) / "roles-history" / rid
-    if not d.is_dir():
+    d = history_dir(home, rid)
+    if d is None:
         return []
     out = []
     for f in sorted(d.glob("*.md"), reverse=True)[:KEEP]:
@@ -149,8 +172,9 @@ def history(home, rid):
 
 
 def _snapshot(home, rid, text):
-    d = Path(home) / "roles-history" / rid
-    d.mkdir(parents=True, exist_ok=True)
+    d = history_dir(home, rid, create=True)
+    if d is None:
+        raise ValueError("no history folder for that role")
     name = f"{time.strftime('%Y%m%d-%H%M%S')}-{sha(text)[:8]}"
     (d / f"{name}.md").write_text(text)
     for old in sorted(d.glob("*.md"), reverse=True)[KEEP:]:
@@ -192,8 +216,9 @@ def revert(home, rid, version, base, parse):
     p = role_path(home, rid)
     if not p or not re.fullmatch(r"\d{8}-\d{6}-[0-9a-f]{8}", version or ""):
         raise KeyError("no such role or version")
-    src = Path(home) / "roles-history" / rid / f"{version}.md"
-    if not src.is_file() or src.is_symlink():
+    hd = history_dir(home, rid)
+    src = child(hd, f"{version}.md") if hd is not None else None
+    if src is None or not src.is_file() or src.is_symlink():
         raise KeyError("no such version")
     old, new = p.read_text(), src.read_text()
     if not base or base != sha(old):
@@ -214,5 +239,6 @@ def revert(home, rid, version, base, parse):
 def version_text(home, rid, version):
     if not ID.fullmatch(rid or "") or not re.fullmatch(r"\d{8}-\d{6}-[0-9a-f]{8}", version or ""):
         return None
-    f = Path(home) / "roles-history" / rid / f"{version}.md"
-    return f.read_text() if f.is_file() and not f.is_symlink() else None
+    hd = history_dir(home, rid)
+    f = child(hd, f"{version}.md") if hd is not None else None
+    return f.read_text() if f is not None and f.is_file() and not f.is_symlink() else None

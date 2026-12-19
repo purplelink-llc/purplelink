@@ -4953,12 +4953,12 @@ def make_handler(office, token, port):
                 return
             if path.startswith("/api/upload/"):
                 name = path.rsplit("/", 1)[-1]
-                f = office.uploads_dir() / name
-                if DOC_NAME.fullmatch(name) and f.is_file() and not f.is_symlink():
+                f = roles_admin.child(office.uploads_dir(), name)
+                if f is not None and DOC_NAME.fullmatch(name) and f.is_file() and not f.is_symlink():
                     ctype = next(t for t, e in DOC_TYPES.items() if e == f.suffix)
                     return self._send(200, f.read_bytes(), ctype, {
                         "Cache-Control": "private, max-age=86400", "Content-Disposition": "attachment"})
-                if not IMAGE_NAME.fullmatch(name) or not f.is_file() or f.is_symlink():
+                if f is None or not IMAGE_NAME.fullmatch(name) or not f.is_file() or f.is_symlink():
                     return self._send(404, {"error": "not found"})
                 ext = f.suffix
                 ctype = next(t for t, (e, _) in IMAGE_TYPES.items() if e == ext)
