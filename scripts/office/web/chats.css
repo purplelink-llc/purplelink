@@ -149,3 +149,7 @@
 .row[aria-current="true"] { box-shadow: inset 4px 0 0 var(--purple); }
 .chat-composer .btn[disabled], .chat-composer textarea[disabled] { opacity: .5; }
 @media (hover: none) { .kbd-hint { display: none; } }
+
+/* panel B round 2, accessibility: field borders reach 3:1 against the panel */
+.chats textarea, .chats .search, .palette .search, .chats .role-form input, .seg, .mode { border-color: oklch(62% 0.05 300); }
+.chat-log:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
