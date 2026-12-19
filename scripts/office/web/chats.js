@@ -109,7 +109,8 @@
     st.tab = tab;
     $("chats-search").value = st.qs[tab] !== undefined ? st.qs[tab] : tab === "chats" ? (LS.getItem("office.chats.q") || "") : "";
     st.q = $("chats-search").value;
-    for (const b of root.querySelectorAll(".ws-tabs [data-tab]")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
+    for (const b of root.querySelectorAll(".ws-tabs [data-tab]")) { b.setAttribute("aria-selected", String(b.dataset.tab === tab)); b.tabIndex = b.dataset.tab === tab ? 0 : -1; }
+    $("chats-body").setAttribute("aria-labelledby", "tab-" + tab);
     $("chats-body").dataset.section = tab;
     $("chats-chatpane").hidden = tab !== "chats";
     $("roles-pane").hidden = tab !== "roles";
@@ -782,6 +783,16 @@
   // ---------- wiring ----------
   $("btn-chats").addEventListener("click", () => open("chats"));
   $("chats-close").addEventListener("click", close);
+  root.querySelector(".ws-tabs").addEventListener("keydown", (e) => {      // tablist: arrows, Home and End move and select
+    const tabs = [...root.querySelectorAll(".ws-tabs [data-tab]")];
+    const i = tabs.indexOf(document.activeElement);
+    if (i < 0) return;
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const t = tabs[(to + tabs.length) % tabs.length];
+    t.focus(); t.click();
+  });
   for (const b of root.querySelectorAll(".ws-tabs [data-tab]")) b.addEventListener("click", () => {
     setTab(b.dataset.tab); if (b.dataset.tab !== "audit") showPane("list");
     const h = $(b.dataset.tab === "chats" ? "chats-heading" : b.dataset.tab + "-pane"); const hh = h && (h.querySelector("h2, h3") || h);
