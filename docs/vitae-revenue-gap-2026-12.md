@@ -17,7 +17,7 @@ Numbers below are the 30 days to 2026-12-19 unless stated. No per-person data is
 | 1a | Bots counted as downloads | Ruled out for crawlers, unknown for a small slice | `vitae-download` skips user agents matching `BOT_UA` (bot, crawl, curl, wget, python-requests, headless, preview). Of 205 stored download events in the window, 44 were classed crawler and not counted. 45 counted as browser, 11 as "other" (a non-Mozilla user agent, e.g. a script or in-app fetcher). The user agent is not stored, so the 11 cannot be split further. |
 | 1b | Repeat clicks | Ruled out | 56 counted events came from 55 distinct (day, visitor) pairs; one repeat. |
 | 1c | App Store free installs inflating the count | Ruled out | Apple's sales reports (59 days) hold no Vitae rows at all: no first-time downloads, no updates, no in-app purchases. The Mac App Store edition (1.12.0) is READY_FOR_SALE but has sold and served nothing in that window. The Vitae figure is entirely our own site counter. |
-| 1d | Download count vs. page views | Confirmed, explains low intent | 57 counted downloads against 16 views of `/vitae/` in the same window. Most downloads never pass through the product page. The site shows a Vitae promo card (298 views) that links straight to the download. 0 views of `/vitae/plus/` made the top paths. |
+| 1d | Download count vs. page views | Confirmed, explains low intent | 57 counted downloads against 16 views of `/vitae/` in the same window. Most downloads never pass through the product page. The site's Vitae promo card (298 views) links to the product page, not the file, so the direct hits come from other places: direct download links on the tenure-case guide, the Plus page and the Suite success page, plus off-site links (directories, repos). Which one cannot be told, because the counter stores no referrer. 0 views of `/vitae/plus/` made the top paths. |
 | 1e | Region or education pricing | Unknown | The site stats keep no per-page country or referrer, and Apple has no Vitae rows. Cannot be tested with current data. |
 | 2a | Price and plan | Confirmed, by design | Free app, all core record-keeping free. Plus adds reports, Word export, CV variants, shareables, collaboration map, ORCID sync, iCloud sync, themes. Subscription only; there is no one-time price. |
 | 2b | Checkout reachable | Ruled out as a cause | `/vitae/plus/` returns 200 with both plan buttons (`vitae-plus-monthly`, `vitae-plus-annual`). Both exist in `PRODUCT_CATALOG` and were price-checked in the 2026-11-16 buy-button audit (299 and 2399 cents). The app opens `purplelink.llc/vitae/plus/?ref=vitae-app`. |
@@ -47,8 +47,8 @@ None. No counting or checkout bug was found. I did not change code, prices, or t
 1. Ship PR 127 in the next ordinary release, with two more anonymous events (first record created, upsell shown
    by feature), then read two weeks of data before judging the funnel. The only step that separates weak traffic
    from a weak paid model.
-2. Show the Vitae promo card's destination as the product page, not the file, so a download is preceded by the
-   "what is free, what is Plus" explanation. Packaging and copy change: needs a yes.
+2. Find where the direct downloads come from (add a referrer class to the counter's event) before changing any
+   links. The promo card already goes through the product page; correcting an earlier draft of this report.
 3. Decide whether Vitae is a revenue product or a lead and credibility product (CV tool for the academic list,
    Suite upsell). If it is the second, report it that way and stop comparing downloads to revenue.
 4. Packaging options if revenue is wanted: a one-time Plus price, a card-free in-app trial, or Plus included in the
@@ -75,6 +75,10 @@ Agreed by both:
 - The free tier is too generous for what Plus adds, and Plus features are occasional (Word export at tenure time),
   which fits a one-time price or a pass better than a monthly subscription.
 - A card-required trial for an unknown niche app suppresses intent.
+
+Correction: both bots were told, wrongly, that the promo card links straight to the file. It does not (it links to
+`/vitae/`). Their advice to re-route the promo card is therefore moot; the underlying point, that downloads skip the
+product page, still stands because of the other direct links.
 
 Raised by one:
 - Gemini: zero Mac App Store downloads since 2026-11-20 suggests the listing is not being found or linked (checked:
