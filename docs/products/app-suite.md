@@ -126,15 +126,11 @@ struck through, the dollar saving and, at two picks, what a third app would add;
 says plainly when the chosen apps cost less on their own. A percent off is always cheaper than buying separately, so the
 old "pick different parts" block is gone. Product keys `bundle-2` and `bundle-3` are unchanged, so delivery, licenses,
 webhook and reports are unaffected. Buyer codes and the friend discount still never apply to bundles; a Stripe promotion
-code applies on top of the bundle amount. A bundle recovery email states the session's own amount, else the price rule.
+code applies on top of the bundle amount. A bundle recovery email states the session's own amount, else the percent off.
 
-**Price floor (Ben, 2026-12-19).** A bundle never costs less than its priciest part plus half of the other parts' prices (rounded up
-to the cent): `bundleFloorCents()` in `netlify/lib/bundles.mjs`; `bundleCents()` returns the larger of the tier price and the floor.
-The floor is below the parts' own total, so a bundle is never dearer than buying separately. Because 25% off a pair and 40% off a
-trio both fall under the floor for every trio and for every pair of different prices, the effective price is the priciest part plus
-half of each other part; the tiers stay in code and only matter for a pair of equal prices. Site copy says that rule, not the percents.
-Before/after examples: ModernPaper + Lenses $40.49 to $51.50; ModernTex + Outbound Veil $37.49 to $39.99; ModernTex + ModernPaper +
-Outbound Veil $59.39 to $73.99. The Suite ($99.99) is unchanged.
+**Price floor (Ben, 2026-12-19, narrow version; replaces the "others at half" floor of PR 1368).** `bundleCents()` returns the larger of the tier
+price and the priciest part's own price, so a cheap add-on never makes a bundle cheaper than the big app alone (ModernPaper + Lenses $49.00,
+was $40.49). The Suite ($99.99) is unchanged.
 Older bundle sales were the fixed prices; for a causal read, split on 2026-11-06 (`scripts/log_change.py`).
 
 - **Price analysis:** `docs/growth-briefs/custom-bundle-pricing-2026-10-11.md` (git-ignored; model in `custom-bundle-model-2026-10-11.py`).

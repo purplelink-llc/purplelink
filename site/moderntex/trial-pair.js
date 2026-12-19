@@ -1,8 +1,10 @@
 // /moderntex/ with ?from=trial (the app's Buy link): a quiet second option under the main Buy button, ModernTex and
 // ModernPaper as a pair. Checkout is the same bundle-2 request the products page and the success-page offer send
-// (netlify/lib/bundles.mjs prices it). The page shows no price: ModernPaper is the priciest, so ModernTex is half price.
+// (netlify/lib/bundles.mjs prices it). PERCENT below only fills in the label, and
+// netlify/tests/trial-pair.test.mjs keeps it equal to the server's. The page shows a percentage, never a price.
 (function () {
   var APPS = ["moderntex", "modernpaper"];
+  var PERCENT = 25;
   var q = new URLSearchParams(window.location.search);
   if (q.get("from") !== "trial") return;
   var box = document.getElementById("trial-pair");
@@ -10,7 +12,7 @@
   var statusEl = document.getElementById("checkout-status");
   if (!box || !buy) return;
 
-  buy.textContent = "Or get ModernTex with ModernPaper as a pair, ModernTex at half price.";
+  buy.textContent = "Or get ModernTex with ModernPaper as a pair, " + PERCENT + "% off.";
   box.hidden = false;
 
   buy.addEventListener("click", function () {

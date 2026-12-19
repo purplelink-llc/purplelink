@@ -75,50 +75,20 @@ test("two percent tiers, and the eleven parts are the Suite's eleven", () => {
   assert.ok(Object.values(lib.PART_CENTS).reduce((a, b) => a + b, 0) > 9999, "the Suite is cheaper than the parts");
 });
 
-test("bundleCents: the priciest part full price plus half of the others (the floor binds on every trio and unequal pair)", () => {
-  assert.equal(lib.bundleCents(["moderntex", "outbound-veil"]), 3999, "$29.99 + half of $19.99, was $37.49");
-  assert.equal(lib.bundleCents(["outbound-veil", "moderntex"]), 3999, "order does not matter");
-  assert.equal(lib.bundleCents(["moderntex", "outbound-veil", "tapefolio"]), 5498, "$29.99 + half of $49.98, was $47.98");
-  assert.equal(lib.bundleCents(["legroom", "keyfeel", "lenses"]), 1748, "$9.99 + half of $14.98, was $14.98");
-});
-
-test("bundleCents: ModernPaper + Lenses is at least $49 plus half of Lenses", () => {
-  const c = lib.bundleCents(["modernpaper", "lenses"]);
-  assert.equal(c, 5150, "was $40.49, below the price of ModernPaper alone");
-  assert.ok(c >= lib.PART_CENTS.modernpaper + lib.PART_CENTS.lenses / 2);
-  assert.ok(c > lib.PART_CENTS.modernpaper);
-});
-
-test("bundleCents table: every pair and trio is at or above its floor and never above the parts' own total", () => {
-  const slugs = lib.BUNDLE_SLUGS;
-  const check = (set) => {
-    const prices = set.map((s) => lib.PART_CENTS[s]);
-    const sum = prices.reduce((t, c) => t + c, 0);
-    const top = Math.max(...prices);
-    const c = lib.bundleCents(set);
-    assert.ok(Number.isInteger(c), set.join("+"));
-    assert.ok(c >= top + (sum - top) / 2, `${set.join("+")} is below the floor`);
-    assert.ok(c >= top, `${set.join("+")} is cheaper than its priciest part`);
-    assert.ok(c <= sum, `${set.join("+")} costs more than the parts separately`);
-    assert.ok(c >= Math.round(sum * (100 - lib.BUNDLES[set.length === 2 ? "bundle-2" : "bundle-3"].percent) / 100), `${set.join("+")} is below its tier price`);
-    assert.equal(c, lib.bundleCents([...set].reverse()), "order does not matter");
-    return c;
-  };
-  let n = 0;
-  for (let i = 0; i < slugs.length; i++) for (let j = i + 1; j < slugs.length; j++) {
-    check([slugs[i], slugs[j]]); n++;
-    for (let k = j + 1; k < slugs.length; k++) { check([slugs[i], slugs[j], slugs[k]]); n++; }
-  }
-  assert.equal(n, 55 + 165);
+test("bundleCents: a pair is 25% off the two prices, a triple 40% off the three", () => {
+  assert.equal(lib.bundleCents(["moderntex", "outbound-veil"]), 3749, "$49.98 less 25%");
+  assert.equal(lib.bundleCents(["outbound-veil", "moderntex"]), 3749, "order does not matter");
+  assert.equal(lib.bundleCents(["moderntex", "outbound-veil", "tapefolio"]), 4798, "$79.97 less 40% = 47.982");
+  assert.equal(lib.bundleCents(["legroom", "keyfeel", "lenses"]), 1498, "$24.97 less 40% = 14.982");
 });
 
 test("bundleCents: a cheap pair the old fixed price blocked is now sold", () => {
-  assert.equal(lib.bundleCents(["lenses", "legroom"]), 1249, "$9.99 + half of $4.99 rounded up, was $11.24");
+  assert.equal(lib.bundleCents(["lenses", "legroom"]), 1124, "$14.98 less 25% = 11.235 rounds to the cent");
   assert.ok(lib.bundleCents(["lenses", "legroom"]) < 499 + 999, "always cheaper than buying separately");
 });
 
 test("bundleCents: rounds half up to the cent, and every pair and triple is cheaper than its parts", () => {
-  assert.equal(lib.bundleCents(["panely", "summonly"]), 1499, "1998 x 0.75 = 1498.5 rounds up; the floor gives the same");
+  assert.equal(lib.bundleCents(["panely", "summonly"]), 1499, "1998 x 0.75 = 1498.5 rounds up");
   const slugs = lib.BUNDLE_SLUGS;
   for (const a of slugs) for (const b of slugs) {
     if (a >= b) continue;
@@ -130,6 +100,33 @@ test("bundleCents: rounds half up to the cent, and every pair and triple is chea
       assert.ok(Number.isInteger(t) && t < lib.PART_CENTS[a] + lib.PART_CENTS[b] + lib.PART_CENTS[d], `${a}+${b}+${d}`);
     }
   }
+});
+
+test("bundleCents: ModernPaper + Lenses is exactly $49.00, the floor (the priciest app alone)", () => {
+  assert.equal(lib.bundleCents(["modernpaper", "lenses"]), 4900, "25% off $53.99 would be $40.49, under ModernPaper alone");
+  assert.equal(lib.bundleCents(["moderntex", "modernpaper", "tapefolio"]), 5939, "the Academic set is back at $59.39");
+});
+
+test("bundleCents table: every pair and trio is at or above its priciest app and at or below the parts' total", () => {
+  const slugs = lib.BUNDLE_SLUGS;
+  let n = 0, bound = 0;
+  const check = (set) => {
+    const prices = set.map((s) => lib.PART_CENTS[s]);
+    const sum = prices.reduce((t, c) => t + c, 0);
+    const c = lib.bundleCents(set);
+    const tier = Math.round(sum * (100 - lib.BUNDLES[set.length === 2 ? "bundle-2" : "bundle-3"].percent) / 100);
+    assert.ok(c >= Math.max(...prices), `${set.join("+")} is below its priciest app`);
+    assert.ok(c <= sum, `${set.join("+")} costs more than the parts separately`);
+    assert.equal(c, Math.max(tier, Math.max(...prices)), `${set.join("+")}: tier price unless the floor is higher`);
+    if (c > tier) bound++;
+    n++;
+  };
+  for (let i = 0; i < slugs.length; i++) for (let j = i + 1; j < slugs.length; j++) {
+    check([slugs[i], slugs[j]]);
+    for (let k = j + 1; k < slugs.length; k++) check([slugs[i], slugs[j], slugs[k]]);
+  }
+  assert.equal(n, 55 + 165);
+  console.log(`# floor binds on ${bound} of ${n} bundles`);
 });
 
 test("bundleCents: invalid input has no price", () => {
@@ -153,7 +150,7 @@ test("the page's tables are the server's", () => {
   assert.equal(said, words[lib.BUNDLE_SLUGS.length], `the Suite message says "all ${said}"`);
   const html = readFileSync(new URL("../../site/suite/index.html", import.meta.url), "utf8");
   for (const slug of lib.BUNDLE_SLUGS) assert.ok(html.includes(`name="apps" value="${slug}"`), `${slug} is a choice on the page`);
-  assert.ok(html.includes("Any 2:</strong> the priciest full price") && html.includes("Any 3:</strong> the priciest full price") && html.includes("$99.99"));
+  assert.ok(html.includes("Any 2:</strong> 25% off") && html.includes("Any 3:</strong> 40% off") && html.includes("$99.99"));
   assert.ok(!html.includes("$34.99") && !html.includes("$44.99"), "the old fixed prices are gone");
   const checkout = readFileSync(new URL("../functions/checkout.mjs", import.meta.url), "utf8");
   assert.match(checkout, /"bundle-2":\s+\{ bundle: true,/);
@@ -195,30 +192,30 @@ test("checkout prices a bundle from the chosen parts, names the discount and the
   const res = await post({ product: "bundle-2", apps: ["outbound-veil", "moderntex"], amount: 1, unit_amount: 1 });
   assert.equal(res.status, 200);
   const p = stripeParams();
-  assert.equal(p.get("line_items[0][price_data][unit_amount]"), "3999");
+  assert.equal(p.get("line_items[0][price_data][unit_amount]"), "3749");
   assert.equal(p.get("line_items[0][quantity]"), "1");
   assert.equal(p.get("metadata[product]"), "bundle-2");
   assert.equal(p.get("metadata[apps]"), "moderntex,outbound-veil");
-  assert.match(p.get("line_items[0][price_data][product_data][name]"), /^Purplelink Mac Suite bundle: ModernTex and Outbound Veil$/);
+  assert.match(p.get("line_items[0][price_data][product_data][name]"), /^Purplelink Mac Suite bundle, 25% off: ModernTex and Outbound Veil$/);
   assert.match(p.get("success_url"), /\/suite\/success\/\?session_id=/);
   assert.equal(p.get("mode"), "payment");
 });
 
-test("a pick-3 is the priciest part plus half the others, so it follows the parts", async () => {
-  const sets = [[["keyfeel", "legroom", "moderntex"], 2998], [["outbound-veil", "tapefolio", "vitae-plus"], 5698], [["moderntex", "outbound-veil", "tapefolio"], 5498]];
+test("a pick-3 is 40% off the three chosen prices, so it follows the parts", async () => {
+  const sets = [[["keyfeel", "legroom", "moderntex"], 2398], [["outbound-veil", "tapefolio", "vitae-plus"], 5038], [["moderntex", "outbound-veil", "tapefolio"], 4798]];
   for (const [i, [apps, cents]] of sets.entries()) {
     calls = [];
     assert.equal((await post({ product: "bundle-3", apps }, `198.51.100.${i + 1}`)).status, 200);
     const p = stripeParams();
     assert.equal(p.get("line_items[0][price_data][unit_amount]"), String(cents));
     assert.equal(cents, lib.bundleCents(apps));
-    assert.match(p.get("line_items[0][price_data][product_data][name]"), /^Purplelink Mac Suite bundle: /);
+    assert.match(p.get("line_items[0][price_data][product_data][name]"), /^Purplelink Mac Suite bundle, 40% off: /);
   }
 });
 
 test("a price sent by the client is ignored, and a cheap pair the old fixed price blocked can be bought", async () => {
   assert.equal((await post({ product: "bundle-2", apps: ["lenses", "legroom"], amount: 1, unit_amount: 1, cents: 1 }, "198.51.100.30")).status, 200);
-  assert.equal(stripeParams().get("line_items[0][price_data][unit_amount]"), "1249");
+  assert.equal(stripeParams().get("line_items[0][price_data][unit_amount]"), "1124");
 });
 
 test("checkout refuses a wrong count, a duplicate, an unknown part or no parts, and creates no session", async () => {
@@ -410,23 +407,23 @@ function runPicker(picked) {
   return { summary, buy, sent, click: () => clicks.find(([t]) => t === "click")[1]() };
 }
 
-test("the picker: nothing or one part cannot be bought, and one part names the rule", () => {
+test("the picker: nothing or one part cannot be bought, and one part names the discount", () => {
   assert.equal(runPicker([]).buy.disabled, true);
   const one = runPicker(["moderntex"]);
   assert.equal(one.buy.disabled, true);
-  assert.match(one.summary.textContent, /Choose one more\. With two or three apps the priciest is full price and the others are half price\./);
+  assert.match(one.summary.textContent, /Choose one more for 25% off both\. Two apps get 25% off, three get 40% off\./);
 });
 
 test("the picker: a pair shows the struck-through separate total, the price, the saving and the next tier", async () => {
   const pair = runPicker(["moderntex", "outbound-veil"]);
   assert.equal(pair.buy.disabled, false);
-  assert.equal(pair.buy.textContent, "Buy these 2, $39.99");
-  assert.ok(pair.summary.textContent.startsWith("2 apps: ~~$49.98~~ $39.99, you save $9.99."), pair.summary.textContent);
+  assert.equal(pair.buy.textContent, "Buy these 2, $37.49");
+  assert.ok(pair.summary.textContent.startsWith("2 apps: ~~$49.98~~ $37.49, 25% off, you save $12.49."), pair.summary.textContent);
   // The strike is a real <s> element, not text with markup in it.
   assert.equal(pair.summary.children.filter((c) => c.tag === "s").length, 1);
   assert.ok(pair.summary.children.every((c) => c.nodeType === 3 || c.tag === "s"));
-  // Next: Lenses ($4.99) is the lowest-priced app left; as a third it adds $2.49 (half of it, rounded up on the pair).
-  assert.match(pair.summary.textContent, /Add a third app: Lenses \(\$4\.99\) would add \$2\.49\./);
+  // Next tier: Lenses ($4.99) is the lowest-priced app left; 40% off $54.97 saves $21.99, 25% off $49.98 saves $12.49.
+  assert.match(pair.summary.textContent, /Add a third app for 40% off all three\. With Lenses \(\$4\.99\) your saving goes up by \$9\.50\./);
   pair.click();
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(pair.sent[0], ["/.netlify/functions/checkout", { product: "bundle-2", ref: "", apps: ["moderntex", "outbound-veil"] }]);
@@ -435,15 +432,15 @@ test("the picker: a pair shows the struck-through separate total, the price, the
 test("the picker: a cheap pair is sold too, and the nudge skips an app already chosen", () => {
   const cheap = runPicker(["lenses", "legroom"]);
   assert.equal(cheap.buy.disabled, false);
-  assert.equal(cheap.buy.textContent, "Buy these 2, $12.49");
-  assert.ok(cheap.summary.textContent.startsWith("2 apps: ~~$14.98~~ $12.49, you save $2.49."), cheap.summary.textContent);
-  assert.match(cheap.summary.textContent, /Add a third app: Keyfeel \(\$9\.99\)/, "Lenses is taken, so the next cheapest is a $9.99 app");
+  assert.equal(cheap.buy.textContent, "Buy these 2, $11.24");
+  assert.ok(cheap.summary.textContent.startsWith("2 apps: ~~$14.98~~ $11.24, 25% off, you save $3.74."), cheap.summary.textContent);
+  assert.match(cheap.summary.textContent, /With Keyfeel \(\$9\.99\)/, "Lenses is taken, so the next cheapest is a $9.99 app");
 });
 
-test("the picker: a triple shows what it saves and no further nudge", () => {
+test("the picker: a triple shows 40% off and no further nudge", () => {
   const triple = runPicker(["moderntex", "outbound-veil", "vitae-plus"]);
-  assert.equal(triple.buy.textContent, "Buy these 3, $51.98");
-  assert.equal(triple.summary.textContent, "3 apps: ~~$73.97~~ $51.98, you save $21.99.");
+  assert.equal(triple.buy.textContent, "Buy these 3, $44.38");
+  assert.equal(triple.summary.textContent, "3 apps: ~~$73.97~~ $44.38, 40% off, you save $29.59.");
 });
 
 test("the picker: four or more offer the Suite, and say so honestly when the apps cost less on their own", async () => {
