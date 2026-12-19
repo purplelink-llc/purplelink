@@ -104,10 +104,12 @@
     $("chats-chatpane").hidden = tab !== "chats";
     $("roles-pane").hidden = tab !== "roles";
     $("backlog-pane").hidden = tab !== "backlog";
+    $("audit-pane").hidden = tab !== "audit";
     $("chats-filters").hidden = tab !== "chats";
     $("chats-search").placeholder = tab === "chats" ? "Search chats" : tab === "roles" ? "Search roles" : "Search the backlog";
     if (tab === "roles") loadRoles();
     if (tab === "backlog") loadBacklog();
+    if (tab === "audit") loadAudit();
     renderList();
   }
   function showPane(which) {
@@ -154,6 +156,7 @@
     ul.textContent = "";
     if (st.tab === "roles") { renderRoleList(ul); return; }
     if (st.tab === "backlog") { renderBacklogRoles(ul); return; }
+    if (st.tab === "audit") { $("chats-count").textContent = `${(st.audit || []).length} recent actions`; return; }
     renderFilters();
     const rows = st.list.filter(matches);
     for (const c of rows) {
@@ -179,7 +182,7 @@
   field.value = st.q;
   let searchTimer = null, searchSeq = 0;
   field.addEventListener("input", () => {
-    st.q = field.value; LS.setItem("office.chats.q", st.q); renderList(); if (st.tab === "backlog") renderBacklogPane();
+    st.q = field.value; LS.setItem("office.chats.q", st.q); renderList(); if (st.tab === "backlog") renderBacklogPane(); if (st.tab === "audit") loadAudit();
     clearTimeout(searchTimer);
     if (st.tab !== "chats" || st.q.trim().length < 3) { st.hits = []; renderHits(); return; }
     searchTimer = setTimeout(runSearch, 350);
@@ -500,6 +503,27 @@
       });
       li.append(rm);
       ul.append(li);
+    }
+    box.append(ul);
+  }
+
+  // ---------- activity: what Ben changed, newest first ----------
+  async function loadAudit() {
+    try { st.audit = (await api("GET", "/api/audit")).events; } catch (e) { say("Could not load activity: " + e.message); return; }
+    renderList();
+    const box = $("audit-pane"); box.textContent = "";
+    const back = el("button", "btn back", "Back"); back.type = "button"; back.addEventListener("click", backToList);
+    box.append(back, el("h2", null, "Activity"), el("p", "muted small", "Your messages, holds, backlog changes, approvals and role edits. Newest first."));
+    const q = st.q.trim().toLowerCase();
+    const rows = st.audit.filter((e) => !q || `${e.act} ${e.role || ""} ${e.text || ""}`.toLowerCase().includes(q));
+    if (!rows.length) { box.append(el("p", "muted", "Nothing logged yet.")); return; }
+    const ul = el("ul", "bl-all");
+    for (const e of rows) {
+      const li = el("li", "bl"), body = el("span", "bl-body");
+      body.append(el("span", null, `${e.act}${e.role ? " - " + e.role : ""}${e.on === false ? " (resume)" : ""}`));
+      if (e.text) body.append(el("span", "muted small", e.text));
+      body.append(el("span", "muted small", e.t ? new Date(e.t * 1000).toLocaleString() : ""));
+      li.append(body); ul.append(li);
     }
     box.append(ul);
   }

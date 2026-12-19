@@ -715,6 +715,20 @@ class AutopilotPureTests(unittest.TestCase):
 
 
 class AutopilotWorkerTests(Base):
+    def test_audit_trail_and_backlog_view(self):
+        o = self.o
+        it = o.backlog_add("alpha", "tidy the notes sk-ant-abcdefghijklmnopqrstuv")
+        o.audit_note("/api/backlog/add", {"role": "alpha", "task": "tidy sk-ant-abcdefghijklmnopqrstuv"})
+        o.audit_note("/api/hold", {"role": "alpha", "on": False})
+        o.audit_note("/api/idea/route", {"text": "not audited"})
+        ev = o.audit_view()["events"]
+        self.assertEqual([e["act"] for e in ev], ["hold", "backlog add"])
+        self.assertNotIn("sk-ant", json.dumps(ev))
+        self.assertIs(ev[0]["on"], False)
+        rows = o.backlog_all()["items"]
+        self.assertEqual([r["id"] for r in rows if r["role"] == "alpha"], [it["id"]])
+        self.assertNotIn("sk-ant", json.dumps(rows))
+
     def test_backlog_feeds_only_through_the_gate(self):
         o = self.o
         it = o.backlog_add("alpha", "tidy the notes")

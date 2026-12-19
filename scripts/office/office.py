@@ -1679,6 +1679,58 @@ class Office:
         sess = [(rid, self.roles[rid]["name"], self._worker(rid).session_id) for rid in self.roles]
         return chats.search(PROJECTS, [x for x in sess if x[2]], q)
 
+    AUDIT_ACTS = {"/api/message": "message", "/api/hold": "hold", "/api/stop": "stop", "/api/assign": "assign",
+                  "/api/backlog/add": "backlog add", "/api/backlog/remove": "backlog drop",
+                  "/api/backlog/move": "backlog move", "/api/queue/approve": "queue approve",
+                  "/api/queue/reject": "queue reject", "/api/create/retire": "retire worker",
+                  "/api/swarm/approve": "swarm approve", "/api/swarm/stop": "swarm stop"}
+    AUDIT_EVENTS = {"ben": None, "role-edit": "role edit", "role-revert": "role revert", "create-worker": "new worker",
+                    "done-approve": "done approve", "proposal-approve": "proposal approve", "perm-grant": "permission grant",
+                    "file": "file attached"}
+
+    def audit_note(self, path, body):
+        """One log line for each action Ben takes from the page or MCP (message, hold, backlog, queue...), so the
+        Activity tab and the log show who changed what. Text is cut and masked; nothing here changes behaviour."""
+        act = self.AUDIT_ACTS.get(path)
+        if not act or not isinstance(body, dict):
+            return
+        text = body.get("text") or body.get("task") or body.get("reason") or ""
+        extra = {}
+        if path == "/api/hold":
+            extra["on"] = bool(body.get("on", True))
+        if path == "/api/backlog/move":
+            extra["to"] = str(body.get("to") or "")[:12]
+        self.log(ev="ben", act=act, role=str(body.get("role") or "")[:40], id=str(body.get("id") or "")[:24],
+                 text=chats.clip(chats.mask(str(text)), 160), **extra)
+
+    def audit_view(self, limit=200):
+        """The newest `limit` of Ben's actions and approvals, newest first. Reads the tail of log.jsonl only."""
+        try:
+            size = self.log_path.stat().st_size
+            with open(self.log_path, "rb") as f:
+                if size > 3_000_000:
+                    f.seek(size - 3_000_000)
+                    f.readline()
+                lines = f.read().decode("utf-8", "replace").splitlines()
+        except OSError:
+            return {"events": []}
+        out = []
+        for line in reversed(lines):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            ev = e.get("ev")
+            if ev not in self.AUDIT_EVENTS:
+                continue
+            act = e.get("act") if ev == "ben" else self.AUDIT_EVENTS[ev]
+            out.append({"t": e.get("t"), "act": act, "role": e.get("role"),
+                        "text": chats.clip(chats.mask(str(e.get("text") or e.get("pattern") or e.get("version") or e.get("name") or "")), 160),
+                        "on": e.get("on")})
+            if len(out) >= max(1, min(int(limit), 500)):
+                break
+        return {"events": out}
+
     def backlog_all(self):
         """Every role's queued backlog items in one list (read-only view; moving or removing uses /api/backlog/*)."""
         rows = []
@@ -4979,6 +5031,8 @@ def make_handler(office, token, port):
                 return self._send(200, f.read_bytes(), ctype, {"Cache-Control": "private, max-age=86400"})
             if path == "/api/chats":
                 return self._send(200, office.chat_list())
+            if path == "/api/audit":
+                return self._send(200, office.audit_view())
             if path == "/api/backlog":
                 return self._send(200, office.backlog_all())
             if path == "/api/chats/search":
@@ -5163,6 +5217,7 @@ def make_handler(office, token, port):
                     return self._send(404, {"error": "not found"})
             except (KeyError, ValueError) as ex:
                 return self._send(400, {"error": str(ex).strip("'\"")})
+            office.audit_note(path, body)
             self._send(200, out)
 
     return H
