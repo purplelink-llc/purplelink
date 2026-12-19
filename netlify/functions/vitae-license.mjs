@@ -75,6 +75,7 @@ import { bundleHasPart } from "../lib/bundles.mjs";
 import { configEnvName, isNewKey, keysWith } from "../lib/stripe-account.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { readJson } from "../lib/body.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const PAYLOAD_PRODUCT = "vitae-plus";
@@ -248,7 +249,7 @@ async function issue(sessionId, secretKey, pem) {
 
   const product = session?.metadata?.product || "";
   if (grantsLifetime(session?.metadata) && session.mode === "payment") {
-    if (session.status !== "complete" || session.payment_status !== "paid") {
+    if (session.status !== "complete" || !orderSettled(session)) {
       return json(402, { error: "not_paid", detail: "The payment has not cleared yet." });
     }
     // A refunded or disputed Vitae, Suite or bundle order no longer gets its lifetime Vitae key (netlify/lib/refunds.mjs).
@@ -456,7 +457,7 @@ async function collectKeys(email, secretKey, privateKey, now, seen, keys) {
       `/checkout/sessions?customer_details%5Bemail%5D=${encodeURIComponent(address)}&limit=100`, secretKey, { only: true });
     if (sessions.error) return sessions.error;
     for (const s of sessions.data?.data ?? []) {
-      if (!grantsLifetime(s?.metadata) || s.payment_status !== "paid" || typeof s.id !== "string") continue;
+      if (!grantsLifetime(s?.metadata) || s.status !== "complete" || !orderSettled(s) || typeof s.id !== "string") continue;
       if (seen.has(s.id)) continue;
       seen.add(s.id);
       if (await revocationFor(s)) continue;

@@ -28,6 +28,7 @@ import { addonsFromSession } from "../lib/addons.mjs";
 import { revocationFor, paymentIntentOf } from "../lib/refunds.mjs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
 import { readJson } from "../lib/body.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const RESEND_API_URL = "https://api.resend.com/emails";
@@ -91,7 +92,7 @@ export async function purchasesForEmail(email, secretKey) {
         if (typeof s?.id !== "string") continue;
         // Live sheets start on a free trial, so their session is complete but unpaid.
         const live = LIVE_PRODUCTS.has(product) && s.status === "complete";
-        if (!live && (s.payment_status !== "paid" || !BLOB_DELIVERED_PRODUCTS.has(product))) continue;
+        if (!live && (!orderSettled(s) || !BLOB_DELIVERED_PRODUCTS.has(product))) continue;
         found.set(s.id, { sessionId: s.id, product, created: s.created || 0, seats: parseInt(s?.metadata?.seats || "0", 10) || 0, apps: s?.metadata?.apps || "", addons: addonsFromSession(s).join(","), paymentIntent: paymentIntentOf(s) });
       }
       if (!res.data?.has_more || rows.length === 0) break;
