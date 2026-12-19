@@ -97,6 +97,12 @@ class Chats(unittest.TestCase):
         rows = C.build_list(ws, {}, self.projects)
         self.assertTrue([r for r in rows if r["id"] == "a"][0]["unread"])
 
+    def test_api_error_preview_is_replaced(self):
+        w = [{"id": "a", "name": "A", "last_result": {"text": "API Error: Unable to connect to API: SSL certificate has expired", "t": 5}}]
+        row = C.build_list(w, {}, self.projects)[0]
+        self.assertNotIn("SSL", row["snippet"])
+        self.assertIn("Could not reach", row["snippet"])
+
     def test_more_secret_shapes_are_masked(self):
         for s in ("sk_live_abcdefghijklmnop", "whsec_abcdefghijklmnop", "STRIPE_SECRET_KEY=abc123xyz",
                   "https://api.netlify.com/build_hooks/abc123", "eyJhbGciOiJIUzI1NiIsInR5cCI6.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFt.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV"):

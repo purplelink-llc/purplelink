@@ -203,6 +203,8 @@ def build_list(workers, seen, projects):
         res = w.get("last_result") or {}
         act = max(last_activity(projects, w.get("session")), float(res.get("t") or 0), float(w.get("started") or 0))
         text = snippet(res.get("text") or w.get("task") or "")
+        if re.match(r"API Error\b|Unable to connect|Credit balance|Invalid API key", text or ""):
+            text = "Could not reach the API on its last turn. Open the conversation for the error."
         state = ("waiting" if w.get("needs_ben") else "working" if w.get("started") or w.get("task")
                  else "held" if w.get("held") else "idle")
         if w.get("error") and state == "idle":

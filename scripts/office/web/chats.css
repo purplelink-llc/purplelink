@@ -130,3 +130,22 @@
 .bl-all { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .bl-all .bl { display: flex; gap: .5rem; align-items: flex-start; flex-wrap: wrap; }
 .bl-body { flex: 1 1 14rem; display: grid; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
+
+/* panel B round 2: compact composer, segmented Reply/Redirect, banner that grows, dvh, edge fade, row weight */
+.chats { height: 100vh; height: 100dvh; }
+.chat-composer { gap: 4px; }
+.chat-composer textarea { min-height: 44px; resize: none; }
+.chat-composer textarea:focus { min-height: 88px; }
+.mode { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg { position: relative; display: inline-flex; min-height: 44px; }
+.seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg span { display: inline-flex; align-items: center; padding: 0 16px; min-height: 44px; font-size: 14px; background: var(--panel); color: var(--ink); }
+.seg input:checked + span { background: var(--purple); color: var(--purple-ink); font-weight: 600; }
+.seg input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -3px; }
+.needs { display: block; -webkit-line-clamp: unset; max-height: 32vh; overflow-y: auto; border-left: 4px solid var(--warn); }
+.filters { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); padding-right: 24px; }
+.row-name { font-weight: 480; }
+.row-name.row-strong { font-weight: 700; }
+.row[aria-current="true"] { box-shadow: inset 4px 0 0 var(--purple); }
+.chat-composer .btn[disabled], .chat-composer textarea[disabled] { opacity: .5; }
+@media (hover: none) { .kbd-hint { display: none; } }

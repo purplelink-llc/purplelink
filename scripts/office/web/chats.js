@@ -137,6 +137,7 @@
     box.textContent = "";
     for (const [k, label] of FILTERS) {
       const n = k === "all" ? st.list.length : k === "unread" ? st.list.filter((c) => c.unread).length : st.list.filter((c) => c.state === k).length;
+      if (!n && k !== "all" && st.filter !== k) continue;
       const b = el("button", "chip chip-filter", `${label} ${n}`);
       b.type = "button"; b.dataset.f = k; b.setAttribute("aria-pressed", String(st.filter === k));
       b.addEventListener("click", () => { st.filter = k; LS.setItem("office.chats.filter", k); renderList(); });
@@ -165,7 +166,7 @@
       b.type = "button"; b.dataset.id = c.id;
       if (st.sel === c.id) b.setAttribute("aria-current", "true");
       const top = el("span", "row-top");
-      top.append(el("span", "row-name", c.name));
+      top.append(el("span", c.unread || c.state === "waiting" ? "row-name row-strong" : "row-name", c.name));
       if (c.unread) { const d = el("span", "dot"); d.append(el("span", "vh", "Unread")); top.append(d); }
       top.append(el("span", "row-time muted small", ago(c.t)));
       const mid = el("span", "row-mid");
@@ -225,6 +226,7 @@
 
   // ---------- one conversation ----------
   function selectChat(id, focus) {
+    for (const n of ["chat-text", "chat-attach", "chat-send"]) $(n).disabled = false;
     st.sel = id; st.chat = null; st.files = []; st.seenTotal = 0;
     $("chat-text").value = LS.getItem("office.draft." + id) || "";
     $("chat-result").textContent = "Images, PDF, text, Markdown and CSV up to 10 MB.";
@@ -374,6 +376,7 @@
     const ul = $("chat-backlog"); ul.textContent = "";
     const items = st.chat.backlog || [];
     $("chat-backlog-wrap").hidden = !items.length;
+    $("chat-backlog-wrap").querySelector("summary").textContent = `Queued next: ${items.length}`;
     items.forEach((b, i) => {
       const li = el("li", "bl");
       li.append(el("span", null, b.text));

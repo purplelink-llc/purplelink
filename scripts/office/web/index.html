@@ -101,19 +101,19 @@
       <div class="chat-log" id="chat-log" role="log" aria-live="off" aria-label="Transcript" tabindex="0"></div>
       <details class="bl-wrap" id="chat-backlog-wrap" hidden><summary>Queued next (backlog)</summary><ul class="bls" id="chat-backlog"></ul></details>
       <form class="chat-composer" id="chat-form">
-        <label for="chat-text">Reply to this worker</label>
-        <textarea id="chat-text" rows="3" placeholder="Ctrl or Command and Enter sends" aria-describedby="chat-result"></textarea>
+        <label class="vh" for="chat-text">Reply to this worker</label>
+        <textarea id="chat-text" rows="2" placeholder="Write a reply" enterkeyhint="send" aria-describedby="chat-result" disabled></textarea>
         <ul class="files" id="chat-files" aria-label="Attached files"></ul>
         <div class="composer-row">
           <input id="chat-file" type="file" multiple hidden accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.csv">
-          <button class="btn" id="chat-attach" type="button">Attach file</button>
+          <button class="btn" id="chat-attach" type="button" disabled>Attach file</button>
           <fieldset class="mode"><legend class="vh">How to send</legend>
-            <label class="chk"><input type="radio" name="chat-mode" value="reply" checked> Reply</label>
-            <label class="chk"><input type="radio" name="chat-mode" value="redirect"> Redirect: drop the current approach</label>
+            <label class="seg"><input type="radio" name="chat-mode" value="reply" checked><span>Reply</span></label>
+            <label class="seg" title="Drop the current approach and start on this instead"><input type="radio" name="chat-mode" value="redirect"><span>Redirect</span></label>
           </fieldset>
-          <button class="btn btn-primary" id="chat-send" type="submit">Send</button>
+          <button class="btn btn-primary" id="chat-send" type="submit" disabled>Send</button>
         </div>
-        <p class="muted small" id="chat-result" aria-live="polite">Images, PDF, text, Markdown and CSV up to 10 MB.</p>
+        <p class="muted small" id="chat-result" aria-live="polite"><span class="kbd-hint">Ctrl or Command and Enter sends. </span>Redirect drops the current approach. Files: images, PDF, text, Markdown, CSV up to 10 MB.</p>
       </form>
     </section>
     <section class="roles-pane" id="backlog-pane" aria-label="Backlog across workers" hidden></section>
