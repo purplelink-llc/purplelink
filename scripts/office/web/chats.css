@@ -19,7 +19,7 @@
 .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
 .chip-filter { cursor: pointer; font: inherit; min-height: 44px; flex: none; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
 .chip-filter::before { display: none; }
-.chip-filter[aria-pressed="true"], .ws-tabs .chip[aria-pressed="true"] { background: var(--purple); color: var(--purple-ink); border-color: var(--purple); }
+.chip-filter[aria-pressed="true"], .ws-tabs .chip[aria-selected="true"] { background: var(--purple); color: var(--purple-ink); border-color: var(--purple); }
 .chip-filter[aria-pressed="true"]::before, .ws-tabs .chip::before { display: none; }
 .list-count { margin: 0; }
 .rows { list-style: none; margin: 0; padding: 0 0 16px; overflow-y: auto; flex: 1; }
@@ -161,3 +161,11 @@
 .diff del.wd, .diff ins.wd { text-decoration: none; border-radius: 3px; padding: 0 1px; font-weight: 700; }
 .diff del.wd { background: color-mix(in oklch, var(--bad) 45%, var(--edge)); text-decoration: line-through; }
 .diff ins.wd { background: color-mix(in oklch, var(--good) 45%, var(--edge)); text-decoration: underline; }
+
+.chats-body[role="tabpanel"]:focus { outline: none; }
+@media (max-width: 599px) {
+  .chats-head { flex-wrap: nowrap; }
+  .ws-tabs { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .ws-tabs .chip { flex: none; padding: 0 12px; }
+  #chats-close { flex: none; padding: 0 12px; }
+}

@@ -73,16 +73,16 @@
 <section class="chats" id="chats" role="dialog" aria-modal="true" aria-labelledby="chats-heading" hidden>
   <header class="chats-head">
     <h2 id="chats-heading" tabindex="-1">Workspace</h2>
-    <div class="ws-tabs" role="group" aria-label="Section">
-      <button class="chip" type="button" data-tab="chats" aria-pressed="true">Chats</button>
-      <button class="chip" type="button" data-tab="roles" aria-pressed="false">Roles</button>
-      <button class="chip" type="button" data-tab="backlog" aria-pressed="false">Backlog</button>
-      <button class="chip" type="button" data-tab="audit" aria-pressed="false">Activity</button>
+    <div class="ws-tabs" role="tablist" aria-label="Section">
+      <button class="chip" type="button" role="tab" id="tab-chats" data-tab="chats" aria-selected="true" aria-controls="chats-body" tabindex="0">Chats</button>
+      <button class="chip" type="button" role="tab" id="tab-roles" data-tab="roles" aria-selected="false" aria-controls="chats-body" tabindex="-1">Roles</button>
+      <button class="chip" type="button" role="tab" id="tab-backlog" data-tab="backlog" aria-selected="false" aria-controls="chats-body" tabindex="-1">Backlog</button>
+      <button class="chip" type="button" role="tab" id="tab-audit" data-tab="audit" aria-selected="false" aria-controls="chats-body" tabindex="-1">Activity</button>
     </div>
     <button class="btn" id="chats-close" type="button">Close</button>
   </header>
   <p class="vh" id="chats-status" role="status" aria-live="polite"></p>
-  <div class="chats-body" id="chats-body" data-view="list" data-section="chats">
+  <div class="chats-body" id="chats-body" role="tabpanel" aria-labelledby="tab-chats" data-view="list" data-section="chats">
     <nav class="chats-side" aria-label="Conversations">
       <label class="vh" for="chats-search">Search</label>
       <input class="search" id="chats-search" type="search" autocomplete="off" placeholder="Search workers and last messages">
