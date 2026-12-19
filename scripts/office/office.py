@@ -1679,6 +1679,16 @@ class Office:
         sess = [(rid, self.roles[rid]["name"], self._worker(rid).session_id) for rid in self.roles]
         return chats.search(PROJECTS, [x for x in sess if x[2]], q)
 
+    def backlog_all(self):
+        """Every role's queued backlog items in one list (read-only view; moving or removing uses /api/backlog/*)."""
+        rows = []
+        for rid, r in self.roles.items():
+            for i, it in enumerate(self.backlog(rid)[:50]):
+                rows.append({"role": rid, "name": r["name"], "id": it["id"], "text": chats.clip(chats.mask(it["text"]), 400),
+                             "src": it.get("src"), "t": it.get("t") or 0, "pos": i + 1,
+                             "waits": bool(self._waits(it))})
+        return {"items": rows, "roles": [{"id": rid, "name": r["name"]} for rid, r in self.roles.items()]}
+
     def chat_view(self, rid, limit=80, before=None):
         w = self._worker(rid)
         out = chats.read_transcript(PROJECTS, w.session_id, limit, before)
@@ -4969,6 +4979,8 @@ def make_handler(office, token, port):
                 return self._send(200, f.read_bytes(), ctype, {"Cache-Control": "private, max-age=86400"})
             if path == "/api/chats":
                 return self._send(200, office.chat_list())
+            if path == "/api/backlog":
+                return self._send(200, office.backlog_all())
             if path == "/api/chats/search":
                 return self._send(200, office.chat_search((q.get("q") or [""])[0]))
             if path.startswith("/api/chat/"):

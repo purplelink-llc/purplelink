@@ -16,7 +16,7 @@
 
   const st = { open: false, tab: "chats", list: [], sel: null, filter: LS.getItem("office.chats.filter") || "all",
     q: LS.getItem("office.chats.q") || "", chat: null, files: [], role: null, rolesList: [], pending: null, opener: null,
-    seenTotal: 0, timer: null, hits: [] };
+    seenTotal: 0, timer: null, hits: [], bl: [], blRoles: [], blRole: null };
 
   async function api(method, path, body) {
     const r = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" },
@@ -95,6 +95,7 @@
     if (!st.open || document.hidden) return;
     refreshList();
     if (st.tab === "chats" && st.sel) loadChat(st.sel, true);
+    if (st.tab === "backlog") loadBacklog();
   }
   function setTab(tab) {
     st.tab = tab;
@@ -102,9 +103,11 @@
     $("chats-body").dataset.section = tab;
     $("chats-chatpane").hidden = tab !== "chats";
     $("roles-pane").hidden = tab !== "roles";
+    $("backlog-pane").hidden = tab !== "backlog";
     $("chats-filters").hidden = tab !== "chats";
-    $("chats-search").placeholder = tab === "chats" ? "Search chats" : "Search roles";
+    $("chats-search").placeholder = tab === "chats" ? "Search chats" : tab === "roles" ? "Search roles" : "Search the backlog";
     if (tab === "roles") loadRoles();
+    if (tab === "backlog") loadBacklog();
     renderList();
   }
   function showPane(which) {
@@ -150,6 +153,7 @@
   function renderListInner(ul) {
     ul.textContent = "";
     if (st.tab === "roles") { renderRoleList(ul); return; }
+    if (st.tab === "backlog") { renderBacklogRoles(ul); return; }
     renderFilters();
     const rows = st.list.filter(matches);
     for (const c of rows) {
@@ -175,7 +179,7 @@
   field.value = st.q;
   let searchTimer = null, searchSeq = 0;
   field.addEventListener("input", () => {
-    st.q = field.value; LS.setItem("office.chats.q", st.q); renderList();
+    st.q = field.value; LS.setItem("office.chats.q", st.q); renderList(); if (st.tab === "backlog") renderBacklogPane();
     clearTimeout(searchTimer);
     if (st.tab !== "chats" || st.q.trim().length < 3) { st.hits = []; renderHits(); return; }
     searchTimer = setTimeout(runSearch, 350);
@@ -443,6 +447,62 @@
     catch (e) { say(e.message); }
   });
   $("chat-back").addEventListener("click", () => { backToList(); const r = $("chats-list").querySelector('[aria-current="true"]'); if (r) r.focus(); else $("chats-search").focus(); });
+
+  // ---------- backlog (every worker's queue in one list) ----------
+  async function loadBacklog() {
+    try { const d = await api("GET", "/api/backlog"); st.bl = d.items; st.blRoles = d.roles; }
+    catch (e) { say("Could not load the backlog: " + e.message); return; }
+    renderList(); renderBacklogPane();
+  }
+  function renderBacklogRoles(ul) {
+    const counts = {};
+    for (const i of st.bl || []) counts[i.role] = (counts[i.role] || 0) + 1;
+    const all = el("li"), ab = el("button", "row"); ab.type = "button";
+    ab.append(el("span", "row-top", `All workers (${(st.bl || []).length})`));
+    if (!st.blRole) ab.setAttribute("aria-current", "true");
+    ab.addEventListener("click", () => { st.blRole = null; renderList(); renderBacklogPane(); showPane("detail"); });
+    all.append(ab); ul.append(all);
+    for (const r of st.blRoles || []) {
+      if (!counts[r.id]) continue;
+      const li = el("li"), b = el("button", "row"); b.type = "button";
+      b.append(el("span", "row-top", `${r.name} (${counts[r.id]})`));
+      if (st.blRole === r.id) b.setAttribute("aria-current", "true");
+      b.addEventListener("click", () => { st.blRole = r.id; renderList(); renderBacklogPane(); showPane("detail"); });
+      li.append(b); ul.append(li);
+    }
+    $("chats-count").textContent = `${(st.bl || []).length} queued items`;
+  }
+  function renderBacklogPane() {
+    const box = $("backlog-pane"); box.textContent = "";
+    const q = st.q.trim().toLowerCase();
+    const rows = (st.bl || []).filter((i) => (!st.blRole || i.role === st.blRole) && (!q || `${i.name} ${i.text}`.toLowerCase().includes(q)));
+    const back = el("button", "btn back", "Back to list"); back.type = "button"; back.addEventListener("click", backToList);
+    box.append(back, el("h2", null, st.blRole ? `Backlog: ${(st.blRoles.find((r) => r.id === st.blRole) || {}).name}` : "Backlog: all workers"));
+    if (!rows.length) { box.append(el("p", "muted", "Nothing queued.")); return; }
+    const ul = el("ul", "bl-all");
+    for (const i of rows) {
+      const li = el("li", "bl");
+      const t = el("span", null, i.text);
+      const meta = el("span", "muted small", `${i.name} - #${i.pos}${i.src && i.src !== "backlog" ? " - from " + i.src : ""}${i.waits ? " - waiting on a condition" : ""}${i.t ? " - " + ago(i.t) : ""}`);
+      const body = el("span", "bl-body"); body.append(t, meta);
+      li.append(body);
+      if (i.pos > 1) {
+        const top = el("button", "btn small", "Move to top"); top.type = "button";
+        top.setAttribute("aria-label", `Move to top for ${i.name}: ${i.text.slice(0, 40)}`);
+        top.addEventListener("click", async () => { try { await api("POST", "/api/backlog/move", { role: i.role, id: i.id, to: "top" }); say("Moved to the top"); loadBacklog(); } catch (e) { say(e.message); } });
+        li.append(top);
+      }
+      const rm = el("button", "btn small", "Drop"); rm.type = "button";
+      rm.setAttribute("aria-label", `Drop for ${i.name}: ${i.text.slice(0, 40)}`);
+      rm.addEventListener("click", async () => {
+        if (!window.confirm(`Drop this item from ${i.name}'s backlog?\n\n${i.text.slice(0, 200)}`)) return;
+        try { await api("POST", "/api/backlog/remove", { role: i.role, id: i.id }); say("Dropped"); loadBacklog(); } catch (e) { say(e.message); }
+      });
+      li.append(rm);
+      ul.append(li);
+    }
+    box.append(ul);
+  }
 
   // ---------- roles ----------
   async function loadRoles() {
