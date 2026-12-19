@@ -38,10 +38,16 @@
 # that holds the staging folder was at 96%, which fits a truncated archive; not proven. The floor itself is unchanged. OneDrive has no
 # evict step here, so its copies stay on the Mac until its own client frees them; the guard still protects the disk
 # and a set that cannot be completed is removed again.
+# Upload confirmation (2026-12-17): a copy in the iCloud or OneDrive folder only proves it reached the Mac's disk. Each
+# file sent is now waited on until the cloud reports it uploaded (ubiquitousItemIsUploaded, which OneDrive's File
+# Provider reports too), up to HB_UPLOAD_WAIT_MIN. Nothing is pruned in a destination, and .last-cloud-full is not
+# written, unless every file of tonight's key archive is uploaded there; and prune only counts a full toward the two
+# kept when every file of it is uploaded. On 2026-12-06 a full that was only local counted, and the older fulls went.
 #
 # Usage: home-backup-cloud.sh /path/to/snapshot-dir
 # Test overrides (nothing else reads them): HB_STAGE, HB_DESTS (colon-separated folders), HB_CLAUDE_ROOT,
-# HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES.
+# HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES,
+# HB_NOT_UPLOADED (with HB_DESTS: space-separated archive names whose files report not uploaded).
 set -u
 SNAP="${1:?usage: home-backup-cloud.sh SNAPSHOT_DIR}"
 [ -d "$SNAP" ] || { echo "$(date): cloud step: no snapshot at $SNAP"; exit 2; }
@@ -145,25 +151,37 @@ archive_date() { local n; n=$(set_of "$1"); basename "$n" .tar.gz | grep -oE '20
 MIN_FREE_KB=$(( ${HB_MIN_FREE_GB:-15} * 1048576 ))
 UPLOAD_WAIT_S=$(( ${HB_UPLOAD_WAIT_MIN:-120} * 60 ))
 ICLOUD_ROOT="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
-icloud_uploaded() {   # $1 = file: 0 when iCloud reports it uploaded
+uploaded() {   # $1 = file in iCloud Drive or OneDrive: 0 when the cloud reports it uploaded
+  if [ -n "${HB_DESTS:-}" ]; then
+    case " ${HB_NOT_UPLOADED:-} " in *" $(set_of "$1") "*) return 1 ;; *) return 0 ;; esac
+  fi
   [ "$(/usr/bin/swift -e 'import Foundation
 let v = try? URL(fileURLWithPath: CommandLine.arguments[1]).resourceValues(forKeys: [.ubiquitousItemIsUploadedKey])
 print(v?.ubiquitousItemIsUploaded == true ? "yes" : "no")' "$1" 2>/dev/null)" = yes ]
 }
-release_icloud_copy() {   # $1 = file in iCloud Drive: wait for the upload, then evict the local copy
-  local f="$1" waited=0
-  until icloud_uploaded "$f"; do
-    if [ "$waited" -ge "$UPLOAD_WAIT_S" ]; then
-      echo "$(date): cloud step: $(basename "$f") not uploaded after $((waited / 60)) min; left local for icloud-evict.sh"
+[ -n "${HB_DESTS:-}" ] && UPLOAD_WAIT_S=0   # tests: the stub answers at once
+WAITED=0
+wait_uploaded() {   # $1 = file: wait until the cloud reports it uploaded; 1 after UPLOAD_WAIT_S. Sets WAITED (s).
+  local f="$1"; WAITED=0
+  until uploaded "$f"; do
+    if [ "$WAITED" -ge "$UPLOAD_WAIT_S" ]; then
+      echo "$(date): cloud step: $(basename "$f") not uploaded after $((WAITED / 60)) min; it does not count tonight"
       return 1
     fi
-    sleep 30; waited=$((waited + 30))
+    sleep 30; WAITED=$((WAITED + 30))
   done
+}
+release_icloud_copy() {   # $1 = file in iCloud Drive: wait for the upload, then evict the local copy
+  local f="$1" waited
+  wait_uploaded "$f" || return 1
+  waited=$WAITED
+  [ -n "${HB_DESTS:-}" ] && return 0
   if brctl evict "$f" >/dev/null 2>&1; then
     echo "$(date): cloud step: $(basename "$f") uploaded after $((waited / 60)) min and evicted"
   else
     echo "$(date): cloud step: $(basename "$f") uploaded but evict failed; left for icloud-evict.sh"
   fi
+  return 0
 }
 
 cloud_files() {   # $1 = folder: every archive file in it, whole or part, never a half-copied .part
@@ -172,9 +190,17 @@ cloud_files() {   # $1 = folder: every archive file in it, whole or part, never 
 }
 
 prune() {   # $1 = destination: keep the KEEP_FULLS newest fulls, the deltas after the oldest kept one, the newest bulk
-  local d="$1" fulls oldest newest_bulk f fd
+  local d="$1" fulls oldest newest_bulk f fd notup=" "
+  # a full counts toward the kept ones only when every file of it is uploaded
+  for f in "$d"/home-full-essentials-*.tar.gz "$d"/home-full-essentials-*.tar.gz.p[a-z][a-z][a-z] \
+           "$d"/home-essentials-*.tar.gz "$d"/home-essentials-*.tar.gz.p[a-z][a-z][a-z]; do
+    [ -e "$f" ] && ! uploaded "$f" && notup="$notup$(archive_date "$f") "
+  done
   fulls=$(for f in "$d"/home-full-essentials-*.tar.gz "$d"/home-full-essentials-*.tar.gz.p[a-z][a-z][a-z] \
-               "$d"/home-essentials-*.tar.gz "$d"/home-essentials-*.tar.gz.p[a-z][a-z][a-z]; do [ -e "$f" ] && archive_date "$f"; done | sort -u | tail -n "$KEEP_FULLS")
+               "$d"/home-essentials-*.tar.gz "$d"/home-essentials-*.tar.gz.p[a-z][a-z][a-z]; do
+            [ -e "$f" ] || continue; fd=$(archive_date "$f")
+            [ "${notup#* "$fd" }" = "$notup" ] && echo "$fd"   # not in the not-uploaded list
+          done | sort -u | tail -n "$KEEP_FULLS")
   oldest=$(echo "$fulls" | head -1)
   [ -n "$oldest" ] || return 0
   newest_bulk=$(for f in "$d"/home-full-bulk-*.tar.gz "$d"/home-full-bulk-*.tar.gz.p[a-z][a-z][a-z] \
@@ -199,6 +225,7 @@ for d in "${DESTS[@]}"; do
   mkdir -p "$d" || continue
   sent=()
   failed=" "
+  notup=" "
   while IFS= read -r f; do
     [ -e "$f" ] || continue
     b=$(basename "$f"); name=$(set_of "$f"); sz=$(stat -f %z "$f")
@@ -212,14 +239,18 @@ for d in "${DESTS[@]}"; do
     cp "$f" "$d/$b.part" && mv -f "$d/$b.part" "$d/$b"
     if [ "$(stat -f %z "$d/$b" 2>/dev/null)" = "$sz" ]; then
       sent+=("$b")
-      case "$d" in "$ICLOUD_ROOT"/*) [ -z "${HB_DESTS:-}" ] && release_icloud_copy "$d/$b" ;; esac
+      # left in place when the upload is slow (the client may still finish it), but it does not count tonight
+      case "$d" in
+        "$ICLOUD_ROOT"/*) release_icloud_copy "$d/$b" || notup="$notup$name " ;;
+        *)                wait_uploaded "$d/$b" || notup="$notup$name " ;;
+      esac
     else
       echo "$(date): cloud step: $b size mismatch in $d"; rm -f "$d/$b.part" "$d/$b"
       failed="$failed$name "; drop_set "$d" "$name"
     fi
   done < <(ls -1 "$STAGE"/home-*.tar.gz "$STAGE"/home-*.tar.gz.p[a-z][a-z][a-z] 2>/dev/null)
   # the key archive is confirmed when it was sent whole or its first part was sent (a failed set was removed above)
-  case "$failed" in *" $KEY "*) key_ok=no ;; *) key_ok=yes ;; esac
+  case "$failed$notup" in *" $KEY "*) key_ok=no ;; *) key_ok=yes ;; esac
   confirmed=no
   if [ "$key_ok" = yes ]; then
     for s in ${sent[@]+"${sent[@]}"}; do
@@ -231,7 +262,7 @@ for d in "${DESTS[@]}"; do
     OK_DESTS=$((OK_DESTS + 1))
     echo "$(date): cloud step ($MODE): $d now holds $(cd "$d" && ls home-*.tar.gz home-*.tar.gz.p[a-z][a-z][a-z] 2>/dev/null | tr '\n' ' ')"
   else
-    echo "$(date): cloud step ($MODE): $KEY not confirmed in $d; nothing pruned there"
+    echo "$(date): cloud step ($MODE): $KEY not confirmed uploaded in $d; nothing pruned there"
   fi
 done
 rm -f "${STAGE:?}"/home-*.tar.gz "${STAGE:?}"/home-*.tar.gz.p[a-z][a-z][a-z]
