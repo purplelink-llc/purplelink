@@ -1,6 +1,6 @@
 # Pricing: Purplelink LLC
 
-Last checked: 2026-10-17. Prices are in US dollars. Each Mac app is one download: it runs free for 7 days from first launch, then needs a license key. A key is a one-time purchase with updates included. There is no account and no subscription for these apps. Refund window: 14 days. Product pages are the source of truth: https://purplelink.llc/products/
+Last checked: 2026-12-19. Prices are in US dollars. Each Mac app is one download: it runs free for 7 days from first launch, then needs a license key. A key is a one-time purchase with updates included. There is no account and no subscription for these apps. Refund window: 14 days. Product pages are the source of truth: https://purplelink.llc/products/
 
 ## Mac apps
 
@@ -16,6 +16,7 @@ Last checked: 2026-10-17. Prices are in US dollars. Each Mac app is one download
 | Summonly | $9.99 once | 7 days | macOS 14 or later | Menu-bar launcher that finds files, apps and clipboard history from one box (Option-Space), with quick answers and web search keywords. Private index on your Mac. https://purplelink.llc/summonly/ |
 | Née | $14.99 once | 7 days | macOS 14 or later | File converter: hold Option while dragging files, drop them on one of 51 actions in a ring at the pointer, and the result is saved next to the original. Runs on your Mac. https://purplelink.llc/nee/ |
 | Lenses | $4.99 once | 7 days, 14-day refund | macOS 14 or later, Apple silicon | Menu-bar app for AR glasses: sharp display mode, 120 Hz where offered, edge margin, night tint, Dark Mode and a bigger pointer, restored on unplug. Tested on RayNeo Air. Collects nothing apart from anonymous trial counts; its only other network request is the update check. https://purplelink.llc/lenses/ |
+| ModernPaper | $49 once | 7 days, 14-day refund | macOS 14 or later | PDF reader and editor for academics. Reading, search and read-aloud stay free after the trial; saving annotations, forms, page tools and redaction need a license key. Every future version is included. https://purplelink.llc/modernpaper/ |
 | Mac Suite | $99.99 once | 14-day refund | see each app | ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life. https://purplelink.llc/suite/ |
 | BatteryMeter | Free | n/a | macOS 13 or later, Apple silicon | Menu-bar battery readout: percent, power in watts, volts and amps, capacity against design, cycle count and the five apps using the most power. Collects nothing apart from one anonymous first-launch count. https://purplelink.llc/batterymeter/ |
 | Buddy | Free, open source (MIT) | n/a | macOS 14 or later, Apple silicon, Claude Code | Notch companion for Claude Code: shows what each session is doing and opens when one needs you, with session usage and automatic updates. Network only for the daily update check and optional exact usage. Not affiliated with Anthropic. https://purplelink.llc/buddy/ |
