@@ -27,16 +27,15 @@ class BundleNudge(unittest.TestCase):
         r = subprocess.run([sys.executable, str(SCRIPT), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
-    def test_every_app_page_has_the_line_with_the_real_percents(self):
-        tiers = nudge.percents()
-        self.assertEqual(tiers, {"2": 25, "3": 40})
+    def test_every_app_page_has_the_line_with_the_half_price_rule(self):
         self.assertIn("lenses", nudge.PAGES)
         for slug in nudge.PAGES:
             m = LINE.search(self.page(slug))
             self.assertIsNotNone(m, slug)
             text = m.group(1)
-            self.assertIn(f"save {tiers['2']}% on both", text, slug)
-            self.assertIn(f"{tiers['3']}% off all three", text, slug)
+            self.assertIn("second or third Mac Suite app at half price", text, slug)
+            self.assertIn("the priciest app stays full price", text, slug)
+            self.assertNotIn("% off", text, slug)
             self.assertNotRegex(text, r"\$\d", slug)
 
     def test_no_pressure_words(self):
@@ -90,7 +89,7 @@ class PairsWell(unittest.TestCase):
                 for member in nudge.SETS[key][1]:
                     self.assertIn(member, nudge.NAMES)
 
-    def test_lines_use_percents_not_prices_and_are_tracked(self):
+    def test_lines_use_the_half_price_rule_not_prices_and_are_tracked(self):
         seen = set()
         for slug in nudge.PAIRS:
             text = self.PAIRS.search(self.page(slug)).group(1)

@@ -131,6 +131,11 @@ const REFUND_TEXT = {
   "app-suite": `${REFUND_EMAIL} the full amount you paid to the original payment method. You don't need to give a reason. A refunded Suite's download links stop working, and its ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper license keys and its Vitae Plus key are no longer licensed for use.`,
 };
 
+// Tax line beside the Pay button (Ben, 2026-12-19, "explain the tax line"). Prices are tax-inclusive since the new
+// Stripe account (2026-11-06), so Checkout's Tax line can read $0.00. Added after the refund line on every session
+// (custom_text.submit, up to 1200 characters; Managed Payments strips custom_text, so those sessions show neither).
+export const TAX_TEXT = "Prices include any applicable tax.";
+
 // Defense-in-depth: cap how many Checkout Sessions one IP can spin up per
 // day. This costs the attacker nothing directly, but unbounded creation
 // pollutes the Stripe dashboard and can trip Stripe's own abuse detection
@@ -256,12 +261,12 @@ export const PRODUCT_CATALOG = {
   // ModernPaper download functions accept it, and vitae-license.mjs signs a 100-year Vitae Plus key from it. See
   // docs/products/app-suite.md.
   "app-suite":               { amount: 9999, name: "Purplelink Mac Suite: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life", successPath: "/suite/success/" },
-  // Custom bundles of the Mac Suite: any 2 parts for 25% off their combined price, any 3 for 40% off, whichever parts
+  // Custom bundles of the Mac Suite: any 2 or 3 parts, the priciest at full price and the others at half (netlify/lib/bundles.mjs), whichever parts
   // are chosen. The client sends only `apps`; the amount is computed per request from netlify/lib/bundles.mjs
   // (bundleCents), so these entries carry no fixed `amount`. Delivery reuses /suite/success/ and the per-app
   // download functions, which read metadata.apps back. See docs/products/app-suite.md.
-  "bundle-2":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-2"].percent}% off`, successPath: "/suite/success/" },
-  "bundle-3":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-3"].percent}% off`, successPath: "/suite/success/" },
+  "bundle-2":                { bundle: true, name: "Purplelink Mac Suite bundle", successPath: "/suite/success/" },
+  "bundle-3":                { bundle: true, name: "Purplelink Mac Suite bundle", successPath: "/suite/success/" },
   // Vitae Plus: optional subscription for the free Vitae app ($2.99/month or
   // $23.99/year, 7-day trial). The success page asks vitae-license.mjs for a
   // signed key; the app refreshes it from the same function about monthly.
@@ -593,7 +598,7 @@ export default async function handler(request) {
       params[`custom_fields[0][dropdown][options][${i}][value]`] = value;
     });
   }
-  if (REFUND_TEXT[product]) params["custom_text[submit][message]"] = REFUND_TEXT[product];
+  params["custom_text[submit][message]"] = [REFUND_TEXT[product], TAX_TEXT].filter(Boolean).join(" ");
   // Newsletter notice under the Pay button (netlify/lib/newsletter.mjs adds paying buyers outside the EU, EEA, UK
   // and Switzerland). The submit slot holds the refund line, so it goes in after_submit. If Stripe refuses it, the
   // session is made again without it, so the notice can never block a sale.

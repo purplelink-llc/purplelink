@@ -289,10 +289,10 @@ test("a bundle recovery email states the session's own amount, or the percent of
   const two = recoveryEmail({ to: "a@example.edu", product: "bundle-2", url, secret: "s", cents: 3749 });
   assert.match(two.text, /\(\$37\.49, once, with updates included\)/);
   const noAmount = recoveryEmail({ to: "a@example.edu", product: "bundle-2", url, secret: "s" });
-  assert.match(noAmount.text, /\(25% off the apps' own prices, once, with updates included\)/);
+  assert.match(noAmount.text, /\(the priciest app at full price and the others at half price, once, with updates included\)/);
   assert.doesNotMatch(noAmount.text, /34\.99/);
-  assert.match(recoveryEmail({ to: "a@example.edu", product: "bundle-3", url, secret: "s" }).text, /40% off/);
-  assert.match(recoveryEmail({ to: "a@example.edu", product: "bundle-3", url, secret: "s", cents: 0 }).text, /40% off/);
+  assert.match(recoveryEmail({ to: "a@example.edu", product: "bundle-3", url, secret: "s" }).text, /others at half price/);
+  assert.match(recoveryEmail({ to: "a@example.edu", product: "bundle-3", url, secret: "s", cents: 0 }).text, /others at half price/);
 });
 
 test("a bundle purchase counts as buying each app in it", async () => {
