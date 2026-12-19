@@ -678,7 +678,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
     if (!apiKey && to) console.error(`stripe-webhook: RESEND_API_KEY unset, download email not sent for session ${sessionId}`);
     return false;
   }
-  if (productKey === "vitae") return emailVitaePurchase(to, sessionId, apiKey);
+  if (productKey === "vitae") return emailVitaePurchase(to, sessionId, apiKey, { buyerCode, referralLink, newsletter });
   const link = `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}`;
   // Every app that needs a key: each runs free for 7 days from first launch, then a license key unlocks it
   // for good, offline, no account. A signing failure (missing secret, transient error) must not block the
@@ -989,9 +989,16 @@ async function emailVitaePlusLink(to, sessionId) {
  * the link is safe to keep. The key itself is not in the email (it is signed on request, like the Suite's Vitae key).
  * Never throws; a failed send alerts the operator, because a paid buyer with neither page nor email is what the alert is for.
  */
-async function emailVitaePurchase(to, sessionId, apiKey) {
+async function emailVitaePurchase(to, sessionId, apiKey, { buyerCode = null, referralLink = "", newsletter = "" } = {}) {
   const link = `${SITE_ORIGIN}/vitae/plus/success/?session_id=${encodeURIComponent(sessionId)}`;
   const recover = `${SITE_ORIGIN}/vitae/plus/recover/`;
+  // The same closing offers every other purchase email carries (the buyer's cross-sell code was issued for this order, so it
+  // must reach them), each of which never breaks the email.
+  const xsOffer = crossSellOffer(buyerCode);
+  const refOffer = referralText(referralLink);
+  if (refOffer.text) refOffer.text += "\n\n";
+  let nlOffer = { text: "", html: "" };
+  try { nlOffer = newsletterOptinOffer(to, Netlify.env.get("SUBSCRIBE_SECRET"), newsletter); } catch (_) { /* no line */ }
   const text =
     `Thanks for buying Vitae.\n\n` +
     `Your license key is on this page, and the page gives you the key whenever you open it:\n${link}\n\n` +
@@ -999,6 +1006,9 @@ async function emailVitaePurchase(to, sessionId, apiKey) {
     `It unlocks Vitae for good, with all future updates. No account, and it works offline.\n\n` +
     `Lost the key later, or moving to a new Mac? Ask for it again at ${recover}\n\n` +
     `Questions: reply to this email.\n\n` +
+    xsOffer.text +
+    refOffer.text +
+    nlOffer.text +
     `Purplelink LLC, Atlanta, Georgia`;
   const html =
     `<p>Thanks for buying Vitae.</p>` +
@@ -1007,6 +1017,9 @@ async function emailVitaePurchase(to, sessionId, apiKey) {
     `It unlocks Vitae for good, with all future updates. No account, and it works offline.</p>` +
     `<p>Lost the key later, or moving to a new Mac? <a href="${recover}">Ask for it again</a>.</p>` +
     `<p>Questions: reply to this email.</p>` +
+    xsOffer.html +
+    refOffer.html +
+    nlOffer.html +
     `<p>Purplelink LLC, Atlanta, Georgia</p>`;
   try {
     const resp = await fetch(RESEND_API_URL, {
