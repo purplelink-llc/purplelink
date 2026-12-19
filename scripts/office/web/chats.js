@@ -222,7 +222,7 @@
       const snip = el("span", "row-snip small");
       snip.append(document.createTextNode(h.snippet.slice(0, h.at)), el("mark", null, h.snippet.slice(h.at, h.at + h.len)), document.createTextNode(h.snippet.slice(h.at + h.len)));
       b.append(top, snip);
-      b.addEventListener("click", () => selectChat(h.id, true));
+      b.addEventListener("click", () => { st.jump = { id: h.id, index: h.index, q: st.q.trim() }; selectChat(h.id, true); });
       li.append(b); ul.append(li);
     }
     box.append(ul);
@@ -248,8 +248,29 @@
     showPane("detail");
     loadChat(id, false).then(() => {
       api("POST", "/api/chat/seen", { role: id }).then(refreshList).catch(() => {});
+      if (st.jump && st.jump.id === id) { const j = st.jump; st.jump = null; jumpTo(j); return; }
       if (focus && window.matchMedia("(min-width: 900px)").matches) $("chat-text").focus(); else if (focus) $("chat-title").focus();
     });
+  }
+  // A search hit opens its conversation at the matching message: load back far enough, then mark and scroll to it.
+  async function jumpTo(j) {
+    const c = st.chat;
+    if (!c || c.id !== j.id) return;
+    const first = c.earlier.length ? c.earlier[0].start : c.start;
+    if (j.index < first) {
+      try {
+        const d = await api("GET", `/api/chat/${encodeURIComponent(c.id)}?limit=${Math.min(300, first - j.index + 10)}&before=${first}`);
+        c.earlier.unshift({ start: d.start, messages: d.messages });
+        renderChat(true);
+      } catch (e) { say("Could not load the earlier message: " + e.message); return; }
+    }
+    const n = $("chat-log").querySelector(`[data-i="${j.index}"]`);
+    if (!n) { say("That message is no longer in the loaded part of the conversation."); return; }
+    for (const o of $("chat-log").querySelectorAll(".hit-msg")) o.classList.remove("hit-msg");
+    n.classList.add("hit-msg"); n.tabIndex = -1;
+    n.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    n.focus({ preventScroll: true });
+    say(`Showing the message that matches "${j.q}"`);
   }
   async function loadChat(id, quiet) {
     let d;
@@ -377,8 +398,13 @@
       });
       if (c.start > 0 || c.earlier.length && c.earlier[0].start > 0) log.append(more);
     }
-    for (const part of c.earlier) for (const m of part.messages) log.append(msgNode(m));
-    for (const m of c.messages) log.append(msgNode(m));
+    const add = (m, i) => { const n = msgNode(m); n.dataset.i = String(i); log.append(n); };
+    for (const part of c.earlier) part.messages.forEach((m, k) => add(m, part.start + k));
+    c.messages.forEach((m, k) => add(m, c.start + k));
+    $("chat-send").textContent = `Send to ${c.name}`;
+    const nextWait = st.list.find((x) => x.state === "waiting" && x.id !== c.id);
+    $("chat-next").hidden = !nextWait;
+    if (nextWait) { $("chat-next").textContent = `Next waiting: ${nextWait.name}`; $("chat-next").dataset.id = nextWait.id; }
     if (c.task) log.append(el("p", "task-line muted small", `Now: ${String(c.task).slice(0, 200)}`));
     if (nearEnd || !keepScroll) log.scrollTop = log.scrollHeight; else log.scrollTop += log.scrollHeight - prev;
     renderBacklog();
@@ -416,6 +442,7 @@
       li.append(rm); ul.append(li);
     });
   }
+  $("chat-next").addEventListener("click", (e) => { const id = e.currentTarget.dataset.id; if (id) selectChat(id, true); });
   $("chat-attach").addEventListener("click", () => $("chat-file").click());
   $("chat-file").addEventListener("change", async (e) => {
     for (const f of e.target.files) {
