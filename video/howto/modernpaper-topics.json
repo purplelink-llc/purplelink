@@ -105,7 +105,7 @@
    "since": "1.0.0",
    "page_states_it": true,
    "status": "open",
-   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only."
+   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened)."
   },
   {
    "rank": 6,
@@ -291,7 +291,9 @@
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: paid single-purpose apps (PDF Bookmark Splitter, PDFSplitter Pro) exist; split by pages in Preview is well covered, by bookmarks is not.",
    "sources": [
-    "https://discussions.apple.com/thread/7574866"
+    "https://community.adobe.com/questions-9/how-can-i-split-a-large-book-pdf-in-to-separate-files-of-different-chapters-automatically-1651314",
+    "https://www.physicsforums.com/threads/splitting-a-352mb-pdf-calculus-textbook-by-chapters.1036901/",
+    "https://forums.macrumors.com/threads/split-pdf-file-into-multiple-pdf-files.1886574/"
    ],
    "manual_fix": "Preview: thumbnails, select a chapter's pages, drag out to Desktop (manual); no bookmark split",
    "fix_doc": null,
@@ -299,7 +301,7 @@
    "modernpaper": "File > Split into Files (every N pages or at each top-level bookmark)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "done"
   },
   {
    "rank": 16,
