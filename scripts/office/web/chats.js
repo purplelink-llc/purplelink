@@ -403,6 +403,7 @@
     for (const part of c.earlier) part.messages.forEach((m, k) => add(m, part.start + k));
     c.messages.forEach((m, k) => add(m, c.start + k));
     $("chat-send").textContent = `Send to ${c.name}`;
+    if (c.held && !st.pending) $("chat-result").textContent = `${c.name} is on hold. Sending a message lifts the hold so it can answer.`;
     const nextWait = st.list.find((x) => x.state === "waiting" && x.id !== c.id);
     $("chat-next").hidden = !nextWait;
     if (nextWait) { $("chat-next").textContent = `Next waiting: ${nextWait.name}`; $("chat-next").dataset.id = nextWait.id; }

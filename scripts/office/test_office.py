@@ -715,6 +715,21 @@ class AutopilotPureTests(unittest.TestCase):
 
 
 class AutopilotWorkerTests(Base):
+    def test_a_message_lifts_a_ben_or_denial_hold_but_not_a_usage_hold(self):
+        o = self.o
+        w = o.workers["alpha"]
+        o.cfg["self_start"] = False
+        w.held, w.held_why = True, "denials"
+        r = o.message("alpha", "what are you on hold for?")
+        self.assertTrue(r["released"])
+        self.assertFalse(w.held)
+        w2 = o.workers["beta"]
+        w2.held, w2.held_why = True, "usage"
+        r2 = o.message("beta", "hello")
+        self.assertTrue(w2.held)
+        self.assertEqual(r2["held"], "usage")
+        time.sleep(0.05)
+
     def test_audit_trail_and_backlog_view(self):
         o = self.o
         it = o.backlog_add("alpha", "tidy the notes sk-ant-abcdefghijklmnopqrstuv")

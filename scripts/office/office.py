@@ -1658,8 +1658,21 @@ class Office:
                 threading.Thread(target=self.wake, args=(rid, "a message from Ben"),
                                  kwargs={"source": "ben", "event": f"ben:{int(now() * 1000)}"}, daemon=True).start()
                 return {"delivered": "now"}
+        released = False
+        with self.lock:
+            # A held worker never starts, so a message to it used to sit in its inbox unread (2026-12-19: Vale and
+            # Wren). Ben writing to it is his go-ahead: lift a hold he set or a denial hold. Holds for sign-out, usage
+            # or a non-plan account stay, because the worker cannot run until that is fixed.
+            if w.held and w.held_why in ("ben", "denials", None):
+                w.held, w.held_why, w.streak = False, None, 0
+                released = True
+        if released:
+            self.log(ev="hold-released", role=rid, why="message from Ben")
+            self.save()
         self.assign(rid, "Message from Ben (CEO): " + text, wake=True)
-        return {"delivered": "queued as next task"}
+        if w.held:
+            return {"delivered": "queued; the worker is held", "held": w.held_why}
+        return {"delivered": "queued as next task", "released": released}
 
     def uploads_dir(self):
         return self.home / "uploads"
