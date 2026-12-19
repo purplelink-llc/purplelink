@@ -11,7 +11,14 @@ from socialpost import items, onedollar
 from socialpost.daily import pipeline
 
 ET = ZoneInfo("America/New_York")
-DATE = "2026-12-16"
+# The episode day is today in ET, not a fixed date: approve() refuses a post scheduled more than 48 hours ago by the real
+# clock, so a fixed 2026-12-16 failed every run from 2026-12-18 23:30 UTC on.
+TODAY = dt.datetime.now(ET).date()
+DATE = TODAY.isoformat()
+
+
+def at(h, m):
+    return dt.datetime.combine(TODAY, dt.time(h, m), tzinfo=ET)
 
 
 def fake_tag(link, asset, channel, campaign, source="", medium="social", preferred=""):
@@ -35,7 +42,7 @@ def make_episode(tmp_path, *, simulated=False, recorded=True, day=1, gifts=1, ne
 @pytest.fixture
 def noon(monkeypatch, tmp_path):
     monkeypatch.setattr(onedollar, "SERIES_PAUSE", tmp_path / "no-such-pause")
-    return dt.datetime(2026, 12, 16, 10, 7, tzinfo=ET)
+    return at(10, 7)
 
 
 def test_texts_lead_with_the_fixed_line_and_state_the_snapshot(tmp_path):
@@ -68,7 +75,7 @@ def test_voice_rules_are_enforced(tmp_path):
 
 def test_every_text_fits_its_platform(tmp_path, env):
     ep_dir = make_episode(tmp_path, day=30, gifts=12345, net=987654, visitors=100000, title="Someone asked for their dollar back")
-    it = onedollar.queue(ep_dir, now=dt.datetime(2026, 12, 16, 10, 7, tzinfo=ET), tagger=fake_tag)
+    it = onedollar.queue(ep_dir, now=at(10, 7), tagger=fake_tag)
     assert items.find(it.id).status == "approved"      # queue() validates every platform's limit before approving
 
 
@@ -85,7 +92,7 @@ def test_queue_writes_one_approved_item_at_1830_et(tmp_path, env, noon):
 
 
 def test_after_1830_it_goes_out_two_minutes_from_now(tmp_path, env, noon):
-    late = dt.datetime(2026, 12, 16, 19, 0, tzinfo=ET)
+    late = at(19, 0)
     it = onedollar.queue(make_episode(tmp_path), now=late, tagger=fake_tag)
     assert items.find(it.id).scheduled().astimezone(ET) == late + dt.timedelta(minutes=2)
 
@@ -149,10 +156,10 @@ def test_standing_approval_is_for_this_source_and_these_platforms_only(tmp_path,
 
 def test_the_daily_pipeline_keeps_its_own_slot(tmp_path, env, noon):
     onedollar.queue(make_episode(tmp_path), now=noon, tagger=fake_tag)
-    assert pipeline.platforms_used_today(dt.date(2026, 12, 16), "America/New_York") == set()
+    assert pipeline.platforms_used_today(TODAY, "America/New_York") == set()
     # control: any other approved item scheduled today does take the slot
-    other = items.create("other-post", platforms=["linkedin"], link="", campaign="x", when=items.iso(dt.datetime(2026, 12, 16, 15, 0, tzinfo=ET)))
+    other = items.create("other-post", platforms=["linkedin"], link="", campaign="x", when=items.iso(at(15, 0)))
     other.meta["source"] = "studio-note"
     other.meta["status"] = "approved"
     other.save()
-    assert pipeline.platforms_used_today(dt.date(2026, 12, 16), "America/New_York") == {"linkedin"}
+    assert pipeline.platforms_used_today(TODAY, "America/New_York") == {"linkedin"}
