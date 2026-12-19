@@ -32,6 +32,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -41,6 +42,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import attention  # noqa: E402
+import chats  # noqa: E402
+import roles_admin  # noqa: E402
 import grow  # noqa: E402
 import health as hl  # noqa: E402
 
@@ -93,6 +96,12 @@ MANAGER_TOOLS = ["Read", "Grep", "Glob", "Bash(git diff:*)", "Bash(git log:*)", 
 IMAGE_TYPES = {"image/png": (".png", (b"\x89PNG\r\n\x1a\n",)), "image/jpeg": (".jpg", (b"\xff\xd8\xff",)),
                "image/gif": (".gif", (b"GIF87a", b"GIF89a")), "image/webp": (".webp", (b"RIFF",))}
 IMAGE_MAX = 10 * 1024 * 1024
+# Files Ben attaches on the page (2026-12-19): images above, plus these. Stored under uploads/ with a generated name;
+# the client's file name is shown but never used as a path. Served back only through the token-guarded endpoint, as an
+# attachment with a fixed type.
+DOC_TYPES = {"application/pdf": ".pdf", "text/plain": ".txt", "text/markdown": ".md", "text/csv": ".csv"}
+DOC_NAME = re.compile(r"\d{8}-\d{6}-[0-9a-f]{8}\.(pdf|txt|md|csv)")
+UPLOADS_PER_DAY = 200
 IMAGE_NAME = re.compile(r"\d{8}-\d{6}-[0-9a-f]{8}\.(png|jpg|gif|webp)")
 
 
@@ -1627,6 +1636,99 @@ class Office:
         (d / name).write_bytes(data)
         self.log(ev="image", name=name, bytes=len(data))
         return {"name": name, "path": str(d / name)}
+
+    def save_file(self, ctype, data, label=""):
+        """One attached file (an image, PDF, or plain text/markdown/CSV) -> uploads/. Images keep save_image's checks."""
+        ctype = (ctype or "").split(";")[0].strip().lower()
+        if ctype in IMAGE_TYPES:
+            out = self.save_image(ctype, data)
+            return dict(out, kind="image", label=chats.clip(label, 80))
+        ext = DOC_TYPES.get(ctype)
+        if not ext:
+            raise ValueError("only images, PDF, plain text, Markdown or CSV files")
+        if not data or len(data) > IMAGE_MAX:
+            raise ValueError("the file is empty or over 10 MB")
+        if ext == ".pdf":
+            if not data.startswith(b"%PDF-"):
+                raise ValueError("that file is not a PDF")
+        else:
+            try:
+                data.decode("utf-8")
+            except UnicodeDecodeError:
+                raise ValueError("that file is not UTF-8 text") from None
+            if b"\x00" in data:
+                raise ValueError("that file is not text")
+        d = self.uploads_dir()
+        d.mkdir(mode=0o700, parents=True, exist_ok=True)
+        day = time.strftime("%Y%m%d")
+        if sum(1 for f in d.glob(day + "-*")) >= UPLOADS_PER_DAY:
+            raise ValueError("too many uploads today")
+        name = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(4) + ext
+        fd = os.open(d / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        self.log(ev="file", name=name, bytes=len(data))
+        return {"name": name, "path": str(d / name), "kind": "file", "label": chats.clip(label, 80), "bytes": len(data)}
+
+    # --- chats: every worker conversation, read-only (chats.py); a reply goes through message() ---
+    def chat_list(self):
+        workers = [self.snapshot_worker(rid) for rid in self.roles]
+        return {"chats": chats.build_list(workers, chats.load_seen(self.home), PROJECTS)}
+
+    def chat_view(self, rid, limit=80, before=None):
+        w = self._worker(rid)
+        out = chats.read_transcript(PROJECTS, w.session_id, limit, before)
+        snap = self.snapshot_worker(rid)
+        out.update(id=rid, name=w.role["name"], title=w.role.get("title"), state=snap["status"],
+                   needs=snap["needs_ben"], held=snap["held"], task=snap["task"], label=snap["label"],
+                   backlog=[{"id": b["id"], "text": chats.clip(str(b.get("task") or b.get("text") or ""), 160)}
+                            for b in snap["backlog"][:12]])
+        return out
+
+    # --- role editing (roles_admin.py): private roles only; policy lines are carried over untouched ---
+    def role_list(self):
+        rows = []
+        for rid, r in self.roles.items():
+            rows.append({"id": rid, "name": r["name"], "title": r.get("title"), "room": r.get("room"),
+                         "model": r.get("model"), "editable": not r.get("repo_role")
+                         and roles_admin.role_path(self.home, rid) is not None})
+        return {"roles": rows}
+
+    def role_view(self, rid):
+        v = roles_admin.view(self.home, rid)
+        if not v:
+            raise KeyError(f"no editable role '{rid}'")
+        r = self.roles.get(rid) or {}
+        v["policy"] = {"tools": list(r.get("tools") or []), "cwd": r.get("cwd"), "unblock": list(r.get("unblock") or []),
+                       "never": list((self.registry().get(rid) or {}).get("never") or []),
+                       "deny": [d for d in DENY if d not in (r.get("unblock") or ())]}
+        return v
+
+    def role_preview(self, body):
+        return roles_admin.preview(self.home, body.get("id"), body.get("base"), body.get("changes"), body.get("brief"))
+
+    def role_save(self, body):
+        with self.lock:
+            out = roles_admin.save(self.home, body.get("id"), body.get("base"), body.get("changes"),
+                                   body.get("brief"), parse_role)
+            if out["changed"]:
+                self.reload_role(body["id"])
+                self.log(ev="role-edit", role=body["id"], hash=out["hash"], snapshot=out.get("snapshot"))
+        if out["changed"]:
+            self.save()
+            self.broadcast()
+        return out
+
+    def role_revert(self, body):
+        with self.lock:
+            out = roles_admin.revert(self.home, body.get("id"), body.get("version"), body.get("base"), parse_role)
+            if out["changed"]:
+                self.reload_role(body["id"])
+                self.log(ev="role-revert", role=body["id"], version=body.get("version"), hash=out["hash"])
+        if out["changed"]:
+            self.save()
+            self.broadcast()
+        return out
 
     # --- ideas: Ben's idea, routed by one plan-billed model call, sent only on his tap ---
     def roster(self):
@@ -4742,6 +4844,8 @@ FILES = {
     "/static/hours.js": (HERE / "web" / "hours.js", "text/javascript"),
     "/static/overview.js": (HERE / "web" / "overview.js", "text/javascript"),
     "/static/overview.css": (HERE / "web" / "overview.css", "text/css"),
+    "/static/chats.js": (HERE / "web" / "chats.js", "text/javascript"),
+    "/static/chats.css": (HERE / "web" / "chats.css", "text/css"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
     "/static/icon-512.png": (HERE / "web" / "icon-512.png", "image/png"),
@@ -4849,12 +4953,43 @@ def make_handler(office, token, port):
                 return
             if path.startswith("/api/upload/"):
                 name = path.rsplit("/", 1)[-1]
-                f = office.uploads_dir() / name
-                if not IMAGE_NAME.fullmatch(name) or not f.is_file():
+                f = roles_admin.child(office.uploads_dir(), name)
+                if f is not None and DOC_NAME.fullmatch(name) and f.is_file() and not f.is_symlink():
+                    ctype = next(t for t, e in DOC_TYPES.items() if e == f.suffix)
+                    return self._send(200, f.read_bytes(), ctype, {
+                        "Cache-Control": "private, max-age=86400", "Content-Disposition": "attachment"})
+                if f is None or not IMAGE_NAME.fullmatch(name) or not f.is_file() or f.is_symlink():
                     return self._send(404, {"error": "not found"})
                 ext = f.suffix
                 ctype = next(t for t, (e, _) in IMAGE_TYPES.items() if e == ext)
                 return self._send(200, f.read_bytes(), ctype, {"Cache-Control": "private, max-age=86400"})
+            if path == "/api/chats":
+                return self._send(200, office.chat_list())
+            if path.startswith("/api/chat/"):
+                rid = path.rsplit("/", 1)[-1]
+                try:
+                    lim = int((q.get("limit") or ["80"])[0])
+                    bef = (q.get("before") or [None])[0]
+                    return self._send(200, office.chat_view(rid, lim, int(bef) if bef is not None else None))
+                except KeyError as ex:
+                    return self._send(404, {"error": str(ex)})
+                except ValueError:
+                    return self._send(400, {"error": "limit and before are numbers"})
+            if path == "/api/roles":
+                return self._send(200, office.role_list())
+            if path.startswith("/api/role/"):
+                parts = path.split("/")
+                try:
+                    if len(parts) == 6 and parts[4] == "version":          # /api/role/<id>/version/<v>
+                        txt = roles_admin.version_text(office.home, parts[3], parts[5])
+                        if txt is None:
+                            return self._send(404, {"error": "not found"})
+                        cur = roles_admin.role_path(office.home, parts[3])
+                        return self._send(200, {"text": txt, "diff": roles_admin.diff(
+                            cur.read_text() if cur else "", txt, parts[3])})
+                    return self._send(200, office.role_view(parts[3]))
+                except KeyError as ex:
+                    return self._send(404, {"error": str(ex)})
             if path == "/api/state":
                 return self._send(200, office.snapshot(int((q.get("events") or ["0"])[0])))
             if path.startswith("/api/events/"):
@@ -4927,22 +5062,34 @@ def make_handler(office, token, port):
             # Approving, granting and growing the office happen only by Ben's click on the page, never over MCP.
             page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/",
                                                 "/api/idea/", "/api/auto/", "/api/swarm/", "/api/cmd/",
-                                                "/api/upload"))
+                                                "/api/upload", "/api/role/", "/api/chat/"))
             if not self._guard(page_only=page_only):
                 return
             if path == "/api/upload":        # page only: raw image bytes, not JSON
                 try:
                     n = int(self.headers.get("Content-Length") or 0)
-                    if n > IMAGE_MAX:
-                        raise ValueError("the image is over 10 MB")
-                    out = office.save_image(self.headers.get("Content-Type"), self.rfile.read(n))
+                    if n <= 0 or n > IMAGE_MAX:
+                        raise ValueError("the file is empty or over 10 MB")
+                    label = urllib.parse.unquote(self.headers.get("X-Filename") or "")[:120]
+                    out = office.save_file(self.headers.get("Content-Type"), self.rfile.read(n), label)
                 except ValueError as ex:
                     return self._send(400, {"error": str(ex)})
                 return self._send(200, out)
             try:
                 n = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(min(n, 65536)) or b"{}")
-                if path == "/api/assign":
+                cap = 131072 if path.startswith("/api/role/") else 65536
+                body = json.loads(self.rfile.read(max(0, min(n, cap))) or b"{}")
+                if path == "/api/chat/seen":
+                    if body.get("role") in office.roles:
+                        chats.mark_seen(office.home, body["role"])
+                    out = {"ok": True}
+                elif path == "/api/role/preview":
+                    out = office.role_preview(body)
+                elif path == "/api/role/save":
+                    out = office.role_save(body)
+                elif path == "/api/role/revert":
+                    out = office.role_revert(body)
+                elif path == "/api/assign":
                     out = office.assign(body.get("role"), body.get("task"), wake=True)
                 elif path == "/api/message":
                     out = office.message(body.get("role"), body.get("text"))
