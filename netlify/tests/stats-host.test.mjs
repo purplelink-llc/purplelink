@@ -109,7 +109,7 @@ test("a host with no records answers with zeros, not an error, and the host spel
   assert.equal(a.body.totals.pageviews, 3);
   assert.equal(a.body.host, "rubblefront.com");
   assert.equal(normalizeHost(" WWW.Example.com "), "example.com");
-  assert.deepEqual(EXTERNAL_HOSTS, ["rubblefront.com"]);
+  assert.deepEqual(EXTERNAL_HOSTS, ["rubblefront.com", "cambiumgoods.com"]);
 });
 
 test("asking for purplelink.llc by host returns its own records, and a bad host or token is refused", async () => {
@@ -136,4 +136,21 @@ test("guide ModernTex card clicks get their own counts and stay out of trialDown
   assert.deepEqual(body.guidePageByPlacement, [{ key: "editors-guide:top-page", count: 1 }]);
   assert.equal(body.guideTrialByPlacement.length, 2);
   assert.ok(!body.otherEvents.some((x) => x.key.startsWith("guide_mtx")), "not double counted in otherEvents");
+});
+
+test("cambiumgoods.com is kept out of Purplelink's numbers and read alone with ?host=", async () => {
+  ownEvents();
+  const before = await call();
+  put({ type: "pageview", path: "cambiumgoods.com/", host: "cambiumgoods.com", refHost: "reddit.com", utm: "", vid: "c1" });
+  put({ type: "pageview", path: "cambiumgoods.com/privacy", host: "www.cambiumgoods.com", refHost: "", utm: "", vid: "c1" });
+  put({ type: "waitlist_submit", path: "cambiumgoods.com/", host: "cambiumgoods.com", meta: "top", vid: "c1" });
+  const after = await call();
+  assert.deepEqual(strip(after.body), strip(before.body));
+  assert.equal(after.body.excludedHosts["cambiumgoods.com"], 3);
+  const { status, body } = await call("&host=cambiumgoods.com");
+  assert.equal(status, 200);
+  assert.equal(body.totals.pageviews, 2);
+  assert.equal(body.totals.waitlistSubmits, 1);
+  assert.equal(body.byDay[TODAY].waitlistSubmits, 1);
+  assert.ok(EXTERNAL_HOSTS.includes("cambiumgoods.com"));
 });
