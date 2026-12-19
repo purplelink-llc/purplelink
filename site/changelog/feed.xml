@@ -8,6 +8,14 @@
   <updated>2026-12-19T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
+    <title>Update: Legroom 1.17.0</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-19-legroom-1-17-0</id>
+    <published>2026-12-19T12:00:00Z</published>
+    <updated>2026-12-19T12:00:00Z</updated>
+    <summary>An AI agent such as Claude can now drive Legroom through its built-in MCP server. Connect it with claude mcp add legroom -- /Applications/Legroom.app/Contents/MacOS/Legroom --mcp and turn on Allow MCP connections in Settings; it is off until you do. An agent can read free space, list and preview rules, change a rule's age and triggers, add a rule from the presets and run an approved rule. ...</summary>
+  </entry>
+  <entry>
     <title>Update: Legroom 1.16.0</title>
     <link href="https://purplelink.llc/changelog/"/>
     <id>https://purplelink.llc/changelog/#2026-12-19-legroom-1-16-0</id>
@@ -478,13 +486,5 @@
     <published>2026-11-06T12:00:00Z</published>
     <updated>2026-11-06T12:00:00Z</updated>
     <summary>Hide PDF Margins: a crop button in the PDF toolbar (also View &gt; Hide PDF Margins and Settings &gt; General) shows the preview without the white paper around the text and fits the rest to the pane width, so the text is about a quarter larger without zooming. Every page is cut to the same box, measured from the ink on all pages, so nothing is hidden, and a wide equation never makes the preview scroll ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.4.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-05-moderntex-2-4-1</id>
-    <published>2026-11-05T12:00:00Z</published>
-    <updated>2026-11-05T12:00:00Z</updated>
-    <summary>A shorter menu bar for small screens. Settings &gt; General &gt; Menu Bar has a checkbox for each menu you can hide: Format, Insert, Sync, Compile, Terminal, Remote, Macros, Scripts and Navigate. A hidden menu leaves the menu bar at once, its commands keep their keyboard shortcuts, and they stay in the Command Palette. ModernTex, File, Edit, View, Window and Help always stay. A Zen mode button now sits ...</summary>
   </entry>
 </feed>
