@@ -144,6 +144,22 @@ DENY = [
 # curl). Pushing, merging, posting, mail scripts and queue approval can never be unblocked this way.
 UNBLOCKABLE = ("Bash(curl:*)", "Bash(wget:*)", "Bash(git -C:*)")
 
+# What a worker (and Ben, on the page) should do instead when a command runs into a DENY entry. A grant for such a
+# command can never take effect: --disallowedTools wins over any allow rule (2026-12-19: Ada's git -C worktree add,
+# Ziggy's git -C add and Quinn's open -g -n App.app were granted on the page and still refused).
+DENY_ALTERNATIVE = {
+    "Bash(git -C:*)": "Run `cd <worktree>` as its own command, then `git ...` in the next one.",
+    "Bash(open:*)": "Run the app's executable directly (<App>.app/Contents/MacOS/<App>), or use scripts/ui-test/ad.sh "
+                    "for UI tests.",
+}
+DENY_DEFAULT_ALTERNATIVE = "Use a command the deny list does not name, or end the reply with NEEDS BEN if only Ben can do it."
+
+
+def deny_notice(entry):
+    """One plain sentence for the page and the log: which DENY entry wins and what to do instead."""
+    return (f"Blocked by the office deny list: {entry} is refused whatever is granted, so this grant would have no "
+            f"effect. {DENY_ALTERNATIVE.get(entry, DENY_DEFAULT_ALTERNATIVE)}")
+
 OFFICE_RULES = """
 You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrator session hands you tasks.
 - Follow CLAUDE.md and the memory rules exactly. Nothing outward (posts, emails, spend, sign-ups, replies) happens
@@ -153,6 +169,9 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
   credit. End your reply with two lines, BRANCH: <branch> and WORKTREE: <absolute path>. Do not push or open PRs;
   the manager reviews your branch, opens the PR and merges it when every check is green. Your shell is limited to an
   allowlist; if a command is refused, say which one and why you needed it instead of looking for another way.
+- Never use `git -C <dir> ...`: run `cd <worktree>` as its own command, then `git ...` in the next one (the shell keeps
+  the directory). Never use `open` to launch an app: run its executable directly (<App>.app/Contents/MacOS/<App>), or
+  use scripts/ui-test/ad.sh for UI tests. Both are on the office deny list, which wins over any permission Ben grants.
 - An idea outside your role, or one that needs Ben, money, an account or anything outward: do not do it. End with
   PROPOSE: <title> :: <brief> (PROPOSE [role-id]: ... to suggest another worker). Ben approves it on the page.
 - Keep each reply short: what you did, what changed (PR links, files), what is left.
@@ -549,12 +568,18 @@ def iso_epoch(s):
         return None
 
 
-def perm_cards(req):
+def perm_cards(req, deny=()):
     """One card per pattern for the page's permission queue: the command it came from, whether it can be granted for
-    good, and the narrowed form Ben's one tap offers for a wide pattern. The server checks every tap again."""
+    good, and the narrowed form Ben's one tap offers for a wide pattern. The server checks every tap again.
+    A pattern the role's DENY list overrides is shown as blocked (Deny only, with the reason and the alternative)."""
     out = []
     for p in req.get("patterns") or []:
         cmd = ((req.get("cmds") or {}).get(p) or "")[:400]
+        hit = (ap.deny_for_pattern(p, deny) or ap.deny_for_command(cmd, deny)) if ap.grant_check(p)[0] else None
+        if hit:
+            out.append({"pattern": p, "cmd": cmd, "ok": False, "wide": False, "confirm": False,
+                        "why": deny_notice(hit), "narrow": None, "blocked": hit})
+            continue
         ok, wide, why = ap.grant_check(p)
         # wide on the card: a multi-purpose command (git, python3, bash...), a wildcard, or anything destructive or
         # outward. A one-tool pattern such as Bash(jq:*) is "wide" to grant_check only because it names no
@@ -3725,6 +3750,19 @@ class Office:
         r["tools"] = tools + [t for t in g.get("add") or [] if t not in tools]
         r["unblock"] = [d for d in g.get("unblock") or [] if d in UNBLOCKABLE]
 
+    def _deny_for(self, rid):
+        """The DENY entries in force for one role: the list the worker is started with (minus its own unblock)."""
+        r = self.roles.get(rid) or {}
+        return [d for d in DENY if d not in (r.get("unblock") or ())]
+
+    def _blocked_by_deny(self, rid, hit, shown):
+        """A refusal the deny list makes final. Nothing for Ben to grant, so no request and no hand: one log line and
+        one event on the worker's card that say which entry wins and what to do instead."""
+        note = deny_notice(hit)
+        self.log(ev="perm-blocked-by-deny", role=rid, entry=hit, shown=ap.clip(str(shown), 200))
+        self._push_event(rid, {"kind": "error", "text": note})
+        return note
+
     def _save_grants(self, g):
         tmp = self.home / "grants.tmp"
         tmp.write_text(json.dumps(g, indent=1))
@@ -3764,16 +3802,27 @@ class Office:
         rid = w.role["id"]
         g = self._grants().get(rid) or {}
         pats, refused, cmds = [], [], {}
+        deny, blocked = self._deny_for(rid), set()
         for d in denials:
             p = ap.pattern_for_denial(d)
             if not p or p in pats or p in refused:
+                continue
+            cmd = str((d.get("tool_input") or {}).get("command") or "")
+            # The command itself runs into the deny list (git -C ..., open ...): no grant can help, so it is not a
+            # request. Without this the office granted a narrowed git -C form that the deny list then overrode.
+            # (Patterns that are never grantable keep their own "refused" report below.)
+            hit = ap.deny_for_command(cmd, deny) if d.get("tool_name") == "Bash" and ap.grant_check(p)[0] else None
+            if hit:
+                if hit not in blocked:
+                    blocked.add(hit)
+                    self._blocked_by_deny(rid, hit, cmd)
                 continue
             if not ap.grant_check(p)[0]:
                 refused.append(p)          # always reported, even if an old role file lists it
             elif p not in (g.get("denied") or []) and p not in w.role["tools"] + w.run_tools:
                 pats.append(p)
                 cmds[p] = str((d.get("tool_input") or {}).get("command") or "")
-        hit = bool(pats or refused)
+        hit = bool(pats or refused or blocked)
         pats = self._auto_perms(w, pats, cmds, refused)
         if not (pats or refused):
             return hit
@@ -3803,8 +3852,17 @@ class Office:
         roots = [Path(WORKTREES).resolve(), Path(w.role["cwd"]).expanduser().resolve(), Path("/private/tmp")]
         left, given = [], []
         ask_only = set((self._grants().get(rid) or {}).get("ask_only") or [])
+        deny = self._deny_for(rid)
         for p in pats:
             decision, why, grant = ap.auto_perm(p, cmds.get(p), roots, self._kit(), self.cfg.get("repos") or ())
+            # A wide request (Bash(git:*)) is narrowed to what the worker ran, and the narrowed form can be one the
+            # deny list names (git -C "<repo>" worktree add): granting it would change nothing, so it is not granted.
+            hit = (ap.deny_for_pattern(grant, deny) or ap.deny_for_pattern(p, deny)
+                   or ap.deny_for_command(cmds.get(p) or "", deny)) if decision in ("always", "once", "ask") else None
+            if hit:
+                self.log(ev="auto-perm", role=rid, pattern=p, grant=grant, decision="blocked-by-deny", why=hit)
+                self._blocked_by_deny(rid, hit, cmds.get(p) or p)
+                continue
             if decision in ("always", "once") and now() - w.auto_given.get(grant, 0) < 1800:
                 decision, why = "ask", "allowed by the office already and still refused: Ben decides"
             if decision in ("always", "once") and (grant in ask_only or p in ask_only):
@@ -3837,6 +3895,7 @@ class Office:
         """Requests opened before the office answered permissions itself (or before a restart) go through the same
         decision: at start and every minute. A request saved without its commands gets them back from the worker's
         own transcript (the last refused Bash call that the pattern covers)."""
+        self._drop_blocked_requests()
         if not self.cfg.get("auto_perm", True) or self.paused():
             return []
         done = []
@@ -3866,6 +3925,34 @@ class Office:
             self.save()
             self.broadcast()
         return done
+
+    def _drop_blocked_requests(self):
+        """A request that was opened before this check existed (or before a restart) may name a pattern the deny list
+        overrides: take it off the page, say why once, and drop the request when nothing else is left in it."""
+        changed = False
+        for rid, w in list(self.workers.items()):
+            req = w.perm_request
+            if not req or w.running:
+                continue
+            deny = self._deny_for(rid)
+            cmds = req.get("cmds") or {}
+            gone = {p: (ap.deny_for_pattern(p, deny) or ap.deny_for_command(cmds.get(p) or "", deny))
+                    for p in req["patterns"]}
+            gone = {p: h for p, h in gone.items() if h}
+            if not gone:
+                continue
+            with self.lock:
+                if w.perm_request is not req:
+                    continue
+                for p, h in gone.items():
+                    self._blocked_by_deny(rid, h, cmds.get(p) or p)
+                req["patterns"] = [p for p in req["patterns"] if p not in gone]
+                if not req["patterns"]:
+                    w.perm_request = None
+            changed = True
+        if changed:
+            self.save()
+            self.broadcast()
 
     def _denied_command(self, w, pattern):
         """The last Bash command in the worker's session that was refused and that the pattern covers."""
@@ -3947,7 +4034,7 @@ class Office:
                 self.log(ev="perm-deny", role=rid, patterns=[source], via="queue")
                 self._streak(w, True)
             else:
-                pattern = self._checked(pattern or source, confirm)
+                pattern = self._checked(pattern or source, confirm, rid)
                 # the narrowed form must still be inside what the worker asked for
                 inner = re.match(r"^Bash\((.*?)(?::\*)?\)$", source)
                 if pattern != source and not (inner and pattern.startswith(f"Bash({inner.group(1)}")):
@@ -3973,10 +4060,14 @@ class Office:
         self.broadcast()
         return {"ok": True, "open": len((w.perm_request or {}).get("patterns") or [])}
 
-    def _checked(self, pattern, confirm):
+    def _checked(self, pattern, confirm, rid=None):
         ok, wide, why = ap.grant_check(pattern)
         if not ok:
             raise ValueError(why)
+        hit = ap.deny_for_pattern(pattern, self._deny_for(rid)) if rid else None
+        if hit:     # the page gets this sentence as the error: the grant is refused, not accepted and ignored
+            self.log(ev="perm-grant-refused", role=rid, pattern=pattern, entry=hit)
+            raise ValueError(deny_notice(hit))
         if wide and not confirm:
             raise ValueError(f"wide permission ({why}): confirm it a second time")
         return pattern.strip()
@@ -4017,7 +4108,7 @@ class Office:
                 self.log(ev="perm-deny", role=rid, patterns=req["patterns"])
                 self._streak(w, True)
             elif action in ("once", "always", "add"):
-                pattern = self._checked(pattern, confirm)
+                pattern = self._checked(pattern, confirm, rid)
                 if action == "once":
                     w.once_tools.append(pattern)
                 else:
@@ -4785,7 +4876,7 @@ class Office:
                          for x in self.backlog(rid)[:30]],
              "cooldown_until": self.cool.get(rid) if self.cooled(rid) else None, "tools": r["tools"],
              "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()),
-                                  cards=perm_cards(w.perm_request)) if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
+                                  cards=perm_cards(w.perm_request, self._deny_for(rid))) if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
              "ask_ctx": (w.ask_ctx or (ask_context((w.last_result or {}).get("text")) if w.last_result else None))
              if w.waiting_ben else None,
              "partners": self.reachable(rid), "item_from": (w.item or {}).get("frm") if w.running else None,

@@ -749,6 +749,35 @@ def grant_check(pattern):
     return True, False, ""
 
 
+def _bash_prefix(p):
+    m = re.match(r"^Bash\((.*?)(?::\*)?\)$", (p or "").strip())
+    return m.group(1).strip() if m else None
+
+
+def _under(prefix, deny_prefix):
+    """True when `prefix` is the denied command or goes on from it at a word boundary ("git -C" covers
+    'git -C /x worktree add', "open" covers 'open -g -n App.app' but not 'openssl')."""
+    return bool(prefix) and bool(deny_prefix) and (prefix == deny_prefix or prefix.startswith(deny_prefix + " "))
+
+
+def deny_for_pattern(pattern, deny):
+    """The DENY entry that makes a grant of `pattern` pointless, or None. --disallowedTools wins over any grant, so a
+    pattern that is a denied command (or a narrower form of one) can never take effect. A wider grant such as
+    Bash(git:*) is not covered: it still works for every command the deny list does not name."""
+    p = _bash_prefix(pattern)
+    return next((d for d in deny if _under(p, _bash_prefix(d))), None)
+
+
+def deny_for_command(command, deny):
+    """The DENY entry a Bash command line runs into (any part of an && / ; / | chain), or None."""
+    for part in re.split(r"&&|\|\||;|\||\n", command or ""):
+        part = part.strip()
+        hit = next((d for d in deny if _under(part, _bash_prefix(d))), None)
+        if hit:
+            return hit
+    return None
+
+
 # ---------- autonomy (Ben 2026-12-13: "they ask for approval for way too much") ----------
 
 # Every worker gets these on top of its role's tools: local, read-only or repo test commands that kept raising hands.
