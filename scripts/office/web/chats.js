@@ -169,7 +169,7 @@
       const li = el("li");
       const b = el("button", "row");
       b.type = "button"; b.dataset.id = c.id;
-      b.setAttribute("aria-label", `${c.name}, ${c.title ? c.title + ", " : ""}${STATE_LABEL[c.state] || c.state}${c.unread ? ", unread" : ""}, ${ago(c.t)}. ${c.snippet || ""}`);
+      b.setAttribute("aria-label", `${c.name}, ${c.title ? c.title + ", " : ""}${STATE_LABEL[c.state] || c.state}${c.unread ? ", unread" : ""}, ${ago(c.t)}`);
       if (st.sel === c.id) b.setAttribute("aria-current", "true");
       const top = el("span", "row-top");
       top.append(el("span", c.unread || c.state === "waiting" ? "row-name row-strong" : "row-name", c.name));
