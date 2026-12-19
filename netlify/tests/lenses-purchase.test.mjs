@@ -97,7 +97,7 @@ test("Lenses is a custom bundle part, and the Suite line names it", async () => 
   assert.equal(stripeParams().get("metadata[apps]"), "panely,lenses");
   calls.length = 0;
   await post({ product: "app-suite" });
-  assert.match(stripeParams().get("line_items[0][price_data][product_data][name]"), /Née, Lenses, ModernPaper and Vitae Plus for life/);
+  assert.match(stripeParams().get("line_items[0][price_data][product_data][name]"), /Née, Lenses, ModernPaper and Vitae for life/);
 });
 
 // ---- delivery ----

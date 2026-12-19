@@ -31,6 +31,7 @@ export const MP_TAX_CODES = Object.freeze({
   "modernpaper": "txcd_10202000",
   "panely": "txcd_10202000",
   "summonly": "txcd_10202000",
+  "vitae": "txcd_10202000",
   "app-suite": "txcd_10202000",
   "bundle-2": "txcd_10202000",
   "bundle-3": "txcd_10202000",

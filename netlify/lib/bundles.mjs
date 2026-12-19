@@ -3,7 +3,7 @@
  * parts are chosen. One source of truth for checkout, delivery, keys and recovery; site/suite/bundle.js carries the
  * same tables for the live price display, and a test keeps them equal.
  *
- * The eleven parts are the ten Mac apps and a lifetime Vitae Plus key. The whole Suite (all eleven) stays its own
+ * The eleven parts are the ten Mac apps and a lifetime Vitae key. The whole Suite (all eleven) stays its own
  * product, "app-suite", and is what four or more parts are sent to. The client chooses only WHICH parts; the price
  * is computed here from PART_CENTS and the tier, never taken from the request. A bundle's session carries
  * metadata.product ("bundle-2", "bundle-3" or "bundle-4" for 4 to 10 parts) and metadata.apps (the chosen part slugs, comma-separated, in the
@@ -27,14 +27,14 @@ export const BUNDLE_PARTS = [
   { slug: "nee",           label: "Née" },
   { slug: "lenses",        label: "Lenses" },
   { slug: "modernpaper",   label: "ModernPaper" },
-  { slug: "vitae-plus",    label: "Vitae Plus for life" },
+  { slug: "vitae-plus",    label: "Vitae" },
 ];
 export const BUNDLE_SLUGS = BUNDLE_PARTS.map((p) => p.slug);
 
-/** What each part costs on its own, in cents (Vitae Plus is its first year, as in the Suite's own price stack). */
+/** What each part costs on its own, in cents (Vitae is its one-time price since 2026-12-19; the slug stays "vitae-plus" because shipped code and Stripe metadata use it). */
 export const PART_CENTS = {
   "moderntex": 1999, "outbound-veil": 2999, "legroom": 999, "keyfeel": 999, "tapefolio": 2999,
-  "panely": 999, "summonly": 999, "nee": 1499, "lenses": 499, "modernpaper": 4900, "vitae-plus": 2399,
+  "panely": 999, "summonly": 999, "nee": 1499, "lenses": 499, "modernpaper": 4900, "vitae-plus": 2499,
 };
 
 /** The Suite's price in cents: the most a bundle of four or more parts costs (and what all eleven cost). */
@@ -117,7 +117,7 @@ export function entitledParts(product, metadata) {
 
 /**
  * The parts that can be added to a single-app purchase at checkout (netlify/lib/addons.mjs): every part except the
- * lifetime Vitae Plus key. Lenscrib is not a part, so it is never one.
+ * lifetime Vitae key. Lenscrib is not a part, so it is never one.
  */
 export const ADDON_SLUGS = BUNDLE_SLUGS.filter((s) => s !== "vitae-plus");
 

@@ -491,13 +491,13 @@ test("the Suite page lists Tapefolio with its own price and card, keeps the $99.
 test("every page that names the Suite's contents names Tapefolio, and none still says the old total or app count", () => {
   for (const p of ["suite/index.html", "terms/index.html", "llms.txt", "index.html", "products/index.html", "site.js", "vitae/plus/index.html", "outbound-veil/index.html", "outbound-veil/start/index.html", "moderntex/index.html", "legroom/index.html", "keyfeel/index.html", "tapefolio/index.html"]) {
     const src = read(p);
-    for (const m of src.matchAll(/[^.<>]{0,120}Keyfeel[^.<>]{0,40}Vitae Plus[^.<>]{0,40}/g)) {
+    for (const m of src.matchAll(/[^.<>]{0,120}Keyfeel[^.<>]{0,40}Vitae[^.<>]{0,40}/g)) {
       assert.match(m[0], /Tapefolio/, `${p}: ${m[0].trim()}`);
     }
   }
-  assert.match(read("products/index.html"), /Bought separately they come to \$213 the first year/);
+  assert.match(read("products/index.html"), /Bought separately they come to \$214/);
   assert.doesNotMatch(read("products/index.html"), /come to \$94 the first year/);
-  assert.match(read("suite/index.html"), /\$213/);
+  assert.match(read("suite/index.html"), /\$214/);
 });
 
 test("the Suite success page has a Tapefolio section and the script shows its key with the right label", async () => {

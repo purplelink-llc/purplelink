@@ -36,6 +36,7 @@ export const RECOVERY_PRODUCTS = Object.freeze({
   "modernpaper":                { name: "ModernPaper", price: "$49.00", cents: 4900, kind: "app" },
   "panely":                     { name: "Panely", price: "$9.99", cents: 999, kind: "app" },
   "summonly":                   { name: "Summonly", price: "$9.99", cents: 999, kind: "app" },
+  "vitae":                      { name: "Vitae", price: "$24.99", cents: 2499, kind: "app" },
   "app-suite":                  { name: "the Purplelink Mac Suite", price: "$99.99", cents: 9999, kind: "app" },
   // A bundle's price depends on the apps chosen (netlify/lib/bundles.mjs), so it has no fixed price here: the email
   // states the session's own amount when it has one, else the percent off.

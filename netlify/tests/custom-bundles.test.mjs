@@ -74,8 +74,8 @@ test("three tiers, and the eleven parts are the Suite's eleven", () => {
   assert.equal(lib.SUITE_CENTS, 9999);
   assert.deepEqual(lib.BUNDLE_SLUGS, ["moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "nee", "lenses", "modernpaper", "vitae-plus"]);
   assert.deepEqual(Object.keys(lib.PART_CENTS), lib.BUNDLE_SLUGS);
-  // The eleven parts add up to the Suite's own first-year price stack ($212.90, shown as "$213+" on /suite/).
-  assert.equal(Object.values(lib.PART_CENTS).reduce((a, b) => a + b, 0), 21290);
+  // The eleven parts add up to the Suite's own first-year price stack ($213.90, shown as "$214" on /suite/).
+  assert.equal(Object.values(lib.PART_CENTS).reduce((a, b) => a + b, 0), 21390);
   assert.ok(Object.values(lib.PART_CENTS).reduce((a, b) => a + b, 0) > 9999, "the Suite is cheaper than the parts");
 });
 
@@ -183,7 +183,7 @@ test("entitlements: the Suite is all eleven, a bundle its parts, a single app it
   assert.equal(lib.bundleHasPart("bundle-2", { apps: "legroom,keyfeel" }, "keyfeel"), true);
   assert.equal(lib.bundleHasPart("bundle-2", { apps: "legroom,keyfeel" }, "tapefolio"), false);
   assert.equal(lib.bundleHasPart("app-suite", {}, "tapefolio"), false, "the Suite is handled by its own check, not this one");
-  assert.equal(lib.partsSentence(["moderntex", "legroom", "vitae-plus"]), "ModernTex, Legroom and Vitae Plus for life");
+  assert.equal(lib.partsSentence(["moderntex", "legroom", "vitae-plus"]), "ModernTex, Legroom and Vitae");
 });
 
 // ---- checkout ----
@@ -360,8 +360,8 @@ test("the email for a bundle carries only the chosen parts' keys and says what t
   assert.deepEqual(mail.to, ["buyer@example.com"]);
   assert.match(mail.subject, /custom bundle/);
   assert.match(mail.text, /\/suite\/success\/\?session_id=cs_live_bundle_0123456789/);
-  assert.match(mail.text, /Your bundle: ModernTex, Keyfeel and Vitae Plus for life\./);
-  assert.match(mail.text, /lifetime Vitae Plus key/);
+  assert.match(mail.text, /Your bundle: ModernTex, Keyfeel and Vitae\./);
+  assert.match(mail.text, /lifetime Vitae key/);
   assert.match(mail.text, /MTX1-/);
   assert.match(mail.text, /KFL1-/);
   assert.doesNotMatch(mail.text, /Outbound Veil|Legroom|Tapefolio|TFL1|OV1-|LG1-/);

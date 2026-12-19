@@ -3453,7 +3453,7 @@ PRODUCT_LABELS = {
     "muscleonglp-guide": "MuscleOnGLP guide", "complete-pack": "Complete pack",
     "no-gym-plan": "No-gym plan", "off-ramp": "Off-ramp guide",
     "tracker": "Tracker", "workbook": "Workbook",
-    "vitae-plus-monthly": "Vitae Plus (monthly)", "vitae-plus-annual": "Vitae Plus (annual)",
+    "vitae": "Vitae", "vitae-plus-monthly": "Vitae Plus (monthly, retired)", "vitae-plus-annual": "Vitae Plus (annual, retired)",
     "digest-monthly": "Digest (monthly)", "digest-annual": "Digest (annual)",
     "sheet-submission": "Submission tracker (sheet)", "sheet-tenure": "Tenure tracker (sheet)",
     "sheet-jobmarket": "Job market tracker (sheet)",
@@ -4065,6 +4065,7 @@ PRODUCT_GROUPS = [
     ("Née", "oklch(72% 0.14 340)"),
     ("Panely", "oklch(72% 0.13 165)"),
     ("Summonly", "oklch(70% 0.15 25)"),
+    ("Vitae", "oklch(72% 0.14 305)"),
     ("Mac Suite", "oklch(70% 0.18 330)"),
     ("Paper Review & tools", "oklch(75% 0.14 230)"),
     ("Kits", "oklch(80% 0.13 85)"),
@@ -4104,6 +4105,8 @@ def product_group(row: dict) -> str:
         return "Panely"
     if product == "summonly":
         return "Summonly"
+    if product == "vitae":  # one-time $24.99 since 2026-12-19; the retired vitae-plus-* subscriptions stay under Subscriptions
+        return "Vitae"
     if product in ("app-suite", "bundle-2", "bundle-3", "bundle-4"):  # the Suite and its pick-2 / pick-3 bundles; revenue is not split per app
         return "Mac Suite"
     if product.startswith("kit-"):
@@ -5233,11 +5236,12 @@ def summonly_report(history: dict) -> dict | None:
 
 
 def vitae_report(history: dict) -> dict | None:
-    """Vitae is free: the first step is a download, the conversion is a Vitae Plus subscription
-    ($2.99 a month or $23.99 a year, 7-day trial). Downloads are counted since 2026-09-22."""
+    """Vitae is a 7-day free trial, then $24.99 once (from 2026-12-19). The first step is the free download (the trial);
+    the conversion is the one-time "vitae" order. Downloads are counted since 2026-09-22. Old Vitae Plus subscription
+    keys (vitae-plus-*) are still counted so earlier history is not lost."""
     return app_funnel_report(history, page="/vitae", metric="vitaeDownloads", since="2026-09-22",
-                             checkout_keys=("vitae-plus-monthly", "vitae-plus-annual"),
-                             ledger_match=lambda r: str(r.get("product", "")).startswith("vitae-plus"))
+                             checkout_keys=("vitae", "vitae-plus-monthly", "vitae-plus-annual"),
+                             ledger_match=lambda r: r.get("product") == "vitae" or str(r.get("product", "")).startswith("vitae-plus"))
 
 
 def _dl_rate(o: dict, what: str) -> str:
@@ -5312,10 +5316,10 @@ def print_summonly(o: dict | None) -> None:
 
 
 def print_vitae(o: dict | None) -> None:
-    print_app_funnel(o, "Vitae (Mac app, free; Vitae Plus $2.99/month or $23.99/year, 7-day trial)", "/vitae/",
-                     free_step=True, conv_word="Plus subscription")
+    print_app_funnel(o, "Vitae (Mac app, 7-day free trial, then $24.99 once)", "/vitae/",
+                     free_step=True, conv_word="purchase")
     if o:
-        print("   Not measured: Plus trials that have not converted yet, and in-app update downloads")
+        print("   Not measured: trials that have not ended yet, trial-to-paid by email, and in-app update downloads")
 
 
 def print_metrics(m: dict | None) -> None:
@@ -5358,7 +5362,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "Company"]
 
 
