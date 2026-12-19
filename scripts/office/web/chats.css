@@ -157,3 +157,7 @@
 .hit-msg { outline: 2px solid var(--warn); outline-offset: 4px; border-radius: 6px; }
 #chat-next { white-space: nowrap; }
 @media (max-width: 599px) { #chat-next { display: none; } }
+
+.diff del.wd, .diff ins.wd { text-decoration: none; border-radius: 3px; padding: 0 1px; font-weight: 700; }
+.diff del.wd { background: color-mix(in oklch, var(--bad) 45%, var(--edge)); text-decoration: line-through; }
+.diff ins.wd { background: color-mix(in oklch, var(--good) 45%, var(--edge)); text-decoration: underline; }
