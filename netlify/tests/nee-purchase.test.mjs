@@ -82,7 +82,7 @@ test("Née is a custom bundle part, and the Suite line names it", async () => {
   assert.equal(stripeParams().get("metadata[apps]"), "panely,nee");
   calls.length = 0;
   await post({ product: "app-suite" });
-  assert.match(stripeParams().get("line_items[0][price_data][product_data][name]"), /Summonly, Née, Lenses, ModernPaper and Vitae Plus for life/);
+  assert.match(stripeParams().get("line_items[0][price_data][product_data][name]"), /Summonly, Née, Lenses, ModernPaper and Vitae for life/);
 });
 
 test("Née has a tax code and a follow-up name like the other apps", () => {

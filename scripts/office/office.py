@@ -32,6 +32,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -41,6 +42,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import attention  # noqa: E402
+import chats  # noqa: E402
+import roles_admin  # noqa: E402
 import grow  # noqa: E402
 import health as hl  # noqa: E402
 
@@ -93,6 +96,12 @@ MANAGER_TOOLS = ["Read", "Grep", "Glob", "Bash(git diff:*)", "Bash(git log:*)", 
 IMAGE_TYPES = {"image/png": (".png", (b"\x89PNG\r\n\x1a\n",)), "image/jpeg": (".jpg", (b"\xff\xd8\xff",)),
                "image/gif": (".gif", (b"GIF87a", b"GIF89a")), "image/webp": (".webp", (b"RIFF",))}
 IMAGE_MAX = 10 * 1024 * 1024
+# Files Ben attaches on the page (2026-12-19): images above, plus these. Stored under uploads/ with a generated name;
+# the client's file name is shown but never used as a path. Served back only through the token-guarded endpoint, as an
+# attachment with a fixed type.
+DOC_TYPES = {"application/pdf": ".pdf", "text/plain": ".txt", "text/markdown": ".md", "text/csv": ".csv"}
+DOC_NAME = re.compile(r"\d{8}-\d{6}-[0-9a-f]{8}\.(pdf|txt|md|csv)")
+UPLOADS_PER_DAY = 200
 IMAGE_NAME = re.compile(r"\d{8}-\d{6}-[0-9a-f]{8}\.(png|jpg|gif|webp)")
 
 
@@ -135,6 +144,22 @@ DENY = [
 # curl). Pushing, merging, posting, mail scripts and queue approval can never be unblocked this way.
 UNBLOCKABLE = ("Bash(curl:*)", "Bash(wget:*)", "Bash(git -C:*)")
 
+# What a worker (and Ben, on the page) should do instead when a command runs into a DENY entry. A grant for such a
+# command can never take effect: --disallowedTools wins over any allow rule (2026-12-19: Ada's git -C worktree add,
+# Ziggy's git -C add and Quinn's open -g -n App.app were granted on the page and still refused).
+DENY_ALTERNATIVE = {
+    "Bash(git -C:*)": "Run `cd <worktree>` as its own command, then `git ...` in the next one.",
+    "Bash(open:*)": "Run the app's executable directly (<App>.app/Contents/MacOS/<App>), or use scripts/ui-test/ad.sh "
+                    "for UI tests.",
+}
+DENY_DEFAULT_ALTERNATIVE = "Use a command the deny list does not name, or end the reply with NEEDS BEN if only Ben can do it."
+
+
+def deny_notice(entry):
+    """One plain sentence for the page and the log: which DENY entry wins and what to do instead."""
+    return (f"Blocked by the office deny list: {entry} is refused whatever is granted, so this grant would have no "
+            f"effect. {DENY_ALTERNATIVE.get(entry, DENY_DEFAULT_ALTERNATIVE)}")
+
 OFFICE_RULES = """
 You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrator session hands you tasks.
 - Follow CLAUDE.md and the memory rules exactly. Nothing outward (posts, emails, spend, sign-ups, replies) happens
@@ -144,6 +169,9 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
   credit. End your reply with two lines, BRANCH: <branch> and WORKTREE: <absolute path>. Do not push or open PRs;
   the manager reviews your branch, opens the PR and merges it when every check is green. Your shell is limited to an
   allowlist; if a command is refused, say which one and why you needed it instead of looking for another way.
+- Never use `git -C <dir> ...`: run `cd <worktree>` as its own command, then `git ...` in the next one (the shell keeps
+  the directory). Never use `open` to launch an app: run its executable directly (<App>.app/Contents/MacOS/<App>), or
+  use scripts/ui-test/ad.sh for UI tests. Both are on the office deny list, which wins over any permission Ben grants.
 - An idea outside your role, or one that needs Ben, money, an account or anything outward: do not do it. End with
   PROPOSE: <title> :: <brief> (PROPOSE [role-id]: ... to suggest another worker). Ben approves it on the page.
 - Keep each reply short: what you did, what changed (PR links, files), what is left.
@@ -540,12 +568,18 @@ def iso_epoch(s):
         return None
 
 
-def perm_cards(req):
+def perm_cards(req, deny=()):
     """One card per pattern for the page's permission queue: the command it came from, whether it can be granted for
-    good, and the narrowed form Ben's one tap offers for a wide pattern. The server checks every tap again."""
+    good, and the narrowed form Ben's one tap offers for a wide pattern. The server checks every tap again.
+    A pattern the role's DENY list overrides is shown as blocked (Deny only, with the reason and the alternative)."""
     out = []
     for p in req.get("patterns") or []:
         cmd = ((req.get("cmds") or {}).get(p) or "")[:400]
+        hit = (ap.deny_for_pattern(p, deny) or ap.deny_for_command(cmd, deny)) if ap.grant_check(p)[0] else None
+        if hit:
+            out.append({"pattern": p, "cmd": cmd, "ok": False, "wide": False, "confirm": False,
+                        "why": deny_notice(hit), "narrow": None, "blocked": hit})
+            continue
         ok, wide, why = ap.grant_check(p)
         # wide on the card: a multi-purpose command (git, python3, bash...), a wildcard, or anything destructive or
         # outward. A one-tool pattern such as Bash(jq:*) is "wide" to grant_check only because it names no
@@ -1163,9 +1197,28 @@ class Office:
             keep = [x for x in items if x["id"] != item_id]
             if len(keep) == len(items):
                 raise KeyError(f"no backlog item {item_id!r}")
+            pos = next(i for i, x in enumerate(items) if x["id"] == item_id)
             self._backlog_write(rid, keep)
+            dropped = getattr(self, "_dropped", {})
+            dropped = {k: v for k, v in dropped.items() if now() - v[2] < 600}      # undo lasts 10 minutes
+            dropped[(rid, item_id)] = (items[pos], pos, now())
+            self._dropped = dropped
         self.broadcast()
-        return {"removed": item_id}
+        return {"removed": item_id, "undo": True}
+
+    def backlog_restore(self, rid, item_id):
+        """Undo a drop made in the last 10 minutes: the item goes back where it was, unchanged (no wake-up)."""
+        self._bl_check(rid)
+        with self.lock:
+            got = getattr(self, "_dropped", {}).pop((rid, str(item_id or "")), None)
+            if not got or now() - got[2] >= 600:
+                raise KeyError("nothing to undo (drops can be undone for 10 minutes)")
+            item, pos, _ = got
+            items = [x for x in self.backlog(rid) if x["id"] != item["id"]]
+            items.insert(min(pos, len(items)), item)
+            self._backlog_write(rid, items)
+        self.broadcast()
+        return {"restored": item["id"]}
 
     def backlog_move(self, rid, item_id, to):
         """to: 'top', 'up', 'down' or 'bottom'."""
@@ -1605,8 +1658,21 @@ class Office:
                 threading.Thread(target=self.wake, args=(rid, "a message from Ben"),
                                  kwargs={"source": "ben", "event": f"ben:{int(now() * 1000)}"}, daemon=True).start()
                 return {"delivered": "now"}
+        released = False
+        with self.lock:
+            # A held worker never starts, so a message to it used to sit in its inbox unread (2026-12-19: Vale and
+            # Wren). Ben writing to it is his go-ahead: lift a hold he set or a denial hold. Holds for sign-out, usage
+            # or a non-plan account stay, because the worker cannot run until that is fixed.
+            if w.held and w.held_why in ("ben", "denials", None):
+                w.held, w.held_why, w.streak = False, None, 0
+                released = True
+        if released:
+            self.log(ev="hold-released", role=rid, why="message from Ben")
+            self.save()
         self.assign(rid, "Message from Ben (CEO): " + text, wake=True)
-        return {"delivered": "queued as next task"}
+        if w.held:
+            return {"delivered": "queued; the worker is held", "held": w.held_why}
+        return {"delivered": "queued as next task", "released": released}
 
     def uploads_dir(self):
         return self.home / "uploads"
@@ -1627,6 +1693,168 @@ class Office:
         (d / name).write_bytes(data)
         self.log(ev="image", name=name, bytes=len(data))
         return {"name": name, "path": str(d / name)}
+
+    def save_file(self, ctype, data, label=""):
+        """One attached file (an image, PDF, or plain text/markdown/CSV) -> uploads/. Images keep save_image's checks."""
+        ctype = (ctype or "").split(";")[0].strip().lower()
+        if ctype in IMAGE_TYPES:
+            out = self.save_image(ctype, data)
+            return dict(out, kind="image", label=chats.clip(label, 80))
+        ext = DOC_TYPES.get(ctype)
+        if not ext:
+            raise ValueError("only images, PDF, plain text, Markdown or CSV files")
+        if not data or len(data) > IMAGE_MAX:
+            raise ValueError("the file is empty or over 10 MB")
+        if ext == ".pdf":
+            if not data.startswith(b"%PDF-"):
+                raise ValueError("that file is not a PDF")
+        else:
+            try:
+                data.decode("utf-8")
+            except UnicodeDecodeError:
+                raise ValueError("that file is not UTF-8 text") from None
+            if b"\x00" in data:
+                raise ValueError("that file is not text")
+        d = self.uploads_dir()
+        d.mkdir(mode=0o700, parents=True, exist_ok=True)
+        day = time.strftime("%Y%m%d")
+        if sum(1 for f in d.glob(day + "-*")) >= UPLOADS_PER_DAY:
+            raise ValueError("too many uploads today")
+        name = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(4) + ext
+        fd = os.open(d / name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        self.log(ev="file", name=name, bytes=len(data))
+        return {"name": name, "path": str(d / name), "kind": "file", "label": chats.clip(label, 80), "bytes": len(data)}
+
+    # --- chats: every worker conversation, read-only (chats.py); a reply goes through message() ---
+    def chat_list(self):
+        workers = [self.snapshot_worker(rid) for rid in self.roles]
+        return {"chats": chats.build_list(workers, chats.load_seen(self.home), PROJECTS)}
+
+    def chat_search(self, q):
+        sess = [(rid, self.roles[rid]["name"], self._worker(rid).session_id) for rid in self.roles]
+        return chats.search(PROJECTS, [x for x in sess if x[2]], q)
+
+    AUDIT_ACTS = {"/api/message": "message", "/api/hold": "hold", "/api/stop": "stop", "/api/assign": "assign",
+                  "/api/backlog/add": "backlog add", "/api/backlog/remove": "backlog drop",
+                  "/api/backlog/move": "backlog move", "/api/backlog/restore": "backlog undo drop", "/api/queue/approve": "queue approve",
+                  "/api/queue/reject": "queue reject", "/api/create/retire": "retire worker",
+                  "/api/swarm/approve": "swarm approve", "/api/swarm/stop": "swarm stop",
+                  "/api/done/approve": "done approve", "/api/done/reject": "done reject", "/api/done/followup": "done follow-up",
+                  "/api/proposals/approve": "proposal approve", "/api/proposals/reject": "proposal reject",
+                  "/api/perm/once": "permission once", "/api/perm/always": "permission always",
+                  "/api/perm/deny": "permission deny"}
+    AUDIT_EVENTS = {"ben": None, "role-edit": "role edit", "role-revert": "role revert", "create-worker": "new worker",
+                    "file": "file attached"}
+
+    def audit_note(self, path, body):
+        """One log line for each action Ben takes from the page or MCP (message, hold, backlog, queue...), so the
+        Activity tab and the log show who changed what. Text is cut and masked; nothing here changes behaviour."""
+        act = self.AUDIT_ACTS.get(path)
+        if not act or not isinstance(body, dict):
+            return
+        text = body.get("text") or body.get("task") or body.get("reason") or body.get("pattern") or ""
+        extra = {}
+        if path == "/api/hold":
+            extra["on"] = bool(body.get("on", True))
+        if path == "/api/backlog/move":
+            extra["to"] = str(body.get("to") or "")[:12]
+        self.log(ev="ben", act=act, role=str(body.get("role") or "")[:40], id=str(body.get("id") or "")[:24],
+                 text=chats.clip(chats.mask(str(text)), 160), **extra)
+
+    def audit_view(self, limit=200):
+        """The newest `limit` of Ben's actions and approvals, newest first. Reads the tail of log.jsonl only."""
+        try:
+            size = self.log_path.stat().st_size
+            with open(self.log_path, "rb") as f:
+                if size > 3_000_000:
+                    f.seek(size - 3_000_000)
+                    f.readline()
+                lines = f.read().decode("utf-8", "replace").splitlines()
+        except OSError:
+            return {"events": []}
+        out = []
+        for line in reversed(lines):
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            ev = e.get("ev")
+            if ev not in self.AUDIT_EVENTS:
+                continue
+            act = e.get("act") if ev == "ben" else self.AUDIT_EVENTS[ev]
+            out.append({"t": e.get("t"), "act": act, "role": e.get("role"),
+                        "text": chats.clip(chats.mask(str(e.get("text") or e.get("pattern") or e.get("version") or e.get("name") or "")), 160),
+                        "on": e.get("on"), "id": e.get("id") if ev == "ben" else None})
+            if len(out) >= max(1, min(int(limit), 500)):
+                break
+        return {"events": out}
+
+    def backlog_all(self):
+        """Every role's queued backlog items in one list (read-only view; moving or removing uses /api/backlog/*)."""
+        rows = []
+        for rid, r in self.roles.items():
+            for i, it in enumerate(self.backlog(rid)[:50]):
+                rows.append({"role": rid, "name": r["name"], "id": it["id"], "text": chats.clip(chats.mask(it["text"]), 400),
+                             "src": it.get("src"), "t": it.get("t") or 0, "pos": i + 1,
+                             "waits": bool(self._waits(it))})
+        return {"items": rows, "roles": [{"id": rid, "name": r["name"]} for rid, r in self.roles.items()]}
+
+    def chat_view(self, rid, limit=80, before=None):
+        w = self._worker(rid)
+        out = chats.read_transcript(PROJECTS, w.session_id, limit, before)
+        snap = self.snapshot_worker(rid)
+        out.update(id=rid, name=w.role["name"], title=w.role.get("title"), state=snap["status"],
+                   needs=snap["needs_ben"], held=snap["held"], task=snap["task"], label=snap["label"],
+                   backlog=[{"id": b["id"], "text": chats.clip(str(b.get("task") or b.get("text") or ""), 160)}
+                            for b in snap["backlog"][:12]])
+        return out
+
+    # --- role editing (roles_admin.py): private roles only; policy lines are carried over untouched ---
+    def role_list(self):
+        rows = []
+        for rid, r in self.roles.items():
+            rows.append({"id": rid, "name": r["name"], "title": r.get("title"), "room": r.get("room"),
+                         "model": r.get("model"), "editable": not r.get("repo_role")
+                         and roles_admin.role_path(self.home, rid) is not None})
+        return {"roles": rows}
+
+    def role_view(self, rid):
+        v = roles_admin.view(self.home, rid)
+        if not v:
+            raise KeyError(f"no editable role '{rid}'")
+        r = self.roles.get(rid) or {}
+        v["policy"] = {"tools": list(r.get("tools") or []), "cwd": r.get("cwd"), "unblock": list(r.get("unblock") or []),
+                       "never": list((self.registry().get(rid) or {}).get("never") or []),
+                       "deny": [d for d in DENY if d not in (r.get("unblock") or ())]}
+        return v
+
+    def role_preview(self, body):
+        return roles_admin.preview(self.home, body.get("id"), body.get("base"), body.get("changes"), body.get("brief"))
+
+    def role_save(self, body):
+        with self.lock:
+            out = roles_admin.save(self.home, body.get("id"), body.get("base"), body.get("changes"),
+                                   body.get("brief"), parse_role)
+            if out["changed"]:
+                self.reload_role(body["id"])
+                self.log(ev="role-edit", role=body["id"], hash=out["hash"], snapshot=out.get("snapshot"))
+        if out["changed"]:
+            self.save()
+            self.broadcast()
+        return out
+
+    def role_revert(self, body):
+        with self.lock:
+            out = roles_admin.revert(self.home, body.get("id"), body.get("version"), body.get("base"), parse_role)
+            if out["changed"]:
+                self.reload_role(body["id"])
+                self.log(ev="role-revert", role=body["id"], version=body.get("version"), hash=out["hash"])
+        if out["changed"]:
+            self.save()
+            self.broadcast()
+        return out
 
     # --- ideas: Ben's idea, routed by one plan-billed model call, sent only on his tap ---
     def roster(self):
@@ -3557,6 +3785,19 @@ class Office:
         r["tools"] = tools + [t for t in g.get("add") or [] if t not in tools]
         r["unblock"] = [d for d in g.get("unblock") or [] if d in UNBLOCKABLE]
 
+    def _deny_for(self, rid):
+        """The DENY entries in force for one role: the list the worker is started with (minus its own unblock)."""
+        r = self.roles.get(rid) or {}
+        return [d for d in DENY if d not in (r.get("unblock") or ())]
+
+    def _blocked_by_deny(self, rid, hit, shown):
+        """A refusal the deny list makes final. Nothing for Ben to grant, so no request and no hand: one log line and
+        one event on the worker's card that say which entry wins and what to do instead."""
+        note = deny_notice(hit)
+        self.log(ev="perm-blocked-by-deny", role=rid, entry=hit, shown=ap.clip(str(shown), 200))
+        self._push_event(rid, {"kind": "error", "text": note})
+        return note
+
     def _save_grants(self, g):
         tmp = self.home / "grants.tmp"
         tmp.write_text(json.dumps(g, indent=1))
@@ -3596,16 +3837,27 @@ class Office:
         rid = w.role["id"]
         g = self._grants().get(rid) or {}
         pats, refused, cmds = [], [], {}
+        deny, blocked = self._deny_for(rid), set()
         for d in denials:
             p = ap.pattern_for_denial(d)
             if not p or p in pats or p in refused:
+                continue
+            cmd = str((d.get("tool_input") or {}).get("command") or "")
+            # The command itself runs into the deny list (git -C ..., open ...): no grant can help, so it is not a
+            # request. Without this the office granted a narrowed git -C form that the deny list then overrode.
+            # (Patterns that are never grantable keep their own "refused" report below.)
+            hit = ap.deny_for_command(cmd, deny) if d.get("tool_name") == "Bash" and ap.grant_check(p)[0] else None
+            if hit:
+                if hit not in blocked:
+                    blocked.add(hit)
+                    self._blocked_by_deny(rid, hit, cmd)
                 continue
             if not ap.grant_check(p)[0]:
                 refused.append(p)          # always reported, even if an old role file lists it
             elif p not in (g.get("denied") or []) and p not in w.role["tools"] + w.run_tools:
                 pats.append(p)
                 cmds[p] = str((d.get("tool_input") or {}).get("command") or "")
-        hit = bool(pats or refused)
+        hit = bool(pats or refused or blocked)
         pats = self._auto_perms(w, pats, cmds, refused)
         if not (pats or refused):
             return hit
@@ -3635,8 +3887,17 @@ class Office:
         roots = [Path(WORKTREES).resolve(), Path(w.role["cwd"]).expanduser().resolve(), Path("/private/tmp")]
         left, given = [], []
         ask_only = set((self._grants().get(rid) or {}).get("ask_only") or [])
+        deny = self._deny_for(rid)
         for p in pats:
             decision, why, grant = ap.auto_perm(p, cmds.get(p), roots, self._kit(), self.cfg.get("repos") or ())
+            # A wide request (Bash(git:*)) is narrowed to what the worker ran, and the narrowed form can be one the
+            # deny list names (git -C "<repo>" worktree add): granting it would change nothing, so it is not granted.
+            hit = (ap.deny_for_pattern(grant, deny) or ap.deny_for_pattern(p, deny)
+                   or ap.deny_for_command(cmds.get(p) or "", deny)) if decision in ("always", "once", "ask") else None
+            if hit:
+                self.log(ev="auto-perm", role=rid, pattern=p, grant=grant, decision="blocked-by-deny", why=hit)
+                self._blocked_by_deny(rid, hit, cmds.get(p) or p)
+                continue
             if decision in ("always", "once") and now() - w.auto_given.get(grant, 0) < 1800:
                 decision, why = "ask", "allowed by the office already and still refused: Ben decides"
             if decision in ("always", "once") and (grant in ask_only or p in ask_only):
@@ -3669,6 +3930,7 @@ class Office:
         """Requests opened before the office answered permissions itself (or before a restart) go through the same
         decision: at start and every minute. A request saved without its commands gets them back from the worker's
         own transcript (the last refused Bash call that the pattern covers)."""
+        self._drop_blocked_requests()
         if not self.cfg.get("auto_perm", True) or self.paused():
             return []
         done = []
@@ -3698,6 +3960,34 @@ class Office:
             self.save()
             self.broadcast()
         return done
+
+    def _drop_blocked_requests(self):
+        """A request that was opened before this check existed (or before a restart) may name a pattern the deny list
+        overrides: take it off the page, say why once, and drop the request when nothing else is left in it."""
+        changed = False
+        for rid, w in list(self.workers.items()):
+            req = w.perm_request
+            if not req or w.running:
+                continue
+            deny = self._deny_for(rid)
+            cmds = req.get("cmds") or {}
+            gone = {p: (ap.deny_for_pattern(p, deny) or ap.deny_for_command(cmds.get(p) or "", deny))
+                    for p in req["patterns"]}
+            gone = {p: h for p, h in gone.items() if h}
+            if not gone:
+                continue
+            with self.lock:
+                if w.perm_request is not req:
+                    continue
+                for p, h in gone.items():
+                    self._blocked_by_deny(rid, h, cmds.get(p) or p)
+                req["patterns"] = [p for p in req["patterns"] if p not in gone]
+                if not req["patterns"]:
+                    w.perm_request = None
+            changed = True
+        if changed:
+            self.save()
+            self.broadcast()
 
     def _denied_command(self, w, pattern):
         """The last Bash command in the worker's session that was refused and that the pattern covers."""
@@ -3779,7 +4069,7 @@ class Office:
                 self.log(ev="perm-deny", role=rid, patterns=[source], via="queue")
                 self._streak(w, True)
             else:
-                pattern = self._checked(pattern or source, confirm)
+                pattern = self._checked(pattern or source, confirm, rid)
                 # the narrowed form must still be inside what the worker asked for
                 inner = re.match(r"^Bash\((.*?)(?::\*)?\)$", source)
                 if pattern != source and not (inner and pattern.startswith(f"Bash({inner.group(1)}")):
@@ -3805,10 +4095,14 @@ class Office:
         self.broadcast()
         return {"ok": True, "open": len((w.perm_request or {}).get("patterns") or [])}
 
-    def _checked(self, pattern, confirm):
+    def _checked(self, pattern, confirm, rid=None):
         ok, wide, why = ap.grant_check(pattern)
         if not ok:
             raise ValueError(why)
+        hit = ap.deny_for_pattern(pattern, self._deny_for(rid)) if rid else None
+        if hit:     # the page gets this sentence as the error: the grant is refused, not accepted and ignored
+            self.log(ev="perm-grant-refused", role=rid, pattern=pattern, entry=hit)
+            raise ValueError(deny_notice(hit))
         if wide and not confirm:
             raise ValueError(f"wide permission ({why}): confirm it a second time")
         return pattern.strip()
@@ -3849,7 +4143,7 @@ class Office:
                 self.log(ev="perm-deny", role=rid, patterns=req["patterns"])
                 self._streak(w, True)
             elif action in ("once", "always", "add"):
-                pattern = self._checked(pattern, confirm)
+                pattern = self._checked(pattern, confirm, rid)
                 if action == "once":
                     w.once_tools.append(pattern)
                 else:
@@ -4617,7 +4911,7 @@ class Office:
                          for x in self.backlog(rid)[:30]],
              "cooldown_until": self.cool.get(rid) if self.cooled(rid) else None, "tools": r["tools"],
              "perm_request": dict(w.perm_request, suggest=suggest("perm", w.perm_request, self._kit()),
-                                  cards=perm_cards(w.perm_request)) if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
+                                  cards=perm_cards(w.perm_request, self._deny_for(rid))) if w.perm_request else None, "recommend": w.recommend if w.waiting_ben else None,
              "ask_ctx": (w.ask_ctx or (ask_context((w.last_result or {}).get("text")) if w.last_result else None))
              if w.waiting_ben else None,
              "partners": self.reachable(rid), "item_from": (w.item or {}).get("frm") if w.running else None,
@@ -4742,6 +5036,8 @@ FILES = {
     "/static/hours.js": (HERE / "web" / "hours.js", "text/javascript"),
     "/static/overview.js": (HERE / "web" / "overview.js", "text/javascript"),
     "/static/overview.css": (HERE / "web" / "overview.css", "text/css"),
+    "/static/chats.js": (HERE / "web" / "chats.js", "text/javascript"),
+    "/static/chats.css": (HERE / "web" / "chats.css", "text/css"),
     "/manifest.webmanifest": (HERE / "web" / "manifest.webmanifest", "application/manifest+json"),
     "/static/icon-192.png": (HERE / "web" / "icon-192.png", "image/png"),
     "/static/icon-512.png": (HERE / "web" / "icon-512.png", "image/png"),
@@ -4849,12 +5145,49 @@ def make_handler(office, token, port):
                 return
             if path.startswith("/api/upload/"):
                 name = path.rsplit("/", 1)[-1]
-                f = office.uploads_dir() / name
-                if not IMAGE_NAME.fullmatch(name) or not f.is_file():
+                f = roles_admin.child(office.uploads_dir(), name)
+                if f is not None and DOC_NAME.fullmatch(name) and f.is_file() and not f.is_symlink():
+                    ctype = next(t for t, e in DOC_TYPES.items() if e == f.suffix)
+                    return self._send(200, f.read_bytes(), ctype, {
+                        "Cache-Control": "private, max-age=86400", "Content-Disposition": "attachment"})
+                if f is None or not IMAGE_NAME.fullmatch(name) or not f.is_file() or f.is_symlink():
                     return self._send(404, {"error": "not found"})
                 ext = f.suffix
                 ctype = next(t for t, (e, _) in IMAGE_TYPES.items() if e == ext)
                 return self._send(200, f.read_bytes(), ctype, {"Cache-Control": "private, max-age=86400"})
+            if path == "/api/chats":
+                return self._send(200, office.chat_list())
+            if path == "/api/audit":
+                return self._send(200, office.audit_view())
+            if path == "/api/backlog":
+                return self._send(200, office.backlog_all())
+            if path == "/api/chats/search":
+                return self._send(200, office.chat_search((q.get("q") or [""])[0]))
+            if path.startswith("/api/chat/"):
+                rid = path.rsplit("/", 1)[-1]
+                try:
+                    lim = int((q.get("limit") or ["80"])[0])
+                    bef = (q.get("before") or [None])[0]
+                    return self._send(200, office.chat_view(rid, lim, int(bef) if bef is not None else None))
+                except KeyError as ex:
+                    return self._send(404, {"error": str(ex)})
+                except ValueError:
+                    return self._send(400, {"error": "limit and before are numbers"})
+            if path == "/api/roles":
+                return self._send(200, office.role_list())
+            if path.startswith("/api/role/"):
+                parts = path.split("/")
+                try:
+                    if len(parts) == 6 and parts[4] == "version":          # /api/role/<id>/version/<v>
+                        txt = roles_admin.version_text(office.home, parts[3], parts[5])
+                        if txt is None:
+                            return self._send(404, {"error": "not found"})
+                        cur = roles_admin.role_path(office.home, parts[3])
+                        return self._send(200, {"text": txt, "diff": roles_admin.diff(
+                            cur.read_text() if cur else "", txt, parts[3])})
+                    return self._send(200, office.role_view(parts[3]))
+                except KeyError as ex:
+                    return self._send(404, {"error": str(ex)})
             if path == "/api/state":
                 return self._send(200, office.snapshot(int((q.get("events") or ["0"])[0])))
             if path.startswith("/api/events/"):
@@ -4927,22 +5260,34 @@ def make_handler(office, token, port):
             # Approving, granting and growing the office happen only by Ben's click on the page, never over MCP.
             page_only = path.startswith(("/api/queue/", "/api/done/", "/api/proposals/", "/api/perm/", "/api/create/",
                                                 "/api/idea/", "/api/auto/", "/api/swarm/", "/api/cmd/",
-                                                "/api/upload"))
+                                                "/api/upload", "/api/role/", "/api/chat/"))
             if not self._guard(page_only=page_only):
                 return
             if path == "/api/upload":        # page only: raw image bytes, not JSON
                 try:
                     n = int(self.headers.get("Content-Length") or 0)
-                    if n > IMAGE_MAX:
-                        raise ValueError("the image is over 10 MB")
-                    out = office.save_image(self.headers.get("Content-Type"), self.rfile.read(n))
+                    if n <= 0 or n > IMAGE_MAX:
+                        raise ValueError("the file is empty or over 10 MB")
+                    label = urllib.parse.unquote(self.headers.get("X-Filename") or "")[:120]
+                    out = office.save_file(self.headers.get("Content-Type"), self.rfile.read(n), label)
                 except ValueError as ex:
                     return self._send(400, {"error": str(ex)})
                 return self._send(200, out)
             try:
                 n = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(min(n, 65536)) or b"{}")
-                if path == "/api/assign":
+                cap = 131072 if path.startswith("/api/role/") else 65536
+                body = json.loads(self.rfile.read(max(0, min(n, cap))) or b"{}")
+                if path == "/api/chat/seen":
+                    if body.get("role") in office.roles:
+                        chats.mark_seen(office.home, body["role"])
+                    out = {"ok": True}
+                elif path == "/api/role/preview":
+                    out = office.role_preview(body)
+                elif path == "/api/role/save":
+                    out = office.role_save(body)
+                elif path == "/api/role/revert":
+                    out = office.role_revert(body)
+                elif path == "/api/assign":
                     out = office.assign(body.get("role"), body.get("task"), wake=True)
                 elif path == "/api/message":
                     out = office.message(body.get("role"), body.get("text"))
@@ -4958,6 +5303,8 @@ def make_handler(office, token, port):
                     out = office.backlog_add(body.get("role"), body.get("task"), top=bool(body.get("top")))
                 elif path == "/api/backlog/remove":
                     out = office.backlog_remove(body.get("role"), body.get("id"))
+                elif path == "/api/backlog/restore":
+                    out = office.backlog_restore(body.get("role"), body.get("id"))
                 elif path == "/api/backlog/move":
                     out = office.backlog_move(body.get("role"), body.get("id"), body.get("to"))
                 elif path == "/api/cmd/run":       # page only (Origin + token), after the confirm sheet
@@ -4998,6 +5345,7 @@ def make_handler(office, token, port):
                     return self._send(404, {"error": "not found"})
             except (KeyError, ValueError) as ex:
                 return self._send(400, {"error": str(ex).strip("'\"")})
+            office.audit_note(path, body)
             self._send(200, out)
 
     return H

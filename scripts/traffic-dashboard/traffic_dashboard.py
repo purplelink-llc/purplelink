@@ -264,6 +264,23 @@ SITES = [
         # The service account must be a user on the property; a 403 here means it is not, and is non-fatal.
         "gsc_property": "sc-domain:rubblefront.com",
     },
+    {
+        # Cambium (cambiumgoods.com, the wood-dial watch concept site; repo /Volumes/Extreme SSD/Cambium), 2026-12-19.
+        # Same pattern as RubbleFront: its analytics.js beacons to Purplelink's collector with h="cambiumgoods.com" and
+        # stats.mjs keeps those records out of Purplelink's own numbers. Its double opt-in waitlist reports counts only
+        # (CAMBIUM_WAITLIST_TOKEN, fetch_cambium_waitlist). No addresses ever leave the site.
+        "key": "cambium",
+        "label": "Cambium",
+        "domain": "cambiumgoods.com",
+        "url": "https://purplelink.llc/.netlify/functions/stats",
+        "stats_host": "cambiumgoods.com",
+        "token_env": "PURPLELINK_STATS_TOKEN",
+        "secondaries": [("waitlistSubmits", "waitlist forms sent"), ("waitlistConfirmed", "waitlist confirmations"),
+                        ("outboundClicks", "outbound clicks")],
+        # URL-prefix property (verified 2026-11-30 by the HTML file in site/). Until the service account is added as a
+        # user, Search Console answers 403 and the site's gscStatus reads "waiting for access".
+        "gsc_property": "https://cambiumgoods.com/",
+    },
 ]
 
 # Service-account key for the Search Console API. Absent on a machine that has
@@ -504,6 +521,9 @@ def fetch_sparkle_updates(token: str) -> dict | None:
 # purplelink byDay archive as the "vitaeDownloads" metric.
 VITAE_STATS_URL = "https://purplelink.llc/.netlify/functions/vitae-download"
 VITAE_STATS_TOKEN_ENV = "VITAE_STATS_TOKEN"
+# Cambium's waitlist counts (cambiumgoods.com, waitlist.mjs ?stats=1, 2026-12-19): counts only, never an address.
+CAMBIUM_WAITLIST_URL = "https://cambiumgoods.com/.netlify/functions/waitlist?stats=1"
+CAMBIUM_WAITLIST_TOKEN_ENV = "CAMBIUM_WAITLIST_TOKEN"
 PURPLELINK_SITE_ID = "b264591f-fbbe-4048-9d9d-7051cf497823"
 
 
@@ -664,6 +684,32 @@ def fetch_vitae_downloads(token: str) -> dict | None:
             last = exc
     print(f"  ! Vitae downloads unavailable: {str(last)[:80]}", file=sys.stderr)
     return None
+
+
+def fetch_cambium_waitlist(token: str) -> dict:
+    """{"confirmed": n, "confirmedByDay": {date: n}, "askedByDay": {date: n}} or {"error": why}. Counts only: the
+    endpoint never returns an address, and a wrong or missing token gets a plain 404."""
+    req = urllib.request.Request(CAMBIUM_WAITLIST_URL, headers={"User-Agent": "purplelink-traffic-dashboard",
+                                                                "Authorization": f"Bearer {token}"})
+    last: Exception | None = None
+    for attempt in range(RETRIES):
+        if attempt:
+            time.sleep(RETRY_BACKOFF * (2 ** (attempt - 1)))
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT, context=_ssl_context()) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+            if not isinstance(payload, dict) or payload.get("error") or "confirmed" not in payload:
+                raise RuntimeError(str((payload or {}).get("error") or "bad answer"))
+            return {"confirmed": int(payload["confirmed"]),
+                    "confirmedByDay": {d: int(n) for d, n in (payload.get("confirmedByDay") or {}).items()},
+                    "askedByDay": {d: int(n) for d, n in (payload.get("askedByDay") or {}).items()}}
+        except urllib.error.HTTPError as exc:
+            if exc.code < 500 and exc.code != 429:
+                return {"error": f"HTTP {exc.code}" + (" (token not accepted)" if exc.code == 404 else "")}
+            last = exc
+        except (OSError, http.client.HTTPException, json.JSONDecodeError, RuntimeError, ValueError) as exc:
+            last = exc
+    return {"error": str(last)[:80]}
 
 
 def merge_sparkle_updates(history: dict, by_file: dict) -> dict:
@@ -3407,7 +3453,7 @@ PRODUCT_LABELS = {
     "muscleonglp-guide": "MuscleOnGLP guide", "complete-pack": "Complete pack",
     "no-gym-plan": "No-gym plan", "off-ramp": "Off-ramp guide",
     "tracker": "Tracker", "workbook": "Workbook",
-    "vitae-plus-monthly": "Vitae Plus (monthly)", "vitae-plus-annual": "Vitae Plus (annual)",
+    "vitae": "Vitae", "vitae-plus-monthly": "Vitae Plus (monthly, retired)", "vitae-plus-annual": "Vitae Plus (annual, retired)",
     "digest-monthly": "Digest (monthly)", "digest-annual": "Digest (annual)",
     "sheet-submission": "Submission tracker (sheet)", "sheet-tenure": "Tenure tracker (sheet)",
     "sheet-jobmarket": "Job market tracker (sheet)",
@@ -4019,6 +4065,7 @@ PRODUCT_GROUPS = [
     ("Née", "oklch(72% 0.14 340)"),
     ("Panely", "oklch(72% 0.13 165)"),
     ("Summonly", "oklch(70% 0.15 25)"),
+    ("Vitae", "oklch(72% 0.14 305)"),
     ("Mac Suite", "oklch(70% 0.18 330)"),
     ("Paper Review & tools", "oklch(75% 0.14 230)"),
     ("Kits", "oklch(80% 0.13 85)"),
@@ -4058,7 +4105,9 @@ def product_group(row: dict) -> str:
         return "Panely"
     if product == "summonly":
         return "Summonly"
-    if product in ("app-suite", "bundle-2", "bundle-3"):  # the Suite and its pick-2 / pick-3 bundles; revenue is not split per app
+    if product == "vitae":  # one-time $24.99 since 2026-12-19; the retired vitae-plus-* subscriptions stay under Subscriptions
+        return "Vitae"
+    if product in ("app-suite", "bundle-2", "bundle-3", "bundle-4"):  # the Suite and its pick-2 / pick-3 bundles; revenue is not split per app
         return "Mac Suite"
     if product.startswith("kit-"):
         return "Kits"
@@ -5187,11 +5236,12 @@ def summonly_report(history: dict) -> dict | None:
 
 
 def vitae_report(history: dict) -> dict | None:
-    """Vitae is free: the first step is a download, the conversion is a Vitae Plus subscription
-    ($2.99 a month or $23.99 a year, 7-day trial). Downloads are counted since 2026-09-22."""
+    """Vitae is a 7-day free trial, then $24.99 once (from 2026-12-19). The first step is the free download (the trial);
+    the conversion is the one-time "vitae" order. Downloads are counted since 2026-09-22. Old Vitae Plus subscription
+    keys (vitae-plus-*) are still counted so earlier history is not lost."""
     return app_funnel_report(history, page="/vitae", metric="vitaeDownloads", since="2026-09-22",
-                             checkout_keys=("vitae-plus-monthly", "vitae-plus-annual"),
-                             ledger_match=lambda r: str(r.get("product", "")).startswith("vitae-plus"))
+                             checkout_keys=("vitae", "vitae-plus-monthly", "vitae-plus-annual"),
+                             ledger_match=lambda r: r.get("product") == "vitae" or str(r.get("product", "")).startswith("vitae-plus"))
 
 
 def _dl_rate(o: dict, what: str) -> str:
@@ -5266,10 +5316,10 @@ def print_summonly(o: dict | None) -> None:
 
 
 def print_vitae(o: dict | None) -> None:
-    print_app_funnel(o, "Vitae (Mac app, free; Vitae Plus $2.99/month or $23.99/year, 7-day trial)", "/vitae/",
-                     free_step=True, conv_word="Plus subscription")
+    print_app_funnel(o, "Vitae (Mac app, 7-day free trial, then $24.99 once)", "/vitae/",
+                     free_step=True, conv_word="purchase")
     if o:
-        print("   Not measured: Plus trials that have not converted yet, and in-app update downloads")
+        print("   Not measured: trials that have not ended yet, trial-to-paid by email, and in-app update downloads")
 
 
 def print_metrics(m: dict | None) -> None:
@@ -5312,7 +5362,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "Company"]
 
 
@@ -6317,7 +6367,24 @@ def _photo_platform_has_ledger(label: str, listed: list[dict]) -> bool:
     return any(label.lower().startswith(d.lower().split(" ")[0]) for d in details)
 
 
-def photo_balance_rows(listed: list[dict]) -> list[dict]:
+def _take_matching_order(orders: list[dict], day: str, gross_cents: int, window: int = 3) -> bool:
+    """Remove and report the first order whose gross equals gross_cents and whose date is within `window` days of day."""
+    try:
+        d0 = dt.date.fromisoformat(day)
+    except ValueError:
+        return False
+    for i, r in enumerate(orders):
+        try:
+            gap = abs((dt.date.fromisoformat(r.get("date", "")) - d0).days)
+        except ValueError:
+            continue
+        if gap <= window and int(r.get("gross") or 0) == int(gross_cents):
+            del orders[i]
+            return True
+    return False
+
+
+def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None) -> list[dict]:
     """Sales of photo platforms that only report a balance, as the day-to-day rises of that balance.
 
     Walks every snapshot day with photo-dashboard's platform_money_asof (the carry-forward helper, so a failed
@@ -6332,6 +6399,11 @@ def photo_balance_rows(listed: list[dict]) -> list[dict]:
         out: list[dict] = []
         prev: dict[str, float] = {}
         prev_sales: dict[str, float] = {}
+        # An Etsy order the marketplace ledger already itemises (Dec 17, $24.99) came back the next day as an Etsy balance
+        # rise under Photo licensing, so one sale counted twice (dashboard review 2026-12-19). Match each rise against an
+        # unused ledger order of the same gross dated up to 3 days before or after, and skip it when one is found.
+        etsy_orders = [r for r in (marketplace or []) if r.get("source") == "Etsy, Gumroad, Payhip"
+                       and r.get("detail") == "Etsy" and not r.get("refunded")]
         for day in dates:
             _t, _s, money_rows = pd.platform_money_asof(data, dates, day)
             for label, bal, sal, *_rest in money_rows:
@@ -6341,6 +6413,8 @@ def photo_balance_rows(listed: list[dict]) -> list[dict]:
                 new_sales = max(0, int((sal or 0) - prev_sales.get(label, 0)))
                 prev_sales[label] = sal or 0
                 if rise > 0 and not _photo_platform_has_ledger(label, listed):
+                    if label == "Etsy" and _take_matching_order(etsy_orders, day, rise):
+                        continue
                     if label == "Etsy":
                         # Etsy's figure is the sale price before Etsy's fees (Dot 12-18: a $24.99 sale was counted as
                         # $24.99 net). Keep price less 6.5% transaction + 3% processing + $0.25 per order.
@@ -6384,7 +6458,7 @@ def all_sales_rows(ledger_rows: list[dict], appstore: dict | None, admob: dict |
                          "item": f"Pro ({v.get('proUnits', 0)} unit(s))", "gross": None, "net": _cents(usd)})
     photo = photo_sale_rows()
     rows += photo
-    rows += photo_balance_rows(photo)
+    rows += photo_balance_rows(photo, rows)
     rows += tiktok_sale_rows()
     rows += admob_month_rows(admob, today)
     rows.sort(key=lambda r: (r["date"], r["source"]), reverse=True)
@@ -7614,6 +7688,23 @@ def main() -> int:
                     if ev is not None:
                         forms_note += f", in-app counts from {len(ev['firstEvent'])} app(s)"
 
+                if site["key"] == "cambium":
+                    wt = cfg.get(CAMBIUM_WAITLIST_TOKEN_ENV)
+                    wl = fetch_cambium_waitlist(wt) if wt else {"error": f"{CAMBIUM_WAITLIST_TOKEN_ENV} not set"}
+                    if wl.get("error"):
+                        entry["waitlistError"] = wl["error"]
+                        print(f"  ! {site['label']}: waitlist counts unavailable ({wl['error']})", file=sys.stderr)
+                    else:
+                        payload.setdefault("byDay", {})
+                        for day, n in wl["confirmedByDay"].items():
+                            payload["byDay"].setdefault(day, {})["waitlistConfirmed"] = n
+                        for day, n in wl["askedByDay"].items():
+                            payload["byDay"].setdefault(day, {})["waitlistAsked"] = n
+                        entry["waitlist"] = {"confirmed": wl["confirmed"], "asOf": dt.datetime.now(dt.timezone.utc)
+                                             .strftime("%Y-%m-%dT%H:%M:%SZ")}
+                        entry.pop("waitlistError", None)
+                        forms_note += f", {wl['confirmed']} confirmed on the waitlist"
+
                 merge_history(history, site["key"], payload)
                 entry.pop("error", None)
                 print(f"  ok {site['label']}: {payload.get('totals', {}).get('pageviews', 0)} "
@@ -7635,7 +7726,13 @@ def main() -> int:
                               f"{sp['natural']['impressions']} impr, "
                               f"{sp['natural']['top10_impressions']} at pos<=10; "
                               f"operator-style {sp['operator']['impressions']} impr")
+                if gsc and not gsc.get("error"):
+                    entry["gscStatus"] = "ok"
                 elif gsc:
+                    # 403 / "permission" = the service account is not a user on the property yet (a person adds it).
+                    denied = "403" in gsc["error"] or "permission" in gsc["error"].lower()
+                    entry["gscStatus"] = "waiting for access" if denied else gsc["error"][:120]
+                if gsc and gsc.get("error"):
                     print(f"  ! {site['label']}: Search Console unavailable "
                           f"({gsc['error'][:80]})", file=sys.stderr)
             except (OSError, http.client.HTTPException, RuntimeError, ValueError) as exc:

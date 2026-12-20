@@ -11,7 +11,7 @@ try { mock.module("@netlify/blobs", { exports: blobsModule }); } catch { mock.mo
 globalThis.Netlify = {
   env: { get: (k) => (k === "STRIPE_SECRET_KEY" ? "sk_test_dummy" : k === "PAPER_REVIEW_ANNUAL_OPEN" ? "1" : k.startsWith("STRIPE_PRICE_") ? "price_dummy" : undefined) },
 };
-const { default: handler } = await import("../functions/checkout.mjs");
+const { default: handler, TAX_TEXT } = await import("../functions/checkout.mjs");
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const analyticsSrc = read("site/analytics.js");
@@ -220,15 +220,15 @@ for (const [product, heading] of Object.entries(APPS)) {
     const p = await sessionParams(product, `203.0.113.${n++}`);
     const msg = p.get("custom_text[submit][message]");
     assert.ok(msg, "refund line present");
-    assert.equal(msg, termsRefund(heading));
+    assert.equal(msg, `${termsRefund(heading)} ${TAX_TEXT}`);
     assert.ok(msg.length <= 1200, "within Stripe's 1200-character limit");
   });
 }
 
-test("products whose terms differ get no refund line (nothing invented)", async () => {
+test("products whose terms differ get no refund line, only the tax line (nothing invented)", async () => {
   for (const [i, product] of ["paper-review-standard", "kit-clip", "moderntex-seats", "vitae-plus-monthly"].entries()) {
     if (product === "moderntex-seats") continue; // needs a seat count; no no-reason policy in the terms either way
     const p = await sessionParams(product, `203.0.113.${120 + i}`);
-    assert.equal(p.get("custom_text[submit][message]"), null, product);
+    assert.equal(p.get("custom_text[submit][message]"), TAX_TEXT, product);
   }
 });

@@ -2,8 +2,7 @@
 """Stamp one honest bundle line under the buy buttons of each Mac-app product page
 (buyer revenue program, piece 7, docs/designs/buyer-revenue-program.md).
 
-Since 2026-11-06 every pair and every triple is a percent off the parts' own prices (any 2: 25% off, any 3: 40%
-off), so every app page gets the same line and no page needs a computed saving. The percents come from
+Since 2026-11-06 every pair and every triple is a percent off the parts' own prices (any 2: 20% off, any 3: 30% off, 4 or more: 30% off capped at the Suite price, Ben 2026-12-19), so every app page gets the same line and no page needs a computed saving. The percents come from
 site/suite/bundle.js (BUNDLE_PERCENT), which a test keeps equal to the server's netlify/lib/bundles.mjs. The line
 states percents only, never a dollar figure (site-tests/test_intl_advertise.py allows catalog prices alone on these
 pages). No deadline, no countdown, no "limited" wording.
@@ -71,7 +70,7 @@ def _js_object(src: str, name: str) -> dict:
 
 
 def percents() -> dict:
-    """{"2": 25, "3": 40}, read from BUNDLE_PERCENT in bundle.js."""
+    """{"2": 20, "3": 30, "4": 30}, read from BUNDLE_PERCENT in bundle.js."""
     return _js_object(BUNDLE_JS.read_text(encoding="utf-8"), "BUNDLE_PERCENT")
 
 
@@ -83,7 +82,7 @@ def link(slug: str) -> str:
 def sentence(tiers: dict) -> str:
     """The plain text of the line, the same for every page."""
     return (f"Add any second Mac Suite app and save {tiers['2']}% on both, or any third for {tiers['3']}% off all "
-            "three.")
+            f"three; four or more get {tiers['4']}% off, capped at the Suite price.")
 
 
 def markup(slug: str, text: str) -> str:

@@ -90,13 +90,15 @@ export const freeApp = (m) => String(m || "download").split(":")[0].slice(0, 40)
 export const foldSource = (v) => toolChannel(v) || foldChannel(v);
 
 // Sites other than purplelink.llc that beacon to this collector. Their records are never mixed into the default numbers.
-export const EXTERNAL_HOSTS = ["rubblefront.com"];
+// cambiumgoods.com (the wood-dial watch concept site) joined 2026-12-19 with its own analytics.js, h="cambiumgoods.com".
+export const EXTERNAL_HOSTS = ["rubblefront.com", "cambiumgoods.com"];
 // Event types counted per day in a ?host= response (the host's own funnel), keyed to the byDay / totals field they feed.
 export const HOST_EVENT_FIELDS = {
   steam_click: "steamClicks",
   outbound_click: "outboundClicks",
   download: "downloads",
   newsletter_submit: "newsletterSubmits",
+  waitlist_submit: "waitlistSubmits",   // cambiumgoods.com: the waitlist accepted an address (meta "top" or "bottom")
 };
 // Values the rubblefront beacon sends as meta. Anything else is ignored by the ?host= breakdowns.
 export const DEVICE_CLASSES = ["mobile", "tablet", "desktop"];
