@@ -127,8 +127,9 @@ def post_instagram(mp4: Path, caption: str, dry: bool) -> int:
     up = _call("POST", f"{IG_RUPLOAD}/{cid}", c["token"], body=video,
                headers={"offset": "0", "file_size": str(len(video))}, timeout=300)
     if "error" in up or up.get("success") is False:
-        log(f"instagram: upload failed {up}")
-        return 3
+        # rupload can answer 400 ProcessingFailedError while the container still finishes (a 48 s LWYL Reel,
+        # 2026-12-20): trust the container status below, not the upload reply.
+        log(f"instagram: upload reply {up}; checking the container before giving up")
     err = _wait_ig(c, cid)
     if err:
         log(f"instagram: processing failed {err}")
