@@ -10,7 +10,7 @@ export const P = {
   altDefender: 10, altSolver: 30, altSolverMinCp: 100, altMax: 2,         // faint arrows: win% window and floor
   glyphMax: 3, glyphGap: 6, glyphHold: 1.5, glyphHoldMax: 3,              // glyph caps and timing
   inaccuracy: 10, mistake: 20, blunder: 30, stillWon: 90,                 // ?! ? ?? by win% loss; none while the mover keeps >= 90%
-  onlyGap: 30, sacPoints: 3, brilliantMaxSecond: 75,                      // ! needs the 2nd line >= 30 win% worse; !! adds a sacrifice
+  onlyGap: 30, alreadyWon: 95, sacPoints: 3, brilliantMaxSecond: 75,                      // ! needs the 2nd line >= 30 win% worse; !! adds a sacrifice
   readout: 2.8, readoutRows: 3,                                           // per-move eval readout (s, rows)
   zoomMax: 1.2, zoomMin: 1.1, zoomIn: 0.5, zoomHold: 1.2, zoomOut: 0.5, zoomHoldMin: 0.8,
   varPly: 0.6, varGap: 0.35, varIn: 0.25, varOut: 0.2, varMinWindow: 2.4,
@@ -41,6 +41,7 @@ export function glyphFor(plies, k) {
   if (!sac && plies[k - 1].move && plies[k - 1].move.to === after.move.to) return null;                   // a plain recapture
   const second = before.lines[1] ? winPct(cpOf(before.lines[1].score)) : 0, gap = wBest - second;
   if (gap < P.onlyGap) return null;
+  if (before.lines[0].score.mate === undefined && wBest >= P.alreadyWon) return null;                     // already winning by a mile: no reward glyph
   return sac && second < P.brilliantMaxSecond ? "!!" : "!";
 }
 
@@ -136,16 +137,19 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
 
   // 7. one zoom (1.2x at most) on a best arrow that is on screen alone for long enough: not with a readout or the variation.
   const busy = [...out.readouts.map((r) => [r.t0, r.t1]), ...(out.variation ? [[out.variation.t0, out.variation.t1]] : [])];
-  const order = out.arrows.filter((a) => a.kind === "best").sort((x, y) => (x.solver ? 1 : 0) - (y.solver ? 1 : 0) || x.t0 - y.t0); // defender arrows first
+  const rank = (a) => (a.ply === 2 && a.solver ? 0 : a.solver ? 2 : 1); // the key move's arrow first, then defender arrows, then later solver arrows
+  const order = out.arrows.filter((a) => a.kind === "best").sort((x, y) => rank(x) - rank(y) || x.t0 - y.t0);
   for (const a of order) {
-    const z0 = a.t0 + P.draw + 0.05, room = Math.min(a.t1, scenes.close) - 0.1 - z0, hold = Math.min(P.zoomHold, room - P.zoomIn - P.zoomOut);
+    const after = busy.filter(([b0, b1]) => b0 <= a.t0 + P.draw + 0.05 && b1 > a.t0).reduce((m, [, b1]) => Math.max(m, b1 + 0.05), 0); // wait out a readout already on screen
+    const z0 = Math.max(a.t0 + P.draw + 0.05, after), room = Math.min(a.t1, scenes.close) - 0.1 - z0, hold = Math.min(P.zoomHold, room - P.zoomIn - P.zoomOut);
     if (hold < P.zoomHoldMin) continue;
-    const z1 = z0 + P.zoomIn + hold + P.zoomOut;
+    const z1 = z0 + P.zoomIn + hold + P.zoomOut, stop = Math.min(a.t1, scenes.close, ...busy.map(([b0]) => b0).filter((b0) => b0 >= z0)) - 0.1;
+    if (z1 > stop) continue;
     if (busy.some(([b0, b1]) => b0 < z1 && b1 > z0)) continue;
     const [fa, ra] = sqXY(a.from), [fb, rb] = sqXY(a.to), span = Math.max(Math.abs(fa - fb), Math.abs(ra - rb)) + 1 + 2; // squares, plus one on each side
     const s = Math.min(P.zoomMax, 8 / span);
     if (s < P.zoomMin) continue;
-    out.zoom = { t0: z0, t1: z1, hold, s, cf: (fa + fb) / 2 + 0.5, cr: (ra + rb) / 2 + 0.5 }; // centre in board units (file, rank from a1 corner)
+    out.zoom = { t0: z0, t1: z1, hold, s, cf: (fa + fb) / 2 + 0.5, cr: (ra + rb) / 2 - 0.5 }; // centre in board units (file, rank from a1 corner)
     break;
   }
   return out;

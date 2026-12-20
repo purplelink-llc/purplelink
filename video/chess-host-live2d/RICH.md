@@ -29,13 +29,15 @@ Loss = win% of the engine's best move minus win% after the move played.
 | `?` | not the best move, loss >= 20 |
 | `?!` | not the best move, loss >= 10 |
 | (none) | any of the above when the mover still has >= 90% after the move |
-| `!` | the best move, and the engine's second line is >= 30 win% worse |
+| `!` | the best move, the engine's second line is >= 30 win% worse, and the mover was not already >= 95% (a mate stays eligible) |
 | `!!` | `!`, plus a sacrifice (the mover is >= 3 points of material down after the opponent's answer), plus the second line < 75% (without the move the mover is not winning) |
 | (none) | mate in one; a plain recapture on the square just moved to (a recapture that is also a sacrifice keeps its glyph) |
 | `!?` | never: no engine rule makes it honest |
 
 Caps per Short: 3 glyphs including the stamp, at most one `!` and one `!!`, at least 6 s apart. Measured on 21 cached
-puzzles: stamp `??` 18, `?` 1, `?!` 2; key move `!` 14, `!!` 5, none 2.
+puzzles: stamp `??` 18, `?` 1, `?!` 2 (a stamp on every one); key move `!` 14, `!!` 5, none 2. So the key move gets a
+reward glyph on 19 of 21: looser than the panel's "about half", because a daily puzzle's key move is nearly always the only
+winning move; `!!` (a real sacrifice) is the rarer hit.
 
 Badge: 64 px circle (3 px dark ring), glyph 30-36 px heavy, dark text on the glyph colour: `!!` #3fb8af, `!` #7fb88a,
 `?!` #e6c75a, `?` #e8893c, `??` #e05a4f. Sits on the destination square's top-right corner (top-left on the right-hand
@@ -85,10 +87,16 @@ the key move, not the one on screen.
 ## Zoom
 
 One per Short, at most 1.2x (skipped below 1.1x), on a best arrow that is on screen alone for long enough: never with the
-readout or the variation; defender arrows first. Fit: the arrow's squares plus one square each side. Ease in 0.5 s, hold up
+readout or the variation. The key move's arrow first (it zooms after its readout fades), then defender arrows, then later
+solver arrows. Fit: the arrow's squares plus one square each side. Ease in 0.5 s, hold up
 to 1.2 s (at least 0.8 s), ease out 0.5 s, back to 1.0 before the next move. The board scales inside its fixed 780 px window,
 clamped so no edge shows; the outside coordinates fade to 20% while zoomed. The panel preferred a pulse to a zoom (median 4
 of 9); the zoom is kept mild because Ben asked for it, and every best arrow also pulses.
+
+## Sweep (14 cached Shorts, 6 Black to move, holds simulated)
+
+No crash, no spoiler-gate failure, none over 52 s. Variation on 12 (dropped on the two that were already about 50 s),
+zoom on 11 (6 on the key move), faint arrows on 9, a readout on every one.
 
 ## Clutter budget
 

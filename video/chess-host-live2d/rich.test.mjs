@@ -18,6 +18,13 @@ test("glyphs: setup blunder ??, key capture !, rook sacrifice !!, no reward for 
   assert.equal(glyphFor(q, 4), null);   // Rh8# is mate in one
 });
 
+test("zoom centre is the middle of the arrow's squares (board units from the a1 corner)", () => {
+  const an = fx("Rtjif"), b = (t, ply, arrows) => ({ t, ply, fen: an.plies[ply].fen, last: [an.plies[ply].move.from, an.plies[ply].move.to], arrows });
+  const R = buildRich({ analysis: an, board: [b(0.5, 1, []), b(10, 2, []), b(20, 3, [["f7", "d6"]]), b(30, 1, [])], squares: {}, revealAt: 10, end: 33,
+    scenes: { starts: [0.5, 10, 15, 30], wordsEnd: [9, 12, 28, 32], solve: [1, 2], close: 30, hookUntil: 5 }, Chess });
+  assert.deepEqual([R.zoom.cf, R.zoom.cr], [4.5, 6]); // f7..d6: files d-f (3..6), ranks 6-7 (5..7)
+});
+
 test("extra holds stay inside the 52 s cap and the 4 s budget", () => {
   assert.deepEqual(extraHolds(41.2, [5, 6, 7]), { 5: 2.4, 6: 0.8, 7: 0.8 });
   const h = extraHolds(50, [5, 6]); assert.ok(Object.values(h).reduce((a, b) => a + b, 0) <= 52 - P.margin - 50 + 1e-9);
@@ -37,6 +44,7 @@ test("timeline: nothing but the stamp before the reveal; caps hold", () => {
   assert.ok(R.arrows.filter((a) => a.kind === "alt").every((a) => a.ply % 2 === 1)); // faint arrows only on the defender's reply here
   assert.ok(R.variation && R.variation.t0 >= scenes.wordsEnd[5] && R.variation.t1 <= scenes.starts[6]);
   assert.ok(!R.zoom || R.zoom.s <= P.zoomMax);
+  if (R.zoom) assert.ok(!R.readouts.some((r) => r.t0 < R.zoom.t1 && r.t1 > R.zoom.t0) && (!R.variation || R.variation.t0 >= R.zoom.t1 || R.variation.t1 <= R.zoom.t0));
   const early = { ...R, glyphs: [...R.glyphs, { glyph: "!", t0: 10, t1: 12 }] };
   assert.equal(checkRich(early, { revealAt: 19.26, plies: an.plies }).length, 1);
 });
