@@ -6017,6 +6017,20 @@ def tiktok_api_daily(path: Path | None = None) -> dict[str, dict[str, float]]:
         for r in rows:
             k = (r.get("pipeline") or "", r.get("snapshot_at") or "")
             newest[k] = max(newest.get(k, ""), r["day"])
+        # 2026-12-20 (Dot): the 2026-12-19 21:47 run read all 60 days as 0.00 (a failed read) and, as the newest snapshot,
+        # wiped every real day. A snapshot with no nonzero day is dropped when another snapshot of that pipeline has one.
+        def _nz(r):
+            try:
+                return float(r.get("est_income") or 0) != 0
+            except ValueError:
+                return False
+        snap_nz = {k: False for k in newest}
+        for r in rows:
+            if _nz(r):
+                snap_nz[(r.get("pipeline") or "", r.get("snapshot_at") or "")] = True
+        pipe_nz = {p for (p, _s), v in snap_nz.items() if v}
+        rows = [r for r in rows if snap_nz[(r.get("pipeline") or "", r.get("snapshot_at") or "")]
+                or (r.get("pipeline") or "") not in pipe_nz]
         for r in rows:
             try:
                 val = float(r.get("est_income") or 0)
