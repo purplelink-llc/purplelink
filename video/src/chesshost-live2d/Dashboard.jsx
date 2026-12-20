@@ -4,6 +4,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Host } from "./Host.jsx";
+import { RichBoard, RichReadout, richPanelOn, zoomAt } from "./Rich.jsx";
 
 export const C = { bg: "#12141a", panel: "#1b1e26", edge: "#2a2f3b", ink: "#e9e6df", mute: "#9aa0ac", dim: "#8c93a1", light: "#c9c2b1", dark: "#6f7f73",
   mark: "#d9a441", good: "#7fb88a", warn: "#d9a441", last: "rgba(217,164,65,0.38)" };
@@ -35,12 +36,12 @@ export function Panel({ title, style, children, right }) {
 
 // flip: Black at the bottom. inCoords: letters and numbers inside the edge squares (the default); outside: false hides them so the
 // layout can draw large ones around the board. glow: { square: 0..1 } soft highlight on squares the host is naming right now.
-export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1, inCoords = true, glow = {}, arrowColor = C.mark, rings = [], radius = 10 }) {
+export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1, inCoords = true, glow = {}, arrowColor = C.mark, rings = [], radius = 10, hide = [] }) {
   const sq = size / 8, rows = fen.split(" ")[0].split("/");
   const dc = (fileIdx) => (flip ? 7 - fileIdx : fileIdx), dr = (rankNum) => (flip ? rankNum - 1 : 8 - rankNum); // board file/rank -> display column/row
   const at = (name) => ({ x: dc(FILES.indexOf(name[0])) * sq + sq / 2, y: dr(Number(name[1])) * sq + sq / 2 });
   const cells = [];
-  rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) c += Number(ch); else { cells.push({ r: dr(8 - r), c: dc(c), p: (ch === ch.toUpperCase() ? "w" : "b") + ch.toUpperCase() }); c++; } } });
+  rows.forEach((row, r) => { let c = 0; for (const ch of row) { if (/\d/.test(ch)) c += Number(ch); else { if (!hide.includes(FILES[c] + (8 - r))) cells.push({ r: dr(8 - r), c: dc(c), p: (ch === ch.toUpperCase() ? "w" : "b") + ch.toUpperCase() }); c++; } } }); // hide: squares a --rich overlay draws itself
   return (
     <div style={{ width: size, height: size, position: "relative", borderRadius: radius, overflow: "hidden", boxShadow: "0 18px 50px rgba(0,0,0,0.5), 0 0 0 3px #0b0c10" }}>
       {Array.from({ length: 64 }, (_, i) => {
@@ -220,7 +221,7 @@ export function Dashboard({ track, lipMode }) {
     const hw = 984, hh = 610, slot = 650, b2 = 780, bx = 150, by = 800, card = !!hookCardOn(track, t), sq2 = b2 / 8;
     const flip = meta.flip ?? (track.board[0]?.fen.split(" ")[1] === "b");
     const glow = glowAt(track.words, t);
-    const coord = { position: "absolute", font: `700 30px ${SANS}`, color: C.mute, textAlign: "center", lineHeight: 1 };
+    const coord = { position: "absolute", font: `700 30px ${SANS}`, color: C.mute, textAlign: "center", lineHeight: 1, ...(track.rich ? { opacity: 1 - 0.8 * zoomAt(track.rich, t) } : {}) }; // --rich: labels fade while the board is zoomed
     return (
       <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
         <div style={{ position: "absolute", left: 48, top: 126, width: 984 }}>
@@ -229,12 +230,14 @@ export function Dashboard({ track, lipMode }) {
         </div>
         <div style={{ position: "absolute", left: 48, top: 180, width: hw, height: hh, overflow: "hidden", WebkitMaskImage: "linear-gradient(to bottom, #000 80%, transparent 100%)", maskImage: "linear-gradient(to bottom, #000 80%, transparent 100%)" }}>
           <Host width={hw} height={hh} track={track} lipMode={lipMode} framing="upper" dpr={2} />
-          {!p.over && reveal && !card && <div style={{ position: "absolute", left: 22, bottom: 200, display: "flex", alignItems: "baseline", gap: 14, background: "rgba(18,20,26,0.82)", borderRadius: 14, padding: "10px 18px" }}>
+          {!p.over && reveal && !card && !richPanelOn(track.rich, t) && <div style={{ position: "absolute", left: 22, bottom: 200, display: "flex", alignItems: "baseline", gap: 14, background: "rgba(18,20,26,0.82)", borderRadius: 14, padding: "10px 18px" }}>
             <span style={{ font: `700 36px ${MONO}`, color: C.good }}>{scoreText(top[0].score, p.turn)}</span>
             <span style={{ font: `650 24px ${MONO}`, color: C.ink }}>{top[0].san.slice(0, 3).join(" ")}</span></div>}
         </div>
         {!card && <div style={{ position: "absolute", left: bx, top: slot, width: 800, textShadow: "0 2px 14px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,0.9)" }}><div style={{ minHeight: 140 }}><Captions words={track.words} size={52} t={t} /></div></div>}
-        <div style={{ position: "absolute", left: bx, top: by }}><Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} flip={flip} inCoords={false} glow={glow} /></div>
+        <div style={{ position: "absolute", left: bx, top: by }}>{track.rich ? <RichBoard track={track} t={t} cur={cur} size={b2} flip={flip} glow={glow} />
+          : <Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} flip={flip} inCoords={false} glow={glow} />}</div>
+        {track.rich && <RichReadout track={track} t={t} />}
         {Array.from({ length: 8 }, (_, i) => { const rank = flip ? i + 1 : 8 - i, file = FILES[flip ? 7 - i : i], gr = Math.max(...[...FILES].map((f) => glow[f + rank] || 0)), gf = Math.max(...[1, 2, 3, 4, 5, 6, 7, 8].map((r) => glow[file + r] || 0));
           return <React.Fragment key={i}>
             <div style={{ ...coord, left: bx - 48, width: 40, top: by + i * sq2 + sq2 / 2 - 15, color: gr >= 0.9 ? C.ink : C.mute }}>{rank}</div>
