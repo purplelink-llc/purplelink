@@ -59,10 +59,10 @@ test("difficulty: the calendar's weekday bands read Beginner on Monday to Expert
 
 test("why label: only a Lichess tag the board confirms", () => {
   const r = fx("Rtjif").plies, q = fx("qSP7f").plies;
-  assert.deepEqual(whyLabel(r, ["hangingPiece"], Chess), { title: "Free rook", sub: "nothing takes back" }); // Bxf6 takes the rook
+  assert.deepEqual(whyLabel(r, ["hangingPiece"], Chess), { title: "Free rook", sub: "nothing can take back" }); // Bxf6 takes the rook
   assert.equal(whyLabel(r, ["fork"], Chess), null);                  // tagged, but Bxf6 forks nothing: no label
   assert.equal(whyLabel(r, ["advantage", "endgame", "short"], Chess), null); // no motif tag at all
-  assert.deepEqual(whyLabel(q, ["killBoxMate", "mateIn2"], Chess), { title: "Box mate", sub: null });
+  assert.deepEqual(whyLabel(q, ["killBoxMate", "mateIn2"], Chess), { title: "Kill box mate", sub: null });
   assert.equal(whyLabel(q, ["mateIn2"], Chess, "Black to move. Mate in two."), null); // the headline already says it
 });
 
@@ -80,6 +80,13 @@ test("decoys: never the answer, its piece or its square; level material two move
   assert.equal(d[0].uci, "h2h3");
   assert.match(d[0].text, /^You might try h three\. But king to f eight, and Black is better\.$/);
   assert.equal(sayMove({ san: "Qxh7+", piece: "q", captured: "p", from: "d3", to: "h7" }), "queen takes h seven, check");
+  // the answer mates at once, so the engine gives it no row: the baseline comes from the analysis (mate 1), not the best decoy
+  const noAns = rows.filter((r) => r.uci !== "a1a8"), withBase = pickDecoys(fen, noAns, "a1a8", 2, { mate: 1 });
+  assert.equal(withBase[0].wBest, 100);
+  assert.equal(pickDecoys(fen, noAns, "a1a8").length, 0); // measured against the 2nd-best move nothing looks bad enough: the day lost its line
+  // "takes back" only after a capture: a quiet decoy answered by a capture names the capture
+  const q = pickDecoys("6k1/5ppp/8/8/8/8/1q3PPP/R5K1 w - - 0 1", [{ uci: "g2g3", score: { cp: -300 }, pv: ["g2g3", "b2f2"] }], "a1a8", 2, { mate: 1 });
+  assert.match(q[0].text, /But queen takes f two, check/);
 });
 
 test("decoy timeline: plays before the reveal on top of the puzzle position; the gate refuses one that plays the answer", () => {

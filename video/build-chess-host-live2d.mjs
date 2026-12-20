@@ -185,6 +185,7 @@ if (RICH) { // per-square engine search for the readout (same Stockfish and dept
   const richOpts = Object.fromEntries(["why", "sting", "ring", "meter"].map((k) => [k, !flag(`rich-no-${k}`)])); // each follow-up has its own off switch
   rich = buildRich({ analysis, board, squares, revealAt, end: seconds - 1 / FPS, Chess, themes: analysis.themes || [], headline: (sb.meta.headline || []).join(" "), rating: analysis.rating, opts: richOpts,
     scenes: { starts: sceneStarts, wordsEnd: sceneWordsEnd, solve, close: sceneStarts[last], hookUntil: sb.meta.hookCard ? sceneStarts[sb.meta.hookCard.until] : 0 } });
+  for (const n of rich.notes || []) say(`rich: ${n}`);
   const bad = checkRich(rich, { revealAt, plies: analysis.plies });
   if (bad.length) { console.error("rich spoiler check FAILED:\n  " + bad.join("\n  ")); process.exit(3); }
   const capS = 52;

@@ -43,9 +43,9 @@ export function outcome(score, me) {
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 // Pure selection, testable without the engine: rows = [{ uci, score, pv: [uci...] }] for every legal move at fen.
-export function pickDecoys(fen, rows, answerUci, max = 2) {
+export function pickDecoys(fen, rows, answerUci, max = 2, bestScore = null) { // bestScore: the analysis's first line (the answer may mate at once and have no row)
   const g0 = new Chess(fen), me = g0.turn(), key = (s) => (s.mate !== undefined ? (s.mate > 0 ? 100000 - s.mate : -100000 - s.mate) : s.cp);
-  const best = rows.reduce((a, b) => (key(b.score) > key(a.score) ? b : a)), wBest = winPct(cpOf(best.score));
+  const best = bestScore ? { score: bestScore } : rows.reduce((a, b) => (key(b.score) > key(a.score) ? b : a)), wBest = winPct(cpOf(best.score));
   const ans = { from: answerUci.slice(0, 2), to: answerUci.slice(2, 4) }, out = [];
   for (const r of rows) {
     const touches = (u) => [u.slice(0, 2), u.slice(2, 4)].some((x) => x === ans.from || x === ans.to); // the answer's two squares stay out of it
@@ -61,10 +61,10 @@ export function pickDecoys(fen, rows, answerUci, max = 2) {
     // looks fine two moves deep: the material after the decoy and the reply is level or better (a move that just hangs a piece is not tempting)
     const net = (m.captured ? VAL[m.captured] : 0) + (m.promotion ? VAL[m.promotion] - 1 : 0) - (rep.captured ? VAL[rep.captured] : 0);
     const tempt = (net >= 0 ? 100 : 10 * net) + 2 * (m.captured ? VAL[m.captured] : 0) + (m.san.includes("+") ? 3 : 0) + 0.5 * Math.max(0, ...hits);
-    const said = sayMove(m), oc = outcome(r.score, me);
-    const saidReply = rep.captured && rep.to === m.to ? `the ${PIECE[rep.piece]} takes back${rep.san.endsWith("#") ? ", mate" : rep.san.endsWith("+") ? ", check" : ""}` : sayMove(rep); // "the rook takes back", not the square twice
+    const said = sayMove(m), oc = outcome(r.score, me), short = `You might try ${said}. But ${"%R"}.`;
+    const saidReply = m.captured && rep.captured && rep.to === m.to ? `the ${PIECE[rep.piece]} takes back${rep.san.endsWith("#") ? ", mate" : rep.san.endsWith("+") ? ", check" : ""}` : sayMove(rep); // "the rook takes back", not the square twice
     out.push({ uci: r.uci, san: m.san, reply: { uci: rep.from + rep.to + (rep.promotion || ""), san: rep.san }, score: r.score, wBest: +wBest.toFixed(1), wAfter: +wAfter.toFixed(1),
-      loss: +loss.toFixed(1), net, tempt, outcome: oc, said, saidReply, text: `You might try ${said}. But ${saidReply}, ${oc}.` });
+      loss: +loss.toFixed(1), net, tempt, outcome: oc, said, saidReply, text: `You might try ${said}. But ${saidReply}, ${oc}.`, short: short.replace("%R", saidReply) });
   }
   out.sort((a, b) => b.tempt - a.tempt || b.loss - a.loss);
   return out.slice(0, max);
@@ -95,7 +95,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const [k, v] = s.split(" "); rows.push({ uci, score: k === "mate" ? { mate: Number(v) } : { cp: Number(v) }, pv });
   }
   sf.stdin.end(); sf.kill();
-  const decoys = pickDecoys(fen, rows, answer);
+  const decoys = pickDecoys(fen, rows, answer, 2, an.plies[1].lines?.[0]?.score || null);
   fs.writeFileSync(outPath, JSON.stringify({ depth, engine: "Stockfish 19 lite (repo build)", source: path.basename(anPath), moves: rows.length, decoys }, null, 1));
   console.log(decoys.length ? decoys.map((d) => `${d.san} (loss ${d.loss}) ${d.reply.san}: ${d.text}`).join("\n") : "no decoy");
 }

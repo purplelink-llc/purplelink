@@ -59,7 +59,7 @@ export function glyphFor(plies, k) {
 // The "why" label: one motif for the key move, named only when Lichess tags the puzzle with it AND the board confirms it at ply 2
 // (the position right after the solver's first move). Anything the board cannot confirm gets no label. Returns { title, sub } or null.
 const NAMED_MATES = { backRankMate: "Back-rank mate", smotheredMate: "Smothered mate", anastasiaMate: "Anastasia's mate", arabianMate: "Arabian mate",
-  bodenMate: "Boden's mate", doubleBishopMate: "Two-bishop mate", dovetailMate: "Dovetail mate", hookMate: "Hook mate", killBoxMate: "Box mate", vukovicMate: "Vukovic mate" };
+  bodenMate: "Boden's mate", doubleBishopMate: "Two-bishop mate", dovetailMate: "Dovetail mate", hookMate: "Hook mate", killBoxMate: "Kill box mate", vukovicMate: "Vukovic mate" };
 const NUM = ["", "one", "two", "three", "four", "five"];
 export function whyLabel(plies, themes, Chess, headline = "") {
   const T = new Set(themes || []), mv = plies[2]?.move, before = plies[1], after = plies[2];
@@ -79,8 +79,8 @@ export function whyLabel(plies, themes, Chess, headline = "") {
       const hit = g.board().flat().filter((x) => x && x.color === them && (x.type === "k" || VAL[x.type] > v || (VAL[x.type] >= 3 && !g.attackers(x.square, them).length)) && g.attackers(x.square, me).includes(mv.to));
       if (hit.length < 2) return null; hit.sort((a, b) => (b.type === "k" ? 99 : VAL[b.type]) - (a.type === "k" ? 99 : VAL[a.type]));
       return { title: "Fork", sub: `${PIECE_NAME[hit[0].type]} and ${PIECE_NAME[hit[1].type]}` }; },
-    () => T.has("sacrifice") && sacPts >= P.sacPoints ? { title: "Sacrifice", sub: `the ${name(mv.to)} is given up` } : null,
-    () => T.has("hangingPiece") && captured && captured !== "p" && plies[3]?.move?.to !== mv.to ? { title: `Free ${PIECE_NAME[captured]}`, sub: "nothing takes back" } : null,
+    () => T.has("sacrifice") && sacPts >= P.sacPoints ? { title: "Sacrifice", sub: plies[3]?.move?.to === mv.to ? `the ${name(mv.to)} is given up` : null } : null,
+    () => T.has("hangingPiece") && captured && captured !== "p" && !g.attackers(mv.to, them).length ? { title: `Free ${PIECE_NAME[captured]}`, sub: "nothing can take back" } : null,
     () => T.has("promotion") && plies.some((p, i) => i >= 2 && p.move?.color === me && p.move?.promotion) ? { title: "Promotion", sub: null } : null,
     () => T.has("quietMove") && !captured && !g.inCheck() ? { title: "Quiet move", sub: "no check, no capture" } : null,
     () => { const m = before.lines?.[0]?.score?.mate; return m > 1 && mates && !/mate/i.test(headline) ? { title: `Mate in ${NUM[m] || m}`, sub: null } : null; },
@@ -208,10 +208,21 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
   }
 
   // the "why" label (top right, off the board) once the key move has landed; the sting rides on the key move's reward badge
-  const km = moveAt(2), why = on("why") ? whyLabel(plies, themes, Chess, headline) : null;
-  if (km && why) { const t0 = km.t1 + P.whyDelay; out.why = { ...why, t0, t1: Math.min(t0 + P.whyHold, scenes.close ?? end) }; if (out.why.t1 - t0 < 1) out.why = null; }
-  const kg = out.glyphs.find((g) => g.ply === 2 && (g.glyph === "!" || g.glyph === "!!"));
-  if (on("sting") && kg) out.sting = { t: kg.t0 + P.stingDelay, glyph: kg.glyph };
+  // (each is optional: an exception drops that feature with a note, never the Short)
+  const km = moveAt(2);
+  try {
+    const why = on("why") ? whyLabel(plies, themes, Chess, headline) : null;
+    if (km && why) { // after the key slide, and after any readout on screen then, so the corner never holds two panels
+      let t0 = km.t1 + P.whyDelay; for (const r of out.readouts) if (r.t0 < t0 + P.whyHold && r.t1 > t0) t0 = Math.max(t0, r.t1 + 0.1);
+      out.why = { ...why, t0, t1: Math.min(t0 + P.whyHold, scenes.close ?? end) }; if (out.why.t1 - t0 < 1) out.why = null; }
+  } catch (err) { out.why = null; out.notes = [...(out.notes || []), `why label dropped: ${err.message}`]; }
+  try {
+    const kg = out.glyphs.find((g) => g.ply === 2 && (g.glyph === "!" || g.glyph === "!!"));
+    if (on("sting") && kg) out.sting = { t: kg.t0 + P.stingDelay, glyph: kg.glyph };
+  } catch (err) { out.sting = null; out.notes = [...(out.notes || []), `sting dropped: ${err.message}`]; }
+  // the "If instead" line must not repeat the decoy Amy already showed
+  const d0 = out.moves.find((m) => m.decoy), v0 = out.variation?.steps?.[0];
+  if (d0 && v0 && d0.from === v0.from && d0.to === v0.to) { out.variation = null; out.notes = [...(out.notes || []), "variation dropped: same move as the decoy"]; }
   return out;
 }
 
