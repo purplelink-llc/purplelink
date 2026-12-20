@@ -34,7 +34,7 @@
         "@id": "https://purplelink.llc/#organization"
       },
       "datePublished": "2026-10-08",
-      "dateModified": "2026-12-01",
+      "dateModified": "2026-12-16",
       "image": "https://purplelink.llc/assets/og/keyfeel.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/"
     },
@@ -293,7 +293,7 @@
               <tr><td class="u-cell">Classic, one sound file sliced by time</td><td class="u-cell">Supported. Each slice becomes its own sound, cut to at most 1.5 seconds.</td></tr>
               <tr><td class="u-cell">Classic, one audio file per key</td><td class="u-cell">Supported.</td></tr>
               <tr><td class="u-cell">Audio formats</td><td class="u-cell">.ogg, .wav, .mp3, .m4a. A folder import without a config also accepts .aif, .aiff, .caf and .flac.</td></tr>
-              <tr><td class="u-cell">Which key plays which sound</td><td class="u-cell">In a classic pack, key numbers are matched to the same physical keys on a US keyboard. Keys the pack does not define, and some keys Keyfeel has no match for, such as the number pad digits, play a random sound from the whole pack. A V2 pack names its keys (<code>KeyA</code>), and Keyfeel maps those names, the number pad included. Names with no Mac key, such as <code>PrintScreen</code>, are skipped.</td></tr>
+              <tr><td class="u-cell">Which key plays which sound</td><td class="u-cell">In a classic pack, key numbers are matched to the same physical keys on a US keyboard. Keys the pack does not define play a random sound from the whole pack. Since 1.11.0, number pad keys, F13 to F20 and the extended navigation keys have their own sounds. A V2 pack names its keys (<code>KeyA</code>), and Keyfeel maps those names, the number pad included. Names with no Mac key, such as <code>PrintScreen</code>, are skipped.</td></tr>
               <tr><td class="u-cell">Key release sounds</td><td class="u-cell">None. An imported pack plays when a key goes down. The release is silent, including in a V2 pack that defines a release sound.</td></tr>
               <tr><td class="u-cell">Mouse clicks</td><td class="u-cell">If click sounds are on, they play a random sound from the pack.</td></tr>
               <tr><td class="u-cell">Loudness</td><td class="u-cell">Each sound is evened out to a common peak level, so a pack made deliberately quiet or loud plays at Keyfeel's level. Use the volume controls.</td></tr>
@@ -326,12 +326,12 @@
           <li><strong>Klack</strong> plays keys with up and down sounds and switch sets you choose. Its <a href="https://tryklack.com/changelog" rel="noopener">changelog</a> lists mouse click sounds since version 1.7 (January 29, 2025) and, in version 2.2 (July 21, 2026), scroll sounds with haptic ticks and macOS 27 support. I found no mention of importing your own sounds or Mechvibes packs on its site, changelog or <a href="https://apps.apple.com/app/klack/id6446206067" rel="noopener">Mac App Store listing</a>, which shows $4.99 and no data collected. Pick it for a polished keyboard app and not for packs.</li>
           <li><strong>Thock</strong> is open source with a command line and a Raycast extension. Its <a href="https://github.com/kamillobinski/thock" rel="noopener">README</a> describes custom switch profiles written in its own JSON structure and does not mention Mechvibes packs. Its latest release when I read it was 1.23.0, from March 28, 2026.</li>
           <li><strong>KeyOpera</strong> installs <code>.keypak</code> packs from its Sound Effects panel, per the <a href="https://mbirang.com/keyopera/" rel="noopener">developer's page</a>, which does not mention Mechvibes packs.</li>
-          <li><strong>Keyfeel</strong> is the paid one here that reads classic and Mechvibes 3 (V2) packs and also plays mouse click sounds, scroll ticks and optional trackpad haptics. It is new and costs the most of these. The <a href="/guides/best-keyboard-sound-apps-for-mac/">full comparison</a> says where each of the others is the better choice.</li>
+          <li><strong>Keyfeel</strong> is the paid one here that reads classic and Mechvibes 3 (V2) packs and also plays mouse click sounds, scroll ticks and optional trackpad haptics. It is new and costs the most of these.</li>
         </ul>
         <p>I did not find another Mac app that advertises importing Mechvibes packs, but I did not search every app, so I will not say Keyfeel is the only one.</p>
 
         <h2>The permission, and what it can see</h2>
-        <p>Any app that plays a sound when you press a key in another app needs the macOS Input Monitoring permission. Apple describes it as letting an app see what you type on the keyboard and monitor input from your mouse or trackpad. Keyfeel uses it to get the key code, which says which key was pressed, and not the character. It works offline, and its only network use is checking for updates. The Keyfeel page says that when a password field has focus, macOS stops delivering keystrokes to apps like Keyfeel, so it hears nothing there. Do not assume the same of every app. <a href="/guides/mac-privacy-permissions-explained/">The permissions guide</a> covers what each of the Full Disk Access, Input Monitoring and Accessibility permissions allows and how to review them.</p>
+        <p>Any app that plays a sound when you press a key in another app needs the macOS Input Monitoring permission. Apple describes it as letting an app see what you type on the keyboard and monitor input from your mouse or trackpad. Keyfeel uses it to get the key code, which says which key was pressed, and not the character. It works offline. Apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>, its only network use is checking for updates. The Keyfeel page says that when a password field has focus, macOS stops delivering keystrokes to apps like Keyfeel, so it hears nothing there. Do not assume the same of every app.</p>
 
         <h2>Sound pack licenses</h2>
         <p>"Free" on a pack list describes the price. It does not tell you what you may do with the sounds. The mechvibes.com list I read named a creator for only some packs and stated no license for any. A recording of a real keyboard is someone's work, and a pack made from a game or a film may contain material its maker did not own.</p>
@@ -361,8 +361,6 @@
         <h2>Related guides</h2>
         <ul>
           <li><a href="/keyfeel/">Keyfeel</a>: the Purplelink Mac menu-bar app described above.</li>
-          <li><a href="/guides/best-keyboard-sound-apps-for-mac/">Best keyboard sound apps for Mac (2026)</a>: Klack, KeyOpera, Thock, Mechvibes and others compared by price, sounds and permissions.</li>
-          <li><a href="/guides/mac-privacy-permissions-explained/">Is it safe to allow Full Disk Access, Input Monitoring or Accessibility on a Mac?</a>: what each permission allows and how to review it.</li>
           <li><a href="/privacy/">Purplelink's privacy page</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
         </ul>
       </article>

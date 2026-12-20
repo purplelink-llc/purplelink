@@ -42,7 +42,8 @@ CONFIG_PATH = Path.home() / ".config" / "purplelink" / "traffic.env"
 BITS = {"etsy": 1, "payhip": 2, "gumroad": 4}
 
 ETSY_LISTS = ["https://www.etsy.com/your/orders/sold", "https://www.etsy.com/your/orders/sold/completed"]
-ETSY_ORDER = "https://www.etsy.com/your/orders/sold/{id}"
+# Dec 2026: /your/orders/sold/<id> shows the order list; the order panel opens at ?order_id=<id>
+ETSY_ORDER = "https://www.etsy.com/your/orders/sold/completed?order_id={id}"
 PAYHIP_PAGES = ["https://payhip.com/customers"]  # orders list lives under Customers; empty state reads "No orders have been made yet"
 GUMROAD_PAGES = ["https://gumroad.com/customers"]
 
@@ -74,9 +75,11 @@ def parse_date(text: str, default_year: int | None = None) -> float | None:
     if m:
         day = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
     if not day:
-        m = re.search(r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?", t)
-        if m and m.group(1)[:3].lower() in MONTHS:
-            day = (int(m.group(3) or y), MONTHS[m.group(1)[:3].lower()], int(m.group(2)))
+        # every "word number" pair, not only the first: a title such as "Doors 4-13 mm" comes before the date
+        for m in re.finditer(r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(\d{4}))?", t):
+            if m.group(1)[:3].lower() in MONTHS:
+                day = (int(m.group(3) or y), MONTHS[m.group(1)[:3].lower()], int(m.group(2)))
+                break
     if not day:
         m = re.search(r"\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})", t)
         if m and m.group(2)[:3].lower() in MONTHS:
@@ -123,6 +126,11 @@ def parse_etsy_detail(text: str) -> dict:
     lines = [ln.strip() for ln in (text or "").splitlines() if ln.strip()]
     out: dict = {}
     gross = amount_after(lines, r"^(?:order total|total)\b") or amount_after(lines, r"^item total\b")
+    # Etsy collects and remits US sales tax itself (marketplace facilitator), so it is not the shop's sale
+    tax = amount_after(lines, r"^sales tax\b")
+    if gross and tax and 0 < tax < gross:
+        gross -= tax
+        out["tax"] = tax
     if gross:
         out["gross"] = gross
     fees = [amount_after(lines, lab) for lab in FEE_LABELS]
@@ -145,12 +153,19 @@ def parse_etsy_rows(rows: list[dict]) -> list[dict]:
     orders, seen = [], set()
     for r in rows:
         m = re.search(r"/your/orders/sold/(?:completed/)?(\d{6,})", r.get("href", "")) or \
+            re.search(r"[?&]order_id=(\d{6,})", r.get("href", "")) or \
             re.search(r"Order\s*#\s*(\d{6,})", r.get("text", ""))
         if not m or m.group(1) in seen:
             continue
         seen.add(m.group(1))
         text = r.get("text", "")
         titles = [t.strip() for t in r.get("listings", []) if t and t.strip()]
+        if not titles:   # Dec 2026 layout: the title is the first plain line after "#<id>$<amount>" (its link has no text)
+            lines = [x.strip() for x in text.splitlines() if x.strip()]
+            at = next((i for i, x in enumerate(lines) if "#" + m.group(1) in x), None)
+            if at is not None:
+                titles = [x for x in lines[at + 1:at + 4]
+                          if not re.match(r"(quantity|sku|ordered|shipped|pre-transit|track|ship to)\b", x, re.I)][:1]
         o = {"id": m.group(1), "ts": parse_date(text), "title": titles[0] if titles else "",
              "gross": parse_money(text)}
         if re.search(r"\brefund", text, re.I):
@@ -252,18 +267,26 @@ def merge_read(data: dict, market: str, status: str, orders: list[dict], now: st
 JS_ROWS = r"""(() => {
   const out = [];
   const seen = new Set();
+  // Etsy's order links were /your/orders/sold/<id> until Dec 2026, now ?order_id=<id> on the list page
   for (const a of document.querySelectorAll('a[href*="/your/orders/sold/"]')) {
-    const m = a.href.match(/\/your\/orders\/sold\/(?:completed\/)?(\d{6,})/);
+    const m = a.href.match(/\/your\/orders\/sold\/(?:completed\/)?(\d{6,})/) || a.href.match(/[?&]order_id=(\d{6,})/);
     if (!m || seen.has(m[1])) continue;
     seen.add(m[1]);
+    // Walk up to the block that shows this order: "#<id>" (Dec 2026 layout) or a price, never past a block that
+    // holds another order's link (order ids only: buyer_id and other long numbers are not orders).
+    const oid = (h) => ((h.match(/\/your\/orders\/sold\/(?:completed\/)?(\d{6,})/) || h.match(/[?&]order_id=(\d{6,})/) || [])[1]);
     let row = a;
-    for (let i = 0; i < 8 && row.parentElement; i++) {
-      row = row.parentElement;
-      if (row.querySelectorAll('a[href*="/your/orders/sold/"]').length > 1 && i > 0) { row = row.querySelector('a[href*="/your/orders/sold/"]').parentElement; break; }
-      if (/\$\s?\d/.test(row.innerText) && row.innerText.length > 40) break;
+    for (let i = 0; i < 10 && row.parentElement; i++) {
+      const up = row.parentElement;
+      const ids = new Set([...up.querySelectorAll('a[href*="/your/orders/sold/"]')].map(x => oid(x.href)).filter(Boolean));
+      if (ids.size > 1) break;
+      row = up;
+      const t = row.innerText;
+      if (t.includes('#' + m[1]) && /\$\s?\d/.test(t) && (/\bOrdered\b/.test(t) || row.querySelector('a[href*="/listing/"]'))) break;
+      if (!t.includes('#' + m[1]) && /\$\s?\d/.test(t) && t.length > 40) break;
     }
     out.push({href: a.href, text: row.innerText.slice(0, 800),
-              listings: [...row.querySelectorAll('a[href*="/listing/"]')].map(x => x.innerText.trim()).filter(Boolean)});
+              listings: [...row.querySelectorAll('a[href*="/listing/"], a[href*="/transaction/"]')].map(x => x.innerText.trim()).filter(Boolean)});
   }
   return out;
 })()"""
@@ -373,7 +396,7 @@ def read_etsy(known: dict) -> tuple[str, list[dict], str]:
                 for k in ("fee", "refunded"):
                     if d.get(k) is not None:
                         o[k] = d[k]
-                if d.get("gross") and not o.get("gross"):
+                if d.get("gross") and (not o.get("gross") or d.get("tax")):   # the list total includes sales tax
                     o["gross"] = d["gross"]
         finally:
             tab.close()

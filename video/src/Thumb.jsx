@@ -163,14 +163,14 @@ function Marked({ text, hl, color = HL }) {
   return <>{a}<span style={{ background: color, color: INK, borderRadius: 8, padding: "0 8px" }}>{hl}</span>{rest.join(hl)}</>;
 }
 
-function CodeCard({ lines, hl, size, style, tone = ERR }) {
+function CodeCard({ lines, hl, size, style, tone = ERR, bang = true }) {
   const longest = Math.max(...lines.map((l) => l.length));
   const px = size ?? fit("x".repeat(longest), [[16, 78], [22, 66], [30, 54], [40, 44], [99, 36]]);
   return (
     <div style={{ position: "absolute", background: PANEL, borderRadius: 28, padding: "34px 40px", boxShadow: "0 30px 70px oklch(20% 0.1 310 / 0.4)", fontFamily: MONO, fontWeight: 700, fontSize: px, lineHeight: 1.22, color: CODE, letterSpacing: "-0.02em", ...style }}>
       {lines.map((l, i) => (
         <div key={i} style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-          {i === 0 && <span style={{ color: tone }}>! </span>}<Marked text={l} hl={hl} />
+          {i === 0 && bang && <span style={{ color: tone }}>! </span>}<Marked text={l} hl={hl} />
         </div>
       ))}
     </div>
@@ -179,12 +179,13 @@ function CodeCard({ lines, hl, size, style, tone = ERR }) {
 
 const hookSize = (h, width = 560) => { const w = Math.max(...h.split("\n").map((x) => x.length)); return Math.min(180, Math.floor(width / (w * 0.5))); };
 
-function FocusThumb({ hook, lines, hl, big }) {
+// bang: false drops the "! " marker, for a warning line (TeX warnings carry no "!")
+function FocusThumb({ hook, lines, hl, big, bang = true }) {
   return (
     <AbsoluteFill style={{ background: `linear-gradient(135deg, ${LILAC}, oklch(90% 0.06 310))` }}>
       <div style={{ position: "absolute", left: 70, top: 90, width: 560, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: hookSize(hook, 540), lineHeight: 0.98, letterSpacing: "-0.03em", color: INK, whiteSpace: "pre-line" }}>{hook}</div>
       {big && <div style={{ position: "absolute", left: 640, top: 40, fontFamily: FONT_DISPLAY, fontWeight: 800, fontSize: 330, lineHeight: 1, color: PURPLE }}>{big}</div>}
-      <CodeCard lines={lines} hl={hl} size={lines.join("").length > 30 ? 46 : 58} style={{ left: 630, top: big ? 400 : 180, width: 600 }} />
+      <CodeCard lines={lines} hl={hl} bang={bang} size={lines.join("").length > 30 ? 46 : 58} style={{ left: 630, top: big ? 400 : 180, width: 600 }} />
     </AbsoluteFill>
   );
 }

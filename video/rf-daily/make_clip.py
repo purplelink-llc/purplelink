@@ -344,7 +344,9 @@ def main() -> int:
         "tiktok": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. RubbleFront is a turn-based "
                   f"tactics roguelite. Free demo, link in bio. {SEASON}. "
                   f"#RubbleFront #indiegame #tactics #roguelite #gamedev",
-        "yt_title": f"{hook[0]} | RubbleFront turn-based tactics",
+        # The odds go in the title: the hook pool is small, and yt_guard returns (does not upload) a video whose
+        # title matches one from the last 24 h, so a repeated opener cost the 2026-12-08 and 12-17 YouTube posts.
+        "yt_title": f"{hook[0]} {hook[1]} | RubbleFront turn-based tactics",
         "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
                           f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{ai_line}",
         "instagram": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "

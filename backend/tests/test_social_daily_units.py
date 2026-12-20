@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from social_daily_helpers import FakeHttp, Response, denv, env, page, site  # noqa: F401
+from social_daily_helpers import FakeHttp, LLMS_PAID, Response, denv, env, page, site, with_apps  # noqa: F401
 from socialpost import items
 from socialpost.daily import candidates as cand, compose as comp, learn, metrics, score as sc, settings as st, vet
 
@@ -740,3 +740,130 @@ def test_every_allowed_mastodon_tag_passes_the_whole_gate(denv, tag):
     body = body.replace("#AcademicChatter", f"#{tag}")
     v = gate(dict(GOOD, mastodon=body), facts=REL, platforms=("linkedin", "bluesky", "threads", "mastodon"))
     assert not [r for r in v.reasons if "mastodon" in r], v.reasons
+
+
+# ------------------------------------------------------------------ app product pages in the evergreen list
+def app_cands(cfg=CFG, http=None, stats=None):
+    cs = cand.gather(http or with_apps(site()), TODAY, cfg, stats=stats, added={}, ledger=[])
+    return [c for c in cs if c.page_kind == "app"]
+
+
+def test_llms_apps_takes_only_paid_one_time_apps_with_a_root_page():
+    apps = {a["slug"]: a for a in cand.llms_apps(LLMS_PAID)}
+    assert set(apps) == {"legroom", "lenses", "lenscrib"}        # not Vitae (free), the Suite, or Binnacle (planned)
+    assert apps["legroom"]["price"] == "$9.99" and apps["legroom"]["trial"] is True
+    assert apps["lenses"]["url"] == "https://purplelink.llc/lenses/" and apps["lenses"]["price"] == "$4.99"
+    assert apps["lenscrib"]["name"] == "Lenscrib"
+
+
+def test_the_real_llms_txt_yields_every_paid_app():
+    from socialpost import paths
+    slugs = {a["slug"] for a in cand.llms_apps((paths.repo_root() / "site" / "llms.txt").read_text(encoding="utf-8"))}
+    assert {"moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "nee", "lenses",
+            "modernpaper", "lenscrib"} <= slugs
+    assert not slugs & {"vitae", "batterymeter", "buddy", "suite", "binnacle"}
+
+
+def test_app_pages_are_evergreen_candidates_outside_the_traffic_top_n():
+    cfg = dict(CFG, evergreen_top_n=1)
+    stats = {"topPaths": [{"key": "/tools/word-counter/", "count": 90}, {"key": "/guides/old-guide/", "count": 30}]}
+    cs = [c for c in cand.gather(with_apps(site()), TODAY, cfg, stats=stats, added={}, ledger=[])
+          if c.kind == "evergreen"]
+    assert [c.id for c in cs if c.page_kind != "app"] == ["evergreen:tool:word-counter"]      # top-N still applies
+    assert sorted(c.id for c in cs if c.page_kind == "app") == \
+        ["evergreen:app:legroom", "evergreen:app:lenscrib", "evergreen:app:lenses"]
+    lg = next(c for c in cs if c.id == "evergreen:app:legroom")
+    assert lg.url == "https://purplelink.llc/legroom/" and lg.traffic == 0 and lg.meta["price"] == "$9.99"
+
+
+def test_an_app_missing_from_the_live_sitemap_or_excluded_is_left_out():
+    h = with_apps(site())
+    h.on("GET", r"/sitemap\.xml$", "<urlset><url><loc>https://purplelink.llc/legroom/</loc></url></urlset>")
+    assert [c.id for c in app_cands(http=h)] == ["evergreen:app:legroom"]
+    assert app_cands(dict(CFG, exclude_paths=CFG["exclude_paths"] + ["/legroom/"]), http=h) == []
+
+
+def test_llms_txt_down_means_no_app_candidates_and_a_note():
+    h = with_apps(site())
+    h.on("GET", r"/llms\.txt$", Response(503, b"down", {}))
+    notes = []
+    cs = cand.gather(h, TODAY, CFG, stats=None, added={}, ledger=[], notes=notes)
+    assert not [c for c in cs if c.page_kind == "app"] and any("llms.txt" in n for n in notes)
+    assert "evergreen:guide:old-guide" in {c.id for c in cs}
+
+
+def test_the_default_site_has_no_paid_app_candidates():
+    assert app_cands(http=site()) == []
+
+
+def test_app_score_uses_a_fixed_weight_not_traffic():
+    lg, lenses = app_cands()[0], app_cands()[1]
+    top = cand.Candidate(id="evergreen:guide:top", kind="evergreen", url="u", traffic=1000, page_kind="guide")
+    mid = cand.Candidate(id="evergreen:guide:mid", kind="evergreen", url="u", traffic=500, page_kind="guide")
+    low = cand.Candidate(id="evergreen:guide:low", kind="evergreen", url="u", traffic=100, page_kind="guide")
+    r = sc.rank([low, mid, top, lg, lenses], "plain", TODAY, CFG, {}, [])
+    order = [c.id for _, c in r]
+    assert order.index("evergreen:guide:top") < order.index(lg.id) < order.index("evergreen:guide:mid")
+    assert order.index(lg.id) < order.index("evergreen:guide:low")
+    assert dict((c.id, round(v, 3)) for v, c in r)[lg.id] == round(0.3 * 0.85, 3)     # same for every app
+    assert sc.score(lg, "plain", TODAY, CFG, {}, [], 5000) == sc.score(lenses, "plain", TODAY, CFG, {}, [], 5000)
+    heavier = dict(CFG, evergreen_app_weight=1.0)
+    assert sc.score(lg, "plain", TODAY, heavier, {}, [], 1000) == pytest.approx(0.3)
+
+
+def test_the_same_app_is_not_picked_again_within_21_days_so_the_next_app_gets_its_turn():
+    apps = app_cands()
+    hist = [{"date": "2026-10-10", "candidate": apps[0].id, "kind": "evergreen", "platforms": ["linkedin", "bluesky", "threads", "mastodon"]}]
+    ids = [c.id for _, c in sc.rank(apps, "plain", TODAY, CFG, {}, hist)]
+    assert apps[0].id not in ids and set(ids) == {a.id for a in apps[1:]}
+    later = [dict(hist[0], date="2026-09-20")]               # 30 days ago: eligible again
+    assert apps[0].id in [c.id for _, c in sc.rank(apps, "plain", TODAY, CFG, {}, later)]
+
+
+def test_app_post_text_has_the_studio_headline_and_a_real_price_fact_and_passes_the_voice_and_facts_rules():
+    h = with_apps(site())
+    for slug, price_line in (("legroom", "free 7-day trial, then $9.99 once"), ("lenses", "free 7-day trial, then $4.99 once"),
+                             ("lenscrib", "free 7-day trial, then $19.99 once")):
+        c = next(c for c in app_cands(http=h) if c.id.endswith(slug))
+        facts = cand.load_facts(h, c)
+        assert facts["price"] == c.meta["price"] and facts["pricing"] == price_line
+        texts, bad = comp.compose_best(c, facts, "plain", ["linkedin", "bluesky", "threads", "mastodon"], "daily-evergreen")
+        assert not bad, bad
+        for p, t in texts.items():
+            assert t.startswith(f"From the studio: {facts['title']}"), t
+            assert f"It has a free 7-day trial, then {c.meta['price']} once." in t
+            assert not vet.voice_problems(t), (p, vet.voice_problems(t))
+            plain = "\n".join(x for x in t.splitlines() if not x.startswith('#'))      # hashtags are vetted on their own
+            assert not vet.facts_problems(plain, cand.source_text(facts)), (p, vet.facts_problems(plain, cand.source_text(facts)))
+            assert not vet.filler_problems(comp.render_preview(plain, p, c.url, 'daily-evergreen'), cand.source_text(facts))
+        assert not vet.ben_voice_problems(texts["mastodon"])
+
+
+def test_an_app_without_a_trial_gets_the_plain_price_line():
+    c = cand.Candidate(id="evergreen:app:x", kind="evergreen", url="https://purplelink.llc/x/", page_kind="app",
+                       meta={"price": "$14.99", "trial": False})
+    f = {"title": "Xapp Tool for Mac", "description": "A small Mac tool that converts files from a ring at the pointer.",
+         "notes": "", "headings": [], "steps": "", "price": "$14.99", "pricing": "$14.99 once"}
+    assert comp.fact_units(f, "linkedin") == ["A small Mac tool that converts files from a ring at the pointer.", "It costs $14.99 once."]
+    t = comp.compose_best(c, f, "plain", ["linkedin"], "daily-evergreen")[0]["linkedin"]
+    assert not vet.facts_problems(t, cand.source_text(f))
+
+
+def test_app_pages_fit_the_numbers_format_and_not_the_week_or_lesson_formats():
+    h = with_apps(site())
+    c = next(c for c in app_cands(http=h) if c.id.endswith("legroom"))
+    f = cand.load_facts(h, c)
+    thu = D(2026, 10, 22)
+    assert sc.resolve_format(c, f, thu, CFG) == "numbers"
+    assert sc.resolve_format(c, f, D(2026, 10, 19), CFG) == "plain"       # Monday: an evergreen is never "this week"
+    assert sc.resolve_format(c, f, D(2026, 10, 23), CFG) == "plain"       # Friday: not a blog post
+    t = comp.compose_best(c, f, "numbers", ["linkedin"], "daily-evergreen")[0]["linkedin"]
+    assert t.startswith("By the numbers: Legroom") and "$9.99" in t
+
+
+def test_the_price_line_is_not_repeated_when_the_description_already_states_the_price():
+    f = {"title": "Paper Reader - PDF Reader for Researchers on Mac", "notes": "", "headings": [], "steps": "",
+         "description": "A Mac PDF reader for researchers who read all day long. $49 once, 7-day trial.",
+         "price": "$49", "pricing": "free 7-day trial, then $49 once"}
+    assert comp.fact_units(f, "linkedin") == comp.sentences(f["description"])
+    assert not any("It has a free" in u for u in comp.fact_units(f, "linkedin"))

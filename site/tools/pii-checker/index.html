@@ -304,13 +304,16 @@
           </ul>
         </div>
         <div class="tool-rail-group" data-group="util">
-          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">5</span></p>
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">8</span></p>
           <ul id="rail-g-util" aria-labelledby="rail-h-util">
             <li><a href="/tools/word-counter/">Word Counter</a></li>
             <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
             <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/keyboard-sound-test/">Keyboard Sound Test</a></li>
             <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/stock-keyword-checker/">Stock Keyword Checker</a></li>
             <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+            <li><a href="/tools/ar-glasses-text-test/">AR Glasses Text Test</a></li>
           </ul>
         </div>
       </div>
@@ -396,7 +399,7 @@
 
       <section class="tool-faq">
         <h2>Questions</h2>
-        <p>If you are about to paste notes into an AI chat, <a href="/guides/before-you-paste-client-notes-into-chatgpt/">the checklist before you paste client notes into ChatGPT or Claude</a> covers what to check first, and <a href="/guides/best-pii-redaction-tools-for-chatgpt/">the comparison of PII redaction tools for ChatGPT</a> covers the tools that do it for you.</p>
+        <p>If you are about to paste notes into an AI chat, <a href="/guides/before-you-paste-client-notes-into-chatgpt/">the checklist before you paste client notes into ChatGPT or Claude</a> covers what to check first.</p>
         <details><summary>Is my text uploaded?</summary><div class="faq-body">No. The page checks the text with your browser, in a background worker on your device. The meter on the page counts the requests the page makes while it works. The only one is an anonymous usage count that says how the text got here (typed, pasted, a file or the sample), never the text itself.</div></details>
         <details><summary>What does it find?</summary><div class="faq-body">Ten types. Social Security numbers (nine digits that follow the issuing rules, written with spaces, dots or hyphens or with none). Taxpayer IDs: ITINs (nine digits that start with 9 and follow the IRS ranges, written like a Social Security number) and EINs written as 12-3456789. Card numbers (14 to 16 digits that pass the Luhn check). IBANs (the mod 97 check must pass). Email addresses. Phone numbers (North American numbers with an area code, and international numbers that start with +). Dates of birth, only after a cue such as DOB or born on. Medical record numbers, only after a cue such as MRN or patient ID. IP and MAC addresses. Web addresses that carry a query string, a login or a long token, while plain links are left alone.</div></details>
         <details><summary>Why does it not find names?</summary><div class="faq-body">Patterns cannot tell a name from an ordinary word reliably. Many names are also words, places or brands. Outbound Veil, a Mac app I make, uses a model that runs on your Mac to find names, and it still misses some.</div></details>

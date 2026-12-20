@@ -1,0 +1,38 @@
+{
+  "page": "site/guides/open-source-home-robotics/index.html",
+  "about": "Facts the home robotics guide shows, and how the weekly check re-reads each one. 'shown' must appear verbatim in the page's Last checked table (site-tests enforce it). Kinds: pypi (latest version), github_release (latest release tag), github_tag (newest tag), page_contains (the source page must still contain 'expect'), manual (re-read by hand or by the weekly agent; the script only checks the link).",
+  "items": [
+    {"id": "lerobot", "label": "LeRobot version", "shown": "0.7.1", "kind": "pypi", "package": "lerobot", "url": "https://pypi.org/project/lerobot/", "checked": "2026-12-18"},
+    {"id": "so101-bom", "label": "SO-101 parts, pair", "shown": "$229.88", "kind": "page_contains", "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md", "expect": "229.88", "checked": "2026-12-18"},
+    {"id": "koch-bom", "label": "Koch v1.1 parts", "shown": "$199 and $278", "kind": "page_contains", "url": "https://raw.githubusercontent.com/jess-moss/koch-v1-1/main/README.md", "expect": "278", "checked": "2026-12-18"},
+    {"id": "lekiwi-bom", "label": "LeKiwi parts", "shown": "$482 and $499", "kind": "page_contains", "url": "https://raw.githubusercontent.com/SIGRobotics-UIUC/LeKiwi/main/BOM.md", "expect": "482", "checked": "2026-12-18"},
+    {"id": "xlerobot-cost", "label": "XLeRobot parts", "shown": "About $660", "kind": "page_contains", "url": "https://raw.githubusercontent.com/Vector-Wangel/XLeRobot/main/README.md", "expect": "660", "checked": "2026-12-18"},
+    {"id": "reachy-mini", "label": "Reachy Mini", "shown": "$399 and $499", "kind": "page_contains", "url": "https://www.pollen-robotics.com/reachy-mini/", "expect": "399", "checked": "2026-12-18"},
+    {"id": "p2s-volume", "label": "Bambu Lab P2S volume", "shown": "256 mm cube", "kind": "manual", "url": "https://us.store.bambulab.com/products/p2s", "checked": "2026-12-18"},
+    {"id": "pi5-price", "label": "Raspberry Pi 5 4GB", "shown": "$110", "kind": "manual", "url": "https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-008348-DS-10-raspberry-pi-5-product-brief.pdf", "checked": "2026-12-18"},
+    {"id": "jetson-orin-nano-super", "label": "Jetson Orin Nano Super", "shown": "$399", "kind": "page_contains", "url": "https://developer.nvidia.com/embedded/faq", "expect": "$399", "checked": "2026-12-18"},
+    {"id": "realsense-d405", "label": "RealSense D405", "shown": "$325", "kind": "page_contains", "url": "https://www.realsenseai.com/products/real-sense-depth-camera-d405/", "expect": "325", "checked": "2026-12-18"},
+    {"id": "oak-d", "label": "Luxonis OAK-D", "shown": "$329", "kind": "page_contains", "url": "https://shop.luxonis.com/products/oak-d", "expect": "329", "checked": "2026-12-18"},
+    {"id": "ros2-lyrical", "label": "ROS 2 Lyrical Luth", "shown": "LTS to May 2031", "kind": "page_contains", "url": "https://raw.githubusercontent.com/ros2/ros2_documentation/rolling/source/Releases.rst", "expect": "Lyrical", "checked": "2026-12-18"},
+    {"id": "moveit2", "label": "MoveIt 2", "shown": "2.15.3", "kind": "github_tag", "repo": "moveit/moveit2", "url": "https://github.com/moveit/moveit2/tags", "checked": "2026-12-18"},
+    {"id": "mujoco", "label": "MuJoCo", "shown": "4.2.0", "kind": "github_release", "repo": "google-deepmind/mujoco", "url": "https://github.com/google-deepmind/mujoco/releases", "checked": "2026-12-18"},
+    {"id": "isaac-sim", "label": "Isaac Sim", "shown": "6.3.0", "kind": "github_release", "repo": "isaac-sim/IsaacSim", "url": "https://github.com/isaac-sim/IsaacSim/releases", "checked": "2026-12-18"},
+    {"id": "genesis", "label": "Genesis", "shown": "1.6.0", "kind": "github_release", "repo": "Genesis-Embodied-AI/Genesis", "url": "https://github.com/Genesis-Embodied-AI/Genesis/releases", "checked": "2026-12-18"},
+    {"id": "openpi-gpu", "label": "openpi GPU memory", "shown": "8, 22.5 and 70 GB", "kind": "page_contains", "url": "https://raw.githubusercontent.com/Physical-Intelligence/openpi/main/README.md", "expect": "22.5", "checked": "2026-12-18"},
+    {"id": "groot-n17", "label": "GR00T N1.7 licence", "shown": "NVIDIA Open Model License", "kind": "manual", "url": "https://huggingface.co/nvidia/GR00T-N1.7-3B", "checked": "2026-12-18"},
+    {"id": "lerobot-datasets", "label": "LeRobot datasets on the Hub", "shown": "90,710", "kind": "manual", "url": "https://huggingface.co/datasets?other=LeRobot", "checked": "2026-12-18"},
+    {"id": "runpod-4090", "label": "RTX 4090 rental", "shown": "$0.89 an hour", "kind": "manual", "url": "https://www.runpod.io/pricing", "checked": "2026-12-18"},
+    {"id": "turtlebot4-lite", "label": "TurtleBot 4 Lite", "shown": "$1,754", "kind": "manual", "url": "https://www.robotshop.com/products/clearpath-robotics-turtlebot-4-lite-mobile-robot", "checked": "2026-12-18"},
+    {"id": "armnetbench-towel", "label": "ArmnetBench towel fold, pi0.5", "shown": "21 of 30", "kind": "manual", "url": "https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_bimanual_so101", "checked": "2026-12-18"},
+    {"id": "go2", "label": "Unitree Go2 AIR", "shown": "$1,600", "kind": "manual", "url": "https://www.unitree.com/go2", "checked": "2026-12-18"},
+    {"id": "g1", "label": "Unitree G1", "shown": "$13.5K", "kind": "manual", "url": "https://www.unitree.com/g1", "checked": "2026-12-18"},
+    {"id": "stretch4", "label": "Stretch 4", "shown": "$29,950", "kind": "page_contains", "url": "https://www.hello-robot.com/purchase", "expect": "29,950", "checked": "2026-12-18"},
+    {"id": "valetudo", "label": "Valetudo release", "shown": "2026.12.0", "kind": "github_release", "repo": "Hypfer/Valetudo", "url": "https://github.com/Hypfer/Valetudo/releases", "checked": "2026-12-18"},
+    {"id": "home-assistant", "label": "Home Assistant", "shown": "2026.12", "kind": "github_release", "repo": "home-assistant/core", "url": "https://www.home-assistant.io/blog/categories/release-notes/", "match": "major_minor", "checked": "2026-12-18"},
+    {"id": "voice-pe", "label": "Voice Preview Edition", "shown": "$69", "kind": "page_contains", "url": "https://www.home-assistant.io/voice-pe/", "expect": "$69", "checked": "2026-12-18"}
+  ],
+  "watch": {
+    "about": "Repos the weekly job scans for new releases or new robots and models worth adding. Not shown on the page.",
+    "repos": ["huggingface/lerobot", "Physical-Intelligence/openpi", "NVIDIA/Isaac-GR00T", "TheRobotStudio/SO-ARM100", "SIGRobotics-UIUC/LeKiwi", "Vector-Wangel/XLeRobot", "pollen-robotics/reachy_mini", "google-deepmind/mujoco_playground", "allenai/molmoact2", "2toinf/X-VLA", "enactic/openarm", "asimovinc/asimov-1", "robotmcp/ros-mcp-server"]
+  }
+}

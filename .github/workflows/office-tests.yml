@@ -19,3 +19,4 @@ jobs:
           python-version: "3.11"
       # A fake claude CLI stands in for the real one: no model calls.
       - run: python -m unittest scripts/office/test_office.py -v
+      - run: python -m unittest scripts/office/test_codex_bridge.py scripts/office/test_render_mcp.py scripts/office/test_chats_roles.py -v

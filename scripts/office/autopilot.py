@@ -13,17 +13,24 @@ import time
 import urllib.request
 from pathlib import Path
 
+import routing
+
 HOMEDIR = Path.home()
 
 # ---------- config (private, outside the repo) ----------
 
 DEFAULTS = {
+    "routing_enforce": True,       # never lists (routing.py) reject routed tasks, proposals and handoffs; false = off
     "usage_limit_pct": 50,         # self-started work stops at this share of the weekly plan
+    "pace_enabled": True,          # spread what is left of the week evenly over the days to the reset
+    "pace_floor_pct": 1.0,         # the daily budget never drops under this, so there is always a little work
     "swarm_usage_limit_pct": 80,   # no swarm (fan-out, best-of-N, squad) starts at or over this share
     "usage_max_age_s": 900,        # an older reading counts as unreadable
     "self_start": True,
+    "wait_structured": True,       # waits are read as time/ben/handoff/file/unknown and woken only by their own news
     "self_start_every_h": 6,       # per role
     "self_start_gap_min": 10,      # between any two self-starts
+    "fresh_session_roles": [],     # opt-in: these roles start every NEW independent task on a fresh session
     "next_max": 5,                 # NEXT: lines refill a role's own backlog up to this many items
     "daily_cap": 6,                # non-Ben tasks per role per day (backlog, trigger, self)
     "stall_grace_h": 3,
@@ -38,6 +45,7 @@ DEFAULTS = {
     # Phone access through `tailscale serve` (tailnet only): {"host": "<machine>.<tailnet>.ts.net:8443",
     # "login": "<Ben's Tailscale-User-Login>"}. Both or nothing: without both, that host is refused.
     "tailnet": None,
+    "health_breaker": True,        # shared outage breaker + worker quarantine (health.py); false = off
 }
 
 
@@ -68,7 +76,7 @@ def main_checkout(path):
 # source and dedup key; Ben can edit the file by hand and lines without the comment still work.
 
 META = re.compile(r"\s*<!--\s*(.*?)\s*-->\s*$")
-EXTRA_META = ("depth", "thread", "frm")
+EXTRA_META = ("depth", "thread", "frm", "wait", "woke", "wn", "wpark", "wfp", "wseen", "root")   # wait: when a waiting item was last checked; wn/wpark/wfp/wseen: unchanged checks, parked text sig, file fingerprint, last wake event
 
 
 def new_id():
@@ -146,7 +154,10 @@ def parse_project(path):
     pid = fm.get("id") or path.stem
     if not members or not PROJECT_ID.match(pid):
         return None
-    return {"id": pid, "name": fm.get("name") or pid, "members": members, "path": str(path)}
+    pr = {"id": pid, "name": fm.get("name") or pid, "members": members, "path": str(path)}
+    if fm.get("owner"):
+        pr["owner"] = fm["owner"].strip()          # optional: the member who owns the project's deliverables
+    return pr
 
 
 def load_projects(folder):
@@ -316,9 +327,24 @@ def newest_task_registry(root=None):
     return best
 
 
-def stalled_tasks(registry, owner_of, now_ts, grace_h):
+def guard_save_failing(base=None):
+    """True while the task guard reports that the Claude app cannot save its task list (ENOTDIR on a symlinked account
+    folder). Then scheduled-tasks.json stops getting lastRunAt / lastScheduledFor, so every task looks like it never ran.
+    The guard writes ALERT.md with this sentence and removes it on the first clean check after the folder is repaired."""
+    base = Path(base or os.environ.get("OFFICE_TASK_GUARD") or HOMEDIR / ".purplelink" / "task-guard")
+    try:
+        return "failing to save its task list" in (base / "ALERT.md").read_text(errors="replace")
+    except OSError:
+        return False
+
+
+def stalled_tasks(registry, owner_of, now_ts, grace_h, save_failing=False):
     """Enabled cron tasks owned by a role whose last fire before (now - grace) never ran.
-    owner_of(display_name, task_id) -> role id or None. Returns [{key, role, id, name, cron, due, last}]."""
+    owner_of(display_name, task_id) -> role id or None. Returns [{key, role, id, name, cron, due, last}].
+    save_failing: the app cannot save its registry right now (guard_save_failing()); its run times are stale, so
+    nothing can be said about what ran and no stall is reported (2026-12-14: five hours of false alarms)."""
+    if save_failing:
+        return []
     try:
         tasks = json.loads(Path(registry).read_text()).get("scheduledTasks") or []
     except (OSError, ValueError, AttributeError):
@@ -550,10 +576,16 @@ def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
 ROUTE_MAX, TASK_MAX, WHY_MAX = 3, 1500, 200
 
 
-def parse_routing(text, roles):
+STATUSES = ("ok", "no_eligible_worker", "needs_input", "ben_only")
+
+
+def parse_routing(text, roles, registry=None):
     """The router's reply, validated. roles: {id: name}. Returns {"routes": [{role, task, why}], "none": str|None,
-    "dropped": [why]}. Unknown roles, repeats, empty tasks and anything past ROUTE_MAX are dropped (and said so);
-    tasks and reasons are cut to TASK_MAX / WHY_MAX. Raises ValueError when no JSON object can be read."""
+    "dropped": [why], "hire", "status", "question", "ben_steps", "rejected"}. Unknown roles, repeats, empty tasks and
+    anything past ROUTE_MAX are dropped (and said so); tasks and reasons are cut to TASK_MAX / WHY_MAX. With a
+    registry (routing.build_registry), an assignment whose task needs something on that worker's never list is also
+    dropped, with its reason in "rejected". status is ok | no_eligible_worker | needs_input | ben_only; an empty answer
+    with one of the last three is a valid reply, not an error. Raises ValueError when no JSON object can be read."""
     s = text or ""
     start, end = s.find("{"), s.rfind("}")
     if start < 0 or end <= start:
@@ -585,10 +617,25 @@ def parse_routing(text, roles):
         else:
             seen.add(rid)
             routes.append({"role": rid, "task": task[:TASK_MAX], "why": why[:WHY_MAX]})
+    rejected = []
+    if registry is not None and routes:
+        routes, rej = routing.validate_routes(registry, routes)
+        rejected = [{"role": r, "why": w} for r, w in rej]
+        dropped += [f"{r}: {w}" for r, w in rej]
     none = data.get("none")
     none = " ".join(str(none).split())[:300] if none and not routes else None
     hire = data.get("hire") if isinstance(data.get("hire"), dict) else None
-    return {"routes": routes, "none": none, "dropped": dropped, "hire": hire}
+    status = str(data.get("status") or "ok").strip().lower()
+    status = status if status in STATUSES else "ok"
+    question = " ".join(str(data.get("question") or "").split())[:300] or None
+    steps = data.get("ben_steps")
+    steps = [" ".join(str(x).split())[:300] for x in steps if str(x).strip()][:6] if isinstance(steps, list) else []
+    if routes and status != "ok":
+        status = "ok"                              # it did assign someone: that is the answer
+    if not routes and rejected and status == "ok":
+        status = "ben_only" if steps else "no_eligible_worker"
+    return {"routes": routes, "none": none, "dropped": dropped, "hire": hire, "status": status,
+            "question": question, "ben_steps": steps, "rejected": rejected}
 
 
 def text_problems(*texts):
@@ -700,6 +747,35 @@ def grant_check(pattern):
     elif "*" in p:
         return True, True, "a wildcard"
     return True, False, ""
+
+
+def _bash_prefix(p):
+    m = re.match(r"^Bash\((.*?)(?::\*)?\)$", (p or "").strip())
+    return m.group(1).strip() if m else None
+
+
+def _under(prefix, deny_prefix):
+    """True when `prefix` is the denied command or goes on from it at a word boundary ("git -C" covers
+    'git -C /x worktree add', "open" covers 'open -g -n App.app' but not 'openssl')."""
+    return bool(prefix) and bool(deny_prefix) and (prefix == deny_prefix or prefix.startswith(deny_prefix + " "))
+
+
+def deny_for_pattern(pattern, deny):
+    """The DENY entry that makes a grant of `pattern` pointless, or None. --disallowedTools wins over any grant, so a
+    pattern that is a denied command (or a narrower form of one) can never take effect. A wider grant such as
+    Bash(git:*) is not covered: it still works for every command the deny list does not name."""
+    p = _bash_prefix(pattern)
+    return next((d for d in deny if _under(p, _bash_prefix(d))), None)
+
+
+def deny_for_command(command, deny):
+    """The DENY entry a Bash command line runs into (any part of an && / ; / | chain), or None."""
+    for part in re.split(r"&&|\|\||;|\||\n", command or ""):
+        part = part.strip()
+        hit = next((d for d in deny if _under(part, _bash_prefix(d))), None)
+        if hit:
+            return hit
+    return None
 
 
 # ---------- autonomy (Ben 2026-12-13: "they ask for approval for way too much") ----------
@@ -898,7 +974,27 @@ def usage_reset(text):
     if m:
         return int(m.group(1)), None
     m = re.search(r"resets?\s+(?:at\s+)?([^.\n]{1,60})", s, re.I)
-    return None, (m.group(1).strip() if m else None)
+    txt = m.group(1).strip() if m else None
+    return clock_epoch(txt), txt
+
+
+def clock_epoch(txt, now_=None):
+    """"11pm (America/New_York)", "9:30am" -> the next time the clock shows it (the session limit's reset), as epoch
+    seconds; None when the text is not a bare time of day."""
+    m = re.match(r"(\d{1,2})(?::(\d{2}))?\s*([ap]m)\b\s*(?:\(([\w/+-]+)\))?", str(txt or ""), re.I)
+    if not m:
+        return None
+    h, mi = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "pm" else 0), int(m.group(2) or 0)
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(m.group(4)) if m.group(4) else None
+    except Exception:
+        tz = None
+    cur = dt.datetime.fromtimestamp(now_ if now_ is not None else time.time(), tz)
+    at = cur.replace(hour=h, minute=mi, second=0, microsecond=0)
+    if at <= cur:
+        at += dt.timedelta(days=1)
+    return at.timestamp()
 
 
 def proposal_screen(title, text, from_role, role):
@@ -924,11 +1020,15 @@ def ask_kind(text):
     return None
 
 
+# Outward verbs ASK_SCREEN does not list: a timeout answer must never carry one of these out (notification broker).
+AUTO_OUTWARD = re.compile(r"\b(upload|deploy|tweet|release|webhook|stripe|checkout|force[- ]push|git push|merge|ship|announce)\b", re.I)
+
+
 def can_autoresolve(kind, question, rec):
     """A routine ask with a recommendation and none of the screen words (money, posting, accounts, deleting...)."""
     if kind != "routine" or not rec:
         return False, "not marked routine" if kind != "routine" else "no recommendation"
-    hit = ASK_SCREEN.search(f"{question or ''} {rec}")
+    hit = ASK_SCREEN.search(f"{question or ''} {rec}") or AUTO_OUTWARD.search(f"{question or ''} {rec}")
     if hit:
         return False, f"mentions {hit.group(0).lower()!r}"
     return True, ""
@@ -950,3 +1050,45 @@ def set_tools_line(path, tools):
     tmp = Path(path).with_name(f".{Path(path).name}.tmp")
     tmp.write_text(head + sep + "\n".join(lines) + sep2 + body)
     tmp.replace(path)
+
+
+# ---------- commands a worker asks Ben to run (2026-12-14) ----------
+# Ben thought he had run two cp commands and had not. The page shows each command with a Copy button, and a
+# "Done, check it" button starts a read-only check. The office never runs these commands itself.
+_CMD_START = re.compile(r"^\s*(?:\$\s*)?(?:sudo\s+)?(?:cp|mv|ln|chmod|chown|mkdir|brew|launchctl|defaults|xattr|codesign|"
+                        r"open|git|npm|pip3?|python3?|bash|sh|zsh|cat|tee|rsync|touch|install|plutil|security)\s+\S")
+
+
+def ben_commands(text, limit=8, fenced_only=False):
+    """Shell commands in a worker's reply for Ben to run: each fenced block is one command (its lines joined), and a
+    bare line that starts with a shell command outside a fence is one more. CHECK: lines are not commands."""
+    out, fence, block = [], None, []
+    for line in str(text or "").splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            if fence is None:
+                fence, block = s[3:].strip().lower(), []
+            else:
+                cmd = "\n".join(x for x in block if x.strip() and not x.strip().startswith("#")).strip()
+                if cmd and fence in ("", "bash", "sh", "zsh", "shell", "console", "command"):
+                    out.append(cmd.removeprefix("$ ")[:600])
+                fence = None
+            continue
+        if fence is not None:
+            block.append(line.rstrip())
+        elif not fenced_only and _CMD_START.match(s) and not s.upper().startswith("CHECK:"):
+            out.append(s.strip("`").removeprefix("$ ")[:600])
+    seen = []
+    for c in out:
+        if c not in seen:
+            seen.append(c)
+    return seen[:limit]
+
+
+def check_line(text):
+    """The read-only command a worker gives to confirm Ben ran its commands: the last 'CHECK: <command>' line."""
+    for raw in str(text or "").splitlines()[::-1]:
+        s = _clean(raw)
+        if s.upper().startswith("CHECK:"):
+            return s.split(":", 1)[1].strip().strip("`")[:400] or None
+    return None

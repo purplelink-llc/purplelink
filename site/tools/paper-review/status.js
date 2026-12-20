@@ -73,7 +73,7 @@
       order: ["queued", "drafting", "done"],
       labels: {
         queued: "Queued…",
-        drafting: "Drafting your cover letter…",
+        drafting: "Building your cover letter outline…",
         done: "Done.",
       },
       boxes: [
@@ -378,14 +378,14 @@
   var NEXT_STEPS = {
     "paper-review": [
       ["/tools/citation-gap/", "$3", "Citation Gap Analysis", "Prior work a reviewer may expect you to cite, with a reason for each."],
-      ["/tools/cover-letter/", "$2", "Cover Letter", "A draft from your abstract and the journal name. It never sees the manuscript."],
+      ["/tools/cover-letter/", "$2", "Cover Letter", "A checklist and outline for your own letter, from your abstract and the journal name. It never sees the manuscript."],
       ["/tools/paper-review/revision/", "$5", "Revision Review", "After you revise, checks the fixes against this report. Keep the Markdown file: it reads it."],
       ["/tools/response-review/", "$12", "Response Review", "When the reviews come back, checks every reply in your response letter against the comments."]
     ],
     "citation-gap": [["/tools/paper-review/", "From $14", "Paper Review", "Seven AI reviewers on methods, statistics and data, with every reference checked against CrossRef."]],
     "anonymity-check": [["/tools/paper-review/", "From $14", "Paper Review", "The full pre-submission read, with an anonymity scan included."]],
-    "journal-check": [["/tools/cover-letter/", "$2", "Cover Letter", "A draft from your abstract and the journal name. It never sees the manuscript."]],
-    "cover-letter": [["/tools/paper-review/", "From $14", "Paper Review", "Before you send the letter, a reviewer panel's read of the manuscript itself."]],
+    "journal-check": [["/tools/cover-letter/", "$2", "Cover Letter", "A checklist and outline for your own letter, from your abstract and the journal name. It never sees the manuscript."]],
+    "cover-letter": [["/tools/paper-review/", "From $14", "Paper Review", "Before you write the letter, a reviewer panel's read of the manuscript itself."]],
     "response-review": [["/tools/paper-review/revision/", "$5", "Revision Review", "Checks the revised manuscript against the findings in your original Paper Review."]],
     "revision-review": [["/tools/response-review/", "$12", "Response Review", "Checks every reply in your response letter against the reviewer comments."]],
     "response-draft": [["/tools/response-review/", "$12", "Response Review", "After you edit the draft, checks the final letter against the reviewer comments once more."]]

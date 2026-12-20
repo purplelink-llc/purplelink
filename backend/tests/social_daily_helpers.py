@@ -21,6 +21,41 @@ SITEMAP = """<urlset>
 </urlset>"""
 
 
+# The live llms.txt. The default fixture lists only a free app (no paid app, so no app candidate); a test that wants
+# app pages routes LLMS_PAID and APP_SITEMAP over it (see test_social_daily_units.py).
+LLMS_FREE = """# Purplelink LLC
+
+### BatteryMeter (macOS)
+- **Pricing:** Free. One download, no email, no account, no trial and no license key.
+- **Download:** https://purplelink.llc/batterymeter/
+"""
+LLMS_PAID = """# Purplelink LLC
+
+### Legroom (macOS)
+- **Platform:** macOS 14 (Sonoma) or later
+- **Pricing:** Free 7-day trial, then $9.99 once to keep. A license key unlocks the rest.
+- **Trial and purchase:** https://purplelink.llc/legroom/
+
+### Lenses (macOS)
+- **Pricing:** $4.99 once, with a free 7-day trial in the same download and then a license key.
+- **Purchase:** https://purplelink.llc/lenses/
+
+### Lenscrib (macOS)
+- **Pricing:** $19.99 once, with a free 7-day trial in the same download.
+- **Trial and purchase:** https://purplelink.llc/lenscrib/
+
+### Vitae (macOS)
+- **Pricing:** Free. Optional Vitae Plus subscription, $2.99/month or $23.99/year with a 7-day free trial.
+- **Download:** https://purplelink.llc/vitae/
+
+### Mac Suite (macOS bundle)
+- **Pricing:** $99.99 once. 14-day refund.
+- **Page:** https://purplelink.llc/suite/
+
+### Binnacle (macOS)
+- **Pricing:** Planned at about $49 per year with a 14-day trial; not final.
+- **Waitlist:** https://purplelink.llc/binnacle/
+"""
 def page(title, desc, image="https://purplelink.llc/assets/og/cards/x.png", alt=""):
     alt_tag = f'<meta property="og:image:alt" content="{alt}">' if alt else ""
     return (f'<html><head><meta property="og:title" content="{title} | Purplelink LLC">'
@@ -79,10 +114,29 @@ class FakeHttp:
         return [c for c in self.calls if c["method"] not in ("GET", "HEAD")]
 
 
+def with_apps(h: FakeHttp) -> FakeHttp:
+    """Make the live site list three paid apps (Legroom, Lenses, Lenscrib) in llms.txt and the sitemap, each with a
+    real product page (title and meta description)."""
+    extra = "".join(f"<url><loc>https://purplelink.llc/{s}/</loc></url>\n" for s in ("legroom", "lenses", "lenscrib", "vitae"))
+    h.on("GET", r"/sitemap\.xml$", SITEMAP.replace("</urlset>", extra + "</urlset>"))
+    h.on("GET", r"/llms\.txt$", LLMS_PAID)
+    h.on("GET", r"/legroom/$", page("Legroom - Free Disk Space and Cleanup for Mac",
+         "A Mac menu-bar app that shows free disk space, warns before it fills, and cleans folders and caches you choose "
+         "after you approve a preview. Free 7 days."))
+    h.on("GET", r"/lenses/$", page("Lenses - Set Up AR Glasses on Your Mac",
+         "Lenses is a Mac menu-bar app for AR glasses. Plug them in and it applies a profile: sharp display, 120 Hz, "
+         "night tint. 7-day trial, then $4.99."))
+    h.on("GET", r"/lenscrib/$", page("Lenscrib - Titles, Descriptions and Keywords for Stock Photos, on Your Mac",
+         "A Mac app for stock photographers. A vision model on your Mac drafts titles, descriptions and keywords, fits "
+         "them to each agency and writes them into the file."))
+    return h
+
+
 def site(h: FakeHttp | None = None, panely="1.1.0") -> FakeHttp:
     """A live site with one fresh release (Panely), one new guide, an old guide and a tool."""
     h = h or FakeHttp()
     h.on("GET", r"/sitemap\.xml$", SITEMAP)
+    h.on("GET", r"/llms\.txt$", LLMS_FREE)
     h.on("GET", r"/changelog/$", CHANGELOG)
     from socialpost.daily.lib219 import events
     for app, path in events.PRODUCTS.items():

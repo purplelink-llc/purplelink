@@ -13,7 +13,7 @@
         if (gone && gone.has(`pq:${w.id}|${c.pattern}`)) continue;
         const key = `${c.pattern}\u0000${c.narrow || ""}`;
         const g = groups.get(key) || { key, pattern: c.pattern, narrow: c.narrow || null, ok: c.ok !== false,
-          wide: !!c.wide, confirm: !!c.confirm, why: c.why || "", t: req.t, who: [] };
+          wide: !!c.wide, confirm: !!c.confirm, why: c.why || "", blocked: c.blocked || null, t: req.t, who: [] };
         g.who.push({ w, cmd: c.cmd || "", task: req.task || "", t: req.t });
         g.who.sort((a, b) => a.t - b.t);
         g.t = Math.min(g.t, req.t);

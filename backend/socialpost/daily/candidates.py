@@ -20,6 +20,7 @@ from . import lib219 as L
 SITE = L.core.SITE
 KINDS = ("release", "guide", "video", "blog", "tool", "evergreen")
 PAGE_RE = re.compile(r"^/(guides|blog|tools)/([a-z0-9][a-z0-9-]*)/$")
+ROOT_PAGE_RE = re.compile(r"^/([a-z0-9][a-z0-9-]*)/$")   # root-level pages: the app product pages
 KIND_OF_DIR = {"guides": "guide", "blog": "blog", "tools": "tool"}
 
 
@@ -31,7 +32,7 @@ class Candidate:
     published: dt.date | None = None
     title_hint: str = ""
     traffic: int = 0        # 90-day pageviews (evergreen only)
-    page_kind: str = ""     # for evergreen: guide | blog | tool
+    page_kind: str = ""     # for evergreen: guide | blog | tool | app
     meta: dict = field(default_factory=dict)
     facts: dict | None = None
 
@@ -40,8 +41,9 @@ class Candidate:
 
 
 # ---------------------------------------------------------------- pieces
-def sitemap_urls(http) -> dict[str, dt.date | None]:
-    """{path: lastmod} for the guide, blog and tool pages in the live sitemap."""
+def sitemap_urls(http, pattern=None) -> dict[str, dt.date | None]:
+    """{path: lastmod} for the guide, blog and tool pages in the live sitemap (or the pages matching `pattern`)."""
+    pattern = pattern or PAGE_RE
     xml = L.events.get_live(http, f"{SITE}/sitemap.xml")
     out: dict[str, dt.date | None] = {}
     for blk in re.findall(r"<url>(.*?)</url>", xml, re.S):
@@ -49,7 +51,7 @@ def sitemap_urls(http) -> dict[str, dt.date | None]:
         if not loc or not loc.group(1).startswith(SITE):
             continue
         path = loc.group(1)[len(SITE):]
-        if not PAGE_RE.match(path):
+        if not pattern.match(path):
             continue
         lm = re.search(r"<lastmod>\s*(\d{4}-\d{2}-\d{2})", blk)
         out[path] = dt.date.fromisoformat(lm.group(1)) if lm else None
@@ -166,9 +168,10 @@ def gather(http, today: dt.date, cfg: dict, stats: dict | None = None, added: di
                                    url=f"https://www.youtube.com/watch?v={e['long_id']}", published=d,
                                    title_hint=e.get("title", ""), meta={"video_id": e["long_id"]}))
 
-    # evergreen: the most-visited guides, tools and blog posts over 90 days, else the sitemap in a fixed order
+    # evergreen: the most-visited guides, tools and blog posts over 90 days, else the sitemap in a fixed order; plus every
+    # paid app's product page, outside the traffic ranking (a product page is never in the top paths of guides)
     fresh_ids = {c.id for c in cands}
-    for c in evergreen(live, stats, cfg, notes):
+    for c in evergreen(live, stats, cfg, notes) + app_candidates(http, cfg, notes):
         if c.id not in fresh_ids:
             cands.append(c)
     return cands
@@ -191,6 +194,63 @@ def evergreen(live: dict, stats: dict | None, cfg: dict, notes: list) -> list[Ca
                              page_kind=kind, title_hint=m.group(2).replace("-", " ")))
         if len(out) >= cfg["evergreen_top_n"]:
             break
+    return out
+
+
+APP_HEADING_RE = re.compile(r"^### (.+?) \(macOS\)\s*$")
+APP_URL_RE = re.compile(r"^- \*\*(?:Trial and purchase|Purchase):\*\*\s*(https://purplelink\.llc/([a-z0-9][a-z0-9-]*)/)\s*$")
+APP_PRICE_RE = re.compile(r"\$(\d+(?:\.\d\d)?)")
+
+
+def llms_apps(text: str) -> list[dict]:
+    """The paid Mac apps in llms.txt: a '### Name (macOS)' section whose Pricing line names a one-time price in dollars
+    and that has a root-level page ('Trial and purchase' or 'Purchase' line). Free apps (BatteryMeter, Buddy) and Vitae (no 'Trial and purchase' or 'Purchase' line),
+    the Suite bundle and planned products (Binnacle) have no such price line and are skipped."""
+    out: list[dict] = []
+    name = pricing = url = slug = None
+
+    def close():
+        if name and pricing and url:
+            m = APP_PRICE_RE.search(pricing)
+            if m and re.search(r"\b(once|one-time)\b", pricing, re.I):
+                out.append({"name": name, "slug": slug, "url": url, "price": "$" + m.group(1),
+                            "trial": bool(re.search(r"\b7-day\b", pricing))})
+
+    for line in text.splitlines():
+        if line.startswith("### "):
+            close()
+            h = APP_HEADING_RE.match(line)
+            name, pricing, url, slug = (h.group(1) if h else None), None, None, None
+        elif name:
+            if line.startswith("- **Pricing:**"):
+                pricing = line
+            u = APP_URL_RE.match(line)
+            if u and url is None:
+                url, slug = u.group(1), u.group(2)
+    close()
+    return out
+
+
+def app_candidates(http, cfg: dict, notes: list) -> list[Candidate]:
+    """One evergreen candidate per paid app product page, outside the traffic ranking (see score.evergreen_weight).
+    Read from the live llms.txt; a page missing from the live sitemap (when the sitemap answers) is left out."""
+    try:
+        apps = llms_apps(L.events.get_live(http, f"{SITE}/llms.txt"))
+    except L.Skip as e:
+        notes.append(f"llms.txt: {e}")
+        return []
+    try:
+        live = sitemap_urls(http, ROOT_PAGE_RE)
+    except L.Skip as e:
+        live = {}
+        notes.append(f"sitemap (app pages): {e}")
+    out = []
+    for a in apps:
+        path = f"/{a['slug']}/"
+        if path in cfg["exclude_paths"] or (live and path not in live):
+            continue
+        out.append(Candidate(id=f"evergreen:app:{a['slug']}", kind="evergreen", url=a["url"], page_kind="app",
+                             title_hint=a["name"], meta={"price": a["price"], "trial": a["trial"], "name": a["name"]}))
     return out
 
 
@@ -289,6 +349,10 @@ def load_facts(http, c: Candidate) -> dict:
     """Fill c.facts from the live source (idempotent)."""
     if c.facts is None:
         c.facts = video_page_facts(http, c.meta["video_id"]) if c.kind == "video" else page_facts(http, c.url)
+        if c.page_kind == "app":        # the price and trial the app's own llms.txt entry states
+            c.facts["price"] = c.meta.get("price", "")
+            c.facts["pricing"] = (f"free 7-day trial, then {c.meta['price']} once" if c.meta.get("trial")
+                                  else f"{c.meta['price']} once") if c.meta.get("price") else ""
     return c.facts
 
 
@@ -296,4 +360,4 @@ def source_text(facts: dict) -> str:
     """Everything the post may draw on. The vetting gate compares the post against this."""
     extra = " ".join(facts.get("headings") or []) + " " + str(facts.get("steps") or "") + " " + \
         str(facts.get("requirement") or "")
-    return " ".join(str(facts.get(k) or "") for k in ("title", "description", "notes", "name", "version", "price")) + " " + extra
+    return " ".join(str(facts.get(k) or "") for k in ("title", "description", "notes", "name", "version", "price", "pricing")) + " " + extra

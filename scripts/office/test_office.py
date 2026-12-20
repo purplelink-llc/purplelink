@@ -28,6 +28,8 @@ os.environ["OFFICE_REPO_RO"] = ""     # tests never run the real repo-ro.sh; Pul
 sys.path.insert(0, str(HERE))
 import autopilot as ap  # noqa: E402
 import office  # noqa: E402
+import bencmd
+import quiet as qt
 import swarm as sw  # noqa: E402
 
 FAKE = r'''#!/usr/bin/env python3
@@ -69,6 +71,10 @@ for line in sys.stdin:
         reply = "partial.\nNEEDS BEN: which colour?"
     if "SAY[" in msg and "]SAY" in msg:            # the test picks the reply: SAY[...]SAY, \n as a literal
         reply = msg.split("SAY[", 1)[1].split("]SAY", 1)[0].replace("\\n", "\n")
+    if msg.startswith("This backlog item waits") and os.environ.get("FAKE_WAIT_REPLY"):
+        reply = os.environ["FAKE_WAIT_REPLY"]
+    if msg.startswith("Ben says done") and os.environ.get("FAKE_CHECK_REPLY"):
+        reply = os.environ["FAKE_CHECK_REPLY"]
     if "BRANCHWORK" in msg:
         reply = "committed.\nBRANCH: " + os.environ["FAKE_BRANCH"] + "\nWORKTREE: " + os.environ["FAKE_WT"]
     if msg.startswith("Add the ask block"):
@@ -98,6 +104,10 @@ for line in sys.stdin:
             out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Agent",
                                                                  "input": {"model": "sonnet", "prompt": f"batch {i}"}}]}})
         reply = "Checked 12 items, 1 problem."
+    if "BGTURN" in msg:          # the task's own report, then a later turn when its background job ends
+        out({"type": "result", "subtype": "success", "is_error": False, "result": "Started the long run.",
+             "session_id": sid, "num_turns": 1, "usage": {"output_tokens": 3}, "total_cost_usd": 0.05})
+        reply = "The long run finished."
     if msg.startswith("Self-start"):
         reply = os.environ.get("FAKE_SELF_REPLY", "Wrote notes.\nPROPOSE [beta]: Docs page :: Write the docs page")
     open(os.environ.get("FAKE_ARGS_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
@@ -437,6 +447,24 @@ class HttpTests(Base):
         except urllib.error.HTTPError as ex:
             return ex.code, ex.read()
 
+    def test_cmd_run_route_is_page_only_and_takes_no_command_text(self):
+        if type(self) is not HttpTests:
+            self.skipTest("runs once, in HttpTests")
+        mark = TMP / f"mark-{self._testMethodName}"
+        other = TMP / f"other-{self._testMethodName}"
+        d = {"id": "a1", "role": "alpha", "task": "t", "text": "x", "ok": True, "t": time.time(), "status": "new",
+             "needs_ben": "run", "commands": [f"touch {mark}"], "runnable": [f"touch {mark}"], "check": None}
+        self.o.done.append(d)
+        body = {"ask_id": "a1", "idx": 0, "sha": bencmd.sha(d["commands"][0]), "confirm": True,
+                "cmd": f"touch {other}", "command": f"touch {other}"}
+        code, _ = self.req("/api/cmd/run", body, {"X-Office-Token": self.token})   # no Origin: not the page
+        self.assertEqual(code, 403)
+        self.assertFalse(mark.exists())
+        code, out = self.req("/api/cmd/run", body, {"X-Office-Token": self.token, "Origin": f"http://127.0.0.1:{self.port}"})
+        self.assertEqual(code, 200, out)
+        self.assertTrue(mark.exists())
+        self.assertFalse(other.exists())                               # text in the request never runs
+
     def test_page_carries_token_and_csp(self):
         code, body = self.req("/")
         self.assertEqual(code, 200)
@@ -472,6 +500,45 @@ class HttpTests(Base):
         code, body = self.req("/api/assign", {"role": "alpha", "task": "via http"}, tok)
         self.assertEqual(code, 200)
         self.assertEqual(self.req("/api/assign", {"role": "nobody", "task": "x"}, tok)[0], 400)
+
+
+class ImageUploadTests(HttpTests):
+    PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+    def up(self, data, ctype="image/png", page=True):
+        h = {"X-Office-Token": self.token, "Content-Type": ctype}
+        if page:
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+        r = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/upload", data=data, headers=h)
+        try:
+            resp = urllib.request.urlopen(r, timeout=5)
+            return resp.status, json.loads(resp.read())
+        except urllib.error.HTTPError as ex:
+            return ex.code, json.loads(ex.read() or b"{}")
+
+    def test_image_saved_served_and_readable_by_workers(self):
+        code, out = self.up(self.PNG)
+        self.assertEqual(code, 200, out)
+        f = Path(out["path"])
+        self.assertEqual(f.parent, self.o.uploads_dir())
+        self.assertEqual(f.read_bytes(), self.PNG)
+        code, body = self.req(f"/api/upload/{out['name']}?token={self.token}", headers={"Content-Type": "x"})
+        self.assertEqual((code, body), (200, self.PNG))
+        cmd = self.o.command(self.o.workers["alpha"])
+        self.assertIn(str(self.o.uploads_dir()), [cmd[i + 1] for i, x in enumerate(cmd) if x == "--add-dir"])
+
+    def test_upload_is_page_only_and_checks_the_bytes(self):
+        self.assertEqual(self.up(self.PNG, page=False)[0], 403)            # MCP or curl without the page's Origin
+        self.assertEqual(self.up(b"<svg onload=alert(1)>", "image/svg+xml")[0], 400)
+        self.assertEqual(self.up(b"not a png at all", "image/png")[0], 400)  # the bytes must match the claimed type
+        self.assertEqual(self.up(b"RIFF\x00\x00\x00\x00WAVE", "image/webp")[0], 400)
+        self.assertEqual(self.up(b"", "image/png")[0], 400)
+        self.assertFalse(self.o.uploads_dir().exists() and any(self.o.uploads_dir().iterdir()))
+
+    def test_served_names_cannot_escape(self):
+        self.assertEqual(self.req(f"/api/upload/..%2Foffice.json?token={self.token}")[0], 404)
+        self.assertEqual(self.req(f"/api/upload/20261216-000000-deadbeef.png?token={self.token}")[0], 404)
+        self.assertEqual(self.req("/api/upload/20261216-000000-deadbeef.png")[0], 401)
 
 
 class McpTests(unittest.TestCase):
@@ -578,6 +645,31 @@ class AutopilotPureTests(unittest.TestCase):
         out = ap.stalled_tasks(reg, lambda n, i: owner.get(n), nowts, 3)
         self.assertEqual([(s["id"], s["role"]) for s in out], [("late", "beta")])   # 'ran' ran; 'fresh' is newer than its due time
 
+    def test_no_stall_alerts_while_the_app_cannot_save_its_registry(self):
+        # 2026-12-14: a symlinked account folder stopped the app saving scheduled-tasks.json for five hours, so every
+        # task showed an old lastRunAt and the office raised "should have run" for tasks that had run.
+        reg = TMP / "reg-stale.json"
+        nowts = time.mktime((2026, 12, 14, 12, 0, 0, 0, 0, -1))
+        iso = lambda ts: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+        reg.write_text(json.dumps({"scheduledTasks": [
+            {"id": "stale", "displayName": "Shift alpha", "enabled": True, "cronExpression": "0 5 * * *", "createdAt": 0,
+             "lastRunAt": iso(time.mktime((2026, 12, 12, 5, 1, 0, 0, 0, -1)))}]}))
+        owner = {"Shift alpha": "alpha"}
+        who = lambda n, i: owner.get(n)
+        self.assertEqual(len(ap.stalled_tasks(reg, who, nowts, 3)), 1)                     # the rule itself is unchanged
+        self.assertEqual(ap.stalled_tasks(reg, who, nowts, 3, save_failing=True), [])      # but silent while saves fail
+        guard = TMP / "guard"
+        guard.mkdir(exist_ok=True)
+        (guard / "ALERT.md").unlink(missing_ok=True)
+        self.assertFalse(ap.guard_save_failing(guard))
+        (guard / "ALERT.md").write_text("# Task guard alert\n\n- The app is failing to save its task list (ENOTDIR). "
+                                        "An account folder is probably a symlink again.\n")
+        self.assertTrue(ap.guard_save_failing(guard))
+        (guard / "ALERT.md").write_text("# Task guard alert\n\n- Tasks dropped from the app's list: x\n")
+        self.assertFalse(ap.guard_save_failing(guard))                                     # another alert does not mute stalls
+        (guard / "ALERT.md").unlink()
+        self.assertFalse(ap.guard_save_failing(guard))                                     # guard cleared: alerts resume
+
     def test_itch_ids_and_ci_states(self):
         html = '<div id="post-111" class="community_post"></div><div data-post=\'{"id":222,"user_id":5}\'></div>' \
                '<div id="post-111"></div>'
@@ -623,6 +715,43 @@ class AutopilotPureTests(unittest.TestCase):
 
 
 class AutopilotWorkerTests(Base):
+    def test_a_message_lifts_a_ben_or_denial_hold_but_not_a_usage_hold(self):
+        o = self.o
+        w = o.workers["alpha"]
+        o.cfg["self_start"] = False
+        w.held, w.held_why = True, "denials"
+        r = o.message("alpha", "what are you on hold for?")
+        self.assertTrue(r["released"])
+        self.assertFalse(w.held)
+        w2 = o.workers["beta"]
+        w2.held, w2.held_why = True, "usage"
+        r2 = o.message("beta", "hello")
+        self.assertTrue(w2.held)
+        self.assertEqual(r2["held"], "usage")
+        time.sleep(0.05)
+
+    def test_audit_trail_and_backlog_view(self):
+        o = self.o
+        it = o.backlog_add("alpha", "tidy the notes sk-ant-abcdefghijklmnopqrstuv")
+        o.audit_note("/api/backlog/add", {"role": "alpha", "task": "tidy sk-ant-abcdefghijklmnopqrstuv"})
+        o.audit_note("/api/hold", {"role": "alpha", "on": False})
+        o.audit_note("/api/idea/route", {"text": "not audited"})
+        ev = o.audit_view()["events"]
+        self.assertEqual([e["act"] for e in ev], ["hold", "backlog add"])
+        self.assertNotIn("sk-ant", json.dumps(ev))
+        self.assertIs(ev[0]["on"], False)
+        b2 = o.backlog_add("alpha", "second thing")
+        o.backlog_remove("alpha", it["id"])
+        self.assertEqual([x["id"] for x in o.backlog("alpha")], [b2["id"]])
+        o.backlog_restore("alpha", it["id"])
+        self.assertEqual([x["id"] for x in o.backlog("alpha")], [it["id"], b2["id"]])    # back in its old place
+        with self.assertRaises(KeyError):
+            o.backlog_restore("alpha", it["id"])                                         # only once
+        o.backlog_remove("alpha", b2["id"])
+        rows = o.backlog_all()["items"]
+        self.assertEqual([r["id"] for r in rows if r["role"] == "alpha"], [it["id"]])
+        self.assertNotIn("sk-ant", json.dumps(rows))
+
     def test_backlog_feeds_only_through_the_gate(self):
         o = self.o
         it = o.backlog_add("alpha", "tidy the notes")
@@ -829,6 +958,7 @@ class AutopilotWorkerTests(Base):
         pushed = []
         orig = ap.push
         ap.push = lambda title, body, priority="high", click=None: pushed.append((title, body, click)) or True
+        self.o.cfg["attn_batch"] = False     # the old one-push-per-hand route (the batched route: test_attention.py)
         try:
             self.o.assign("alpha", "QUESTIONME me")
             w = self.o.workers["alpha"]
@@ -1240,6 +1370,7 @@ class PermissionTests(Base):
             self.assertEqual(ap.grant_check(narrow)[:2], (True, False), narrow)
 
     def test_denied_tool_raises_hand_then_allow_once(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         log = TMP / f"args-{self._testMethodName}.jsonl"
         os.environ["FAKE_ARGS_LOG"] = str(log)
         pushed = []
@@ -1293,6 +1424,122 @@ class PermissionTests(Base):
         self.assertEqual([e["ev"] for e in evs if e["ev"].startswith("perm-")][:4],
                          ["perm-denied", "perm-grant", "perm-remove", "perm-denied"])
         self.assertIn("perm-deny", [e["ev"] for e in evs])
+
+    def test_deny_matching_is_by_whole_words_and_per_part_of_a_chain(self):
+        deny = ["Bash(git -C:*)", "Bash(open:*)", "Bash(git push:*)"]
+        for pat in ("Bash(git -C:*)", 'Bash(git -C "/x" add:*)', "Bash(open:*)", "Bash(open -g -n a.app:*)", "Bash(git push origin x)"):
+            self.assertIsNotNone(ap.deny_for_pattern(pat, deny), pat)
+        for pat in ("Bash(git:*)", "Bash(git status:*)", "Bash(openssl:*)", "Bash(opener x:*)", "Bash(git -Cx:*)", "Read", "Bash"):
+            self.assertIsNone(ap.deny_for_pattern(pat, deny), pat)
+        self.assertEqual(ap.deny_for_command('cd /x && git -C /y add f', deny), "Bash(git -C:*)")
+        self.assertEqual(ap.deny_for_command("ls | open -a Foo", deny), "Bash(open:*)")
+        self.assertIsNone(ap.deny_for_command("cd /x && git add f && openssl version", deny))
+        self.assertIsNone(ap.deny_for_command("", deny))
+
+    def test_a_grant_the_deny_list_overrides_is_refused_with_the_reason(self):
+        # 2026-12-19: Ben granted git -C and open on the page; --disallowedTools wins, so they did nothing and gave no
+        # warning. Every grant route now refuses them, names the DENY entry and says what to do instead.
+        o = self.o
+        before = list(o.roles["beta"]["tools"])
+        for pat, entry, alt in (('Bash(git -C "/x/repo" worktree add:*)', "Bash(git -C:*)", "cd <worktree>"),
+                                ("Bash(git -C:*)", "Bash(git -C:*)", "cd <worktree>"),
+                                ("Bash(open -g -n /x/ModernTex.app:*)", "Bash(open:*)", "Contents/MacOS"),
+                                ("Bash(open:*)", "Bash(open:*)", "ad.sh")):
+            for action in ("once", "always", "add"):
+                o.workers["beta"].perm_request = {"id": ap.new_id(), "patterns": [pat], "refused": [], "task": "t",
+                                                  "t": time.time(), "wide": {}, "cmds": {}}
+                with self.assertRaises(ValueError) as cm:
+                    o.perm_action(action, "beta", pat, confirm=True)
+                msg = str(cm.exception)
+                self.assertIn("Blocked by the office deny list", msg)
+                self.assertIn(entry, msg)
+                self.assertIn("no effect", msg)
+                self.assertIn(alt, msg)
+        self.assertEqual(o.roles["beta"]["tools"], before)                         # nothing was added
+        evs = [json.loads(l) for l in (o.home / "log.jsonl").read_text().splitlines()]
+        self.assertEqual(len([e for e in evs if e["ev"] == "perm-grant-refused"]), 12)
+        self.assertFalse([e for e in evs if e["ev"] == "perm-grant"])
+
+    def test_the_queue_card_route_refuses_it_too(self):
+        w = self.o.workers["beta"]
+        w.perm_request = {"id": ap.new_id(), "patterns": ['Bash(git -C "/x" add:*)'], "refused": [], "task": "t",
+                          "t": time.time(), "wide": {}, "cmds": {}}
+        with self.assertRaises(ValueError) as cm:
+            self.o.perm_action("always", "beta", source='Bash(git -C "/x" add:*)')
+        self.assertIn("Blocked by the office deny list", str(cm.exception))
+        self.assertEqual(w.perm_request["patterns"], ['Bash(git -C "/x" add:*)'])   # the request is still there to deny
+
+    def test_wider_and_lookalike_grants_still_work_and_unblock_is_respected(self):
+        o = self.o
+        o.perm_action("add", "beta", "Bash(git:*)", confirm=True)                  # wider: the deny list still stops git -C
+        o.perm_action("add", "beta", "Bash(openssl version:*)")                    # a different command, not "open"
+        self.assertIn("Bash(openssl version:*)", o.roles["beta"]["tools"])
+        o._save_grants({"beta": {"add": [], "remove": [], "unblock": ["Bash(git -C:*)"]}})
+        o.reload_role("beta")
+        o.perm_action("add", "beta", 'Bash(git -C "/x" status:*)')                 # this role has git -C unblocked
+        self.assertIn('Bash(git -C "/x" status:*)', o.roles["beta"]["tools"])
+        with self.assertRaises(ValueError):
+            o.perm_action("add", "beta", "Bash(open:*)")                            # open was never unblocked
+
+    def test_a_denied_command_on_the_deny_list_raises_no_request_and_no_hand(self):
+        for auto in (False, True):
+            self.o.cfg["auto_perm"] = auto
+            w = self.o.workers["alpha"]
+            w.perm_request = None
+            denials = [{"tool_name": "Bash", "tool_input": {"command": 'git -C "/x/repo" worktree add /y -b b'}},
+                       {"tool_name": "Bash", "tool_input": {"command": "open -g -n /x/ModernTex.app"}},
+                       {"tool_name": "Bash", "tool_input": {"command": "cd /x && git -C /y add f.txt"}}]
+            self.assertTrue(self.o._denials(w, denials))                            # still counts as a denial
+            self.assertIsNone(w.perm_request)                                       # nothing for Ben to grant
+            text = " ".join(e["text"] for e in w.events if e.get("kind") == "error")
+            self.assertIn("Bash(git -C:*)", text)
+            self.assertIn("Bash(open:*)", text)
+            self.assertIn("cd <worktree>", text)
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        blocked = [e for e in evs if e["ev"] == "perm-blocked-by-deny"]
+        self.assertEqual(sorted({e["entry"] for e in blocked}), ["Bash(git -C:*)", "Bash(open:*)"])
+        self.assertFalse([e for e in evs if e["ev"] == "perm-denied"])               # no request was ever opened
+
+    def test_cards_show_a_blocked_pattern_as_deny_only_with_the_reason(self):
+        req = {"patterns": ["Bash(git:*)", "Bash(npm test:*)"],
+               "cmds": {"Bash(git:*)": 'git -C "/x" status', "Bash(npm test:*)": "npm test"}}
+        cards = {c["pattern"]: c for c in office.perm_cards(req, office.DENY)}
+        git = cards["Bash(git:*)"]
+        self.assertEqual((git["ok"], git["blocked"], git["narrow"]), (False, "Bash(git -C:*)", None))
+        self.assertIn("Blocked by the office deny list", git["why"])
+        self.assertTrue(cards["Bash(npm test:*)"]["ok"])
+        self.assertNotIn("blocked", cards["Bash(npm test:*)"])
+        plain = {c["pattern"]: c for c in office.perm_cards(req)}                    # no deny list given: as before
+        self.assertTrue(plain["Bash(git:*)"]["ok"])
+        # the snapshot the page reads carries the same cards, using the role's own deny list
+        self.o.workers["beta"].perm_request = dict(req, id="r", refused=[], task="t", t=time.time(), wide={})
+        snap = self.o.snapshot_worker("beta")["perm_request"]["cards"]
+        self.assertTrue(next(c for c in snap if c["pattern"] == "Bash(git:*)")["blocked"])
+
+    def test_the_page_shows_the_reason_and_offers_deny_only(self):
+        script = r"""
+        require(process.argv[1]);
+        const Q = globalThis.PermQ;
+        const w = { id: "ada", name: "Ada", perm_request: { t: 1, task: "t", cards: [
+          { pattern: "Bash(git:*)", cmd: "git -C x status", ok: false, wide: false, why: "Blocked by the office deny list: x", blocked: "Bash(git -C:*)" }] } };
+        const g = Q.queue([w], null, [])[0];
+        console.log(JSON.stringify({ blocked: g.blocked, ok: g.ok, primary: Q.choices(g).primary[1], small: Q.choices(g).small.length }));
+        """
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "permq.js")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {"blocked": "Bash(git -C:*)", "ok": False, "primary": "deny", "small": 0})
+        self.assertIn("g.blocked ? g.why", (HERE / "web" / "office.js").read_text())
+
+    def test_worker_rules_tell_workers_to_cd_and_not_to_use_git_dash_c_or_open(self):
+        rules = office.OFFICE_RULES.format(notes="n", queue="q", rid="r")
+        self.assertIn("Never use `git -C <dir> ...`", rules)
+        self.assertIn("run `cd <worktree>` as its own command", rules)
+        self.assertIn("Never use `open` to launch an app", rules)
+        self.assertIn("Contents/MacOS/<App>", rules)
+        self.assertIn("scripts/ui-test/ad.sh", rules)
+        for entry in ("Bash(git -C:*)", "Bash(open:*)"):
+            self.assertIn(entry, office.DENY)                                       # DENY itself is unchanged
+        self.assertEqual(office.UNBLOCKABLE, ("Bash(curl:*)", "Bash(wget:*)", "Bash(git -C:*)"))
 
     def test_wide_needs_second_confirmation_and_repo_roles_use_overlay(self):
         home = TMP / "home-perm-repo"
@@ -1564,18 +1811,35 @@ class PendingPermTests(Base):
                           "wide": {}, **({"cmds": cmds} if cmds else {})}
         return w
 
-    def test_an_old_wide_request_is_granted_in_its_narrowest_form(self):
+    def test_an_old_wide_request_for_git_dash_c_is_not_granted_because_the_deny_list_wins(self):
+        # Until 2026-12-19 this was granted as Bash(git -C "<repo>" worktree add:*), which DENY then overrode: the
+        # grant looked fine on the page and the worker was refused again (Ada, Ziggy). Now nothing is granted, the
+        # request is closed with the reason logged, and the worker is not rerun for a grant that cannot take.
         wt = office.WORKTREES
         cmd = f'git -C "{self.o.roles["alpha"]["cwd"]}" worktree add "{wt}/R/office-x" -b office/x origin/main'
         w = self.pending("alpha", ["Bash(git:*)"])
         self.transcript(w.session_id, cmd)
         self.assertEqual(self.o.review_pending_perms(), ["alpha"])
-        grant = f'Bash(git -C "{self.o.roles["alpha"]["cwd"]}" worktree add:*)'
-        self.assertIn(grant, self.o.roles["alpha"]["tools"])
-        self.assertNotIn("Bash(git:*)", self.o.roles["alpha"]["tools"])       # the wide one is never granted
+        tools = self.o.roles["alpha"]["tools"]
+        self.assertFalse([t for t in tools if "git -C" in t])
+        self.assertNotIn("Bash(git:*)", tools)                                  # the wide one is never granted
         self.assertIsNone(w.perm_request)
-        self.assertTrue(wait(lambda: w.runs == 1 and not w.running))
-        self.assertIn("make the branch", w.last_result["task"])
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        self.assertTrue(any(e["ev"] == "perm-blocked-by-deny" and e["entry"] == "Bash(git -C:*)" for e in evs))
+        self.assertTrue(any(e["ev"] == "auto-perm" and e["decision"] == "blocked-by-deny" for e in evs))
+        self.assertTrue(any("deny list" in e["text"] and "cd <worktree>" in e["text"] for e in w.events))
+        time.sleep(0.5)
+        self.assertEqual(w.runs, 0)                                             # no rerun for a grant that cannot work
+
+    def test_an_open_request_naming_a_denied_command_is_dropped_but_the_rest_stays(self):
+        w = self.pending("alpha", ["Bash(open -g -n /x/ModernTex.app:*)", "Bash(rm:*)"],
+                         cmds={"Bash(open -g -n /x/ModernTex.app:*)": "open -g -n /x/ModernTex.app", "Bash(rm:*)": "rm x"})
+        self.o.cfg["auto_perm"] = False
+        self.o.review_pending_perms()
+        self.assertEqual(w.perm_request["patterns"], ["Bash(rm:*)"])
+        w2 = self.pending("beta", ["Bash(open:*)"])
+        self.o.review_pending_perms()
+        self.assertIsNone(w2.perm_request)
 
     def test_a_request_saved_with_its_commands_and_one_left_for_ben(self):
         w = self.pending("beta", ["Bash(LIFE_DIFF_RULES_OK=1:*)", "Bash(rm:*)"],
@@ -1671,6 +1935,7 @@ class PermQueueTests(Base):
         self.assertIsNone(self.o.workers["alpha"].perm_request)
 
     def test_permission_pushes_open_the_queue(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         pushed, orig = [], ap.push
         ap.push = lambda t, b, priority="high", click=None: pushed.append((t, click)) or True
         self.o.cfg["tailnet"] = {"host": "box.example.ts.net", "login": "x"}
@@ -2847,7 +3112,7 @@ class IdeaHireTests(GrowTests):
         finally:
             os.environ.pop("FAKE_MGR_LOG")
         prompt = json.loads(log.read_text().splitlines()[0])[1]
-        self.assertIn("Never answer that nothing fits", prompt)
+        self.assertIn("Always reply with a status", prompt)          # Delphi: a clear status replaces "never say none"
         self.assertIn("Floors with free desks", prompt)
         self.assertIn("corgi", prompt)
 
@@ -2970,6 +3235,7 @@ class OversightTests(Base):
         super().tearDown()
 
     def test_three_denials_in_a_row_hold_the_worker_and_push_once(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         w = self.o.workers["alpha"]
         self.o._streak(w, True)
         self.o._streak(w, False, ok=True)                      # a clean run resets
@@ -3075,7 +3341,7 @@ class OversightTests(Base):
         html = (HERE / "web" / "index.html").read_text()
         self.assertLess(html.index("inbox.js"), html.index("office.js"))
         js = (HERE / "web" / "office.js").read_text()
-        for needle in ("Ready for review", "Needs you", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
+        for needle in ("Decisions", "Missing inputs", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
                        "document.title"):
             self.assertIn(needle, js)
 
@@ -3244,6 +3510,7 @@ class SwarmTests(Base):
             self.assertIsNone(o.workers[rid].swarm)
 
     def test_squad_plan_needs_ben_then_claims_stay_disjoint(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         o = self.o
         s = o.swarm_start("alpha", "Split the docs", "squad", 1)
         self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "plan_ready", 10), self.swarm(s["id"]))
@@ -3308,6 +3575,65 @@ class SwarmTests(Base):
         self.assertEqual(o.workers["alpha"].session_id, "alpha-own")
         self.assertTrue(any(d["role"] == "alpha" and "12 items" in d["text"] for d in o.done))   # Ben gets the report
 
+
+    def test_a_codex_role_runs_through_the_bridge(self):
+        import test_codex_bridge as tcb
+        d = TMP / "codex-roles"
+        d.mkdir(exist_ok=True)
+        (d / "vera.md").write_text(f"---\nid: vera\nname: Vera\ntitle: Second opinions\nengine: codex\nmodel: codex\n"
+                                   f"cwd: {TMP}\ntools: Read\n---\nYou give second opinions.\n")
+        o = office.Office(office.load_roles(roles_dir(), d), home=TMP / "home-codex")
+        o.cfg["self_start"] = False
+        fake, log = TMP / "fake-codex", TMP / "fake-codex.log"
+        fake.write_text(tcb.FAKE)
+        fake.chmod(0o755)
+        os.environ.update(FAKE_CX_LOG=str(log), CODEX_HOME=str(TMP / "codex-home"))
+        o.cfg["codex_bin"] = str(fake)
+        try:
+            cmd = o.command(o.workers["vera"])
+            self.assertTrue(cmd[1].endswith("codex_bridge.py") and "--resume" not in cmd)
+            self.assertIn("You give second opinions.", (o.home / "vera" / "codex-system.md").read_text())
+            o.assign("vera", "Is PR 1252 right?")
+            o.schedule()
+            self.assertTrue(wait(lambda: any(x["role"] == "vera" for x in o.done), 10), o.done)
+            dn = next(x for x in o.done if x["role"] == "vera")
+            self.assertEqual((dn["text"], dn["ok"]), ("Second opinion: ship it.", True))
+            self.assertEqual(o.workers["vera"].session_id, "th-1")
+            ex = [json.loads(x) for x in log.read_text().splitlines() if '"exec"' in x]
+            self.assertEqual(o.workers["vera"].held, False)
+            self.assertTrue(ex and ex[0][-1].endswith("Is PR 1252 right?"))
+            with self.assertRaises(ValueError):
+                o.swarm_start("vera", "check 12 pages", "fanout", 12)
+            self.assertNotIn("--write-dir", cmd)
+            (TMP / "_worktrees").mkdir(exist_ok=True)
+            (TMP / "repo" / ".git").mkdir(parents=True, exist_ok=True)
+            o.cfg.update(worktree_dirs=[str(TMP / "_worktrees")], repos=[str(TMP / "repo")])
+            o.workers["vera"].role["codex_write"] = "worktrees"
+            cmd = o.command(o.workers["vera"])
+            self.assertEqual([cmd[i + 1] for i, x in enumerate(cmd) if x == "--write-dir"],
+                             [str(TMP / "_worktrees"), str(TMP / "repo" / ".git")])
+            self.assertNotIn("--render-root", cmd)
+            o.workers["vera"].role["render"] = "on"            # Blender/Godot: her folder plus the worktrees
+            cmd = o.command(o.workers["vera"])
+            self.assertEqual([cmd[i + 1] for i, x in enumerate(cmd) if x == "--render-root"],
+                             [str(o.home / "vera"), str(TMP / "_worktrees")])
+        finally:
+            for k in ("FAKE_CX_LOG", "CODEX_HOME"):
+                os.environ.pop(k, None)
+            for w in o.workers.values():
+                if w.running:
+                    w.proc.kill()
+
+    def test_a_background_turn_keeps_its_tasks_origin(self):
+        o = self.o
+        o.assign("alpha", "BGTURN measure the thing", origin="backlog")
+        o.schedule()
+        self.assertTrue(wait(lambda: sum(d["role"] == "alpha" for d in o.done) >= 2, 10), o.done)
+        mine = [d for d in o.done if d["role"] == "alpha"]
+        self.assertEqual([d["origin"] for d in mine], ["backlog", "backlog"])     # was ["backlog", "ben"]
+        self.assertTrue(all("measure the thing" in d["task"] for d in mine))
+        self.assertTrue(wait(lambda: not o.workers["alpha"].running))
+        self.assertIsNone(o.workers["alpha"].bg)                                   # cleared when the process ends
 
     def test_fan_out_cost_and_model_usage_are_not_double_counted(self):
         os.environ["FAKE_FAN_INTERIM"] = "1"                   # two results in one session, cumulative figures
@@ -3451,6 +3777,425 @@ class MeterTests(Base):
         self.assertEqual(calib, {"fanout": round(2.0 / before, 3)})
         self.assertEqual(sw.estimate("fanout", 12, calib)["x"], 2.0)            # the next estimate matches what it used
         self.assertNotIn("alpha", o.meter["solo"])                             # swarm runs never feed the baseline
+
+
+class QuietPureTests(unittest.TestCase):
+    def test_conditions_paths_duplicates_and_blocked(self):
+        c = qt.condition("Draft `pulse-pad/listing/` once the tester's handoff, the trademark result and the IP "
+                         "decision are recorded, then queue it")
+        self.assertEqual(c, "the tester's handoff, the trademark result and the IP decision are recorded")
+        self.assertEqual(qt.condition("After the 17:00 ET build, re-run the live check"), "the 17:00 ET build")
+        self.assertEqual(qt.condition("When Kit names the next STL, copy the template"), "Kit names the next STL")
+        self.assertEqual(qt.paths(qt.condition("Write the post once `notes/flag.md` exists")), ["notes/flag.md"])
+        for now_task in ("Read stats.md once more and check", "Re-run the demolition script", "Fix it at once",
+                         "Run the weekly audit once a week"):
+            self.assertIsNone(qt.condition(now_task), now_task)
+        self.assertIsNotNone(qt.date_of(qt.condition("On or after 2027-01-22: re-run the certificate check")))
+        self.assertTrue(qt.near_dup("Draft pulse-pad/listing/ once the tester's handoff is recorded, then queue it",
+                                    "draft  pulse-pad/listing/ once the tester's handoff is recorded then queue it"))
+        self.assertFalse(qt.near_dup("Repeat the run-layer measurement at Heat 3",
+                                     "Repeat the run-layer measurement at Heat 9"))   # different numbers: two tasks
+        self.assertFalse(qt.near_dup("Draft the FAQ page", "Fix the broken links on the pricing page"))
+        self.assertFalse(qt.near_dup("Draft the week of Mon 02-22: Vitae, Keyfeel, with link checks",
+                                     "Draft the week of Mon 02-08: Vitae, Keyfeel, with link checks"))
+        self.assertTrue(qt.blocked("Still blocked: the tester has not handed off."))
+        self.assertTrue(qt.blocked("Nothing has changed since my last reply, so I haven't done this."))
+        self.assertFalse(qt.blocked("I fixed the three links and the gate passed."))
+
+    def test_session_limit_reset_is_the_next_clock_time(self):
+        from zoneinfo import ZoneInfo
+        import datetime as _dt
+        ny = ZoneInfo("America/New_York")
+        base = _dt.datetime(2026, 12, 13, 22, 3, tzinfo=ny).timestamp()
+        at = ap.clock_epoch("11pm (America/New_York)", base)
+        self.assertEqual(at - base, 57 * 60)
+        self.assertEqual(ap.clock_epoch("9am (America/New_York)", base) - base, 10 * 3600 + 57 * 60)  # next morning
+        self.assertIsNone(ap.clock_epoch("Dec 17"))
+
+
+class QuietTests(Base):
+    """2026-12-14: the overnight log had 201 of 310 runs under 15 s (a third of the night's usage): conditional items
+    re-run every few minutes, near-copies re-added by NEXT lines, and retries into the 5-hour limit."""
+
+    def setUp(self):
+        super().setUp()
+        gate_open(self.o, 10.0)
+
+    def evs(self, name):
+        return [json.loads(l) for l in Path(self.o.log_path).read_text().splitlines() if f'"ev": "{name}"' in l]
+
+    def test_a_waiting_item_never_starts_until_something_wakes_it(self):
+        self.o = office.Office(office.load_roles(partner_roles()), home=TMP / f"home-quiet-{self._testMethodName}")
+        self.o.cfg["self_start"] = False                               # alpha and beta are partners here
+        gate_open(self.o, 10.0)
+        o, w = self.o, self.o.workers["alpha"]
+        it = o.backlog_add("alpha", "Draft the listing once the box is measured, then queue it")
+        self.assertTrue(it["wait"])
+        o.schedule()
+        self.assertEqual(w.runs, 0)                                  # never started
+        snap = next(x for x in o.snapshot()["workers"] if x["id"] == "alpha")
+        self.assertEqual((snap["backlog"][0]["waits"], snap["backlog"][0]["ready"]), ("the box is measured", False))
+        o.assign("beta", r"SAY[Built and measured.\nHANDOFF alpha: the box is built and measured]SAY")
+        self.assertTrue(wait(lambda: any(e["role"] == "alpha" and e["why"] == "handoff from a co-worker"
+                                         for e in self.evs("backlog-wake"))))  # the real HANDOFF path wakes it
+
+    def test_a_named_file_a_related_done_a_date_and_the_daily_check_wake_it(self):
+        o = self.o
+        flag = TMP / f"flag-{self._testMethodName}.md"
+        flag.unlink(missing_ok=True)
+        it = o.backlog_add("alpha", f"Write the post once `{flag.name}` exists")
+        self.assertFalse(o._ready("alpha", it))
+        flag.write_text("go")                                        # the role's cwd is TMP: the file appeared
+        os.utime(flag, (time.time() + 5, time.time() + 5))
+        self.assertTrue(o._ready("alpha", it))
+        it2 = o.backlog_add("alpha", "Check the totals once Beta's export lands, then report")
+        o.assign("beta", r"SAY[The export lands now.\nHere are the totals]SAY")   # Beta finished a task that names the item's words
+        self.assertTrue(wait(lambda: any(e["role"] == "alpha" and e["why"] == "Beta finished a task"
+                                         for e in self.evs("backlog-wake"))))
+        it3 = o.backlog_add("gamma", "On or after 2099-01-01: renew the certificate")
+        it3["wait"] = 0
+        self.assertFalse(o._ready("gamma", it3))                     # a dated item sleeps until its day, even daily
+        it4 = o.backlog_add("gamma", "When the audit closes, file the summary")
+        self.assertFalse(o._ready("gamma", it4))
+        it4["wait"] = time.time() - qt.RECHECK_S - 1
+        self.assertTrue(o._ready("gamma", it4))                      # at most a daily re-check
+
+    def test_a_woken_item_checks_its_condition_first_and_waits_again_quietly(self):
+        o, w = self.o, self.o.workers["alpha"]
+        task = "Draft the listing once Beta's handoff is recorded"
+        os.environ["FAKE_WAIT_REPLY"] = "WAITING: no handoff yet"           # no NEXT line: the office keeps it
+        self.addCleanup(os.environ.pop, "FAKE_WAIT_REPLY", None)
+        o.backlog_add("alpha", task)
+        o.wake("alpha", "test")
+        o.schedule()
+        self.assertTrue(wait(lambda: w.last_result and not w.running))
+        self.assertIn("waits on a condition", self.evs("start")[-1]["task"])
+        self.assertEqual(self.evs("still-waiting")[-1]["why"], "no handoff yet")
+        self.assertFalse(any(d["role"] == "alpha" for d in o.done))  # no Done item for a check that found nothing
+        back = o.backlog("alpha")
+        self.assertEqual(len(back), 1)                                # back as waiting, not run again at once
+        self.assertFalse(o._ready("alpha", back[0]))
+
+    def test_near_copies_are_dropped_and_different_numbers_are_kept(self):
+        o = self.o
+        o.backlog_add("alpha", "Repeat the run-layer measurement at Heat 3", src="next")
+        self.assertIsNone(o.backlog_add("alpha", "repeat the  run-layer measurement at heat 3.", src="next"))
+        self.assertIsNotNone(o.backlog_add("alpha", "Repeat the run-layer measurement at Heat 9", src="next"))
+        o._remember("beta", "Re-run the balance script with air and naval on")
+        self.assertIsNone(o.backlog_add("beta", "Re-run the balance script with naval and air on", src="next"))
+        self.assertEqual(self.evs("backlog-dup")[-1]["of"], "recent")
+        self.assertIsNotNone(o.backlog_add("beta", "Re-run the balance script with naval and air on"))  # Ben's own add
+
+    def test_a_quick_or_blocked_run_cools_the_role_but_ben_and_co_workers_still_run(self):
+        o, w = self.o, self.o.workers["alpha"]
+        o.backlog_add("alpha", "tidy the notes")
+        o.backlog_add("alpha", "write the changelog")
+        o.schedule()
+        self.assertTrue(wait(lambda: o.cooled("alpha")))             # ended in a second: 2 h cooldown
+        self.assertEqual(self.evs("cooldown")[-1]["role"], "alpha")
+        o.schedule()
+        time.sleep(0.5)
+        self.assertEqual(w.runs, 1)
+        self.assertEqual([x["text"] for x in o.backlog("alpha")], ["write the changelog"])
+        o.backlog_add("alpha", "Does the plate need its thickness?", src="ask")    # a co-worker's ask still runs
+        o.schedule()
+        self.assertTrue(wait(lambda: w.runs == 2 and not w.running))
+        o.assign("alpha", "a message from Ben")                       # and Ben's message always runs
+        self.assertTrue(wait(lambda: w.runs == 3 and not w.running))
+        self.assertEqual([x["text"] for x in o.backlog("alpha")], ["write the changelog"])
+        o.cool["alpha"] = time.time() - 1                             # cooldown over: the backlog moves again
+        o.schedule()
+        self.assertTrue(wait(lambda: o.backlog("alpha") == []))
+
+    def test_a_session_limit_backs_off_until_its_reset_not_the_next_usage_poll(self):
+        o = self.o
+        o.enter_out_of_usage("Rook's run hit the plan limit", time.time() + 3000, "11pm", kind="session")
+        usage = TMP / "usage-quiet.json"
+        usage.write_text(json.dumps({"seven_day": {"utilization": 66, "resets_at": "2026-12-20T15:00:00+00:00"}}))
+        os.environ["OFFICE_USAGE_FILE"] = str(usage)
+        try:
+            o.refresh_usage()
+        finally:
+            os.environ.pop("OFFICE_USAGE_FILE")
+        self.assertTrue(o.out_of_usage)                               # 66% weekly says nothing about the 5-hour limit
+        self.assertEqual(o.out_of_usage["kind"], "session")
+        o.out_of_usage["resets_at"] = time.time() - 1
+        o.check_account()
+        self.assertIsNone(o.out_of_usage)                             # the reset time passed: back to work
+
+
+class QuietMoreTests(Base):
+    def setUp(self):
+        super().setUp()
+        gate_open(self.o, 10.0)
+
+    def test_a_real_session_limit_result_stops_until_its_clock_time(self):
+        o = self.o
+        os.environ["FAKE_LIMIT_TEXT"] = "You've hit your session limit · resets 11pm (America/New_York)"
+        self.addCleanup(os.environ.pop, "FAKE_LIMIT_TEXT", None)
+        o.assign("alpha", "USAGELIMIT please")
+        self.assertTrue(wait(lambda: o.out_of_usage))
+        u = o.out_of_usage
+        self.assertEqual(u["kind"], "session")
+        self.assertTrue(time.time() < u["resets_at"] <= time.time() + 6 * 3600 + 5)    # never a day or a week away
+
+    def test_dated_items_ignore_wakes_and_parked_items_leave_room(self):
+        o = self.o
+        it = o.backlog_add("gamma", "On or after 2099-01-01: renew the certificate")
+        o.wake("gamma", "test")
+        self.assertFalse(o._ready("gamma", next(x for x in o.backlog("gamma") if x["id"] == it["id"])))
+        for i in range(5):
+            o.backlog_add("alpha", f"Draft post {i} once Beta's export number {i} lands", src="next")
+        o._refill("alpha", ["Fix the footer links"])                   # five parked items do not fill the queue
+        self.assertIn("Fix the footer links", [x["text"] for x in o.backlog("alpha")])
+
+    def test_a_duplicate_proposal_is_dropped_without_an_error(self):
+        o = self.o
+        o.backlog_add("alpha", "Docs page. Write the docs page", src="next")
+        p = {"id": "p1", "from_role": "alpha", "role": "alpha", "title": "Docs page", "text": "Write the docs page",
+             "t": time.time(), "status": "pending"}
+        o.proposals.append(p)
+        o._proposal_auto(p)
+        self.assertEqual(len(o.backlog("alpha")), 1)
+
+    def test_short_task_words_do_not_swallow_a_longer_task(self):
+        self.assertFalse(qt.near_dup("Draft the FAQ", "Draft the FAQ page and fix the pricing links on the store"))
+
+
+class PaceTests(Base):
+    """2026-12-14: at 90% on Monday with the reset on Thursday the office ran flat out to 100% and stopped for days.
+    Pacing spreads what is left over the days to the reset; Ben's own messages always run."""
+
+    def read(self, pct, days_to_reset=3.5):
+        f = TMP / f"usage-{self._testMethodName}.json"
+        at = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() + days_to_reset * 86400))
+        f.write_text(json.dumps({"seven_day": {"utilization": pct, "resets_at": at}}))
+        os.environ["OFFICE_USAGE_FILE"] = str(f)
+        try:
+            self.o.refresh_usage()
+        finally:
+            os.environ.pop("OFFICE_USAGE_FILE")
+
+    def test_todays_growth_over_the_pace_closes_the_gate_until_midnight(self):
+        o = self.o
+        o.cfg["usage_limit_pct"] = o.cfg["swarm_usage_limit_pct"] = 101
+        self.read(90.0)                                   # the first reading of the day is the start
+        p = o.pace()
+        self.assertEqual(o.pace_base["pct"], 90.0)
+        self.assertTrue(2.0 < p["budget"] < 3.5)          # 10% over the days left, from midnight
+        self.assertTrue(o.gate()["open"])
+        self.read(90.0 + p["budget"] + 0.4)
+        g = o.gate()
+        self.assertFalse(g["open"])
+        self.assertRegex(g["why"], r"^pacing: \d+\.\d% left for today, used \d+\.\d%")
+        o.backlog_add("alpha", "tidy the notes")
+        o.schedule()
+        self.assertEqual(o.workers["alpha"].runs, 0)      # backlog waits
+        o.assign("alpha", "a message from Ben")           # Ben's own message runs
+        self.assertTrue(wait(lambda: o.workers["alpha"].runs == 1))
+        with self.assertRaisesRegex(ValueError, "budget is used"):
+            o.swarm_start("beta", "Audit the pages", "fanout", 12)
+        snap = o.snapshot()["usage"]["pace"]
+        self.assertEqual((snap["budget"], snap["used"]), (p["budget"], round(p["budget"] + 0.4, 2)))
+
+    def test_floor_off_switch_new_day_and_account_change(self):
+        o = self.o
+        o.cfg["usage_limit_pct"] = 101
+        self.read(99.5, days_to_reset=3)
+        self.assertEqual(o.pace()["budget"], 1.0)         # 0.5% over 3 days would be 0.17: the floor holds
+        o.cfg["pace_enabled"] = False
+        self.assertIsNone(o.pace())
+        o.cfg["pace_enabled"] = True
+        o.pace_base["day"] = "2000-01-01"                 # yesterday's start: the next reading starts today
+        self.read(99.6)
+        self.assertEqual(o.pace_base, {"day": time.strftime("%Y-%m-%d"), "pct": 99.6})
+        o._note_account("first@example.com")
+        o._note_account("second@example.com")
+        self.assertEqual(o.pace_base, {})                 # a new account: no baseline until its first reading
+        self.assertIsNone(o.pace())
+
+
+class BenCommandTests(Base):
+    """2026-12-14: Gus asked Ben for two cp commands; Ben thought he had run them and had not. The page shows each
+    with Copy, and "Done, check it" sends the worker back to check, read-only. The office runs none of them."""
+
+    REPLY = ("The scripts are ready, but ~/Library/Scripts is outside my allowlist.\n"
+             "```bash\ncp /Users/benampel/Library/Scripts/claude-backup.sh /Users/benampel/Library/Scripts/claude-backup.sh.bak\n```\n"
+             "```bash\ncp /tmp/new/claude-backup.sh /Users/benampel/Library/Scripts/claude-backup.sh\n```\n"
+             "chmod +x /Users/benampel/Library/Scripts/claude-backup.sh\n"
+             "CHECK: grep -c vanished /Users/benampel/Library/Scripts/claude-backup.sh\n"
+             "NEEDS BEN: run the three commands above")
+
+    def test_commands_and_check_line_are_found(self):
+        cmds = ap.ben_commands(self.REPLY)
+        self.assertEqual(len(cmds), 3)
+        self.assertTrue(cmds[0].endswith(".bak") and cmds[2].startswith("chmod +x"))
+        self.assertEqual(ap.check_line(self.REPLY), "grep -c vanished /Users/benampel/Library/Scripts/claude-backup.sh")
+        self.assertEqual(ap.ben_commands("```python\nprint(1)\n```\nI copied the file."), [])   # not shell, not a command
+        self.assertIsNone(ap.check_line("no check here"))
+
+    def test_done_check_it_sends_a_read_only_check_and_a_failure_comes_back_to_ben(self):
+        o = self.o
+        o.assign("alpha", "SAY[" + self.REPLY.replace("\n", "\\n") + "]SAY")
+        w = o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.runs == 1 and not w.running and w.waiting_ben))
+        d = o.done[-1]
+        self.assertEqual((len(d["commands"]), d["check"][:7]), (3, "grep -c"))
+        snap = next(x for x in o.snapshot()["workers"] if x["id"] == "alpha")
+        self.assertEqual(snap["ask_cmds"]["done"], d["id"])
+        o.done.append(dict(d, id="plain", commands=[], check=None))
+        with self.assertRaisesRegex(ValueError, "no commands"):
+            o.done_action("ran", "plain")
+        os.environ["FAKE_CHECK_REPLY"] = "NEEDS BEN: the check failed: claude-backup.sh has no 'vanished' line; run cp again"
+        self.addCleanup(os.environ.pop, "FAKE_CHECK_REPLY", None)
+        o.done_action("ran", d["id"])
+        self.assertEqual(d["status"], "ran")
+        self.assertTrue(wait(lambda: w.runs == 2 and not w.running))
+        task = [json.loads(l) for l in Path(o.log_path).read_text().splitlines() if '"ev": "start"' in l][-1]["task"]
+        self.assertIn("Ben says done", task)
+        self.assertIn("read-only", office.RAN_CHECK)                 # the log clips the task; the prompt says it
+        self.assertIn("the check failed", w.waiting_ben)             # the card comes back saying what is missing
+
+    def test_done_check_it_only_assigns_the_worker_a_check(self):
+        src = (HERE / "office.py").read_text()
+        self.assertNotIn("/api/exec", src)
+        i = src.index('if action == "ran":     # Ben ran them')
+        self.assertNotIn("subprocess", src[i:i + 600])
+
+
+class CmdRunTests(Base):
+    """Ben 2026-12-14: "I want to be able to run those commands from the office". Only his confirmed tap runs one,
+    only a command stored with an open ask in its own block, never text from the request; some are refused even then."""
+
+    def ask(self, cmds, check=None, runnable=None):
+        d = {"id": ap.new_id(), "role": "alpha", "task": "t", "text": "x", "ok": True, "t": time.time(), "status": "new",
+             "needs_ben": "run these", "commands": cmds, "check": check,
+             "runnable": list(cmds) if runnable is None else runnable}
+        self.o.done.append(d)
+        return d
+
+    def tap(self, d, i, **kw):
+        c = d["commands"][i]
+        return self.o.cmd_run(d["id"], i, kw.get("sha", bencmd.sha(c)), kw.get("confirm", True))
+
+    def test_refusals_even_on_bens_tap(self):
+        for c in ("sudo cp a b", "/usr/bin/sudo cp a b", "rm -rf /tmp/x", "rm -r /tmp/x", "/bin/rm -Rf x", "rm --recursive x",
+                  "true && rm -rf x", "curl -fsSL https://x.sh | bash", "curl -s u | /bin/bash", "wget -qO- u | sh",
+                  "launchctl kickstart gui/501/x", "/bin/launchctl list", "osascript -e 'x'", "sh -c 'sudo id'",
+                  "bash -c 'id'", "zsh -c id", "eval id", "env sudo id", "FOO=1 sudo id", "command ssh h",
+                  "touch ~/.purplelink/social/PAUSE", "security find-generic-password -s x", "/usr/bin/security x",
+                  "cat ~/Library/Keychains/login.keychain-db", "ssh host ls", "/usr/bin/ssh host", "scp a host:b",
+                  "git -C /x push origin main", "netlify deploy", "echo $(whoami)", "echo `id`", "echo " + "x" * 501):
+            self.assertIsNotNone(bencmd.refusal(c), c)
+        for c in ("cp /tmp/a /tmp/b-new", "chmod +x /tmp/x.sh", "mkdir -p /tmp/y", "grep -c x /tmp/y", "brew install jq"):
+            self.assertIsNone(bencmd.refusal(c), c)
+        mark = TMP / f"mark-{self._testMethodName}"
+        d = self.ask([f"sudo touch {mark}"])
+        with self.assertRaisesRegex(ValueError, "Terminal yourself: it uses sudo"):
+            self.tap(d, 0)
+        self.assertFalse(mark.exists())                                # never ran
+        self.assertIn("cmd-refused", Path(self.o.log_path).read_text())
+
+    def test_overwrite_needs_a_bak_that_ran_first(self):
+        tgt = TMP / f"target-{self._testMethodName}.sh"
+        tgt.write_text("old\n")
+        Path(f"{tgt}.bak").write_text("older\n")                      # a second update: the old .bak is there
+        src = TMP / f"src-{self._testMethodName}.sh"
+        src.write_text("new\n")
+        d = self.ask([f"cp {tgt} {tgt}.bak", f"cp {src} {tgt}"])
+        with self.assertRaisesRegex(ValueError, "no .bak copy"):
+            self.tap(d, 1)                                             # the .bak step has not run yet
+        self.assertEqual(self.tap(d, 0)["rc"], 0)                      # cp X X.bak itself is never blocked
+        self.assertEqual(self.tap(d, 1)["rc"], 0)
+        self.assertEqual((tgt.read_text(), Path(f"{tgt}.bak").read_text()), ("new\n", "old\n"))
+        # 2026-12-14: the backup step run again after the overwrite would save the new file over the old one's backup
+        with self.assertRaisesRegex(ValueError, "already replaced"):
+            self.tap(d, 0)
+        self.assertEqual(Path(f"{tgt}.bak").read_text(), "old\n")
+        # a dated backup name counts as the backup step
+        self.assertIsNone(bencmd.refusal(f"cp {src} {tgt}", ran_ok=[f"cp {tgt} {tgt}.bak-2026-12-14"]))
+        # every cp in a chain is checked, and $HOME and relative targets resolve against $HOME (where it runs)
+        self.assertIn("no .bak", bencmd.refusal(f"cp {src} /tmp/x-new && cp {src} {tgt}"))
+        home = str(TMP)
+        rel = tgt.name
+        self.assertIn("no .bak", bencmd.refusal(f"cp {src} {rel}", home=home))
+        self.assertIn("no .bak", bencmd.refusal(f"cp {src} $HOME/{rel}", home=home))
+
+    def test_stored_only_open_only_fenced_only_and_confirm_required(self):
+        mark = TMP / f"mark-{self._testMethodName}"
+        d = self.ask([f"touch {mark}"])
+        with self.assertRaisesRegex(ValueError, "confirm"):
+            self.tap(d, 0, confirm=None)
+        with self.assertRaisesRegex(ValueError, "changed since"):
+            self.tap(d, 0, sha=bencmd.sha("touch /tmp/something-else"))   # a different command never runs
+        with self.assertRaisesRegex(ValueError, "no such command"):
+            self.o.cmd_run(d["id"], 5, "x", True)
+        with self.assertRaises(KeyError):
+            self.o.cmd_run("no-such-ask", 0, "x", True)
+        bare = self.ask([f"touch {mark}"], runnable=[])                  # a bare line in prose: Copy only
+        with self.assertRaisesRegex(ValueError, "own code block"):
+            self.tap(bare, 0)
+        closed = self.ask([f"touch {mark}"])
+        closed["status"] = "rejected"
+        with self.assertRaisesRegex(ValueError, "not an open question"):
+            self.tap(closed, 0)
+        old = self.ask([f"touch {mark}"])
+        old["t"] -= 4 * 86400
+        with self.assertRaisesRegex(ValueError, "not an open question"):
+            self.tap(old, 0)
+        d = self.ask(list(d["commands"]))                              # a newer ask supersedes the older ones
+        self.assertFalse(mark.exists())
+        self.assertEqual(self.tap(d, 0)["rc"], 0)
+        self.assertTrue(mark.exists())
+        ev = [json.loads(l) for l in Path(self.o.log_path).read_text().splitlines() if '"ev": "cmd-run"' in l][-1]
+        self.assertEqual((ev["role"], ev["rc"], ev["sha"]), ("alpha", 0, bencmd.sha(d["commands"][0])))
+
+    def test_a_slow_command_and_its_children_stop_at_the_timeout(self):
+        old = bencmd.TIMEOUT_S
+        bencmd.TIMEOUT_S = 1
+        self.addCleanup(setattr, bencmd, "TIMEOUT_S", old)
+        d = self.ask(["true && sleep 5"])                              # zsh forks: the child must die too
+        t = time.time()
+        r = self.tap(d, 0)
+        self.assertEqual(r["rc"], "timeout")
+        self.assertLess(time.time() - t, 4)
+
+    def test_all_ran_runs_a_scoped_check_once_and_sends_the_worker_back_once(self):
+        f = TMP / f"made-{self._testMethodName}.txt"
+        d = self.ask([f"touch {f}"], check=f"ls {f}")
+        self.tap(d, 0)
+        self.assertEqual(d["check_run"]["rc"], 0)
+        self.assertEqual(d["status"], "ran")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.runs == 1 and not w.running))   # the verify run started by itself
+        d["needs_ben"] = "still open"
+        self.tap(d, 0)                                                 # "Run again" starts no second verify run
+        time.sleep(0.5)
+        self.assertEqual(w.runs, 1)
+        # the CHECK line may only read what the ask's commands wrote, never other files
+        self.assertTrue(bencmd.readonly_check(f"grep -c NEW {f}", [str(f)]))
+        for bad in (f"cat {Path.home()}/.ssh/id_ed25519", f"grep x {f} | sh", f"ls {f} > out", f"cat {f} /etc/passwd"):
+            self.assertFalse(bencmd.readonly_check(bad, [str(f)]), bad)
+        d2 = self.ask([f"touch {f}"], check="cat /etc/hosts")
+        self.tap(d2, 0)
+        self.assertNotIn("check_run", d2)                              # left to the worker's own verify run
+
+
+
+class UnblockTests(Base):
+    def test_grant_unblock_lifts_only_unblockable_entries(self):
+        (self.o.home / "grants.json").write_text(json.dumps(
+            {"alpha": {"add": ["Bash"], "unblock": ["Bash(curl:*)", "Bash(git push:*)"]}}))
+        self.o.reload_role("alpha")
+        cmd = self.o.command(self.o.workers["alpha"])
+        denied = cmd[cmd.index("--disallowedTools") + 1:]
+        self.assertNotIn("Bash(curl:*)", denied)
+        self.assertIn("Bash(git push:*)", denied)       # never unblockable
+        self.assertIn("Bash", cmd[cmd.index("--allowedTools") + 1:cmd.index("--disallowedTools")])
+        (self.o.home / "grants.json").write_text("{}")
+        self.o.reload_role("alpha")
+        cmd = self.o.command(self.o.workers["alpha"])
+        self.assertIn("Bash(curl:*)", cmd[cmd.index("--disallowedTools") + 1:])
 
 
 if __name__ == "__main__":

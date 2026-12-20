@@ -30,7 +30,7 @@
           "author": { "@id": "https://purplelink.llc/about/#person" },
           "publisher": { "@id": "https://purplelink.llc/#organization" },
           "datePublished": "2026-10-15",
-          "dateModified": "2026-10-15",
+          "dateModified": "2026-12-16",
           "mainEntityOfPage": "https://purplelink.llc/guides/remove-pdf-metadata-before-double-blind-review/"
         },
         {
@@ -49,7 +49,7 @@
               "name": "Does this replace Anonymity Check?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "No. Metadata Cleaner edits the file's properties. Anonymity Check reads the manuscript text for names, institutions, and self-citations. A double-blind submission needs both."
+                "text": "No. Metadata Cleaner edits the file's properties. Anonymity Check reads the manuscript text for names, institutions, and self-citations. Both checks help, and neither replaces reading the manuscript for leaks."
               }
             },
             {
@@ -66,6 +66,14 @@
               "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "Metadata Cleaner refuses it, since the file cannot be rewritten without the password. Remove the password in your PDF reader first, then clean the result."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I remove attachments and scripts too?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Not with Metadata Cleaner, which leaves attached files in place. ModernPaper, my Mac PDF reader, has File > Save Clean Copy, which removes the document properties, the XMP packet, private application data, attached files, scripts and automatic actions, and keeps the pages as they were. It runs on your Mac, and it needs a license key after the 7-day trial."
               }
             }
           ]
@@ -105,7 +113,7 @@
         <p class="post-date">October 15, 2026</p>
         <h1 class="post-title">How to Remove PDF Metadata Before Double-Blind Review</h1>
         <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-15">October 15, 2026</time></p>
-        <p class="post-lede">A PDF or Word file carries your name in its properties even after you remove it from the text. Metadata Cleaner strips the author, producer, and comment-author fields in your browser, then re-reads the file to confirm nothing identifying is left before it lets you download it.</p>
+        <p class="post-lede">A PDF or Word file carries your name in its properties even after you remove it from the text. Metadata Cleaner strips the author, producer, and comment-author fields in your browser, then re-reads the file and lists anything it still finds.</p>
       </div>
       <div class="post-body">
         <p>Use this before uploading a manuscript to a double-blind venue, whether you compiled it from LaTeX or exported it from Word.</p>
@@ -123,33 +131,36 @@
             <p>Check the options first. Leave "Rename reviewers and commenters to Author" on to keep tracked changes but strip who made them, and leave the title and author fields blank unless your venue wants a placeholder.</p>
           </li>
           <li>
-            <p>Download the cleaned file, or the .zip if you cleaned more than one. The tool only offers a download once it has re-read the result and confirmed nothing from the original fields is left.</p>
+            <p>Download the cleaned file, or the .zip if you cleaned more than one. Read the tool's list of anything still found in the result before you upload it.</p>
           </li>
           <li>
             <p>Open the cleaned PDF and check its properties. Author, Creator, and Producer should be empty.</p>
           </li>
           <li>
-            <p>Download the report before closing the tab. It lists a SHA-256 checksum of the file before and after, so you can show later what was removed.</p>
+            <p>Download the report before closing the tab. It lists a SHA-256 checksum of the file before and after, so you can show later which file was cleaned. The report lists the removed names, so keep it apart from the files you upload.</p>
           </li>
           <li>
-            <p>Run <a href="https://purplelink.llc/tools/anonymity-check/">Anonymity Check</a> on the same manuscript. Metadata Cleaner only touches the file's properties; the guide to <a href="https://purplelink.llc/guides/anonymity-check-double-blind-manuscript/">checking a manuscript for double-blind leaks</a> covers what to look for in the text itself, since a name in your acknowledgements or a self-citation in the body is still there until a text scan catches it.</p>
+            <p>You can also run <a href="https://purplelink.llc/tools/anonymity-check/">Anonymity Check</a> on the same manuscript. It is a separate $2 scan that uploads the manuscript, so it differs from the browser-only cleaner, and it is a safety net, not a replacement for reading the manuscript yourself. Metadata Cleaner only touches the file's properties; the guide to <a href="https://purplelink.llc/guides/anonymity-check-double-blind-manuscript/">checking a manuscript for double-blind leaks</a> covers what to look for in the text itself, since a name in your acknowledgements or a self-citation in the body is still there until a text scan catches it.</p>
           </li>
         </ol>
 
         <h2>What's happening under the hood</h2>
 
-        <p>Metadata Cleaner runs in a background worker inside your browser tab, and its network meter shows zero bytes leaving the machine. For a PDF, it cuts the document-properties dictionary, the XMP packet, the file ID, and any private application data out of the file structure. For Word, Excel, or PowerPoint, it unzips the file, edits the XML parts holding author and company names, then zips it back up. Comment and tracked-change authors are replaced with a placeholder rather than deleted, so the edit history survives without names attached. Before offering the result, the tool reloads it with the reader that found the original fields, and withholds the download if that second read still finds something.</p>
+        <p>Metadata Cleaner runs in a background worker inside your browser tab, and its network meter shows zero bytes leaving the machine. For a PDF, it cuts the document-properties dictionary, the XMP packet, the file ID, and any private application data out of the file structure. For Word, Excel, or PowerPoint, it unzips the file, edits the XML parts holding author and company names, then zips it back up. Comment and tracked-change authors are replaced with a placeholder rather than deleted, so the edit history survives without names attached. Before offering the result, the tool reloads it with the reader that found the original fields and lists anything still there. It withholds the download only if the cleaned file fails to open. Attached files inside a PDF, custom XML parts in Office files and names in the document's text, headers or watermarks are not removed.</p>
 
         <h2>Q&amp;A</h2>
 
         <h3>Does this replace Anonymity Check?</h3>
-        <p>No. Metadata Cleaner edits the file's properties. Anonymity Check reads the manuscript text for names, institutions, and self-citations. A double-blind submission needs both.</p>
+        <p>No. Metadata Cleaner edits the file's properties. Anonymity Check reads the manuscript text for names, institutions, and self-citations. Both checks help, and neither replaces reading the manuscript for leaks.</p>
 
         <h3>Will cleaning the file remove my tracked changes?</h3>
         <p>No. The tool edits the properties and XML parts around your content, not the content itself. Tracked changes and comments stay in the file with their names replaced.</p>
 
         <h3>What if my PDF is password-protected?</h3>
         <p>Metadata Cleaner refuses it, since the file cannot be rewritten without the password. Remove the password in your PDF reader first, then clean the result.</p>
+
+        <h3>Can I remove attachments and scripts too?</h3>
+        <p>Not with Metadata Cleaner, which leaves attached files in place. <a href="/modernpaper/">ModernPaper</a>, my Mac PDF reader, has File &gt; Save Clean Copy, which removes the document properties, the XMP packet, private application data, attached files, scripts and automatic actions, and keeps the pages as they were. It runs on your Mac, and it needs a license key after the 7-day trial.</p>
 
         <p>Further reading: cleaning the file is the easy part. Wendy Laura Belcher's <a href="https://www.amazon.com/dp/022649991X?tag=purplelinkpl-20" rel="sponsored noopener noreferrer nofollow" target="_blank" data-track="affiliate_click" data-track-meta="9780226499918" data-aff="amazon">Writing Your Journal Article in Twelve Weeks</a> walks through choosing a journal and preparing a submission one week at a time, useful once the file-prep step above is done. More books for academic writers are on <a href="/desk/">the research desk</a>.</p>
 

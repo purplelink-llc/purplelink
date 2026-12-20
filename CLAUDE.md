@@ -52,6 +52,8 @@ The rules are below. The full background (dates, IDs, file paths, why each rule 
 - Outbound Veil is live ($29.99, 7-day trial then license key). Its name is cleared by Ben; don't re-raise trademark
   concerns unless a refusal or a letter arrives. Runbook: `docs/products/outbound-veil.md`.
 - ModernTex and app release steps: `docs/products/moderntex.md` and `docs/agent-context.md`, "Deploy".
+- Every Mac app sends the anonymous trial counts (`app_first_launch`, `app_trial_end`, `app_locked`, `app_buy_click`) from its
+  first release, new apps included (Ben 2026-12-18, "always"). Contract and release rule: `docs/app-trial-counts.md`.
 - Every live Mac app UI test runs in the background through `scripts/ui-test/ad.sh` (agent-desktop, headless,
   pid-targeted typing approved 2026-11-10) on a throwaway `.handtest` copy. Checklist: `docs/mac-app-ui-testing.md`.
 

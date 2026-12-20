@@ -76,6 +76,23 @@ class Parsers(unittest.TestCase):
         self.assertTrue(o[0]["title"].startswith("Tenure"))
         self.assertNotIn("buyer", json.dumps(o))
 
+    def test_etsy_rows_new_layout_2026_12(self):
+        # Dec 2026 list page: the order link is ?order_id=<id>, the title links to /transaction/<id>, and the
+        # amount sits right after the id ("#<id>$26.74"). Invented id, title and amount.
+        rows = [{"href": "https://www.etsy.com/your/orders/sold/completed?order_id=4200000001",
+                 "listings": [],
+                 "text": "Buyer\n\t\n#4200000001$26.74\nDesk Hook for Doors 4-13 mm\nQuantity1\nOrdered Dec 17, 2026\nShipped on Dec 17"},
+                {"href": "https://www.etsy.com/your/orders/sold/completed?order_id=4200000001", "listings": [], "text": "same order"}]
+        o = rm.parse_etsy_rows(rows)
+        self.assertEqual([x["id"] for x in o], ["4200000001"])
+        self.assertEqual((o[0]["gross"], o[0]["title"]), (2674, "Desk Hook for Doors 4-13 mm"))
+        self.assertEqual(dt.date.fromtimestamp(o[0]["ts"]).isoformat(), "2026-12-17")
+
+    def test_etsy_detail_takes_out_sales_tax(self):
+        d = rm.parse_etsy_detail("Receipt #4200000001\nItem total\n$24.99\nShipping price\n$0.00\nSales tax\u00a0\n$1.75\nOrder total\n$26.74\n")
+        self.assertEqual((d["gross"], d["tax"]), (2499, 175))
+        self.assertNotIn("fee", d)
+
     def test_etsy_detail_fees(self):
         d = rm.parse_etsy_detail(ETSY_DETAIL)
         self.assertEqual((d["gross"], d["fee"], d["net"]), (1200, 139, 1061))

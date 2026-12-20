@@ -1,0 +1,241 @@
+#!/bin/bash
+# Called by home-backup.sh after a snapshot passes its checks, before older snapshots are pruned. Puts an off-site copy
+# in iCloud Drive and OneDrive (folder SSD-Backup, same as the weekly project job, so icloud-evict.sh keeps the iCloud
+# copy cloud-only). 14 days can be restored from the cloud without a full copy every night (2026-10-24):
+#
+#   Sundays (or when no full is newer than 7 days, or the snapshot has no predecessor):
+#     home-full-essentials-DATE.tar.gz  everything except Downloads and Pictures
+#     home-full-bulk-DATE.tar.gz        Downloads and Pictures; skipped (logged) if the Mac's disk would drop under 6 GB
+#     home-full-claude-DATE.tar.gz      ~/.claude, from claude-backup.sh's newest snapshot (home-backup.sh leaves it out)
+#   Other nights:
+#     home-delta-DATE.tar.gz            only the files that are new or changed since the previous snapshot: in a
+#                                       hardlinked snapshot those are exactly the files with a link count of 1
+#   Kept in each cloud: the two newest fulls and the deltas after the older of them, so 7 to 14 days are restorable.
+#   An older bulk archive is kept while it is the newest one. The pre-2026-10-24 home-essentials-/home-bulk- files
+#   count as a full of their date.
+#
+# Restore a date D: unpack the newest full on or before D, then every delta after it up to D, in date order, into one
+# folder (later files overwrite earlier ones). Deletions are not recorded, so files removed after that full come back.
+# An archive larger than HB_PART_BYTES (default 1 GiB) is stored as parts NAME.tar.gz.paaa, .paab, ... (2026-12-17,
+# see the disk guard below). Join them before unpacking:   cat NAME.tar.gz.p??? | tar -xzf - -C DEST
+# A part set is only ever left in a cloud folder complete: if one part cannot be sent, the parts already sent are removed.
+#
+# Never uploaded: .ssh, .config, Library/Keychains, browser profile folders, .claude.json, .gsu_outlook, any file named
+# like *.env, *token*, *secret*, *private-key*, *.pem, *.key, and Binnacle's plain SQLite copies. Keys and tokens go
+# off-site through the encrypted copy in docs/growth-briefs/q8-backup-and-restore-runbook-DRAFT.md, not through this job.
+#
+# Mac disk guard (2026-12-06): every archive is copied only if the Mac keeps HB_MIN_FREE_GB (default 15) free after
+# the copy; a skipped key archive means nothing is pruned in that destination. Into iCloud, each archive is then
+# waited on until iCloud reports it uploaded (up to HB_UPLOAD_WAIT_MIN, default 120) and evicted before the next is
+# copied, so the 31 GB Sunday full never sits on the Mac's disk at once. That Sunday it did: the disk ran out
+# (OneDrive copies failed with ENOSPC) and iCloud left 31 GB of .part files in CloudDocs/session/i; the size of that
+# folder is now logged after each run.
+# Parts (2026-12-17): the guard is checked per file, so with the Mac at 95-96% full (17 GiB free) every archive over
+# about 2 GiB was skipped, night after night. Archives are now cut into parts of HB_PART_BYTES (tar is piped into split,
+# so the staging disk never holds an archive twice), so the guard only needs one part of headroom and iCloud evicts
+# each part before the next. A failed pack is retried once and logs the staging disk's free space: "failed gzip test"
+# on home-full-claude (and once home-full-bulk) hit the full-mode runs of 2026-12-01, 12-13 and 12-15 while the SSD
+# that holds the staging folder was at 96%, which fits a truncated archive; not proven. The floor itself is unchanged. OneDrive has no
+# evict step here, so its copies stay on the Mac until its own client frees them; the guard still protects the disk
+# and a set that cannot be completed is removed again.
+#
+# Usage: home-backup-cloud.sh /path/to/snapshot-dir
+# Test overrides (nothing else reads them): HB_STAGE, HB_DESTS (colon-separated folders), HB_CLAUDE_ROOT,
+# HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES.
+set -u
+SNAP="${1:?usage: home-backup-cloud.sh SNAPSHOT_DIR}"
+[ -d "$SNAP" ] || { echo "$(date): cloud step: no snapshot at $SNAP"; exit 2; }
+DATE=$(basename "$SNAP")
+ROOT=$(dirname "$SNAP")
+STAGE="${HB_STAGE:-/Volumes/Extreme SSD/Backups/cloud-stage}"
+CLAUDE_ROOT="${HB_CLAUDE_ROOT:-/Volumes/Extreme SSD/Backups/claude-dot-claude}"
+FULL_STATE="$ROOT/.last-cloud-full"
+KEEP_FULLS=2
+PART_BYTES="${HB_PART_BYTES:-1073741824}"
+
+DESTS=()
+if [ -n "${HB_DESTS:-}" ]; then
+  IFS=: read -r -a DESTS <<< "$HB_DESTS"
+else
+  [ -d "$HOME/Library/Mobile Documents/com~apple~CloudDocs" ] && DESTS+=("$HOME/Library/Mobile Documents/com~apple~CloudDocs/SSD-Backup")
+  [ -d "$HOME/Library/CloudStorage/OneDrive-Personal" ] && DESTS+=("$HOME/Library/CloudStorage/OneDrive-Personal/SSD-Backup")
+fi
+[ ${#DESTS[@]} -gt 0 ] || { echo "$(date): cloud step: no cloud folder available"; exit 1; }
+mkdir -p "$STAGE" || exit 1
+rm -f "${STAGE:?}"/*.part "${STAGE:?}"/home-*.tar.gz "${STAGE:?}"/home-*.tar.gz.p[a-z][a-z][a-z]
+
+EXCL=(--exclude './.ssh' --exclude './.config' --exclude './Library/Keychains' --exclude './.claude.json'
+  --exclude './.gsu_outlook' --exclude './.stats-chrome' --exclude './.photo-automation-chrome' --exclude './.faa-chrome'
+  --exclude '*.env' --exclude '*token*' --exclude '*secret*' --exclude '*private-key*' --exclude '*.pem' --exclude '*.key'
+  # Binnacle (company books): its plain SQLite copies stay on the SSD snapshot only; the cloud gets Binnacle's own
+  # encrypted backups instead (2026-10-23).
+  --exclude './.purplelink/helm/backups' --exclude './.purplelink/helm/work' --exclude '*.sqlite' --exclude '*.sqlite-wal')
+
+stage_free_mb() { df -k "$STAGE" 2>/dev/null | awk 'NR==2{printf "%d", $4 / 1024}'; }
+
+pack_once() {   # $1 = archive name, rest = tar args. Streams tar into split, so a big archive never sits on the
+  # staging disk twice (whole file and parts); one part means a small archive and is renamed to the plain name.
+  local name="$1"; shift
+  rm -f "$STAGE/$name" "$STAGE/$name".p[a-z][a-z][a-z]
+  # tar -cf - | gzip -c, not tar -czf -: tar pads a stream it writes to a pipe with zero blocks after the gzip trailer,
+  # which gzip -t reports as "trailing garbage" (exit 2).
+  tar -cf - "$@" 2>/dev/null | gzip -c | split -b "$PART_BYTES" -a 3 - "$STAGE/$name.p"
+  local rc=${PIPESTATUS[0]} gz=${PIPESTATUS[1]} src=${PIPESTATUS[2]} parts
+  parts=("$STAGE/$name".p[a-z][a-z][a-z])
+  # rc 1 = some file changed or unreadable; the archive is still written
+  if [ "$rc" -gt 1 ] || [ "$gz" -ne 0 ] || [ "$src" -ne 0 ] || [ ! -s "${parts[0]}" ]; then
+    echo "$(date): cloud step: tar failed rc=$rc gzip rc=$gz split rc=$src for $name (stage has $(stage_free_mb) MB free)"
+    rm -f "$STAGE/$name".p[a-z][a-z][a-z]; return 1
+  fi
+  if ! cat "${parts[@]}" | gzip -t 2>/dev/null; then
+    echo "$(date): cloud step: $name failed gzip test (${#parts[@]} part(s), stage has $(stage_free_mb) MB free)"
+    rm -f "$STAGE/$name".p[a-z][a-z][a-z]; return 1
+  fi
+  [ "${#parts[@]}" -eq 1 ] && mv "${parts[0]}" "$STAGE/$name"
+  return 0
+}
+
+pack() {   # one retry: a failed gzip test on home-full-claude was seen on 2026-12-01, 12-13 and 12-15 (SSD at 96%)
+  pack_once "$@" && return 0
+  echo "$(date): cloud step: retrying $1 once"
+  pack_once "$@"
+}
+
+# --- full or delta ------------------------------------------------------------------------------------------------
+PREV=$(ls -1d "$ROOT"/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] 2>/dev/null | grep -vx "$SNAP" | sort | tail -1)
+LAST_FULL=$( { tr -d ' \n' < "$FULL_STATE"; } 2>/dev/null )
+WEEK_AGO=$(date -v-7d +%Y-%m-%d)
+MODE="${HB_MODE:-}"
+if [ -z "$MODE" ]; then
+  MODE=delta
+  [ "$(date +%u)" = 7 ] && MODE=full
+  [ -z "$PREV" ] && MODE=full                        # nothing to compare against: every file would look new
+  { [ -z "$LAST_FULL" ] || [ "$LAST_FULL" \< "$WEEK_AGO" ]; } && MODE=full
+fi
+
+if [ "$MODE" = full ]; then
+  KEY="home-full-essentials-$DATE.tar.gz"
+  pack "$KEY" "${EXCL[@]}" --exclude './Downloads' --exclude './Pictures' -C "$SNAP" . || exit 3
+  pack "home-full-bulk-$DATE.tar.gz" "${EXCL[@]}" -C "$SNAP" ./Downloads ./Pictures || echo "$(date): cloud step: no bulk archive tonight"
+  CLAUDE_SNAP=$(ls -1d "$CLAUDE_ROOT"/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] 2>/dev/null | sort | tail -1)
+  if [ -n "$CLAUDE_SNAP" ] && [ -d "$CLAUDE_SNAP/dot-claude" ]; then
+    pack "home-full-claude-$DATE.tar.gz" "${EXCL[@]}" -s ',^\./dot-claude,./.claude,' -C "$CLAUDE_SNAP" ./dot-claude \
+      || echo "$(date): cloud step: no claude archive tonight"
+  else
+    echo "$(date): cloud step: no claude-backup snapshot found in $CLAUDE_ROOT"
+  fi
+else
+  KEY="home-delta-$DATE.tar.gz"
+  LIST="$STAGE/delta-list"
+  (cd "$SNAP" && find . -type f -links 1 -print0) > "$LIST"
+  N=$(tr -cd '\0' < "$LIST" | wc -c | tr -d ' ')
+  if [ "$N" -eq 0 ]; then
+    echo "$(date): cloud step: no changed files since $(basename "$PREV"); nothing to send"
+    rm -f "$LIST"; exit 0
+  fi
+  pack "$KEY" "${EXCL[@]}" --null -T "$LIST" -C "$SNAP" || { rm -f "$LIST"; exit 3; }
+  rm -f "$LIST"
+  echo "$(date): cloud step: delta has $N changed file(s) since $(basename "$PREV")"
+fi
+
+# --- send, then prune each destination -----------------------------------------------------------------------------
+free_kb() { if [ -n "${HB_DISK_FREE_KB:-}" ]; then echo "$HB_DISK_FREE_KB"; else df -k /System/Volumes/Data | awk 'NR==2{print $4}'; fi; }
+set_of() { local n; n=$(basename "$1"); echo "${n%.p[a-z][a-z][a-z]}"; }   # NAME.tar.gz.paaa -> NAME.tar.gz
+archive_date() { local n; n=$(set_of "$1"); basename "$n" .tar.gz | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}$'; }
+MIN_FREE_KB=$(( ${HB_MIN_FREE_GB:-15} * 1048576 ))
+UPLOAD_WAIT_S=$(( ${HB_UPLOAD_WAIT_MIN:-120} * 60 ))
+ICLOUD_ROOT="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
+icloud_uploaded() {   # $1 = file: 0 when iCloud reports it uploaded
+  [ "$(/usr/bin/swift -e 'import Foundation
+let v = try? URL(fileURLWithPath: CommandLine.arguments[1]).resourceValues(forKeys: [.ubiquitousItemIsUploadedKey])
+print(v?.ubiquitousItemIsUploaded == true ? "yes" : "no")' "$1" 2>/dev/null)" = yes ]
+}
+release_icloud_copy() {   # $1 = file in iCloud Drive: wait for the upload, then evict the local copy
+  local f="$1" waited=0
+  until icloud_uploaded "$f"; do
+    if [ "$waited" -ge "$UPLOAD_WAIT_S" ]; then
+      echo "$(date): cloud step: $(basename "$f") not uploaded after $((waited / 60)) min; left local for icloud-evict.sh"
+      return 1
+    fi
+    sleep 30; waited=$((waited + 30))
+  done
+  if brctl evict "$f" >/dev/null 2>&1; then
+    echo "$(date): cloud step: $(basename "$f") uploaded after $((waited / 60)) min and evicted"
+  else
+    echo "$(date): cloud step: $(basename "$f") uploaded but evict failed; left for icloud-evict.sh"
+  fi
+}
+
+cloud_files() {   # $1 = folder: every archive file in it, whole or part, never a half-copied .part
+  local f
+  for f in "$1"/home-*.tar.gz "$1"/home-*.tar.gz.p[a-z][a-z][a-z]; do [ -e "$f" ] && echo "$f"; done
+}
+
+prune() {   # $1 = destination: keep the KEEP_FULLS newest fulls, the deltas after the oldest kept one, the newest bulk
+  local d="$1" fulls oldest newest_bulk f fd
+  fulls=$(for f in "$d"/home-full-essentials-*.tar.gz "$d"/home-full-essentials-*.tar.gz.p[a-z][a-z][a-z] \
+               "$d"/home-essentials-*.tar.gz "$d"/home-essentials-*.tar.gz.p[a-z][a-z][a-z]; do [ -e "$f" ] && archive_date "$f"; done | sort -u | tail -n "$KEEP_FULLS")
+  oldest=$(echo "$fulls" | head -1)
+  [ -n "$oldest" ] || return 0
+  newest_bulk=$(for f in "$d"/home-full-bulk-*.tar.gz "$d"/home-full-bulk-*.tar.gz.p[a-z][a-z][a-z] \
+                        "$d"/home-bulk-*.tar.gz "$d"/home-bulk-*.tar.gz.p[a-z][a-z][a-z]; do [ -e "$f" ] && echo "$(archive_date "$f") $(set_of "$f")"; done | sort | tail -1 | cut -d' ' -f2-)
+  while IFS= read -r f; do
+    fd=$(archive_date "$f")
+    [ -n "$fd" ] || continue
+    [ "$(set_of "$f")" = "$newest_bulk" ] && continue
+    case "$(basename "$f")" in
+      home-delta-*) [ "$fd" \> "$oldest" ] || rm -f "$f" ;;
+      *)            [ "$fd" \< "$oldest" ] && rm -f "$f" ;;
+    esac
+  done < <(cloud_files "$d")
+}
+
+drop_set() {   # $1 = destination, $2 = archive name: remove whatever was already sent of that set
+  rm -f "${1:?}/${2:?}" "${1:?}/${2:?}".p[a-z][a-z][a-z]
+}
+
+OK_DESTS=0
+for d in "${DESTS[@]}"; do
+  mkdir -p "$d" || continue
+  sent=()
+  failed=" "
+  while IFS= read -r f; do
+    [ -e "$f" ] || continue
+    b=$(basename "$f"); name=$(set_of "$f"); sz=$(stat -f %z "$f")
+    case "$failed" in *" $name "*) continue ;; esac   # an earlier part of this archive did not make it
+    # Mac disk guard: the copy lands on the Mac's disk until the cloud client frees it (every file, not only bulk)
+    if [ $(( $(free_kb) - sz / 1024 )) -lt "$MIN_FREE_KB" ]; then
+      echo "$(date): cloud step: skipped $b for $d (disk would drop under $((MIN_FREE_KB / 1048576)) GB free)"
+      failed="$failed$name "; drop_set "$d" "$name"
+      continue
+    fi
+    cp "$f" "$d/$b.part" && mv -f "$d/$b.part" "$d/$b"
+    if [ "$(stat -f %z "$d/$b" 2>/dev/null)" = "$sz" ]; then
+      sent+=("$b")
+      case "$d" in "$ICLOUD_ROOT"/*) [ -z "${HB_DESTS:-}" ] && release_icloud_copy "$d/$b" ;; esac
+    else
+      echo "$(date): cloud step: $b size mismatch in $d"; rm -f "$d/$b.part" "$d/$b"
+      failed="$failed$name "; drop_set "$d" "$name"
+    fi
+  done < <(ls -1 "$STAGE"/home-*.tar.gz "$STAGE"/home-*.tar.gz.p[a-z][a-z][a-z] 2>/dev/null)
+  # the key archive is confirmed when it was sent whole or its first part was sent (a failed set was removed above)
+  case "$failed" in *" $KEY "*) key_ok=no ;; *) key_ok=yes ;; esac
+  confirmed=no
+  if [ "$key_ok" = yes ]; then
+    for s in ${sent[@]+"${sent[@]}"}; do
+      case "$s" in "$KEY"|"$KEY".paaa) confirmed=yes ;; esac
+    done
+  fi
+  if [ "$confirmed" = yes ]; then
+    prune "$d"
+    OK_DESTS=$((OK_DESTS + 1))
+    echo "$(date): cloud step ($MODE): $d now holds $(cd "$d" && ls home-*.tar.gz home-*.tar.gz.p[a-z][a-z][a-z] 2>/dev/null | tr '\n' ' ')"
+  else
+    echo "$(date): cloud step ($MODE): $KEY not confirmed in $d; nothing pruned there"
+  fi
+done
+rm -f "${STAGE:?}"/home-*.tar.gz "${STAGE:?}"/home-*.tar.gz.p[a-z][a-z][a-z]
+echo "$(date): cloud step: iCloud staging (CloudDocs/session/i) holds $(du -sh "$HOME/Library/Application Support/CloudDocs/session/i" 2>/dev/null | cut -f1)"
+[ "$OK_DESTS" -gt 0 ] || exit 4
+[ "$MODE" = full ] && echo "$DATE" > "$FULL_STATE"
+exit 0

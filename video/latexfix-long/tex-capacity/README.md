@@ -30,4 +30,8 @@ What exists: the five storyboards (`video/storyboards/latex-errors/tex-capacity-
 `verify-latexfix.mjs` reports every log line matching the real log for all five; `check-latexfix.mjs` finds every
 string on the (corrected) page. The After blocks on screen are partial, so the verifier does not recompile them; the
 fixed files above were compiled by hand.
-Not built: the long video (needs the `--series tex-capacity` plan, a title card and a ModernTex card).
+The long video: `node build-latexfix-long.mjs --series tex-capacity` (title card, five cuts, ModernTex card). Rendered
+2026-12-14 with Ben's yes to narration (ElevenLabs): 158.4 s, 12.6 MB, `video/out/latex-errors/tex-capacity-long/`.
+Frames and thumbnails were viewed; the grouping-levels cut needed a smaller code size (`size16: 30`) and thumbnail B a
+one-line headline. Measured with ffmpeg: integrated loudness -17.7 LUFS (range 4.6 LU), true peak -4.3 dBFS, no silent
+stretch of 3 s or more at -45 dB. Local and unpublished.
