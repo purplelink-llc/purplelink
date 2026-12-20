@@ -9,6 +9,9 @@
 //   Charlotte (the storyboard voice en-AU-NatashaNeural, same hash as the episodes) instead of local Kokoro.
 //   Optional "intro": a stock greeting spoken first ("Welcome back to the daily puzzle."), its own scene, fixed wording.
 //   Optional "hint": a per-puzzle hint spoken after the setup; the countdown hold then follows the hint instead of the setup.
+//   Optional "tempt": { "text": "You might try ... But ..., and ...", "events": [{ "on": "...", "ply": 1, "play": ["uci", ...] }] }: the
+//   tempting wrong move and its refutation (chess-host-live2d/decoys.mjs), its own scene after the hint and right before the countdown,
+//   played on top of the puzzle position; the build puts the board back at the puzzle position when the countdown starts.
 //   Optional "stakes": a line spoken before the hook question (what is at stake), its own scene. "countdown": seconds of
 //   visible countdown over the board right before the first solve scene (the setup hold becomes countdown - 0.4 s gap).
 //   The hook question is drawn over the board from frame 0 to the end of the hook, and again during the close, so the last
@@ -46,18 +49,22 @@ const loop = script.hookCard !== false;
 if (loop && script.teaser === true) fail("teaser: true shows the answer under the hook card; drop it or set hookCard: false");
 const teaser = script.teaser === true || (!loop && script.teaser !== false);
 const tease = teaser ? [{ at: 0, ply: lastPly }] : [{ at: 0, ply: 1 }];
-const countdown = Number(script.countdown || 0), GAP = 0.4;
+const countdown = Number(script.countdown || 0), GAP = 0.4, BEAT = 0.4, SEEN = 0.6; // BEAT: pause before the tempt; SEEN: the refutation stays up before the countdown
+const tempt = script.tempt?.text ? script.tempt : null;
+if (tempt && (tempt.events || []).some((e) => e.ply !== 1 || !(e.play || []).length)) fail("tempt events must be ply 1 with moves to play on top of it");
+const preHold = countdown ? Math.max(0, countdown - GAP) : (script.hold ?? 2.0); // the hold that carries the countdown, on the last scene before the answer
 const scenes = [
   ...(script.intro ? [{ narration: script.intro, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: tease }] : []),
   ...(script.stakes ? [{ narration: script.stakes, hold: 0, cues: [], board: tease }] : []),
   { narration: script.hook, hold: 0, cues: [{ at: 0.1, expr: "smile", dur: 1.4 }], board: teaser ? [{ at: 0, ply: lastPly }, { atEnd: true, ply: 1 }] : [{ at: 0, ply: 1 }] },
   ...(script.boardLine ? [{ narration: script.boardLine, hold: 0, cues: [], board: [{ at: 0, ply: 1 }] }] : []),
-  { narration: script.setup, hold: script.hint ? 0 : (countdown ? Math.max(0, countdown - GAP) : (script.hold ?? 2.0)), cues: [], board: [{ at: 0, ply: 1 }] },
-  ...(script.hint ? [{ narration: script.hint, hold: countdown ? Math.max(0, countdown - GAP) : (script.hold ?? 2.0), cues: [], board: [{ at: 0, ply: 1 }] }] : []),
+  { narration: script.setup, hold: script.hint ? 0 : tempt ? BEAT : preHold, cues: [], board: [{ at: 0, ply: 1 }] },
+  ...(script.hint ? [{ narration: script.hint, hold: tempt ? BEAT : preHold, cues: [], board: [{ at: 0, ply: 1 }] }] : []),
+  ...(tempt ? [{ narration: tempt.text, hold: preHold + SEEN, cues: [], board: [{ at: 0, ply: 1 }, ...tempt.events.map((e) => ({ note: "", ...e }))] }] : []),
   ...script.solve.map((s) => ({ narration: s.text, cues: s.cues || [], board: (s.events || []).map((e) => ({ note: "", ...e })) })),
   { narration: script.close, cues: [], board: [{ at: 0, ply: loop ? 1 : lastPly }] },
 ];
-const hookIdx = (script.intro ? 1 : 0) + (script.stakes ? 1 : 0), solveIdx = hookIdx + (script.boardLine ? 3 : 2) + (script.hint ? 1 : 0);
+const hookIdx = (script.intro ? 1 : 0) + (script.stakes ? 1 : 0), solveIdx = hookIdx + (script.boardLine ? 3 : 2) + (script.hint ? 1 : 0) + (tempt ? 1 : 0);
 const sbId = `chess-short-${id}`;
 const charlotte = args.includes("--charlotte");
 const storyboard = { id: sbId, voice: charlotte ? "en-AU-NatashaNeural" : "en-GB-SoniaNeural", rate: "-4%",

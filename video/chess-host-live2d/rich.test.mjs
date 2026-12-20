@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { glyphFor, extraHolds, buildRich, checkRich, P } from "./rich.mjs";
+import { glyphFor, extraHolds, buildRich, checkRich, difficulty, whyLabel, P } from "./rich.mjs";
+import { pickDecoys, sayMove } from "./decoys.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const { Chess } = await import(pathToFileURL(path.join(HERE, "..", "..", "site/assets/vendor/chessjs/chess-1.4.0.js")).href);
@@ -47,4 +48,60 @@ test("timeline: nothing but the stamp before the reveal; caps hold", () => {
   if (R.zoom) assert.ok(!R.readouts.some((r) => r.t0 < R.zoom.t1 && r.t1 > R.zoom.t0) && (!R.variation || R.variation.t0 >= R.zoom.t1 || R.variation.t1 <= R.zoom.t0));
   const early = { ...R, glyphs: [...R.glyphs, { glyph: "!", t0: 10, t1: 12 }] };
   assert.equal(checkRich(early, { revealAt: 19.26, plies: an.plies }).length, 1);
+});
+
+test("difficulty: the calendar's weekday bands read Beginner on Monday to Expert on Sunday, green to red", () => {
+  const words = [1165, 1326, 1545, 1735, 1945, 2124, 2348].map((r) => difficulty(r).word); // median rating per weekday in year.json
+  assert.deepEqual(words, ["Beginner", "Easy", "Intermediate", "Advanced", "Hard", "Very hard", "Expert"]);
+  assert.ok(difficulty(900).hue > difficulty(2500).hue && difficulty(2500).hue === 0 && difficulty(800).x === 0);
+  assert.equal(difficulty(undefined), null);
+});
+
+test("why label: only a Lichess tag the board confirms", () => {
+  const r = fx("Rtjif").plies, q = fx("qSP7f").plies;
+  assert.deepEqual(whyLabel(r, ["hangingPiece"], Chess), { title: "Free rook", sub: "nothing takes back" }); // Bxf6 takes the rook
+  assert.equal(whyLabel(r, ["fork"], Chess), null);                  // tagged, but Bxf6 forks nothing: no label
+  assert.equal(whyLabel(r, ["advantage", "endgame", "short"], Chess), null); // no motif tag at all
+  assert.deepEqual(whyLabel(q, ["killBoxMate", "mateIn2"], Chess), { title: "Box mate", sub: null });
+  assert.equal(whyLabel(q, ["mateIn2"], Chess, "Black to move. Mate in two."), null); // the headline already says it
+});
+
+test("decoys: never the answer, its piece or its square; level material two moves deep beats a hung piece", () => {
+  const fen = "6k1/5ppp/8/8/8/8/1q3PPP/R5K1 w - - 0 1"; // White: Ra1-a8 is mate; Black's queen sits on b2
+  const rows = [
+    { uci: "a1a8", score: { mate: 1 }, pv: ["a1a8"] },                 // the answer
+    { uci: "a1b1", score: { cp: -900 }, pv: ["a1b1", "b2b1"] },        // hangs the rook to the queen
+    { uci: "g2g3", score: { cp: -300 }, pv: ["g2g3", "b2a1"] },        // quiet, keeps nothing either
+    { uci: "h2h3", score: { cp: -250 }, pv: ["h2h3", "g8f8"] },        // level two moves deep, fails deeper
+    { uci: "a1a7", score: { cp: -200 }, pv: ["a1a7", "b2b1"] },        // the answer's piece: never shown
+  ];
+  const d = pickDecoys(fen, rows, "a1a8");
+  assert.ok(d.length && d.every((x) => x.uci !== "a1a8" && !x.uci.startsWith("a1")));
+  assert.equal(d[0].uci, "h2h3");
+  assert.match(d[0].text, /^You might try h three\. But king to f eight, and Black is better\.$/);
+  assert.equal(sayMove({ san: "Qxh7+", piece: "q", captured: "p", from: "d3", to: "h7" }), "queen takes h seven, check");
+});
+
+test("decoy timeline: plays before the reveal on top of the puzzle position; the gate refuses one that plays the answer", () => {
+  const an = fx("Rtjif"), p1 = an.plies[1], ans = an.plies[2].move;
+  const g = new Chess(p1.fen), m1 = g.move("Rd7"), f1 = g.fen(), m2 = g.move("Re8"), f2 = g.fen(); // decoys.mjs's pick at depth 18
+  const ev = (t, ply, fen, last, varSan = null) => ({ t, ply, fen, last, arrows: [], varSan });
+  const board = [ev(0.5, 1, p1.fen, []), ev(6, 1, f1, [m1.from, m1.to], "28.Rd7"), ev(7.5, 1, f2, [m2.from, m2.to], "28.Rd7 28...Re8"), ev(9, 1, p1.fen, []),
+    ev(12, 2, an.plies[2].fen, [ans.from, ans.to]), ev(30, 1, p1.fen, [])];
+  const R = buildRich({ analysis: an, board, squares: {}, revealAt: 12, end: 33, Chess, themes: ["hangingPiece"], rating: 1010,
+    scenes: { starts: [0.5, 12, 30], wordsEnd: [11, 20, 32], solve: [1], close: 30, hookUntil: 5 } });
+  const d = R.moves.filter((m) => m.decoy);
+  assert.deepEqual(d.map((m) => m.from + m.to), ["e7d7", "d8e8"]);
+  assert.deepEqual([R.decoy.t0, R.decoy.t1], [6, 9]);
+  assert.ok(!R.glyphs.some((x) => x.ply === 1 && x.t0 > 1));            // the decoy earns no badge
+  assert.equal(R.why.title, "Free rook"); assert.ok(R.why.t0 > 12);
+  assert.equal(R.meter.word, "Beginner");
+  assert.deepEqual(checkRich(R, { revealAt: 12, plies: an.plies }), []);
+  const bad = structuredClone(R); bad.moves.find((m) => m.decoy).to = ans.to;
+  assert.ok(checkRich(bad, { revealAt: 12, plies: an.plies }).some((x) => /answer's squares/.test(x)));
+  const late = structuredClone(R); late.decoy.t1 = 12.5;
+  assert.ok(checkRich(late, { revealAt: 12, plies: an.plies }).some((x) => /at the reveal/.test(x)));
+  const off = buildRich({ analysis: an, board, squares: {}, revealAt: 12, end: 33, Chess, themes: ["hangingPiece"], rating: 1010,
+    scenes: { starts: [0.5, 12, 30], wordsEnd: [11, 20, 32], solve: [1], close: 30, hookUntil: 5 }, opts: { why: false, sting: false, ring: false, meter: false } });
+  assert.deepEqual([off.why, off.sting, off.ring, off.meter], [null, null, false, null]); // every follow-up has its own off switch
 });

@@ -159,22 +159,36 @@ const board = boardEv.sort((a, b) => a.t - b.t).map((e) => {
   }
   const base = analysis.plies[e.ply], g = new Chess(base.fen);
   let last = base.move ? [base.move.from, base.move.to] : [], sans = [];
-  for (const u of e.play || []) { const mv = g.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); last = [mv.from, mv.to]; sans.push(mv); }
+  for (const u of e.play || []) { const mv = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), ...(u[4] ? { promotion: u[4] } : {}) }); last = [mv.from, mv.to]; sans.push(mv); }
   const varSan = sans.length ? sans.map((m) => `${m.color === "w" ? "28." : "27..."}${m.san}`).join(" ") : null;
   return { t: Math.round(e.t * 1000) / 1000, ply: e.ply, evalPly: e.ply, fen: g.fen(), last, note: e.note || "", marks: e.marks || [], arrows: e.arrows || [], varSan };
 });
+// A line played on top of the puzzle position before the answer (the tempting wrong move of the "tempt" scene) is taken back when the
+// countdown starts, so the countdown and the reveal show the puzzle position (check-frames.py requires it). Without such a line the
+// board is untouched.
+if (!episode && sb.meta?.countdown && revealAt > 0) {
+  const at = Math.round((revealAt - sb.meta.countdown) * 1000) / 1000, open_ = board.filter((e) => e.t < at && e.varSan).length;
+  const before = board.filter((e) => e.t <= at), cur_ = before[before.length - 1];
+  if (open_ && cur_?.varSan) {
+    const p1 = analysis.plies[1];
+    board.push({ t: at, ply: 1, evalPly: 1, fen: p1.fen, last: p1.move ? [p1.move.from, p1.move.to] : [], note: "", marks: [], arrows: [], varSan: null });
+    board.sort((a, b) => a.t - b.t);
+    say(`tempt line taken back at ${at.toFixed(2)}s (countdown start)`);
+  }
+}
 let rich = null;
 if (RICH) { // per-square engine search for the readout (same Stockfish and depth as the analysis), made once per puzzle
   const sqPath = path.join(ROOT, ".cache", "chess-host-live2d", `rich-squares-${puzzleId}.json`);
   if (!fs.existsSync(sqPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "rich-squares.mjs"), analysisPath, sqPath], { stdio: "inherit" });
   const squares = JSON.parse(fs.readFileSync(sqPath, "utf8")).plies, last = sb.scenes.length - 1;
   const solve = sceneStarts.map((_, i) => i).filter((i) => i >= sb.meta.solveScene && i < last);
-  rich = buildRich({ analysis, board, squares, revealAt, end: seconds - 1 / FPS, Chess,
+  const richOpts = Object.fromEntries(["why", "sting", "ring", "meter"].map((k) => [k, !flag(`rich-no-${k}`)])); // each follow-up has its own off switch
+  rich = buildRich({ analysis, board, squares, revealAt, end: seconds - 1 / FPS, Chess, themes: analysis.themes || [], headline: (sb.meta.headline || []).join(" "), rating: analysis.rating, opts: richOpts,
     scenes: { starts: sceneStarts, wordsEnd: sceneWordsEnd, solve, close: sceneStarts[last], hookUntil: sb.meta.hookCard ? sceneStarts[sb.meta.hookCard.until] : 0 } });
   const bad = checkRich(rich, { revealAt, plies: analysis.plies });
   if (bad.length) { console.error("rich spoiler check FAILED:\n  " + bad.join("\n  ")); process.exit(3); }
   const capS = 52;
-  say(`rich: ${seconds.toFixed(2)}s, stamp ${rich.stamp?.glyph || "none"}, glyphs ${rich.glyphs.map((g) => g.glyph + g.sq).join(" ") || "none"}, ${rich.moves.length} slides, ${rich.arrows.filter((a) => a.kind === "alt").length} faint arrows, ${rich.readouts.length} readouts, variation ${rich.variation ? rich.variation.line : "none"}, zoom ${rich.zoom ? rich.zoom.s.toFixed(2) + "x" : "none"}, spoiler check ok`);
+  say(`rich: ${seconds.toFixed(2)}s, stamp ${rich.stamp?.glyph || "none"}, glyphs ${rich.glyphs.map((g) => g.glyph + g.sq).join(" ") || "none"}, ${rich.moves.length} slides, ${rich.arrows.filter((a) => a.kind === "alt").length} faint arrows, ${rich.readouts.length} readouts, variation ${rich.variation ? rich.variation.line : "none"}, zoom ${rich.zoom ? rich.zoom.s.toFixed(2) + "x" : "none"}, decoy ${rich.moves.filter((m) => m.decoy).map((m) => m.from + m.to).join(" ") || "none"}, why ${rich.why ? JSON.stringify(rich.why.title + (rich.why.sub ? ": " + rich.why.sub : "")) : "none"}, sting ${rich.sting ? rich.sting.glyph : "none"}, meter ${rich.meter ? rich.meter.word + " " + rich.meter.rating : "none"}, spoiler check ok`);
   if (Object.keys(extra).length && seconds > capS + 0.05) { console.error(`rich: ${seconds.toFixed(2)}s is over the ${capS}s cap`); process.exit(3); }
 }
 const chapters = (sb.chapters || []).map((c) => ({ title: c.title, scene: c.scene, t: Math.round(sceneStarts[c.scene] * 1000) / 1000 }));
@@ -211,6 +225,17 @@ if (!flag("no-move-sound")) {
     prev = { fen: e.fen, line: e.line, key };
   }
   say(`move sounds: ${nClick} clicks, ${nCap} captures`);
+}
+// --rich sting: a soft bell chord when the key move's reward badge pops (two notes for !, three for !!), well under the voice.
+// Synthesised like the knocks (sine partials, 6 ms attack, 0.22 s decay), so there is no sound file to license. --rich-no-sting drops it.
+if (rich?.sting) {
+  const notes = rich.sting.glyph === "!!" ? [[1046.5, 0], [1318.5, 0.07], [1568, 0.14]] : [[1046.5, 0], [1318.5, 0.07]];
+  const n = Math.round(OUT_SR * 0.9), bell = new Float32Array(n);
+  for (const [f, d] of notes) { const i0 = Math.round(d * OUT_SR);
+    for (let i = i0; i < n; i++) { const x = (i - i0) / OUT_SR, env = Math.min(1, x / 0.006) * Math.exp(-x / 0.22); bell[i] += env * (Math.sin(2 * Math.PI * f * x) + 0.25 * Math.exp(-x / 0.08) * Math.sin(4 * Math.PI * f * x)); } }
+  const pk = Math.max(...bell.map(Math.abs)), at0 = Math.round(rich.sting.t * OUT_SR), amp = 0.14 * 32767;
+  for (let i = 0; i < n && at0 + i < track44.length; i++) track44[at0 + i] = Math.max(-32768, Math.min(32767, track44[at0 + i] + Math.round((bell[i] / pk) * amp)));
+  say(`sting: ${rich.sting.glyph} at ${rich.sting.t.toFixed(2)}s`);
 }
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration-raw.wav")], { input: Buffer.from(track44.buffer) });
 const lufs = opt("lufs", null);
