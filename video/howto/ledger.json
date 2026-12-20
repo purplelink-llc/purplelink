@@ -1921,6 +1921,38 @@
    "utm_content": "howto-ref-wrong-figure-number-label-before-caption-reel"
   },
   "upload": "api",
+  "abtest": "dropped 2026-12-20"
+ },
+ {
+  "slug": "howto-jpg-to-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-20",
+  "title": "Combine JPG photos into one PDF on Mac (not one PDF per photo)",
+  "long_id": "Nmcpo-1QUKk",
+  "short_id": "DAyFdsIKG7M",
+  "link_arm": "A",
+  "link_utm_content": "howto-jpg-to-pdf-mac",
+  "short_utm_content": "howto-jpg-to-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/how-to-merge-jpg-files-in-one-pdf-file.1930526/",
+   "https://forums.macrumors.com/threads/what-is-the-easiest-way-to-make-a-pdf-from-photos.1435084/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Nmcpo-1QUKk",
+    "caption_id": "AUieDabMWNWQiBtoWLD_kpz2KPIlAhhckrXKiCqES2kMrSivOxKoWxk5"
+   },
+   "short": {
+    "video_id": "DAyFdsIKG7M",
+    "caption_id": "AUieDaaqV36IXYdhQC1Eorx1u53PXLPhvodTMvAi28J91onXyWT8IvHl"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-jpg-to-pdf-mac-reel"
+  },
+  "upload": "api",
   "abtest": "queued"
  }
 ]
