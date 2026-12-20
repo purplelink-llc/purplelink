@@ -561,6 +561,97 @@ def fetch_vitae_downloads_blobs() -> dict | None:
         return None
 
 
+# Vitae download bursts (2026-12-20, Ben: "merge bursts"). The counter adds one per GET, so one visitor's download
+# that repeats (3 or 4 GETs 15 to 18 s apart, under rotating addresses as iCloud Private Relay gives) or a re-download
+# counted 3 to 6 times: Dec 18 and 19 read 16 for about 4 or 5 people. The per-request events (ev:<day>:<ts>-<id>,
+# kept since 2026-10-25) are merged into downloads: a counted GET within VITAE_BURST_S of the previous counted GET, or
+# from the same daily visitor hash within VITAE_SAME_VISITOR_S of that visitor's last one, is the same download.
+VITAE_BURST_S = 60
+VITAE_SAME_VISITOR_S = 3600
+VITAE_EVENTS_CACHE = OUT_DIR / "vitae-events-cache.json"   # events never change once written, so each is read once
+
+
+def vitae_downloads_merged(events: list[dict]) -> tuple[dict[str, int], dict[str, int]]:
+    """({UTC day: downloads after merging}, {UTC day: counted GETs}) from vitae-download events. Only counted
+    events (non-crawler, not our own address) take part; a merged download is dated by its first GET."""
+    out: dict[str, int] = {}
+    raw: dict[str, int] = {}
+    last_ts = None
+    last_by_vid: dict[str, int] = {}
+    for e in sorted((e for e in events if e.get("counted") and isinstance(e.get("ts"), (int, float))), key=lambda e: e["ts"]):
+        ts, vid = int(e["ts"]), e.get("vid") or ""
+        day = dt.datetime.fromtimestamp(ts / 1000, dt.timezone.utc).date().isoformat()
+        raw[day] = raw.get(day, 0) + 1
+        burst = last_ts is not None and ts - last_ts <= VITAE_BURST_S * 1000
+        again = bool(vid) and vid in last_by_vid and ts - last_by_vid[vid] <= VITAE_SAME_VISITOR_S * 1000
+        if not (burst or again):
+            out[day] = out.get(day, 0) + 1
+        last_ts = ts
+        if vid:
+            last_by_vid[vid] = ts
+    return out, raw
+
+
+def fetch_vitae_events() -> list[dict] | None:
+    """Every ev: event in the vitae-stats store, read through a local cache (an event is written once and never
+    changed). None when the store cannot be listed."""
+    try:
+        token = _netlify_token()
+        if not token:
+            raise OSError("no Netlify CLI token")
+        base = f"https://api.netlify.com/api/v1/blobs/{PURPLELINK_SITE_ID}/site:vitae-stats"
+        hdr = {"Authorization": f"Bearer {token}", "User-Agent": "purplelink-traffic-dashboard"}
+
+        def get(url: str) -> bytes:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=TIMEOUT,
+                                        context=_ssl_context()) as r:
+                return r.read()
+        keys, cursor = [], None
+        while True:
+            q = f"{base}?prefix=ev:" + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else "")
+            listing = json.loads(get(q).decode("utf-8"))
+            keys += [b["key"] for b in listing.get("blobs", [])]
+            cursor = listing.get("next_cursor")
+            if not cursor:
+                break
+        try:
+            cache = json.loads(VITAE_EVENTS_CACHE.read_text())
+        except (OSError, ValueError):
+            cache = {}
+        for k in keys:
+            if k not in cache:
+                cache[k] = json.loads(get(f"{base}/{urllib.parse.quote(k, safe=':')}").decode("utf-8"))
+        cache = {k: v for k, v in cache.items() if k in set(keys)}
+        try:
+            VITAE_EVENTS_CACHE.write_text(json.dumps(cache, separators=(",", ":")))
+        except OSError:
+            pass
+        return list(cache.values())
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        print(f"  ! Vitae download events unavailable, raw counts kept: {str(exc)[:80]}", file=sys.stderr)
+        return None
+
+
+def vitae_merge_into(by_day: dict[str, int], events: list[dict] | None) -> tuple[dict[str, int], int]:
+    """(by_day with merged counts from the first full day of events on, GETs merged away there). Days before the
+    events start keep the counter's raw figure."""
+    if not events:
+        return dict(by_day), 0
+    merged, raw = vitae_downloads_merged(events)
+    first = min((dt.datetime.fromtimestamp(int(e["ts"]) / 1000, dt.timezone.utc).date() for e in events
+                 if isinstance(e.get("ts"), (int, float))), default=None)
+    if first is None:
+        return dict(by_day), 0
+    start = (first + dt.timedelta(days=1)).isoformat()
+    out = {d: n for d, n in by_day.items() if d < start}
+    removed = 0
+    for d in sorted(set(by_day) | set(raw)):
+        if d >= start:
+            out[d] = merged.get(d, 0)
+            removed += raw.get(d, 0) - merged.get(d, 0)
+    return out, removed
+
+
 def fetch_wallpaper_downloads_blobs() -> dict | None:
     """{"downloads": {file: lifetime}, "byDay": {date: n}} from the wallpaper-stats store, which
     netlify/functions/wallpaper-download.mjs fills (non-crawler GETs only), or None on failure."""
@@ -7686,11 +7777,12 @@ def main() -> int:
                     vd = fetch_vitae_downloads(vt) if vt else fetch_vitae_downloads_blobs()
                     if vd is not None:
                         payload.setdefault("byDay", {})
-                        for day, n in vd["byDay"].items():
+                        merged_days, merged_away = vitae_merge_into(vd["byDay"], fetch_vitae_events())
+                        for day, n in merged_days.items():
                             payload["byDay"].setdefault(day, {})["vitaeDownloads"] = n
                         ours = sum(e["count"] for (sk, m, _d), e in SYNTHETIC_EVENTS.items()
                                    if sk == "purplelink" and m == "vitaeDownloads")
-                        lifetime = max(0, sum(vd["downloads"].values()) - ours)
+                        lifetime = max(0, sum(vd["downloads"].values()) - ours - merged_away)
                         forms_note += f", {lifetime} Vitae download(s) lifetime"
                     wd = fetch_wallpaper_downloads_blobs()
                     if wd is not None:
