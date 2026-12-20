@@ -47,6 +47,7 @@ export function RichBoard({ track, t, cur, size, flip, glow }) {
   const dc = (f) => (flip ? 7 - f : f), dr = (r) => (flip ? r - 1 : 8 - r);
   const at = (n) => ({ x: dc(FILES.indexOf(n[0])) * sq + sq / 2, y: dr(Number(n[1])) * sq + sq / 2 });
   const V = R.variation && t >= R.variation.t0 && t < R.variation.t1 ? R.variation : null, vk = V ? fade(t, V.t0, V.t1, 0.25, 0.2) : 0;
+  const D = R.decoy && t >= R.decoy.t0 && t < R.decoy.t1 ? R.decoy : null, dk = D ? fade(t, D.t0, D.t1, 0.2, 0.15) : 0; // the tempting wrong line: dashed orange frame
 
   // the game board: a move in flight hides its piece at the target and draws it sliding
   const m = R.moves.find((x) => t >= x.t && t < x.t1 && cur.ply === x.ply);
@@ -111,6 +112,7 @@ export function RichBoard({ track, t, cur, size, flip, glow }) {
       <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>{ring}{arrows}{badges}</svg>
       {varLayer}
     </div>
+    {D && <div style={{ position: "absolute", inset: 0, border: "7px dashed #e8893c", borderRadius: 10, boxSizing: "border-box", opacity: 0.9 * dk, pointerEvents: "none" }} />}
   </div>;
 }
 export const zoomAt = (R, t) => { if (!R?.zoom || t < R.zoom.t0 || t >= R.zoom.t1) return 0; const Z = R.zoom; return t < Z.t0 + 0.5 ? easeInOut((t - Z.t0) / 0.5) : t > Z.t1 - 0.5 ? easeInOut((Z.t1 - t) / 0.5) : 1; };
@@ -131,4 +133,25 @@ export function RichReadout({ track, t }) {
   return <div style={box}><div style={title}>{r.title}</div>
     {r.rows.map((x, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 24, font: `650 36px ${MONO}`, lineHeight: "46px", opacity: i === 0 ? 1 : 0.78 }}>
       <span style={{ color: C.ink }}>{x.san}</span><span style={{ color: tone(x.tone) }}>{scoreText(x.score, x.turn)}</span></div>)}</div>;
+}
+
+// --rich, top right (clear of the host's head, the readout on the left and the board): the difficulty meter for the whole Short
+// (word for the rating band, the Lichess rating, a green-to-red bar with a marker), and under it the "why" label after the key move.
+export function RichCorner({ track, t }) {
+  const R = track.rich, M = R.meter, W = R.why && t >= R.why.t0 && t < R.why.t1 ? R.why : null, W_ = 300;
+  const wk = W ? fade(t, W.t0, W.t1, 0.25, 0.25) : 0;
+  const hsl = (h, l = 58) => `hsl(${h}, 62%, ${l}%)`;
+  return <>
+    {M && <div style={{ position: "absolute", left: 1080 - 48 - W_, top: 206, width: W_, padding: "12px 18px 16px", boxSizing: "border-box", background: "rgba(12,13,17,0.62)", border: `1px solid ${C.edge}`, borderRadius: 16 }}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+        <span style={{ font: `700 28px ${SANS}`, color: hsl(M.hue, 62), letterSpacing: "-0.01em" }}>{M.word}</span>
+        <span style={{ font: `600 24px ${MONO}`, color: C.mute }}>{M.rating}</span></div>
+      <div style={{ position: "relative", height: 12, marginTop: 10, borderRadius: 6, background: `linear-gradient(90deg, ${hsl(130)}, ${hsl(60)}, ${hsl(0)})` }}>
+        <div style={{ position: "absolute", left: `calc(${M.x * 100}% - 11px)`, top: -5, width: 22, height: 22, borderRadius: "50%", background: C.ink, border: `4px solid ${C.bg}`, boxSizing: "border-box" }} /></div>
+    </div>}
+    {W && <div style={{ position: "absolute", right: 48, top: M ? 318 : 206, maxWidth: 420, padding: "12px 20px 14px", background: "rgba(12,13,17,0.78)", border: `1px solid ${C.edge}`, borderRadius: 16, textAlign: "right", opacity: wk, transform: `translateY(${(1 - wk) * 10}px)` }}>
+      <div style={{ font: `700 40px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", lineHeight: 1.1 }}>{W.title}</div>
+      {W.sub && <div style={{ font: `500 26px ${SANS}`, color: C.mute, marginTop: 4 }}>{W.sub}</div>}
+    </div>}
+  </>;
 }

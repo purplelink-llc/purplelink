@@ -103,7 +103,57 @@ zoom on 11 (6 on the key move), faint arrows on 9, a readout on every one.
 On the board at once: the best arrow, at most 2 faint arrows, at most 1 glyph, the last-move tint. Zoom, readout and
 variation never overlap one another.
 
+## Before the answer: "you might try X, but ..." (Ben 2026-12-20)
+
+Every Short now shows one tempting wrong move and the reply that refutes it, after the hint and before the countdown. The panel had
+rejected a tempting move before the reveal as a spoiler; Ben asked for it, so the rules below keep it from giving the answer away.
+
+- Picked by `decoys.mjs` at depth 22 (the weekly claim depth): every legal move of the puzzle position is searched with
+  `go depth 22 searchmoves <uci>`. A decoy loses >= 20 win% against the best move and is not the answer; neither it nor the engine's
+  reply starts or ends on either of the answer's two squares (so the line never moves, takes or rescues the piece the answer is about).
+- Most tempting first: a move whose material is level or better after the decoy and the reply (it looks fine and fails deeper), then
+  the biggest capture, a check, the biggest piece it attacks. A quiet king step never. One decoy per Short (the file keeps two).
+- Amy says "You might try {move}. But {reply}, {outcome}." The outcome words follow the score after the decoy, from the solver's side:
+  mate against: "and that is mate" / "and {side} has a forced mate"; under 35% "and {side} is better"; under 65% "and the edge is gone";
+  otherwise "and most of the edge is gone". "The {piece} takes back" only when the decoy captured and the reply recaptures on that
+  square. The loss is measured against the analysis's first line (the answer), so a mate in one, which the per-move search cannot
+  score, still has the right baseline.
+- Length: the line adds about 4 to 6 s. week.py estimates every Short before it is voiced (0.0687 s a character + 0.956 s a scene
+  + 3.85 s, fitted on the 14 Charlotte Shorts of Dec 14 and 21, max error 1.8 s) and keeps it under 56.5 s: if the full line does
+  not fit it uses "You might try X. But Y." without the outcome words, and if that does not fit either it fails with how many
+  characters to cut from the hint or solve lines, so the line is never dropped silently. Over 52 s, --rich adds no extra holds
+  (extraHolds has no budget left); the rest of --rich is unchanged.
+- `week.py` writes it into script.json as "tempt" (cached in weeks/<monday>/decoys/); `make-short.mjs` makes it its own scene (0.4 s
+  beat before it, the countdown hold plus 0.6 s after it); the build plays both moves on top of the puzzle position (slides of 0.6 s
+  in --rich, a dashed orange board frame) and puts the board back at the puzzle position when the countdown starts.
+- The "If instead" variation is dropped when its first move is the decoy's (no line shown twice).
+- Spoiler gate: the decoy may play before the reveal only on ply 1, and `checkRich` fails the render if it plays the answer, lands on
+  either of the answer's squares, or is still on the board at the reveal. `check-frames.py` still sees no solver move before the reveal.
+- Sweep (21 cached puzzles, depth 18): a decoy on 21/21; level material two moves deep on 16/21.
+
+## Difficulty meter (top right)
+
+The calendar (puzzle-selector/year.json) already climbs through the week: median Lichess rating Mon 1165, Tue 1326, Wed 1545, Thu 1735,
+Fri 1945, Sat 2124, Sun 2348. The meter names the band and shows the rating on a green-to-red bar from 900 to 2500:
+Beginner < 1270 <= Easy < 1500 <= Intermediate < 1690 <= Advanced < 1880 <= Hard < 2090 <= Very hard < 2300 <= Expert.
+Box 300 px wide at x 732, y 206 (clear of the host's head and the readout), word 28 px in the band's colour, rating 24 px mono,
+bar 12 px with a 22 px marker. On for the whole Short, so the loop frames match. `--rich-no-meter` drops it.
+
+## Panel follow-ups (built 2026-12-20; numbers are this session's, the panel rated the ideas but set no values)
+
+- Why label (N1): one motif for the key move, top right under the meter, 0.3 s after the key slide lands (later if a readout is up
+  then, so the two panels never share the screen), 2.6 s, fade 0.25 s. An exception drops the label with a note, never the Short.
+  Named only when Lichess tags the puzzle with it AND the board confirms it right after the key move: named mates (ending in mate),
+  double check (two checkers), discovered check (the checker is not the moved piece), fork (the moved piece hits two pieces worth more,
+  or the king, or an undefended minor or better), sacrifice (>= 3 points down after the reply; "the X is given up" only when the reply
+  takes it), free piece (a non-pawn capture on a square no enemy piece attacks), promotion, quiet move (no capture, no check), mate in N (only when the headline does not say it). Otherwise no label.
+  Sweep: 9 of 21 cached puzzles get one; each board was printed right after the key move and the label checked against it
+  (double check x2, fork, free rook, quiet move x2, mate in two x2, kill box mate). `--rich-no-why` drops it.
+- Sting (N2): a soft bell chord (C6 + E6, plus G6 for !!; 6 ms attack, 0.22 s decay, peak 0.14 of full scale before loudnorm)
+  0.15 s after the key move's ! or !! badge pops (the knock of the landing piece comes first). Once per Short at most, never on the frame-0 stamp. `--rich-no-sting` drops it.
+- Countdown ring (N5): a 10 px ring (r 128) around the 3-2-1 disc that empties as the reveal nears. `--rich-no-ring` drops it.
+
 ## Not built (panel ideas for later)
 
-A verified "why" label ("Fork: king and queen", median 6, coach and viewer 8); a soft audio sting on glyphs (median 6);
-a countdown ring (5). The "tempting wrong move" before the reveal was rejected by all five panelists as a spoiler.
+Nothing left from the panel list: the why label, the sting and the countdown ring are built (above). The "tempting wrong move"
+before the reveal, which all five panelists rejected as a spoiler, is now built on Ben's call with the guards above.

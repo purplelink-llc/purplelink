@@ -4,7 +4,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Host } from "./Host.jsx";
-import { RichBoard, RichReadout, richPanelOn, zoomAt } from "./Rich.jsx";
+import { RichBoard, RichCorner, RichReadout, richPanelOn, zoomAt } from "./Rich.jsx";
 
 export const C = { bg: "#12141a", panel: "#1b1e26", edge: "#2a2f3b", ink: "#e9e6df", mute: "#9aa0ac", dim: "#8c93a1", light: "#c9c2b1", dark: "#6f7f73",
   mark: "#d9a441", good: "#7fb88a", warn: "#d9a441", last: "rgba(217,164,65,0.38)" };
@@ -238,6 +238,7 @@ export function Dashboard({ track, lipMode }) {
         <div style={{ position: "absolute", left: bx, top: by }}>{track.rich ? <RichBoard track={track} t={t} cur={cur} size={b2} flip={flip} glow={glow} />
           : <Board size={b2} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} flip={flip} inCoords={false} glow={glow} />}</div>
         {track.rich && <RichReadout track={track} t={t} />}
+        {track.rich && <RichCorner track={track} t={t} />}
         {Array.from({ length: 8 }, (_, i) => { const rank = flip ? i + 1 : 8 - i, file = FILES[flip ? 7 - i : i], gr = Math.max(...[...FILES].map((f) => glow[f + rank] || 0)), gf = Math.max(...[1, 2, 3, 4, 5, 6, 7, 8].map((r) => glow[file + r] || 0));
           return <React.Fragment key={i}>
             <div style={{ ...coord, left: bx - 48, width: 40, top: by + i * sq2 + sq2 / 2 - 15, color: gr >= 0.9 ? C.ink : C.mute }}>{rank}</div>
@@ -246,6 +247,12 @@ export function Dashboard({ track, lipMode }) {
           <div style={{ font: `700 ${meta.hookCard.text.length > 24 ? 52 : 60}px ${SANS}`, color: C.ink, letterSpacing: "-0.02em", textAlign: "center", padding: "0 24px", whiteSpace: "nowrap" }}>{meta.hookCard.text}</div></div>}
         {countdownAt(track, t) > 0 && <div style={{ position: "absolute", left: bx + b2 / 2 - 110, top: by + b2 / 2 - 110, width: 220, height: 220, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(18,20,26,0.86)", border: `6px solid ${C.mark}` }}>
           <span style={{ font: `700 120px ${MONO}`, color: C.ink }}>{countdownAt(track, t)}</span></div>}
+        {track.rich?.ring && countdownAt(track, t) > 0 && (() => { // --rich: a ring around the countdown that empties as the reveal nears
+          const n = track.meta.countdown, left = Math.max(0, (track.revealAt - t) / n), r = 128, L = 2 * Math.PI * r;
+          return <svg width={300} height={300} style={{ position: "absolute", left: bx + b2 / 2 - 150, top: by + b2 / 2 - 150 }}>
+            <circle cx={150} cy={150} r={r} fill="none" stroke="rgba(18,20,26,0.86)" strokeWidth={16} />
+            <circle cx={150} cy={150} r={r} fill="none" stroke={C.mark} strokeWidth={10} strokeLinecap="round" strokeDasharray={`${L * left} ${L}`} transform="rotate(-90 150 150)" />
+          </svg>; })()}
         <Audio src={staticFile("chess-host-live2d/narration.wav")} />
       </AbsoluteFill>);
   }

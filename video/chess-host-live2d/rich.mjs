@@ -14,7 +14,18 @@ export const P = {
   readout: 2.8, readoutRows: 3,                                           // per-move eval readout (s, rows)
   zoomMax: 1.2, zoomMin: 1.1, zoomIn: 0.5, zoomHold: 1.2, zoomOut: 0.5, zoomHoldMin: 0.8,
   varPly: 0.6, varGap: 0.35, varIn: 0.25, varOut: 0.2, varMinWindow: 2.4,
+  whyDelay: 0.3, whyHold: 2.6, stingDelay: 0.15,                         // why-label after the key slide lands; sting after the key badge pops
+  slideDecoy: 0.6,                                                        // the tempting wrong move and its refutation, before the reveal
 };
+
+// Difficulty from the Lichess puzzle rating. The calendar (puzzle-selector/year.json) puts one rating band on each weekday, Monday
+// easiest; the bands below follow it, so Monday reads Beginner and Sunday Expert. x: 0..1 on the meter (900 green .. 2500 red).
+export const LEVELS = [[1270, "Beginner"], [1500, "Easy"], [1690, "Intermediate"], [1880, "Advanced"], [2090, "Hard"], [2300, "Very hard"], [Infinity, "Expert"]];
+export function difficulty(rating) {
+  if (!Number.isFinite(rating)) return null;
+  const x = Math.max(0, Math.min(1, (rating - 900) / 1600));
+  return { rating, word: LEVELS.find(([r]) => rating < r)[1], x: Math.round(x * 1000) / 1000, hue: Math.round(130 * (1 - x)) };
+}
 
 export const winPct = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); // Lichess's published curve
 const cpOf = (s) => (s.mate !== undefined ? (s.mate > 0 ? 10000 : -10000) : s.cp);   // side-to-move view; a mate is +-10000
@@ -45,6 +56,39 @@ export function glyphFor(plies, k) {
   return sac && second < P.brilliantMaxSecond ? "!!" : "!";
 }
 
+// The "why" label: one motif for the key move, named only when Lichess tags the puzzle with it AND the board confirms it at ply 2
+// (the position right after the solver's first move). Anything the board cannot confirm gets no label. Returns { title, sub } or null.
+const NAMED_MATES = { backRankMate: "Back-rank mate", smotheredMate: "Smothered mate", anastasiaMate: "Anastasia's mate", arabianMate: "Arabian mate",
+  bodenMate: "Boden's mate", doubleBishopMate: "Two-bishop mate", dovetailMate: "Dovetail mate", hookMate: "Hook mate", killBoxMate: "Kill box mate", vukovicMate: "Vukovic mate" };
+const NUM = ["", "one", "two", "three", "four", "five"];
+export function whyLabel(plies, themes, Chess, headline = "") {
+  const T = new Set(themes || []), mv = plies[2]?.move, before = plies[1], after = plies[2];
+  if (!mv || !before || !after) return null;
+  const me = before.turn, them = me === "w" ? "b" : "w", g = new Chess(after.fen), b0 = new Chess(before.fen);
+  const name = (sq, gg = g) => PIECE_NAME[gg.get(sq).type];
+  const kingSq = () => { for (const r of g.board()) for (const x of r) if (x && x.type === "k" && x.color === them) return x.square; return null; };
+  const k = kingSq(), checkers = k && g.inCheck() ? g.attackers(k, me) : [];
+  const last = plies[plies.length - 1], mates = last?.over === "checkmate";
+  const sacPts = material(before.fen, me) - material(plies[3]?.fen || after.fen, me);
+  const captured = mv.captured || b0.get(mv.to)?.type;
+  const tests = [
+    () => { const n = Object.keys(NAMED_MATES).find((t) => T.has(t)); return n && mates ? { title: NAMED_MATES[n], sub: null } : null; },
+    () => T.has("doubleCheck") && checkers.length >= 2 ? { title: "Double check", sub: "the king must move" } : null,
+    () => T.has("discoveredCheck") && checkers.length && !checkers.includes(mv.to) ? { title: "Discovered check", sub: `the ${name(checkers[0])} gives check` } : null,
+    () => { if (!T.has("fork")) return null; const v = VAL[g.get(mv.to).type] || 0;
+      const hit = g.board().flat().filter((x) => x && x.color === them && (x.type === "k" || VAL[x.type] > v || (VAL[x.type] >= 3 && !g.attackers(x.square, them).length)) && g.attackers(x.square, me).includes(mv.to));
+      if (hit.length < 2) return null; hit.sort((a, b) => (b.type === "k" ? 99 : VAL[b.type]) - (a.type === "k" ? 99 : VAL[a.type]));
+      return { title: "Fork", sub: `${PIECE_NAME[hit[0].type]} and ${PIECE_NAME[hit[1].type]}` }; },
+    () => T.has("sacrifice") && sacPts >= P.sacPoints ? { title: "Sacrifice", sub: plies[3]?.move?.to === mv.to ? `the ${name(mv.to)} is given up` : null } : null,
+    () => T.has("hangingPiece") && captured && captured !== "p" && !g.attackers(mv.to, them).length ? { title: `Free ${PIECE_NAME[captured]}`, sub: "nothing can take back" } : null,
+    () => T.has("promotion") && plies.some((p, i) => i >= 2 && p.move?.color === me && p.move?.promotion) ? { title: "Promotion", sub: null } : null,
+    () => T.has("quietMove") && !captured && !g.inCheck() ? { title: "Quiet move", sub: "no check, no capture" } : null,
+    () => { const m = before.lines?.[0]?.score?.mate; return m > 1 && mates && !/mate/i.test(headline) ? { title: `Mate in ${NUM[m] || m}`, sub: null } : null; },
+  ];
+  for (const f of tests) { const r = f(); if (r) return r; }
+  return null;
+}
+
 const RANK = { "!!": 5, "??": 4, "!": 3, "?": 2, "?!": 1 };
 
 // Extra silent seconds after solve scenes: { sceneIndex: seconds }. base = length without them.
@@ -58,9 +102,11 @@ export function extraHolds(base, solveScenes) {
 // board: resolved events (t, ply, fen, last, arrows); squares: { [ply]: { from, rows: [{ uci, san, score }] } } at the position before
 // the solver's move to ply+1; scenes: { starts, wordsEnd: [last word end per scene], solve: [indices], close, hookUntil };
 // Chess: the chess.js class. Returns the timeline.
-export function buildRich({ analysis, board, squares, revealAt, end, scenes, Chess }) {
+export function buildRich({ analysis, board, squares, revealAt, end, scenes, Chess, themes = [], headline = "", rating = null, opts = {} }) {
   const plies = analysis.plies, flipSide = plies[1]?.turn; // the solver's colour
-  const out = { version: 1, depth: plies[1]?.depth ?? null, stamp: null, moves: [], arrows: [], glyphs: [], readouts: [], variation: null, zoom: null };
+  const on = (k) => opts[k] !== false;
+  const out = { version: 2, depth: plies[1]?.depth ?? null, stamp: null, moves: [], arrows: [], glyphs: [], readouts: [], variation: null, zoom: null,
+    decoy: null, why: null, sting: null, ring: on("ring"), meter: on("meter") ? difficulty(rating ?? analysis.rating) : null };
   const pieceAt = (fen, sq) => new Chess(fen).get(sq);
 
   // 1. frame-0 stamp: the opponent's setup move (ply 0 -> 1), shown with the hook card (start and close), so the loop frames match.
@@ -68,6 +114,14 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
   if (sg && sg.startsWith("?")) out.stamp = { from: plies[1].move.from, to: plies[1].move.to, glyph: sg, windows: [[0, scenes.hookUntil], [scenes.close, end + 1]] };
 
   // 2. slides and their arrows, one per forward step of the game line
+  const nVar = (e) => (e.varSan ? e.varSan.split(" ").length : 0);
+  for (let i = 1; i < board.length; i++) { // before the reveal: the tempting wrong move and its refutation, played on top of the puzzle position
+    const e = board[i], prev = board[i - 1];
+    if (e.t >= revealAt - 1e-6 || e.ply !== 1 || prev.ply !== 1 || nVar(e) !== nVar(prev) + 1 || !e.last?.length) continue;
+    const [from, to] = e.last, cap = pieceAt(prev.fen, to);
+    out.moves.push({ t: e.t, ply: 1, decoy: true, ring: false, from, to, piece: pieceAt(e.fen, to), captured: cap ? cap.color + cap.type.toUpperCase() : null, t0: e.t, t1: e.t + P.slideDecoy });
+    if (!out.decoy) out.decoy = { t0: e.t, t1: (board.slice(i).find((x) => !x.varSan) || { t: revealAt }).t };
+  }
   for (let i = 1; i < board.length; i++) {
     const e = board[i], prev = board[i - 1];
     if (e.ply !== prev.ply + 1 || e.varSan || prev.varSan || e.t < revealAt - 1e-6) continue;
@@ -76,7 +130,7 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
     const cap = pieceAt(prev.fen, mv.to);
     out.moves.push({ t: e.t, ply: e.ply, ring: solver, from: mv.from, to: mv.to, piece: pieceAt(e.fen, mv.to), captured: cap ? cap.color + cap.type.toUpperCase() : null, t0, t1: t0 + dur });
   }
-  const moveAt = (ply) => out.moves.find((m) => m.ply === ply);
+  const moveAt = (ply) => out.moves.find((m) => m.ply === ply && !m.decoy);
 
   // 3. arrows: the script's arrows become the best arrow (draw-on, pulse); engine alternatives become faint arrows (defender replies
   // within 10 win% of the best defence, solver moves within 30 and still >= +1.00), never more than 2, none while a glyph sits on the board.
@@ -93,7 +147,7 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
 
   // 4. glyphs: the stamp counts; then by strength; caps 3 total, one ! and one !!, 6 s apart.
   const cands = [];
-  for (const m of out.moves) { const g = glyphFor(plies, m.ply); if (g) cands.push({ g, sq: m.to, t0: m.t1, ply: m.ply }); }
+  for (const m of out.moves.filter((x) => !x.decoy)) { const g = glyphFor(plies, m.ply); if (g) cands.push({ g, sq: m.to, t0: m.t1, ply: m.ply }); }
   cands.sort((a, b) => RANK[b.g] - RANK[a.g] || a.t0 - b.t0);
   const taken = out.stamp ? [{ g: out.stamp.glyph, t0: 0 }, { g: out.stamp.glyph, t0: scenes.close }] : [];
   let n = out.stamp ? 1 : 0;
@@ -152,13 +206,38 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
     out.zoom = { t0: z0, t1: z1, hold, s, cf: (fa + fb) / 2 + 0.5, cr: (ra + rb) / 2 - 0.5 }; // centre in board units (file, rank from a1 corner)
     break;
   }
+
+  // the "why" label (top right, off the board) once the key move has landed; the sting rides on the key move's reward badge
+  // (each is optional: an exception drops that feature with a note, never the Short)
+  const km = moveAt(2);
+  try {
+    const why = on("why") ? whyLabel(plies, themes, Chess, headline) : null;
+    if (km && why) { // after the key slide, and after any readout on screen then, so the corner never holds two panels
+      let t0 = km.t1 + P.whyDelay; for (const r of out.readouts) if (r.t0 < t0 + P.whyHold && r.t1 > t0) t0 = Math.max(t0, r.t1 + 0.1);
+      out.why = { ...why, t0, t1: Math.min(t0 + P.whyHold, scenes.close ?? end) }; if (out.why.t1 - t0 < 1) out.why = null; }
+  } catch (err) { out.why = null; out.notes = [...(out.notes || []), `why label dropped: ${err.message}`]; }
+  try {
+    const kg = out.glyphs.find((g) => g.ply === 2 && (g.glyph === "!" || g.glyph === "!!"));
+    if (on("sting") && kg) out.sting = { t: kg.t0 + P.stingDelay, glyph: kg.glyph };
+  } catch (err) { out.sting = null; out.notes = [...(out.notes || []), `sting dropped: ${err.message}`]; }
+  // the "If instead" line must not repeat the decoy Amy already showed
+  const d0 = out.moves.find((m) => m.decoy), v0 = out.variation?.steps?.[0];
+  if (d0 && v0 && d0.from === v0.from && d0.to === v0.to) { out.variation = null; out.notes = [...(out.notes || []), "variation dropped: same move as the decoy"]; }
   return out;
 }
 
 // Spoiler gate: nothing but the stamp may start before the reveal, and the stamp must sit on the opponent's setup move.
 export function checkRich(rich, { revealAt, plies }) {
   const bad = [], early = (x, name) => { if (x.t0 < revealAt - 1 / 60) bad.push(`${name} starts at ${x.t0.toFixed(2)} before the reveal ${revealAt.toFixed(2)}`); };
-  rich.moves.forEach((m) => early({ t0: m.t }, `slide ${m.from}${m.to}`));
+  rich.moves.filter((m) => !m.decoy).forEach((m) => early({ t0: m.t }, `slide ${m.from}${m.to}`));
+  // the decoy may play before the reveal, but never the answer: its first move is not the solver's first move, nothing lands on the
+  // answer's target square, and it is over (board back at the puzzle position) before the reveal
+  const d = rich.moves.filter((m) => m.decoy), ans = plies[2]?.move;
+  if (d.length && ans && d[0].from === ans.from && d[0].to === ans.to) bad.push("decoy plays the answer");
+  if (d.length && ans && d.some((m) => [m.from, m.to].some((x) => x === ans.from || x === ans.to))) bad.push(`decoy touches the answer's squares ${ans.from} ${ans.to}`);
+  if (rich.decoy && rich.decoy.t1 > revealAt + 1 / 60) bad.push("decoy still on the board at the reveal");
+  if (rich.why) early(rich.why, "why label");
+  if (rich.sting) early({ t0: rich.sting.t }, "sting");
   rich.arrows.forEach((a) => early(a, `arrow ${a.from}${a.to}`));
   rich.glyphs.forEach((g) => early(g, `glyph ${g.glyph}`));
   rich.readouts.forEach((r) => early(r, "readout"));
