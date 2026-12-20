@@ -1,5 +1,7 @@
 // node build-chess-host-live2d.mjs [--l2d <dir>] [--only L2dBoardWide,...] [--lip vowel|loud] [--stills 1,4.2]
-//                                  [--concurrency 4] [--out <dir>] [--skip-narrate] [--suffix -loud]
+//                                  [--concurrency 4] [--out <dir>] [--skip-narrate] [--suffix -loud] [--rich]
+// --rich (daily puzzle Shorts only): slides, engine glyphs, faint alternative arrows, the per-move eval readout, one variation and
+// one zoom, from chess-host-live2d/rich.mjs; spec in chess-host-live2d/RICH.md. Off by default: without it the output is unchanged.
 // Live2D host spike: a Cubism 5 sample model (Haru) lip-synced to local narration and composited in Remotion.
 // Cubism Core and the model are read from a folder OUTSIDE the repo (default ~/.purplelink/chess-host/live2d) and staged
 // into video/.cache (git-ignored). Never commit live2dcubismcore*.js, a .moc3 or a model texture. Sample models are
@@ -16,6 +18,7 @@ import { renderMedia, renderStill, selectComposition } from "@remotion/renderer"
 import { pathToFileURL } from "node:url";
 import { lipsync } from "./chess-host-live2d/lipsync.mjs";
 import { blinkSchedule } from "./src/chesshost-live2d/motion.js";
+import { buildRich, checkRich, extraHolds } from "./chess-host-live2d/rich.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -65,7 +68,17 @@ const sil = (s, sr) => new Int16Array(Math.round(s * sr));
 const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], cues = [], boardEv = [];
 let revealAt = 0;
 let at = LEAD;
-const sceneStarts = [];
+const sceneStarts = [], sceneWordsEnd = [];
+const RICH = flag("rich") && !episode && sb.meta?.solveScene != null;
+if (flag("rich") && !RICH) { console.error("--rich needs a puzzle Short storyboard (meta.solveScene)"); process.exit(2); }
+// --rich: extra silent seconds after the solve scenes (the slower playback and the variation beat), within the 52 s cap.
+let extra = {};
+if (RICH) {
+  const base = LEAD + TAIL + timing.scenes.reduce((n, sc) => n + decode(path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`), SR).length / SR + GAP + (sb.scenes[sc.index].hold || 0), 0);
+  const solve = timing.scenes.map((sc) => sc.index).filter((i) => i >= sb.meta.solveScene && i < sb.scenes.length - 1);
+  extra = extraHolds(base, solve);
+  say(`rich: base ${base.toFixed(2)}s, extra holds ${JSON.stringify(extra)}`);
+}
 for (const sc of timing.scenes) {
   sceneStarts[sc.index] = at;
   const mp3 = path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`);
@@ -88,7 +101,8 @@ for (const sc of timing.scenes) {
     boardEv.push({ ...e, t: rel + at });
   }
   if (sb.meta && sb.meta.solveScene === sc.index) revealAt = at;
-  const hold = GAP + (sb.scenes[sc.index].hold || 0);
+  sceneWordsEnd[sc.index] = (sc.words.length ? sc.words[sc.words.length - 1].end : 0) + at;
+  const hold = GAP + (sb.scenes[sc.index].hold || 0) + (extra[sc.index] || 0);
   chunks.push(pcm, sil(hold, SR));
   const full = new Int16Array(Math.round((pcm.length / SR) * OUT_SR));
   full.set(decode(mp3, OUT_SR).subarray(0, full.length));
@@ -149,10 +163,24 @@ const board = boardEv.sort((a, b) => a.t - b.t).map((e) => {
   const varSan = sans.length ? sans.map((m) => `${m.color === "w" ? "28." : "27..."}${m.san}`).join(" ") : null;
   return { t: Math.round(e.t * 1000) / 1000, ply: e.ply, evalPly: e.ply, fen: g.fen(), last, note: e.note || "", marks: e.marks || [], arrows: e.arrows || [], varSan };
 });
+let rich = null;
+if (RICH) { // per-square engine search for the readout (same Stockfish and depth as the analysis), made once per puzzle
+  const sqPath = path.join(ROOT, ".cache", "chess-host-live2d", `rich-squares-${puzzleId}.json`);
+  if (!fs.existsSync(sqPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "rich-squares.mjs"), analysisPath, sqPath], { stdio: "inherit" });
+  const squares = JSON.parse(fs.readFileSync(sqPath, "utf8")).plies, last = sb.scenes.length - 1;
+  const solve = sceneStarts.map((_, i) => i).filter((i) => i >= sb.meta.solveScene && i < last);
+  rich = buildRich({ analysis, board, squares, revealAt, end: seconds - 1 / FPS, Chess,
+    scenes: { starts: sceneStarts, wordsEnd: sceneWordsEnd, solve, close: sceneStarts[last], hookUntil: sb.meta.hookCard ? sceneStarts[sb.meta.hookCard.until] : 0 } });
+  const bad = checkRich(rich, { revealAt, plies: analysis.plies });
+  if (bad.length) { console.error("rich spoiler check FAILED:\n  " + bad.join("\n  ")); process.exit(3); }
+  const capS = 52;
+  say(`rich: ${seconds.toFixed(2)}s, stamp ${rich.stamp?.glyph || "none"}, glyphs ${rich.glyphs.map((g) => g.glyph + g.sq).join(" ") || "none"}, ${rich.moves.length} slides, ${rich.arrows.filter((a) => a.kind === "alt").length} faint arrows, ${rich.readouts.length} readouts, variation ${rich.variation ? rich.variation.line : "none"}, zoom ${rich.zoom ? rich.zoom.s.toFixed(2) + "x" : "none"}, spoiler check ok`);
+  if (Object.keys(extra).length && seconds > capS + 0.05) { console.error(`rich: ${seconds.toFixed(2)}s is over the ${capS}s cap`); process.exit(3); }
+}
 const chapters = (sb.chapters || []).map((c) => ({ title: c.title, scene: c.scene, t: Math.round(sceneStarts[c.scene] * 1000) / 1000 }));
 const hostProfile = opt("model-profile", null) ? (([top, size]) => ({ top, size }))(opt("model-profile").split(",").map(Number)) : null; // head top and head height as fractions of the model canvas height
 const hostHide = opt("hide-parts", "") ? opt("hide-parts").split(",") : []; // part ids drawn by default that must stay hidden (sample art, watermarks)
-const track = { hostModel: `${hostName}/${hostFile}`, hostProfile, hostHide, hostSuper: Number(opt("model-super", 1)), hostRunIn: Number(opt("run-in", 0)) || undefined, hostPhysicsReset: flag("physics-reset"), hostPin: opt("pin", "") ? opt("pin").split(",") : [], hostLoadParams: flag("load-params"), hostNoPhysics: flag("no-physics"), hostSubSteps: Number(opt("substeps", 1)), meta: sb.meta || null, revealAt, chapters, sceneStarts, board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames };
+const track = { hostModel: `${hostName}/${hostFile}`, hostProfile, hostHide, hostSuper: Number(opt("model-super", 1)), hostRunIn: Number(opt("run-in", 0)) || undefined, hostPhysicsReset: flag("physics-reset"), hostPin: opt("pin", "") ? opt("pin").split(",") : [], hostLoadParams: flag("load-params"), hostNoPhysics: flag("no-physics"), hostSubSteps: Number(opt("substeps", 1)), meta: sb.meta || null, revealAt, chapters, sceneStarts, board, analysis, lip: rows, open, cues, words, blinks: blinkSchedule(seconds), mouthVowel, mouthLoud, frames, ...(rich ? { rich } : {}) };
 
 // 4. stage public files (ignored cache) and bundle the spike's own entry
 fs.rmSync(pub, { recursive: true, force: true });
@@ -175,7 +203,8 @@ if (!flag("no-move-sound")) {
   for (const e of board) {
     const key = e.ply * 10 + (!episode && e.varSan ? e.varSan.split(" ").length : 0); // ply, then extra moves played on top of it
     if (prev && e.fen !== prev.fen && (episode ? e.line === prev.line : true) && key > prev.key) {
-      const cap = pieces(e.fen) < pieces(prev.fen), snd = cap ? CAPTURE : CLICK, at0 = Math.round(e.t * OUT_SR), amp = (cap ? 0.3 : 0.22) * 32767;
+      const land = rich?.moves.find((m) => Math.abs(m.t - e.t) < 1e-6)?.t1 ?? e.t; // --rich: the knock lands with the sliding piece
+      const cap = pieces(e.fen) < pieces(prev.fen), snd = cap ? CAPTURE : CLICK, at0 = Math.round(land * OUT_SR), amp = (cap ? 0.3 : 0.22) * 32767;
       for (let i = 0; i < snd.length && at0 + i < track44.length; i++) track44[at0 + i] = Math.max(-32768, Math.min(32767, track44[at0 + i] + Math.round(snd[i] * amp)));
       cap ? nCap++ : nClick++;
     }

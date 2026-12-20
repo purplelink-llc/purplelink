@@ -1,0 +1,134 @@
+// --rich overlays for the daily puzzle Short (hosttop layout). Draws only what track.rich holds (chess-host-live2d/rich.mjs):
+// slides, the best arrow (draw-on, then one width pulse) and faint engine alternatives, glyph badges, the frame-0 stamp, one zoom,
+// one variation on a temporary board, and the top-left eval readout. Spec and numbers: chess-host-live2d/RICH.md.
+import React from "react";
+import { staticFile } from "remotion";
+import { Board, C, MONO, SANS, scoreText } from "./Dashboard.jsx";
+
+const FILES = "abcdefgh";
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeInOut = (x) => { const c = clamp(x); return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2; };
+const easeOut = (x) => 1 - (1 - clamp(x)) ** 3;
+const fade = (t, t0, t1, a = 0.2, b = 0.2) => clamp(Math.min((t - t0) / a, (t1 - t) / b));
+const tone = (x) => ({ good: C.good, warn: C.warn, bad: "#e07a6b" })[x]; // read at render time: Dashboard.jsx (which defines C) imports this file
+export const GLYPH = { "!!": "#3fb8af", "!": "#7fb88a", "!?": "#e6c75a", "?!": "#e6c75a", "?": "#e8893c", "??": "#e05a4f" };
+
+function Arrow({ p, q, sq, color, alpha, width, draw = 1, dash = null, outline = true }) {
+  const d = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
+  const head = sq * 0.36, wid = sq * 0.3 * (width / (sq * 0.15)) ** 0.5, s0x = p.x + ux * sq * 0.28, s0y = p.y + uy * sq * 0.28;
+  const tipx = q.x - ux * sq * 0.1, tipy = q.y - uy * sq * 0.1, len = Math.hypot(tipx - s0x, tipy - s0y) * clamp(draw);
+  const ex = s0x + ux * len, ey = s0y + uy * len, bx = ex - ux * head, by = ey - uy * head, headOn = clamp((draw - 0.55) / 0.45);
+  const shaftEnd = len > head ? [bx + ux * 2, by + uy * 2] : [ex, ey];
+  const pts = `${ex},${ey} ${bx - uy * wid},${by + ux * wid} ${bx + uy * wid},${by - ux * wid}`;
+  return <g opacity={alpha}>
+    {outline && <><line x1={s0x} y1={s0y} x2={shaftEnd[0]} y2={shaftEnd[1]} stroke={C.bg} strokeWidth={width + 6} strokeLinecap="round" strokeDasharray={dash || undefined} />
+      {headOn > 0 && <polygon points={pts} fill={C.bg} stroke={C.bg} strokeWidth={6} strokeLinejoin="round" opacity={headOn} />}</>}
+    <line x1={s0x} y1={s0y} x2={shaftEnd[0]} y2={shaftEnd[1]} stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={dash || undefined} />
+    {headOn > 0 && <polygon points={pts} fill={color} opacity={headOn} />}
+  </g>;
+}
+
+function Badge({ x, y, glyph, k }) { // k: 0..1 life (pop scale and fade applied by the caller)
+  const r = 32;
+  return <g transform={`translate(${x},${y}) scale(${k.s})`} opacity={k.o}>
+    <circle r={r + 3} fill={C.bg} /><circle r={r} fill={GLYPH[glyph]} />
+    <text textAnchor="middle" dominantBaseline="central" y={1} style={{ font: `800 ${glyph.length > 1 ? 34 : 42}px ${SANS}`, letterSpacing: "-0.04em" }} fill={C.bg}>{glyph}</text>
+  </g>;
+}
+const pop = (t, t0, t1, fps = 30, still = false) => { // 0 -> 1.15 over 5 frames, -> 1.0 over 3, fade out over the last 6 frames
+  if (t < t0 || t > t1) return null; const f = (t - t0) * fps;
+  const s = still ? 1 : f < 5 ? 1.15 * easeOut(f / 5) : f < 8 ? 1.15 - 0.15 * ((f - 5) / 3) : 1;
+  return { s, o: clamp(Math.min(still ? 1 : f / 3, (t1 - t) * fps / 6)) };
+};
+
+// The board for the rich Short: same Board, plus the overlays, inside a fixed window the zoom scales into.
+export function RichBoard({ track, t, cur, size, flip, glow }) {
+  const R = track.rich, sq = size / 8, fps = 30;
+  const dc = (f) => (flip ? 7 - f : f), dr = (r) => (flip ? r - 1 : 8 - r);
+  const at = (n) => ({ x: dc(FILES.indexOf(n[0])) * sq + sq / 2, y: dr(Number(n[1])) * sq + sq / 2 });
+  const V = R.variation && t >= R.variation.t0 && t < R.variation.t1 ? R.variation : null, vk = V ? fade(t, V.t0, V.t1, 0.25, 0.2) : 0;
+
+  // the game board: a move in flight hides its piece at the target and draws it sliding
+  const m = R.moves.find((x) => t >= x.t && t < x.t1 && cur.ply === x.ply);
+  const hide = m ? [m.to] : [];
+  const pieceImg = (code, x, y, extra = {}) => <img src={staticFile(`chess-host-live2d/pieces/${code}.svg`)} style={{ position: "absolute", left: x - sq / 2, top: y - sq / 2, width: sq, height: sq, filter: "drop-shadow(0 3px 3px rgba(0,0,0,0.35))", ...extra }} />;
+  let fly = null;
+  if (m) {
+    const u = easeInOut((t - m.t0) / (m.t1 - m.t0)), a = at(m.from), b = at(m.to), lift = 1 + 0.05 * Math.sin(Math.PI * u);
+    const code = m.piece.color + m.piece.type.toUpperCase();
+    fly = <>{m.captured && pieceImg(m.captured, b.x, b.y, { opacity: 1 - clamp((u - 0.5) / 0.2) })}
+      {pieceImg(code, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, { transform: `scale(${lift})` })}</>;
+  }
+  const ring = m && m.ring && t < m.t0 + 0.15 ? (() => { const a = at(m.from); return <circle cx={a.x} cy={a.y} r={sq * 0.47} fill="none" stroke={C.mark} strokeWidth={sq * 0.06} opacity={fade(t, m.t, m.t0 + 0.15, 0.08, 0.15)} />; })() : null;
+
+  // arrows: best (draw-on 0.3 s, then one width pulse over 0.6 s), faint alternatives, the stamp
+  const arrows = [];
+  if (R.stamp) for (const [w0, w1] of R.stamp.windows) if (t >= w0 && t < w1) arrows.push(<Arrow key="stamp" p={at(R.stamp.from)} q={at(R.stamp.to)} sq={sq} color="#e05a4f" alpha={0.6 * (w0 === 0 ? 1 : fade(t, w0, w1, 0.3, 0.01))} width={sq * 0.09} />);
+  for (const [i, a] of R.arrows.entries()) {
+    if (t < a.t0 || t >= a.t1) continue;
+    const d = (t - a.t0) / 0.3, pu = clamp((t - a.t0 - 0.3) / 0.6), best = a.kind === "best";
+    arrows.push(<Arrow key={i} p={at(a.from)} q={at(a.to)} sq={sq} color={best ? C.mark : C.good} alpha={best ? 0.95 : 0.55} width={sq * (best ? 0.15 : 0.09) * (best ? 1 + 0.35 * Math.sin(Math.PI * pu) : 1)} draw={d} />);
+  }
+  const badges = [];
+  const badgeAt = (n) => { const p = at(n), right = dc(FILES.indexOf(n[0])) < 7; return { x: p.x + (right ? 1 : -1) * (sq / 2 - 6), y: Math.max(36, p.y - sq / 2 + 6) }; }; // in the corner, so the piece stays readable
+  if (R.stamp) for (const [w0, w1] of R.stamp.windows) { const k = pop(t, w0, w1, fps, w0 === 0); if (k) { const b = badgeAt(R.stamp.to); badges.push(<Badge key={`s${w0}`} {...b} glyph={R.stamp.glyph} k={k} />); } }
+  for (const [i, g] of R.glyphs.entries()) { const k = pop(t, g.t0, g.t1, fps); if (k) { const b = badgeAt(g.sq); badges.push(<Badge key={i} {...b} glyph={g.glyph} k={k} />); } }
+
+  // zoom: 1.0 -> s -> 1.0, centred on the arrow, clamped so no board edge enters the window
+  let k = 1, tx = 0, ty = 0, zf = 0;
+  if (R.zoom && t >= R.zoom.t0 && t < R.zoom.t1) {
+    const Z = R.zoom; zf = t < Z.t0 + 0.5 ? easeInOut((t - Z.t0) / 0.5) : t > Z.t1 - 0.5 ? easeInOut((Z.t1 - t) / 0.5) : 1;
+    k = 1 + (Z.s - 1) * zf;
+    const cx = (flip ? 8 - Z.cf : Z.cf) * sq, cy = (flip ? Z.cr : 8 - Z.cr) * sq, h = size / 2;
+    const Cx = clamp(h + (cx - h) * zf, h / k, size - h / k), Cy = clamp(h + (cy - h) * zf, h / k, size - h / k);
+    tx = h - k * Cx; ty = h - k * Cy;
+  }
+
+  // the variation: a temporary board from the puzzle position, its moves sliding, dashed arrows behind them, a dashed frame
+  let varLayer = null;
+  if (V) {
+    const done = V.steps.filter((s) => t >= s.t1), live = V.steps.find((s) => t >= s.t0 && t < s.t1);
+    const fen = live ? (V.steps.indexOf(live) ? V.steps[V.steps.indexOf(live) - 1].fen : V.root) : done.length ? done[done.length - 1].fen : V.root;
+    const hideV = live ? [live.from, live.to] : [];
+    const last = done.length ? [done[done.length - 1].from, done[done.length - 1].to] : [];
+    let flyV = null;
+    if (live) { const u = easeInOut((t - live.t0) / (live.t1 - live.t0)), a = at(live.from), b = at(live.to);
+      flyV = <>{live.captured && pieceImg(live.captured, b.x, b.y, { opacity: 1 - clamp((u - 0.5) / 0.2) })}{pieceImg(live.piece, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u)}</>; }
+    varLayer = <div style={{ position: "absolute", inset: 0, opacity: vk }}>
+      <Board size={size} fen={fen} last={last} flip={flip} inCoords={false} hide={hideV} />
+      {flyV}
+      <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0 }}>
+        {[...done, ...(live ? [live] : [])].map((s, i) => <Arrow key={i} p={at(s.from)} q={at(s.to)} sq={sq} color="#e8ebf0" alpha={0.95} width={sq * 0.11} dash={`${sq * 0.24} ${sq * 0.12}`} draw={live === s ? (t - s.t0) / 0.3 : 1} />)}
+      </svg>
+      <div style={{ position: "absolute", inset: 0, border: "7px dashed #e8ebf0", borderRadius: 10, boxSizing: "border-box", opacity: 0.9 }} />
+    </div>;
+  }
+
+  return <div style={{ width: size, height: size, position: "relative", overflow: "hidden", borderRadius: 10 }}>
+    <div style={{ position: "absolute", left: 0, top: 0, width: size, height: size, transformOrigin: "0 0", transform: `translate(${tx}px, ${ty}px) scale(${k})` }}>
+      <Board size={size} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={[]} flip={flip} inCoords={false} glow={glow} hide={hide} />
+      {fly}
+      <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>{ring}{arrows}{badges}</svg>
+      {varLayer}
+    </div>
+  </div>;
+}
+export const zoomAt = (R, t) => { if (!R?.zoom || t < R.zoom.t0 || t >= R.zoom.t1) return 0; const Z = R.zoom; return t < Z.t0 + 0.5 ? easeInOut((t - Z.t0) / 0.5) : t > Z.t1 - 0.5 ? easeInOut((Z.t1 - t) / 0.5) : 1; };
+
+// --rich: while the readout or the variation panel shows, the engine chip steps aside (it scores a different position).
+export const richPanelOn = (R, t) => !!R && (R.readouts.some((r) => t >= r.t0 && t < r.t1) || (!!R.variation && t >= R.variation.t0 && t < R.variation.t1));
+
+// Top-left readout: when a solver piece is selected, the engine's score if it moved to each of its 3 best squares (same sign
+// convention as the engine chip: plus is good for White). During the variation it names the line instead.
+export function RichReadout({ track, t }) {
+  const R = track.rich, r = R.readouts.find((x) => t >= x.t0 && t < x.t1), V = R.variation && t >= R.variation.t0 && t < R.variation.t1 ? R.variation : null;
+  if (!r && !V) return null;
+  const o = r ? fade(t, r.t0, r.t1, 0.2, 0.25) : fade(t, V.t0, V.t1, 0.25, 0.2);
+  const box = { position: "absolute", left: 48, top: 214, minWidth: 300, padding: "14px 20px 16px", background: "rgba(12,13,17,0.62)", border: `1px solid ${C.edge}`, borderRadius: 16, opacity: o };
+  const title = { font: `600 26px ${SANS}`, color: C.mute, marginBottom: 8, whiteSpace: "nowrap" };
+  if (V) return <div style={box}><div style={title}>{V.title}</div>
+    <div style={{ display: "flex", gap: 18, alignItems: "baseline", font: `650 36px ${MONO}` }}><span style={{ color: C.ink }}>{V.line}</span><span style={{ color: tone(V.tone) }}>{scoreText(V.score, V.turn)}</span></div></div>;
+  return <div style={box}><div style={title}>{r.title}</div>
+    {r.rows.map((x, i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 24, font: `650 36px ${MONO}`, lineHeight: "46px", opacity: i === 0 ? 1 : 0.78 }}>
+      <span style={{ color: C.ink }}>{x.san}</span><span style={{ color: tone(x.tone) }}>{scoreText(x.score, x.turn)}</span></div>)}</div>;
+}

@@ -1,0 +1,280 @@
+{
+"id": "Rtjif",
+"source": "Lichess puzzle database, CC0",
+"plies": [
+{
+"move": null,
+"fen": "3r2k1/pp2Rn2/5r1p/4B1p1/4K3/P4PP1/1P5P/8 b - - 1 40",
+"turn": "b",
+"depth": 18,
+"lines": [
+{
+"score": {
+"cp": 661
+},
+"uci": "f7e5",
+"san": [
+"Nxe5",
+"Rxe5",
+"Rdf8",
+"Ke3",
+"R6f7",
+"Kd2"
+]
+},
+{
+"score": {
+"cp": 598
+},
+"uci": "f6c6",
+"san": [
+"Rc6",
+"Bc7",
+"Rf8",
+"Ba5",
+"Nd6+",
+"Kd5"
+]
+},
+{
+"score": {
+"cp": 566
+},
+"uci": "f6a6",
+"san": [
+"Ra6",
+"f4",
+"gxf4",
+"Bxf4",
+"Rf6",
+"Rxb7"
+]
+}
+]
+},
+{
+"move": {
+"san": "Kf8",
+"uci": "g8f8",
+"color": "b",
+"from": "g8",
+"to": "f8"
+},
+"fen": "3r1k2/pp2Rn2/5r1p/4B1p1/4K3/P4PP1/1P5P/8 w - - 2 41",
+"turn": "w",
+"depth": 18,
+"lines": [
+{
+"score": {
+"cp": 441
+},
+"uci": "e5f6",
+"san": [
+"Bxf6",
+"Rd6",
+"Kf5",
+"Rd5+",
+"Kg6",
+"Nh8+"
+]
+},
+{
+"score": {
+"cp": -629
+},
+"uci": "e7c7",
+"san": [
+"Rc7",
+"Nxe5",
+"Kxe5",
+"Rxf3",
+"Ke4",
+"Rf2"
+]
+},
+{
+"score": {
+"cp": -651
+},
+"uci": "e7d7",
+"san": [
+"Rd7",
+"Re8",
+"f4",
+"gxf4",
+"gxf4",
+"Nxe5"
+]
+}
+]
+},
+{
+"move": {
+"san": "Bxf6",
+"uci": "e5f6",
+"color": "w",
+"from": "e5",
+"to": "f6"
+},
+"fen": "3r1k2/pp2Rn2/5B1p/6p1/4K3/P4PP1/1P5P/8 b - - 0 41",
+"turn": "b",
+"depth": 18,
+"lines": [
+{
+"score": {
+"cp": -428
+},
+"uci": "d8d1",
+"san": [
+"Rd1",
+"Kf5",
+"Rd5+",
+"Kg6",
+"Nh8+",
+"Kh7"
+]
+},
+{
+"score": {
+"cp": -443
+},
+"uci": "d8d6",
+"san": [
+"Rd6",
+"Kf5",
+"Rd5+",
+"Kg6",
+"Nh8+",
+"Kh7"
+]
+},
+{
+"score": {
+"cp": -469
+},
+"uci": "d8c8",
+"san": [
+"Rc8",
+"Re6",
+"Nd8",
+"Bxd8",
+"Rxd8",
+"Rxh6"
+]
+}
+]
+},
+{
+"move": {
+"san": "Nd6+",
+"uci": "f7d6",
+"color": "b",
+"from": "f7",
+"to": "d6"
+},
+"fen": "3r1k2/pp2R3/3n1B1p/6p1/4K3/P4PP1/1P5P/8 w - - 1 42",
+"turn": "w",
+"depth": 18,
+"lines": [
+{
+"score": {
+"cp": 430
+},
+"uci": "e4e5",
+"san": [
+"Ke5",
+"Ne8",
+"Rf7+",
+"Kxf7",
+"Bxd8",
+"Kg6"
+]
+},
+{
+"score": {
+"cp": -33
+},
+"uci": "e4d5",
+"san": [
+"Kd5",
+"Nc8+",
+"Ke6",
+"Rd6+",
+"Ke5",
+"Rxf6"
+]
+},
+{
+"score": {
+"cp": -522
+},
+"uci": "e4d3",
+"san": [
+"Kd3",
+"Nc8+",
+"Ke2",
+"Nxe7",
+"Kf2",
+"Rd7"
+]
+}
+]
+},
+{
+"move": {
+"san": "Ke5",
+"uci": "e4e5",
+"color": "w",
+"from": "e4",
+"to": "e5"
+},
+"fen": "3r1k2/pp2R3/3n1B1p/4K1p1/8/P4PP1/1P5P/8 b - - 2 42",
+"turn": "b",
+"depth": 18,
+"lines": [
+{
+"score": {
+"cp": -451
+},
+"uci": "d6e8",
+"san": [
+"Ne8",
+"Rxb7",
+"Rd2",
+"Be7+",
+"Kg8",
+"h4"
+]
+},
+{
+"score": {
+"cp": -545
+},
+"uci": "d6c4",
+"san": [
+"Nc4+",
+"Kf5",
+"a5",
+"Rh7",
+"Rd5+",
+"Kg6"
+]
+},
+{
+"score": {
+"cp": -552
+},
+"uci": "d6c8",
+"san": [
+"Nc8",
+"Rh7",
+"Rd6",
+"Kf5",
+"Ke8",
+"Rxh6"
+]
+}
+]
+}
+]
+}

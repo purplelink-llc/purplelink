@@ -1,0 +1,198 @@
+{
+"id": "qSP7f",
+"source": "Lichess puzzle database, CC0",
+"plies": [
+{
+"move": null,
+"fen": "r4rk1/ppp2p1p/2n1pQB1/8/3q4/2N5/PPP5/2K3RR b - - 0 20",
+"turn": "b",
+"depth": 18,
+"lines": [
+{
+"score": {
+"cp": -577
+},
+"uci": "d4e3",
+"san": [
+"Qe3+",
+"Kb1",
+"Qxg1+",
+"Rxg1",
+"fxg6",
+"Qxe6+"
+]
+},
+{
+"score": {
+"cp": -578
+},
+"uci": "d4g1",
+"san": [
+"Qxg1+",
+"Rxg1",
+"fxg6",
+"Qxe6+",
+"Kg7",
+"Qb3"
+]
+},
+{
+"score": {
+"cp": -1341
+},
+"uci": "d4f4",
+"san": [
+"Qf4+",
+"Kb1",
+"Qf1+",
+"Qxf1",
+"fxg6",
+"Qh3"
+]
+}
+]
+},
+{
+"move": {
+"san": "fxg6",
+"uci": "f7g6",
+"color": "b",
+"from": "f7",
+"to": "g6"
+},
+"fen": "r4rk1/ppp4p/2n1pQp1/8/3q4/2N5/PPP5/2K3RR w - - 0 21",
+"turn": "w",
+"depth": 18,
+"lines": [
+{
+"score": {
+"mate": 2
+},
+"uci": "g1g6",
+"san": [
+"Rxg6+",
+"hxg6",
+"Rh8#"
+]
+},
+{
+"score": {
+"cp": -127
+},
+"uci": "f6e6",
+"san": [
+"Qxe6+",
+"Rf7",
+"Rf1",
+"Rf8",
+"Rxh7",
+"Kxh7"
+]
+},
+{
+"score": {
+"cp": -558
+},
+"uci": "f6d4",
+"san": [
+"Qxd4",
+"Nxd4",
+"Rd1",
+"Rad8",
+"Rd3",
+"e5"
+]
+}
+]
+},
+{
+"move": {
+"san": "Rxg6+",
+"uci": "g1g6",
+"color": "w",
+"from": "g1",
+"to": "g6"
+},
+"fen": "r4rk1/ppp4p/2n1pQR1/8/3q4/2N5/PPP5/2K4R b - - 0 21",
+"turn": "b",
+"depth": 18,
+"lines": [
+{
+"score": {
+"mate": -1
+},
+"uci": "h7g6",
+"san": [
+"hxg6",
+"Rh8#"
+]
+}
+]
+},
+{
+"move": {
+"san": "hxg6",
+"uci": "h7g6",
+"color": "b",
+"from": "h7",
+"to": "g6"
+},
+"fen": "r4rk1/ppp5/2n1pQp1/8/3q4/2N5/PPP5/2K4R w - - 0 22",
+"turn": "w",
+"depth": 18,
+"lines": [
+{
+"score": {
+"mate": 1
+},
+"uci": "h1h8",
+"san": [
+"Rh8#"
+]
+},
+{
+"score": {
+"cp": -348
+},
+"uci": "f6g6",
+"san": [
+"Qxg6+",
+"Qg7",
+"Qxe6+",
+"Rf7",
+"Qh3",
+"Nd4"
+]
+},
+{
+"score": {
+"cp": -521
+},
+"uci": "f6e6",
+"san": [
+"Qxe6+",
+"Kg7",
+"Ne2",
+"Qf6",
+"Qd7+",
+"Qe7"
+]
+}
+]
+},
+{
+"move": {
+"san": "Rh8#",
+"uci": "h1h8",
+"color": "w",
+"from": "h1",
+"to": "h8"
+},
+"fen": "r4rkR/ppp5/2n1pQp1/8/3q4/2N5/PPP5/2K5 b - - 1 22",
+"turn": "b",
+"depth": 18,
+"lines": [],
+"over": "checkmate"
+}
+]
+}
