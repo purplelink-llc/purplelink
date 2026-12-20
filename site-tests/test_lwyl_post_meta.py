@@ -64,6 +64,29 @@ class PostMeta(unittest.TestCase):
         self.assertEqual(ig["media_type"], "REELS")
         self.assertEqual(fb["is_ai_generated"], "true")
 
+    def test_upload_error_but_finished_container_still_posts(self):
+        fake = FakeMeta()
+        real = fake.__call__
+        def call(method, url, token, data=None, body=None, headers=None, timeout=60):
+            if "ig-api-upload" in url:
+                fake.calls.append((method, url, {}))
+                return {"error": "HTTP 400 (code 400)"}
+            return real(method, url, token, data, body, headers, timeout)
+        self.assertEqual(self.run_with(call, "--platform", "instagram"), 0)
+        self.assertTrue(any(u.endswith("/media_publish") for _, u, _ in fake.calls))
+
+    def test_upload_error_and_failed_container_does_not_publish(self):
+        fake = FakeMeta()
+        real = fake.__call__
+        def call(method, url, token, data=None, body=None, headers=None, timeout=60):
+            if "ig-api-upload" in url:
+                return {"error": "HTTP 400 (code 400)"}
+            if "fields=status_code" in url:
+                return {"status_code": "ERROR"}
+            return real(method, url, token, data, body, headers, timeout)
+        self.assertEqual(self.run_with(call, "--platform", "instagram"), 3)
+        self.assertFalse(any(u.endswith("/media_publish") for _, u, _ in fake.calls))
+
     def test_no_config_blocks(self):
         self.cfg.unlink()
         fake = FakeMeta()
