@@ -103,12 +103,51 @@ def post_tiktok(day: Path, meta: dict, dry: bool) -> int:
     return subprocess.run(cmd, env=env, cwd=TT_REPO).returncode
 
 
+def recent_titles(day: Path, days: int = 2) -> set[str]:
+    """YouTube titles of the clips in the day folders just before this one (by folder date)."""
+    try:
+        d0 = datetime.date.fromisoformat(day.name)
+    except ValueError:
+        return set()
+    out = set()
+    for i in range(1, days + 1):
+        f = day.parent / (d0 - datetime.timedelta(days=i)).isoformat() / "meta.json"
+        try:
+            out.add(json.loads(f.read_text())["post"]["yt_title"])
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return out
+
+
+def youtube_title(day: Path, meta: dict) -> str | None:
+    """Today's title, never one a recent day used: yt_guard treats an equal title within 24 h as a retry and returns
+    the old video, so yesterday's clip would be reported as today's post (2026-12-08, 2026-12-17)."""
+    used = recent_titles(day)
+    title = meta["post"]["yt_title"]
+    if title not in used:
+        return title
+    caps = meta.get("captions") or []
+    hook = meta.get("hook") or [""]
+    if caps:
+        alt = f"{hook[0]} {caps[0]} | RubbleFront turn-based tactics"
+        if alt not in used and len(alt) <= 100 and not lint(alt):
+            return alt
+    return None
+
+
 def post_youtube(day: Path, meta: dict, dry: bool) -> int:
     if not yt_confirmed():
         log("BLOCK: no confirmed 'rubblefront' entry in scripts/yt-channels.json (Ben adds it; see the rubblefront-daily-content skill)")
         return 2
+    title = youtube_title(day, meta)
+    if title is None:
+        log(f"BLOCK: title {meta['post']['yt_title']!r} was used by a recent day and no other title fits; "
+            "uploading it would return the old video instead")
+        return 5
+    if title != meta["post"]["yt_title"]:
+        log(f"youtube: title {meta['post']['yt_title']!r} was used by a recent day; using {title!r}")
     cmd = [sys.executable, str(YT_UPLOAD), "--channel", "rubblefront", "--kind", "gameplay-short",
-           str(day / "clip.mp4"), "--title", meta["post"]["yt_title"],
+           str(day / "clip.mp4"), "--title", title,
            "--description", meta["post"]["yt_description"], "--synthetic", "--privacy", "public"]
     if dry:
         cmd.append("--dry-run")

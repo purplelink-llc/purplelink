@@ -30,6 +30,9 @@ PRODUCTS = {
     "panely": "/panely/",
     "summonly": "/summonly/",
     "batterymeter": "/batterymeter/",
+    "modernpaper": "/modernpaper/",
+    "nee": "/nee/",
+    "lenscrib": "/lenscrib/",
 }
 CHANGELOG = f"{SITE}/changelog/"
 GUIDE_RE = re.compile(r"^https://purplelink\.llc/guides/([a-z0-9][a-z0-9-]*)/$")
@@ -121,6 +124,16 @@ def guide_facts(http, slug: str) -> dict:
             "og_image": meta(page, "og:image")}
 
 
+def release_title_re(name: str, version: str) -> str:
+    """Regex for a changelog h2 that announces `name version`. A first release is often titled "Lenscrib 1.0 is
+    available" while the page says 1.0.0, so X.Y.0 also matches X.Y, and an "is available..." tail is allowed."""
+    forms = [re.escape(version)]
+    short = re.fullmatch(r"(\d+\.\d+)\.0", version)
+    if short:
+        forms.append(re.escape(short.group(1)))
+    return rf"{re.escape(name)}\s+(?:{'|'.join(forms)})(?![\d.])(?:\s+is available\b[^<]*)?"
+
+
 def release_facts(http, app: str) -> dict:
     """Version, name and price from the live product page's JSON-LD; the notes from the live changelog."""
     url = SITE + PRODUCTS[app]
@@ -133,10 +146,11 @@ def release_facts(http, app: str) -> dict:
     if isinstance(offers, list):
         offers = offers[0] if offers else {}
     price = str(offers.get("price", "")).strip()
-    once = bool(price) and price != "0" and bool(
-        re.search(rf"\${re.escape(price)}[^<.]{{0,40}}\b(once|one-time)\b|single \${re.escape(price)}", page, re.I))
+    shown = re.escape(price[:-3]) + r"(?:\.00)?" if price.endswith(".00") else re.escape(price)  # "$49" for 49.00
+    once = bool(price) and price not in ("0", "0.00") and bool(
+        re.search(rf"\${shown}(?![\d.])[^<.]{{0,40}}\b(once|one-time)\b|single \${shown}(?![\d.])", page, re.I))
     log_page = get_live(http, CHANGELOG)
-    m = re.search(rf"<h2[^>]*>\s*{re.escape(name)}\s+{re.escape(version)}\s*</h2>\s*<p[^>]*>(.*?)</p>",
+    m = re.search(rf"<h2[^>]*>\s*{release_title_re(name, version)}\s*</h2>\s*<p[^>]*>(.*?)</p>",
                   log_page, re.S | re.I)
     if not m:
         raise Skip(f"the live changelog has no '{name} {version}' entry yet")

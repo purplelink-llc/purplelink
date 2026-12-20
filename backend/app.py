@@ -70,14 +70,14 @@ image = (
         "idna>=3.15",
         "python-docx==1.1.2",
         "lxml>=6.1.0,<7",
-        "bibtexparser>=1.3,<2",
+        "bibtexparser==1.4.4",
         "httpx==0.27.2",
         "markitdown[pdf,docx,pptx,xlsx]==0.1.6",
         # Paper Review (paid) tool deps
-        "pdfplumber>=0.11,<1",
-        "pdf2image>=1.17,<2",
+        "pdfplumber==0.11.11",
+        "pdf2image==1.17.1",
         "pillow>=13.0.0,<14",
-        "pypdf>=6.19,<7",   # PDF annotation rendering
+        "pypdf==6.21.4",   # PDF annotation rendering
     )
     # Append paranoid hardening to the texmf config via the Debian texmf.d
     # mechanism, then verify it took effect at build time (fail the build if not).
@@ -86,9 +86,14 @@ image = (
         "update-texmf",
         "test \"$(kpsewhich -var-value=openin_any)\" = p",
         "test \"$(kpsewhich -var-value=shell_escape)\" = f",
+        "test \"$(kpsewhich -var-value=openout_any)\" = p",
     )
     .add_local_python_source("latextools")
     .add_local_python_source("stripe_account")
+    # add_local_python_source ships .py files only; Wording Review's rule file is data the free page shares.
+    .add_local_file("latextools/prose_rules.json", "/root/latextools/prose_rules.json")
+    # AI-SCoRe (/score/submit) reads its 42-item checklist from this data file at run time.
+    .add_local_file("latextools/score_checklist.json", "/root/latextools/score_checklist.json")
 )
 
 # Isolated JVM image for the free PDF-structure tool. The opendataloader-pdf
@@ -248,6 +253,8 @@ PURCHASE_UPLOAD_PATHS = {
     "response-review": "/tools/response-review/upload/",
     "response-draft": "/tools/response-review/draft/upload/",
     "resume-review": "/tools/resume-review/upload/",
+    "prose-review": "/tools/wording-review/upload/",
+    "prose-review-long": "/tools/wording-review/upload/",
 }
 
 
@@ -337,8 +344,8 @@ feedback_dict = DurableDict(
 )
 FEEDBACK_RATINGS = ("useful", "partly", "not_useful")
 FEEDBACK_PRODUCTS = ("paper-review", "citation-gap", "anonymity-check", "journal-check", "cover-letter",
-                     "revision-review", "response-review", "response-draft", "resume-review", "moderntex",
-                     "other")
+                     "revision-review", "response-review", "response-draft", "resume-review", "prose-review",
+                     "prose-review-long", "moderntex", "other")
 
 
 def _feedback_signature(session_id: str) -> str:
@@ -498,6 +505,11 @@ PAID_PRODUCTS: dict[str, dict] = {
     # to match the existing one-time-per-use pattern instead of introducing
     # a second business model on day one.
     "resume-review":            {"category": "resume-review", "qty": 1, "amount": 500},
+    # Wording Review (2026-12-12, latextools/prose_review.py): sentence edits that remove AI-sounding wording, as Word
+    # tracked changes, comments or a list. One model pass over the prose (about $0.25 at 12,000 words on Opus 5.5).
+    # Priced by length; max_words is enforced at upload, before the token is used.
+    "prose-review":             {"category": "prose-review", "qty": 1, "amount": 1200, "max_words": 12000},
+    "prose-review-long":        {"category": "prose-review", "qty": 1, "amount": 2400, "max_words": 40000},
     # Lab plans (latextools/lab.py): subscriptions that grant reviews monthly. Registered by /lab/register, never by
     # register-token (which refuses them). Standard-tier reviews with anonymity and journal checks bundled.
     "lab-monthly":              {"category": "paper-review", "tier": "standard", "qty": 20, "amount": 19900,
@@ -1057,9 +1069,11 @@ def adjacent_tool_pipeline(
     deliver_email: str = "",
     free_check: bool = False,
     journal_key: str = "",
+    prose_mode: str = "track",
+    prose_max_words: int = 12000,
 ) -> None:
     """Single dispatcher for cover-letter, anonymity-check, citation-gap,
-    revision-review, response-review, resume-review jobs. The product field
+    revision-review, response-review, resume-review and prose-review jobs. The product field
     decides which pipeline runs; all of them write progress + result into
     paper_jobs_dict keyed by token. `free_check` marks a free Citation Gap
     check from the site chat: it gets a lower cost ceiling than a paid order
@@ -1262,6 +1276,35 @@ def adjacent_tool_pipeline(
                 paper_jobs_dict[token] = {
                     **final, "product": product,
                 }
+
+            elif product in ("prose-review", "prose-review-long"):
+                from latextools import prose_review as _prose
+
+                _started = _time.time()
+
+                def _emit_prose(done: int, total: int) -> None:
+                    paper_jobs_dict[token] = {
+                        "status": "running", "stage": "editing", "product": product, "started_at": _started,
+                        "progress_pct": 10 + int(80 * done / max(1, total)),
+                    }
+
+                paper_jobs_dict[token] = {"status": "running", "stage": "reading", "progress_pct": 5,
+                                          "product": product, "started_at": _started}
+                res = await _prose.run(pdf_bytes, resume_filename or "manuscript.docx", mode=prose_mode,
+                                       max_words=prose_max_words, on_progress=_emit_prose)
+                if res.status == "done":
+                    paper_jobs_dict[token] = {
+                        "status": "done", "progress_pct": 100, "stage": "done", "product": product,
+                        "result_md": res.report_md,
+                        "result_files": [{"name": n, "b64": _base64.b64encode(b).decode("ascii")}
+                                         for n, b in res.files.items()],
+                        "prose_scores": {"before": res.before, "after": res.after},
+                        "prose_stats": res.stats,
+                        "started_at": _started, "finished_at": _time.time(),
+                    }
+                else:
+                    paper_jobs_dict[token] = {"status": "error", "error": f"prose_{res.error}", "product": product,
+                                              "finished_at": _time.time()}
             else:
                 paper_jobs_dict[token] = {
                     "status": "error",
@@ -1634,25 +1677,49 @@ def web():
                 raise _UploadTooLarge()
         return b"".join(chunks)
 
+    _JSON_BODY_MAX = 16 * 1024
+    _MULTIPART_SLACK = 64 * 1024   # form fields and part headers around the file bytes
+
+    async def _read_json_capped(request: Request, max_bytes: int = _JSON_BODY_MAX) -> dict:
+        """The JSON object in a request body, read in bounded chunks. Raises ValueError when the body is over max_bytes,
+        is not valid JSON, or is not an object, so the caller's existing invalid_json answer covers all three."""
+        import json as _json
+        if _too_large(request, max_bytes):
+            raise ValueError("body too large")
+        chunks: list[bytes] = []
+        total = 0
+        async for chunk in request.stream():
+            total += len(chunk)
+            if total > max_bytes:
+                raise ValueError("body too large")
+            chunks.append(chunk)
+        data = _json.loads(b"".join(chunks))
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+        return data
+
     async def _read_upload(upload: UploadFile) -> tuple[str | None, bytes | None]:
         """Return (tex_source, zip_bytes); exactly one is non-None."""
-        data = await upload.read()
+        try:
+            data = await _read_capped(upload, core.MAX_ZIP_UPLOAD_BYTES)
+        except _UploadTooLarge:
+            raise core.ValidationError(f"File is too large (max {core.MAX_ZIP_UPLOAD_BYTES // (1024 * 1024)} MB).")
         fname = upload.filename or ""
         if fname.lower().endswith(".zip"):
             core.validate_zip_upload(fname, len(data))
             return None, data
         core.validate_upload(fname, len(data))
-        return data.decode("utf-8", errors="replace"), None
+        return core.decode_tex_upload(data), None
 
-    def _pdf_response(pdf: bytes, filename: str) -> Response:
-        return Response(
-            content=pdf,
-            media_type="application/pdf",
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
-                "X-Content-Type-Options": "nosniff",
-            },
-        )
+    def _pdf_response(pdf: bytes, filename: str, notes: list[str] | None = None) -> Response:
+        headers = {
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        }
+        if notes:
+            headers["X-Compile-Notes"] = core.compile_notes_header(notes)
+            headers["Access-Control-Expose-Headers"] = "X-Compile-Notes"
+        return Response(content=pdf, media_type="application/pdf", headers=headers)
 
     def _log_reason(text: str) -> str:
         """A validation or compile message with any quoted user text (file names) replaced, keeping file extensions."""
@@ -1673,8 +1740,14 @@ def web():
             first = (res.errors or [{}])[0]
             logger.warning("tool 422 in %s: compile failed, %d errors, first: %s", sys._getframe(1).f_code.co_name,
                            len(res.errors or []), _log_reason(first.get("message", "") if isinstance(first, dict) else first))
+            # Each error gains "hint" and "learn_more" where compile_explain knows the error (2026-12-09); the
+            # message field is unchanged, so older pages that read only message keep working.
+            from latextools import compile_explain
+            route = sys._getframe(1).f_code.co_name
+            tool = "latex-diff" if route.startswith("diff") else "latex-to-pdf"
+            utm = f"?utm_source=tool-{tool}&utm_medium=tool&utm_campaign=compile-error"
             return JSONResponse(
-                {"error": "compile", "errors": res.errors,
+                {"error": "compile", "errors": compile_explain.with_hints(res.errors, utm),
                  "log": res.log[:50_000]},
                 status_code=422,
             )
@@ -1688,6 +1761,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "compile"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         try:
             tex, zip_bytes = await _read_upload(file)
         except core.ValidationError as e:
@@ -1705,7 +1780,7 @@ def web():
             res = await run_in_threadpool(_do)
         except core.ValidationError as e:
             return _invalid(e)
-        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "compiled.pdf")
+        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "compiled.pdf", res.notes)
 
     @api.post("/diff")
     async def diff_endpoint(
@@ -1717,6 +1792,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "diff"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, 2 * core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         try:
             old_tex, old_zip = await _read_upload(old)
             new_tex, new_zip = await _read_upload(new)
@@ -1750,6 +1827,12 @@ def web():
                 else:
                     effective_old = old_tex
 
+                # Two project zips: inline each version's \input and \include files, each from its own project, so
+                # an edit inside sections/intro.tex is marked. With a single .tex on either side nothing is
+                # flattened: that side's included text is not there to compare.
+                if old_zip is not None and new_zip is not None:
+                    runner.inline_project_includes(workdir, old_dir)
+
                 return runner.run_diff(
                     workdir, effective_old, effective_new, engine, timeout=120,
                     add_legend=(legend == "true"),
@@ -1761,7 +1844,7 @@ def web():
             res = await run_in_threadpool(_do)
         except core.ValidationError as e:
             return _invalid(e)
-        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "diff.pdf")
+        return _result_or_error(res) or _pdf_response(res.pdf_bytes, "diff.pdf", res.notes)
 
     _DOCX_MIME = (
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -1776,6 +1859,8 @@ def web():
     ):
         if not await _enforce_rate_limit_async(request, "convert"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_ZIP_UPLOAD_BYTES + _MULTIPART_SLACK):
+            return JSONResponse({"error": "invalid", "detail": "File is too large."}, status_code=400)
         if style not in ("manuscript", "preprint"):
             style = "manuscript"
         try:
@@ -1840,7 +1925,8 @@ def web():
                 return {"id": doi, "type": "doi", "status": "not_found", "bib": None}
             if resp.status_code != 200:
                 return {"id": doi, "type": "doi", "status": "error", "bib": None}
-            bib = resp.text.strip()
+            from latextools.bibbuilder import clean_crossref_bibtex
+            bib = clean_crossref_bibtex(resp.text.strip())
             return {"id": doi, "type": "doi", "status": "ok", "bib": bib}
         except Exception:
             return {"id": doi, "type": "doi", "status": "error", "bib": None}
@@ -1892,28 +1978,34 @@ def web():
                 docx_path = workdir / "input.docx"
                 tex_path = workdir / "output.tex"
                 docx_path.write_bytes(data)
-                proc = run_pandoc_sandboxed(
-                    ["pandoc", str(docx_path), "-o", str(tex_path),
-                     "--wrap=none", "--standalone"],
-                    cwd=workdir, timeout=60,
-                )
+                # --extract-media writes the document's images to ./media, which the \includegraphics lines name;
+                # without it the user got a .tex whose figures could not be found (2026-12-09).
+                # The image's apt pandoc (2.x) is older than the 3.12 this was checked with; if it refuses
+                # --extract-media under --sandbox, convert as before (a .tex without its images) rather than fail.
+                base = ["pandoc", str(docx_path), "-o", str(tex_path), "--wrap=none", "--standalone"]
+                proc = run_pandoc_sandboxed(base + ["--extract-media=."], cwd=workdir, timeout=60)
+                if proc.returncode != 0 or not tex_path.exists():
+                    import shutil as _shutil
+                    _shutil.rmtree(workdir / "media", ignore_errors=True)
+                    proc = run_pandoc_sandboxed(base, cwd=workdir, timeout=60)
                 if proc.returncode != 0 or not tex_path.exists():
                     return None, proc.stderr.strip()[:500] or "pandoc failed"
-                return tex_path.read_text(encoding="utf-8", errors="replace"), None
+                return core.word_to_latex_payload(workdir, tex_path), None
 
         try:
-            tex_content, err = await run_in_threadpool(_do)
+            payload, err = await run_in_threadpool(_do)
         except _sp.TimeoutExpired:
             return JSONResponse({"error": "convert", "detail": "Conversion timed out."}, status_code=422)
         except (OSError, RuntimeError) as e:
             return JSONResponse({"error": "convert", "detail": "Conversion failed."}, status_code=422)
         if err:
             return JSONResponse({"error": "convert", "detail": err}, status_code=422)
+        body, media_type, filename = payload
         return Response(
-            content=tex_content.encode("utf-8"),
-            media_type="text/plain; charset=utf-8",
+            content=body,
+            media_type=media_type,
             headers={
-                "Content-Disposition": 'attachment; filename="converted.tex"',
+                "Content-Disposition": f'attachment; filename="{filename}"',
                 "X-Content-Type-Options": "nosniff",
             },
         )
@@ -1947,16 +2039,8 @@ def web():
         if mode not in ("display", "inline"):
             mode = "display"
 
-        math_body = f"\\[{equation}\\]" if mode == "display" else f"${equation}$"
-        tex_src = (
-            "\\documentclass[border=6pt,preview]{standalone}\n"
-            "\\usepackage{amsmath}\n"
-            "\\usepackage{amssymb}\n"
-            "\\usepackage{amsfonts}\n"
-            "\\begin{document}\n"
-            f"{math_body}\n"
-            "\\end{document}\n"
-        )
+        # Pasted delimiters and align/gather blocks are unwrapped; display mode is a tight box (see core).
+        tex_src = core.equation_document(equation, mode)
 
         import subprocess as _sp
 
@@ -2364,7 +2448,7 @@ def web():
                 workdir = Path(d)
                 md_path = workdir / "input.md"
                 out_path = workdir / f"output.{target}"
-                md_path.write_text(md_source, encoding="utf-8")
+                md_path.write_text(core.markdown_block_breaks(md_source), encoding="utf-8")
                 # --sandbox: the Markdown may name images by path or URL; none
                 # of that may be read or fetched. It does not limit the PDF
                 # engine, which is confined separately as described below.
@@ -3757,6 +3841,8 @@ def web():
                 customer_lifecycle_dict[trial_key] = trial
         if lifecycle_optout_dict.get(_email_key(email)):
             return {"status": "opted_out"}
+        if product == "moderntex":
+            customer_lifecycle_dict[_owner_marker_key(email)] = _owner_marker(email, _time_module.time())
         if customer_lifecycle_dict.get(session_id):
             return {"status": "exists"}
         customer_lifecycle_dict[session_id] = {
@@ -3798,7 +3884,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "feedback"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         payload = payload if isinstance(payload, dict) else {}
@@ -3861,7 +3947,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "trial-signup"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         email = str((payload or {}).get("email", "")).strip()[:254]
@@ -3874,11 +3960,16 @@ def web():
         key = _trial_lifecycle_key(email)
         if lifecycle_optout_dict.get(_email_key(email)) or customer_lifecycle_dict.get(key):
             return {"status": "ok"}
-        lowered = email.lower()
-        for _sid, other in list(customer_lifecycle_dict.items()):
-            if (isinstance(other, dict) and other.get("product") == "moderntex"
-                    and (other.get("email") or "").strip().lower() == lowered):
+        if customer_lifecycle_dict.get(_OWNER_READY_KEY):
+            if customer_lifecycle_dict.get(_owner_marker_key(email)):
                 return {"status": "ok"}  # already owns ModernTex
+        else:
+            # The sweep has not built the owner markers yet: ask the long way, as before.
+            lowered = email.lower()
+            for _sid, other in list(customer_lifecycle_dict.items()):
+                if (isinstance(other, dict) and other.get("product") == "moderntex"
+                        and (other.get("email") or "").strip().lower() == lowered):
+                    return {"status": "ok"}  # already owns ModernTex
 
         now = _time_module.time()
         entry = {
@@ -3933,7 +4024,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "deadline-signup"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         payload = payload if isinstance(payload, dict) else {}
@@ -4058,7 +4149,7 @@ def web():
         if not _ok:
             return _rate_limited(_to_next_hour)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return _miss({"error": "invalid_json"}, 400)
         session_id = (payload or {}).get("session_id", "")
@@ -4563,6 +4654,8 @@ def web():
                 "tier": entry.get("tier", "standard"),
                 "result_md": entry.get("result_md", ""),
                 "annotated_pdf_b64": entry.get("annotated_pdf_b64"),
+                "result_files": entry.get("result_files"),
+                "prose_scores": entry.get("prose_scores"),
                 "structure_summary": entry.get("structure_summary", {}),
                 "l1_summary": entry.get("l1_summary"),
                 "l2_summary": entry.get("l2_summary"),
@@ -5447,7 +5540,7 @@ def web():
         if not await _enforce_rate_limit_async(request, "revision-free-claim"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            body = await request.json()
+            body = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         raw = str((body or {}).get("email") or "").strip() if isinstance(body, dict) else ""
@@ -5748,6 +5841,71 @@ def web():
         return JSONResponse({"token": token, "status_url": f"/paper-review/status?token={token}"})
 
     # ------------------------------------------------------------------
+    # /prose-review/submit — Wording Review ($12 up to 12,000 words, $24 up to 40,000)
+    # ------------------------------------------------------------------
+    @api.post("/prose-review/submit")
+    async def prose_review_submit(
+        request: Request,
+        token: str = Form(...),
+        file: UploadFile = File(...),
+        mode: str = Form("track"),
+        email: str = Form(""),
+    ):
+        """Sentence edits that remove AI-sounding wording (latextools/prose_review.py). Length, file type and pending
+        tracked changes are checked here, before the token is used, so a buyer who sent the wrong file keeps it."""
+        if not await _enforce_rate_limit_async(request, "prose-review"):
+            return JSONResponse({"error": "rate_limited"}, status_code=429)
+        if _too_large(request, core.MAX_PAPER_UPLOAD_BYTES):
+            return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
+        session_id, entry = _lookup_token(token)
+        if entry is None:
+            return JSONResponse({"error": "unknown_token"}, status_code=404)
+        if token in (entry.get("consumed_tokens") or []):
+            return JSONResponse({"error": "already_used"}, status_code=409)
+        if entry.get("expires_at", 0) and entry["expires_at"] < _time_module.time():
+            _expire_token_entry(session_id, entry)
+            return JSONResponse({"error": "expired"}, status_code=410)
+        cfg = entry.get("product_cfg") or {}
+        if cfg.get("category") != "prose-review":
+            return JSONResponse({"error": "wrong_product"}, status_code=400)
+        if mode not in ("track", "comment", "list"):
+            mode = "track"
+        try:
+            data = await _read_capped(file, core.MAX_PAPER_UPLOAD_BYTES)
+        except _UploadTooLarge:
+            return JSONResponse({"error": "invalid", "detail": "File too large."}, status_code=400)
+        filename = file.filename or "manuscript.docx"
+        try:
+            words = core.validate_prose_upload(filename, data)
+        except core.ValidationError as e:
+            return _invalid(e)
+        max_words = int(cfg.get("max_words") or 12000)
+        if words > max_words:
+            return JSONResponse({"error": "invalid", "detail": (
+                f"This file has about {words:,} words of prose; your order covers up to {max_words:,}. "
+                + ("Buy the 40,000-word review, or send one chapter at a time." if max_words < 40000
+                   else "Send it one part at a time."))}, status_code=400)
+        if words < 150:
+            return JSONResponse({"error": "invalid", "detail":
+                "That file has under 150 words of prose. Send the draft itself."}, status_code=400)
+        product = "prose-review-long" if max_words > 12000 else "prose-review"
+        claimed = await _start_adjacent(token, session_id, entry, product=product, spawn_kwargs={
+            "pdf_bytes": data,
+            "resume_filename": filename,
+            "prose_mode": mode,
+            "prose_max_words": max_words,
+            "deliver_email": email if email and "@" in email else "",
+        })
+        if claimed == "already_used":
+            return JSONResponse({"error": "already_used"}, status_code=409)
+        if claimed == "spawn_failed":
+            return JSONResponse(
+                {"error": "spawn_failed", "detail": "Could not start the review. Your order has not been used; please try again."},
+                status_code=500,
+            )
+        return JSONResponse({"token": token, "status_url": f"/paper-review/status?token={token}"})
+
+    # ------------------------------------------------------------------
     # /paper-review/invoice — generate Stripe invoice for a session
     # ------------------------------------------------------------------
     @api.post("/paper-review/invoice")
@@ -5759,11 +5917,11 @@ def web():
         if not await _enforce_rate_limit_async(request, "paper-review-invoice"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
         try:
-            payload = await request.json()
+            payload = await _read_json_capped(request)
         except Exception:
             return JSONResponse({"error": "invalid_json"}, status_code=400)
         session_id = (payload or {}).get("session_id", "")
-        tax_id_line = (payload or {}).get("tax_id_line", "")[:200]
+        tax_id_line = str(payload.get("tax_id_line") or "")[:200]
         token = (payload or {}).get("token", "")
         if not session_id or not isinstance(session_id, str):
             return JSONResponse({"error": "missing_session_id"}, status_code=400)
@@ -6369,7 +6527,8 @@ LIFECYCLE_STAGES_BY_PRODUCT = {
     "deadline-reminder": DEADLINE_LIFECYCLE_STAGES,
 }
 # Lifecycle entries that record interest, not a purchase.
-NON_PURCHASE_LIFECYCLE_PRODUCTS = {"moderntex-trial", "deadline-reminder"}
+MODERNTEX_OWNER_PRODUCT = "moderntex-owner"
+NON_PURCHASE_LIFECYCLE_PRODUCTS = {"moderntex-trial", "deadline-reminder", MODERNTEX_OWNER_PRODUCT}
 
 
 def _trial_lifecycle_key(email: str) -> str:
@@ -6378,6 +6537,49 @@ def _trial_lifecycle_key(email: str) -> str:
 
 def _deadline_lifecycle_key(email: str) -> str:
     return "deadline:" + _email_key(email)
+
+
+# "Owns ModernTex" markers, so /lifecycle/trial can ask by key instead of reading every lifecycle entry. One marker per
+# address, kept exactly as long as that address has an active ModernTex purchase entry: /lifecycle/register adds it, the
+# daily sweep adds any that are missing and removes the ones whose entry finished or opted out. It holds nothing the
+# entry did not already hold. "owner-index:ready" says the sweep has built the markers once; until then the trial route
+# still asks the long way, so the first day after this ships behaves as before.
+_OWNER_PREFIX = "owner:moderntex:"
+_OWNER_READY_KEY = "owner-index:ready"
+
+
+def _owner_marker_key(email: str) -> str:
+    return _OWNER_PREFIX + _email_key(email)
+
+
+def _owner_marker(email: str, now: float) -> dict:
+    return {"email": _email_key(email), "product": MODERNTEX_OWNER_PRODUCT, "purchased_at": now,
+            "last_stage_sent": None, "last_sent_at": None}
+
+
+def _reconcile_owner_markers(store, entries, optouts, now: float) -> dict:
+    """Make the owner markers in `store` match `entries` (a snapshot of store.items()). Idempotent."""
+    active = set()
+    for _key, entry in entries:
+        if isinstance(entry, dict) and entry.get("product") == "moderntex" and entry.get("email"):
+            em = _email_key(entry["email"])
+            if not optouts.get(em) and not _lifecycle_entry_finished(entry, now):
+                active.add(em)
+    added = removed = 0
+    for em in active:
+        if not store.get(_OWNER_PREFIX + em):
+            store[_OWNER_PREFIX + em] = _owner_marker(em, now)
+            added += 1
+    for key, _entry in entries:
+        if isinstance(key, str) and key.startswith(_OWNER_PREFIX) and key[len(_OWNER_PREFIX):] not in active:
+            try:
+                del store[key]
+                removed += 1
+            except KeyError:
+                pass
+    if not store.get(_OWNER_READY_KEY):
+        store[_OWNER_READY_KEY] = {"email": "", "product": MODERNTEX_OWNER_PRODUCT, "purchased_at": now}
+    return {"added": added, "removed": removed}
 
 
 DEADLINE_MIN_DAYS_AHEAD = 2
@@ -6418,6 +6620,26 @@ def _deadline_entry(email: str, deadline_iso: str, venue: str, now: float, kind:
         "last_stage_sent": None,
         "last_sent_at": None,
     }, None
+def _deadline_days_left(entry: dict, now: float):
+    """Whole days from the sweep's UTC date to the deadline, or None if the entry has no date."""
+    import datetime as _dt
+    try:
+        day = _dt.date.fromisoformat(str(entry.get("deadline") or "")[:10])
+    except ValueError:
+        return None
+    return (day - _dt.datetime.fromtimestamp(now, _dt.timezone.utc).date()).days
+
+
+def _deadline_subject(subject: str, days_left) -> str:
+    """"A week before ..." only when a week is left; a closer deadline names its days."""
+    if days_left is None or days_left >= 7:
+        return subject
+    if days_left <= 0:
+        return subject.replace("A week before", "Today:", 1)
+    when = "One day" if days_left == 1 else "%d days" % days_left
+    return subject.replace("A week", when, 1)
+
+
 LIFECYCLE_SUBJECTS = {
     "tips": "Getting the most out of your review",
     "review_request": "How did the review hold up?",
@@ -6463,6 +6685,8 @@ def lifecycle_summary(entries, optouts: int = 0) -> dict:
         if not isinstance(entry, dict):
             continue
         product = entry.get("product") or "paper-review"
+        if product == MODERNTEX_OWNER_PRODUCT:
+            continue
         by_product[product] = by_product.get(product, 0) + 1
         stage = entry.get("last_stage_sent")
         if stage:
@@ -6662,6 +6886,10 @@ def lifecycle_email_sweep() -> dict:
     async def _run():
         nonlocal skipped_optout
         all_entries = list(customer_lifecycle_dict.items())
+        try:
+            _reconcile_owner_markers(customer_lifecycle_dict, all_entries, lifecycle_optout_dict, now)
+        except Exception:
+            logger.exception("owner marker reconcile failed")
         bought_again = _sessions_with_later_purchase(all_entries)
         async with httpx.AsyncClient(timeout=10.0) as client:
             for session_id, entry in all_entries:
@@ -6736,11 +6964,20 @@ def lifecycle_email_sweep() -> dict:
                         unsubscribe_url=unsubscribe_url,
                     )
                 elif stage_name == "deadline_week":
+                    _left = _deadline_days_left(entry, now)
+                    if _left is not None and _left < 0:
+                        # A late sweep (outage, retry) must not send a "to go" email after the deadline.
+                        entry["last_stage_sent"] = stage_name
+                        entry["last_sent_at"] = now
+                        customer_lifecycle_dict[session_id] = entry
+                        logger.info("deadline reminder skipped, deadline passed: session_id=%s", session_id)
+                        continue
                     html = template_fn(
                         venue=entry.get("venue", ""),
                         deadline=entry.get("deadline_label", ""),
                         kind=entry.get("kind", "submission"),
                         unsubscribe_url=unsubscribe_url,
+                        days_left=_deadline_days_left(entry, now),
                     )
                 else:
                     html = template_fn(unsubscribe_url=unsubscribe_url)
@@ -6748,6 +6985,8 @@ def lifecycle_email_sweep() -> dict:
                 subject = LIFECYCLE_SUBJECTS[stage_name]
                 if stage_name == "deadline_week" and entry.get("kind") == "resubmission":
                     subject = LIFECYCLE_SUBJECTS["deadline_week_resubmission"]
+                if stage_name == "deadline_week":
+                    subject = _deadline_subject(subject, _deadline_days_left(entry, now))
 
                 result = await _delivery.send_email(
                     client,

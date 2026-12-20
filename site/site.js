@@ -485,6 +485,14 @@
     };
     new MutationObserver(check).observe(target, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
   });
+  // The error-case line: shown while the run's result is an error, hidden again when a later run succeeds or the
+  // result is cleared for a new run.
+  document.querySelectorAll("[data-tool-next-error]").forEach((line) => {
+    const target = document.querySelector(line.dataset.toolNextError);
+    if (!target || !("MutationObserver" in window)) return;
+    const check = () => { line.hidden = !target.querySelector(".tool-error, [role=alert]"); };
+    new MutationObserver(check).observe(target, { childList: true, subtree: true });
+  });
 })();
 
 // A buyer's cross-sell code (netlify/lib/buyer-codes.mjs): 30% off one other product, once. It arrives as ?code=
@@ -747,10 +755,10 @@
   // slug -> screenshot key (product posts) or photo slug (travel posts)
   const BY_SLUG = {
     "the-latex-editor-academics-want": "mt", "best-mac-latex-editors": "mt",
-    "overleaf-alternative-mac": "mt", "the-co-author-who-writes-in-word": "mt",
+    "the-co-author-who-writes-in-word": "mt",
     "latex-track-changes": "mt", "compile-latex-project-to-pdf-online": "mt",
     "tikz-and-tables-without-the-syntax": "tikz",
-    "ai-paper-review-tools-compared": "pr", "retracted-papers-paper-review-test": "pr", "paper-review": "pr", "use-paper-review-before-submitting": "pr",
+    "retracted-papers-paper-review-test": "pr", "paper-review": "pr", "use-paper-review-before-submitting": "pr",
     "running-your-manuscript-through-paper-review": "pr", "get-feedback-on-a-paper-before-submitting": "pr",
     "methodology-problems-peer-reviewers-flag": "pr", "desk-reject-recovery": "pr",
     "reviewer-says-novelty-is-limited": "pr", "how-to-respond-to-reviewer-2": "pr",
@@ -1077,14 +1085,14 @@
       text: 'Converts files from a ring at the pointer: hold Option while dragging, drop on an action. Free 7-day trial, then $14.99.', own: ['/nee/', '/suite/'] },
     { id: 'batterymeter', name: 'BatteryMeter', href: '/batterymeter/', icon: '/assets/batterymeter-icon-128.webp', cta: 'Get it free',
       text: 'Shows battery percent, power in watts and cycle count in the Mac menu bar. Free, with no account.', own: ['/batterymeter/'] },
-    { id: 'vitae', name: 'Vitae', href: '/vitae/', icon: '/assets/vitae-icon.webp', cta: 'Get it free',
-      text: 'Track submissions, grants and your CV in one place. Free for Mac, with an optional Plus subscription from $2.99 a month.', own: ['/vitae/'] },
+    { id: 'vitae', name: 'Vitae', href: '/vitae/', icon: '/assets/vitae-icon.webp', cta: 'Try it free',
+      text: 'Track submissions, grants and your CV in one place. Free for 7 days, then $24.99 once.', own: ['/vitae/'] },
     { id: 'paper-review', name: 'Paper Review', href: '/tools/paper-review/', icon: '/assets/purplelink-logo-64.png', cta: 'See how it works',
       text: 'AI reviewers read your manuscript the way a journal would, before you submit. From $14.', own: ['/tools/paper-review/'] },
     { id: 'scholar-utility-belt', name: 'Scholar Utility Belt', href: '/scholar-utility-belt/', icon: '/assets/scholar-utility-belt-icon.webp', cta: 'Add to Chrome',
       text: 'Journal rankings, h-index and retraction alerts inside Google Scholar. A free Chrome extension.', own: ['/scholar-utility-belt/'] },
     { id: 'mac-suite', name: 'Mac Suite', href: '/suite/', icon: '/assets/moderntex-icon-2.webp', cta: 'See the bundle',
-      text: 'ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus together for $99.99, once.', own: ['/suite/', '/moderntex/', '/outbound-veil/', '/legroom/', '/keyfeel/', '/tapefolio/', '/panely/', '/summonly/', '/nee/', '/lenses/', '/vitae/plus/'] },
+      text: 'ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae together for $99.99, once.', own: ['/suite/', '/moderntex/', '/outbound-veil/', '/legroom/', '/keyfeel/', '/tapefolio/', '/panely/', '/summonly/', '/nee/', '/lenses/', '/vitae/plus/'] },
     { id: 'globepin', name: 'GlobePin', href: '/globepin/', icon: '/assets/globepin-icon.webp', cta: 'Get it free',
       text: 'Mark every place you have been on a map. Free for iPhone.', own: ['/globepin/'] },
   ];
@@ -1132,6 +1140,16 @@
     box.appendChild(card);
     footer.parentNode.insertBefore(box, footer);
     window.setTimeout(() => { try { window.plTrack && window.plTrack('promo_view', app.id); } catch (_) { /* ignore */ } }, 1200);
+    // promo_view above fires on every page load, card on screen or not, so clicks / views understates the click rate.
+    // promo_seen fires once, when half the card has been on screen (kept apart so promo_view's history stays comparable).
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        try { window.plTrack && window.plTrack('promo_seen', app.id); } catch (_) { /* ignore */ }
+      }, { threshold: 0.5 });
+      io.observe(box);
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place); else place();

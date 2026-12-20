@@ -148,6 +148,31 @@
     setTimeout(() => finish(null), 1500);
   });
 
+  // ---------- geometry (loaded by netlify/tests/camera-ready-checker.test.mjs) ----------
+  // A text run's box on the page, from its transform in page coordinates (y grows downward) and its advance width.
+  // The box follows the run's own reading direction. Until 2026-12-09 turned text was boxed from its start point
+  // downward whatever its direction, so a sideways table read bottom to top inside 1 in margins measured
+  // "Bottom: closest text -7.96 in".
+  function textBox(tx, width) {
+    const size = Math.hypot(tx[2], tx[3]);
+    const adv = Math.hypot(tx[0], tx[1]) || 1;
+    const dx = tx[0] / adv, dy = tx[1] / adv; // reading direction
+    const ux = size ? tx[2] / size : 0, uy = size ? tx[3] / size : -1; // toward the top of the letters
+    const w = Math.abs(width);
+    const xs = [], ys = [];
+    for (const a of [0, w]) {
+      for (const b of [-0.22 * size, 0.78 * size]) {
+        xs.push(tx[4] + dx * a + ux * b);
+        ys.push(tx[5] + dy * a + uy * b);
+      }
+    }
+    return {
+      size, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys), base: tx[5],
+      rotated: Math.abs(tx[1]) > Math.abs(tx[0]),
+    };
+  }
+  // ---------- end geometry ----------
+
   // ---------- reading the PDF ----------
   async function analyze(file) {
     setStatus("Loading the PDF reader.", true);
@@ -186,16 +211,11 @@
       const ids = new Set();
       for (const it of content.items) {
         if (!it.str || !it.str.trim()) continue;
-        const tx = pdfjs.Util.transform(vp.transform, it.transform);
-        const size = Math.hypot(tx[2], tx[3]);
-        if (!(size > 0)) continue;
+        const box = textBox(pdfjs.Util.transform(vp.transform, it.transform), it.width * vp.scale);
+        if (!(box.size > 0)) continue;
         ids.add(it.fontName);
-        const w = Math.abs(it.width) * vp.scale;
-        const rotated = Math.abs(tx[1]) > Math.abs(tx[0]);
-        const o = rotated
-          ? { left: tx[4] - size * 0.78, right: tx[4] + size * 0.22, top: Math.min(tx[5], tx[5] - Math.sign(tx[1]) * w), bottom: Math.max(tx[5], tx[5] - Math.sign(tx[1]) * w), base: tx[5] }
-          : { left: tx[4], right: tx[4] + w, top: tx[5] - size * 0.78, bottom: tx[5] + size * 0.22, base: tx[5] };
-        items.push({ str: it.str, size, rotated, ...o });
+        box.str = it.str;
+        items.push(box);
       }
 
       if (fontPages.has(p)) {

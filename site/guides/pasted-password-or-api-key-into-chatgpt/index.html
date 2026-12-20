@@ -30,7 +30,7 @@
       "author": { "@id": "https://purplelink.llc/about/#person" },
       "publisher": { "@id": "https://purplelink.llc/#organization" },
       "datePublished": "2026-11-18",
-      "dateModified": "2026-11-25",
+      "dateModified": "2026-12-14",
       "image": "https://purplelink.llc/assets/og/cards/guides-pasted-password-or-api-key-into-chatgpt.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/pasted-password-or-api-key-into-chatgpt/"
     },
@@ -123,14 +123,14 @@
 
         <h2>5. Check before you paste</h2>
         <p>Most pasted secrets sit inside a config file or a log that you copied for another reason. A checker that runs where you type can flag them before you press send. Outbound Veil runs on your Mac, and the checking is done locally. It will miss some things, as every tool does, so read the list below before you rely on it.</p>
-        <p>On November 18, 2026, I ran the detection code from release 1.6.0 on made-up values only (plus AWS's documented example key ID). I did not use a real key. This tested the detector on text. I did not launch the app or type into a text field, so it says nothing about how the app reads a particular field. The <a href="/outbound-veil/works-in/">compatibility page</a> covers the fields I tested earlier.</p>
+        <p>On November 18, 2026, I ran the detection code from release 1.6.0, the current release that day, on made-up values only (plus AWS's documented example key ID). The current release is 1.9.0, and I have not rerun this test on it. I did not use a real key. This tested the detector on text. I did not launch the app or type into a text field, so it says nothing about how the app reads a particular field. The <a href="/outbound-veil/works-in/">compatibility page</a> covers the fields I tested earlier.</p>
         <ul>
           <li><strong>Flagged as a secret key:</strong> AWS access key IDs, including temporary ones, GitHub tokens (classic and fine-grained), OpenAI keys, and bearer tokens. These were caught alone, in a sentence and after a name such as <code>GITHUB_TOKEN=</code>.</li>
           <li><strong>Flagged as a password:</strong> text written as <code>password=...</code> or <code>DB_PASSWORD=...</code>, and a password inside a database address.</li>
           <li><strong>Flagged only with a name beside it:</strong> an AWS secret access key. It was caught after <code>AWS_SECRET_ACCESS_KEY=</code>, in a credentials file and in JSON. On its own, or in a sentence, it was not.</li>
           <li><strong>Missed:</strong> a password written in a plain sentence such as "my password is ...", and a password shorter than eight characters.</li>
         </ul>
-        <p>I left out other providers, other key formats, and private keys, because I did not test them.</p>
+        <p>I left out other providers, other key formats, and private keys, because I did not test them. The product page says it also looks for private key blocks, but I did not check that.</p>
         <p>The video <a href="https://www.youtube.com/watch?v=rKCGLG2nweo" rel="noopener">AWS access key in a config you paste into ChatGPT on Mac</a> shows how to find a key in a config file with <code>grep</code> and hide it with <code>sed</code> before you paste. Outbound Veil has its own <a href="/outbound-veil/">product page</a>, and the wider checklist, including what ChatGPT and Claude say they keep, is in the <a href="/guides/before-you-paste-client-notes-into-chatgpt/">client-notes guide</a>.</p>
 
         <h2>Before you paste code</h2>
@@ -154,7 +154,6 @@
         <h2>Related guides</h2>
         <ul>
           <li><a href="/guides/before-you-paste-client-notes-into-chatgpt/">Before you paste client notes into ChatGPT or Claude: a checklist for Mac users</a>: account type, training settings and what to remove first.</li>
-          <li><a href="/guides/best-pii-redaction-tools-for-chatgpt/">Best tools to redact personal information before you use ChatGPT and other AI chats (2026)</a>: the tools compared.</li>
           <li><a href="/outbound-veil/works-in/">Where Outbound Veil works</a>: every app and field tested, and the ones that do not work.</li>
           <li><a href="/outbound-veil/">Outbound Veil</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
         </ul>
@@ -201,6 +200,7 @@
                 <li><a href="/nee/">Née</a></li>
                 <li><a href="/lenses/">Lenses</a></li>
                 <li><a href="/modernpaper/">ModernPaper</a></li>
+                <li><a href="/lenscrib/">Lenscrib</a></li>
                 <li><a href="/batterymeter/">BatteryMeter</a></li>
                 <li><a href="/publication-suite/">Publication suite</a></li>
                 <li><a href="/tools/paper-review/">Paper Review</a></li>

@@ -84,6 +84,21 @@ def test_fetch_items_none_when_modal_import_fails(monkeypatch):
     assert be.fetch_items() is None
 
 
+
+def test_fetch_items_none_when_durable_claims_unreadable(monkeypatch):
+    import types
+
+    class FakeDict(dict):
+        pass
+
+    fake = types.SimpleNamespace(
+        Dict=types.SimpleNamespace(from_name=lambda name: FakeDict({"claim:x": {"day": "2026-11-04"}})),
+        Volume=types.SimpleNamespace(from_name=lambda name: object()),
+    )
+    monkeypatch.setitem(sys.modules, "modal", fake)
+    monkeypatch.setitem(sys.modules, "latextools.durable_dict", None)  # import raises: durable copy unreadable
+    assert be.fetch_items() is None
+
 def test_main_exits_zero_when_unreachable(monkeypatch, tmp_path):
     monkeypatch.setattr(be, "fetch_items", lambda: None)
     monkeypatch.setattr(sys, "argv", ["x", str(tmp_path)])

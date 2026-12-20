@@ -1,0 +1,96 @@
+/* AR glasses text test. External file for the strict CSP (style-src 'self'). The stage colours are fixed on purpose:
+   the point of the page is to judge pure black, white and gray on the display, so they do not follow the site theme.
+   Everything else uses the shared tokens. State is set by JavaScript as data attributes and classes, never inline styles. */
+.at-app { max-width: 1100px; }
+.at-wrap { display: grid; gap: 12px; background: var(--bg); }
+.at-wrap:fullscreen { padding: 0; gap: 0; grid-template-rows: auto 1fr; background: oklch(0% 0 0); }
+.at-bar { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: flex-end; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.at-wrap:fullscreen .at-bar { border-radius: 0; border-width: 0 0 1px; }
+.at-bar[hidden] { display: none; }
+.at-group { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; }
+.at-group legend { font-weight: 600; font-size: 0.85rem; padding: 0; margin-bottom: 4px; width: 100%; }
+.at-opt { position: relative; display: inline-flex; }
+.at-opt input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.at-opt span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 100px; background: var(--bg); color: var(--ink); font-size: 0.9rem; }
+.at-opt input:checked + span { background: var(--purple); border-color: var(--purple); color: oklch(99% 0.003 310); }
+:where(:root:not([data-theme="light"])) .at-opt input:checked + span { color: oklch(18% 0.06 310); }
+.at-opt input:focus-visible + span { outline: 2px solid var(--purple); outline-offset: 2px; }
+.at-readout { margin: 0; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+.at-stage { --at-bg: oklch(0% 0 0); --at-fg: oklch(100% 0 0); --at-scale: 1; position: relative; box-sizing: border-box; min-height: 70vh; overflow: auto; background: var(--at-bg); color: var(--at-fg); border-radius: 14px; border: 1px solid var(--line); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+.at-wrap:fullscreen .at-stage { min-height: 0; border-radius: 0; border: 0; }
+.at-stage[data-bg="gray"] { --at-bg: oklch(22% 0 0); --at-fg: oklch(93% 0 0); }
+.at-stage[data-bg="light"] { --at-bg: oklch(95% 0 0); --at-fg: oklch(15% 0 0); }
+.at-stage[data-bg="white"] { --at-bg: oklch(100% 0 0); --at-fg: oklch(0% 0 0); }
+.at-stage[data-scale="125"] { --at-scale: 1.25; }
+.at-stage[data-scale="150"] { --at-scale: 1.5; }
+.at-stage[data-scale="200"] { --at-scale: 2; }
+.at-stage[data-face="mono"] { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.at-stage[data-face="serif"] { font-family: "New York", Georgia, "Times New Roman", serif; }
+
+.at-inner { box-sizing: border-box; padding: 24px; min-height: 100%; }
+.at-stage[data-margin="95"] .at-inner { padding: 5% 7.5%; }
+.at-stage[data-margin="90"] .at-inner { padding: 7% 12%; }
+.at-stage[data-margin="85"] .at-inner { padding: 10% 17%; }
+.at-pane[hidden] { display: none; }
+.at-h { margin: 0 0 14px; font-size: calc(0.95rem * var(--at-scale)); font-weight: 600; letter-spacing: 0; color: var(--at-fg); font-family: inherit; }
+.at-note { margin: 0 0 16px; font-size: calc(0.85rem * var(--at-scale)); color: color-mix(in oklch, var(--at-fg) 70%, var(--at-bg)); }
+
+.at-row { display: grid; grid-template-columns: 4.5em 1fr; gap: 12px; align-items: baseline; margin: 0 0 8px; }
+.at-lbl { font-size: 0.75rem; color: color-mix(in oklch, var(--at-fg) 65%, var(--at-bg)); font-variant-numeric: tabular-nums; }
+.at-s9 { font-size: calc(9px * var(--at-scale)); }
+.at-s10 { font-size: calc(10px * var(--at-scale)); }
+.at-s11 { font-size: calc(11px * var(--at-scale)); }
+.at-s12 { font-size: calc(12px * var(--at-scale)); }
+.at-s13 { font-size: calc(13px * var(--at-scale)); }
+.at-s14 { font-size: calc(14px * var(--at-scale)); }
+.at-s16 { font-size: calc(16px * var(--at-scale)); }
+.at-s18 { font-size: calc(18px * var(--at-scale)); }
+.at-s20 { font-size: calc(20px * var(--at-scale)); }
+.at-s24 { font-size: calc(24px * var(--at-scale)); }
+.at-s32 { font-size: calc(32px * var(--at-scale)); }
+.at-w300 { font-weight: 300; }
+.at-w400 { font-weight: 400; }
+.at-w500 { font-weight: 500; }
+.at-w600 { font-weight: 600; }
+.at-w700 { font-weight: 700; }
+.at-c100 { color: var(--at-fg); }
+.at-c80 { color: color-mix(in oklch, var(--at-fg) 80%, var(--at-bg)); }
+.at-c60 { color: color-mix(in oklch, var(--at-fg) 60%, var(--at-bg)); }
+.at-c45 { color: color-mix(in oklch, var(--at-fg) 45%, var(--at-bg)); }
+.at-c30 { color: color-mix(in oklch, var(--at-fg) 30%, var(--at-bg)); }
+.at-red { color: oklch(68% 0.24 28); }
+.at-green { color: oklch(78% 0.22 145); }
+.at-blue { color: oklch(62% 0.2 262); }
+.at-amber { color: oklch(82% 0.17 80); }
+.at-glyphs { letter-spacing: 0.08em; }
+.at-block { margin: 0 0 18px; }
+
+.at-patterns { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.at-cell { margin: 0; display: grid; gap: 6px; }
+.at-cell figcaption { font-size: calc(0.75rem * var(--at-scale)); color: color-mix(in oklch, var(--at-fg) 70%, var(--at-bg)); }
+.at-pat { height: 110px; border: 1px solid var(--at-fg); box-sizing: border-box; }
+.at-hl { background: repeating-linear-gradient(to bottom, var(--at-fg) 0 1px, var(--at-bg) 1px 2px); }
+.at-vl { background: repeating-linear-gradient(to right, var(--at-fg) 0 1px, var(--at-bg) 1px 2px); }
+.at-hl2 { background: repeating-linear-gradient(to bottom, var(--at-fg) 0 2px, var(--at-bg) 2px 4px); }
+.at-ck { background: conic-gradient(var(--at-fg) 25%, var(--at-bg) 0 50%, var(--at-fg) 0 75%, var(--at-bg) 0) 0 0 / 2px 2px; }
+.at-dg { background: repeating-linear-gradient(45deg, var(--at-fg) 0 1px, var(--at-bg) 1px 4px); }
+.at-ramp { background: linear-gradient(to right, var(--at-bg), var(--at-fg)); }
+.at-svg { display: block; width: 100%; height: 110px; border: 1px solid var(--at-fg); box-sizing: border-box; color: var(--at-fg); }
+
+.at-frame { position: absolute; inset: 0; pointer-events: none; border: 1px solid var(--at-fg); }
+.at-pane-edges { display: grid; grid-template-columns: repeat(10, 1fr); gap: 0; border: 1px solid var(--at-fg); }
+.at-tick { aspect-ratio: 1 / 0.6; display: grid; place-items: center; border: 1px solid color-mix(in oklch, var(--at-fg) 35%, var(--at-bg)); font-size: calc(11px * var(--at-scale)); font-variant-numeric: tabular-nums; }
+.at-corner { position: absolute; font-size: calc(12px * var(--at-scale)); padding: 4px 6px; }
+.at-tl { top: 0; left: 0; }
+.at-tr { top: 0; right: 0; }
+.at-bl { bottom: 0; left: 0; }
+.at-br { bottom: 0; right: 0; }
+
+.at-help { margin: 14px 0 0; padding-left: 1.2em; display: grid; gap: 6px; color: var(--muted); }
+.at-help kbd { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; background: var(--panel); color: var(--ink); }
+.at-product { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: var(--panel); display: grid; gap: 10px; margin-top: 18px; }
+.at-product h2 { margin: 0; font-family: var(--font-display); font-size: 1.15rem; }
+.at-product p { margin: 0; }
+.at-app a:not(.btn), .tool-faq a, .tool-howto a { color: var(--purple); }
+.at-fs-note { margin: 0; color: var(--muted); font-size: 0.9rem; }

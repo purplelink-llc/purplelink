@@ -34,8 +34,10 @@
  *   STRIPE_PRICE_RESPONSE_REVIEW_V2        (response-review, $12)
  *   STRIPE_PRICE_RESPONSE_DRAFT            (response-draft, $24) — drafts the letter, then the panel checks it
  *   STRIPE_PRICE_RESUME_REVIEW             (resume-review, $5) — first non-academic product
- *   STRIPE_PRICE_VITAE_PLUS_MONTHLY        (vitae-plus-monthly, $2.99/month subscription, 7-day trial)
- *   STRIPE_PRICE_VITAE_PLUS_ANNUAL         (vitae-plus-annual, $23.99/year subscription, 7-day trial)
+ *   STRIPE_PRICE_PROSE_REVIEW              (prose-review, $12, up to 12,000 words; optional, inline amount used when unset)
+ *   STRIPE_PRICE_PROSE_REVIEW_LONG         (prose-review-long, $24, up to 40,000 words; optional)
+ *   Vitae (vitae, $24.99 one-time) is priced inline and needs no Stripe Price. The old Vitae Plus subscription Prices
+ *   (STRIPE_PRICE_VITAE_PLUS_MONTHLY, STRIPE_PRICE_VITAE_PLUS_ANNUAL) are retired: no page sells them any more.
  *   STRIPE_PRICE_MODERNPAPER               (modernpaper, $49 one-time; optional, the inline amount is used when unset)
  *   STRIPE_SECRET_KEY (shared, sk_test_… or sk_live_…)
  */
@@ -53,6 +55,7 @@ import { CHECKOUT_NOTICE } from "../lib/newsletter.mjs";
 import { checkCode, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
 import { REF_RE, FRIEND_COUPON, FRIEND_PERCENT, friendEligible, checkRef, ensureFriendCoupon } from "../lib/referrals.mjs";
 import { checkoutSecretKey, priceEnvName, newAccountActive } from "../lib/stripe-account.mjs";
+import { readJson } from "../lib/body.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 
@@ -108,7 +111,7 @@ export function cleanAppSource(v) {
 // Refund line shown beside the Pay button (Stripe custom_text.submit). Each string is the
 // "Refunds." sentence of that product's section on /terms/, word for word (a test compares
 // them against site/terms/index.html). Only products whose terms carry a no-reason 14-day
-// refund are listed; the others (reviews, kits, Vitae Plus, seats, bundles) get no line
+// refund are listed; the others (reviews, kits, retired Vitae Plus, seats, bundles) get no line
 // rather than a paraphrase of a different policy.
 const REFUND_EMAIL = "Email ben@purplelink.llc within 14 days of purchase and we will refund";
 const REFUND_TEXT = {
@@ -125,8 +128,14 @@ const REFUND_TEXT = {
   "summonly": `${REFUND_EMAIL} the full $9.99 to the original payment method. You don't need to give a reason. A refunded purchase's download link stops working.`,
   // The annual Paper Review plan. Mirrors the "Refunds." sentence of its /terms/ auto-renewal section.
   "paper-review-annual": "Renews at $79 a year on the same date until you cancel. Cancel in one click from any plan email. We email you 30 and 7 days before each renewal. Unused reviews end with the year; cancelling stops the next charge and is not a refund for the current year.",
-  "app-suite": `${REFUND_EMAIL} the full amount you paid to the original payment method. You don't need to give a reason. A refunded Suite's download links stop working, and its ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper license keys and its Vitae Plus key are no longer licensed for use.`,
+  "vitae": `${REFUND_EMAIL} the full $24.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
+  "app-suite": `${REFUND_EMAIL} the full amount you paid to the original payment method. You don't need to give a reason. A refunded Suite's download links stop working, and its ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper license keys and its Vitae license key are no longer licensed for use.`,
 };
+
+// Tax line beside the Pay button (Ben, 2026-12-19, "explain the tax line"). Prices are tax-inclusive since the new
+// Stripe account (2026-11-06), so Checkout's Tax line can read $0.00. Added after the refund line on every session
+// (custom_text.submit, up to 1200 characters; Managed Payments strips custom_text, so those sessions show neither).
+export const TAX_TEXT = "Prices include any applicable tax.";
 
 // Defense-in-depth: cap how many Checkout Sessions one IP can spin up per
 // day. This costs the attacker nothing directly, but unbounded creation
@@ -182,12 +191,18 @@ export const PRODUCT_CATALOG = {
   // Response letter drafting: on sale together with its upload page, /tools/response-review/draft/upload/.
   "response-draft":          { envKey: "STRIPE_PRICE_RESPONSE_DRAFT", amount: 2400, name: "Response Review: response letter draft and check", successPath: "/tools/response-review/draft/upload/", cancelPath: "/tools/response-review/" },
   "resume-review":           { envKey: "STRIPE_PRICE_RESUME_REVIEW",           successPath: "/tools/resume-review/upload/" },
+  // Wording Review: sentence edits that remove AI-sounding wording (backend/latextools/prose_review.py). Inline prices;
+  // on sale when PROSE_REVIEW_OPEN=1. The word limit is checked at upload, before the order is used.
+  "prose-review":            { envKey: "STRIPE_PRICE_PROSE_REVIEW", amount: 1200, name: "Wording Review: up to 12,000 words", openEnv: "PROSE_REVIEW_OPEN", successPath: "/tools/wording-review/upload/" },
+  "prose-review-long":       { envKey: "STRIPE_PRICE_PROSE_REVIEW_LONG", amount: 2400, name: "Wording Review: up to 40,000 words", openEnv: "PROSE_REVIEW_OPEN", successPath: "/tools/wording-review/upload/" },
   // Digital "kits" (downloadable products). Delivery is a token-gated PDF from
   // the kits-delivery Blobs store; see download.mjs. Success page lists the links.
   "kit-faceless":            { envKey: "STRIPE_PRICE_KIT_FACELESS",            successPath: "/kits/success/" },
   "kit-monetization":        { envKey: "STRIPE_PRICE_KIT_MONETIZATION",        successPath: "/kits/success/" },
   "kit-bundle":              { envKey: "STRIPE_PRICE_KIT_BUNDLE",              successPath: "/kits/success/" },
   "kit-clip":                { envKey: "STRIPE_PRICE_KIT_CLIP",                successPath: "/kits/success/" },
+  // The Agent Posting Playbook: inline $39 price. Closed until KIT_SOCIAL_OPEN=1, which is set only after the two files are in the kit-files store.
+  "kit-social":              { amount: 3900, name: "The Agent Posting Playbook", openEnv: "KIT_SOCIAL_OPEN", successPath: "/kits/success/" },
   // ModernTex for macOS: $19.99 one-time. Delivery is the session-gated DMG from the
   // moderntex-files Blobs store; see moderntex-download.mjs.
   "moderntex":               { amount: 1999, name: "ModernTex for macOS", successPath: "/moderntex/success/" },
@@ -240,23 +255,28 @@ export const PRODUCT_CATALOG = {
   // Delivery is the session-gated DMG from the panely-files / summonly-files Blobs stores. Pages: /panely/ and /summonly/.
   "panely":                { amount: 999, name: "Panely for macOS", successPath: "/panely/success/" },
   "summonly":                { amount: 999, name: "Summonly for macOS", successPath: "/summonly/success/" },
-  // Purplelink Mac Suite: ModernTex + Outbound Veil + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae Plus for life,
+  // Purplelink Mac Suite: ModernTex + Outbound Veil + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life,
   // $99.99 one-time since 2026-11-27, when ModernPaper joined (was $59.99 until then, $54.99 until 2026-10-12 and $54 until 2026-10-07; $49 with four apps, $39 before Legroom; Tapefolio
   // joined 2026-10-09 at the same price, Panely and Summonly joined 2026-10-12 and Née at launch, Lenses joined 2026-11-06, all at $59.99). Priced inline (no Stripe
   // Price to create). One session unlocks all eleven: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and
-  // ModernPaper download functions accept it, and vitae-license.mjs signs a 100-year Vitae Plus key from it. See
+  // ModernPaper download functions accept it, and vitae-license.mjs signs a 100-year Vitae key from it. See
   // docs/products/app-suite.md.
-  "app-suite":               { amount: 9999, name: "Purplelink Mac Suite: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life", successPath: "/suite/success/" },
-  // Custom bundles of the Mac Suite: any 2 parts for 25% off their combined price, any 3 for 40% off, whichever parts
+  "app-suite":               { amount: 9999, name: "Purplelink Mac Suite: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life", successPath: "/suite/success/" },
+  // Custom bundles of the Mac Suite: any 2 parts for 20% off their combined price, any 3 for 30%, 4 to 10 for 30% capped at the Suite price (netlify/lib/bundles.mjs), whichever parts
   // are chosen. The client sends only `apps`; the amount is computed per request from netlify/lib/bundles.mjs
   // (bundleCents), so these entries carry no fixed `amount`. Delivery reuses /suite/success/ and the per-app
   // download functions, which read metadata.apps back. See docs/products/app-suite.md.
   "bundle-2":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-2"].percent}% off`, successPath: "/suite/success/" },
   "bundle-3":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-3"].percent}% off`, successPath: "/suite/success/" },
-  // Vitae Plus: optional subscription for the free Vitae app ($2.99/month or
-  // $23.99/year, 7-day trial). The success page asks vitae-license.mjs for a
-  // signed key; the app refreshes it from the same function about monthly.
-  // cancel_url below maps /vitae/plus/success/ back to /vitae/plus/.
+  "bundle-4":                { bundle: true, name: `Purplelink Mac Suite bundle, ${BUNDLES["bundle-4"].percent}% off`, successPath: "/suite/success/" },
+  // Vitae for macOS: 7-day free trial from first launch, then $24.99 once, all future updates included (Ben, 2026-12-19).
+  // Priced inline like "nee" and "panely" (no Stripe Price to create). The session is a one-time payment; the success
+  // page asks vitae-license.mjs for a lifetime v2 key (payload p "vitae-plus", plan "lifetime"), the same key a Mac Suite
+  // buyer gets, so the shipped app accepts it unchanged. cancel_url below maps /vitae/plus/success/ back to /vitae/plus/.
+  "vitae":                   { amount: 2499, name: "Vitae for macOS", successPath: "/vitae/plus/success/" },
+  // RETIRED 2026-12-19: Vitae Plus subscriptions ($2.99/month, $23.99/year, 7-day trial). No page links these any more;
+  // the entries stay so an old link or an open tab cannot 404 mid-checkout, and the key refresh, portal and recover paths
+  // in vitae-license.mjs keep serving anyone who already subscribed (there were none). Do not re-link them.
   "vitae-plus-monthly": {
     envKey: "STRIPE_PRICE_VITAE_PLUS_MONTHLY",
     successPath: "/vitae/plus/success/",
@@ -378,11 +398,8 @@ export default async function handler(request) {
   }
 
   let body;
-  try {
-    body = await request.json();
-  } catch (_) {
-    return jsonResponse(400, { error: "invalid_request" });
-  }
+  body = await readJson(request, 32 * 1024);
+  if (body === null) return jsonResponse(400, { error: "invalid_request" });
   if (!body || typeof body !== "object" || Array.isArray(body) || typeof body.product !== "string" || !body.product) {
     return jsonResponse(400, { error: "invalid_request" });
   }
@@ -443,11 +460,13 @@ export default async function handler(request) {
   // Custom bundles: the count is fixed by the product, so the client must name exactly that many known parts.
   let bundleParts = [];
   if (entry.bundle) {
-    bundleParts = parseBundleParts(body.apps, BUNDLES[product].count) || [];
+    bundleParts = parseBundleParts(body.apps, [BUNDLES[product].min, BUNDLES[product].max]) || [];
     if (!bundleParts.length) {
       return jsonResponse(400, {
         error: "invalid_apps",
-        detail: `Choose exactly ${BUNDLES[product].count} different parts of the Mac Suite.`,
+        detail: BUNDLES[product].min === BUNDLES[product].max
+          ? `Choose exactly ${BUNDLES[product].count} different parts of the Mac Suite.`
+          : `Choose ${BUNDLES[product].min} to ${BUNDLES[product].max} different parts of the Mac Suite.`,
       });
     }
   }
@@ -587,7 +606,7 @@ export default async function handler(request) {
       params[`custom_fields[0][dropdown][options][${i}][value]`] = value;
     });
   }
-  if (REFUND_TEXT[product]) params["custom_text[submit][message]"] = REFUND_TEXT[product];
+  params["custom_text[submit][message]"] = [REFUND_TEXT[product], TAX_TEXT].filter(Boolean).join(" ");
   // Newsletter notice under the Pay button (netlify/lib/newsletter.mjs adds paying buyers outside the EU, EEA, UK
   // and Switzerland). The submit slot holds the refund line, so it goes in after_submit. If Stripe refuses it, the
   // session is made again without it, so the notice can never block a sale.

@@ -33,7 +33,7 @@ const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const CODE_RE = /^PL-[2-9A-HJKMNP-Z]{8}$/;
 
 export const EXCLUDED = new Set([
-  "bundle-2", "bundle-3", "app-suite", "moderntex-seats", "sheet-bundle", "photo-calendar-bundle", "kit-bundle",
+  "bundle-2", "bundle-3", "bundle-4", "app-suite", "moderntex-seats", "sheet-bundle", "photo-calendar-bundle", "kit-bundle",
 ]);
 
 export function familyOf(product) {

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>/Users/benampel</string>
+		<key>RETRIES</key>
+		<string>2</string>
+		<key>RETRY_DELAY</key>
+		<string>300</string>
+	</dict>
+	<key>Label</key>
+	<string>com.purplelink.one-dollar-daily-short</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>/Users/benampel/.purplelink/run-when-online.sh</string>
+		<string>/bin/bash</string>
+		<string>/Users/benampel/.purplelink/one-dollar-daily/run.sh</string>
+	</array>
+	<key>StandardErrorPath</key>
+	<string>/Users/benampel/.purplelink/one-dollar-daily/job.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/benampel/.purplelink/one-dollar-daily/job.log</string>
+	<key>StartCalendarInterval</key>
+	<dict>
+		<key>Hour</key>
+		<integer>10</integer>
+		<key>Minute</key>
+		<integer>7</integer>
+	</dict>
+</dict>
+</plist>

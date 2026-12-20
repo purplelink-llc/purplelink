@@ -236,6 +236,74 @@ def test_reel_caption_uses_only_the_description_prose():
     assert "Spotlight keeps a separate index for each volume" in c
 
 
+# The stored YouTube description of the whisper-cli Short (entry.json of Reel mWBlwav-z44): a curl command, a URL and #shorts.
+WHISPER_TITLE = "whisper-cli: model file not found? Download a model, pass -m"
+WHISPER_DESC = """model file not found. You installed whisper-cli with Homebrew. It will not start.
+
+mkdir -p ~/whisper-models
+curl -L -o ~/whisper-models/ggml-large-v3-turbo.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
+whisper-cli -m ~/whisper-models/ggml-large-v3-turbo.bin -f interview.wav -np -nt
+
+Full walkthrough: https://youtu.be/HhzwfbZfzjY
+
+Tapefolio: https://purplelink.llc/tapefolio/?utm_source=youtube&utm_medium=short&utm_campaign=howto-link-test&utm_content=howto-whisper-cli-model-file-not-found-short
+
+#mac #macos #transcription #shorts"""
+# The same text with the URLs taken out of the command block: the builder must still drop the commands.
+NO_URL_DESC = """It will not start. Homebrew installs the program but not a speech model.
+
+mkdir -p ~/whisper-models
+whisper-cli -m ~/whisper-models/ggml-large-v3-turbo.bin -f interview.wav
+
+$ defaults write com.apple.finder AppleShowAllFiles true
+
+The model is about 1.6 GB. #shorts
+
+#mac #macos #shorts"""
+
+
+def test_caption_lint_fails_on_a_raw_description_like_the_whisper_cli_entry():
+    """The check itself: a caption made of the raw description has #shorts, a link and shell command lines."""
+    raw = f"{WHISPER_TITLE}\n\n{WHISPER_DESC}\n\nLink in bio."
+    bad = cap.caption_problems(raw)
+    assert "#shorts" in bad and "a link" in bad
+    assert any(b.startswith("a shell command line: mkdir") for b in bad)
+    assert any(b.startswith("a shell command line: curl") for b in bad)
+    assert any(b.startswith("a shell command line: whisper-cli") for b in bad)
+
+
+def test_reel_caption_for_current_entries_has_no_hashtag_shorts_link_or_command():
+    for title, desc in [(WHISPER_TITLE, WHISPER_DESC), ("Spotlight not finding files on an external drive on Mac", HOWTO_DESC),
+                        (WHISPER_TITLE, NO_URL_DESC)]:
+        c = cap.reel_caption(title, desc)
+        assert cap.caption_problems(c) == [], c
+        assert c.endswith(tuple(f"#{t}" for t in ("macos", "transcription", "spotlight", "mactips")))
+        assert "\nmkdir" not in c and "curl" not in c and "$ " not in c
+
+
+def test_reel_caption_drops_commands_without_a_url_and_a_shorts_tag_inside_prose():
+    c = cap.reel_caption(WHISPER_TITLE, NO_URL_DESC)
+    assert "mkdir" not in c and "defaults write" not in c and "#shorts" not in c
+    assert "The model is about 1.6 GB." in c
+
+
+def test_reel_caption_raises_instead_of_building_a_leaky_caption(monkeypatch):
+    monkeypatch.setattr(cap, "_prose_paragraphs", lambda d: ["Run it again. brew cleanup"], raising=True)
+    monkeypatch.setattr(cap, "is_command_line", lambda s: False, raising=True)
+    monkeypatch.setattr(cap.comp, "sentences", lambda p: ["Open https://example.com now."], raising=True)
+    with pytest.raises(cap.CaptionError, match="a link"):
+        cap.reel_caption("Test title", "anything")
+
+
+def test_command_line_check_leaves_prose_and_titles_alone():
+    for line in ["Open System Settings and click Desktop and Dock.", "model file not found. You installed whisper-cli.",
+                 "Homebrew installs the program but not the speech model.", "Run it again with the model path."]:
+        assert not cap.is_command_line(line), line
+    # a title may open with a command word; only the paragraphs after the title are checked
+    assert cap.caption_problems("brew cleanup frees almost nothing? Clear the Homebrew cache\n\nLink in bio.\n\n#mac") == []
+    assert cap.is_command_line("brew cleanup --prune=all") and cap.is_command_line("$ ls -la")
+
+
 def test_companion_caption_and_card_words():
     li = "New guide: How to cite a dataset in APA\n\nThe page shows the reference format for a dataset in APA 7.\n\n{link}"
     c = cap.companion_caption(li)
@@ -324,6 +392,15 @@ def test_companion_is_queued_for_a_posted_linkedin_post(env, cfg):
     assert items.parse_time(it.meta["scheduled_at"]) == NOW + dt.timedelta(minutes=2)
     assert run_ig(cfg)["queued"] == []            # never twice
     assert igp.read_state()["companions"][str(li.id)] == it.id
+
+
+def test_one_dollar_posts_get_no_instagram_companion(env, cfg):
+    for iid, camp in (("odl", "one-dollar-launch"), ("odd", "one-dollar-daily")):
+        it = items.create(iid, ["linkedin"], "https://purplelink.llc/labs/one-dollar/", camp)
+        it.sections = {"default": "Day 1 of trying to make a million dollars, one dollar at a time.\n\n{link}"}
+        it.meta.update(status="posted", results={"linkedin": {"status": "posted", "posted_at": items.iso(NOW - dt.timedelta(hours=1))}})
+        it.save()
+    assert run_ig(cfg)["queued"] == []
 
 
 def test_gate_blocks_hype_and_notifies(env, cfg):

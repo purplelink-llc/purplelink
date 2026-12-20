@@ -196,7 +196,9 @@
     var cues = [], cur = null, last = null, ignoreBlock = false, joined = 0;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];
-      if (line.trim() === "") { cur = null; ignoreBlock = false; continue; }
+      // YouTube's automatic captions start many cues with a line holding one space. Directly after the timing line it
+      // is part of the cue (WebVTT ends a cue only at an empty line), not the blank line that closes it.
+      if (line.trim() === "" && !(line !== "" && cur && !cur.lines.length)) { cur = null; ignoreBlock = false; continue; }
       var tm = TIMING_RE.exec(line);
       if (tm) {
         // A cue written straight after another with no blank line between: its number belongs to this cue.
@@ -232,6 +234,40 @@
       segs = segs.map(function (s) { return { voice: s.voice, lines: s.text.split("\n") }; });
       for (var k = 0; k < segs.length; k++) if (segs[k].voice) hasVoice = true;
       segsPerCue.push(segs);
+    }
+    // 1b. Rolling captions (YouTube's automatic captions): each cue repeats the line before it, and short cues repeat
+    // the whole of the previous one, so every line came out two or three times (2026-12-09). When most cues start
+    // with the previous cue's last line, the lines a cue shares with the end of the one before are dropped.
+    var plainLines = function (segs) {
+      return segs.length === 1 && !segs[0].voice ? segs[0].lines.map(collapse).filter(function (l) { return l !== ""; }) : null;
+    };
+    var pairs = 0, rolled = 0, prevL = null;
+    for (c = 0; c < segsPerCue.length; c++) {
+      var L = plainLines(segsPerCue[c]);
+      if (!L) { prevL = null; continue; }
+      if (!L.length) continue;
+      if (prevL) { pairs++; if (L[0] === prevL[prevL.length - 1]) rolled++; }
+      prevL = L;
+    }
+    if (pairs >= 3 && rolled / pairs >= 0.5) {
+      var dropped = 0;
+      prevL = null;
+      for (c = 0; c < segsPerCue.length; c++) {
+        var cur = plainLines(segsPerCue[c]);
+        if (!cur || !cur.length) continue;
+        var k = 0;
+        if (prevL) {
+          for (var len = Math.min(cur.length, prevL.length); len > 0; len--) {
+            var same = true;
+            for (var j = 0; j < len && same; j++) same = cur[j] === prevL[prevL.length - len + j];
+            if (same) { k = len; break; }
+          }
+        }
+        segsPerCue[c][0].lines = cur.slice(k);
+        dropped += k;
+        prevL = cur;
+      }
+      if (dropped) warnings.push("This looks like rolling captions, such as YouTube's automatic captions: " + dropped + " repeated line" + (dropped === 1 ? " was" : "s were") + " removed.");
     }
     // 2. Without voice spans, trust "Name:" labels only when the file shows a pattern of them.
     var accepted = null;
@@ -275,14 +311,26 @@
 
   // ---------- plain text ----------
   // "[Jane Doe] 00:01:02" or "Jane Doe 0:12" on a line of its own, then the words below.
-  var HEADER_RE = new RegExp("^\\s*(\\[[^\\]\\n]{1,50}\\]|[^\\s\\[\\]:][^\\[\\]:\\n]{0,48}?)\\s+[\\[(]?(" + "(?:\\d+:)?\\d{1,2}:\\d{2}(?:[.,]\\d{1,3})?" + ")[\\])]?\\s*$");
+  // Rev writes "Jane Doe (00:00:05):" with a colon, alone or with the words after it (2026-12-09: these were not read as
+  // speakers and the times stayed in the text).
+  var HEADER_RE = new RegExp("^\\s*(\\[[^\\]\\n]{1,50}\\]|[^\\s\\[\\]:][^\\[\\]:\\n]{0,48}?)\\s+[\\[(]?(" + TIME + ")[\\])]?(?::(?:\\s+(\\S[\\s\\S]*)|\\s*)|\\s*)$");
+  // Trint, Sonix and others write "[00:00:05] Jane Doe: words" on one line.
+  var LEAD_TIME_RE = new RegExp("^\\s*[\\[(](" + TIME + ")[\\])]\\s+([^:\\n]{1,50}?):(?:\\s+(\\S[\\s\\S]*)|\\s*)$");
   function splitHeader(line) {
-    var m = HEADER_RE.exec(line);
-    if (!m) return null;
-    var bracketed = m[1].charAt(0) === "[";
-    var label = collapse(bracketed ? m[1].slice(1, -1) : m[1]);
+    var m = HEADER_RE.exec(line), label, time, rest, bracketed = false;
+    if (m) {
+      bracketed = m[1].charAt(0) === "[";
+      label = collapse(bracketed ? m[1].slice(1, -1) : m[1]);
+      time = m[2]; rest = m[3] || "";
+      // "Note 10:30: words" style lines need the time in brackets or parentheses to count as a header with words.
+      if (rest && !/[\])]\s*:/.test(line)) return null;
+    } else {
+      m = LEAD_TIME_RE.exec(line);
+      if (!m) return null;
+      label = collapse(m[2]); time = m[1]; rest = m[3] || "";
+    }
     if (!validLabel(label)) return null;
-    return { label: label, time: toSeconds(m[2]), bracketed: bracketed };
+    return { label: label, time: toSeconds(time), bracketed: bracketed, rest: rest };
   }
 
   function parseText(lines, warnings) {
@@ -316,7 +364,11 @@
       if (line.trim() === "") { if (seenBody) brk = true; continue; }
       if (headerStyle) {
         var hd = splitHeader(line);
-        if (hd) { speaker = hd.label; time = hd.time; brk = false; seenBody = false; headers++; continue; }
+        if (hd) {
+          speaker = hd.label; time = hd.time; brk = false; seenBody = false; headers++;
+          if (hd.rest.trim() !== "") { pieces.push({ speaker: speaker, text: hd.rest, start: time, end: null, brk: false }); seenBody = true; }
+          continue;
+        }
       } else if (accepted) {
         var m = splitLabel(line);
         if (m && accepted[m.label]) {

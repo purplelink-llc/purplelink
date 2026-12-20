@@ -21,6 +21,7 @@ import { escapeHtml, page } from "../lib/fn-page.mjs"
 import {
   SITE_ORIGIN, createPortalSession, sendPortalEmail, signPortalToken, verifyPortalToken,
 } from "../lib/portal-link.mjs"
+import { readForm } from "../lib/body.mjs"
 
 const KIND = "digest-portal"
 const FUNCTION_URL = `${SITE_ORIGIN}/.netlify/functions/subscription-portal`
@@ -61,7 +62,7 @@ export default async function handler(request, context) {
   if (!secret || !stripeKey) return new Response("Server misconfigured", { status: 500 })
 
   if (request.method === "POST") {
-    const body = Object.fromEntries(new URLSearchParams(await request.text().catch(() => "")))
+    const body = await readForm(request)
     const email = String(body.email ?? "").toLowerCase().trim()
     if (email.length > 254 || !EMAIL_PATTERN.test(email)) {
       return requestForm("<p>That does not look like an email address. Check it and try again.</p>")

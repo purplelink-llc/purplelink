@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- TEMPLATE ONLY. NOT INSTALLED OR LOADED. RubbleFront creator outreach, dry run: refresh activity (only where an API
+       credential exists), then write drafts to ~/.purplelink/rubblefront-outreach/drafts/. It adds nothing to the
+       approval queue and sends nothing. It runs from the jobs-ro worktree. Deliberately no --assume-list-activity and no
+       --queue: without live activity data it drafts nothing.
+       To install later, after Ben approves: cp this file to ~/Library/LaunchAgents/ then
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/llc.purplelink.rf-outreach.plist
+       Stop it any time with: touch ~/.purplelink/rubblefront-outreach/PAUSE -->
+  <key>Label</key><string>llc.purplelink.rf-outreach</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>-c</string>
+    <string>set -u; cd "/Volumes/Extreme SSD/_worktrees/Purplelink LLC/jobs-ro" &amp;&amp; python3 scripts/rf_outreach/cli.py enrich; python3 scripts/rf_outreach/cli.py run --dry-run</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key><string>/Users/benampel</string>
+    <key>PATH</key><string>/Library/Frameworks/Python.framework/Versions/3.12/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>7</integer>
+    <key>Minute</key><integer>40</integer>
+  </dict>
+  <key>StandardOutPath</key><string>/Users/benampel/.purplelink-logs/rf-outreach-launchd.log</string>
+  <key>StandardErrorPath</key><string>/Users/benampel/.purplelink-logs/rf-outreach-launchd.log</string>
+</dict>
+</plist>

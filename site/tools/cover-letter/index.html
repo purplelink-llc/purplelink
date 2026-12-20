@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="index, follow">
-    <title>Cover Letter Generator for Journal Submission - $2</title>
-    <meta name="description" content="Turn your abstract and the target journal into a first-pass cover letter that you edit and sign. $2 per letter. Calibrated tone, no hype.">
+    <meta name="robots" content="noindex, follow">
+    <title>Cover Letter Checklist for Journal Submission - $2</title>
+    <meta name="description" content="A checklist and outline for your journal cover letter, built from your abstract and the target journal. You write the letter in your own words and sign it. $2.">
     <link rel="canonical" href="https://purplelink.llc/tools/cover-letter/">
-    <meta property="og:title" content="Cover Letter Generator for Journal Submission">
-    <meta property="og:description" content="A first-pass journal cover letter from your own abstract, for you to edit and sign. $2, ready in under a minute.">
+    <meta property="og:title" content="Cover Letter Checklist for Journal Submission">
+    <meta property="og:description" content="A checklist and outline for your journal cover letter, built from your own abstract. You write and sign the letter. $2, ready in under a minute.">
     <meta property="og:url" content="https://purplelink.llc/tools/cover-letter/">
     <meta property="og:image" content="https://purplelink.llc/assets/og/cover-letter.png">
     <meta property="og:image:width" content="1200">
@@ -19,13 +19,13 @@
       "@context": "https://schema.org",
       "@type": "WebApplication",
       "dateModified": "2026-09-24",
-      "name": "Cover Letter Generator",
+      "name": "Cover Letter Checklist",
       "url": "https://purplelink.llc/tools/cover-letter/",
       "applicationCategory": "EducationalApplication",
       "operatingSystem": "Any (web-based)",
       "offers": { "@type": "Offer", "price": "2", "priceCurrency": "USD" },
       "image": "https://purplelink.llc/assets/og/cover-letter.png",
-      "description": "A first-pass journal cover letter built from your abstract and the target journal name, which you edit and sign. Privacy-preserving: we never receive your full manuscript.",
+      "description": "A checklist and outline for a journal cover letter, built from your abstract and the target journal name. You write the letter in your own words and sign it. We never receive your full manuscript.",
       "provider": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" }
     }
     </script>
@@ -33,6 +33,7 @@
     <meta name="theme-color" content="#19141d">
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/tools/shell.css">
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
@@ -47,7 +48,7 @@
       "name": "Why no PDF upload?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Cover letters are 95% built from the abstract and the target journal's scope. Skipping the full manuscript means we send much less of your unpublished work to a third-party AI service. However, the letter cites the manuscript only at the level of detail your abstract supports."
+        "text": "A cover letter is built mostly from the abstract and the target journal's scope. Skipping the full manuscript means we send much less of your unpublished work to a third-party AI service. However, the outline covers the manuscript only at the level of detail your abstract supports, and you add the rest."
       }
     },
     {
@@ -55,12 +56,12 @@
       "name": "Can you target a specific reviewer or editor?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "You can paste an \"author note\" with that context when you compose. The model adds it to the letter if it fits."
+        "text": "You can paste an \"author note\" with that context when you compose. The model adds it to the outline if it fits."
       }
     },
     {
       "@type": "Question",
-      "name": "What model produces the letter?",
+      "name": "What model produces the outline?",
       "acceptedAnswer": {
         "@type": "Answer",
         "text": "An Anthropic Claude model at a low temperature, the same model and settings as Paper Review."
@@ -71,7 +72,7 @@
       "name": "What does Purplelink retain?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Only briefly. The letter is deleted from our servers within about a day after you first open it, or within 48 hours if you never do. Your abstract and journal name are sent to Anthropic's Claude API, which retains inputs for 30 days for abuse monitoring, never for training."
+        "text": "Only briefly. The outline is deleted from our servers within about a day after you first open it, or within 48 hours if you never do. Your abstract and journal name are sent to Anthropic's Claude API, which retains inputs for 30 days for abuse monitoring, never for training."
       }
     }
   ]
@@ -98,12 +99,13 @@
     {
       "@type": "ListItem",
       "position": 3,
-      "name": "Cover Letter Generator",
+      "name": "Cover Letter Checklist",
       "item": "https://purplelink.llc/tools/cover-letter/"
     }
   ]
 }
     </script>
+    <script src="/tools/shell.js" defer></script>
 </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -120,70 +122,220 @@
         <a href="/about/">About</a>
       </nav>
     </header>
+    <!-- tools-rail -->
+    <nav class="tool-rail" id="tool-rail" aria-label="Tools" data-tool-rail>
+      <div class="tool-rail-head">
+        <a class="tool-rail-title" href="/tools/">All tools</a>
+      </div>
+      <div class="tool-rail-groups">
+        <div class="tool-rail-group" data-group="latex">
+          <p class="tool-rail-group-head" id="rail-h-latex"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5l1-3.5 7.5-7.5 2.5 2.5-7.5 7.5z"/><path d="M11.5 6l2.5 2.5"/></svg><span class="tool-rail-group-name">Write in LaTeX</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-latex" aria-labelledby="rail-h-latex">
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/equation-renderer/">Equation Renderer</a></li>
+            <li><a href="/tools/latex-table-generator/">LaTeX Table Generator</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="convert">
+          <p class="tool-rail-group-head" id="rail-h-convert"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h11M12 4.5l3 3-3 3"/><path d="M16 12.5H5M8 9.5l-3 3 3 3"/></svg><span class="tool-rail-group-name">Convert between formats</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-convert" aria-labelledby="rail-h-convert">
+            <li><a href="/tools/latex-to-word/">LaTeX to Word</a></li>
+            <li><a href="/tools/word-to-latex/">Word to LaTeX</a></li>
+            <li><a href="/tools/markdown-to-pdf/">Markdown to PDF or Word</a></li>
+            <li><a href="/tools/file-to-markdown/">File to Markdown</a></li>
+            <li><a href="/tools/pdf-structure/">PDF to Structured Data</a></li>
+            <li><a href="/tools/lecture-video-to-slides/">Lecture Video to Slides PDF</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="cites">
+          <p class="tool-rail-group-head" id="rail-h-cites"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg><span class="tool-rail-group-name">Citations and references</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-cites" aria-labelledby="rail-h-cites">
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/retraction-check/">Retraction Checker</a></li>
+            <li><a href="/tools/bib-builder/">BibTeX Builder</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/pdf-citation-generator/">PDF Citation Generator</a></li>
+            <li><a href="/tools/reference-converter/">Reference Converter</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="submit">
+          <p class="tool-rail-group-head" id="rail-h-submit"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M7.2 10.2l2 2 3.8-4"/></svg><span class="tool-rail-group-name">Before you submit</span><span class="tool-rail-count">7</span></p>
+          <ul id="rail-g-submit" aria-labelledby="rail-h-submit">
+            <li><a href="/tools/submission-checklist/">Submission Checklist</a></li>
+            <li><a href="/tools/abstract-checker/">Abstract Checker</a></li>
+            <li><a href="/tools/thesis-format-checker/">Thesis Format Checker</a></li>
+            <li><a href="/tools/camera-ready-checker/">Camera-Ready PDF Checker</a></li>
+            <li><a href="/tools/reproducibility-checker/">Replication Package Checker</a></li>
+            <li><a href="/tools/arxiv-latex-cleaner/">arXiv LaTeX Cleaner</a></li>
+            <li><a href="/tools/response-letter-template/">Response Letter Template</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="review" data-current>
+          <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">7</span></p>
+          <ul id="rail-g-review" aria-labelledby="rail-h-review">
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/wording-review/">Wording Review</a></li>
+            <li><a href="/tools/response-review/">Response to Reviewers</a></li>
+            <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
+            <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
+            <li><a href="/tools/cover-letter/" aria-current="page">Cover Letter</a></li>
+            <li><a href="/tools/resume-review/">Resume Review</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="files">
+          <p class="tool-rail-group-head" id="rail-h-files"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M4 14l4-4 3 3 2-2 3 3"/></svg><span class="tool-rail-group-name">Convert files</span><span class="tool-rail-count">22</span></p>
+          <ul id="rail-g-files" aria-labelledby="rail-h-files">
+            <li><a href="/tools/heic-to-jpg/">HEIC to JPG</a></li>
+            <li><a href="/tools/webp-to-png/">WebP to PNG</a></li>
+            <li><a href="/tools/png-to-jpg/">PNG to JPG</a></li>
+            <li><a href="/tools/avif-to-jpg/">AVIF to JPG</a></li>
+            <li><a href="/tools/tiff-to-jpg/">TIFF to JPG</a></li>
+            <li><a href="/tools/svg-to-png/">SVG to PNG</a></li>
+            <li><a href="/tools/png-to-icns/">PNG to ICNS</a></li>
+            <li><a href="/tools/icns-to-png/">ICNS to PNG</a></li>
+            <li><a href="/tools/png-to-ico/">PNG to ICO</a></li>
+            <li><a href="/tools/ico-to-png/">ICO to PNG</a></li>
+            <li><a href="/tools/image-to-base64/">Image to Base64</a></li>
+            <li><a href="/tools/jpg-to-pdf/">JPG to PDF</a></li>
+            <li><a href="/tools/pdf-to-jpg/">PDF to JPG</a></li>
+            <li><a href="/tools/pdf-to-text/">PDF to Text</a></li>
+            <li><a href="/tools/csv-to-xlsx/">CSV to XLSX</a></li>
+            <li><a href="/tools/xlsx-to-csv/">XLSX to CSV</a></li>
+            <li><a href="/tools/xlsx-to-json/">XLSX to JSON</a></li>
+            <li><a href="/tools/xlsx-to-latex/">Excel to LaTeX</a></li>
+            <li><a href="/tools/csv-to-json/">CSV to JSON</a></li>
+            <li><a href="/tools/json-to-csv/">JSON to CSV</a></li>
+            <li><a href="/tools/vtt-to-srt/">VTT to SRT</a></li>
+            <li><a href="/tools/srt-to-vtt/">SRT to VTT</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="design">
+          <p class="tool-rail-group-head" id="rail-h-design"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><rect x="9.5" y="9.5" width="7" height="7" rx="1"/></svg><span class="tool-rail-group-name">Make a logo</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-design" aria-labelledby="rail-h-design">
+            <li><a href="/tools/photo-to-logo/">Photo to Logo</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="social">
+          <p class="tool-rail-group-head" id="rail-h-social"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M8.5 7.8l3.5 2.2-3.5 2.2z"/></svg><span class="tool-rail-group-name">Video and social</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-social" aria-labelledby="rail-h-social">
+            <li><a href="/tools/caption-safe-zone-checker/">Caption Safe-Zone Checker</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="privacy">
+          <p class="tool-rail-group-head" id="rail-h-privacy"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l5.5 2v4.5c0 3.5-2.5 5.5-5.5 6.5-3-1-5.5-3-5.5-6.5V5.5z"/></svg><span class="tool-rail-group-name">Files and privacy</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-privacy" aria-labelledby="rail-h-privacy">
+            <li><a href="/tools/pdf-tools/">PDF Tools</a></li>
+            <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a></li>
+            <li><a href="/tools/pdf-redaction-checker/">PDF Redaction Checker</a></li>
+            <li><a href="/tools/pii-checker/">PII Checker</a></li>
+            <li><a href="/tools/transcript-cleaner/">Transcript Cleaner</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="util">
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">8</span></p>
+          <ul id="rail-g-util" aria-labelledby="rail-h-util">
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
+            <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/keyboard-sound-test/">Keyboard Sound Test</a></li>
+            <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/stock-keyword-checker/">Stock Keyword Checker</a></li>
+            <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+            <li><a href="/tools/ar-glasses-text-test/">AR Glasses Text Test</a></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="tool-rail-app" aria-label="Paper Review, from the same studio">
+        <p class="tool-rail-app-by">From the same studio</p>
+        <a class="tool-rail-app-link" href="/tools/paper-review/?utm_source=tool-cover-letter&amp;utm_medium=tool&amp;utm_campaign=paper-review&amp;utm_content=rail" data-track="offer_click" data-track-meta="rail:paper-review">
+          <img src="/assets/purplelink-mark.svg" alt="" width="36" height="36" loading="lazy" decoding="async">
+          <span class="tool-rail-app-name">Paper Review</span>
+        </a>
+        <p class="tool-rail-app-line">Seven AI reviewers read your manuscript before you submit, and every reference is checked.</p>
+        <p class="tool-rail-app-meta">$14, $24 or $39. Ready in 4 to 8 minutes.</p>
+      </aside>
+    </nav>
+    <!-- /tools-rail -->
     <main id="main-content">
       <a class="back-link" href="/tools/">← All tools</a>
       <div class="tools-hero">
-        <p class="eyebrow">Paid tool · $2 per letter</p>
-        <h1>Cover Letter Generator</h1>
-        <p>A cover letter is the short note to the editor that goes with your submission. This tool turns your abstract and the journal name into a first pass of that note, with no hype and no superlatives. You check every claim, edit it and sign it. We never receive your full manuscript.</p>
+        <p class="eyebrow">Paid tool · $2 per outline</p>
+        <h1>Cover Letter Checklist</h1>
+        <p>A cover letter is the short note to the editor that goes with your submission. This tool turns your abstract and the journal name into a checklist and outline of what that note should say. You write the letter in your own words, check every claim against your manuscript and sign it. We never receive your full manuscript.</p>
         <p class="page-updated">Updated <time datetime="2026-09-24">September 24, 2026</time></p>
       </div>
       <div class="pr-checkout-row">
-        <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="cover-letter">Get a first-pass letter, $2</button>
+        <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="cover-letter">Get the checklist and outline, $2</button>
         <ol class="pr-steps" aria-label="How it works">
           <li><strong>Pay</strong> through Stripe</li>
           <li><strong>Paste</strong> the title, abstract and target journal. The link is also emailed, so you can do it from another device</li>
-          <li><strong>Read the result</strong> on the page, or ask to be emailed when it is ready</li>
+          <li><strong>Read the outline</strong> on the page, or ask to be emailed when it is ready, then write and sign your own letter</li>
         </ol>
         <p class="pr-checkout-meta">Secure checkout via Stripe. One-time payment.</p>
-        <p class="pr-trust-line"><strong>Deleted soon after delivery.</strong> The letter is deleted from our servers within about a day after you first open it, or within 48 hours if you never do. If it reads as low-quality, we'll refund the $2.</p>
+        <p class="pr-trust-line"><strong>Deleted soon after delivery.</strong> The outline is deleted from our servers within about a day after you first open it, or within 48 hours if you never do. If it reads as low-quality, we'll refund the $2.</p>
       </div>
       <p class="tool-status" id="checkout-status" aria-live="polite"></p>
       <section class="pr-sample">
-        <h2 class="pr-sample-heading">Sample output</h2>
+        <h2 class="pr-sample-heading">Sample outline</h2>
         <details open>
-          <summary>Sample output <span class="pr-sample-toggle">Show or hide</span></summary>
+          <summary>Sample outline <span class="pr-sample-toggle">Show or hide</span></summary>
           <div class="pr-sample-body">
             <div class="sample-report pr-sample-md">
-<p>Dear Editor,</p>
-<p>Please consider our manuscript, "One Night Short: Sleep Restriction and Defect Detection in Code Review," for publication in Empirical Software Engineering.</p>
-<p>Our central finding is that a single night of restricted sleep was associated with a measurable drop in how many seeded defects experienced developers caught during code review.</p>
-<p>We believe the work fits the journal's focus on empirical studies of software engineering practice. Code review is a routine quality gate in most teams, yet the conditions under which reviewers work are rarely measured. The manuscript may interest readers working on reviewer performance, human factors, and the design of review workflows.</p>
-<p>In a within-subjects experiment, 42 professional developers reviewed matched pull requests once after a normal night of sleep and once after a night restricted to four hours, in counterbalanced order. Each change contained seeded defects of known type. Mean detection fell from 61% to 48% under restriction, with the largest drop for logic errors, while the number of false-positive comments did not change. The sample came from a single organization, and the effect may differ for chronic sleep loss; we discuss both limitations.</p>
-<p>This manuscript has not been published previously and is not under review elsewhere.</p>
-<p>Thank you for your time and consideration.</p>
-<p>Sincerely,</p>
-<p>[Corresponding Author Name]
-[Signature]</p>
+<p>CHECKLIST
+[ ] Name the manuscript and Empirical Software Engineering in the first lines
+[ ] State the central finding in one sentence: restricted sleep and fewer defects caught in code review
+[ ] Tie the study to the journal's interest in empirical studies of practice
+[ ] Summarize the design and the main number
+[ ] Say it is not published and not under review elsewhere
+[ ] Add the funding, conflict and data statements the journal asks for
+
+OUTLINE
+1. Opening: title, journal, article type.
+2. Claim: the single finding, with its hedge.
+3. Fit: why code review conditions belong in this journal.
+4. Method and result: within-subjects design, 42 developers, the detection drop; one limitation.
+5. Declarations and closing in your own words.
+
+FACTS TO USE
+- 42 professional developers, counterbalanced order
+- Detection fell from 61% to 48% after one restricted night
+- Largest drop for logic errors; false positives unchanged
+- Single organization; chronic sleep loss not tested
+
+CHECK BEFORE YOU SEND
+- Every number matches the manuscript
+- The journal's cover letter requirements (some ask for reviewer suggestions)
+- Author names and affiliations as submitted</p>
             </div>
-            <p class="pr-checkout-meta">This is an illustrative example on a fictional manuscript. Your result follows the same format.</p>
+            <p class="pr-checkout-meta">This is an illustrative example on a fictional manuscript. Yours has the same four parts. You write the letter yourself from them; the tool never writes it for you.</p>
           </div>
         </details>
       </section>
       <section class="pr-layers">
         <h2>What you get</h2>
         <ul>
-          <li>A 200-350 word first-pass cover letter for you to edit, calibrated to the journal's scope.</li>
-          <li>Methodology and key result summarised in plain prose.</li>
-          <li>An originality statement for you to confirm before you sign.</li>
-          <li>Reviewer suggestions only when the abstract makes the expertise obvious, never invented.</li>
-          <li>Plain prose with paragraph breaks and a placeholder for your contact name and signature.</li>
+          <li>A 200-350 word outline in the order of a cover letter: the submission line, the main finding, fit with the journal, a short method note and the originality statement. You rewrite each part.</li>
+          <li>A checklist of what the editor needs to see: the question, the method, the key result and why this journal.</li>
+          <li>An originality statement for you to confirm, or strike, before you sign.</li>
+          <li>Reviewer suggestions only when the abstract makes the expertise obvious, never invented. Check each one yourself.</li>
+          <li>A placeholder for your name and signature. The author signs, so the signature line stays blank.</li>
         </ul>
       </section>
       <section class="tool-faq">
         <h2>FAQ</h2>
-        <details><summary>Why no PDF upload?</summary><div class="faq-body">Cover letters are 95% built from the abstract and the target journal's scope. Skipping the full manuscript means we send much less of your unpublished work to a third-party AI service. However, the letter cites the manuscript only at the level of detail your abstract supports.</div></details>
-        <details><summary>Can you target a specific reviewer or editor?</summary><div class="faq-body">You can paste an "author note" with that context when you compose. The model adds it to the letter if it fits.</div></details>
-        <details><summary>What model produces the letter?</summary><div class="faq-body">An Anthropic Claude model at a low temperature, the same model and settings as Paper Review.</div></details>
-        <details><summary>What does Purplelink retain?</summary><div class="faq-body">Only briefly. The letter is deleted from our servers within about a day after you first open it, or within 48 hours if you never do. Your abstract and journal name are sent to Anthropic's Claude API, which retains inputs for 30 days for abuse monitoring, never for training.</div></details>
+        <details><summary>Why no PDF upload?</summary><div class="faq-body">A cover letter is built mostly from the abstract and the target journal's scope. Skipping the full manuscript means we send much less of your unpublished work to a third-party AI service. However, the outline covers the manuscript only at the level of detail your abstract supports, and you add the rest.</div></details>
+        <details><summary>Can you target a specific reviewer or editor?</summary><div class="faq-body">You can paste an "author note" with that context when you compose. The model adds it to the outline if it fits.</div></details>
+        <details><summary>What model produces the outline?</summary><div class="faq-body">An Anthropic Claude model at a low temperature, the same model and settings as Paper Review.</div></details>
+        <details><summary>What does Purplelink retain?</summary><div class="faq-body">Only briefly. The outline is deleted from our servers within about a day after you first open it, or within 48 hours if you never do. Your abstract and journal name are sent to Anthropic's Claude API, which retains inputs for 30 days for abuse monitoring, never for training.</div></details>
       </section>
       <nav class="tool-related" aria-label="Related tools">
         <h2>Related</h2>
         <ul>
-          <li><a href="/guides/generate-journal-cover-letter/"><span class="rel-kind">Guide</span>Generate a journal cover letter from your abstract</a></li>
+          <li><a href="/guides/generate-journal-cover-letter/"><span class="rel-kind">Guide</span>Write a journal cover letter from your abstract with a checklist</a></li>
           <li><a href="/tools/paper-review/">Paper Review: from $14 red team of your manuscript</a></li>
           <li><a href="/tools/anonymity-check/">Anonymity Check: $2 leak scan for blind submission</a></li>
-          <li><a href="/blog/why-the-cover-letter-doesnt-see-your-manuscript/">Why the cover letter generator doesn&#x27;t see your manuscript</a></li>
+          <li><a href="/blog/why-the-cover-letter-doesnt-see-your-manuscript/">Why the cover letter checklist doesn&#x27;t see your manuscript</a></li>
         </ul>
       </nav>
       <script src="/tools/tools.js"></script>
@@ -226,6 +378,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

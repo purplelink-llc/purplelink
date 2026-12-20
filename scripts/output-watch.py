@@ -25,6 +25,8 @@ import json
 import os
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -54,10 +56,28 @@ def parse_ts(s: str) -> dt.datetime:
     return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
 
 
-def http_get(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        return r.read()
+RETRY_DELAYS = (10, 30)  # seconds before the 2nd and 3rd try
+
+
+def transient(e: Exception) -> bool:
+    """A failure worth another try: 5xx, 429, a timeout or a dropped connection. A 404 or 403 is a real answer."""
+    if isinstance(e, urllib.error.HTTPError):
+        return e.code >= 500 or e.code == 429
+    return isinstance(e, (urllib.error.URLError, TimeoutError, ConnectionError))
+
+
+def http_get(url: str, delays=RETRY_DELAYS, sleep=time.sleep) -> bytes:
+    """GET with a short backoff on transient failures. YouTube's RSS feeds answer 503 now and then, often to every
+    channel in the same minute (six runs 2026-12-14..18 flagged all channels "unchecked" while every one was uploading)."""
+    for i in range(len(delays) + 1):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return r.read()
+        except Exception as e:
+            if i == len(delays) or not transient(e):
+                raise
+            sleep(delays[i])
 
 
 def row(c: dict, status: str, detail: str, age_h: float | None = None) -> dict:
@@ -74,7 +94,15 @@ def by_age(c: dict, newest: dt.datetime, now: dt.datetime, what: str) -> dict:
 
 def check_youtube(c: dict, now: dt.datetime, fetch) -> dict:
     url = "https://www.youtube.com/feeds/videos.xml?channel_id=" + c["channel_id"]
-    root = ET.fromstring(fetch(url))
+    try:
+        body = fetch(url)
+    except Exception as e:
+        # The same uploads, read through the channel's uploads playlist (UC... -> UU...): a second path when the
+        # channel feed itself keeps failing.
+        if not (c["channel_id"].startswith("UC") and transient(e)):
+            raise
+        body = fetch("https://www.youtube.com/feeds/videos.xml?playlist_id=UU" + c["channel_id"][2:])
+    root = ET.fromstring(body)
     ns = {"a": "http://www.w3.org/2005/Atom"}
     pubs = [parse_ts(e.findtext("a:published", default="", namespaces=ns))
             for e in root.findall("a:entry", ns) if e.findtext("a:published", default="", namespaces=ns)]
@@ -112,7 +140,33 @@ def launchctl_list() -> str:
     return subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=30).stdout
 
 
-def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None) -> list[dict]:
+def job_block_reason(label: str, agents_dir: Path | None = None, lines: int = 60) -> str:
+    """The job's own explanation for its last failure, if it printed one.
+
+    Jobs that stop on purpose print a line with "BLOCK:" (rf-daily: "BLOCK: no meta-page.json; Ben runs
+    video/rf-daily/meta_install.py once"). "last run exited 2" alone sent people to read the log; this puts the
+    reason in the row. Reads the last `lines` lines of the log named in the job's plist; empty when there is none.
+    """
+    import plistlib
+    plist = (agents_dir or HOME / "Library/LaunchAgents") / f"{label}.plist"
+    try:
+        info = plistlib.loads(plist.read_bytes())
+        log = Path(info.get("StandardErrorPath") or info.get("StandardOutPath") or "")
+        if not log.name or not log.exists():
+            return ""
+        with log.open("rb") as f:
+            f.seek(max(0, log.stat().st_size - 65536))
+            tail = f.read().decode("utf-8", "replace").splitlines()[-lines:]
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return ""
+    hits = [ln for ln in tail if "BLOCK:" in ln]
+    if not hits:
+        return ""
+    reason = hits[-1][hits[-1].index("BLOCK:"):].replace(str(HOME), "~")
+    return " ".join(reason.split())[:200]
+
+
+def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None, agents_dir: Path | None = None) -> list[dict]:
     text = launchctl_list() if listing is None else listing
     ok_codes = c.get("ok_codes", {})
     rows, n = [], 0
@@ -125,7 +179,8 @@ def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None) -> list[d
         if pid != "-" or code == "0" or int(code) in ok_codes.get(label, []):
             continue  # running now (a past exit is history) or clean
         sub = {"key": "launchd:" + label, "label": "Job " + label, "max_hours": None}
-        rows.append(row(sub, "stale", f"last run exited {code}"))
+        why = job_block_reason(label, agents_dir)
+        rows.append(row(sub, "stale", f"last run exited {code}" + (f"; {why}" if why else "")))
     if not n:
         rows.append(row(c, "unchecked", "launchctl listed no matching jobs"))
     return rows

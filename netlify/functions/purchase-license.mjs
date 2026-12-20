@@ -16,9 +16,10 @@ import { addonPartsOf, entitledParts, isBundleProduct } from "../lib/bundles.mjs
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { stripeFetchAny } from "../lib/stripe-account.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
-const KEYED_PRODUCTS = new Set(["moderntex", "moderntex-seats", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "nee", "lenses", "modernpaper", "panely", "summonly", "app-suite", "bundle-2", "bundle-3"]);
+const KEYED_PRODUCTS = new Set(["moderntex", "moderntex-seats", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "nee", "lenses", "modernpaper", "panely", "summonly", "app-suite", "bundle-2", "bundle-3", "bundle-4"]);
 const DAILY_LIMIT = 120;
 
 function json(status, body) {
@@ -40,9 +41,12 @@ export default async function handler(request) {
   const day = new Date().toISOString().slice(0, 10);
   const limits = getStore("rate-limits");
   const rlKey = `rl:license:${day}:${createHash("sha256").update(ip).digest("hex").slice(0, 16)}`;
-  const used = parseInt((await limits.get(rlKey)) || "0", 10) || 0;
-  if (used >= DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many requests from this address today." });
-  await limits.set(rlKey, String(used + 1));
+  // Best effort: a rate-limit store fault must not stop a buyer seeing their key.
+  try {
+    const used = parseInt((await limits.get(rlKey)) || "0", 10) || 0;
+    if (used >= DAILY_LIMIT) return json(429, { error: "rate_limited", detail: "Too many requests from this address today." });
+    await limits.set(rlKey, String(used + 1));
+  } catch (err) { console.error("purchase-license: rate limit store unavailable:", err?.message); }
 
   const secretKey = Netlify.env.get("STRIPE_SECRET_KEY");
   if (!secretKey) return json(500, { error: "misconfigured" });
@@ -59,7 +63,7 @@ export default async function handler(request) {
   if (!resp.ok) return json(403, { error: "session_not_found", detail: "That link is not valid for this store." });
   // A second app added at checkout is derived from the paid line items; see netlify/lib/addons.mjs.
   const session = withAddons(await resp.json());
-  if (session.payment_status !== "paid") return json(403, { error: "not_paid", detail: "This order has not been paid." });
+  if (!orderSettled(session)) return json(403, { error: "not_paid", detail: "This order has not been paid." });
   // Keys verify offline and cannot be revoked, but a fully refunded or disputed order is not handed them again.
   if (await revocationFor(session)) return json(403, { error: "refunded", detail: REVOKED_DETAIL });
   const product = session.metadata?.product || "";

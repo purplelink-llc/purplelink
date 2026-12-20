@@ -23,7 +23,7 @@ image = (
     .pip_install(
         "mcp==1.30.0",
         "httpx==0.27.2",
-        "bibtexparser>=1.3,<2",
+        "bibtexparser==1.4.4",
     )
     .add_local_python_source("latextools")
 )

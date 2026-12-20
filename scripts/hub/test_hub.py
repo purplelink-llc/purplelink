@@ -248,8 +248,21 @@ def test_follow_up_rules():
     assert hub.follow_up(mk(20), today) == ("live", "")                 # window closed, not nagged
     assert hub.follow_up(mk(30), today) == ("no-response", "")
     assert hub.follow_up(mk(6, notes="replied 10-20"), today) == ("live", "")
+    assert hub.follow_up(mk(6, notes="Superseded 2026-10-20: sent another way"), today) == ("live", "")  # nothing went out under this id
     assert hub.follow_up(mk(6, ch="photo-pitch"), today) == ("live", "")  # paused line: never prompted
     assert hub.follow_up(mk(6, ch="bluesky"), today) == ("live", "")
+    rf = dict(mk(6), _ledger="rubblefront-outreach")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["RF_OUTREACH_HOME"] = d
+        try:
+            assert hub.follow_up(rf, today) == ("live", "")                       # no settings file: off
+            Path(d, "settings.json").write_text(json.dumps({"followup_note": ""}))
+            assert hub.follow_up(rf, today) == ("live", "")                       # switch off: never due
+            assert hub.follow_up(dict(mk(30), _ledger="rubblefront-outreach"), today) == ("no-response", "")
+            Path(d, "settings.json").write_text(json.dumps({"followup_note": "Quick nudge"}))
+            assert hub.follow_up(rf, today)[1] == "2026-10-21"                    # switch on: due as usual
+        finally:
+            del os.environ["RF_OUTREACH_HOME"]
 
 
 def test_stop_rule_and_interval():
