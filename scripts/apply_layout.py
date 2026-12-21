@@ -106,7 +106,7 @@ FOOTER_COLUMNS = [
         ("Press", "/press/"),
         ("Photography", "/photography/"),
         ("Support", "/support/"),
-        ("Contact", "mailto:ben@purplelink.llc"),
+        ("Contact", "/contact/"),
         ("LinkedIn", "https://www.linkedin.com/company/purplelink-llc/", ' rel="noopener"'),
         ("Privacy", "/privacy/"),
         ("Terms", "/terms/"),

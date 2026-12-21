@@ -303,6 +303,7 @@
 - haea (iOS, in development): https://purplelink.llc/haea/
 - About: https://purplelink.llc/about/
 - Support (how to reach Ben, refunds, lost keys and purchases, update notes, data handling): https://purplelink.llc/support/
+- Contact (email address, what to include, where common questions are answered): https://purplelink.llc/contact/
 - Blog: https://purplelink.llc/blog/
 - Press: https://purplelink.llc/press/
 - Privacy Policy: https://purplelink.llc/privacy/

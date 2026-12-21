@@ -322,7 +322,7 @@ def render_html(digest: DigestData) -> str:
           <ul>
             <li><a href="/about/">About</a></li>
             <li><a href="/press/">Press</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>
             <li><a href="/recover/">Find a purchase</a></li>
@@ -578,7 +578,7 @@ def _topic_hub_skeleton(section_label: str, slug: str) -> str:
           <ul>
             <li><a href="/about/">About</a></li>
             <li><a href="/press/">Press</a></li>
-            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="/contact/">Contact</a></li>
             <li><a href="/privacy/">Privacy</a></li>
             <li><a href="/terms/">Terms</a></li>
             <li><a href="/recover/">Find a purchase</a></li>
