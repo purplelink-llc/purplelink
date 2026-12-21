@@ -139,3 +139,11 @@ test("a tid on an old build's request (no id) is ignored and never stored", asyn
   await post({ t: "app_first_launch", m: "modernpaper:1.2.0", h: "app", tid: "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b" });
   assert.equal(ev1()[0][1].tid, undefined);
 });
+
+test("parseAt accepts the apps' ISO 8601 UTC time and still refuses free text", async () => {
+  const { parseAt } = await import("../lib/app-events.mjs");
+  assert.equal(parseAt("2026-12-22T14:03:09Z"), Date.parse("2026-12-22T14:03:09Z"));
+  assert.equal(parseAt("2026-12-22T14:03:09.123Z"), Date.parse("2026-12-22T14:03:09.123Z"));
+  for (const bad of ["yesterday", "2026-12-22", "2026-12-22T14:03:09+01:00", "2026-13-40T99:99:99Z", ""]) assert.equal(parseAt(bad), null, bad);
+  assert.equal(parseAt(1766412189), 1766412189000);
+});

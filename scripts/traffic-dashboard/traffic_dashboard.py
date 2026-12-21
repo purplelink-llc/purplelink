@@ -31,6 +31,7 @@ import datetime as dt
 import html
 import http.client
 import json
+import math
 import os
 import random
 import re
@@ -713,9 +714,20 @@ def fetch_app_stats_blobs(app: str) -> dict | None:
             # address a day; public counts every served file, crawlers and repeats included
             if kind in ("public", "buyer", "people"):
                 by_day.setdefault(day, {"public": 0, "buyer": 0})[kind] = n
-        return {"updates": blobs_read(store, "downloads:"), "public": blobs_read(store, "public:"),
-                "buyer": blobs_read(store, "buyer:"), "byDay": by_day,
-                "fetchedAt": dt.datetime.now(dt.timezone.utc).isoformat()}
+        entry = {"updates": blobs_read(store, "downloads:"), "public": blobs_read(store, "public:"),
+                 "buyer": blobs_read(store, "buyer:"), "byDay": by_day,
+                 "fetchedAt": dt.datetime.now(dt.timezone.utc).isoformat()}
+        # Per-event counts (site PR 1425): read beside the legacy ones, folded in by apply_downloads_v2. Before the site
+        # build that writes them there are no keys, and nothing changes; any failure here leaves the legacy entry as it was.
+        try:
+            today = dt.datetime.now(dt.timezone.utc).date()
+            cache = _load_dl_cache()
+            apply_downloads_v2(entry, read_downloads_v2(store, today, cache=cache), today)
+            _save_dl_cache(cache)
+        except Exception as exc:  # noqa: BLE001 -- never lose the legacy counters
+            entry["v2Error"] = type(exc).__name__
+            print(f"  ! {app} per-event download counts unavailable: {type(exc).__name__}: {str(exc)[:60]}", file=sys.stderr)
+        return entry
     except (OSError, http.client.HTTPException, ValueError) as exc:
         print(f"  ! {app} download counters (Blobs) unavailable: {str(exc)[:80]}", file=sys.stderr)
         return None
@@ -932,7 +944,8 @@ def fetch_buddy_github_total(repo: str = BUDDY_GH_REPO) -> int | None:
         return None
 
 
-APP_COUNT_EVENTS = ("app_first_launch", "app_trial_end", "app_locked", "app_buy_click", "app_trial_screen")
+# app_active_day (2026-12-22, site PR 1426): at most once per local calendar day while a trial is open
+APP_COUNT_EVENTS = ("app_first_launch", "app_trial_end", "app_locked", "app_buy_click", "app_trial_screen", "app_active_day")
 
 
 def merge_app_events(history: dict, by_day, today: str | None = None, window_days: int = FETCH_DAYS) -> dict | None:
@@ -945,6 +958,9 @@ def merge_app_events(history: dict, by_day, today: str | None = None, window_day
     by_day None (an older stats.mjs without the field) is no reading: nothing changes and None is returned."""
     if by_day is None:
         return None
+    # Events can arrive up to 7 days late and the server recounts them onto their own day: a read shorter than that
+    # window would freeze a day too early, so it is never narrower than APP_EVENT_MIN_WINDOW.
+    window_days = max(window_days, APP_EVENT_MIN_WINDOW)
     today = today or _utc_today()
     start = (dt.date.fromisoformat(today) - dt.timedelta(days=window_days - 1)).isoformat()
     ev = history.setdefault("appEvents", {"byDay": {}, "firstEvent": {}})
@@ -7803,6 +7819,600 @@ def render(summaries: list[dict], obs: list[str], generated: str, first_day: str
 
 # ---------------------------------------------------------------- main
 
+# ---------------------------------------------------------------- funnel integrity (site PRs 1425, 1426, 1427)
+#
+# What the site's funnel rebuild of 2026-12-22 gives the collector, and what the collector does with it (docs/funnel-definition.md):
+#   * per-event download counts (dl/, dlp/, dlsum/ keys in each app's stats store), read straight from Blobs and compared with the
+#     legacy counters for the days both exist (fetch_app_stats_blobs, read_downloads_v2, apply_downloads_v2)
+#   * app_active_day and the app-event telemetry (instrumented share) from stats
+#   * consent state `cs` and the cookie id `cid` on page events: counted here from the raw events, because stats does not
+#     aggregate them (consent_split_for_day). Consented-cookie visitors and daily-hash visitors are separate figures, never added.
+#   * the daily reconciliation (Stripe paid sessions against the order ledger, write failures), the synthetic probe, the
+#     heartbeat, and the launch-to-delivery health rule in SHADOW mode (log and a dashboard line, no alert)
+# Every block degrades to "not live yet" when the endpoint or field is missing, and none can fail the run (funnel_step).
+FUNNEL_GOLIVE = "2026-12-22"          # first UTC day the new counts can exist (the 06:00 ET build of that day)
+FUNNEL_RECON_START = "2026-12-23"     # first UTC day whose orders must have a record; earlier ones predate the webhook change
+FUNNEL_BREAK = FUNNEL_GOLIVE          # tracking break (change log): the launch-to-delivery baseline starts here
+SITE_FUNCTIONS = "https://purplelink.llc/.netlify/functions"
+DL_V2_DAYS = 35
+DL_V2_CACHE = OUT_DIR / "download-v2-cache.json"
+APP_EVENT_MIN_WINDOW = 7              # late-arrival window of app events (LATE_ARRIVAL_DAYS in the site); never read less
+SYNTHETIC_SECRET_FILE = Path.home() / ".purplelink" / "secrets" / "pl_synthetic_secret"
+RECON_MIN_AGE_S = 3600                # a session younger than this may still be on its way to the webhook
+RECON_BACKFILL_CHUNK = 50             # order-ledger POST takes at most 50 ids
+CONSENT_STATES_COOKIE = ("granted", "implied")   # the states that carry a cookie id (lib/visitor-cookie.mjs)
+CONSENT_MAX_NEW_DAYS = 3
+
+
+def _http_raw(method: str, url: str, headers: dict | None = None, body=None, timeout: int | None = None) -> tuple[int, bytes]:
+    """(status, body) without raising on an HTTP error status; a network failure still raises OSError-family."""
+    data = None if body is None else json.dumps(body).encode("utf-8")
+    hdr = {"User-Agent": "purplelink-traffic-dashboard", **(headers or {})}
+    if data is not None:
+        hdr.setdefault("Content-Type", "application/json")
+    req = urllib.request.Request(url, data=data, method=method, headers=hdr)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout or TIMEOUT, context=_ssl_context()) as resp:
+            return resp.status, resp.read()
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read()
+
+
+def _blobs_base(store: str) -> tuple[str, dict]:
+    token = _netlify_token()
+    if not token:
+        raise OSError("no Netlify CLI token")
+    return (f"https://api.netlify.com/api/v1/blobs/{PURPLELINK_SITE_ID}/site:{store}",
+            {"Authorization": f"Bearer {token}"})
+
+
+def blobs_keys(store: str, prefix: str, max_pages: int = 200) -> list[str]:
+    """Every key under `prefix` of a Blobs store, following next_cursor. Keys only: nothing is read, so a value that is
+    not an integer (the cookie id on a download key) cannot trip it. Raises OSError-family or ValueError on failure."""
+    base, hdr = _blobs_base(store)
+    keys: list[str] = []
+    cursor = None
+    for _ in range(max_pages):
+        url = f"{base}?prefix={urllib.parse.quote(prefix, safe='')}"
+        if cursor:
+            url += f"&cursor={urllib.parse.quote(cursor, safe='')}"
+        status, raw = _http_raw("GET", url, hdr)
+        if status != 200:
+            raise OSError(f"blobs list HTTP {status}")
+        page = json.loads(raw.decode("utf-8"))
+        keys += [b["key"] for b in page.get("blobs", []) if str(b.get("key", "")).startswith(prefix)]
+        cursor = page.get("next_cursor")
+        if not cursor:
+            return keys
+    raise ValueError("blobs listing did not end")
+
+
+def blobs_json(store: str, key: str):
+    """One blob's JSON value, None when the key does not exist. A key may contain '/' (dlsum/<store>/<day>)."""
+    base, hdr = _blobs_base(store)
+    status, raw = _http_raw("GET", f"{base}/{urllib.parse.quote(key, safe=':/')}", hdr)
+    if status == 404:
+        return None
+    if status != 200:
+        raise OSError(f"blobs get HTTP {status}")
+    return json.loads(raw.decode("utf-8"))
+
+
+def tally_dl_keys(dl_keys: list[str], dlp_keys: list[str], prefix: str) -> dict:
+    """One UTC day from its keys. `prefix` is dl/<store>/<day>/ ; a key is <prefix><kind>/<file>/<ts>-<id>.
+    Same shape as the site's tallyDay: {public, buyer, people, files: {public: {file: n}, buyer: {file: n}}}."""
+    out = {"public": 0, "buyer": 0, "people": len(dlp_keys), "files": {"public": {}, "buyer": {}}}
+    for k in dl_keys:
+        parts = k[len(prefix):].split("/")
+        if len(parts) < 3 or parts[0] not in ("public", "buyer"):
+            continue
+        out[parts[0]] += 1
+        out["files"][parts[0]][parts[1]] = out["files"][parts[0]].get(parts[1], 0) + 1
+    return out
+
+
+def _row_of(t: dict, source: str) -> dict:
+    return {"public": int(t.get("public") or 0), "buyer": int(t.get("buyer") or 0),
+            "people": int(t.get("people") or 0), "files": t.get("files") or {}, "source": source}
+
+
+def read_downloads_v2(store: str, today: dt.date, days: int = DL_V2_DAYS, cache: dict | None = None) -> dict[str, dict]:
+    """{day: {public, buyer, people, files, source}} for the days from FUNNEL_GOLIVE (or `days` back, if later) to today,
+    from the per-event keys of one store. A closed day (two UTC days old, the site's grace) is read from dlsum/<store>/<day>
+    when the site has written it, else counted from its keys; closed days are cached so they are read once."""
+    cache = cache if cache is not None else {}
+    start = max((today - dt.timedelta(days=days - 1)).isoformat(), FUNNEL_GOLIVE)
+    closed_to = (today - dt.timedelta(days=2)).isoformat()
+    sure_to = (today - dt.timedelta(days=3)).isoformat()
+    out: dict[str, dict] = {}
+    d = dt.date.fromisoformat(start)
+    while d <= today:
+        day = d.isoformat()
+        d += dt.timedelta(days=1)
+        closed = day <= closed_to
+        ck = f"{store}|{day}"
+        if closed and ck in cache:
+            out[day] = cache[ck]
+            continue
+        row = None
+        if closed:
+            s = blobs_json(store, f"dlsum/{store}/{day}")
+            if isinstance(s, dict):
+                row = _row_of(s, "dlsum")
+        if row is None:
+            prefix = f"dl/{store}/{day}/"
+            row = _row_of(tally_dl_keys(blobs_keys(store, prefix), blobs_keys(store, f"dlp/{store}/{day}/"), prefix), "keys")
+        out[day] = row
+        if closed and (row["source"] == "dlsum" or day <= sure_to):
+            cache[ck] = row
+    return out
+
+
+def apply_downloads_v2(entry: dict, v2: dict[str, dict], today: dt.date) -> dict:
+    """Fold the per-event counts into one app's archived entry, in place. The legacy fields stay as they were (byDay is
+    copied to byDayLegacy for the days replaced). From the day AFTER the store's first per-event key, a day before today
+    reads its counts from the per-event rows (the cutover day is partial and keeps the legacy count). Every such day is also
+    compared with the legacy counter: the per-event count should be at least as high, so a lower one is recorded in
+    dualWarnings (the per-event write, or the read, lost something)."""
+    entry["byDayV2"] = {d: {k: r[k] for k in ("public", "buyer", "people")} for d, r in v2.items() if r["public"] or r["buyer"] or r["people"]}
+    first = min(entry["byDayV2"], default=None)
+    entry["v2"] = {"live": first is not None, "firstKeyDay": first, "readAt": dt.datetime.now(dt.timezone.utc).isoformat()}
+    entry["dualWrite"], entry["dualWarnings"] = {}, []
+    if first is None:
+        return entry
+    legacy = entry.get("byDay") or {}
+    replaced = entry.setdefault("byDayLegacy", {})
+    for day in sorted(v2):
+        if not (first < day < today.isoformat()):
+            continue
+        row = v2[day]
+        lg = legacy.get(day) or {}
+        lpub, lbuy = int(lg.get("public") or 0), int(lg.get("buyer") or 0)
+        ok = row["public"] >= lpub and row["buyer"] >= lbuy
+        entry["dualWrite"][day] = {"legacy": {"public": lpub, "buyer": lbuy}, "v2": {"public": row["public"], "buyer": row["buyer"]}, "ok": ok}
+        if not ok:
+            entry["dualWarnings"].append(day)
+        replaced[day] = dict(lg)
+        new = {"public": row["public"], "buyer": row["buyer"]}
+        if row["people"]:
+            new["people"] = row["people"]
+        entry.setdefault("byDay", {})[day] = new
+    return entry
+
+
+def _load_dl_cache() -> dict:
+    try:
+        data = json.loads(DL_V2_CACHE.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _save_dl_cache(cache: dict) -> None:
+    try:
+        DL_V2_CACHE.write_text(json.dumps(cache, sort_keys=True))
+    except OSError:
+        pass
+
+
+def consent_split_for_day(day: str, workers: int = 16, max_events: int = 20000) -> dict:
+    """One UTC day of raw page events (analytics store, ev/<day>/) counted by consent state. RAW: bots, the YouTube link
+    scanner and any filter stats.mjs applies are NOT applied, so these figures do not match byDay.uniques; they say how the
+    day's visitors split by `cs`. Two separate figures, never summed:
+      byCs[cs].dailyHashVisitors   distinct daily address hashes (vid) recorded under that consent state
+      consentedCookieVisitors      distinct cookie ids (cid), only from the states that carry one (granted, implied)
+    noCs counts page events with no `cs` at all (recorded before the 2026-12-22 build)."""
+    keys = blobs_keys("analytics", f"ev/{day}/")
+    if len(keys) > max_events:
+        raise ValueError(f"{len(keys)} events on {day}; not read")
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        recs = list(ex.map(lambda k: blobs_json("analytics", k), keys))
+    return consent_split_of(recs, day)
+
+
+def consent_split_of(records: list, day: str) -> dict:
+    by: dict[str, dict] = {}
+    cids: set = set()
+    no_cs = n = 0
+    for r in records:
+        if not isinstance(r, dict) or r.get("type") != "pageview" or str(r.get("meta") or "").startswith("__"):
+            continue
+        n += 1
+        cs = r.get("cs")
+        if not cs:
+            no_cs += 1
+            continue
+        b = by.setdefault(cs, {"pageviews": 0, "vids": set()})
+        b["pageviews"] += 1
+        if r.get("vid"):
+            b["vids"].add(r["vid"])
+        if cs in CONSENT_STATES_COOKIE and r.get("cid"):
+            cids.add(r["cid"])
+    return {"day": day, "raw": True, "pageviews": n, "noCs": no_cs,
+            "byCs": {cs: {"pageviews": b["pageviews"], "dailyHashVisitors": len(b["vids"])} for cs, b in sorted(by.items())},
+            "consentedCookieVisitors": len(cids)}
+
+
+def update_consent_split(history: dict, today: dt.date, max_new: int = CONSENT_MAX_NEW_DAYS, reader=None) -> dict:
+    """Reads the closed days (before today) from FUNNEL_GOLIVE on that history["consentSplit"] does not hold yet, oldest
+    first, at most `max_new` a run, so a long gap is filled over a few runs. Before the first build with `cs` nothing is read."""
+    reader = reader or consent_split_for_day
+    store = history.setdefault("consentSplit", {})
+    d = dt.date.fromisoformat(FUNNEL_GOLIVE)
+    fetched = 0
+    while d < today and fetched < max_new:
+        day = d.isoformat()
+        d += dt.timedelta(days=1)
+        if day in store:
+            continue
+        store[day] = reader(day)
+        fetched += 1
+    return store
+
+
+# ---- reconciliation, probe, heartbeat
+
+def paid_stripe_sessions(history: dict) -> dict[str, dict]:
+    """{session id: ledger row} of Stripe Checkout purchases the sales function reported (live mode, paid, not a marketplace)."""
+    out = {}
+    for r in (history.get("ledger") or {}).values():
+        sid = str(r.get("id") or "")
+        if r.get("market") or r.get("kind") != "purchase" or not sid.startswith("cs_") or not (r.get("gross") or 0) > 0:
+            continue
+        out[sid] = r
+    return out
+
+
+def reconcile_orders(paid: dict[str, dict], orders: list, write_failures, now_ts: float, start_day: str = FUNNEL_RECON_START,
+                     min_age_s: int = RECON_MIN_AGE_S) -> dict:
+    """Pure comparison by Stripe session id. `paid` ledger rows have ts in SECONDS; order records carry `created` in
+    milliseconds. Only sessions created on or after start_day and at least min_age_s old are expected to have a record; older
+    ones are counted as pre-launch (never alerted, never backfilled by this job). write_failures None means unknown."""
+    have = {str(o.get("session")) for o in orders if isinstance(o, dict) and o.get("session")}
+    start_ts = dt.datetime.fromisoformat(start_day).replace(tzinfo=dt.timezone.utc).timestamp()
+    missing, pre = [], 0
+    for sid, r in sorted(paid.items(), key=lambda kv: kv[1].get("ts") or 0):
+        ts = float(r.get("ts") or 0)
+        if sid in have:
+            continue
+        if ts < start_ts:
+            pre += 1
+        elif now_ts - ts >= min_age_s:
+            missing.append(sid)
+    return {"paid": len(paid), "recorded": len(have), "missing": missing, "preLaunchWithoutRecord": pre,
+            "writeFailures": write_failures if isinstance(write_failures, int) and not isinstance(write_failures, bool) else None}
+
+
+def chunked(items: list, n: int):
+    for i in range(0, len(items), n):
+        yield items[i:i + n]
+
+
+def run_reconciliation(history: dict, token: str, post_ok: bool, now_ts: float | None = None, start_day: str = FUNNEL_RECON_START) -> dict:
+    """The daily Stripe-against-ledger comparison, with an idempotent backfill of anything missing (when post_ok), through the
+    site's order-ledger function (owner token in a header). 404 means the function is not deployed yet: reported, not an error."""
+    now_ts = now_ts or dt.datetime.now(dt.timezone.utc).timestamp()
+    hdr = {"x-stats-token": token}
+    status, raw = _http_raw("GET", f"{SITE_FUNCTIONS}/order-ledger?since={start_day}", hdr)
+    if status == 404:
+        return {"status": "not live yet", "detail": "order-ledger is not deployed"}
+    if status in (401, 403):
+        return {"status": "error", "detail": "token not accepted by order-ledger", "alert": True}
+    if status != 200:
+        return {"status": "error", "detail": f"order-ledger HTTP {status}"}
+    body = json.loads(raw.decode("utf-8"))
+    res = reconcile_orders(paid_stripe_sessions(history), body.get("orders") or [], body.get("writeFailures"), now_ts, start_day)
+    res.update({"status": "ok", "since": start_day, "written": [], "stillMissing": [], "backfill": "not attempted"})
+    if res["missing"]:
+        if not post_ok:
+            res["backfill"] = "skipped (not the live archive)"
+            res["stillMissing"] = list(res["missing"])
+        else:
+            res["backfill"] = "posted"
+            for chunk in chunked(res["missing"], RECON_BACKFILL_CHUNK):
+                st, rb = _http_raw("POST", f"{SITE_FUNCTIONS}/order-ledger", hdr, {"sessions": chunk})
+                if st != 200:
+                    res["stillMissing"] += chunk
+                    res["backfill"] = f"HTTP {st}"
+                    continue
+                out = json.loads(rb.decode("utf-8"))
+                res["written"] += out.get("written") or []
+                res["stillMissing"] += [s for s in chunk if s not in (out.get("written") or []) and s not in (out.get("exists") or [])]
+    res["alert"] = bool(res["missing"]) or bool(res["writeFailures"])
+    return res
+
+
+def read_synthetic_secret(path: Path = SYNTHETIC_SECRET_FILE) -> str:
+    """The probe secret, stripped (a trailing newline makes http.client reject the header). Empty when the file is absent."""
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
+def run_synthetic_probe(secret: str, post_ok: bool, uuid_fn=None, now: float | None = None) -> dict:
+    """End-to-end check that an app event can be written, read back and deleted. SAFE ORDER: a GET with the probe header and a
+    fresh id first. Only a 404 proves the site's synthetic mode is live (a record that is not there, for a secret it accepts);
+    a 405 means the site does not know the header yet or the secret is not set on it, and nothing is POSTed, because without
+    the secret the same POST would be stored and counted as a real first launch. Then POST, GET, DELETE (in finally). The event
+    is moderntex:0.0.0, which stats ignores even if it were not marked synthetic. Only exception types are recorded: the
+    secret is never printed."""
+    import uuid
+    if not secret:
+        return {"status": "skipped", "detail": "no secret file"}
+    eid = str((uuid_fn or uuid.uuid4)())
+    at = int(now or time.time())
+    day = dt.datetime.fromtimestamp(at, dt.timezone.utc).date().isoformat()
+    hdr = {"x-pl-synthetic": secret, "User-Agent": "ModernTex/0.0.0 (collector probe)"}
+    q = f"{SITE_FUNCTIONS}/track?app=moderntex&day={day}&id={eid}"
+    try:
+        gate, _ = _http_raw("GET", q, hdr)
+        if gate != 404:
+            return {"status": "not live yet", "detail": f"probe gate answered {gate} (site not deployed, or PL_SYNTHETIC_SECRET not set)"}
+        if not post_ok:
+            return {"status": "skipped", "detail": "gate is live; nothing posted (not the live archive)"}
+        posted = False
+        try:
+            st, _ = _http_raw("POST", f"{SITE_FUNCTIONS}/track", hdr, {"t": "app_first_launch", "m": "moderntex:0.0.0", "h": "app", "id": eid, "at": at})
+            posted = True
+            if st != 204:
+                return {"status": "fail", "detail": f"write answered {st}", "alert": True}
+            st, rb = _http_raw("GET", q, hdr)
+            if st != 200 or json.loads(rb.decode("utf-8")).get("id") != eid:
+                return {"status": "fail", "detail": f"read-back answered {st}", "alert": True}
+        finally:
+            if posted:
+                dst, _ = _http_raw("DELETE", q, hdr)
+                if dst != 204:
+                    return {"status": "fail", "detail": f"delete answered {dst}", "alert": True}
+        return {"status": "ok", "detail": "written, read back, deleted"}
+    except Exception as exc:  # noqa: BLE001 -- type only, a header value must never reach a log
+        return {"status": "fail", "detail": f"probe error: {type(exc).__name__}", "alert": True}
+
+
+def send_heartbeat(token: str) -> str:
+    """POST the owner token to the heartbeat function (204 = stored). Returns a short status, never raises."""
+    try:
+        st, _ = _http_raw("POST", f"{SITE_FUNCTIONS}/heartbeat", {"x-stats-token": token})
+    except Exception as exc:  # noqa: BLE001
+        return f"failed: {type(exc).__name__}"
+    return {204: "sent", 404: "not live yet", 401: "token not accepted", 403: "token not accepted"}.get(st, f"HTTP {st}")
+
+
+# ---- launch-to-delivery health (P7 alert rule, SHADOW mode)
+
+P7 = {"current_days": 28, "lag_days": 7, "baseline_days": 56, "ratio": 0.70, "p": 0.01, "base_deliveries": 100,
+      "base_launches": 20, "cur_deliveries": 50, "streak": 3, "cooldown_days": 7, "zero_deliveries": 20, "zero_days": 7}
+
+
+def nbinom_cdf_py(k: int, r: float, p: float) -> float:
+    """P(X <= k) for a negative binomial with real r > 0 and success probability p, by summing the pmf in log space (no scipy)."""
+    if k < 0:
+        return 0.0
+    if p >= 1.0:
+        return 1.0
+    if p <= 0.0:
+        return 0.0
+    lg_r, lp, lq = math.lgamma(r), math.log(p), math.log1p(-p)
+    total = 0.0
+    for j in range(int(k) + 1):
+        total += math.exp(math.lgamma(j + r) - lg_r - math.lgamma(j + 1) + r * lp + j * lq)
+    return min(1.0, total)
+
+
+def nbinom_cdf(k: int, r: float, p: float) -> float:
+    """scipy.stats.nbinom.cdf when scipy is installed, else the pure-Python sum."""
+    try:
+        from scipy.stats import nbinom
+        return float(nbinom.cdf(k, r, p))
+    except ImportError:
+        return nbinom_cdf_py(k, r, p)
+
+
+def launch_delivery_check(app: str, history: dict, today: dt.date, breaks: tuple = (FUNNEL_BREAK,), cdf=None) -> dict:
+    """One app's launch-to-delivery health. Current = the last 28 complete days ending 7 days ago (maturation lag), baseline =
+    the 56 days before that, both clamped to start no earlier than the latest tracking break. Suppressed unless the baseline
+    has >= 100 deliveries and >= 20 first launches and the current window >= 50 deliveries. Breach: rate ratio <= 0.70 AND
+    nbinom.cdf(Lc, Lb + 0.5, Db / (Db + Dc)) < 0.01. A separate check flags zero first launches over 7 mature days after
+    >= 20 deliveries, once the app was already sending launches before that window. Label: launch-to-delivery health, not conversion."""
+    cdf = cdf or nbinom_cdf
+    byday = ((history.get("appStats") or {}).get(app) or {}).get("byDay") or {}
+    ev = (history.get("appEvents") or {}).get("byDay") or {}
+    first = ((history.get("appEvents") or {}).get("firstEvent") or {}).get(app)
+    brk = max(breaks) if breaks else "0000-00-00"
+    cur_end = today - dt.timedelta(days=P7["lag_days"])
+    cur_start = cur_end - dt.timedelta(days=P7["current_days"] - 1)
+    base_end = cur_start - dt.timedelta(days=1)
+    base_start = base_end - dt.timedelta(days=P7["baseline_days"] - 1)
+
+    def span(lo: dt.date, hi: dt.date):
+        d = max(lo.isoformat(), brk)
+        days = []
+        x = dt.date.fromisoformat(d)
+        while x <= hi:
+            days.append(x.isoformat())
+            x += dt.timedelta(days=1)
+        return days
+
+    def sums(days):
+        dl = sum(int((byday.get(d) or {}).get("public") or 0) for d in days)
+        ln = sum(int(ev.get(d, {}).get(f"{app}:app_first_launch", 0) or 0) for d in days)
+        return dl, ln
+
+    cur, base = span(cur_start, cur_end), span(base_start, base_end)
+    dc, lc = sums(cur)
+    db, lb = sums(base)
+    out = {"app": app, "asOf": today.isoformat(), "currentDeliveries": dc, "currentLaunches": lc, "baselineDeliveries": db,
+           "baselineLaunches": lb, "baselineDays": len(base), "breached": False, "suppressed": True, "reason": "", "zeroLaunches": False}
+    if not first:
+        out["reason"] = "app is not sending launch counts yet"
+    elif db < P7["base_deliveries"] or lb < P7["base_launches"] or dc < P7["cur_deliveries"]:
+        out["reason"] = (f"baseline not established (baseline {db} deliveries / {lb} launches over {len(base)} days, "
+                         f"current {dc} deliveries; needs {P7['base_deliveries']} / {P7['base_launches']} / {P7['cur_deliveries']})")
+    else:
+        out["suppressed"] = False
+        ratio = (lc / dc) / (lb / db) if dc and lb and db else None
+        pval = cdf(lc, lb + 0.5, db / (db + dc))
+        out.update({"ratio": None if ratio is None else round(ratio, 3), "p": pval,
+                    "breached": bool(ratio is not None and ratio <= P7["ratio"] and pval < P7["p"])})
+    mature = span(today - dt.timedelta(days=P7["lag_days"] + P7["zero_days"] - 1), today - dt.timedelta(days=P7["lag_days"]))
+    zd, zl = sums(mature)
+    if first and mature and first < mature[0]:
+        out["zeroLaunches"] = zd >= P7["zero_deliveries"] and zl == 0
+    return out
+
+
+def update_launch_health(history: dict, today: dt.date, breaks: tuple = (FUNNEL_BREAK,), cdf=None) -> dict:
+    """Runs the check for every app, keeps the consecutive-breach streak and 7-day cooldown per app (keyed by UTC day, so a
+    second run on the same day counts once), and records WOULD-ALERT for the shadow log. Nothing is sent."""
+    fh = history.setdefault("funnelHealth", {})
+    state = fh.setdefault("p7State", {})
+    today_s = today.isoformat()
+    res = {}
+    for app in APP_STATS_STORES:
+        r = launch_delivery_check(app, history, today, breaks, cdf)
+        st = state.setdefault(app, {"streak": 0, "lastRun": None, "lastAlert": None})
+        if st["lastRun"] != today_s:
+            st["streak"] = st["streak"] + 1 if r["breached"] else 0
+            st["lastRun"] = today_s
+        r["streak"] = st["streak"]
+        # a second run on the day that would-alerted repeats the same answer (the cooldown starts the day after)
+        cool = bool(st["lastAlert"] and st["lastAlert"] != today_s and (today - dt.date.fromisoformat(st["lastAlert"])).days < P7["cooldown_days"])
+        r["wouldAlert"] = bool((st["streak"] >= P7["streak"] and not cool) or r["zeroLaunches"])
+        if r["wouldAlert"] and r["breached"] and not cool:
+            st["lastAlert"] = today_s
+        res[app] = r
+    fh["launchToDelivery"] = res
+    return res
+
+
+# ---- the orchestrator, observations and printing
+
+def outward_writes_allowed() -> bool:
+    """True only for the live archive folder. A dry run (PURPLELINK_TRAFFIC_DIR elsewhere, or PURPLELINK_NO_OUTWARD=1) never
+    sends the heartbeat, the probe's POST or the backfill."""
+    if os.environ.get("PURPLELINK_NO_OUTWARD") == "1":
+        return False
+    try:
+        return OUT_DIR.resolve() == (Path.home() / ".purplelink" / "traffic").resolve()
+    except OSError:
+        return False
+
+
+def funnel_step(history: dict, cfg: dict, today: dt.date | None = None, post_ok: bool | None = None) -> dict:
+    """The daily funnel checks. Each block has its own try, so one failing (or a site piece not deployed yet) leaves the rest
+    and the run itself untouched. Results go to history["funnelHealth"]; funnel_observations turns them into dashboard lines."""
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    post_ok = outward_writes_allowed() if post_ok is None else post_ok
+    fh = history.setdefault("funnelHealth", {})
+    fh["asOf"] = today.isoformat()
+    token = cfg.get(SALES_TOKEN_ENV) or ""
+
+    def block(name, fn):
+        try:
+            fh[name] = fn()
+        except Exception as exc:  # noqa: BLE001 -- never sink the run
+            fh[name] = {"status": "error", "detail": f"{type(exc).__name__}: {str(exc)[:80]}"}
+            print(f"  ! funnel {name}: {type(exc).__name__}: {str(exc)[:80]}", file=sys.stderr)
+
+    block("consentSplitRead", lambda: {"status": "ok", "days": len(update_consent_split(history, today))})
+    if token:
+        block("reconcile", lambda: run_reconciliation(history, token, post_ok))
+    else:
+        fh["reconcile"] = {"status": "error", "detail": f"{SALES_TOKEN_ENV} not set"}
+    block("probe", lambda: run_synthetic_probe(read_synthetic_secret(), post_ok))
+    block("launchToDeliveryRun", lambda: {"status": "ok", "apps": len(update_launch_health(history, today))})
+    fh["lines"] = funnel_observations(history)
+    return fh
+
+
+def funnel_observations(history: dict) -> list[str]:
+    """Dashboard lines for the funnel checks: alerts first, then one "not live yet" line, then the shadow and split lines."""
+    out: list[str] = []
+    fh = history.get("funnelHealth") or {}
+    not_live = []
+    rc = fh.get("reconcile") or {}
+    if rc.get("status") == "not live yet":
+        not_live.append("order ledger")
+    elif rc.get("status") == "ok":
+        if rc.get("missing"):
+            out.append(f"Funnel alert: {len(rc['missing'])} paid Stripe session(s) had no order record ({len(rc.get('written', []))} backfilled, "
+                       f"{len(rc.get('stillMissing', []))} still missing; backfill {rc.get('backfill')}).")
+        if rc.get("writeFailures"):
+            out.append(f"Funnel alert: {rc['writeFailures']} write failure(s) logged by the site since {rc.get('since')}; those days are short.")
+        if rc.get("writeFailures") is None:
+            out.append("Funnel check: the site could not report its write-failure count today.")
+        if not rc.get("missing") and not rc.get("writeFailures"):
+            out.append(f"Order ledger reconciles: {rc.get('paid', 0)} paid Stripe sessions, none missing a record since {rc.get('since')}"
+                       f" ({rc.get('preLaunchWithoutRecord', 0)} earlier ones predate the records and are not backfilled).")
+    elif rc.get("status") == "error":
+        out.append(f"Funnel check: reconciliation could not run ({rc.get('detail')}).")
+    pr = fh.get("probe") or {}
+    if pr.get("status") == "fail":
+        out.append(f"Funnel alert: the synthetic probe failed ({pr.get('detail')}).")
+    elif pr.get("status") == "not live yet":
+        not_live.append("synthetic probe")
+    for key, e in (history.get("appStats") or {}).items():
+        for day in e.get("dualWarnings") or []:
+            d = (e.get("dualWrite") or {}).get(day) or {}
+            out.append(f"Funnel alert: {APP_LABELS.get(key, key)} {day}: per-event download count below the legacy counter "
+                       f"(public {d.get('v2', {}).get('public')} vs {d.get('legacy', {}).get('public')}, buyer "
+                       f"{d.get('v2', {}).get('buyer')} vs {d.get('legacy', {}).get('buyer')}); a download write or read was lost.")
+    live = [k for k, e in (history.get("appStats") or {}).items() if (e.get("v2") or {}).get("live")]
+    if not live:
+        not_live.append("per-event download counts")
+    if not (history.get("consentSplit") or {}):
+        not_live.append("consent split")
+    if not_live:
+        out.append(f"Funnel integrity, not live yet or no data yet: {', '.join(not_live)} (the site changes go live at the 2026-12-22 build).")
+    tel = history.get("appEventTelemetry")
+    if tel and tel.get("instrumentedShare") is not None:
+        out.append(f"App events: {round(tel['instrumentedShare'] * 100)}% of the window comes from builds that send an event id "
+                   f"({tel.get('instrumented', 0)} of {tel.get('instrumented', 0) + tel.get('legacy', 0)}); the rest cannot be de-duplicated.")
+    cs = history.get("consentSplit") or {}
+    if cs:
+        last = cs[max(cs)]
+        by = ", ".join(f"{k} {v['dailyHashVisitors']}" for k, v in (last.get("byCs") or {}).items())
+        out.append(f"Visitors {last['day']} by consent state (raw events, daily address hash: {by or 'none with cs yet'}); consented cookie "
+                   f"visitors {last.get('consentedCookieVisitors', 0)}. Two different counts, not added together.")
+    l2d = fh.get("launchToDelivery") or {}
+    if l2d:
+        est = [a for a, r in l2d.items() if not r.get("suppressed")]
+        would = [a for a, r in l2d.items() if r.get("wouldAlert")]
+        first_read = (dt.date.fromisoformat(FUNNEL_BREAK) + dt.timedelta(days=P7["baseline_days"] + P7["current_days"] + P7["lag_days"])).isoformat()
+        if would:
+            out.append(f"Launch-to-delivery health (shadow, no alert sent): would alert for {', '.join(APP_LABELS.get(a, a) for a in would)}.")
+        elif est:
+            out.append(f"Launch-to-delivery health (shadow): {len(est)} app(s) have a baseline, none in breach.")
+        else:
+            out.append(f"Launch-to-delivery health (shadow, no alerts): no app has a baseline yet. The baseline restarts at the {FUNNEL_BREAK} "
+                       f"tracking break and needs {P7['base_deliveries']} deliveries and {P7['base_launches']} first launches per app; the full "
+                       f"56-day baseline is complete on {first_read}.")
+    return out
+
+
+def funnel_lines(history: dict) -> list[str]:
+    """funnel_observations that can never raise (it feeds the dashboard's observation list)."""
+    try:
+        return funnel_observations(history)
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def print_funnel_health(history: dict) -> None:
+    lines = (history.get("funnelHealth") or {}).get("lines")
+    if lines is None:
+        lines = funnel_observations(history)
+    if not lines:
+        return
+    print("\n  Funnel integrity checks")
+    for ln in lines:
+        print(f"   - {ln}")
+
+
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--open", action="store_true", help="open the dashboard when done")
@@ -7921,6 +8531,12 @@ def main() -> int:
                             payload["byDay"].setdefault(day, {})["wallpaperDownloads"] = n
                         forms_note += f", {sum(wd['downloads'].values())} wallpaper download(s) lifetime"
                     ev = merge_app_events(history, payload.get("appEventsByDay"))
+                    try:
+                        tel = payload.get("appEventTelemetry")
+                        if isinstance(tel, dict):
+                            history["appEventTelemetry"] = {**tel, "asOf": _utc_today()}
+                    except Exception:  # noqa: BLE001
+                        pass
                     if ev is not None:
                         forms_note += f", in-app counts from {len(ev['firstEvent'])} app(s)"
 
@@ -8132,6 +8748,12 @@ def main() -> int:
         else:
             print(f"  - itch.io: no {ITCH_SETTING_NAME} in traffic.env")
 
+        # Funnel integrity checks (site PRs 1425 to 1427): every block is wrapped inside funnel_step.
+        try:
+            funnel_step(history, cfg)
+        except Exception as exc:  # noqa: BLE001 -- never sink the run
+            print(f"  ! funnel checks failed: {type(exc).__name__}: {str(exc)[:80]}", file=sys.stderr)
+
         stamp = dt.datetime.now(dt.timezone.utc).isoformat()
         month_ago = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)).isoformat()
         # Etsy, Gumroad, Payhip: after Stripe so merge_ledger's first-run logic is untouched.
@@ -8162,7 +8784,8 @@ def main() -> int:
     summaries = [summarise(s, history["sites"].get(s["key"], {})) for s in SITES]
     obs = (observations(summaries, history.get("sales"))
            + appstore_observations(history.get("appstore"))
-           + sparkle_observations(history.get("moderntexUpdates")))
+           + sparkle_observations(history.get("moderntexUpdates"))
+           + funnel_lines(history))
     firsts = [s["first_day"] for s in summaries if s["first_day"]]
     generated = dt.datetime.now().strftime("%a %d %b %Y, %-I:%M%p").replace("AM", "am").replace("PM", "pm")
 
@@ -8203,6 +8826,10 @@ def main() -> int:
     print_vitae(vitae_report(history))
     print_downloads_all_sources(history)
     print_server_download_counts(history)
+    try:
+        print_funnel_health(history)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  ! funnel summary failed: {type(exc).__name__}", file=sys.stderr)
     print_extensionpay(history)
     print_profit(profit, channels, tax)
     print_ad_funnel(history)
@@ -8244,6 +8871,11 @@ def main() -> int:
     for o in obs:
         print(f"   - {o}")
     print(f"\n  {DASHBOARD_PATH}")
+
+    # Dead man's switch: after a good fetching run the site is told the collector is alive (heartbeat-watch emails when this
+    # stops for 36 hours). Not sent from a dry run, and a failure here changes nothing.
+    if not args.no_fetch and outward_writes_allowed() and cfg.get(SALES_TOKEN_ENV):
+        print(f"\n  Collector heartbeat: {send_heartbeat(cfg[SALES_TOKEN_ENV])}")
 
     if args.open:
         subprocess.run(["open", str(DASHBOARD_PATH)], check=False)
