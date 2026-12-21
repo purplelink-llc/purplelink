@@ -1,0 +1,6 @@
+﻿"Item Title","Publication Title","Authors","Item DOI","URL"
+"Learning, fast and slow","Journal of ""Things""","Doe, J.; Roe, R.","10.1007/s00000-020-0001-1","https://link.example/a"
+"No DOI here","Proc. X","Poe, E.","","https://link.example/b"
+"Dup of first","Proc. Y","A. B.","https://doi.org/10.1007/S00000-020-0001-1","https://link.example/c"
+"Multi
+line title","Proc. Z","C. D.","doi:10.1145/3544548.3581542.","https://link.example/d"
