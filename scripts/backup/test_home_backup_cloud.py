@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 SCRIPT = Path(__file__).with_name("home-backup-cloud.sh")
-BIG_FREE_KB = str(100 * 1024 * 1024)          # 100 GB: the 15 GB floor never bites
+BIG_FREE_KB = str(100 * 1024 * 1024)          # 100 GB: the 10 GB floor never bites
 PART = 1_000_000
 
 
@@ -28,9 +28,11 @@ def make_snapshot(tmp_path, date="2026-12-17"):
     return snap, tmp_path / "claude"
 
 
-def run(tmp_path, snap, claude_root, dests, free_kb=BIG_FREE_KB, path_prefix=None, mode="full"):
+def run(tmp_path, snap, claude_root, dests, free_kb=BIG_FREE_KB, path_prefix=None, mode="full", env_extra=None):
     env = dict(os.environ, HB_STAGE=str(tmp_path / "stage"), HB_DESTS=":".join(str(d) for d in dests),
-               HB_CLAUDE_ROOT=str(claude_root), HB_MODE=mode, HB_PART_BYTES=str(PART))
+               HB_CLAUDE_ROOT=str(claude_root), HB_MODE=mode, HB_PART_BYTES=str(PART), **(env_extra or {}))
+    if "HB_MIN_FREE_GB" not in (env_extra or {}):
+        env.pop("HB_MIN_FREE_GB", None)               # tests see the script's own default unless they set it
     if free_kb is not None:
         env["HB_DISK_FREE_KB"] = free_kb
     if path_prefix:
@@ -66,7 +68,7 @@ def test_big_archives_become_parts_and_join_back_to_the_same_files(tmp_path):
 def test_guard_still_skips_when_even_one_part_would_cross_the_floor(tmp_path):
     snap, claude = make_snapshot(tmp_path)
     dest = tmp_path / "cloud"
-    free = str(15 * 1024 * 1024 + 100)                    # floor plus 100 KB: no 1 MB part fits
+    free = str(10 * 1024 * 1024 + 100)                    # floor plus 100 KB: no 1 MB part fits
     r = run(tmp_path, snap, claude, [dest], free_kb=free)
     assert r.returncode == 4, r.stdout + r.stderr
     assert "skipped home-full-essentials-2026-12-17.tar.gz" in r.stdout
@@ -78,10 +80,27 @@ def test_guard_still_skips_when_even_one_part_would_cross_the_floor(tmp_path):
 def test_headroom_for_one_part_is_enough_where_a_whole_archive_was_not(tmp_path):
     snap, claude = make_snapshot(tmp_path)
     dest = tmp_path / "cloud"
-    free = str(15 * 1024 * 1024 + 2 * 1024)               # floor plus 2 MB: a 1 MB part fits, the 2.6 MB archive did not
+    free = str(10 * 1024 * 1024 + 2 * 1024)               # floor plus 2 MB: a 1 MB part fits, the 2.6 MB archive did not
     r = run(tmp_path, snap, claude, [dest], free_kb=free)
     assert r.returncode == 0, r.stdout + r.stderr
     assert any(n.startswith("home-full-essentials-2026-12-17.tar.gz.p") for n in names(dest))
+
+
+def test_the_default_floor_is_10_gb_and_the_old_15_is_one_variable_away(tmp_path):
+    # 2026-12-21: with the Mac 17-18 GiB free the 15 GB floor skipped every part; 10 GB lets 1 MiB-scale parts through.
+    snap, claude = make_snapshot(tmp_path)
+    free = str(12 * 1024 * 1024)                          # 12 GiB free: over a 10 GB floor, under a 15 GB one
+    ok = run(tmp_path, snap, claude, [tmp_path / "new"], free_kb=free)
+    assert ok.returncode == 0, ok.stdout + ok.stderr
+    assert "skipped" not in ok.stdout
+    snap2, claude2 = make_snapshot(tmp_path / "b")
+    old = run(tmp_path / "b", snap2, claude2, [tmp_path / "b" / "old"], free_kb=free, env_extra={"HB_MIN_FREE_GB": "15"})
+    assert old.returncode == 4, old.stdout + old.stderr
+    assert "under 15 GB free" in old.stdout
+    snap3, claude3 = make_snapshot(tmp_path / "c")
+    low = run(tmp_path / "c", snap3, claude3, [tmp_path / "c" / "low"], free_kb=str(9 * 1024 * 1024))   # under 10 GB: still guarded
+    assert low.returncode == 4, low.stdout + low.stderr
+    assert "under 10 GB free" in low.stdout
 
 
 def test_a_set_that_cannot_be_finished_is_removed_again(tmp_path):
@@ -95,7 +114,7 @@ def test_a_set_that_cannot_be_finished_is_removed_again(tmp_path):
         "#!/bin/bash\n"
         f"n=$(cat {counter} 2>/dev/null || echo 0); n=$((n+1)); echo $n > {counter}\n"
         "echo 'Filesystem 1K-blocks Used Available Capacity'\n"
-        "if [ $n -le 2 ]; then echo 'x 1 1 104857600 x'; else echo 'x 1 1 15728640 x'; fi\n"   # roomy twice, then at the floor
+        "if [ $n -le 2 ]; then echo 'x 1 1 104857600 x'; else echo 'x 1 1 10485760 x'; fi\n"   # roomy twice, then at the floor
     )
     df.chmod(df.stat().st_mode | stat.S_IXUSR)
     r = run(tmp_path, snap, claude, [dest], free_kb=None, path_prefix=str(fake))
