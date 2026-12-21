@@ -33,7 +33,6 @@ CLUSTERS: dict[str, list[str]] = {
         "/guides/fix-bibtex-errors/",
         "/guides/doi-to-bibtex/",
         "/guides/build-bibtex-from-dois/",
-        "/guides/format-citation-from-doi-arxiv-id/",
         "/blog/where-bibtex-errors-actually-come-from/",
         "/blog/what-openalex-returns-when-you-ask-for-an-abstract/",
         "/tools/bib-builder/",
@@ -64,12 +63,8 @@ CLUSTERS: dict[str, list[str]] = {
         "/tools/paper-review/machine-learning/",
     ],
     "latex-conversion": [
-        "/guides/compile-latex-project-to-pdf-online/",
         "/guides/latex-to-word/",
         "/guides/word-to-latex/",
-        "/guides/latex-word-count/",
-        "/guides/csv-to-latex-table/",
-        "/guides/latex-equation-to-png/",
         "/blog/tikz-and-tables-without-the-syntax/",
         "/blog/the-co-author-who-writes-in-word/",
         "/tools/latex-table-generator/",
@@ -77,7 +72,6 @@ CLUSTERS: dict[str, list[str]] = {
         "/tools/word-counter/",
     ],
     "pdf-to-text": [
-        "/guides/research-paper-pdf-to-markdown/",
         "/blog/pdf-to-llm-without-losing-the-math/",
         "/tools/file-to-markdown/",
         "/tools/pdf-structure/",

@@ -283,9 +283,18 @@
         </ol>
       </section>
 
+      <section class="tool-howto">
+        <h2>Where a marked-up diff can mislead</h2>
+        <ul>
+          <li>A paragraph you moved shows as deleted in one place and added in another. There is no "moved" mark.</li>
+          <li>Heavy use of custom macros can confuse the comparison. If the output looks wrong, expand the complex macros in a copy and compare that.</li>
+          <li>The PDF shows what changed, not whether the paper is ready. Send it with the revision, and read the new version on its own before you submit.</li>
+        </ul>
+      </section>
+
       <section class="tool-faq">
         <h2>About this tool</h2>
-        <p>Project with several files, or need latexdiff options? <a href="/guides/latex-track-changes/">Show changes between two LaTeX versions</a> covers running it locally.</p>
+        <p>Project with several files, or need latexdiff options? Show changes between two LaTeX versions covers running it locally.</p>
         <p>This runs <code>latexdiff</code> with table-safe defaults, then compiles the result. Added text is blue and underlined. Deleted text is red and struck through. Upload plain <code>.tex</code> files or full project <code>.zip</code> archives.</p>
         <details><summary>Are my files stored?</summary><div class="faq-body">No. Both files are written to a temporary folder on our server only while the PDF is built, then deleted.</div></details>
         <details><summary>Can I diff a project with figures?</summary><div class="faq-body">Yes. Zip each version with main.tex at the root and upload the .zip files. The new version's assets (figures, styles) are used for compilation, so the output PDF renders correctly.</div></details>
@@ -305,8 +314,6 @@
       <nav class="tool-related" aria-label="Related tools">
         <h2>More free LaTeX tools</h2>
         <ul>
-                    <li><a href="/guides/latex-track-changes/"><span class="rel-kind">Guide</span>Show changes between two LaTeX versions</a></li>
-<li><a href="/guides/latex-track-changes/"><span class="rel-kind">Guide</span>Track changes in LaTeX</a></li>
           <li><a href="/tools/latex-to-pdf/">Compile LaTeX to PDF</a></li>
           <li><a href="/tools/latex-to-word/">Convert LaTeX to Word</a></li>
           <li><a href="/tools/">All LaTeX tools</a></li>

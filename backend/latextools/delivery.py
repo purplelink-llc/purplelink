@@ -755,7 +755,7 @@ def html_lifecycle_decision_reminder(*, manuscript_title: str = "", unsubscribe_
     </a>
   </p>
   <p style="color: #555; font-size: 0.9em;">If it was accepted, congratulations.
-  The <a href="https://purplelink.llc/guides/camera-ready-checklist/?utm_source=email&amp;utm_campaign=decision" style="color: #555;">camera-ready checklist</a>
+  The <a href="https://purplelink.llc/guides/pre-submission-checklist-before-submitting/?utm_source=email&amp;utm_campaign=decision" style="color: #555;">camera-ready checklist</a>
   covers the last step.</p>
   {_lifecycle_footer(unsubscribe_url)}
 </div>
