@@ -33,6 +33,7 @@ import { getStore } from "@netlify/blobs";
 import { createHash, randomUUID } from "node:crypto";
 import { toolSlugFromPath, countField, bumpToolCount } from "../lib/tool-counts.mjs";
 import { visitorId } from "../lib/visitor.mjs";
+import { eventV2, noteWriteFailure, APP_SLUGS_ALL } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, MAX_BX_BYTES, PAGE_HOSTS, normalizePath, sanitizeBatch, recordBatch } from "../lib/behaviour.mjs";
 
 const BOT_RE = /bot|spider|crawl|slurp|bingpreview|headless|lighthouse|preview|facebookexternalhit|embedly/i;
@@ -52,10 +53,11 @@ const TYPE_RE = /^[a-z0-9_]{1,32}$/;
 //   app_locked        at most once a UTC day, when a feature that needs a key is tried without one after the trial
 //   app_buy_click     at most once a UTC day, when Buy is pressed in the app
 // Stored with host "app", no path, no visitor hash and no country, so they never mix with page traffic. Any other app_
-// type, an app not listed here, or a malformed version is dropped. docs/app-trial-counts.md is the contract.
+// type, an app not listed here, or a malformed version is dropped (a build that sends an id gets 400 for it).
+// A build that sends `id` and `at` (schema version 2) is stored once per id under ev2/ (lib/app-events.mjs); builds from
+// before ids keep ev/ and are stored with legacy: true. docs/app-trial-counts.md is the contract.
 export const APP_EVENTS = new Set(["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click"]);
-export const APP_SLUGS = ["moderntex", "modernpaper", "tapefolio", "keyfeel", "legroom", "outbound-veil", "lenscrib", "lenses",
-  "nee", "panely", "summonly", "vitae", "batterymeter"];
+export const APP_SLUGS = APP_SLUGS_ALL;
 export const APP_META_RE = new RegExp(`^(?:${APP_SLUGS.join("|")}):[A-Za-z0-9.-]{1,24}$`);
 export function appRecord(b, now = Date.now()) {
   if (!b || !APP_EVENTS.has(b.t) || typeof b.m !== "string" || !APP_META_RE.test(b.m)) return null;
@@ -174,9 +176,21 @@ export default async function handler(request, context) {
   if (b.t === "bx") return behaviourBatch(b, request, context);
 
   // App counts: own record shape (see appRecord), same per-IP daily cap, never a visitor hash or country.
+  // Answers (lib/app-events.mjs): a build that sends `id` gets 400 for a request that can never succeed (it must not retry)
+  // and 503 + Retry-After when storage failed; 204 only after the write. A build from before ids (shipped ModernTex,
+  // ModernPaper and others) treats every non-2xx as "retry next launch", so it keeps 204 for a payload it could never fix
+  // and for the per-IP cap (a 429 would start a retry storm), and gets 503 only for a storage failure, which is what it
+  // should retry. The cap is 204 for both.
   if (typeof b.t === "string" && b.t.startsWith("app_")) {
     const appRec = appRecord(b);
-    if (!appRec) return new Response(null, { status: 204 });
+    const v2 = b.id !== undefined;
+    if (v2 && typeof b.id !== "string") return new Response(null, { status: 400 });
+    if (!appRec) return new Response(null, { status: v2 ? 400 : 204 });
+    let v2rec = null;
+    if (v2) {
+      v2rec = eventV2(b, appRec);
+      if (!v2rec.ok) return new Response(JSON.stringify({ error: v2rec.reason }), { status: 400, headers: { "content-type": "application/json" } });
+    }
     const appIp = request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "unknown";
     const appDay = new Date(appRec.ts).toISOString().slice(0, 10);
     try {
@@ -186,10 +200,18 @@ export default async function handler(request, context) {
       if (count >= DAILY_EVENT_LIMIT) return new Response(null, { status: 204 });
       await rl.set(key, String(count + 1));
     } catch (_) { /* limiter unavailable: record the count */ }
+    const unavailable = () => new Response(null, { status: 503, headers: { "retry-after": "3600" } });
     try {
-      await getStore("analytics").setJSON(`ev/${appDay}/${appRec.ts}-${randomUUID().slice(0, 8)}`, appRec);
+      const store = getStore("analytics");
+      if (v2rec) {
+        // Idempotent: the same id is the same key. An existing record is left alone so its receipt time stays the first one.
+        if (!(await store.get(v2rec.key, { type: "json" }))) await store.setJSON(v2rec.key, v2rec.rec);
+      } else {
+        await store.setJSON(`ev/${appDay}/${appRec.ts}-${randomUUID().slice(0, 8)}`, { ...appRec, legacy: true });
+      }
     } catch (err) {
-      console.error("track: app count write failed:", String(err).slice(0, 200));
+      await noteWriteFailure(v2rec ? "app event (v2)" : "app event (legacy)", err);
+      return unavailable();
     }
     return new Response(null, { status: 204 });
   }

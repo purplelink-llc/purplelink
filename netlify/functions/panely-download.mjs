@@ -27,6 +27,7 @@
  */
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { writeServedEvent, isRangeContinuation } from "../lib/download-counts.mjs";
 import { latestReleasedDmg } from "../lib/release-pick.mjs";
 import { bundleHasPart } from "../lib/bundles.mjs";
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
@@ -59,14 +60,16 @@ async function incrementDownloadCount(fileName) {
  *  download) and per UTC day. Best effort: counting must never slow or break a download. HEAD requests and crawlers are not counted. */
 async function countServed(request, kind, fileName) {
   try {
-    if (request.method !== "GET" || /bot|crawl|spider|slurp|preview|monitor/i.test(request.headers.get("user-agent") || "")) return;
+    if (request.method !== "GET" || /bot|crawl|spider|slurp|preview|monitor/i.test(request.headers.get("user-agent") || "") || isRangeContinuation(request)) return;
     const stats = getStore(STATS_STORE);
     const day = new Date().toISOString().slice(0, 10);
+    // One key per download (race-free), beside the read-increment-write counters below.
+    try { await writeServedEvent(stats, STATS_STORE, kind, fileName, day); } catch (err) { console.error(`${STATS_STORE}: download event key failed:`, err?.name, err?.message); }
     for (const key of [`${kind}:${fileName}`, `day:${day}:${kind}`]) {
       const n = parseInt((await stats.get(key)) || "0", 10) || 0;
       await stats.set(key, String(n + 1));
     }
-  } catch { /* ignore */ }
+  } catch (err) { console.error(`${STATS_STORE}: download legacy counter failed:`, err?.name, err?.message); }
 }
 
 function json(status, body) {

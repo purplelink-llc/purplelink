@@ -23,7 +23,30 @@ name (for example `ModernPaper`), body exactly:
 | `app_buy_click` | Buy (or a link to the buy page) is pressed in the app | at most once per UTC day |
 | `app_trial_screen` | ModernTex only: the expired-trial screen is open | at most once per UTC day |
 
-Slugs (`APP_SLUGS` in `netlify/functions/track.mjs`): moderntex, modernpaper, tapefolio, keyfeel, legroom,
+### Schema version 2: ids, event time, honest answers (2026-12-21)
+
+A build that has the funnel-integrity change adds two fields to the body:
+
+```json
+{"t": "<event>", "m": "<slug>:<version>", "h": "app", "id": "<uuid v4>", "at": 1766300000}
+```
+
+- `id`: a random UUID v4, made and saved with the event BEFORE the first send, and reused on every retry of that event.
+  The server keeps one record per id (`ev2/<app>/<day of at>/<id>`), so a retry after a lost answer is never counted twice.
+- `at`: when the event happened, Unix seconds. Outside the last 60 days or more than a day ahead, the server uses its own
+  clock and marks the record `atClamped`. Reports count an event on the day it happened; a day can still grow for 7 days.
+- The server stamps `sv: 2`, the app and the version on the record.
+
+Answers a build with an `id` must handle: **204** stored (or already stored; mark the event sent). **400** the request can
+never succeed (bad id, bad event, bad version); do not retry it, drop the event. **503** with `Retry-After` storage failed;
+keep the event unsent and retry on a later launch with the same `id`. The per-IP daily cap answers 204.
+
+Builds from before ids (no `id`) are unchanged: the same body, `ev/<day>/...` storage, stored with `legacy: true`. They keep
+204 for a body that can never succeed, because they would retry every launch on any non-2xx; they get 503 only for a storage
+failure, which is the one case where retrying is right. `stats` reports `appEventTelemetry` (events from builds with an id
+against builds without, and the share), so a reader can see how much of a count comes from instrumented builds.
+
+Slugs (`APP_SLUGS_ALL` in `netlify/lib/app-events.mjs`, used by `netlify/functions/track.mjs`): moderntex, modernpaper, tapefolio, keyfeel, legroom,
 outbound-veil, lenscrib, lenses, nee, panely, summonly, vitae, batterymeter. A new app adds its slug there first.
 Version: letters, digits, dots and hyphens, at most 24, else `unknown`.
 

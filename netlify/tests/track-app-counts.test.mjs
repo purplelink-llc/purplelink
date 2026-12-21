@@ -32,12 +32,12 @@ const TODAY = new Date().toISOString().slice(0, 10);
 
 beforeEach(() => { stores.clear(); n = 0; });
 
-test("an app count keeps the event, the version and the time, and nothing else", async () => {
+test("an app count keeps the event, the version and the time, and a legacy flag, and nothing else", async () => {
   const res = await post({ t: "app_first_launch", m: "moderntex:3.6.0", h: "app", p: "/secret", r: "x.com", u: "ad", ft: "google" },
     { "x-nf-geo": Buffer.from(JSON.stringify({ country: { code: "DE" } })).toString("base64") });
   assert.equal(res.status, 204);
   const [rec] = events();
-  assert.deepEqual(Object.keys(rec).sort(), ["host", "meta", "path", "ts", "type"]);
+  assert.deepEqual(Object.keys(rec).sort(), ["host", "legacy", "meta", "path", "ts", "type"]);
   assert.equal(rec.type, "app_first_launch");
   assert.equal(rec.meta, "moderntex:3.6.0");
   assert.equal(rec.host, "app");

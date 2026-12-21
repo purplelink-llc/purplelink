@@ -67,6 +67,7 @@ import { issueSummonlyLicense } from "../lib/summonly-license.mjs";
 import { createHmac, timingSafeEqual, randomBytes, sign as edSign } from "node:crypto";
 import { ed25519PrivateKeyFromSeed } from "../lib/ed25519-seed.mjs";
 import { getStore } from "@netlify/blobs";
+import { recordOrder } from "../lib/order-record.mjs";
 import { issueLicense, licensedSlugsFor, LICENSED_PRODUCTS } from "../lib/license.mjs";
 import { ADDON_SLUGS, addonPartsOf, bundlePartsOf, entitledParts, isBundleProduct, partsSentence } from "../lib/bundles.mjs";
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
@@ -1423,6 +1424,11 @@ async function handleStripeEvent(request, context, trace = {}) {
   if (session.payment_status !== "paid" && !freeOrder) {
     return jsonResponse(200, { status: "not_paid", payment_status: session.payment_status });
   }
+
+  // The order record for the funnel and the daily reconciliation (netlify/lib/order-record.mjs): one key per session, so a
+  // Stripe retry changes nothing. A failed write is logged and counted but never holds back a paid buyer's delivery; the
+  // reconciliation backfills any session that has Stripe's paid status and no record.
+  await recordOrder(session, event.id || "");
 
   // A paid ModernTex-owner Suite upgrade uses up its key (netlify/lib/suite-upgrade.mjs), before any delivery step can
   // return early. It never blocks delivery; a second paid use of one key, or a store failure, goes to the operator.

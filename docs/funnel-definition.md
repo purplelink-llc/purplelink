@@ -1,0 +1,55 @@
+# Funnel definition (panel-checked 2026-12-21)
+
+What each funnel stage means, where it is counted, what it leaves out, and how a number is allowed to change. Read this
+before comparing two periods or building a chart. Tracking changes are dated in the change log (`log_change.py`, rows
+flagged `--definition-change`), which draws a dotted rule on every dashboard chart of the series it changed.
+
+## Stages
+
+| # | Stage | Counted where | Leaves out |
+|---|---|---|---|
+| 1 | Eligible unique visitor | `stats` `byDay.uniques` (daily-hash count, all visitors not under DNT). From PR B, visitors with consent and the `pl_vid` cookie are reported separately (`cs` on the event). | bots (`BOT_RE`), the YouTube link scanner, owner traffic (`pl_owner`, from PR B) |
+| 2 | Download requested | the page click beacon (`*_trial_download`) | `suspect` clicks (under 1.5 s, no interaction; or a non-Mac) are counted apart |
+| 3 | File delivered | the download function, per file served: `byDayV2` from `<app>-download?stats=1` (one key per download; `public`, `buyer`, `people`) | HEAD, crawlers, Sparkle updates (`downloads:`), range continuations |
+| 4 | First launch (trial start) | `app_first_launch` from the app (`stats.appEvents`); from builds with ids, `tid` too (PR B) | test copies, the Setapp and App Store builds, version 0.0.0 |
+| 5 | Trial active | `app_active_day` on a later local day than the first launch (PR B) | |
+| 6 | Checkout started | Stripe Checkout Session created (`checkout.mjs`); the click beacon `checkout_click` is intent, not a session | |
+| 7 | Purchase | the order record written by the Stripe webhook (`orders/order/<session id>`), net of refunds and disputes, excluding `test: true` and `free: true` | test mode, $0 orders |
+
+Stage 3 to 4 is an aggregate ratio only. The DMG a visitor downloads is the same signed file for everyone, so a delivered
+file cannot be joined to a first launch per person; compare the day's counts, never a visitor.
+
+## Cohorts
+
+A purchase belongs to the trial that started it (`tid` on the order, from PR B). Report conversion at 7, 14 and 45 days
+from trial start. A cohort younger than its window is provisional and must be labelled so; do not compare it with a
+finished one.
+
+## Counting rules
+
+- App events (`ev2/`): one record per event id, counted on the day the event happened, and a day can still grow for **7
+  days** (late arrival window). A day older than that is final. `stats` reads these fresh on every request, so it is
+  correct on day one and day eight.
+- Builds without an id (`legacy: true`) are counted on the day they arrive, as before. `appEventTelemetry` says how much of
+  a window comes from each. A series that mixes them has a break where the instrumented builds took over: it is dated.
+- Download counts (`dl/`): a count is the number of keys, so two downloads in the same instant are both counted. Closed
+  days (two UTC days old) are compacted to `dlsum/<store>/<day>` once and read from there. The old read-increment-write
+  counters run beside them during the comparison; the per-event count should be at least the legacy one for every
+  closed day (`dualWrite.<day>.ok`), because the old counter can lose a download but never invent one.
+- Write failures are logged (`console.error`, Netlify function logs) and one key each is written under
+  `analytics-health/wf/<day>/` (best effort). A non-zero count for a day means that day is short.
+- Schema version `sv` is on every new app event (2 today). A change to what an event means gets a new `sv` and a dated entry.
+
+## Tracking breaks (dated, in the change log)
+
+| Date | Change | Series that move |
+|---|---|---|
+| 2026-12-22 | App events: ids, event time, 400 / 503 answers; counted by event day; download counts become one key per download | `stats.appFirstLaunches`, `stats.appEvents`, `downloads_daily.*` (the per-event count is at least the old count, so expect a small step up) |
+| later (PR B) | Visitor cookie `pl_vid` with consent; trial id `tid`; `app_active_day` | visitors by consent state; trial to purchase joins |
+
+## What this cannot tell you
+
+- Who downloaded a file and later launched the app (stage 3 to 4 is an aggregate).
+- Visitors who decline consent or send Do Not Track or Global Privacy Control: they are in the daily-hash count only, and
+  that count cannot link one day to the next.
+- A launch from a copy that never reached the network.
