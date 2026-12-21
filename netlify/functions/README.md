@@ -230,3 +230,13 @@ Netlify function logs for `post-purchase-followup`. Skips refunded or disputed o
 at most 40 per run; sent sessions are remembered in the `followup-sent` Blobs store, suppressions in `followup-suppressed` (keyed by a hash). The unsubscribe link
 is an HMAC of the address (secret: `FOLLOWUP_UNSUBSCRIBE_SECRET`, falling back to `STRIPE_WEBHOOK_SECRET`), so nothing is stored to make a link.
 To add a public-review link for an app, put `{ label, url }` in `REVIEW_LINKS` once the listing is live. Tests: `netlify/tests/post-purchase-followup.test.mjs`.
+
+## `oura-token` and `oura-callback`
+
+"Sign in with Oura" in the haea iOS app. `oura-token` adds the client secret to the code exchange and the token refresh, which Oura
+requires even with PKCE. It is stateless: no code, token or health data is stored or logged, and the redirect URI is fixed in
+`netlify/lib/oura.mjs`. `oura-callback` serves `/oauth/oura/callback`, the redirect URI registered with Oura, and forwards `code`, `state`
+and `error` to `haea://oura-callback`.
+
+Required env vars: `OURA_CLIENT_ID`, `OURA_CLIENT_SECRET`. Until both are set, `oura-token` answers 503.
+Limit: 500 calls per IP address per UTC day (hashed key in the `rate-limits` Blobs store). Tests: `netlify/tests/oura-token.test.mjs`.
