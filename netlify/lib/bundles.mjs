@@ -41,6 +41,17 @@ export const PART_CENTS = {
 export const SUITE_CENTS = 9999;
 
 /**
+ * The Research Suite (pricing panel 2026-12-21: Gemini, Grok and Claude at $59.99, ChatGPT $64.99): ModernTex, ModernPaper
+ * and Vitae, the three apps for academic work, at a fixed price below the 3-part rule's $65.79 and above ModernPaper alone.
+ * It is a bundle-3 of exactly these parts, so delivery, keys and recovery are the bundle's; only the price differs.
+ */
+export const RESEARCH_SUITE_PARTS = Object.freeze(["moderntex", "modernpaper", "vitae-plus"]);
+export const RESEARCH_SUITE_CENTS = 5999;
+export function isResearchSuite(parts) {
+  return Array.isArray(parts) && parts.length === RESEARCH_SUITE_PARTS.length && RESEARCH_SUITE_PARTS.every((p) => parts.includes(p));
+}
+
+/**
  * Rule decided by Ben 2026-12-19 (replacing 25% / 40% / Suite for 4+): 2 parts 20% off, 3 parts 30% off, 4 to 10 parts
  * 30% off but never more than the Suite's price; all eleven is the Suite. Every bundle also has the floor in bundleCents.
  * "bundle-4" is one product key for 4 to 10 parts (min/max), so the other lists keyed by product need one more entry.
@@ -69,6 +80,7 @@ export function bundleCents(parts) {
   const sum = slugs.reduce((t, slug) => t + PART_CENTS[slug], 0);
   let discounted = Math.round((sum * (100 - BUNDLES[product].percent)) / 100);
   if (BUNDLES[product].cap) discounted = Math.min(discounted, BUNDLES[product].cap);
+  if (isResearchSuite(slugs)) discounted = Math.min(discounted, RESEARCH_SUITE_CENTS);
   return Math.max(discounted, Math.max(...slugs.map((slug) => PART_CENTS[slug])));
 }
 

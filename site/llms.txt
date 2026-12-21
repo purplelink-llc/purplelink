@@ -191,6 +191,8 @@
 - **Contents:** ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and a lifetime Vitae key.
 - **Pricing:** $99.99 once. 14-day refund. Each app is the same single download with a 7-day trial; the license keys arrive in the receipt email.
 - **Pick your own:** any 2 of the eleven parts are 20% off their combined price, any 3 are 30% off, and any 4 to 10 are 30% off up to the Suite price of $99.99, whichever parts are chosen (Vitae counts as one part, as a lifetime key, at its price of $24.99); a bundle never costs less than its most expensive app alone. All eleven are the Suite for $99.99, and a bundle that would cost that much becomes the Suite. The checkout page lists only the chosen parts.
+- **Research Suite:** ModernTex, ModernPaper and Vitae together for $59.99 once (a fixed price for those three; on the same page).
+- **Upgrade for ModernTex owners:** the whole Suite for $69.99 with a ModernTex license key (each key upgrades once; on the same page).
 - **Page:** https://purplelink.llc/suite/
 
 ### Vitae (macOS)
