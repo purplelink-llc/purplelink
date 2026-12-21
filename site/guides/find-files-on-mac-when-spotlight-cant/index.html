@@ -27,12 +27,8 @@
       "@type": "Article",
       "headline": "How to find files on a Mac when Spotlight cannot",
       "description": "Why Spotlight misses files on a Mac and how to fix each cause, plus Finder search operators, Terminal mdfind and a comparison of HoudahSpot, Find Any File, EasyFind, Alfred, Raycast and Purplelink's own Summonly.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-10-12",
       "dateModified": "2026-12-16",
       "image": "https://purplelink.llc/assets/og/summonly.png",
@@ -269,7 +265,7 @@ mdfind -onlyin ~/Documents "kMDItemContentType == 'com.adobe.pdf'"</code></pre>
         <p><a href="https://www.devontechnologies.com/apps/freeware" rel="noopener">DEVONtechnologies' freeware page</a> lists it as a free utility. It can search by name, content, tags or comments, and it supports Boolean operators, wildcards, phrases and regular expressions. The page says it does not require indexing and that version 5.0.2 requires OS X El Capitan or later. <strong>Pick it if</strong> you want a free tool with regular expressions and no dependence on the Spotlight index.</p>
 
         <h2>Alfred and Raycast</h2>
-        <p>Both are launchers (apps that open files and run commands from a keyboard shortcut) that can find files. Alfred's <a href="https://www.alfredapp.com/help/features/file-search/" rel="noopener">file search page</a> lists keywords: <code>open</code> to open a file, <code>find</code> to reveal it in Finder, and <code>in</code> to search inside file contents. It describes File Filters (custom searches by file type or scope) as a Powerpack feature. Raycast's <a href="https://www.raycast.com/core-features/file-search" rel="noopener">file search page</a> says it helps you find documents and see recently opened files, with actions such as copying the path or opening in Finder. The same page says searching external drives needs Full Disk Access. Neither page says which index it uses. The <a href="/guides/best-alfred-alternatives-for-mac/">Alfred alternatives guide</a> compares them with other launchers.</p>
+        <p>Both are launchers (apps that open files and run commands from a keyboard shortcut) that can find files. Alfred's <a href="https://www.alfredapp.com/help/features/file-search/" rel="noopener">file search page</a> lists keywords: <code>open</code> to open a file, <code>find</code> to reveal it in Finder, and <code>in</code> to search inside file contents. It describes File Filters (custom searches by file type or scope) as a Powerpack feature. Raycast's <a href="https://www.raycast.com/core-features/file-search" rel="noopener">file search page</a> says it helps you find documents and see recently opened files, with actions such as copying the path or opening in Finder. The same page says searching external drives needs Full Disk Access. Neither page says which index it uses.</p>
 
         <h2>Summonly (Purplelink's)</h2>
         <!-- source: https://purplelink.llc/summonly/ and site/llms.txt (Purplelink's own pages) -->
@@ -293,7 +289,7 @@ mdfind -onlyin ~/Documents "kMDItemContentType == 'com.adobe.pdf'"</code></pre>
           <li><strong>Run the cheap checks first.</strong> Search Privacy, a placeholder icon, and the search scope in Finder fix most cases and cost nothing.</li>
           <li><strong>Ask whether the file should be in the index at all.</strong> Library files, hidden files and some external volumes are common exceptions.</li>
           <li><strong>Match the tool to the problem.</strong> Missing files call for a tool that does not rely on Spotlight. Too many results call for better operators.</li>
-          <li><strong>Check what each tool needs from macOS.</strong> Full Disk Access and administrator passwords widen what an app can read, and the <a href="/guides/mac-privacy-permissions-explained/">permissions guide</a> explains both.</li>
+          <li><strong>Check what each tool needs from macOS.</strong> Full Disk Access and administrator passwords widen what an app can read.</li>
           <li><strong>Try before you buy.</strong> EasyFind is free, Find Any File and HoudahSpot offer trials, and Summonly has 7 days.</li>
         </ol>
 
@@ -314,8 +310,6 @@ mdfind -onlyin ~/Documents "kMDItemContentType == 'com.adobe.pdf'"</code></pre>
         <h2>Related guides</h2>
         <ul>
           <li><a href="/summonly/">Summonly</a>: the Purplelink Mac launcher and file search app described above.</li>
-          <li><a href="/guides/best-alfred-alternatives-for-mac/">Best Alfred alternatives for Mac</a>: launchers compared by job and price.</li>
-          <li><a href="/guides/mac-privacy-permissions-explained/">Is it safe to allow Full Disk Access, Input Monitoring or Accessibility on a Mac?</a>: what the permissions a file search tool asks for allow.</li>
           <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac?</a>: what fills the disk and what is safe to remove.</li>
           <li><a href="/privacy/">Purplelink's privacy page</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
         </ul>

@@ -25,7 +25,7 @@ PRODUCTS = {
 }
 
 # Mac apps sold or given away from purplelink.llc that need a row in pricing.md
-PRICING_ROWS = ["ModernTex", "Outbound Veil", "Legroom", "Keyfeel", "Tapefolio", "Panely", "Summonly", "BatteryMeter", "Mac Suite", "Vitae"]
+PRICING_ROWS = ["ModernTex", "Outbound Veil", "Legroom", "Keyfeel", "Tapefolio", "Panely", "Summonly", "ModernPaper", "BatteryMeter", "Mac Suite", "Vitae"]
 
 
 def page_version(slug):

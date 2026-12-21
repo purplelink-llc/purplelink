@@ -16,6 +16,7 @@ import { getStore } from "@netlify/blobs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { clientIp, overDailyLimit } from "../lib/ratelimit.mjs";
 import { stripeFetchAny } from "../lib/stripe-account.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 // Every request with a well-formed session id costs one Stripe API call with the live key.
 // 200 a day covers a buyer who opens the page and fetches every file several times.
@@ -144,7 +145,7 @@ async function loadSession(sessionId) {
   }
   if (!resp.ok) return { error: json(403, { error: "session_not_found", detail: "That download link is not valid for this store." }) };
   const session = await resp.json();
-  if (session.payment_status !== "paid") return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
+  if (!orderSettled(session)) return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
   // A fully refunded or disputed order no longer gets the file (netlify/lib/refunds.mjs).
   if (await revocationFor(session)) return { error: json(403, { error: "refunded", detail: REVOKED_DETAIL }) };
   return { session };

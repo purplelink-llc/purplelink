@@ -27,12 +27,14 @@
  */
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { writeServedEvent, isRangeContinuation } from "../lib/download-counts.mjs";
 import { latestReleasedDmg } from "../lib/release-pick.mjs";
 import { bundleHasPart } from "../lib/bundles.mjs";
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
 import { issueSummonlyLicense } from "../lib/summonly-license.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { stripeFetchAny } from "../lib/stripe-account.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const FILE_STORE = "summonly-files";
@@ -58,14 +60,16 @@ async function incrementDownloadCount(fileName) {
  *  download) and per UTC day. Best effort: counting must never slow or break a download. HEAD requests and crawlers are not counted. */
 async function countServed(request, kind, fileName) {
   try {
-    if (request.method !== "GET" || /bot|crawl|spider|slurp|preview|monitor/i.test(request.headers.get("user-agent") || "")) return;
+    if (request.method !== "GET" || /bot|crawl|spider|slurp|preview|monitor/i.test(request.headers.get("user-agent") || "") || isRangeContinuation(request)) return;
     const stats = getStore(STATS_STORE);
     const day = new Date().toISOString().slice(0, 10);
+    // One key per download (race-free), beside the read-increment-write counters below.
+    try { await writeServedEvent(stats, STATS_STORE, kind, fileName, day); } catch (err) { console.error(`${STATS_STORE}: download event key failed:`, err?.name, err?.message); }
     for (const key of [`${kind}:${fileName}`, `day:${day}:${kind}`]) {
       const n = parseInt((await stats.get(key)) || "0", 10) || 0;
       await stats.set(key, String(n + 1));
     }
-  } catch { /* ignore */ }
+  } catch (err) { console.error(`${STATS_STORE}: download legacy counter failed:`, err?.name, err?.message); }
 }
 
 function json(status, body) {
@@ -103,7 +107,7 @@ async function loadSession(sessionId) {
   if (!resp.ok) return { error: json(403, { error: "session_not_found", detail: "That download link is not valid for this store." }) };
   // A second app added at checkout is read from the paid line items (netlify/lib/addons.mjs), so its download unlocks too.
   const session = withAddons(await resp.json());
-  if (session.payment_status !== "paid") return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
+  if (!orderSettled(session)) return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
   // A fully refunded or disputed order no longer gets the file (netlify/lib/refunds.mjs).
   if (await revocationFor(session)) return { error: json(403, { error: "refunded", detail: REVOKED_DETAIL }) };
   // The Mac Suite, and a custom bundle that names this app, or a single-app order with it added at checkout, include it, so their sessions unlock the same download.

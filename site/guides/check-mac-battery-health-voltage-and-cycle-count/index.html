@@ -27,12 +27,8 @@
       "@type": "Article",
       "headline": "Check your Mac battery health, cycle count, voltage and charger watts without installing anything",
       "description": "Read battery health, cycle count, charge current, voltage, charger watts and time to empty on a Mac with System Settings and Terminal. Real output shown.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-10-13",
       "dateModified": "2026-12-16",
       "image": "https://purplelink.llc/assets/og/products.png",
@@ -113,7 +109,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -405,7 +400,7 @@ Voltage 11509</code></pre>
           </table>
         </div>
 
-        <p>I make one more option, <a href="/batterymeter/">BatteryMeter</a>. It is a free menu-bar item that shows the charge, an arrow for charging or draining, and the battery's power in watts, and its menu lists the apps using the most power. It checks once a day for a newer version of itself and sends nothing else, and a menu item turns that check off. It is my own product, so weigh that when you compare it with the table above.</p>
+        <p>I make one more option, <a href="/batterymeter/">BatteryMeter</a>. It is a free menu-bar item that shows the charge, an arrow for charging or draining, and the battery's power in watts, and its menu lists the apps using the most power. It checks once a day for a newer version of itself and sends nothing else apart from <a href="/privacy/#app-trial-counts">one anonymous first-launch count</a>, and a menu item turns that check off. It is my own product, so weigh that when you compare it with the table above.</p>
 
         <p>I also tested whether a sandboxed app can read this data. The App Sandbox (Apple's restriction on what an app can touch) is required for Mac App Store apps. A test app with only the App Sandbox entitlement read the cycle count, voltage and amperage on this Mac. I do not know how the two Mac App Store apps above read their data.</p>
 

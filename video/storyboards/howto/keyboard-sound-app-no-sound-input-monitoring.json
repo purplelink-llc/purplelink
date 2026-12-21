@@ -42,11 +42,20 @@
     "Open System Settings",
     "Click Privacy & Security",
     "Click Input Monitoring",
-    "Turn on your typing sound app",
-    "Already on? Quit and reopen the app"
+    "Turn on your typing sound app"
    ],
    "ui": "Not listed? Click + to add it. Some apps use Accessibility.",
-   "narration": "Open System Settings and click Privacy and Security in the sidebar. Click Input Monitoring, and turn on your typing sound app. If it is not listed, click the plus button to add it, or check Accessibility, which some apps use instead. If it is already on, quit the app and open it again. After an update, the switch can look on without working. Some people fixed it by removing the app from the list and adding it again."
+   "narration": "Open System Settings and click Privacy and Security in the sidebar. Click Input Monitoring, and turn on your typing sound app. If it is not listed, click the plus button to add it, or check Accessibility, which some apps use instead."
+  },
+  {
+   "type": "steps",
+   "short": false,
+   "label": "Still silent?",
+   "lines": [
+    "Already on? Quit and reopen the app",
+    "Still silent? Remove the app from the list, then add it again"
+   ],
+   "narration": "If it is already on, quit the app and open it again. After an update, the switch can look on without working. Some people fixed it by removing the app from the list and adding it again."
   },
   {
    "type": "app",

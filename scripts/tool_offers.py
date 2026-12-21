@@ -52,7 +52,7 @@ APPS = {
     "vitae": {
         "name": "Vitae",
         "href": "/vitae/",
-        "meta": "The app is free, with no limits on your record. Needs macOS 15 or later.",
+        "meta": "Free for 7 days, then $24.99 once. Needs macOS 15 or later.",
     },
 }
 
@@ -92,6 +92,11 @@ OFFERS = {
         "lenscrib",
         "This checks frames for video and social posts, not stock photos.",
         "Lenscrib is for stock photo contributors. It drafts a title, a description and keywords for each photo on your Mac and writes them into your image files, and its submission check looks for visible text such as signs and brands and for faces that need a model release.",
+    ),
+    "stock-keyword-checker": (
+        "lenscrib",
+        "This checks a title and keywords you have already written. It does not look at the picture.",
+        "Lenscrib drafts a title, a description and keywords for each photo on your Mac, for stock photo sites, and your photos stay on your Mac until you upload them to an agency.",
     ),
     "alt-text-generator": (
         "lenscrib",

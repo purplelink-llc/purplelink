@@ -27,8 +27,8 @@
           "@type": "Article",
           "headline": "How to Remove PDF Metadata Before Double-Blind Review",
           "description": "A PDF or Word file carries your name in its properties even after you remove it from the text. Steps to strip it with the free Metadata Cleaner tool and confirm it is gone.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-15",
           "dateModified": "2026-12-16",
           "mainEntityOfPage": "https://purplelink.llc/guides/remove-pdf-metadata-before-double-blind-review/"
@@ -66,6 +66,14 @@
               "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "Metadata Cleaner refuses it, since the file cannot be rewritten without the password. Remove the password in your PDF reader first, then clean the result."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I remove attachments and scripts too?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Not with Metadata Cleaner, which leaves attached files in place. ModernPaper, my Mac PDF reader, has File > Save Clean Copy, which removes the document properties, the XMP packet, private application data, attached files, scripts and automatic actions, and keeps the pages as they were. It runs on your Mac, and it needs a license key after the 7-day trial."
               }
             }
           ]
@@ -150,6 +158,9 @@
 
         <h3>What if my PDF is password-protected?</h3>
         <p>Metadata Cleaner refuses it, since the file cannot be rewritten without the password. Remove the password in your PDF reader first, then clean the result.</p>
+
+        <h3>Can I remove attachments and scripts too?</h3>
+        <p>Not with Metadata Cleaner, which leaves attached files in place. <a href="/modernpaper/">ModernPaper</a>, my Mac PDF reader, has File &gt; Save Clean Copy, which removes the document properties, the XMP packet, private application data, attached files, scripts and automatic actions, and keeps the pages as they were. It runs on your Mac, and it needs a license key after the 7-day trial.</p>
 
         <p>Further reading: cleaning the file is the easy part. Wendy Laura Belcher's <a href="https://www.amazon.com/dp/022649991X?tag=purplelinkpl-20" rel="sponsored noopener noreferrer nofollow" target="_blank" data-track="affiliate_click" data-track-meta="9780226499918" data-aff="amazon">Writing Your Journal Article in Twelve Weeks</a> walks through choosing a journal and preparing a submission one week at a time, useful once the file-prep step above is done. More books for academic writers are on <a href="/desk/">the research desk</a>.</p>
 

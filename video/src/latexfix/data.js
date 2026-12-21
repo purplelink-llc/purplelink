@@ -447,6 +447,45 @@ export const ERRORS = {
     derived: ["Overfull \\hbox (111.24887pt too wide) in paragraph at lines 3--5", "[]\\OT1/cmr/m/n/10 We split the sam-ple by firm and pass each fold to the func-tion \\OT1/cmtt/m/n/10 StratifiedGroupKFoldCrossValidator", " []"],
     ok: { head: "Compiles", sub: "No overfull boxes." },
   },
+  "unicode-character-symbol": {
+    page: "unicode-character",
+    name: "Unicode character not set up (a symbol)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The effect was strong (β = 0.42, p < 0.01).", "\\end{document}"],
+    log: ["! LaTeX Error: Unicode character β (U+03B2)", "               not set up for use with LaTeX.", "l.3 The effect was strong (β", "                              = 0.42, p < 0.01)."],
+    mark: { line: 0, token: "U+03B2", beat: 1, cue: "code" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "β", kind: "bad", beat: 1, cue: "beta" } },
+      { title: SRC, gutter: true, beat: 2, cue: "replace", lines: ["\\documentclass{article}", "\\begin{document}", "The effect was strong ($\\beta = 0.42$, $p < 0.01$).", "\\end{document}"], hi: { line: 2, token: "$\\beta = 0.42$", kind: "good" } },
+    ],
+    derived: [],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "unicode-character-minus": {
+    page: "unicode-character",
+    name: "Unicode character not set up (a pasted minus sign)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The score changed by −3 points.", "\\end{document}"],
+    log: ["! LaTeX Error: Unicode character − (U+2212)", "               not set up for use with LaTeX.", "l.3 The score changed by −", "                            3 points."],
+    mark: { line: 0, token: "U+2212", beat: 1, cue: "plus" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "−3", kind: "bad", beat: 1, cue: "hyphen" } },
+      { title: SRC, gutter: true, beat: 2, cue: "hyphen", lines: ["\\documentclass{article}", "\\begin{document}", "The score changed by $-3$ points.", "\\end{document}"], hi: { line: 2, token: "$-3$", kind: "good" } },
+    ],
+    derived: ["! LaTeX Error: Unicode character − (U+2212)", "               not set up for use with LaTeX.", "l.3 The score changed by −", "                            3 points."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
+  "unicode-character-narrow-space": {
+    page: "unicode-character",
+    name: "Unicode character not set up (narrow spaces)",
+    file: ["\\documentclass{article}", "\\begin{document}", "The sample weighed 12 kg and the control 14 kg.", "\\end{document}"],
+    log: ["! LaTeX Error: Unicode character   (U+202F)", "               not set up for use with LaTeX.", "l.3 The sample weighed 12 ", "                            kg and the control 14 kg."],
+    mark: { line: 0, token: "(U+202F)", beat: 1, cue: "blank" },
+    stages: [
+      { title: SRC, gutter: true, beat: 1, dt: 0, lines: "file", hi: { line: 2, token: "12 kg", kind: "bad", beat: 1, cue: "narrow" } },
+      { title: SRC, gutter: true, beat: 2, cue: "thin", lines: ["\\documentclass{article}", "\\begin{document}", "The sample weighed 12\\,kg and the control 14\\,kg.", "\\end{document}"], hi: { line: 2, token: "12\\,kg", kind: "good" } },
+    ],
+    derived: ["! LaTeX Error: Unicode character   (U+202F)", "               not set up for use with LaTeX.", "l.3 The sample weighed 12 ", "                            kg and the control 14 kg."],
+    ok: { head: "Compiles", sub: "No errors in the log." },
+  },
 };
 // cause 1 of the long Overfull hbox video is the Short's example (a long URL)
 ERRORS["overfull-hbox-url"] = { ...ERRORS["overfull-hbox"], page: "overfull-hbox" };

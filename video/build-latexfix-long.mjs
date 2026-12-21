@@ -1,4 +1,4 @@
-// node build-latexfix-long.mjs [--series file-not-found|missing-dollar|tex-capacity|overfull-hbox] [--stills t1,t2,...] [--skip-narrate] [--concurrency N]
+// node build-latexfix-long.mjs [--series file-not-found|missing-dollar|tex-capacity|overfull-hbox|unicode-character] [--stills t1,t2,...] [--skip-narrate] [--concurrency N]
 // --series picks the tutorial (default file-not-found). missing-dollar is the "Missing $ inserted" tutorial: a title card,
 // the five causes on /latex-errors/missing-dollar-inserted/ (storyboards/latex-errors/missing-dollar-*.json) and a
 // ModernTex card; it has no ModernTex footage clips. Outputs go to video/out/latex-errors/missing-dollar-long/.
@@ -6,6 +6,8 @@
 // output video/out/latex-errors/tex-capacity-long/; its A/B/C thumbnails are thumbs/ab/tex-capacity-long.json.
 // overfull-hbox: four causes on /latex-errors/overfull-hbox/ (storyboards/latex-errors/overfull-hbox-*.json), output
 // video/out/latex-errors/overfull-hbox-long/, thumbnails thumbs/ab/overfull-hbox-long.json.
+// unicode-character: three causes on /latex-errors/unicode-character/ (storyboards/latex-errors/unicode-character-*.json), output
+// video/out/latex-errors/unicode-character-long/, thumbnails thumbs/ab/unicode-character-long.json.
 // The long "LaTeX Error: File not found" tutorial (src/LatexLong.jsx): a title card, the five causes on
 // /latex-errors/file-not-found/ (storyboards/latex-errors/file-not-found-*.json, content in src/latexfix/data.js),
 // and a ModernTex card with the product's own editor screenshot. One render, one pair of Purplelink bumpers.
@@ -28,8 +30,8 @@ const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const flag = (n) => args.includes(`--${n}`);
 const SERIES = opt("series", "file-not-found");
-const NAME = { "file-not-found": "file-not-found-long", "missing-dollar": "missing-dollar-long", "tex-capacity": "tex-capacity-long", "overfull-hbox": "overfull-hbox-long" }[SERIES];
-if (!NAME) throw new Error(`unknown --series ${SERIES} (file-not-found, missing-dollar, tex-capacity or overfull-hbox)`);
+const NAME = { "file-not-found": "file-not-found-long", "missing-dollar": "missing-dollar-long", "tex-capacity": "tex-capacity-long", "overfull-hbox": "overfull-hbox-long", "unicode-character": "unicode-character-long" }[SERIES];
+if (!NAME) throw new Error(`unknown --series ${SERIES} (file-not-found, missing-dollar, tex-capacity, overfull-hbox or unicode-character)`);
 const OUT = path.join(ROOT, "out", "latex-errors", NAME);
 fs.mkdirSync(OUT, { recursive: true });
 const log = [];
@@ -80,6 +82,13 @@ const PLANS = {
   { kind: "cut", id: "overfull-hbox-figure", sb: "storyboards/latex-errors/overfull-hbox-figure.json" },
   { kind: "cut", id: "overfull-hbox-word", sb: "storyboards/latex-errors/overfull-hbox-word.json" },
   { kind: "moderntex", id: "oh-long-moderntex", sb: "storyboards/latex-errors-long/moderntex-overfull-hbox.json" },
+],
+"unicode-character": [
+  { kind: "title", id: "uc-long-title", sb: "storyboards/latex-errors-long/title-unicode-character.json" },
+  { kind: "cut", id: "unicode-character-symbol", sb: "storyboards/latex-errors/unicode-character-symbol.json" },
+  { kind: "cut", id: "unicode-character-minus", sb: "storyboards/latex-errors/unicode-character-minus.json" },
+  { kind: "cut", id: "unicode-character-narrow-space", sb: "storyboards/latex-errors/unicode-character-narrow-space.json" },
+  { kind: "moderntex", id: "uc-long-moderntex", sb: "storyboards/latex-errors-long/moderntex-unicode-character.json" },
 ],
 };
 const PLAN = PLANS[SERIES];

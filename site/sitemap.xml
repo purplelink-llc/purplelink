@@ -218,7 +218,7 @@
   </url>
   <url>
     <loc>https://purplelink.llc/de/moderntex/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="de" href="https://purplelink.llc/de/moderntex/"/>
@@ -405,7 +405,7 @@
   </url>
   <url>
     <loc>https://purplelink.llc/fr/moderntex/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://purplelink.llc/moderntex/"/>
@@ -430,19 +430,13 @@
   </url>
   <url>
     <loc>https://purplelink.llc/games/chess-puzzles/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/games/crossword/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://purplelink.llc/games/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -472,15 +466,9 @@
   </url>
   <url>
     <loc>https://purplelink.llc/globepin/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/ai-paper-review-tools-compared/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://purplelink.llc/guides/ai-policy-checking-your-own-manuscript/</loc>
@@ -507,18 +495,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://purplelink.llc/guides/manuscript-declaration-statements/</loc>
-    <lastmod>2026-12-04</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/nih-common-form-biosketch/</loc>
-    <lastmod>2026-12-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://purplelink.llc/guides/pasted-password-or-api-key-into-chatgpt/</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
@@ -532,24 +508,12 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/best-academic-record-tracking-software/</loc>
-    <lastmod>2026-12-13</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/best-alfred-alternatives-for-mac/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://purplelink.llc/guides/best-chrome-extensions-for-google-scholar/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/best-disk-space-analyzer-for-mac/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -559,12 +523,6 @@
     <lastmod>2026-12-14</lastmod>
   </url>
   <url>
-    <loc>https://purplelink.llc/guides/best-keyboard-sound-apps-for-mac/</loc>
-    <lastmod>2026-11-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://purplelink.llc/guides/best-mac-apps-transcription-text-to-speech-ocr/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
@@ -572,33 +530,21 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/best-mac-latex-editors/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/overleaf-alternative-mac/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://purplelink.llc/guides/best-on-device-health-apps/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/best-pii-redaction-tools-for-chatgpt/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/best-travel-map-apps-for-iphone/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/best-window-managers-for-mac/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://purplelink.llc/guides/bibtex/</loc>
@@ -662,7 +608,7 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/check-thesis-formatting-before-submission/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -680,12 +626,6 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/compile-latex-project-to-pdf-online/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/convert-references-bibtex-ris-endnote/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -733,12 +673,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://purplelink.llc/guides/faculty-annual-report-from-your-record/</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://purplelink.llc/guides/faculty-annual-report-import-faculty180-faculty-success/</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
@@ -781,14 +715,8 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://purplelink.llc/guides/free-offline-file-converters-mac/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://purplelink.llc/guides/get-feedback-on-a-paper-before-submitting/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -800,18 +728,6 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/how-to-respond-to-reviewer-2/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/import-cv-and-publications-into-faculty-success/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/import-publications-into-faculty180/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -871,12 +787,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://purplelink.llc/guides/latexdiff-online/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://purplelink.llc/guides/list-manuscripts-under-review-on-academic-cv/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
@@ -896,12 +806,6 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/mac-mini-under-desk-heat/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/mac-privacy-permissions-explained/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -937,6 +841,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/guides/icloud-drive-taking-up-space-on-mac/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/guides/migration-assistant-not-enough-space/</loc>
     <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
@@ -967,6 +877,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/guides/mac-keyboard-sound-apps-compared/</loc>
+    <lastmod>2026-12-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/guides/keyboard-sounds-on-mac/</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
@@ -974,25 +890,13 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://purplelink.llc/guides/methodology-problems-peer-reviewers-flag/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/move-overleaf-project-to-mac-with-git/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/move-prism-project-to-mac/</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -1005,12 +909,6 @@
   <url>
     <loc>https://purplelink.llc/guides/otter-ai-research-interviews/</loc>
     <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/overleaf-alternative-mac/</loc>
-    <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -1040,12 +938,6 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/overleaf-git-sync-free-plan/</loc>
-    <lastmod>2026-12-14</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/overleaf-collaborator-limit/</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -1111,6 +1003,18 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/guides/open-source-home-robotics/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/3d-printing-robot-parts/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/3d-printing-and-ai-models/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
     <loc>https://purplelink.llc/guides/purgeable-space-mac/</loc>
     <lastmod>2026-12-14</lastmod>
   </url>
@@ -1123,12 +1027,6 @@
   <url>
     <loc>https://purplelink.llc/guides/snap-windows-on-mac/</loc>
     <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/stop-sending-email-to-the-wrong-person-mac/</loc>
-    <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -1151,14 +1049,8 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://purplelink.llc/guides/tagged-accessible-pdf-latex-mac/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://purplelink.llc/guides/texshop-alternative-mac/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -1170,18 +1062,12 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/track-thesis-word-count-and-readability/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://purplelink.llc/guides/use-paper-review-before-submitting/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/vscode-latex-workshop-mac/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -1200,12 +1086,6 @@
   </url>
   <url>
     <loc>https://purplelink.llc/guides/word-to-latex/</loc>
-    <lastmod>2026-11-02</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://purplelink.llc/guides/zotero-latex-mac/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
@@ -1230,7 +1110,7 @@
   </url>
   <url>
     <loc>https://purplelink.llc/ja/moderntex/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="de" href="https://purplelink.llc/de/moderntex/"/>
@@ -1268,6 +1148,12 @@
   <url>
     <loc>https://purplelink.llc/labs/</loc>
     <lastmod>2026-11-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/labs/one-dollar/</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -1404,6 +1290,18 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/latex-errors/dimension-too-large/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/latex-errors/hyperref-token-not-allowed/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/latex-errors/underfull-hbox/</loc>
     <lastmod>2026-12-13</lastmod>
     <changefreq>monthly</changefreq>
@@ -1417,7 +1315,7 @@
   </url>
   <url>
     <loc>https://purplelink.llc/moderntex/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="de" href="https://purplelink.llc/de/moderntex/"/>
@@ -1585,7 +1483,7 @@
   </url>
   <url>
     <loc>https://purplelink.llc/privacy/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -1603,7 +1501,7 @@
   </url>
   <url>
     <loc>https://purplelink.llc/pt-br/moderntex/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://purplelink.llc/moderntex/"/>
@@ -2067,6 +1965,21 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/tools/keyboard-sound-test/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/tools/stock-keyword-checker/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/tools/ar-glasses-text-test/</loc>
+    <lastmod>2026-12-17</lastmod>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/tools/alt-text-generator/</loc>
     <lastmod>2026-12-09</lastmod>
     <priority>0.7</priority>
@@ -2143,13 +2056,13 @@
   </url>
   <url>
     <loc>https://purplelink.llc/vitae/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://purplelink.llc/vitae/plus/</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
@@ -2161,7 +2074,7 @@
   </url>
   <url>
     <loc>https://purplelink.llc/zh-cn/moderntex/</loc>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="de" href="https://purplelink.llc/de/moderntex/"/>
@@ -2183,5 +2096,59 @@
   <url>
     <loc>https://purplelink.llc/guides/fix-latex-errors-with-ai/</loc>
     <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/journal-rankings-in-google-scholar/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/find-journal-quartile-q1-q2/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/impact-factor-in-google-scholar/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/google-scholar-h5-index/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/ft50-journal-list/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/utd24-journal-list/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/abdc-journal-quality-list-lookup/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/abs-ajg-journal-guide-lookup/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://purplelink.llc/guides/stanford-top-2-percent-scientists-list/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

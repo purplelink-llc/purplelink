@@ -28,6 +28,7 @@ const STRIPE_API = "https://api.stripe.com/v1";
 // whatever the account's default API version becomes.
 const STRIPE_VERSION = "2024-06-20";
 const LIFECYCLE_STATS_URL = "https://ben-ampel--purplelink-latextools-web.modal.run/lifecycle/stats";
+const LIFECYCLE_TIMEOUT_MS = 10000;
 const PAGE_SIZE = 100;
 const MAX_PAGES = 10; // 1000 rows per list; `truncated` says when that was not enough
 
@@ -43,7 +44,7 @@ const SITE_OF_PRODUCT = new Map(Object.entries({
   "resume-review": "purplelink", "prose-review": "purplelink", "prose-review-long": "purplelink", "kit-faceless": "purplelink",
   "kit-monetization": "purplelink", "kit-bundle": "purplelink",
   "kit-clip": "purplelink", "moderntex": "purplelink", "moderntex-seats": "purplelink", "outbound-veil": "purplelink", "legroom": "purplelink", "keyfeel": "purplelink", "tapefolio": "purplelink", "lenscrib": "purplelink", "lenses": "purplelink", "nee": "purplelink", "modernpaper": "purplelink", "panely": "purplelink", "summonly": "purplelink", "freeboard": "purplelink", "app-suite": "purplelink", "bundle-2": "purplelink", "bundle-3": "purplelink",
-  "vitae-plus-monthly": "purplelink", "vitae-plus-annual": "purplelink",
+  "vitae": "purplelink", "vitae-plus-monthly": "purplelink", "vitae-plus-annual": "purplelink",
   "digest-monthly": "purplelink", "digest-annual": "purplelink",
   "sheet-submission": "purplelink", "sheet-tenure": "purplelink", "sheet-jobmarket": "purplelink", "sheet-grantpipeline": "purplelink", "sheet-reviewmatrix": "purplelink", "sheet-bundle": "purplelink",
   "live-scholar": "purplelink", "live-funding": "purplelink",
@@ -373,16 +374,23 @@ export default async function handler(request) {
   let lifecycle = null;
   const backendSecret = Netlify.env.get("BACKEND_WEBHOOK_SECRET");
   if (backendSecret) {
-    try {
-      const r = await fetch(LIFECYCLE_STATS_URL, {
-        headers: { "x-webhook-secret": backendSecret },
-        signal: AbortSignal.timeout(5000),
-      });
-      if (r.ok) lifecycle = await r.json();
-      else console.error(`sales: lifecycle stats answered ${r.status}`);
-    } catch (err) {
-      // The sales figures stand on their own (lifecycle stays null), but the log says why it is missing.
-      console.error("sales: lifecycle stats unreachable:", String(err).slice(0, 200));
+    // The Modal backend scales to zero between the hourly dashboard reads; a cold container took 4.6 s to answer
+    // (2026-12-21) against the old 5 s limit, so every read timed out and lifecycle stayed null. Allow a cold start,
+    // and on a timeout try once more: the first attempt has warmed the container.
+    for (let attempt = 1; attempt <= 2 && !lifecycle; attempt++) {
+      try {
+        const r = await fetch(LIFECYCLE_STATS_URL, {
+          headers: { "x-webhook-secret": backendSecret },
+          signal: AbortSignal.timeout(LIFECYCLE_TIMEOUT_MS),
+        });
+        if (r.ok) { lifecycle = await r.json(); break; }
+        console.error(`sales: lifecycle stats answered ${r.status}`);
+        break;
+      } catch (err) {
+        // The sales figures stand on their own (lifecycle stays null), but the log says why it is missing.
+        console.error("sales: lifecycle stats unreachable:", String(err).slice(0, 200));
+        if (err?.name !== "TimeoutError") break;
+      }
     }
   }
 

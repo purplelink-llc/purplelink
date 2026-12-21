@@ -36,11 +36,13 @@ export const RECOVERY_PRODUCTS = Object.freeze({
   "modernpaper":                { name: "ModernPaper", price: "$49.00", cents: 4900, kind: "app" },
   "panely":                     { name: "Panely", price: "$9.99", cents: 999, kind: "app" },
   "summonly":                   { name: "Summonly", price: "$9.99", cents: 999, kind: "app" },
+  "vitae":                      { name: "Vitae", price: "$24.99", cents: 2499, kind: "app" },
   "app-suite":                  { name: "the Purplelink Mac Suite", price: "$99.99", cents: 9999, kind: "app" },
   // A bundle's price depends on the apps chosen (netlify/lib/bundles.mjs), so it has no fixed price here: the email
   // states the session's own amount when it has one, else the percent off.
-  "bundle-2":                   { name: "a custom bundle of two Purplelink Mac apps", short: "Purplelink bundle", percent: 25, kind: "app" },
-  "bundle-3":                   { name: "a custom bundle of three Purplelink Mac apps", short: "Purplelink bundle", percent: 40, kind: "app" },
+  "bundle-2":                   { name: "a custom bundle of two Purplelink Mac apps", short: "Purplelink bundle", percent: 20, kind: "app" },
+  "bundle-3":                   { name: "a custom bundle of three Purplelink Mac apps", short: "Purplelink bundle", percent: 30, kind: "app" },
+  "bundle-4":                   { name: "a custom bundle of Purplelink Mac apps", short: "Purplelink bundle", percent: 30, kind: "app" },
   "paper-review-standard":      { name: "a Paper Review (Standard)", price: "$14.00", cents: 1400, kind: "once" },
   "paper-review-journal":       { name: "a Paper Review (Journal check)", price: "$24.00", cents: 2400, kind: "once" },
   "paper-review-deep":          { name: "a Paper Review (Deep)", price: "$39.00", cents: 3900, kind: "once" },
