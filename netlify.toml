@@ -1362,12 +1362,12 @@
 
 [[redirects]]
   from = "/guides/latexdiff-online/"
-  to = "/guides/latex-track-changes/"
+  to = "/tools/latex-diff/"
   status = 301
 
 [[redirects]]
   from = "/guides/latexdiff-online"
-  to = "/guides/latex-track-changes/"
+  to = "/tools/latex-diff/"
   status = 301
 
 [[redirects]]
@@ -1553,6 +1553,72 @@
 [[redirects]]
   from = "/format/references-for-usenix-security/"
   to = "/format/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/anonymity-check-double-blind-manuscript/"
+  to = "/tools/anonymity-check/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/camera-ready-checklist/"
+  to = "/guides/pre-submission-checklist-before-submitting/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/citation-gap-scan-before-submitting/"
+  to = "/tools/citation-gap/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/compile-latex-project-to-pdf-online/"
+  to = "/tools/latex-to-pdf/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/csv-to-latex-table/"
+  to = "/tools/latex-table-generator/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/format-citation-from-doi-arxiv-id/"
+  to = "/tools/citation-generator/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/latex-equation-to-png/"
+  to = "/tools/equation-renderer/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/latex-track-changes/"
+  to = "/tools/latex-diff/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/latex-word-count/"
+  to = "/tools/word-counter/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/research-paper-pdf-to-markdown/"
+  to = "/tools/pdf-structure/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/review-resume-before-applying/"
+  to = "/tools/resume-review/"
   status = 301
   force = true
 

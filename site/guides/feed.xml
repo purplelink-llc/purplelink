@@ -568,36 +568,12 @@
     <summary>A comparison of the ways faculty keep their academic record: Interfolio, Watermark Faculty Success, ORCID, Google Scholar, a LaTeX or Word CV, Notion, Zotero, Vitae and more.</summary>
   </entry>
   <entry>
-    <title>How to Turn CSV Data into a LaTeX Table</title>
-    <link href="https://purplelink.llc/guides/csv-to-latex-table/"/>
-    <id>https://purplelink.llc/guides/csv-to-latex-table/</id>
-    <published>2026-09-20T12:00:00Z</published>
-    <updated>2026-09-20T12:00:00Z</updated>
-    <summary>Researchers writing in LaTeX use the table generator to convert results from a spreadsheet or analysis script into a ready-to-paste table without writing tabular code by hand.</summary>
-  </entry>
-  <entry>
-    <title>How to Compile a Multi-File LaTeX Project to PDF Online</title>
-    <link href="https://purplelink.llc/guides/compile-latex-project-to-pdf-online/"/>
-    <id>https://purplelink.llc/guides/compile-latex-project-to-pdf-online/</id>
-    <published>2026-09-10T12:00:00Z</published>
-    <updated>2026-09-10T12:00:00Z</updated>
-    <summary>Purplelink's LaTeX-to-PDF tool compiles .tex files and full multi-file projects in a browser, with no account and no local LaTeX installation. This guide covers packaging your project, choosing an engine, reading error output, and downloading the result.</summary>
-  </entry>
-  <entry>
     <title>How to Check Whether Your Revisions Addressed the Original Findings</title>
     <link href="https://purplelink.llc/guides/check-revisions-addressed-findings/"/>
     <id>https://purplelink.llc/guides/check-revisions-addressed-findings/</id>
     <published>2026-09-03T12:00:00Z</published>
     <updated>2026-09-03T12:00:00Z</updated>
     <summary>Researchers who have revised a manuscript after a Paper Review use the Revision Review tool to verify which original findings were fixed, which remain open, and whether the revision introduced new problems.</summary>
-  </entry>
-  <entry>
-    <title>DOI to Citation: Get a Citation from a DOI or arXiv ID</title>
-    <link href="https://purplelink.llc/guides/format-citation-from-doi-arxiv-id/"/>
-    <id>https://purplelink.llc/guides/format-citation-from-doi-arxiv-id/</id>
-    <published>2026-08-27T12:00:00Z</published>
-    <updated>2026-08-27T12:00:00Z</updated>
-    <summary>Paste a DOI and get the citation in APA, MLA, Chicago and IEEE. The free Citation Generator also takes arXiv IDs and ISBNs, and runs in your browser.</summary>
   </entry>
   <entry>
     <title>How to Build a BibTeX File from DOIs and arXiv IDs</title>
@@ -608,36 +584,12 @@
     <summary>Researchers collecting references for a LaTeX paper use BibTeX Builder to convert a list of DOIs and arXiv IDs into a ready-to-use .bib file in under a minute.</summary>
   </entry>
   <entry>
-    <title>How to Review Your Resume Before a Research Job Application</title>
-    <link href="https://purplelink.llc/guides/review-resume-before-applying/"/>
-    <id>https://purplelink.llc/guides/review-resume-before-applying/</id>
-    <published>2026-08-13T12:00:00Z</published>
-    <updated>2026-08-13T12:00:00Z</updated>
-    <summary>Researchers applying for industry or academic positions use Resume Review to find formatting problems that Applicant Tracking Systems reject, weak bullets, and recruiter red flags before the application goes out.</summary>
-  </entry>
-  <entry>
     <title>How to Check Your Response Letter Before Resubmitting</title>
     <link href="https://purplelink.llc/guides/check-response-letter-before-resubmitting/"/>
     <id>https://purplelink.llc/guides/check-response-letter-before-resubmitting/</id>
     <published>2026-08-06T12:00:00Z</published>
     <updated>2026-08-06T12:00:00Z</updated>
     <summary>Researchers resubmitting a manuscript use the Response to Reviewers tool to catch hand-waved answers, missing responses, and tone problems before the editor reads the reply letter.</summary>
-  </entry>
-  <entry>
-    <title>How to Run a Citation Gap Scan Before Submitting</title>
-    <link href="https://purplelink.llc/guides/citation-gap-scan-before-submitting/"/>
-    <id>https://purplelink.llc/guides/citation-gap-scan-before-submitting/</id>
-    <published>2026-07-30T12:00:00Z</published>
-    <updated>2026-07-30T12:00:00Z</updated>
-    <summary>A walkthrough of Purplelink's Citation Gap Analysis tool: upload your manuscript, read the suggested prior-art omissions, and verify each candidate before adding it to your bibliography.</summary>
-  </entry>
-  <entry>
-    <title>How to Check a Manuscript for Double-Blind Leaks</title>
-    <link href="https://purplelink.llc/guides/anonymity-check-double-blind-manuscript/"/>
-    <id>https://purplelink.llc/guides/anonymity-check-double-blind-manuscript/</id>
-    <published>2026-07-16T12:00:00Z</published>
-    <updated>2026-07-16T12:00:00Z</updated>
-    <summary>A step-by-step walkthrough of using Purplelink's Anonymity Check to find identifying information in a manuscript before double-blind submission.</summary>
   </entry>
   <entry>
     <title>How to catch AI-hallucinated citations in your bibliography (2026)</title>
@@ -680,14 +632,6 @@
     <summary>How to tell whether a desk rejection was about fit or quality, and a concrete process for deciding what to fix before you resubmit elsewhere.</summary>
   </entry>
   <entry>
-    <title>Camera-Ready Manuscript Checklist</title>
-    <link href="https://purplelink.llc/guides/camera-ready-checklist/"/>
-    <id>https://purplelink.llc/guides/camera-ready-checklist/</id>
-    <published>2026-07-03T12:00:00Z</published>
-    <updated>2026-07-03T12:00:00Z</updated>
-    <summary>A step-by-step checklist for preparing a camera-ready manuscript: formatting compliance, author info, references, figures, and the details that get papers bounced back.</summary>
-  </entry>
-  <entry>
     <title>How to Convert a Word Manuscript to LaTeX</title>
     <link href="https://purplelink.llc/guides/word-to-latex/"/>
     <id>https://purplelink.llc/guides/word-to-latex/</id>
@@ -702,22 +646,6 @@
     <published>2026-06-25T12:00:00Z</published>
     <updated>2026-06-25T12:00:00Z</updated>
     <summary>Purplelink's Paper Review runs a four-layer pre-submission check on academic manuscripts. This guide walks through the upload, the report structure, and how to act on each section.</summary>
-  </entry>
-  <entry>
-    <title>How to Export a LaTeX Equation as a PNG Image</title>
-    <link href="https://purplelink.llc/guides/latex-equation-to-png/"/>
-    <id>https://purplelink.llc/guides/latex-equation-to-png/</id>
-    <published>2026-06-18T12:00:00Z</published>
-    <updated>2026-06-18T12:00:00Z</updated>
-    <summary>Researchers who need an equation image for a presentation, poster, or Word document can convert any LaTeX math expression to a high-resolution PNG using Purplelink's free equation renderer. No TeX installation required.</summary>
-  </entry>
-  <entry>
-    <title>How to Convert a Research Paper PDF to Clean Markdown for an AI Assistant</title>
-    <link href="https://purplelink.llc/guides/research-paper-pdf-to-markdown/"/>
-    <id>https://purplelink.llc/guides/research-paper-pdf-to-markdown/</id>
-    <published>2026-06-11T12:00:00Z</published>
-    <updated>2026-06-11T12:00:00Z</updated>
-    <summary>Copying text from a PDF scrambles equations and breaks tables. This guide shows how to use Purplelink's PDF to Structured Data tool to extract clean Markdown that preserves math, tables, and reading order.</summary>
   </entry>
   <entry>
     <title>LaTeX on Mac for academic writing</title>
@@ -758,22 +686,6 @@
     <published>2026-05-31T12:00:00Z</published>
     <updated>2026-12-09T12:00:00Z</updated>
     <summary>A comparison of the LaTeX editors that work on a Mac in 2026: TeXShop, Texifier, Octree, VS Code with LaTeX Workshop, Overleaf, and ModernTex.</summary>
-  </entry>
-  <entry>
-    <title>How to count words in a LaTeX document</title>
-    <link href="https://purplelink.llc/guides/latex-word-count/"/>
-    <id>https://purplelink.llc/guides/latex-word-count/</id>
-    <published>2026-05-28T12:00:00Z</published>
-    <updated>2026-05-28T12:00:00Z</updated>
-    <summary>How to get an accurate word count for a LaTeX document - why \wc and editor counts disagree, what counts, and a free word counter that works on .tex source.</summary>
-  </entry>
-  <entry>
-    <title>How to track changes in LaTeX with latexdiff</title>
-    <link href="https://purplelink.llc/guides/latex-track-changes/"/>
-    <id>https://purplelink.llc/guides/latex-track-changes/</id>
-    <published>2026-05-28T12:00:00Z</published>
-    <updated>2026-05-28T12:00:00Z</updated>
-    <summary>How to show tracked changes between two versions of a LaTeX document using latexdiff - what it marks, common pitfalls, and a free in-browser diff tool.</summary>
   </entry>
   <entry>
     <title>How to convert a LaTeX paper to Word</title>

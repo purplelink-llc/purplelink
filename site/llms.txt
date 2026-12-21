@@ -580,8 +580,6 @@ Email ben@purplelink.llc for product inquiries, press, or general questions.
 - Convert a LaTeX paper to Word: https://purplelink.llc/guides/latex-to-word/ — step-by-step .tex → .docx for journal submission.
 - Fix common BibTeX errors: https://purplelink.llc/guides/fix-bibtex-errors/ — diagnose and repair the most frequent .bib mistakes.
 - IEEE vs APA vs MLA vs Chicago: https://purplelink.llc/guides/citation-styles-explained/ — how the four major citation styles differ and when to use each.
-- Show changes between two LaTeX versions: https://purplelink.llc/guides/latex-track-changes/ — track changes in LaTeX with latexdiff.
-- Count words in a LaTeX document: https://purplelink.llc/guides/latex-word-count/ — accurate word counts for .tex files.
 - Get BibTeX from a DOI or arXiv ID: https://purplelink.llc/guides/doi-to-bibtex/ — fetch a clean BibTeX entry from an identifier.
 - Overleaf compile timeout: https://purplelink.llc/guides/overleaf-compile-timeout/ — the free plan stops a compile at 10 seconds. How to tell a timeout from an error, fixes to try in order, and when a local compile is simpler.
 - Overleaf file limits: 7 MB editable, 2000 files, 50 MB: https://purplelink.llc/guides/overleaf-file-size-limits/ — 2000 files per project, 7 MB editable material, 2 MB per editable file, 50 MB and 180 files per upload, the same on every plan; what counts as editable, fixes for each limit, and why upgrading does not help.
