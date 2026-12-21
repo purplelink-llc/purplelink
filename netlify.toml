@@ -1473,6 +1473,90 @@
   force = true
 
 [[redirects]]
+  from = "/guides/abdc-journal-quality-list-lookup/"
+  to = "/guides/journal-rankings-in-google-scholar/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/abs-ajg-journal-guide-lookup/"
+  to = "/guides/journal-rankings-in-google-scholar/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/ft50-journal-list/"
+  to = "/guides/journal-rankings-in-google-scholar/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/utd24-journal-list/"
+  to = "/guides/journal-rankings-in-google-scholar/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/find-journal-quartile-q1-q2/"
+  to = "/guides/journal-rankings-in-google-scholar/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/google-scholar-h5-index/"
+  to = "/guides/journal-rankings-in-google-scholar/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/impact-factor-in-google-scholar/"
+  to = "/guides/journal-rankings-in-google-scholar/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/guides/stanford-top-2-percent-scientists-list/"
+  to = "/guides/journal-rankings-in-google-scholar/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/format/references-for-acm-csur/"
+  to = "/format/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/format/references-for-ieee-sp/"
+  to = "/format/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/format/references-for-ieee-tdsc/"
+  to = "/format/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/format/references-for-misq/"
+  to = "/format/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/format/references-for-ndss/"
+  to = "/format/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/format/references-for-usenix-security/"
+  to = "/format/"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/*"
   to = "/404.html"
   status = 404
