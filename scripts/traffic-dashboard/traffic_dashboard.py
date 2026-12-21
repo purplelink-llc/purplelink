@@ -3610,7 +3610,7 @@ PRODUCT_LABELS = {
     "sheet-jobmarket": "Job market tracker (sheet)",
     "sheet-grantpipeline": "Grant pipeline tracker (sheet)", "sheet-reviewmatrix": "Screening matrix (sheet)",
     "sheet-bundle": "Researcher sheet bundle", "sheet-other": "Spreadsheet (unmatched listing)",
-    "photo-print": "Photo print (Etsy)", "live-scholar": "Live Citation Dashboard",
+    "photo-print": "Photo print (Etsy)", "shower-hanger": "Glass shower head holder (Etsy)", "live-scholar": "Live Citation Dashboard",
     "live-funding": "Live Funding Feed", "tracker-sheet": "GLP-1 tracker (sheet)",
 }
 
@@ -4247,6 +4247,7 @@ PRODUCT_GROUPS = [
     ("Spreadsheets", "oklch(70% 0.12 280)"),
     ("Subscriptions", "oklch(76% 0.13 165)"),
     ("Photo prints (Etsy)", "oklch(74% 0.10 20)"),
+    ("Shower head holder (Etsy)", "oklch(72% 0.09 200)"),
     ("MuscleOnGLP", "oklch(72% 0.15 35)"),
     ("GlobePin Pro", "var(--good)"),
     ("RubbleFront", "oklch(68% 0.16 55)"),
@@ -4264,6 +4265,8 @@ def product_group(row: dict) -> str:
     product, site = row.get("product", ""), row.get("site", "")
     if product == "photo-print":
         return "Photo prints (Etsy)"
+    if product == "shower-hanger":
+        return "Shower head holder (Etsy)"
     if site == "muscleonglp":
         return "MuscleOnGLP"
     if product == "moderntex":
@@ -4402,6 +4405,9 @@ def marketplace_product(market: str, title: str) -> tuple[str, str]:
     for kw, product, site in SHEET_KEYWORDS:
         if kw in t:
             return product, site
+    # The shop also sells the glass shower head holder; it is not a photo print (dashboard review 2026-12-21)
+    if market == "etsy" and "shower head" in t:
+        return "shower-hanger", "purplelink"
     if market == "etsy":
         return "photo-print", "purplelink"
     return "sheet-other", "purplelink"
@@ -5561,7 +5567,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "RubbleFront", "Other App Store apps", "Company"]
 
 
