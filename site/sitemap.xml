@@ -1572,6 +1572,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/contact/</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/tapefolio/</loc>
     <lastmod>2026-11-02</lastmod>
     <changefreq>monthly</changefreq>
