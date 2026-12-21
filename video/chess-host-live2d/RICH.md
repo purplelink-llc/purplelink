@@ -139,11 +139,12 @@ Beginner < 1270 <= Easy < 1500 <= Intermediate < 1690 <= Advanced < 1880 <= Hard
 Box 300 px wide at x 732, y 206 (clear of the host's head and the readout), word 28 px in the band's colour, rating 24 px mono,
 bar 12 px with a 22 px marker. On for the whole Short, so the loop frames match. `--rich-no-meter` drops it.
 
-## End chip (Ben 2026-12-21)
+## End swap (Ben 2026-12-21)
 
-"Free puzzles: purplelink.llc/chess" in a small dark chip, top left at x 48, y 62 (32 px semibold, same fill and edge as the meter),
-from the start of the close scene to the last frame: fades in over 0.3 s and out over the last 0.3 s, so the last frame equals the
-first. Clear of the board, the hook card, the host and the Shorts bottom (y > 1536) and right (x > 950) UI. `--rich-no-endchip` drops it.
+During the close the headline ("White to move. A free rook.") crossfades into "Free puzzles: purplelink.llc/chess" in the same slot
+(x 48, y 126), font, size and weight, then crossfades back over the last 0.3 s, so the last frame equals the first. Fade in over
+0.3 s at the start of the close. A close shorter than 1.2 s skips the swap. The slot sits high for TikTok's top tab bar but is where
+viewers look, and YouTube Shorts keeps it clear. `--rich-no-endchip` drops it.
 
 ## Panel follow-ups (built 2026-12-20; numbers are this session's, the panel rated the ideas but set no values)
 

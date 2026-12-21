@@ -135,15 +135,16 @@ export function RichReadout({ track, t }) {
       <span style={{ color: C.ink }}>{x.san}</span><span style={{ color: tone(x.tone) }}>{scoreText(x.score, x.turn)}</span></div>)}</div>;
 }
 
+// --rich end swap: 0..1, how far the headline has crossfaded into the site line (0 outside the close and on the last frame).
+export const endSwapAt = (R, t) => { const E = R?.endChip; return E && t >= E.t0 && t <= E.t1 ? fade(t, E.t0, E.t1, E.fade ?? 0.3, E.fade ?? 0.3) : 0; };
+
 // --rich, top right (clear of the host's head, the readout on the left and the board): the difficulty meter for the whole Short
 // (word for the rating band, the Lichess rating, a green-to-red bar with a marker), and under it the "why" label after the key move.
 export function RichCorner({ track, t }) {
   const R = track.rich, M = R.meter, W = R.why && t >= R.why.t0 && t < R.why.t1 ? R.why : null, W_ = 300;
   const wk = W ? fade(t, W.t0, W.t1, 0.25, 0.25) : 0;
   const hsl = (h, l = 58) => `hsl(${h}, 62%, ${l}%)`;
-  const E = R.endChip, ek = E && t >= E.t0 && t <= E.t1 ? fade(t, E.t0, E.t1, E.fade ?? 0.3, E.fade ?? 0.3) : 0;
   return <>
-    {ek > 0 && <div style={{ position: "absolute", left: 48, top: 62, padding: "9px 20px 11px", background: "rgba(12,13,17,0.78)", border: `1px solid ${C.edge}`, borderRadius: 14, opacity: ek, font: `600 32px ${SANS}`, color: C.ink, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>{E.text}</div>}
     {M && <div style={{ position: "absolute", left: 1080 - 48 - W_, top: 206, width: W_, padding: "12px 18px 16px", boxSizing: "border-box", background: "rgba(12,13,17,0.62)", border: `1px solid ${C.edge}`, borderRadius: 16 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
         <span style={{ font: `700 28px ${SANS}`, color: hsl(M.hue, 62), letterSpacing: "-0.01em" }}>{M.word}</span>

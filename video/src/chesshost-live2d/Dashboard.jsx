@@ -4,7 +4,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Host } from "./Host.jsx";
-import { RichBoard, RichCorner, RichReadout, richPanelOn, zoomAt } from "./Rich.jsx";
+import { RichBoard, RichCorner, RichReadout, richPanelOn, zoomAt, endSwapAt } from "./Rich.jsx";
 
 export const C = { bg: "#12141a", panel: "#1b1e26", edge: "#2a2f3b", ink: "#e9e6df", mute: "#9aa0ac", dim: "#8c93a1", light: "#c9c2b1", dark: "#6f7f73",
   mark: "#d9a441", good: "#7fb88a", warn: "#d9a441", last: "rgba(217,164,65,0.38)" };
@@ -225,7 +225,9 @@ export function Dashboard({ track, lipMode }) {
     return (
       <AbsoluteFill style={{ background: C.bg, fontFamily: SANS }}>
         <div style={{ position: "absolute", left: 48, top: 126, width: 984 }}>
-          <div style={{ font: `700 ${headSize(meta.headline)}px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05, whiteSpace: "nowrap" }}>{(meta.headline || []).join(" ")}</div>
+          {(() => { const sw = endSwapAt(track.rich, t), hs = { font: `700 ${headSize(meta.headline)}px ${SANS}`, color: C.ink, letterSpacing: "-0.025em", lineHeight: 1.05, whiteSpace: "nowrap" }; // --rich end swap: the headline crossfades into the site line, same slot and type
+            return sw > 0 ? <div style={{ position: "relative", height: "1.05em", fontSize: 0 }}><div style={{ ...hs, position: "absolute", left: 0, top: 0, opacity: 1 - sw }}>{(meta.headline || []).join(" ")}</div><div style={{ ...hs, position: "absolute", left: 0, top: 0, opacity: sw }}>{track.rich.endChip.text}</div></div>
+              : <div style={hs}>{(meta.headline || []).join(" ")}</div>; })()}
           {meta.disclosure && <div style={{ font: `500 27px ${SANS}`, color: C.mute, marginTop: 10 }}>{meta.disclosure}</div>}
         </div>
         <div style={{ position: "absolute", left: 48, top: 180, width: hw, height: hh, overflow: "hidden", WebkitMaskImage: "linear-gradient(to bottom, #000 80%, transparent 100%)", maskImage: "linear-gradient(to bottom, #000 80%, transparent 100%)" }}>

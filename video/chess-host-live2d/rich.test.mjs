@@ -111,5 +111,8 @@ test("decoy timeline: plays before the reveal on top of the puzzle position; the
   const off = buildRich({ analysis: an, board, squares: {}, revealAt: 12, end: 33, Chess, themes: ["hangingPiece"], rating: 1010,
     scenes: { starts: [0.5, 12, 30], wordsEnd: [11, 20, 32], solve: [1], close: 30, hookUntil: 5 }, opts: { why: false, sting: false, ring: false, meter: false, endchip: false } });
   assert.deepEqual([off.why, off.sting, off.ring, off.meter, off.endChip], [null, null, false, null, null]); // every follow-up has its own off switch
-  assert.deepEqual(R.endChip, { text: "Free puzzles: purplelink.llc/chess", t0: 30, t1: 33 }); // on by default: from the close to the last frame (it fades out there)
+  assert.deepEqual(R.endChip, { text: "Free puzzles: purplelink.llc/chess", t0: 30, t1: 33 }); // on by default: from the close to the last frame (it fades back there)
+  const short = buildRich({ analysis: an, board, squares: {}, revealAt: 12, end: 31, Chess, themes: ["hangingPiece"], rating: 1010,
+    scenes: { starts: [0.5, 12, 30], wordsEnd: [11, 20, 30.5], solve: [1], close: 30, hookUntil: 5 } });
+  assert.equal(short.endChip, null); // a close under 1.2 s skips the swap (no overlapping fades)
 });
