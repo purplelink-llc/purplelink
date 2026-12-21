@@ -15,6 +15,7 @@ export const P = {
   zoomMax: 1.2, zoomMin: 1.1, zoomIn: 0.5, zoomHold: 1.2, zoomOut: 0.5, zoomHoldMin: 0.8,
   varPly: 0.6, varGap: 0.35, varIn: 0.25, varOut: 0.2, varMinWindow: 2.4,
   whyDelay: 0.3, whyHold: 2.6, stingDelay: 0.15,                         // why-label after the key slide lands; sting after the key badge pops
+  chipText: "Free puzzles: purplelink.llc/chess", chipFade: 0.3,           // end chip: shown from the start of the close, fades out by the last frame
   slideDecoy: 0.6,                                                        // the tempting wrong move and its refutation, before the reveal
 };
 
@@ -106,7 +107,8 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
   const plies = analysis.plies, flipSide = plies[1]?.turn; // the solver's colour
   const on = (k) => opts[k] !== false;
   const out = { version: 2, depth: plies[1]?.depth ?? null, stamp: null, moves: [], arrows: [], glyphs: [], readouts: [], variation: null, zoom: null,
-    decoy: null, why: null, sting: null, ring: on("ring"), meter: on("meter") ? difficulty(rating ?? analysis.rating) : null };
+    decoy: null, why: null, sting: null, ring: on("ring"), meter: on("meter") ? difficulty(rating ?? analysis.rating) : null,
+    endChip: on("endchip") ? { text: P.chipText, t0: scenes.close, t1: end } : null };
   const pieceAt = (fen, sq) => new Chess(fen).get(sq);
 
   // 1. frame-0 stamp: the opponent's setup move (ply 0 -> 1), shown with the hook card (start and close), so the loop frames match.

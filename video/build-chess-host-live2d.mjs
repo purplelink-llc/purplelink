@@ -182,7 +182,7 @@ if (RICH) { // per-square engine search for the readout (same Stockfish and dept
   if (!fs.existsSync(sqPath)) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "rich-squares.mjs"), analysisPath, sqPath], { stdio: "inherit" });
   const squares = JSON.parse(fs.readFileSync(sqPath, "utf8")).plies, last = sb.scenes.length - 1;
   const solve = sceneStarts.map((_, i) => i).filter((i) => i >= sb.meta.solveScene && i < last);
-  const richOpts = Object.fromEntries(["why", "sting", "ring", "meter"].map((k) => [k, !flag(`rich-no-${k}`)])); // each follow-up has its own off switch
+  const richOpts = Object.fromEntries(["why", "sting", "ring", "meter", "endchip"].map((k) => [k, !flag(`rich-no-${k}`)])); // each follow-up has its own off switch
   rich = buildRich({ analysis, board, squares, revealAt, end: seconds - 1 / FPS, Chess, themes: analysis.themes || [], headline: (sb.meta.headline || []).join(" "), rating: analysis.rating, opts: richOpts,
     scenes: { starts: sceneStarts, wordsEnd: sceneWordsEnd, solve, close: sceneStarts[last], hookUntil: sb.meta.hookCard ? sceneStarts[sb.meta.hookCard.until] : 0 } });
   for (const n of rich.notes || []) say(`rich: ${n}`);

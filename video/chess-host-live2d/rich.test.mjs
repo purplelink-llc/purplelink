@@ -109,6 +109,7 @@ test("decoy timeline: plays before the reveal on top of the puzzle position; the
   const late = structuredClone(R); late.decoy.t1 = 12.5;
   assert.ok(checkRich(late, { revealAt: 12, plies: an.plies }).some((x) => /at the reveal/.test(x)));
   const off = buildRich({ analysis: an, board, squares: {}, revealAt: 12, end: 33, Chess, themes: ["hangingPiece"], rating: 1010,
-    scenes: { starts: [0.5, 12, 30], wordsEnd: [11, 20, 32], solve: [1], close: 30, hookUntil: 5 }, opts: { why: false, sting: false, ring: false, meter: false } });
-  assert.deepEqual([off.why, off.sting, off.ring, off.meter], [null, null, false, null]); // every follow-up has its own off switch
+    scenes: { starts: [0.5, 12, 30], wordsEnd: [11, 20, 32], solve: [1], close: 30, hookUntil: 5 }, opts: { why: false, sting: false, ring: false, meter: false, endchip: false } });
+  assert.deepEqual([off.why, off.sting, off.ring, off.meter, off.endChip], [null, null, false, null, null]); // every follow-up has its own off switch
+  assert.deepEqual(R.endChip, { text: "Free puzzles: purplelink.llc/chess", t0: 30, t1: 33 }); // on by default: from the close to the last frame (it fades out there)
 });
