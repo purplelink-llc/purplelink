@@ -137,22 +137,22 @@ test("the Suite page sells eleven apps at $99.99 and no longer says $39 or $49",
   const html = read("suite/index.html");
   const product = jsonLd(html).find((n) => n["@type"] === "Product");
   assert.equal(product.offers.price, "99.99");
-  assert.deepEqual(product.hasPart.map((a) => a.name), ["ModernTex", "Outbound Veil", "Legroom", "Keyfeel", "Tapefolio", "Panely", "Summonly", "Née", "Lenses", "ModernPaper", "Vitae Plus"]);
+  assert.deepEqual(product.hasPart.map((a) => a.name), ["ModernTex", "Outbound Veil", "Legroom", "Keyfeel", "Tapefolio", "Panely", "Summonly", "Née", "Lenses", "ModernPaper", "Vitae"]);
   assert.match(html, /Buy the Suite, \$99\.99/);
   assert.match(html, /<span id="price">\$99\.99<\/span>/);
   assert.match(html, /data-product="app-suite"/);
-  assert.doesNotMatch(html, /\$39|\$49(?! (once|on its own))/);
+  assert.doesNotMatch(html, /\$39|\$49(?!\.99| (once|on its own))/);
   assert.doesNotMatch(html, /[–—]/);
 });
 
 test("the Suite's separate prices are the real ones, and the first-year total adds up", () => {
   const html = read("suite/index.html");
   for (const row of ["ModernTex</span><span class=\"suite-row-price\">$19.99 once", "Outbound Veil</span><span class=\"suite-row-price\">$29.99 once",
-                     "Legroom</span><span class=\"suite-row-price\">$9.99 once", "Keyfeel</span><span class=\"suite-row-price\">$9.99 once", "Tapefolio</span><span class=\"suite-row-price\">$29.99 once", "Panely</span><span class=\"suite-row-price\">$9.99 once", "Summonly</span><span class=\"suite-row-price\">$9.99 once", "Née</span><span class=\"suite-row-price\">$14.99 once", "Lenses</span><span class=\"suite-row-price\">$4.99 once", "ModernPaper</span><span class=\"suite-row-price\">$49 once", "Vitae Plus</span><span class=\"suite-row-price\">$23.99 a year"]) {
+                     "Legroom</span><span class=\"suite-row-price\">$9.99 once", "Keyfeel</span><span class=\"suite-row-price\">$9.99 once", "Tapefolio</span><span class=\"suite-row-price\">$29.99 once", "Panely</span><span class=\"suite-row-price\">$9.99 once", "Summonly</span><span class=\"suite-row-price\">$9.99 once", "Née</span><span class=\"suite-row-price\">$14.99 once", "Lenses</span><span class=\"suite-row-price\">$4.99 once", "ModernPaper</span><span class=\"suite-row-price\">$49 once", "Vitae</span><span class=\"suite-row-price\">$24.99 once"]) {
     assert.ok(html.includes(row), row);
   }
-  // 19.99 + 29.99 + 9.99 + 9.99 + 29.99 + 9.99 + 9.99 + 14.99 + 4.99 + 49 + 24 = 212.91 (212.90 with Vitae Plus at its listed $23.99, ModernPaper $49); the page rounds to $213.
-  assert.match(html, /<del class="suite-sum-amount"><span class="visually-hidden">Regular price <\/span>\$213\+<\/del>/);
+  // 19.99 + 29.99 + 9.99 + 9.99 + 29.99 + 9.99 + 9.99 + 14.99 + 4.99 + 49 + 24.99 = 213.90; the page rounds to $214.
+  assert.match(html, /<del class="suite-sum-amount"><span class="visually-hidden">Regular price <\/span>\$214<\/del>/);
 });
 
 test("the Suite's first-year total is the sum of the prices listed beside it, rounded to whole dollars", () => {
@@ -160,11 +160,9 @@ test("the Suite's first-year total is the sum of the prices listed beside it, ro
   const rows = [...html.matchAll(/suite-row-price">\$([\d.]+) (?:once|a year)</g)].map((m) => Math.round(parseFloat(m[1]) * 100));
   assert.equal(rows.length, 11);
   const sumCents = rows.reduce((a, b) => a + b, 0);
-  assert.equal(sumCents, 21290, "the listed prices sum to $212.90");
-  const shown = html.match(/suite-sum-amount"><span class="visually-hidden">Regular price <\/span>\$(\d+)\+</)[1];
+  assert.equal(sumCents, 21390, "the listed prices sum to $213.90");
+  const shown = html.match(/suite-sum-amount"><span class="visually-hidden">Regular price <\/span>\$(\d+)</)[1];
   assert.equal(Number(shown), Math.round(sumCents / 100));
-  // Counting Vitae Plus at a round $24, as the pricing notes always have, gives $212.91 and the same rounded figure.
-  assert.equal(Math.round((sumCents - 2399 + 2400) / 100), Number(shown));
   // Tapefolio joining did not move the Suite's price.
   assert.match(html, /<span class="suite-deal-amount">\$99\.99<\/span>/);
   // "Save N%" is the true saving against the listed prices, rounded down so it never overstates it.
@@ -176,7 +174,7 @@ test("the Suite's first-year total is the sum of the prices listed beside it, ro
 test("the Terms, llms.txt and the products page carry the $99.99 Suite", () => {
   assert.match(read("terms/index.html"), /Mac Suite is one payment of \$99\.99 USD/);
   assert.match(read("terms/index.html"), /<h2>Legroom: additional terms<\/h2>/);
-  assert.match(read("llms.txt"), /Mac Suite \(macOS, \$99\.99 once: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus/);
+  assert.match(read("llms.txt"), /Mac Suite \(macOS, \$99\.99 once: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae/);
   assert.match(read("products/index.html"), /<span class="catalog-card-price">\$99\.99 once<\/span>/);
   for (const p of ["llms.txt", "products/index.html", "terms/index.html", "vitae/plus/index.html", "outbound-veil/index.html", "outbound-veil/start/index.html", "moderntex/index.html", "legroom/index.html", "keyfeel/index.html"]) {
     assert.doesNotMatch(read(p), /(Mac Suite[^.]{0,120}\$(39|49)\b|\$(39|49)\b[^.]{0,40}Mac Suite)/, `${p} still prices the Suite at the old price`);

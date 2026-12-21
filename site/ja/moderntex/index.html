@@ -96,9 +96,7 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/ja/moderntex/",
             "category": "買い切り、今後のアップデートはすべて込み",
-            "seller": {
-              "@id": "https://purplelink.llc/#organization"
-            },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": {
               "@type": "MerchantReturnPolicy",
               "applicableCountry": "US",
@@ -108,12 +106,8 @@
               "refundType": "https://schema.org/FullRefund"
             }
           },
-          "publisher": {
-            "@id": "https://purplelink.llc/#organization"
-          },
-          "creator": {
-            "@id": "https://purplelink.llc/about/#person"
-          }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -140,7 +134,7 @@
               "name": "ModernTex はいくらですか。",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "7日間の無料体験のあと、19.99ドルの買い切りで、今後のアップデートもすべて含まれます。サブスクリプションもアカウントもありません。任意の AI 機能は Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動きます。"
+                "text": "7日間の無料体験のあと、19.99ドルの買い切りで、今後のアップデートもすべて含まれます。サブスクリプションもアカウントもありません。任意の AI 機能は Apple Intelligence（Apple シリコンの Mac、macOS 26 以降）か、ご自身の Claude または OpenAI のアカウントで動きます。"
               }
             },
             {
@@ -204,7 +198,7 @@
               "name": "オフラインで使えますか。",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "はい。ファイルは Mac 上にあり、コンパイルも Mac 上で行うので、サーバーも時間制限もありません。MacTeX か TinyTeX が必要で、ModernTex が TinyTeX を入れることもできます。ライセンスキーはアプリ内でサーバーなしに確認されます。任意の AI 機能は Mac 上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動き、後者は接続が必要です。"
+                "text": "はい。ファイルは Mac 上にあり、コンパイルも Mac 上で行うので、サーバーも時間制限もありません。MacTeX か TinyTeX が必要で、ModernTex が TinyTeX を入れることもできます。ライセンスキーはアプリ内でサーバーなしに確認されます。任意の AI 機能は、Apple シリコンの Mac（macOS 26 以降）上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動き、後者は接続が必要です。"
               }
             },
             {
@@ -220,7 +214,7 @@
               "name": "Fix with AI は何を送りますか。",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "ビルドエラーでボタンを押したときだけ動きます。標準では Mac 上の Apple Intelligence で動き、何も送りません。代わりに Claude か OpenAI のアカウントを選ぶと、アプリが先に同意を確認し、そのあとエラー周辺の行、前後の文脈、文書のプリアンブルをそのプロバイダーへ送ります。修正は diff で表示され、承認するまで何も変わりません。"
+                "text": "ビルドエラーでボタンを押したときだけ動きます。標準では、お使いの Mac が対応していれば Mac 上の Apple Intelligence で動き、何も送りません。対応しているのは、macOS 26 以降で Apple Intelligence をオンにした Apple シリコンの Mac です。そうでない場合は、サインイン済みの Claude アカウントか、追加した OpenAI のキーを使います。代わりに Claude か OpenAI のアカウントを選ぶと、アプリが先に同意を確認し、そのあとエラー周辺の行、前後の文脈、文書のプリアンブルをそのプロバイダーへ送ります。修正は diff で表示され、承認するまで何も変わりません。"
               }
             },
             {
@@ -284,9 +278,12 @@
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">ModernTex を購入（19.99ドル）</button>
         </div>
         <p class="buy-assurance">購入から14日以内にメールをいただければ返金します。アップデートはずっと無料です。決済画面には、お住まいの地域の通貨で価格が表示されます。</p>
-        <p class="buy-suite"><a href="/suite/">Mac Suite</a>（英語のページ）もあります。ModernTex、Outbound Veil、Legroom、Keyfeel、Tapefolio、Panely、Summonly、Née、Lenses、ModernPaper と Vitae Plus（買い切り）がセットで 99.99ドル。</p>
+        <p class="buy-suite"><a href="/suite/">Mac Suite</a>（英語のページ）もあります。ModernTex、Outbound Veil、Legroom、Keyfeel、Tapefolio、Panely、Summonly、Née、Lenses、ModernPaper と Vitae（買い切り）がセットで 99.99ドル。</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
-        <p class="waitlist-fine-print">体験版は7日間、アカウント不要、入力なしで全機能を使えます。購入は 19.99ドル（USD 19.99）の1回払いで、今後のアップデートもすべて含まれます（<a href="/terms/">利用規約</a>は英語）。領収書のメールに永久ライセンスキーが載っており、7日が過ぎるとアプリがキーを求めます。合わなければ、購入から14日以内に <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> へメールをください。体験版を使用中の場合は、アプリで「Enter license key」を選んでキーを貼り付けると、再インストールなしですぐに使えます。macOS 14 以降、Apple シリコンと Intel に対応します。<a href="#kankyo">動作環境</a>。</p>
+        <details class="hero-fine">
+          <summary>体験版、ライセンス、返金、動作環境</summary>
+          <p class="waitlist-fine-print">体験版は7日間、アカウント不要、入力なしで全機能を使えます。購入は 19.99ドル（USD 19.99）の1回払いで、今後のアップデートもすべて含まれます（<a href="/terms/">利用規約</a>は英語）。領収書のメールに永久ライセンスキーが載っており、7日が過ぎるとアプリがキーを求めます。合わなければ、購入から14日以内に <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> へメールをください。体験版を使用中の場合は、アプリで「Enter license key」を選んでキーを貼り付けると、再インストールなしですぐに使えます。macOS 14 以降、Apple シリコンと Intel に対応します。<a href="#kankyo">動作環境</a>。</p>
+        </details>
         <p class="intl-note">このページは製品ページの日本語版です。アプリの画面は日本語で表示できます（ベータ版: 一部の表現が不正確なことがあります）。価格は19.99米ドルです。決済画面では、お住まいの地域の通貨（円など）に換算した金額が表示され、米ドルに切り替えることもできます。利用規約、プライバシーポリシー、変更履歴は英語のみです。</p>
       </div>
       <figure class="app-hero-window">
@@ -432,7 +429,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </div>
         <div class="feature-item">
           <h3>画面は日本語でも表示、データは Mac の中</h3>
-          <p>アプリの画面は日本語で表示できます（ベータ版）。原稿は Mac 上で編集とコンパイルを行い、クラウド同期もデータ収集もありません。任意の AI 機能は Mac 上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動き、同意を確認してから使います。</p>
+          <p>アプリの画面は日本語で表示できます（ベータ版）。原稿は Mac 上で編集とコンパイルを行い、クラウド同期はなく、原稿がアップロードされることもありません。試用版は匿名のカウントをいくつか送信します（<a href="/privacy/#app-trial-counts">プライバシーポリシー</a>を参照）。任意の AI 機能は、Apple シリコンの Mac（macOS 26 以降）上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動き、同意を確認してから使います。</p>
         </div>
       </div>
     </section>
@@ -489,7 +486,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
           <tr><th scope="row">TeX ディストリビューション</th><td>MacTeX か TinyTeX を使います。どちらもなければ、ワンクリックで TinyTeX を入れられます。</td></tr>
           <tr><th scope="row">ファイル</th><td>ディスク上のフォルダにある普通の .tex、.bib、画像ファイル。クラウドストレージもアカウントもありません。</td></tr>
           <tr><th scope="row">共同作業</th><td>リアルタイムの共同編集はありません。Get Changes と Send Changes で、自分の Mac 同士や共著者と同期します。</td></tr>
-          <tr><th scope="row">AI 機能</th><td>任意です。Fix with AI はビルドエラーの修正案を diff で示し、承認するまで何も変わりません。Mac 上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動きます。Claude にサインインするか OpenAI のキーを入れない限り、何も Mac の外に出ず、どちらも最初のリクエストの前にアプリが同意を確認します。Purplelink は料金を取りません。</td></tr>
+          <tr><th scope="row">AI 機能</th><td>任意です。Fix with AI はビルドエラーの修正案を diff で示し、承認するまで何も変わりません。Apple シリコンの Mac（macOS 26 以降）上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動きます。Claude にサインインするか OpenAI のキーを入れない限り、何も Mac の外に出ず、どちらも最初のリクエストの前にアプリが同意を確認します。Purplelink は料金を取りません。</td></tr>
           <tr><th scope="row">アップデート</th><td>1日1回確認し、その場でインストールします。Check for Updates から手動でも確認できます。</td></tr>
           <tr><th scope="row">現在のバージョン</th><td>バージョンと公開以来のすべての変更は<a href="/changelog/">変更履歴</a>（英語）にあります。</td></tr>
         </tbody>
@@ -553,7 +550,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>ModernTex はいくらですか。</summary>
-          <div class="faq-body">7日間の無料体験のあと、19.99ドルの買い切りで、今後のアップデートもすべて含まれます。サブスクリプションもアカウントもありません。任意の AI 機能は Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動きます。</div>
+          <div class="faq-body">7日間の無料体験のあと、19.99ドルの買い切りで、今後のアップデートもすべて含まれます。サブスクリプションもアカウントもありません。任意の AI 機能は Apple Intelligence（Apple シリコンの Mac、macOS 26 以降）か、ご自身の Claude または OpenAI のアカウントで動きます。</div>
         </details>
         <details class="faq-item">
           <summary>円で支払えますか。使えるカードは何ですか。</summary>
@@ -589,7 +586,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>オフラインで使えますか。</summary>
-          <div class="faq-body">はい。ファイルは Mac 上にあり、コンパイルも Mac 上で行うので、サーバーも時間制限もありません。MacTeX か TinyTeX が必要で、ModernTex が TinyTeX を入れることもできます。ライセンスキーはアプリ内でサーバーなしに確認されます。任意の AI 機能は Mac 上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動き、後者は接続が必要です。</div>
+          <div class="faq-body">はい。ファイルは Mac 上にあり、コンパイルも Mac 上で行うので、サーバーも時間制限もありません。MacTeX か TinyTeX が必要で、ModernTex が TinyTeX を入れることもできます。ライセンスキーはアプリ内でサーバーなしに確認されます。任意の AI 機能は、Apple シリコンの Mac（macOS 26 以降）上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動き、後者は接続が必要です。</div>
         </details>
         <details class="faq-item">
           <summary>使わなくなったらどうなりますか。</summary>
@@ -597,7 +594,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>Fix with AI は何を送りますか。</summary>
-          <div class="faq-body">ビルドエラーでボタンを押したときだけ動きます。標準では Mac 上の Apple Intelligence で動き、何も送りません。代わりに Claude か OpenAI のアカウントを選ぶと、アプリが先に同意を確認し、そのあとエラー周辺の行、前後の文脈、文書のプリアンブルをそのプロバイダーへ送ります。修正は diff で表示され、承認するまで何も変わりません。</div>
+          <div class="faq-body">ビルドエラーでボタンを押したときだけ動きます。標準では、お使いの Mac が対応していれば Mac 上の Apple Intelligence で動き、何も送りません。対応しているのは、macOS 26 以降で Apple Intelligence をオンにした Apple シリコンの Mac です。そうでない場合は、サインイン済みの Claude アカウントか、追加した OpenAI のキーを使います。代わりに Claude か OpenAI のアカウントを選ぶと、アプリが先に同意を確認し、そのあとエラー周辺の行、前後の文脈、文書のプリアンブルをそのプロバイダーへ送ります。修正は diff で表示され、承認するまで何も変わりません。</div>
         </details>
       </div>
     </section>

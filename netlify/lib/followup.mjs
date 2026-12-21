@@ -41,6 +41,7 @@ export const FOLLOWUP_PRODUCTS = {
   "app-suite": "the Mac Suite",
   "bundle-2": "your Mac Suite bundle",
   "bundle-3": "your Mac Suite bundle",
+  "bundle-4": "your Mac Suite bundle",
 };
 
 /**

@@ -22,6 +22,7 @@ DEFAULT = {
     "dup_days": 21,
     "max_same_kind_streak": 3,
     "evergreen_top_n": 30,
+    "evergreen_app_weight": 0.85,     # fixed weight (0.5 to 1.0 scale) of a paid app's product page in the evergreen list
     "stats_days": 90,
     "exclude_paths": ["/blog/digest/", "/guides/", "/tools/", "/blog/"],
     # importance by kind: release > guide > blog > video > tool > evergreen

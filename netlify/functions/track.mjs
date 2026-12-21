@@ -20,9 +20,12 @@
  * other; no version, browser or device model), so a channel's Mac share can be read for the Mac-only apps.
  *
  * Per-tool counts (lib/tool-counts.mjs): a tool_use beacon from a /tools/<slug>/ page also bumps that tool's daily "runs"
- * counter. tool_outcome (m: ok|error|limit), offer_view and offer_click (m: moderntex|tapefolio|outbound-veil|vitae|nee|suite)
+ * counter. tool_outcome (m: ok|limit|user_input|server, or the older error), offer_view and offer_click (m: moderntex|tapefolio|outbound-veil|vitae|nee|modernpaper|lenscrib|suite)
  * are counted per day and tool and nothing else is kept: no event record is written for them. The slug comes from the
- * page path and must be an allowlisted tool directory; a bad slug or meta drops the event. Honors Do Not Track. Best-effort: returns 204 even on an
+ * page path and must be an allowlisted tool directory; a bad slug or meta drops the event.
+ *
+ * Behaviour batches (t: "bx", one per page view, up to MAX_BX_BYTES) go to behaviourBatch: counts per page and day in the
+ * "behaviour" store (lib/behaviour.mjs), never an event record, visitor code or country. Honors Do Not Track. Best-effort: returns 204 even on an
  * internal hiccup so analytics never breaks a page.
  */
 
@@ -30,6 +33,8 @@ import { getStore } from "@netlify/blobs";
 import { createHash, randomUUID } from "node:crypto";
 import { toolSlugFromPath, countField, bumpToolCount } from "../lib/tool-counts.mjs";
 import { visitorId } from "../lib/visitor.mjs";
+import { eventV2, noteWriteFailure, APP_SLUGS_ALL } from "../lib/app-events.mjs";
+import { STORE as BX_STORE, MAX_BX_BYTES, PAGE_HOSTS, normalizePath, sanitizeBatch, recordBatch } from "../lib/behaviour.mjs";
 
 const BOT_RE = /bot|spider|crawl|slurp|bingpreview|headless|lighthouse|preview|facebookexternalhit|embedly/i;
 
@@ -38,6 +43,26 @@ const BOT_RE = /bot|spider|crawl|slurp|bingpreview|headless|lighthouse|preview|f
 export const MAX_BODY_BYTES = 2048;
 export const DAILY_EVENT_LIMIT = 500;
 const TYPE_RE = /^[a-z0-9_]{1,32}$/;
+
+// The anonymous counts a copy of a Purplelink Mac app sends (ModernTex approved 2026-12-08; every app, Ben 2026-12-18:
+// "add the launch and trial events to ModernPaper and all of our applications, always"). Each is the event and
+// "<app>:<version>", nothing else; the app's TrialPing and the privacy page (#app-trial-counts) describe them.
+//   app_first_launch  once, in the launch that starts the trial (or the first launch of an app without a trial)
+//   app_trial_end     once, the first time the app finds its trial over
+//   app_trial_screen  at most once a UTC day while the expired-trial screen is shown (ModernTex)
+//   app_locked        at most once a UTC day, when a feature that needs a key is tried without one after the trial
+//   app_buy_click     at most once a UTC day, when Buy is pressed in the app
+// Stored with host "app", no path, no visitor hash and no country, so they never mix with page traffic. Any other app_
+// type, an app not listed here, or a malformed version is dropped (a build that sends an id gets 400 for it).
+// A build that sends `id` and `at` (schema version 2) is stored once per id under ev2/ (lib/app-events.mjs); builds from
+// before ids keep ev/ and are stored with legacy: true. docs/app-trial-counts.md is the contract.
+export const APP_EVENTS = new Set(["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click"]);
+export const APP_SLUGS = APP_SLUGS_ALL;
+export const APP_META_RE = new RegExp(`^(?:${APP_SLUGS.join("|")}):[A-Za-z0-9.-]{1,24}$`);
+export function appRecord(b, now = Date.now()) {
+  if (!b || !APP_EVENTS.has(b.t) || typeof b.m !== "string" || !APP_META_RE.test(b.m)) return null;
+  return { type: b.t, meta: b.m, host: "app", path: "", ts: now };
+}
 
 // Under this many milliseconds on the page with no press, key or scroll first: not a person reading a product page.
 export const SUSPECT_DWELL_MS = 1500;
@@ -86,6 +111,41 @@ export function countryCode(request, context) {
   return /^[A-Za-z]{2}$/.test(code) ? code.toUpperCase() : "";
 }
 
+// Daily per-IP cap shared by every beacon type. The key holds a hash of the IP, never the IP. True when over the cap.
+async function overDailyCap(ip, day) {
+  try {
+    const rl = getStore("rate-limits");
+    const key = `rl:track:${day}:${createHash("sha256").update(ip).digest("hex").slice(0, 16)}`;
+    const count = parseInt((await rl.get(key)) || "0", 10) || 0;
+    if (count >= DAILY_EVENT_LIMIT) return true;
+    await rl.set(key, String(count + 1));
+  } catch (_) { /* limiter unavailable: record it */ }
+  return false;
+}
+
+/**
+ * A behaviour batch: purplelink.llc pages only, counted into the day's record for that page and nothing else is kept
+ * (no event record, visitor code, country or time). The country and the Sec-GPC header are read only to drop cursor
+ * cells (lib/behaviour.mjs, NO_CURSOR_COUNTRIES).
+ */
+async function behaviourBatch(b, request, context) {
+  const host = String(b.h || "").toLowerCase();
+  const path = normalizePath(b.p);
+  if (!PAGE_HOSTS.has(host) || !path) return new Response(null, { status: 204 });
+  const batch = sanitizeBatch(b.v, { country: countryCode(request, context), gpc: request.headers.get("sec-gpc") === "1" });
+  if (!batch) return new Response(null, { status: 204 });
+  const ip = request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "unknown";
+  const day = new Date().toISOString().slice(0, 10);
+  if (await overDailyCap(ip, day)) return new Response(null, { status: 204 });
+  try {
+    // Strong reads: one page view can send two batches seconds apart, and a stale read would overwrite the first.
+    await recordBatch(getStore({ name: BX_STORE, consistency: "strong" }), day, path, batch);
+  } catch (err) {
+    console.error("track: behaviour write failed:", String(err).slice(0, 200));
+  }
+  return new Response(null, { status: 204 });
+}
+
 export default async function handler(request, context) {
   if (request.method !== "POST") {
     return new Response("", { status: 405 });
@@ -98,18 +158,63 @@ export default async function handler(request, context) {
     return new Response(null, { status: 204 });
   }
 
+  // A behaviour batch ("bx", see lib/behaviour.mjs) may be up to MAX_BX_BYTES; every other beacon keeps MAX_BODY_BYTES.
   const declared = parseInt(request.headers.get("content-length") || "0", 10);
-  if (declared > MAX_BODY_BYTES) return new Response(null, { status: 204 });
+  if (declared > MAX_BX_BYTES) return new Response(null, { status: 204 });
   let b;
   try {
     const raw = await request.text();
-    if (raw.length > MAX_BODY_BYTES) return new Response(null, { status: 204 });
+    if (raw.length > MAX_BX_BYTES) return new Response(null, { status: 204 });
     b = JSON.parse(raw);
+    if ((raw.length > MAX_BODY_BYTES || declared > MAX_BODY_BYTES) && !(b && b.t === "bx")) return new Response(null, { status: 204 });
   } catch (_) {
     return new Response(null, { status: 204 });
   }
   if (!b || typeof b !== "object" || Array.isArray(b)) return new Response(null, { status: 204 });
   if (b.t != null && (typeof b.t !== "string" || !TYPE_RE.test(b.t))) return new Response(null, { status: 204 });
+
+  if (b.t === "bx") return behaviourBatch(b, request, context);
+
+  // App counts: own record shape (see appRecord), same per-IP daily cap, never a visitor hash or country.
+  // Answers (lib/app-events.mjs): a build that sends `id` gets 400 for a request that can never succeed (it must not retry)
+  // and 503 + Retry-After when storage failed; 204 only after the write. A build from before ids (shipped ModernTex,
+  // ModernPaper and others) treats every non-2xx as "retry next launch", so it keeps 204 for a payload it could never fix
+  // and for the per-IP cap (a 429 would start a retry storm), and gets 503 only for a storage failure, which is what it
+  // should retry. The cap is 204 for both.
+  if (typeof b.t === "string" && b.t.startsWith("app_")) {
+    const appRec = appRecord(b);
+    const v2 = b.id !== undefined;
+    if (v2 && typeof b.id !== "string") return new Response(null, { status: 400 });
+    if (!appRec) return new Response(null, { status: v2 ? 400 : 204 });
+    let v2rec = null;
+    if (v2) {
+      v2rec = eventV2(b, appRec);
+      if (!v2rec.ok) return new Response(JSON.stringify({ error: v2rec.reason }), { status: 400, headers: { "content-type": "application/json" } });
+    }
+    const appIp = request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "unknown";
+    const appDay = new Date(appRec.ts).toISOString().slice(0, 10);
+    try {
+      const rl = getStore("rate-limits");
+      const key = `rl:track:${appDay}:${createHash("sha256").update(appIp).digest("hex").slice(0, 16)}`;
+      const count = parseInt((await rl.get(key)) || "0", 10) || 0;
+      if (count >= DAILY_EVENT_LIMIT) return new Response(null, { status: 204 });
+      await rl.set(key, String(count + 1));
+    } catch (_) { /* limiter unavailable: record the count */ }
+    const unavailable = () => new Response(null, { status: 503, headers: { "retry-after": "3600" } });
+    try {
+      const store = getStore("analytics");
+      if (v2rec) {
+        // Idempotent: the same id is the same key. An existing record is left alone so its receipt time stays the first one.
+        if (!(await store.get(v2rec.key, { type: "json" }))) await store.setJSON(v2rec.key, v2rec.rec);
+      } else {
+        await store.setJSON(`ev/${appDay}/${appRec.ts}-${randomUUID().slice(0, 8)}`, { ...appRec, legacy: true });
+      }
+    } catch (err) {
+      await noteWriteFailure(v2rec ? "app event (v2)" : "app event (legacy)", err);
+      return unavailable();
+    }
+    return new Response(null, { status: 204 });
+  }
 
   const type = clip(b.t || "pageview", 32);
   const path = clip(b.p || "/", 200);

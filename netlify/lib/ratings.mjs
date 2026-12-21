@@ -14,9 +14,54 @@ export const DAILY_REPORT_CAP = 1500;
 export function expected(player, puzzle) { return 1 / (1 + Math.pow(10, (puzzle - player) / 400)); }
 export function kFactor(n, r) { return n < 20 ? 48 : n < 60 ? 32 : r >= 2400 ? 16 : 24; }
 
-/** score is 0 to 1. Returns the new rating (rounded, clamped) and the change. */
-export function nextRating(rec, puzzleRating, score) {
-  const r = rec.r, k = kFactor(rec.n, r);
+// ---- Glicko-2, for Chess Puzzles (2026-12-03). Each puzzle is one rating period, as on Lichess. The rating moves a lot
+// while the deviation (rd) is high and settles as it falls. Records from before carry no rd; rdFor() gives them one
+// from how many puzzles they have played, so nobody's rating jumps when this ships.
+export const GLICKO = { scale: 173.7178, tau: 0.5, rd0: 200, rdMin: 50, rdMax: 350, vol0: 0.06, puzzleRd: 75 };
+export function rdFor(rec) {
+  if (Number.isFinite(rec.rd)) return Math.min(GLICKO.rdMax, Math.max(GLICKO.rdMin, rec.rd));
+  return Math.max(60, Math.round(GLICKO.rd0 * Math.pow(0.95, rec.n || 0)));
+}
+/** One Glicko-2 rating period against `games` ([{ r, rd, s }]). Returns the new rating (unrounded, in `exact`), deviation
+ *  and volatility. Puzzles pass one game; netlify/tests/ratings.test.mjs checks Glickman's three-game example. */
+export function glicko2(r, rd, vol, games, opts = {}) {
+  const S = GLICKO.scale, mu = (r - 1500) / S, phi = rd / S;
+  const terms = games.map((x) => {
+    const phiJ = x.rd / S, g = 1 / Math.sqrt(1 + 3 * phiJ * phiJ / (Math.PI * Math.PI));
+    return { g, E: 1 / (1 + Math.exp(-g * (mu - (x.r - 1500) / S))), s: x.s };
+  });
+  const v = 1 / terms.reduce((acc, t) => acc + t.g * t.g * t.E * (1 - t.E), 0);
+  const sum = terms.reduce((acc, t) => acc + t.g * (t.s - t.E), 0);
+  const delta = v * sum;
+  // the new volatility, by the Illinois method (Glickman 2013, step 5)
+  const a = Math.log(vol * vol), tau = opts.tau || GLICKO.tau, eps = 1e-6;
+  const f = (x) => { const ex = Math.exp(x), d = phi * phi + v + ex; return ex * (delta * delta - phi * phi - v - ex) / (2 * d * d) - (x - a) / (tau * tau); };
+  let A = a, B;
+  if (delta * delta > phi * phi + v) B = Math.log(delta * delta - phi * phi - v);
+  else { let k = 1; while (f(a - k * tau) < 0) k++; B = a - k * tau; }
+  let fA = f(A), fB = f(B);
+  for (let i = 0; i < 100 && Math.abs(B - A) > eps; i++) {
+    const C = A + (A - B) * fA / (fB - fA), fC = f(C);
+    if (fC * fB <= 0) { A = B; fA = fB; } else fA /= 2;
+    B = C; fB = fC;
+  }
+  const vol2 = Math.exp(A / 2);
+  const phiStar = Math.sqrt(phi * phi + vol2 * vol2);
+  const phi2 = 1 / Math.sqrt(1 / (phiStar * phiStar) + 1 / v);
+  const mu2 = mu + phi2 * phi2 * sum;
+  if (opts.raw) return { exact: 1500 + S * mu2, rd: S * phi2, vol: vol2 };
+  return { exact: 1500 + S * mu2, rd: Math.min(GLICKO.rdMax, Math.max(GLICKO.rdMin, S * phi2)), vol: Math.min(0.2, vol2) };
+}
+
+/** score is 0 to 1. Returns the new rating (rounded, clamped) and the change; chess also returns rd and vol. */
+export function nextRating(rec, puzzleRating, score, game) {
+  const r = rec.r;
+  if (game === "chess") {
+    const out = glicko2(r, rdFor(rec), Number.isFinite(rec.vol) ? rec.vol : GLICKO.vol0, [{ r: puzzleRating, rd: GLICKO.puzzleRd, s: score }]);
+    const nr = Math.min(MAX_RATING, Math.max(MIN_RATING, Math.round(out.exact)));
+    return { r: nr, delta: nr - r, rd: Math.round(out.rd * 10) / 10, vol: Math.round(out.vol * 1e5) / 1e5 };
+  }
+  const k = kFactor(rec.n, r);
   const raw = r + k * (score - expected(r, puzzleRating));
   const nr = Math.min(MAX_RATING, Math.max(MIN_RATING, Math.round(raw)));
   return { r: nr, delta: nr - r };
@@ -39,17 +84,12 @@ function replaySeason(pool, sport, idx, roster) {
   return replay(d, sport, idx, roster);
 }
 
-// ---- the daily sports games: Lockerlink, Gridlink and Under the Cap. One rated result per game per day. ----
-export const SPORTS_GAMES = ["lockerlink", "gridlink", "under-the-cap"];
+// ---- the daily sports games: Gridlink and Under the Cap. One rated result per game per day. ----
+export const SPORTS_GAMES = ["gridlink", "under-the-cap"];
+// Lockerlink moved to Circled Hoops on 2026-12-04: no new ratings are accepted; stored records and boards stay readable.
+export const RETIRED_RATED = ["lockerlink"];
 const GRID_PUZZLE = 1000, UNBEATEN_PUZZLE = 1100;
 
-/** A chain of par links is harder the longer par is. */
-export function lockerlinkPuzzleRating(par) { return 900 + 150 * par; }
-/** 1 for a clean par chain, less for each extra link, miss and hint; 0 when the player gave up. */
-export function lockerlinkScore({ won, par, links, misses, hints }) {
-  if (!won) return 0;
-  return Math.max(0.15, 1 - 0.15 * Math.max(0, links - par) - 0.05 * Math.min(misses, 10) - 0.08 * Math.min(hints, 5));
-}
 export function gridlinkScore({ filled }) { return filled / 9; }
 /** Win share above .450 counts, and the title is worth the last 15%. */
 export function unbeatenScore({ wins, games, champion }) {
@@ -66,13 +106,6 @@ export function checkSportsReport(game, b, days, nowIdx, pool = null) {
   const rot = days.rotation, sport = rot[((idx % rot.length) + rot.length) % rot.length];
   if (b.sport !== sport || String(b.id) !== `d${idx}`) return { ok: false, error: "unknown_puzzle" };
   const ms = Number(b.ms);
-  if (game === "lockerlink") {
-    const par = days[sport].par[Math.floor(idx / rot.length) % days[sport].par.length];
-    const won = b.won === true, links = intIn(b.links, 1, 60), misses = intIn(b.misses, 0, 500), hints = intIn(b.hints, 0, 500);
-    if (links === null || misses === null || hints === null) return { ok: false, error: "bad_result" };
-    if (won && (links < par || ms < 2000 * Math.max(1, links - 1))) return { ok: false, error: links < par ? "bad_result" : "too_fast" };
-    return { ok: true, id: `d${idx}`, puzzleRating: lockerlinkPuzzleRating(par), score: lockerlinkScore({ won, par, links, misses, hints }), solved: won };
-  }
   if (game === "gridlink") {
     const filled = intIn(b.filled, 0, 9);
     if (filled === null) return { ok: false, error: "bad_result" };
@@ -103,12 +136,13 @@ export function emptyRecord() {
 export function weekOf(dayIdx) { return Math.floor((dayIdx + 6) / 7); }
 
 /** Apply one finished puzzle to a record. `solved` drives the streak; returns { rec, delta }. */
-export function applyResult(rec, { puzzleRating, score, solved, dayIdx, dayKey }) {
+export function applyResult(rec, { puzzleRating, score, solved, dayIdx, dayKey, game }) {
   const next = { ...emptyRecord(), ...rec };
   const wk = weekOf(dayIdx);
   if (next.wk !== wk) { next.wk = wk; next.wr0 = next.r; next.wn = 0; }
   if (next.day !== dayKey) { next.day = dayKey; next.dn = 0; }
-  const { r, delta } = nextRating(next, puzzleRating, score);
+  const out = nextRating(next, puzzleRating, score, game), { r, delta } = out;
+  if (out.rd !== undefined) { next.rd = out.rd; next.vol = out.vol; }
   next.r = r; next.n += 1; next.wn += 1; next.dn += 1;
   if (solved) { next.w += 1; next.streak += 1; next.best = Math.max(next.best, next.streak); } else next.streak = 0;
   next.peak = Math.max(next.peak, r);
@@ -119,6 +153,7 @@ export function applyResult(rec, { puzzleRating, score, solved, dayIdx, dayKey }
 export function checkReport(game, b, chessIndex, sports = null, nowIdx = 0, pool = null) {
   const ms = Number(b.ms);
   if (!Number.isFinite(ms) || ms < 0 || ms > 6 * 3600 * 1000) return { ok: false, error: "bad_time" };
+  if (RETIRED_RATED.includes(game)) return { ok: false, error: "retired" };
   if (SPORTS_GAMES.includes(game)) return sports ? checkSportsReport(game, b, sports, nowIdx, pool) : { ok: false, error: "unknown_game" };
   if (game === "chess") {
     const id = String(b.id || "");

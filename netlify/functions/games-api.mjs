@@ -32,10 +32,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { safeEqual } from "../lib/auth.mjs";
 import { cleanData, cleanName, mergeData, percentile, dayIndexUTC, MAX_DATA_BYTES, SCORE_LIMITS, COMPLETION_GAMES, RANK_KEYS, BOARD_KEYS, boardKey, metricsOf, bucketMove, rankOf, upsertValueRow, upsertDayRow, histGet, DAY_BOARD_SIZE } from "../lib/games-logic.mjs";
-import { applyResult, boardRow, checkReport, DAILY_REPORT_CAP, SPORTS_GAMES, emptyRecord, publicNameOk, upsertRow, weekOf } from "../lib/ratings.mjs";
+import { applyResult, boardRow, checkReport, DAILY_REPORT_CAP, RETIRED_RATED, SPORTS_GAMES, emptyRecord, publicNameOk, upsertRow, weekOf } from "../lib/ratings.mjs";
 import CHESS_INDEX from "../lib/chess-index.json" with { type: "json" };
 import SPORTS_DAYS from "../lib/sports-days.json" with { type: "json" };
 import SPORTS_POOL from "../lib/sports-pool.json" with { type: "json" };
+import { readJson } from "../lib/body.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -90,7 +91,7 @@ async function sendLoginEmail(to, link, env, fetchFn) {
   }
 }
 
-const RATED = ["chess", "sudoku", ...SPORTS_GAMES];
+const RATED = ["chess", "sudoku", ...SPORTS_GAMES, ...RETIRED_RATED];      // retired boards stay readable; checkReport refuses new reports
 
 export function createHandler({ getStore: rawGetStore, env, fetchFn = (...a) => fetch(...a), now = () => Date.now(), chessIndex = CHESS_INDEX, sportsDays = SPORTS_DAYS, sportsPool = SPORTS_POOL }) {
   // Strong consistency everywhere: Netlify Blobs reads are otherwise allowed to be stale for up to a minute, and a session
@@ -289,7 +290,8 @@ export function createHandler({ getStore: rawGetStore, env, fetchFn = (...a) => 
     if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
     if (!origin) return json(403, { error: "forbidden_origin" });
     let b;
-    try { b = await request.json(); } catch (_) { return json(400, { error: "bad_json" }, origin); }
+    b = await readJson(request, 256 * 1024);
+    if (!b || typeof b !== "object") return json(400, { error: "bad_json" }, origin);
     const action = String(b.action || "");
 
     try {
@@ -478,13 +480,13 @@ export function createHandler({ getStore: rawGetStore, env, fetchFn = (...a) => 
         if (rec.lastId === rid || (rec.ids || []).includes(rid)) return json(200, { r: rec.r, delta: 0, n: rec.n, streak: rec.streak, peak: rec.peak, repeat: true }, origin);
         const today = new Date(now()).toISOString().slice(0, 10);
         if (rec.day === today && rec.dn >= DAILY_REPORT_CAP) return json(429, { error: "daily_limit" }, origin);
-        const out = applyResult(rec, { puzzleRating: checked.puzzleRating, score: checked.score, solved: checked.solved, dayIdx: dayIndexUTC(new Date(now())), dayKey: today });
+        const out = applyResult(rec, { puzzleRating: checked.puzzleRating, score: checked.score, solved: checked.solved, dayIdx: dayIndexUTC(new Date(now())), dayKey: today, game });
         out.rec.lastId = rid;
         if (SPORTS_GAMES.includes(game)) out.rec.ids = [...(rec.ids || []), rid].slice(-40);       // one rated result per daily puzzle
         recs[game] = out.rec;
         await ratings().setJSON(`r:${sess.acct}`, recs);
         if (account.public) await syncBoards(sess.acct, account, recs);
-        return json(200, { r: out.rec.r, delta: out.delta, n: out.rec.n, streak: out.rec.streak, peak: out.rec.peak, public: !!account.public }, origin);
+        return json(200, { r: out.rec.r, delta: out.delta, n: out.rec.n, streak: out.rec.streak, peak: out.rec.peak, rd: out.rec.rd, vol: out.rec.vol, public: !!account.public }, origin);
       }
       if (action === "set_public") {
         const on = !!b.on;

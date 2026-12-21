@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Not in outer par mode: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX error &#x27;Not in outer par mode&#x27; means: a real log excerpt, three usual causes (a figure or table inside a parbox or table cell, inside another float, or a starred float inside a minipage) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/not-in-outer-par-mode/">
+    <meta property="og:title" content="Not in outer par mode: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX error &#x27;Not in outer par mode&#x27; means: a real log excerpt, three usual causes (a figure or table inside a parbox or table cell, inside another float, or a starred float inside a minipage) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/not-in-outer-par-mode/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Not in outer par mode: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX error &#x27;Not in outer par mode&#x27; means: a real log excerpt, three usual causes (a figure or table inside a parbox or table cell, inside another float, or a starred float inside a minipage) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Not in outer par mode: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Not in outer par mode: what it means and how to fix it",
+      "description": "What the LaTeX error 'Not in outer par mode' means: a real log excerpt, three usual causes (a figure or table inside a parbox or table cell, inside another float, or a starred float inside a minipage) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/not-in-outer-par-mode/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/not-in-outer-par-mode/",
+      "inLanguage": "en",
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-15",
+      "dateModified": "2026-12-15",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why do I get Float(s) lost and not this error when the figure is in a minipage?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the runs for this page, a plain figure inside a minipage did not give \"Not in outer par mode\". The log ended with \"Float(s) lost\" at \\end{document} and no other error. A starred figure* in the same minipage did give \"Not in outer par mode\". Either way the float is inside a box, and the fix is the same: move it out."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does a figure inside center or itemize cause this?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not in the runs for this page. A figure inside a center environment and one inside an itemize list both compiled with no error."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens to the figure after the error?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "TeX's help text for the error says \"You've lost some text\". The float is not placed where you wrote it. Fix the first error, compile again and check that the figure and its caption are on the page."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Not in outer par mode",
+          "item": "https://purplelink.llc/latex-errors/not-in-outer-par-mode/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Not in outer par mode</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-15">December 15, 2026</time></p>
+        <p class="post-lede">A figure or table was started somewhere LaTeX cannot place it, such as inside a box or another float. TeX drops the float and often adds two more errors after it.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>Figures and tables are floats. LaTeX only lets you start one in the main flow of the page, called outer paragraph mode. Start one inside a box, a table cell or another float and TeX reports "Not in outer par mode". The float is dropped. In three of the four runs behind this page, TeX then added two more errors, which look unrelated.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers it. A figure sits inside a <code>\parbox</code>:</p>
+        <pre><code>\documentclass{article}
+\begin{document}
+\parbox{5cm}{
+\begin{figure}
+\centering
+A figure.
+\caption{Caption}
+\end{figure}
+}
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file reports:</p>
+        <pre><code>! LaTeX Error: Not in outer par mode.
+
+See the LaTeX manual or LaTeX Companion for explanation.
+Type  H &lt;return&gt;  for immediate help.
+ ...
+
+l.9 }
+
+You&#x27;ve lost some text.  Try typing  &lt;return&gt;  to proceed.
+If that doesn&#x27;t work, type  X &lt;return&gt;  to quit.</code></pre>
+        <p>The first line is the error. The <code>l.9</code> line is where TeX noticed, here the closing brace of the <code>\parbox</code>, not the <code>\begin{figure}</code> that started the trouble on line 4. The last two lines say the float was lost. In this run the log then went on to "Undefined control sequence", naming <code>\@xfloat</code> and <code>\color@vbox</code>, and "Missing number, treated as zero". Neither is a second mistake in your file. Fix the first error and both go. For what the second one means on its own, see <a href="/latex-errors/missing-number/">Missing number, treated as zero</a>.</p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the error, the After file does not.</p>
+        <h3>1. A float inside a \parbox or a table cell</h3>
+        <p>A <code>figure</code> or <code>table</code> inside <code>\parbox{...}{...}</code>, inside a cell of a <code>tabular</code>, or inside a <code>\multicolumn</code> gives the error. The error is reported late: at the end of the <code>\parbox</code> in the example above, and at the first line of text inside the float when the float sat in a table cell. Look upward from the <code>l.</code> line for the <code>\begin{figure}</code> or <code>\begin{table}</code>.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\parbox{5cm}{
+\begin{figure}
+...
+\end{figure}
+}
+% Not in outer par mode.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\parbox{5cm}{Text.}
+\begin{figure}
+...
+\end{figure}</code></pre>
+        <p>The same fix works for a table cell: put the <code>tabular</code> inside the <code>table</code>, not the other way round.</p>
+        <pre><code>\begin{table}
+\centering
+\begin{tabular}{c}
+Inner\\
+\end{tabular}
+\caption{Inner}
+\end{table}</code></pre>
+        <h3>2. A float inside another float</h3>
+        <p>A <code>figure</code> inside a <code>figure</code>, or a <code>table</code> inside a <code>table</code>, usually comes from pasting one block into another. Here TeX gave only the one error, on the line after the inner <code>\begin{figure}</code>, and no cascade. Make them two floats.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\begin{figure}
+\centering
+\begin{figure}
+\centering
+A figure.
+\caption{Caption}
+\end{figure}
+\caption{Outer}
+\end{figure}
+% Not in outer par mode.   (l.6)</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\begin{figure}
+\centering
+A figure.
+\caption{Caption}
+\end{figure}
+\begin{figure}
+\centering
+A figure.
+\caption{Caption}
+\end{figure}</code></pre>
+        <p>If you wanted two images side by side under one caption, put two <code>minipage</code> environments inside one <code>figure</code>. That compiled with no error in my test:</p>
+        <pre><code>\begin{figure}
+\centering
+\begin{minipage}{0.45\textwidth}
+\centering
+Left part.
+\end{minipage}
+\begin{minipage}{0.45\textwidth}
+\centering
+Right part.
+\end{minipage}
+\caption{Two parts side by side}
+\end{figure}</code></pre>
+        <h3>3. A starred float inside a minipage</h3>
+        <p>A <code>figure*</code> or <code>table*</code> inside a <code>minipage</code> gave the error, with the same two errors after it. A plain <code>figure</code> inside a <code>minipage</code> did not: it compiled until the end of the document and then reported "Float(s) lost" and nothing else, so it is easy to miss. In both cases the float has to move outside the box.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\begin{minipage}{0.5\textwidth}
+\begin{figure*}
+...
+\end{figure*}
+\end{minipage}
+% Not in outer par mode.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\begin{minipage}{0.5\textwidth}
+Text.
+\end{minipage}
+\begin{figure*}
+...
+\end{figure*}</code></pre>
+        <p>A figure inside <code>center</code> or <code>itemize</code> did not give the error in my tests, so those are not the cause.</p>
+
+        <h2>How to find the line</h2>
+        <p>Read the <code>l.</code> line of the first error, then look upward for the nearest <code>\begin{figure}</code>, <code>\begin{table}</code> or their starred forms. Check what encloses it: a <code>\parbox</code>, a table cell, a <code>minipage</code> or another float. If you cannot see one, check whether a macro or an <code>\input</code> file wraps your text in a box.</p>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/missing-number/">Missing number, treated as zero</a>: one of the two errors that can follow this one.</li>
+          <li><a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>: the other error that can follow it.</li>
+          <li><a href="/latex-errors/environment-undefined/">LaTeX Error: Environment x undefined</a>: when the name after <code>\begin</code> is not defined.</li>
+        </ul>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Why do I get Float(s) lost and not this error when the figure is in a minipage?</summary><div class="faq-body">In the runs for this page, a plain figure inside a minipage did not give &quot;Not in outer par mode&quot;. The log ended with &quot;Float(s) lost&quot; at \end{document} and no other error. A starred figure* in the same minipage did give &quot;Not in outer par mode&quot;. Either way the float is inside a box, and the fix is the same: move it out.</div></details>
+        <details><summary>Does a figure inside center or itemize cause this?</summary><div class="faq-body">Not in the runs for this page. A figure inside a center environment and one inside an itemize list both compiled with no error.</div></details>
+        <details><summary>What happens to the figure after the error?</summary><div class="faq-body">TeX&#x27;s help text for the error says &quot;You&#x27;ve lost some text&quot;. The float is not placed where you wrote it. Fix the first error, compile again and check that the figure and its caption are on the page.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:not-in-outer-par-mode:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:not-in-outer-par-mode:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

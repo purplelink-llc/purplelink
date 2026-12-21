@@ -169,6 +169,7 @@ test("streakAtRisk: alive, not yet played today, streak of two or more", () => {
     quadlink: { stats: { streak: 1, last: 9 } },                                         // too short
     crossword: { stats: { streak: 5, last: 10 }, today: { idx: 10, done: true } },       // already played today
     "daily-photo": { stats: { streak: 6, last: 7 } },                                    // streak already broken
+    lockerlink: { stats: { streak: 9, last: 9 } },                                       // moved to Circled Hoops: never reminded
   };
   assert.deepEqual(streakAtRisk(data, 10).map((r) => r.game), ["linkle", "daily-five"]);
 });

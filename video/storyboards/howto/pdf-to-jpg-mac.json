@@ -1,0 +1,102 @@
+{
+ "id": "howto-pdf-to-jpg-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "PDF to JPG on Mac gives you only one page (how to export the pages as images)",
+ "short_title": "Your PDF to JPG only kept page one",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/can-i-convert-a-pdf-document-to-jpeg.312714/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && cp \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-to-jpg-mac/field report.pdf\" report.pdf && osascript -l JavaScript -e 'ObjC.import(\"PDFKit\");function run(a){return \"pages: \"+$.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0])).pageCount}' \"$PWD/report.pdf\" && sips -s format jpeg report.pdf --out report.jpg >/dev/null && ls *.jpg",
+    "output": "pages: 4\nreport.jpg"
+   },
+   {
+    "cmd": "grep -a -o 'Export Pages as Images' /Applications/ModernPaper.app/Contents/MacOS/ModernPaper | head -1",
+    "output": "Export Pages as Images"
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-07 on the Mac mini under /bin/zsh, re-run the same way by scripts/howto_gate.py. Run 1 copies the invented four-page fixture video/howto/fixtures/modernpaper/pdf-to-jpg-mac/field report.pdf (made with macOS cupsfilter from invented text; no author or user metadata) into a temporary folder, counts its pages with PDFKit, converts it with macOS sips to JPEG, and lists the JPEGs: one file, page one. Preview's own Export was not clicked (no GUI automation of Preview); the one-page-at-a-time claim rests on the MacRumors thread, where the original poster says Preview converts only one page at a time. A free route exists (Automator's Render PDF Pages as Images action is on this Mac), so the video does not say the Mac cannot do it; it says Preview's Export and sips make one picture. Run 2 reads the menu title Export Pages as Images from the shipped ModernPaper 1.1.0 binary in /Applications (CFBundleShortVersionString 1.1.0); the 1.1.0 release notes say Export as PNG, JPEG or TIFF images, and the live page says Export as an editable Word document or as images. Captures: the screen was locked at run time (CGSSessionScreenIsLocked true), so background window captures failed; both pictures are real ModernPaper 1.1.0 window captures of an invented sample paper from the live page (site/assets/modernpaper-screens/pages-1920.webp and hero-1920.webp), cropped to 1800x1012 from the top. The export's result was not produced here (menus need a key window), so there is no check scene for ModernPaper. Sources: the Apple Community threads in the topic bank all redirected to support.apple.com (site-wide, also an unrelated thread) or answered 502 on mirrors on 2026-12-07, so the MacRumors thread replaces them for this video."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF to JPG",
+   "title": "One PDF, one JPEG?",
+   "sub": "Only the first page came out.",
+   "narration": "You turned a PDF into JPEG pictures on your Mac, and only one page came out. The rest of the document is missing.",
+   "img": "video/assets/howto/modernpaper/pdf-to-jpg-mac/pages.jpg"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "pages: 4",
+    "$ sips -s format jpeg report.pdf --out report.jpg",
+    "$ ls *.jpg",
+    "report.jpg"
+   ],
+   "narration": "Here is a four-page report. The Mac's own image tool, sips, converts it to JPEG, and you get one file. It holds page one. The other three pages are left out."
+  },
+  {
+   "type": "cause",
+   "text": "A JPEG holds one picture. A PDF holds many pages, so each page needs its own file.",
+   "narration": "A JPEG holds a single picture, and a PDF can hold hundreds of pages. Preview's Export and the sips tool each make one picture from one page, so every other page is left behind unless you save it as its own file."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "File > Export Pages as Images",
+    "Choose JPEG, PNG or TIFF"
+   ],
+   "ui": "Preview's Export saves one page at a time.",
+   "narration": "Preview's Export saves one page at a time. In ModernPaper, open the PDF and choose File, Export Pages as Images, then pick JPEG, PNG or TIFF."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Export a PDF as images or as an editable Word document. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/pdf-to-jpg-mac/hero.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. It exports a PDF as images or as an editable Word document, and it runs on your Mac with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Only page 1?",
+   "before": "report.jpg",
+   "after": "File > Export Pages as Images"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "PDF to JPG\nonly page 1?",
+   "lines": [
+    "pages: 4",
+    "report.jpg"
+   ],
+   "hl": "report.jpg"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Export a PDF as images",
+   "img": "video/assets/howto/modernpaper/pdf-to-jpg-mac/pages.jpg",
+   "zoom": 1.3,
+   "pos": "0% 0%"
+  }
+ }
+}

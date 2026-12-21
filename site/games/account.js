@@ -4,9 +4,9 @@
   var G = window.PLGames, A = window.PLAch;
   if (!G || !A) return;
   var $ = function (id) { return document.getElementById(id); };
-  // The games retired on 2026-11-12 (the third field) show only for players who have finished one.
-  var GAMES = [["linkle", "Linkle"], ["quadlink", "Quadlink"], ["crossword", "Crossword"], ["peaklink", "Peaklink"], ["lockerlink", "Lockerlink"],
-    ["daily-five", "Daily Five", 1], ["daily-photo", "Daily Photo", 1], ["daily-chess", "Daily Chess", 1], ["sudoku", "Sudoku", 1], ["landlink", "Landlink", 1], ["atomlink", "Atomlink", 1], ["prizelink", "Prizelink", 1], ["citylink", "Citylink", 1], ["codelink", "Codelink", 1], ["thinkerlink", "Thinkerlink", 1], ["riverlink", "Riverlink", 1], ["wildlink", "Wildlink", 1], ["gridlink", "Gridlink", 1], ["under-the-cap", "Under the Cap", 1], ["tanklink", "Tanklink", 1]];
+  // The games retired on 2026-11-12, and Lockerlink on 2026-12-04 (the third field) show only for players who have finished one.
+  var GAMES = [["linkle", "Linkle"], ["quadlink", "Quadlink"], ["crossword", "Crossword"], ["peaklink", "Peaklink"],
+    ["daily-five", "Daily Five", 1], ["daily-photo", "Daily Photo", 1], ["daily-chess", "Daily Chess", 1], ["sudoku", "Sudoku", 1], ["landlink", "Landlink", 1], ["atomlink", "Atomlink", 1], ["prizelink", "Prizelink", 1], ["citylink", "Citylink", 1], ["codelink", "Codelink", 1], ["thinkerlink", "Thinkerlink", 1], ["riverlink", "Riverlink", 1], ["wildlink", "Wildlink", 1], ["gridlink", "Gridlink", 1], ["under-the-cap", "Under the Cap", 1], ["tanklink", "Tanklink", 1], ["lockerlink", "Lockerlink", 1]];
 
   function msg(t) { $("ac-msg").textContent = t || ""; }
   function fmt(sec) { var m = Math.floor(sec / 60), s = sec % 60; return m + ":" + (s < 10 ? "0" : "") + s; }

@@ -1,0 +1,118 @@
+{
+ "errorcode": 0,
+ "msg": "Webservice Succeeds",
+ "data": {
+  "hitCount": 145,
+  "oppHits": [
+   {
+    "id": "364026",
+    "number": "DE-FOA-0003577",
+    "title": "Silcon Carbide Cladding Lead Test Rod Development-Phase 1",
+    "agencyCode": "DOE-ID",
+    "agency": "Idaho Field Office",
+    "openDate": "10/05/2026",
+    "closeDate": "12/07/2026",
+    "oppStatus": "posted",
+    "docType": "synopsis",
+    "cfdaList": [
+     "81.121"
+    ]
+   },
+   {
+    "id": "359695",
+    "number": "PAR-27-075",
+    "title": "CCRP Initiative: Promoting a Basic Understanding of Chemical Threats to Skin (R01 Clinical Trial Not Allowed)",
+    "agencyCode": "HHS-NIH11",
+    "agency": "National Institutes of Health",
+    "openDate": "05/04/2026",
+    "closeDate": "11/05/2028",
+    "oppStatus": "posted",
+    "docType": "synopsis",
+    "cfdaList": [
+     "93.855",
+     "93.279",
+     "93.846"
+    ]
+   },
+   {
+    "id": "360368",
+    "number": "PA-26-001",
+    "title": "Administrative Supplements to Existing NIH Grants and Cooperative Agreements (Parent Admin Supp Clinical Trial Optional)",
+    "agencyCode": "HHS-NIH11",
+    "agency": "National Institutes of Health",
+    "openDate": "11/26/2025",
+    "closeDate": "11/30/2028",
+    "oppStatus": "posted",
+    "docType": "synopsis",
+    "cfdaList": [
+     "93.172",
+     "93.307",
+     "93.396",
+     "93.394",
+     "93.233",
+     "93.395",
+     "93.853",
+     "93.865",
+     "93.846",
+     "93.273",
+     "93.351",
+     "93.242",
+     "93.ECH",
+     "93.113",
+     "93.142",
+     "93.840",
+     "93.279",
+     "93.372",
+     "93.859",
+     "93.173",
+     "93.393",
+     "93.837",
+     "93.121",
+     "93.143",
+     "93.361",
+     "93.313",
+     "93.399",
+     "93.310",
+     "93.839",
+     "93.213",
+     "93.350",
+     "93.879",
+     "93.855",
+     "93.866",
+     "93.867",
+     "93.847",
+     "93.989",
+     "93.286",
+     "93.838"
+    ]
+   },
+   {
+    "id": "1",
+    "number": "X",
+    "title": "Past call",
+    "agency": "A",
+    "openDate": "01/01/2020",
+    "closeDate": "01/02/2020",
+    "oppStatus": "posted"
+   },
+   {
+    "id": "2",
+    "number": "Y",
+    "title": "Forecast only",
+    "agency": "A",
+    "openDate": "",
+    "closeDate": "",
+    "oppStatus": "forecasted"
+   },
+   {
+    "id": "3",
+    "number": "TEST-1",
+    "title": "SBIR Phase I: cybersecurity software for small business",
+    "agency": "Test Agency",
+    "openDate": "11/01/2026",
+    "closeDate": "03/04/2027",
+    "oppStatus": "posted"
+   }
+  ]
+ }
+}

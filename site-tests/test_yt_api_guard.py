@@ -66,6 +66,7 @@ class FakeService:
         self.updates = []
         self.thumbs = []
         self.privacy = "public"      # what videos.list reports; insert and update change it
+        self.update_errors = []      # raised by videos.update, one per call, before it succeeds
 
     def channels(self):
         svc = self
@@ -110,8 +111,13 @@ class FakeService:
             def update(self, **kw):
                 svc.calls.append(("videos.update", kw))
                 svc.updates.append(kw)
-                svc.privacy = kw["body"]["status"]["privacyStatus"]
-                return Exec(lambda: {})
+
+                def run():
+                    if svc.update_errors:
+                        raise svc.update_errors.pop(0)
+                    svc.privacy = kw["body"]["status"]["privacyStatus"]
+                    return {}
+                return Exec(run)
         return V()
 
     def thumbnails(self):
@@ -146,9 +152,10 @@ class GuardCase(unittest.TestCase):
 
     def up(self, svc, channel="pixelhearth", kind="ambient", title="A title", **kw):
         kw.setdefault("notify", lambda m, title="": self.notes.append(m))
+        kw.setdefault("sleep", lambda s: None)
         return g.guarded_upload(channel, kind, self.video, title, registry=self.registry, service=svc,
                                 lock_path=self.dir / "lock", media_factory=lambda p, mt, **k: ("media", str(p), mt),
-                                sleep=lambda s: None, **kw)
+                                **kw)
 
 
 class Registry(GuardCase):
@@ -169,7 +176,7 @@ class Registry(GuardCase):
         self.assertIs(r["purplelink"]["confirmed"], True)
         self.assertIn("confirmed", r["pixelhearth"])
         self.assertEqual(r["pixelhearth"]["kinds"], ["ambient", "photo-quiz"])
-        self.assertEqual(r["purplelink"]["kinds"], ["howto", "howto-short", "product", "tutorial", "latex"])
+        self.assertEqual(r["purplelink"]["kinds"], ["howto", "howto-short", "product", "tutorial", "latex", "experiment-short"])
         self.assertEqual(r["pixelhearth"]["default_category"], "10")
         self.assertEqual(r["purplelink"]["default_category"], "28")
         self.assertNotEqual(r["pixelhearth"]["id"], PL_REAL)
@@ -378,6 +385,31 @@ class Uploading(GuardCase):
         svc.playlistItems = late
         self.assertEqual(self.up(svc)["id"], "GHOST000001")
 
+    def test_a_transient_forbidden_on_make_public_is_retried(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("HttpError 403 forbidden"), Exception("HttpError 403 forbidden")]
+        waits = []
+        r = self.up(svc, privacy="public", sleep=waits.append)
+        self.assertEqual(r["privacy"], "public")
+        self.assertEqual(len(svc.updates), 3)
+        self.assertEqual(waits.count(g.PUBLISH_WAIT_SECONDS), 1)
+        self.assertEqual(waits.count(g.PUBLISH_WAIT_SECONDS * 2), 1)
+
+    def test_a_persistent_forbidden_still_fails_and_leaves_it_private(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("HttpError 403 forbidden")] * g.PUBLISH_RETRIES
+        with self.assertRaises(Exception):
+            self.up(svc, privacy="public")
+        self.assertEqual(len(svc.updates), g.PUBLISH_RETRIES)
+        self.assertEqual(svc.privacy, "private")
+
+    def test_a_quota_error_on_make_public_is_not_retried(self):
+        svc = FakeService()
+        svc.update_errors = [Exception("quotaExceeded")]
+        with self.assertRaises(Exception):
+            self.up(svc, privacy="public")
+        self.assertEqual(len(svc.updates), 1)
+
     def test_quota_errors_raise_the_cap_error(self):
         svc = FakeService(insert_error=Exception("The request cannot be completed because you have exceeded your quota. quotaExceeded"))
         with self.assertRaises(g.UploadCapError):
@@ -440,14 +472,18 @@ class Login(GuardCase):
         def to_json(self):
             return '{"refresh_token": "r"}'
 
-    def run_login(self, found, registry=None):
+    def run_login(self, found, registry=None, extra=()):
         reg = registry or {"pixelhearth": dict(self.registry["pixelhearth"], token=str(self.dir / "tok" / "t.json"))}
         secret = self.dir / "secret.json"
         secret.write_text("{}")
         svc = FakeService(mine_items=found)
         out, err = io.StringIO(), io.StringIO()
+        self.scopes = None
+        def flow(s, scopes):
+            self.scopes = list(scopes)
+            return self.Creds()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            rc = login.main(["--channel", "pixelhearth"], registry=reg, flow=lambda s, scopes: self.Creds(),
+            rc = login.main(["--channel", "pixelhearth", *extra], registry=reg, flow=flow,
                             build=lambda c: svc, secret=secret)
         return rc, out.getvalue(), err.getvalue(), Path(reg["pixelhearth"]["token"])
 
@@ -466,6 +502,14 @@ class Login(GuardCase):
         self.assertEqual(oct(tp.stat().st_mode & 0o777), "0o600")
         self.assertEqual([p.name for p in tp.parent.iterdir()], ["t.json"])   # no temp file left
         self.assertIn("success", out)
+
+    def test_scopes_default_and_with_analytics(self):
+        self.run_login([{"id": PH, "snippet": {"title": "Pixel Hearth"}}])
+        self.assertEqual(self.scopes, g.SCOPES)
+        rc, _, _, _ = self.run_login([{"id": PH, "snippet": {"title": "Pixel Hearth"}}], extra=["--analytics"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.scopes, g.SCOPES + [login.ANALYTICS_SCOPE])
+        self.assertTrue(login.ANALYTICS_SCOPE.endswith("yt-analytics.readonly"))
 
     def test_two_channels_write_nothing(self):
         rc, _, _, tp = self.run_login([{"id": PH, "snippet": {"title": "a"}}, {"id": PL, "snippet": {"title": "b"}}])

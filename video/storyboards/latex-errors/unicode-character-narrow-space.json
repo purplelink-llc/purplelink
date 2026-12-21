@@ -1,0 +1,47 @@
+{
+ "id": "unicode-character-narrow-space",
+ "series": "latex-errors-long",
+ "title": "Fix Unicode character not set up, cause 3: spaces that look ordinary",
+ "source": "https://purplelink.llc/latex-errors/unicode-character/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause three: spaces that look ordinary.",
+   "tag": "Cause 3 of 3",
+   "caption": "A space you cannot see."
+  },
+  {
+   "narration": "The message prints a blank where the character should be. The code, U plus two oh two F, is the clue. A narrow no break space between a number and its unit raises one error each.",
+   "tag": "The log",
+   "caption": "The message shows a blank."
+  },
+  {
+   "narration": "Retype the space, or use the thin space that LaTeX has for this job.",
+   "tag": "The fix",
+   "caption": "12\\,kg"
+  },
+  {
+   "narration": "No errors in the log.",
+   "tag": "Result",
+   "caption": "The log is clean."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}

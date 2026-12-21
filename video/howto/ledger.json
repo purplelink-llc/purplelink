@@ -1209,5 +1209,782 @@
    "ok": true,
    "utm_content": "howto-pdf-black-box-text-still-there-reel"
   }
+ },
+ {
+  "slug": "howto-google-scholar-m-index-not-shown",
+  "app": "scholar-utility-belt",
+  "date": "2026-12-04",
+  "title": "No m-index on your Google Scholar profile on Mac (work it out in Terminal)",
+  "long_id": "xJ290OKZfJo",
+  "short_id": "gd-V9iqV578",
+  "link_arm": "A",
+  "link_utm_content": "howto-google-scholar-m-index-not-shown",
+  "short_utm_content": "howto-google-scholar-m-index-not-shown-short",
+  "affiliate": null,
+  "sources": [
+   "https://beckerguides.wustl.edu/authors/hindex",
+   "https://libguides.massgeneral.org/scholarly/metrics",
+   "https://guides.library.txstate.edu/impact/author-metrics"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "xJ290OKZfJo",
+    "caption_id": "AUieDab--t4SUzIK9mZAi5wKvEZbVgUFOQO_bGHpC4AZ5eJ62RbxnIy3"
+   },
+   "short": {
+    "video_id": "gd-V9iqV578",
+    "caption_id": "AUieDabNVWDLI8enQQhsxTyNn9KSPgOymxCQmVT7hePKa1HPrM-WAiwF"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-google-scholar-m-index-not-shown-reel"
+  }
+ },
+ {
+  "slug": "howto-invalid-utf8-byte-sequence-windows-1252",
+  "app": "moderntex",
+  "date": "2026-12-05",
+  "title": "Invalid UTF-8 byte sequence in LaTeX on Mac (convert the file to UTF-8 with iconv)",
+  "long_id": "Krxr8t6pjME",
+  "short_id": "0m498p9CBAI",
+  "link_arm": "A",
+  "link_utm_content": "howto-invalid-utf8-byte-sequence-windows-1252",
+  "short_utm_content": "howto-invalid-utf8-byte-sequence-windows-1252-short",
+  "affiliate": null,
+  "sources": [
+   "https://tug.org/pipermail/texhax/2021-May/025174.html",
+   "https://github.com/klatexformula/klatexformula/issues/61"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Krxr8t6pjME",
+    "caption_id": "AUieDaaBuDv9DPKsktNojiGCYEuygPZbU8pMUsyd2GJQ1KenGdMsKsr0"
+   },
+   "short": {
+    "video_id": "0m498p9CBAI",
+    "caption_id": "AUieDaZoc-kM4gBWrjpKdKcblihH-nYfShMUcSXXtGfXTGmoMAbbZwje"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-invalid-utf8-byte-sequence-windows-1252-reel"
+  }
+ },
+ {
+  "slug": "howto-xcode-deriveddata-taking-up-space",
+  "app": "legroom",
+  "date": "2026-12-07",
+  "title": "Xcode DerivedData taking up space on Mac (clear it safely with Xcode closed)",
+  "long_id": "lqIvMLwTNQ8",
+  "short_id": "q_Y3hz87k6A",
+  "link_arm": "A",
+  "link_utm_content": "howto-xcode-deriveddata-taking-up-space",
+  "short_utm_content": "howto-xcode-deriveddata-taking-up-space-short",
+  "affiliate": null,
+  "sources": [
+   "https://developer.apple.com/forums/thread/812408",
+   "https://developer.apple.com/forums/thread/81265"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "lqIvMLwTNQ8",
+    "caption_id": "AUieDaZH16Vglrl04XRONMcCZKURaSaAg0o8AXwJxwdm1cqp_5pMMhW4"
+   },
+   "short": {
+    "video_id": "q_Y3hz87k6A",
+    "caption_id": "AUieDaapHMLzowP4QJIqIuYq83XXr8Sd67I5TnbLAPjpF0j2cZ8sEWeA"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-xcode-deriveddata-taking-up-space-reel"
+  }
+ },
+ {
+  "slug": "howto-database-password-in-log-paste-to-chatgpt",
+  "app": "outbound-veil",
+  "date": "2026-12-08",
+  "title": "Database password in a log you paste into ChatGPT on Mac (hide it with grep and sed)",
+  "long_id": "bxxIZKpol_Y",
+  "short_id": "1rG_46FuK3g",
+  "link_arm": "A",
+  "link_utm_content": "howto-database-password-in-log-paste-to-chatgpt",
+  "short_utm_content": "howto-database-password-in-log-paste-to-chatgpt-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/brianc/node-postgres/issues/3145"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "bxxIZKpol_Y",
+    "caption_id": "AUieDaZeG2buN8SsR_BbDeDI5hc97z0x2E1cxkk2P64MrVSRslyV9QNy"
+   },
+   "short": {
+    "video_id": "1rG_46FuK3g",
+    "caption_id": "AUieDaafxH5XwlcPzlAQoB0WbhF-wHU9bUYEgc3Hv4NW80aqtcyOoeO5"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-database-password-in-log-paste-to-chatgpt-reel"
+  }
+ },
+ {
+  "slug": "howto-add-page-numbers-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-08",
+  "title": "Add page numbers to a PDF on Mac (Preview has no page number tool)",
+  "long_id": "k4ed5UGDtBY",
+  "short_id": "5F2HnjvB9o4",
+  "link_arm": "A",
+  "link_utm_content": "howto-add-page-numbers-pdf-mac",
+  "short_utm_content": "howto-add-page-numbers-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/any-good-software-to-add-page-number-to-pdf.1681008/",
+   "https://forums.macrumors.com/threads/adding-page-numbers-to-a-pdf.1167439/",
+   "https://forums.macrumors.com/threads/adding-page-number-to-a-pdf-file.660811/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "k4ed5UGDtBY",
+    "caption_id": "AUieDaZ7wrQNMBxUTjC2_747u6l9WwSAeYJlA6JAuXHLrLYNzXkrQXqg"
+   },
+   "short": {
+    "video_id": "5F2HnjvB9o4",
+    "caption_id": "AUieDabtcq2mE9jjJPoch5lckuevEzvwyuPqErqhhJoBergA9I4NR7aP"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-add-page-numbers-pdf-mac-reel"
+  }
+ },
+ {
+  "slug": "howto-not-in-outer-par-mode-figure-in-minipage",
+  "app": "moderntex",
+  "date": "2026-12-09",
+  "title": "Not in outer par mode on Mac (put the minipage inside the figure, not the other way round)",
+  "long_id": "3Le80-kGWQ0",
+  "short_id": "9awmLMpS4l0",
+  "link_arm": "A",
+  "link_utm_content": "howto-not-in-outer-par-mode-figure-in-minipage",
+  "short_utm_content": "howto-not-in-outer-par-mode-figure-in-minipage-short",
+  "affiliate": null,
+  "sources": [
+   "https://www.tug.org/pipermail/texhax/2006-November/007364.html",
+   "https://texwelt.de/fragen/2930/latex-error-not-in-outer-par-mode-wie-behebe-ich-den-fehler",
+   "https://groups.google.com/g/comp.text.tex/c/u_yE_7JaFt8"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "3Le80-kGWQ0",
+    "caption_id": "AUieDaaTeGeasm3d_W2JW1pinJ2R6LUoQHMdnR6LvcJ7VChzbH69OfPR"
+   },
+   "short": {
+    "video_id": "9awmLMpS4l0",
+    "caption_id": "AUieDaaBsrUngO_uVlRwkWxIoyKASeX1ZNXEIcuknnykpLCDvsjG2hXN"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-not-in-outer-par-mode-figure-in-minipage-reel"
+  }
+ },
+ {
+  "slug": "howto-pdf-to-word-mac",
+  "app": "modernpaper",
+  "date": "2026-12-09",
+  "title": "Convert a PDF to an editable Word document on Mac (Preview cannot export Word)",
+  "long_id": "8OQtesy_P3w",
+  "short_id": "w9nq1MGnDrg",
+  "link_arm": "A",
+  "link_utm_content": "howto-pdf-to-word-mac",
+  "short_utm_content": "howto-pdf-to-word-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/program-to-covert-pdf-to-word.709620/",
+   "https://forums.macrumors.com/threads/recommend-a-pdf-to-word-converter.1579771/",
+   "https://learn.microsoft.com/en-us/answers/questions/8171e2d5-80b2-47e4-8956-908b97789188/pdf-conversion-to-word-for-mac?forum=msoffice-all"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "8OQtesy_P3w",
+    "caption_id": "AUieDaZRAOFlQlMPrrz8pHibTZYu2Y_2FznVGf2sYWl6EOI2iy82qBCR"
+   },
+   "short": {
+    "video_id": "w9nq1MGnDrg",
+    "caption_id": "AUieDabdrJoM3WjBaN8ou_oW4v7jO2zYU7MYio9rO_R7OLPNekjV4Jit"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-pdf-to-word-mac-reel"
+  }
+ },
+ {
+  "slug": "howto-watermark-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-10",
+  "title": "Add a DRAFT or CONFIDENTIAL watermark to a PDF on Mac (Preview has no watermark tool)",
+  "long_id": "NzyEvLUPyDg",
+  "short_id": "fO7de5YYPK0",
+  "link_arm": "A",
+  "link_utm_content": "howto-watermark-pdf-mac",
+  "short_utm_content": "howto-watermark-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/pdf-file-editing.2332205/",
+   "https://www.macscripter.net/t/watermark-pdf/72387"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "NzyEvLUPyDg",
+    "caption_id": "AUieDaZvmLyJkj9dXkq31rsSq-f8l7LU-ArdyUat2em0KGEKwiD84Egw"
+   },
+   "short": {
+    "video_id": "fO7de5YYPK0",
+    "caption_id": "AUieDab860JUSfrHUeHao-warVPj8YUtLUP_AfzrXzrFFvF5NzUyhg34"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-watermark-pdf-mac-reel"
+  }
+ },
+ {
+  "slug": "howto-window-snaps-to-half-screen-when-dragged",
+  "app": "panely",
+  "date": "2026-12-11",
+  "title": "Window snaps to half the screen when you drag it on Mac (turn off edge tiling)",
+  "long_id": "k-p4rwr53GI",
+  "short_id": "98xpuv8p-yw",
+  "link_arm": "A",
+  "link_utm_content": "howto-window-snaps-to-half-screen-when-dragged",
+  "short_utm_content": "howto-window-snaps-to-half-screen-when-dragged-short",
+  "affiliate": null,
+  "sources": [
+   "https://tidbits.com/2024/11/08/how-to-tame-sequoias-window-tiling/",
+   "https://macreports.com/how-to-stop-windows-from-automatically-resizing-on-macos-sequoia/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "k-p4rwr53GI",
+    "caption_id": "AUieDaYmVeooq_WoQDlsX8nDdjXfKbnjWF3ZGi_szb0eeJiJlzFcbB7T"
+   },
+   "short": {
+    "video_id": "98xpuv8p-yw",
+    "caption_id": "AUieDaY2StLjqJWFGprux3CaMYJ8jxCOxEg-D8IVxKIPay4EnhE4d7Nn"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-window-snaps-to-half-screen-when-dragged-reel"
+  }
+ },
+ {
+  "slug": "howto-combine-files-into-one-pdf",
+  "app": "modernpaper",
+  "date": "2026-12-11",
+  "title": "Combine Word and Excel files into one PDF on Mac (Preview cannot open them)",
+  "long_id": "TNYKy7sUIdo",
+  "short_id": "5il4YPA0GNI",
+  "link_arm": "A",
+  "link_utm_content": "howto-combine-files-into-one-pdf",
+  "short_utm_content": "howto-combine-files-into-one-pdf-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/pdf-and-excel-word.2089673/",
+   "https://learn.microsoft.com/en-us/answers/questions/4855271/help-with-merging-multiple-word-documents-into-pdf",
+   "https://forums.macrumors.com/threads/best-way-to-mix-word-and-pdf-into-one-pdf.1674288/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "TNYKy7sUIdo",
+    "caption_id": "AUieDaY-9w3ftXzvTeHzAM2QrIi1gX4oxYd3_Nwp20kj40FH5FBohgcU"
+   },
+   "short": {
+    "video_id": "5il4YPA0GNI",
+    "caption_id": "AUieDaaFf2gn1j-uFSzEAqiPgF5zdLWdx_EGUFXJpTdtGQmuLZH00men"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-combine-files-into-one-pdf-reel"
+  }
+ },
+ {
+  "slug": "howto-app-not-showing-in-spotlight",
+  "app": "summonly",
+  "date": "2026-12-12",
+  "title": "App not showing up in Spotlight on Mac (reindex the Applications folder)",
+  "long_id": "gX-gxAVwNoo",
+  "short_id": "eALFPhPgt7Q",
+  "link_arm": "A",
+  "link_utm_content": "howto-app-not-showing-in-spotlight",
+  "short_utm_content": "howto-app-not-showing-in-spotlight-short",
+  "affiliate": null,
+  "sources": [
+   "https://discussions.apple.com/thread/256257105",
+   "https://discussions.apple.com/thread/255834181"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "gX-gxAVwNoo",
+    "caption_id": "AUieDaZrZ4FwEwDELtp57N72Zb57KhT7gV-AA0-c7zl3zRTzZlRrx33q"
+   },
+   "short": {
+    "video_id": "eALFPhPgt7Q",
+    "caption_id": "AUieDabXpJ9ixiE3EG74McZ62WRYGR0HYzxr7TA6WkiQt69LDhyAXiRI"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-app-not-showing-in-spotlight-reel"
+  }
+ },
+ {
+  "slug": "howto-compress-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-12",
+  "title": "PDF still too big after Reduce File Size in Preview on Mac (fit it under an upload limit)",
+  "long_id": "uWXR851L5sM",
+  "short_id": "9EupsObMyew",
+  "link_arm": "A",
+  "link_utm_content": "howto-compress-pdf-mac",
+  "short_utm_content": "howto-compress-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/reducing-file-size-for-pdf.905607/",
+   "https://forums.macrumors.com/threads/scanned-pdf-files-too-large.1305176/",
+   "https://forums.macrumors.com/threads/compressing-pdf-file.2258453/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "uWXR851L5sM",
+    "caption_id": "AUieDaZiaABVl2WTH-hVc4s99hThMWaCbzad7ziG_v7ACuiND-Ek-eQl"
+   },
+   "short": {
+    "video_id": "9EupsObMyew",
+    "caption_id": "AUieDaZfMGZuAw4dDJhoTRtTCFtjv8pxB2uYkAH0dKSr7erRBrMgmoAz"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-compress-pdf-mac-reel"
+  }
+ },
+ {
+  "slug": "howto-html-webpage-to-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-13",
+  "title": "Save an HTML file as a PDF on Mac (no filter for text/html)",
+  "long_id": "4_55LCglr10",
+  "short_id": "DwMu0mSu0XY",
+  "link_arm": "A",
+  "link_utm_content": "howto-html-webpage-to-pdf-mac",
+  "short_utm_content": "howto-html-webpage-to-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/import-to-html-pages-or.2216139/",
+   "https://forums.macrumors.com/threads/bulk-convert-html-files-to-pdf.1970762/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "4_55LCglr10",
+    "caption_id": "AUieDaZzDW_go_NElGOXCgDT1EwJzM8Llrg6hWK_6bYCS-LoqdTf03U9"
+   },
+   "short": {
+    "video_id": "DwMu0mSu0XY",
+    "caption_id": "AUieDabZiUNvF8b1lpg6WXG3d46SIkrxgDaLZwyil2BolE1zSBlRWets"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-html-webpage-to-pdf-mac-reel"
+  }
+ },
+ {
+  "slug": "howto-whisper-cli-model-file-not-found",
+  "app": "tapefolio",
+  "date": "2026-12-13",
+  "title": "whisper-cli model file not found on Mac (download a model, pass -m)",
+  "long_id": "HhzwfbZfzjY",
+  "short_id": "mWBlwav-z44",
+  "link_arm": "A",
+  "link_utm_content": "howto-whisper-cli-model-file-not-found",
+  "short_utm_content": "howto-whisper-cli-model-file-not-found-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/ggml-org/whisper.cpp/issues/2211",
+   "https://github.com/ggml-org/whisper.cpp/issues/2922"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "HhzwfbZfzjY",
+    "caption_id": "AUieDab9oHiyJPbKmgIJ-AepF1PK0P7VeDgbYjWUUaiOdWqORGXwnUKn"
+   },
+   "short": {
+    "video_id": "mWBlwav-z44",
+    "caption_id": "AUieDaYBned4aX7tYVEKQ2ekGjDjwalZKnJinIRUnGdin04S1Cl2gNiI"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-whisper-cli-model-file-not-found-reel"
+  }
+ },
+ {
+  "slug": "howto-natbib-author-undefined-citet-plain-style",
+  "app": "moderntex",
+  "date": "2026-12-14",
+  "title": "Citation shows (author?) with natbib on Mac (switch plain to plainnat)",
+  "long_id": "Ew_OwBoB0c8",
+  "short_id": "D8BslrAM40Q",
+  "link_arm": "A",
+  "link_utm_content": "howto-natbib-author-undefined-citet-plain-style",
+  "short_utm_content": "howto-natbib-author-undefined-citet-plain-style-short",
+  "affiliate": null,
+  "sources": [
+   "https://tug.org/pipermail/texhax/2011-March/016971.html",
+   "https://tug.org/pipermail/tex-live/2009-October/023145.html",
+   "https://www.tug.org/pipermail/tex-live/2009-November/023694.html"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Ew_OwBoB0c8",
+    "caption_id": "AUieDabDGvXbQOr2RftFv7kWhsVzBSVyuYPdv2mtVMho8h0LRT0t2u4T"
+   },
+   "short": {
+    "video_id": "D8BslrAM40Q",
+    "caption_id": "AUieDaa-5bEEZy9EbwAuKNkHmCpky3_n0f1l7JL6OmG5dT5hHbEdeee4"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-natbib-author-undefined-citet-plain-style-reel"
+  }
+ },
+ {
+  "slug": "howto-held-key-shows-accent-menu-not-repeat",
+  "app": "keyfeel",
+  "date": "2026-12-17",
+  "title": "Held key shows accents, won't repeat on Mac (turn off press and hold)",
+  "long_id": "-EF6a4vbjHo",
+  "short_id": "BCBfCOmea1Y",
+  "link_arm": "A",
+  "link_utm_content": "howto-held-key-shows-accent-menu-not-repeat",
+  "short_utm_content": "howto-held-key-shows-accent-menu-not-repeat-short",
+  "affiliate": null,
+  "sources": [
+   "https://discussions.apple.com/thread/3646726",
+   "https://discussions.apple.com/thread/6677447"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "-EF6a4vbjHo",
+    "caption_id": "AUieDaZY-Aq283nBwfgTJh8JWtA3b4zA9rwOuDVDIZwjRhHE7LYDXO0U"
+   },
+   "short": {
+    "video_id": "BCBfCOmea1Y",
+    "caption_id": "AUieDab6acUwS0qjfQ6yylt6l5ZbEDkr1oYnF5fqIBGyjQji3kYumaHH"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-held-key-shows-accent-menu-not-repeat-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
+ },
+ {
+  "slug": "howto-bates-numbering-mac",
+  "app": "modernpaper",
+  "date": "2026-12-17",
+  "title": "Add Bates numbers to a PDF on Mac (Preview has no Bates tool)",
+  "long_id": "e7DynJ-RpqA",
+  "short_id": "pzgVFU86Bu8",
+  "link_arm": "A",
+  "link_utm_content": "howto-bates-numbering-mac",
+  "short_utm_content": "howto-bates-numbering-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/pdf-expert-for-mac-any-good.1956732/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "e7DynJ-RpqA",
+    "caption_id": "AUieDaYDkYrxtrKhOjANHHUMqm_9QyVPD6yuD1mGudnYkXeaVRYg51HS"
+   },
+   "short": {
+    "video_id": "pzgVFU86Bu8",
+    "caption_id": "AUieDaY9x2ajCRDPhQN-FtKbyD3IcyBSHID4NNMRRHNrAdfGEdlMOp3Z"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-bates-numbering-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
+ },
+ {
+  "slug": "howto-battery-time-remaining-not-showing",
+  "app": "batterymeter",
+  "date": "2026-12-18",
+  "title": "Battery time remaining not showing on Mac (see it in Activity Monitor)",
+  "long_id": "umVOzb65-MA",
+  "short_id": "yNrb9S0fAQo",
+  "link_arm": "A",
+  "link_utm_content": "howto-battery-time-remaining-not-showing",
+  "short_utm_content": "howto-battery-time-remaining-not-showing-short",
+  "affiliate": null,
+  "sources": [
+   "https://discussions.apple.com/thread/7781254",
+   "https://9to5mac.com/2016/12/13/how-to-check-macbook-battery-time-remaining-activity-monitor/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "umVOzb65-MA",
+    "caption_id": "AUieDaaRbJPhivZptI-Uvluj9_B6Ugwx68og5Nf25sksOh4Az47oSnsZ"
+   },
+   "short": {
+    "video_id": "yNrb9S0fAQo",
+    "caption_id": "AUieDaY2xkQoP9x93jSiRA7viqjnopzmKw_uYfvevuvaesrzzeELlb3S"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-battery-time-remaining-not-showing-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-19"
+ },
+ {
+  "slug": "howto-delete-blank-pages-pdf",
+  "app": "modernpaper",
+  "date": "2026-12-18",
+  "title": "Remove blank pages from a scanned PDF on Mac (Preview can't)",
+  "long_id": "jUJBhH0Olao",
+  "short_id": "nsfWRrWPd_U",
+  "link_arm": "A",
+  "link_utm_content": "howto-delete-blank-pages-pdf",
+  "short_utm_content": "howto-delete-blank-pages-pdf-short",
+  "affiliate": null,
+  "sources": [
+   "https://discourse.devontechnologies.com/t/automatically-delete-blank-pages/17040",
+   "https://forums.macrumors.com/threads/document-scanner-with-feeder.2244232/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "jUJBhH0Olao",
+    "caption_id": "AUieDaaht4bfFy4x_Cw6nXyoAEiYl_C0k_hZPSBzQ79TgfYGwLeNaF0r"
+   },
+   "short": {
+    "video_id": "nsfWRrWPd_U",
+    "caption_id": "AUieDaYWL_xIxXUVIHvpPxX2DchJDL38-O6idjBKG-CAz2rWL7rYcY3H"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-delete-blank-pages-pdf-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-18"
+ },
+ {
+  "slug": "howto-bibtex-repeated-entry-duplicate-key",
+  "app": "vitae",
+  "date": "2026-12-18",
+  "title": "BibTeX Repeated entry on Mac (find the duplicate key in your .bib)",
+  "long_id": "Z60jM_rjJGw",
+  "short_id": "tApjrvIYCXQ",
+  "link_arm": "A",
+  "link_utm_content": "howto-bibtex-repeated-entry-duplicate-key",
+  "short_utm_content": "howto-bibtex-repeated-entry-duplicate-key-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.zotero.org/discussion/comment/397161",
+   "https://forums.zotero.org/discussion/comment/308363"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Z60jM_rjJGw",
+    "caption_id": "AUieDaZaGo26P-SnYotzwDBePRNk2H--LVCWOClgJilw3KuLgxkDB4Gd"
+   },
+   "short": {
+    "video_id": "tApjrvIYCXQ",
+    "caption_id": "AUieDaapSse4CNmMkUWTYwnD9WcGoKK9VlelwpoT7Ckj8pcH6p3JG0oz"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-bibtex-repeated-entry-duplicate-key-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-19"
+ },
+ {
+  "slug": "howto-keyboard-sound-app-no-sound-input-monitoring",
+  "app": "keyfeel",
+  "date": "2026-12-19",
+  "title": "Keyboard sound app makes no sound on Mac (turn on Input Monitoring)",
+  "long_id": "0-F5ygDFhL4",
+  "short_id": "90wrL_WxIak",
+  "link_arm": "A",
+  "link_utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring",
+  "short_utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/kamillobinski/thock/issues/108",
+   "https://github.com/kamillobinski/thock/issues/50"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "0-F5ygDFhL4",
+    "caption_id": "AUieDaY6oPhPMD1dLaXt_Pn2-5RyzV2db03U_dmIB8BEyqUYH11de46d"
+   },
+   "short": {
+    "video_id": "90wrL_WxIak",
+    "caption_id": "AUieDaZJhTfd1I8msKOFQoI5nsGFD0Dy7KL3AeGHlSvCBsVaBHyPkYxY"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-19"
+ },
+ {
+  "slug": "howto-split-pdf-by-bookmarks",
+  "app": "modernpaper",
+  "date": "2026-12-19",
+  "title": "Split a PDF into chapters at its bookmarks on Mac (Preview can't)",
+  "long_id": "psB4o85S7gs",
+  "short_id": "wGSZ96GWOzE",
+  "link_arm": "A",
+  "link_utm_content": "howto-split-pdf-by-bookmarks",
+  "short_utm_content": "howto-split-pdf-by-bookmarks-short",
+  "affiliate": null,
+  "sources": [
+   "https://community.adobe.com/questions-9/how-can-i-split-a-large-book-pdf-in-to-separate-files-of-different-chapters-automatically-1651314",
+   "https://www.physicsforums.com/threads/splitting-a-352mb-pdf-calculus-textbook-by-chapters.1036901/",
+   "https://forums.macrumors.com/threads/split-pdf-file-into-multiple-pdf-files.1886574/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "psB4o85S7gs",
+    "caption_id": "AUieDabqg-cDVP1uBlxU1eWUOfl5ieQEVT-4iRY8m-39LDSWb_feECob"
+   },
+   "short": {
+    "video_id": "wGSZ96GWOzE",
+    "caption_id": "AUieDaZrTJNaKeOecFFG6cVj-VzTu8KoHUsjnnN6FuSyUmoo_DP1ST7y"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-split-pdf-by-bookmarks-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
+ },
+ {
+  "slug": "howto-ref-wrong-figure-number-label-before-caption",
+  "app": "moderntex",
+  "date": "2026-12-20",
+  "title": "LaTeX \\ref wrong figure number on Mac (put \\label after \\caption)",
+  "long_id": "bSXbTE-TcGQ",
+  "short_id": "QFYMHYA7ZUY",
+  "link_arm": "A",
+  "link_utm_content": "howto-ref-wrong-figure-number-label-before-caption",
+  "short_utm_content": "howto-ref-wrong-figure-number-label-before-caption-short",
+  "affiliate": null,
+  "sources": [
+   "https://tug.org/pipermail/macostex-archives/2022-February/058134.html",
+   "https://tug.org/pipermail/macostex-archives/2022-February/058135.html",
+   "https://tug.org/pipermail/texhax/2010-December/016317.html"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "bSXbTE-TcGQ",
+    "caption_id": "AUieDabehX86X9Z23ezag3Ek-ETMq6MEPhDSd_PLi1OXn4c3ofXSLRIE"
+   },
+   "short": {
+    "video_id": "QFYMHYA7ZUY",
+    "caption_id": "AUieDabQD1mDuTqMD-6IWMSJpWK1MMDsoGpm8A0U-QQHCQqNBiy_TLnK"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-ref-wrong-figure-number-label-before-caption-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-20"
+ },
+ {
+  "slug": "howto-jpg-to-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-20",
+  "title": "Combine JPG photos into one PDF on Mac (not one PDF per photo)",
+  "long_id": "Nmcpo-1QUKk",
+  "short_id": "DAyFdsIKG7M",
+  "link_arm": "A",
+  "link_utm_content": "howto-jpg-to-pdf-mac",
+  "short_utm_content": "howto-jpg-to-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/how-to-merge-jpg-files-in-one-pdf-file.1930526/",
+   "https://forums.macrumors.com/threads/what-is-the-easiest-way-to-make-a-pdf-from-photos.1435084/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Nmcpo-1QUKk",
+    "caption_id": "AUieDabMWNWQiBtoWLD_kpz2KPIlAhhckrXKiCqES2kMrSivOxKoWxk5"
+   },
+   "short": {
+    "video_id": "DAyFdsIKG7M",
+    "caption_id": "AUieDaaqV36IXYdhQC1Eorx1u53PXLPhvodTMvAi28J91onXyWT8IvHl"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-jpg-to-pdf-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
+ },
+ {
+  "slug": "howto-export-pdf-highlights-notes",
+  "app": "modernpaper",
+  "date": "2026-12-21",
+  "title": "Export PDF highlights and notes to Markdown on Mac (Preview can't)",
+  "long_id": "Ilr1-t-HnmQ",
+  "short_id": "P0BJ3aVgUdw",
+  "link_arm": "A",
+  "link_utm_content": "howto-export-pdf-highlights-notes",
+  "short_utm_content": "howto-export-pdf-highlights-notes-short",
+  "affiliate": null,
+  "sources": [
+   "https://talk.macpowerusers.com/t/annotation-markdown-workflow-help/26647",
+   "https://forum.obsidian.md/t/automatically-retrieve-highlights-in-pdf-and-link-it-with-obsidian-note-blocks/7947"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Ilr1-t-HnmQ",
+    "caption_id": "AUieDabLGnqjSdfXOgr_OR21aoh9cHj5YU0AnWlZJhHx1CSDSfpsbhOW"
+   },
+   "short": {
+    "video_id": "P0BJ3aVgUdw",
+    "caption_id": "AUieDaYdZ0a4gEis2MujPjG3vclVxwMx5QP8h7iTdJg9g9YnRRVSmGWA"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-export-pdf-highlights-notes-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
  }
 ]

@@ -1,4 +1,4 @@
-# NOTE: runs against the key in STRIPE_SECRET_KEY; after the Stripe account cutover, re-run it with the new account's key exported as STRIPE_SECRET_KEY.
+# NOTE: runs against the account checkout uses (Modal secret stripe-secret-new, STRIPE_SECRET_KEY_NEW).
 # One-off setup script — creates the live Stripe Price for the new
 # Resume Review product ($5, one-time). Run via `modal run` so the secret
 # key stays inside the Modal execution environment and is never printed
@@ -8,7 +8,7 @@
 import modal
 
 app = modal.App("purplelink-resume-review-setup")
-stripe_secret = modal.Secret.from_name("stripe-secret")
+stripe_secret = modal.Secret.from_name("stripe-secret-new")
 
 
 @app.function(image=modal.Image.debian_slim().pip_install("httpx"), secrets=[stripe_secret])
@@ -16,7 +16,7 @@ def create_price():
     import os
     import httpx
 
-    secret_key = os.environ["STRIPE_SECRET_KEY"]
+    secret_key = os.environ["STRIPE_SECRET_KEY_NEW"]
     with httpx.Client() as client:
         product_resp = client.post(
             "https://api.stripe.com/v1/products",

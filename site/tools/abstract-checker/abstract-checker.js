@@ -24,12 +24,32 @@
   };
   let venues = [];
 
+  // Inline math becomes one word. A dollar sign before a number followed by words is money, not math: in
+  // "$1.2 billion in 2024 and $300 million" the two signs used to be paired as one formula, which hid six words.
+  // LaTeX's escaped dollar (\$) is money too.
+  function collapseMath(t) {
+    t = t.replace(/\\\$/g, "").replace(/\$\$[\s\S]*?\$\$/g, " MATH ");
+    let out = "", i = 0;
+    for (;;) {
+      const a = t.indexOf("$", i);
+      if (a === -1) return out + t.slice(i);
+      const b = t.indexOf("$", a + 1);
+      if (b === -1) return out + t.slice(i, a) + t.slice(a + 1);
+      const inner = t.slice(a + 1, b);
+      if (/^\s*\d/.test(inner) && /[A-Za-z]{2,}/.test(inner.replace(/\\[a-zA-Z]+/g, " "))) {
+        out += t.slice(i, a);
+        i = a + 1;
+      } else {
+        out += t.slice(i, a) + " MATH ";
+        i = b + 1;
+      }
+    }
+  }
+
   // Words as a reader counts them: LaTeX commands and comments are dropped,
   // the text inside braces is kept, and inline math counts as one word.
   function countWords(raw) {
-    const t = raw
-      .replace(/(^|[^\\])%.*$/gm, "$1")
-      .replace(/\$[^$]*\$/g, " MATH ")
+    const t = collapseMath(raw.replace(/(^|[^\\])%.*$/gm, "$1"))
       .replace(/\\(cite[a-z]*|ref|eqref|label)\*?(\[[^\]]*\])?\{[^}]*\}/g, " ")
       .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, " ")
       .replace(/[{}~]/g, " ");

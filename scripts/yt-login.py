@@ -31,6 +31,9 @@ def service_for(creds):
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
 
 
+ANALYTICS_SCOPE = "https://www.googleapis.com/auth/yt-analytics.readonly"  # read-only; never needed to upload
+
+
 def write_token_atomic(path, text):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -51,6 +54,8 @@ def write_token_atomic(path, text):
 def main(argv=None, *, registry=None, flow=run_flow, build=service_for, secret=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--channel", required=True, help="registry key in scripts/yt-channels.json")
+    ap.add_argument("--analytics", action="store_true",
+                    help="also ask for read-only YouTube Analytics (yt-analytics.readonly), for the dashboard exporters")
     a = ap.parse_args(argv)
     try:
         ch = g.get_channel(a.channel, registry if registry is not None else g.load_registry())
@@ -64,7 +69,7 @@ def main(argv=None, *, registry=None, flow=run_flow, build=service_for, secret=N
               file=sys.stderr)
         return 2
     print(f"In the browser, choose the {ch['title']} channel ({ch['id']}) when Google asks which account or channel.")
-    creds = flow(client_file, g.SCOPES)
+    creds = flow(client_file, g.SCOPES + ([ANALYTICS_SCOPE] if a.analytics else []))
     found = g.mine(build(creds))
     if len(found) != 1 or found[0]["id"] != ch["id"]:
         chosen = ", ".join(f"{c['id']} ({c['title']})" for c in found) or "no channel"

@@ -248,8 +248,21 @@ def test_follow_up_rules():
     assert hub.follow_up(mk(20), today) == ("live", "")                 # window closed, not nagged
     assert hub.follow_up(mk(30), today) == ("no-response", "")
     assert hub.follow_up(mk(6, notes="replied 10-20"), today) == ("live", "")
+    assert hub.follow_up(mk(6, notes="Superseded 2026-10-20: sent another way"), today) == ("live", "")  # nothing went out under this id
     assert hub.follow_up(mk(6, ch="photo-pitch"), today) == ("live", "")  # paused line: never prompted
     assert hub.follow_up(mk(6, ch="bluesky"), today) == ("live", "")
+    rf = dict(mk(6), _ledger="rubblefront-outreach")
+    with tempfile.TemporaryDirectory() as d:
+        os.environ["RF_OUTREACH_HOME"] = d
+        try:
+            assert hub.follow_up(rf, today) == ("live", "")                       # no settings file: off
+            Path(d, "settings.json").write_text(json.dumps({"followup_note": ""}))
+            assert hub.follow_up(rf, today) == ("live", "")                       # switch off: never due
+            assert hub.follow_up(dict(mk(30), _ledger="rubblefront-outreach"), today) == ("no-response", "")
+            Path(d, "settings.json").write_text(json.dumps({"followup_note": "Quick nudge"}))
+            assert hub.follow_up(rf, today)[1] == "2026-10-21"                    # switch on: due as usual
+        finally:
+            del os.environ["RF_OUTREACH_HOME"]
 
 
 def test_stop_rule_and_interval():
@@ -424,6 +437,16 @@ https://purplelink.llc/widget/?utm_source=otherdir&utm_content=widget-directory-
         hub.make_utm(P, "https://example.com/", "widget", "directory"); assert False
     except SystemExit:
         pass
+    # Lift While You Lose links are tagged from the same ledger; look-alike hosts are not
+    lw = hub.make_utm(P, "https://liftwhileyoulose.com/protein-calculator/", "lwyl:protein", "youtube", today=dt.date(2026, 10, 25))
+    assert lw.startswith("https://liftwhileyoulose.com/protein-calculator/?utm_source=youtube&utm_medium=video")
+    assert lw.endswith("utm_content=protein-youtube-261025")
+    assert hub.site_path("https://liftwhileyoulose.com/") is None
+    for bad in ("https://liftwhileyoulose.com.example.net/", "https://notliftwhileyoulose.com/"):
+        try:
+            hub.make_utm(P, bad, "lwyl:x", "youtube"); assert False, bad
+        except SystemExit:
+            pass
     # the queue item's own fields win, and its link tag is read exactly from funnelByContent
     saved = (tmp / "hub" / "funnel.json").read_text()
     f = json.loads(saved)

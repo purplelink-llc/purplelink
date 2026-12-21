@@ -12,6 +12,12 @@ launchd lacked it on 11-06 and 11-07, so the dashboard went stale while the jobs
              publish-pending.json only if its buildId is unchanged.
     watchdog exit 1 with a reason when a staged build missed a publish slot or nothing was published for 30 hours.
 
+Since 2026-12-14 the publish tool sends only files the publishing session has read in full, so stage also runs
+dashboard_shard.shard (trimmed data, one small file per dataset under data/s/, listed in data/index.json; no all.json)
+and prep prints a publish plan: data batches of at most 200 KB for Sonnet readers, then one final batch with the page
+code and the data/ paths to remove. record saves path -> sha256 of the published build in published-files.json, which
+the next plan compares against, so a publish sends only what changed.
+
 Exit codes: 0 ok, 1 error, 3 nothing staged (prep), 4 export lock held (prep), 5 copy did not match the staged build.
 Never deletes anything except its own fixed folders under ~/.purplelink/traffic (.live-build.new, .live-build.old) and
 publish-pending.json.
@@ -20,11 +26,15 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dashboard_shard  # noqa: E402  (installed next to this file)
 
 T = Path.home() / ".purplelink/traffic"
 X = T / "artifact-export"
@@ -35,10 +45,13 @@ OLD = T / ".live-build.old"
 PENDING = T / "publish-pending.json"
 STATUS = T / "publish-status.json"
 PUBLISHED = X / "published.json"
+PUBLISHED_FILES = X / "published-files.json"   # path -> sha256 of every file of the last fully published build
 LAST = X / "last-published.html"
 DATASETS = X / "page/datasets.json"
-BUILD = X / "page/build_page.sh"
-SLOTS = (5, 11, 15, 19)          # desktop task dashboard-live-publish, US Eastern (cron 0 5,11,15,19 * * *)
+BUILD = X / "page-fused-work/build_fused.sh"   # fused company page since the 2026-12-07 cutover (runs page/build_page.sh inside)
+FUSED_SUMMARY = X / "export_fused_summary.py"
+BIBLE_FACTS = Path.home() / ".purplelink/bible/build_facts.py"
+SLOTS = (5, 11, 15, 19)        # desktop task dashboard-live-publish, US Eastern, cron 0 5,11,15,19 (hourly 2026-11-26 to 12-07)
 STALE_HOURS = 30
 
 
@@ -106,8 +119,18 @@ def rm_fixed(path):
 def verify_build(root):
     ids = list(json.loads(DATASETS.read_text()))
     idx = root / "index.html"
-    if not idx.is_file() or idx.stat().st_size < 10000:
+    # Thin shell since 2026-11-09: index.html is ~1 KB and the page lives in app.css and js/*.js (shellify.py).
+    if not idx.is_file() or idx.stat().st_size < 400:
         raise RuntimeError("index.html missing or too small")
+    if (root / "app.css").is_file():
+        markup = root / "js/00-markup.js"
+        if not markup.is_file() or markup.stat().st_size < 10000:
+            raise RuntimeError("js/00-markup.js missing or too small")
+        for src in re.findall(r'src="(js/[\w.\-]+)\?', idx.read_text()):
+            if not (root / src).is_file():
+                raise RuntimeError(f"index.html loads {src}, which was not built")
+    elif idx.stat().st_size < 10000:
+        raise RuntimeError("index.html too small and no app.css: shellify did not run")
     missing, bad = [], []
     for i in ids:
         f = root / "data" / f"{i}.json"
@@ -122,7 +145,7 @@ def verify_build(root):
         raise RuntimeError("data files that do not parse: " + ", ".join(bad))
     allj = read_json(root / "data/all.json")
     if not isinstance(allj, dict):
-        raise RuntimeError("data/all.json missing or unreadable")
+        raise RuntimeError("data/all.json missing or unreadable")   # the shard step reads it, then removes it
     return missing
 
 
@@ -134,11 +157,17 @@ def cmd_stage(args):
     if held and not LOCK.exists():
         print("stage: --lock-held given but no lock exists", file=sys.stderr)
         return 1
+    # Inputs of the fused page, regenerated before every build (both are fast, read-only on their sources). A failure
+    # keeps the previous file, which the page shows with its own "as of" age, so it warns and does not stop the stage.
+    for script in (BIBLE_FACTS, FUSED_SUMMARY):
+        pr = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, timeout=120)
+        if pr.returncode != 0:
+            print(f"stage: {script.name} exited {pr.returncode}; keeping the previous file: {pr.stderr[-200:]}", file=sys.stderr)
     rm_fixed(NEW)
     NEW.mkdir(parents=True)
     r = subprocess.run(["bash", str(BUILD), str(NEW)], capture_output=True, text=True, timeout=600)
     if r.returncode != 0:
-        print(f"stage: build_page.sh exited {r.returncode}: {r.stderr[-300:]}", file=sys.stderr)
+        print(f"stage: build_fused.sh exited {r.returncode}: {r.stderr[-300:]}", file=sys.stderr)
         return 1
     try:
         missing = verify_build(NEW)
@@ -147,6 +176,12 @@ def cmd_stage(args):
         return 1
     if missing:  # build_page.sh carries these on the page as "missing"; the page copes, so warn, do not fail
         print("stage: no file for dataset(s): " + ", ".join(missing), file=sys.stderr)
+    try:
+        st = dashboard_shard.shard(NEW)     # trims, splits, checks the shards rebuild the trimmed bundle
+    except (RuntimeError, OSError, ValueError, KeyError) as e:
+        print(f"stage: shard step failed: {e}", file=sys.stderr)
+        return 1
+    print(f"stage: {st['datasets']} datasets in {st['files']} data files", file=sys.stderr)
     if not held and not take_lock(600):
         print("stage: export lock still held after 10 minutes", file=sys.stderr)
         return 1
@@ -197,9 +232,11 @@ def cmd_prep(args):
     if got != (want or pend.get("sha256")):
         print("prep: copy does not match the staged build", file=sys.stderr)
         return 5
-    files = {f"data/{p.name}": f"data/{p.name}" for p in sorted((dest / "data").glob("*.json"))}
+    # The plan: only files whose sha differs from the last fully published build (published-files.json), in data
+    # batches of at most 200 KB, then the final batch (page code, index, summaries, and data/ paths to remove).
+    state = read_json(PUBLISHED_FILES, {}) or {}
     print(json.dumps({"buildId": pend["buildId"], "builtAt": pend.get("builtAt"), "root": str(dest),
-                      "file_path": str(dest / "index.html"), "files": files}))
+                      "file_path": str(dest / "index.html"), "plan": dashboard_shard.plan(dest, state)}))
     return 0
 
 
@@ -213,8 +250,10 @@ def cmd_record(args):
         print(f"record: {dest}/index.html not found", file=sys.stderr)
         return 1
     old = read_json(PUBLISHED, {}) or {}
-    new = {p.stem: sha(p) for p in sorted((dest / "data").glob("*.json"))}
+    files = dashboard_shard.build_files(dest)
+    new = {p[len("data/"):]: h for p, h in files.items() if p.startswith("data/")}
     write_json(PUBLISHED, new)
+    write_json(PUBLISHED_FILES, files)
     tmp = LAST.with_name("." + LAST.name + ".tmp")
     shutil.copyfile(dest / "index.html", tmp)
     os.replace(tmp, LAST)
@@ -234,7 +273,7 @@ def last_slot(t_local):
         day = t_local.date() - dt.timedelta(days=back)
         for h in sorted(SLOTS, reverse=True):
             s = dt.datetime.combine(day, dt.time(h), t_local.tzinfo)
-            if s <= t_local:
+            if s + dt.timedelta(minutes=20) <= t_local:  # the task fires up to ~15 min late (jitter)
                 return s
     return None
 

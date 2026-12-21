@@ -28,12 +28,22 @@ def test_legroom_counts_its_own_orders_and_reports_suite_apart():
     assert r["views"]["/legroom/"] == 40
 
 
-def test_vitae_conversion_is_a_plus_subscription_not_a_download():
-    h = _history({"a": _row("vitae-plus-monthly"), "b": _row("vitae-plus-annual", kind="refund"), "c": _row("moderntex")},
+def test_vitae_conversion_is_the_one_time_purchase_not_the_download():
+    h = _history({"a": _row("vitae"), "b": _row("vitae", kind="refund"), "c": _row("moderntex"), "d": _row("vitae-plus-monthly")},
                  metric="vitaeDownloads")
+    h["sites"]["purplelink"]["latest"]["checkoutByProduct"].append({"key": "vitae", "count": 4})
     r = td.vitae_report(h)
-    assert r["ordersAll"] == 1 and r["clicks"] == 1
+    assert r["ordersAll"] == 2 and r["clicks"] == 5  # a new "vitae" order and an old Vitae Plus one both count; the refund does not
     assert r["viewsTotal"] == 97  # /vitae/ and /vitae/plus/
+
+
+def test_vitae_one_time_orders_have_their_own_family_and_label(capsys):
+    assert td.product_group({"product": "vitae", "site": "purplelink"}) == "Vitae"
+    assert td.product_group({"product": "vitae-plus-annual", "site": "purplelink"}) == "Subscriptions"
+    assert "Vitae" in [g for g, _ in td.PRODUCT_GROUPS] and "Vitae" in td.PROFIT_LINES
+    td.print_vitae(td.vitae_report(_history({"a": _row("vitae")}, metric="vitaeDownloads")))
+    out = capsys.readouterr().out
+    assert "$24.99 once" in out and "Plus" not in out
 
 
 def test_outbound_veil_report_unchanged_for_its_keys():

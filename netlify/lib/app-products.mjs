@@ -8,10 +8,15 @@
  * addons.mjs does) and sends `price_data[product]` instead of `price_data[product_data]`. The amount still comes from
  * the catalog in checkout.mjs; the Price only names the product, and it must match that amount to be used.
  *
+ * ModernPaper and the Mac Suite joined on 2026-12-07 (student discount); scripts/student_discount_coupon.mjs makes theirs.
  * Apps with an env Price (Outbound Veil, Legroom, Lenses) already have a fixed product and are not listed here.
  * Any lookup failure, a missing Price or an amount mismatch gives null, and the checkout is exactly what it was.
  */
-export const APP_PRODUCT_SLUGS = Object.freeze(["moderntex", "keyfeel", "tapefolio", "lenscrib", "nee", "panely", "summonly"]);
+export const APP_PRODUCT_SLUGS = Object.freeze(["moderntex", "keyfeel", "tapefolio", "lenscrib", "nee", "panely", "summonly", "modernpaper"]);
+// The Mac Suite has a fixed product too (student Suite coupon, 2026-12-07), kept out of APP_PRODUCT_SLUGS so the
+// single-app coupons (BLACKFRIDAY26, STUDENT_30) never list it.
+export const SUITE_PRODUCT_SLUG = "app-suite";
+export const FIXED_PRODUCT_SLUGS = Object.freeze([...APP_PRODUCT_SLUGS, SUITE_PRODUCT_SLUG]);
 const LOOKUP_RE = /^app_([a-z0-9-]+)$/;
 const CACHE_MS = 5 * 60 * 1000;
 
@@ -26,10 +31,10 @@ export function resetAppProductCache() { cache = { at: 0, key: "", map: null }; 
  */
 export async function appProductId(secretKey, slug, cents, { fetchFn = fetch, now = Date.now() } = {}) {
   try {
-    if (!secretKey || !APP_PRODUCT_SLUGS.includes(slug) || !Number.isInteger(cents) || cents <= 0) return null;
+    if (!secretKey || !FIXED_PRODUCT_SLUGS.includes(slug) || !Number.isInteger(cents) || cents <= 0) return null;
     if (!cache.map || cache.key !== secretKey || now - cache.at > CACHE_MS) {
       const q = new URLSearchParams();
-      for (const s of APP_PRODUCT_SLUGS) q.append("lookup_keys[]", appLookupKey(s));
+      for (const s of FIXED_PRODUCT_SLUGS) q.append("lookup_keys[]", appLookupKey(s));
       q.set("limit", "20");
       const r = await fetchFn(`https://api.stripe.com/v1/prices?${q}`, {
         headers: { Authorization: `Bearer ${secretKey}` },
@@ -40,7 +45,7 @@ export async function appProductId(secretKey, slug, cents, { fetchFn = fetch, no
       const map = {};
       for (const price of list?.data || []) {
         const m = LOOKUP_RE.exec(price?.lookup_key || "");
-        if (!m || !APP_PRODUCT_SLUGS.includes(m[1])) continue;
+        if (!m || !FIXED_PRODUCT_SLUGS.includes(m[1])) continue;
         const product = typeof price.product === "string" ? price.product : price.product?.id;
         if (price.active !== true || price.currency !== "usd" || price.type !== "one_time" || !/^prod_/.test(product || "")) continue;
         map[m[1]] = { product, cents: price.unit_amount };

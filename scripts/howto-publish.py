@@ -3,6 +3,12 @@
 (public, thumbnail A, linking to the tutorial). Records the ledger, advances the rotation, logs the change.
 
     python3 scripts/howto-publish.py <slug> [--dry-run]
+    python3 scripts/howto-publish.py --retry-abtests      # start queued A/B/C tests only
+
+Both cuts upload through the YouTube Data API with the channel guard (scripts/yt_guard.py, Purplelink token in
+~/.config/purplelink/). Only the A/B/C thumbnail test needs YouTube Studio in the automation Chrome (port 9340), as the
+API has no Test & Compare call: when that Chrome is signed out the video still goes out with thumbnail A, and the test
+waits in ~/.purplelink/howto/abtest-pending.json until a later run (or --retry-abtests) can start it.
 
 Refuses unless scripts/howto_gate.py passes and video/out/howto/<slug>/ holds both cuts and all three thumbnails.
 A kill switch file at ~/.purplelink/howto/PAUSE stops every publish. Links are tagged utm_source=youtube, utm_medium=video|short,
@@ -21,6 +27,9 @@ PAUSE = Path.home() / ".purplelink" / "howto" / "PAUSE"
 LEDGER = VIDEO / "howto" / "ledger.json"
 ROTATION = VIDEO / "howto" / "rotation.json"
 CHANGELOG = Path.home() / ".purplelink" / "insights" / "changelog" / "log_change.py"
+ABTEST_PENDING = Path.home() / ".purplelink" / "howto" / "abtest-pending.json"
+ABTEST_MAX_AGE_DAYS = 14  # a test queued longer than this is dropped (the video's first weeks are what it measures)
+CHANNEL = "purplelink"  # registry key in scripts/yt-channels.json
 
 
 LINK_TEST_START = dt.date(2026, 10, 20)  # switchback test howto-link-placement, 28 days, review 2026-11-17
@@ -35,9 +44,8 @@ def eastern_today() -> dt.date:
 
 def link_arm(day: dt.date) -> str:
     """Switchback by day-of-month: odd days are arm B (tracked link as the description's first line),
-    even days are arm A (link stays after the app paragraph). Pinned comments are not possible: uploads go
-    through the Studio browser (yt-upload.py) and there is no Purplelink API token, so arm B means
-    "first line only". The test ran from LINK_TEST_START to LINK_TEST_END; outside it every day is arm A."""
+    even days are arm A (link stays after the app paragraph). Pinned comments were not possible while uploads
+    went through the Studio browser (yt-upload.py, until 2026-12-16), so arm B means "first line only". The test ran from LINK_TEST_START to LINK_TEST_END; outside it every day is arm A."""
     if day < LINK_TEST_START or day > LINK_TEST_END:
         return "A"
     return "B" if day.day % 2 == 1 else "A"
@@ -173,15 +181,99 @@ def descriptions(sb: dict, long_url: str | None, arm: str = "A", links: dict | N
     return long_d, "\n\n".join(short_parts)
 
 
-def upload(file: Path, title: str, desc: str, extra: list[str]) -> str:
-    r = subprocess.run([PY, str(REPO / "scripts" / "yt-upload.py"), str(file), "--title", title, "--description", desc,
-                        "--public", *extra], capture_output=True, text=True, timeout=3600)
-    out = r.stdout + r.stderr
-    print(out.strip()[-800:])
-    m = re.search(r"https://youtu\.be/([\w-]{11})", r.stdout)
-    if r.returncode != 0 or not m or "verified in Studio: Public" not in r.stdout:
-        raise SystemExit(f"upload failed for {file.name} (exit {r.returncode})")
-    return m.group(1)
+def _guard():
+    sys.path.insert(0, str(REPO / "scripts"))
+    import yt_guard
+    return yt_guard
+
+
+def upload(file: Path, kind: str, title: str, desc: str, thumbnail: Path, guard=None) -> str:
+    """Upload through the YouTube Data API behind every channel guard check (yt_guard.guarded_upload): kind allowed for
+    the channel, token identity, private-first insert, landed-on-channel check, then public. A same-title upload from
+    the last 24 h is reused, so a rerun after a failure never uploads twice. Studio (yt-upload.py) did this until
+    2026-12-16 and stopped every publish whenever the automation Chrome was signed out."""
+    guard = guard or _guard()
+    try:
+        r = guard.guarded_upload(CHANNEL, kind, file, title, desc, privacy="public", thumbnail=str(thumbnail))
+    except Exception as e:  # guard refusal, quota or upload cap, network: nothing published for this cut
+        raise SystemExit(f"upload failed for {file.name}: {type(e).__name__}: {str(e)[:300]}")
+    if r.get("privacy") != "public":
+        raise SystemExit(f"upload of {file.name} ({r.get('id')}) is {r.get('privacy')}, not public")
+    print(f"uploaded {file.name}: {r['url']} on {r.get('channel_title')} "
+          f"({'same-title upload reused' if r.get('duplicate') else 'new'}; thumbnail {r.get('thumbnail')})")
+    return r["id"]
+
+
+def start_abtest(video_id: str, thumbs: list[Path], run=subprocess.run) -> dict:
+    """Start Test & Compare in Studio (scripts/yt-abtest.py, automation Chrome). Never fails the publish."""
+    try:
+        r = run([PY, str(REPO / "scripts" / "yt-abtest.py"), "start", video_id, *map(str, thumbs)],
+                capture_output=True, text=True, timeout=1200)
+        return {"started": r.returncode == 0, "detail": ((r.stdout or "") + (r.stderr or "")).strip()[-300:]}
+    except Exception as e:
+        return {"started": False, "detail": f"{type(e).__name__}: {e}"[:300]}
+
+
+def _read_pending(path: Path) -> list:
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def queue_abtest(video_id: str, slug: str, thumbs: list[Path], reason: str, today: dt.date, path: Path = ABTEST_PENDING):
+    items = [i for i in _read_pending(path) if i.get("video_id") != video_id]
+    items.append({"video_id": video_id, "slug": slug, "thumbs": [str(t) for t in thumbs],
+                  "queued": today.isoformat(), "reason": reason[-200:]})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(items, indent=1) + "\n")
+
+
+def retry_pending_abtests(today: dt.date, skip=(), path: Path = ABTEST_PENDING, start=start_abtest) -> dict:
+    """Try each queued test once. Started ones leave the queue; ones older than ABTEST_MAX_AGE_DAYS or whose
+    thumbnails are gone are dropped with a line; the rest stay for the next run. Returns {video_id: outcome}."""
+    items = _read_pending(path)
+    if not items:
+        return {}
+    keep, outcome = [], {}
+    for i in items:
+        vid = i.get("video_id", "")
+        if vid in skip:
+            keep.append(i)
+            continue
+        try:
+            age = (today - dt.date.fromisoformat(i["queued"])).days
+        except (KeyError, ValueError):
+            age = ABTEST_MAX_AGE_DAYS + 1
+        thumbs = [Path(t) for t in i.get("thumbs", [])]
+        if age > ABTEST_MAX_AGE_DAYS or len(thumbs) != 3 or not all(t.exists() for t in thumbs):
+            print(f"A/B test for {vid} dropped from the queue (queued {i.get('queued')}, thumbnails present: "
+                  f"{len(thumbs) == 3 and all(t.exists() for t in thumbs)})")
+            outcome[vid] = "dropped"
+            continue
+        r = start(vid, thumbs)
+        if r["started"]:
+            outcome[vid] = "started"
+            print(f"A/B test started for {vid} (queued {i['queued']})")
+        else:
+            outcome[vid] = "still queued"
+            keep.append(dict(i, reason=r["detail"][-200:]))
+    path.write_text(json.dumps(keep, indent=1) + "\n")
+    return outcome
+
+
+def _mark_ledger_abtests(outcome: dict, today: dt.date):
+    if not outcome or not LEDGER.exists():
+        return
+    ledger = json.loads(LEDGER.read_text())
+    changed = False
+    for e in ledger:
+        o = outcome.get(e.get("long_id"))
+        if o in ("started", "dropped"):
+            e["abtest"] = f"{o} {today.isoformat()}"
+            changed = True
+    if changed:
+        LEDGER.write_text(json.dumps(ledger, indent=1) + "\n")
 
 
 def captions_args(video_id: str, srt: Path) -> list[str]:
@@ -239,6 +331,9 @@ def add_reel(short_file: Path, short_id: str, title: str, desc: str, page: str, 
 
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--retry-abtests" in sys.argv:
+        _mark_ledger_abtests(retry_pending_abtests(eastern_today()), eastern_today())
+        return 0
     if not args:
         sys.exit(__doc__)
     slug = args[0]
@@ -278,10 +373,17 @@ def main() -> int:
         print(f"--- affiliate: {affiliate['program'] + ' (' + affiliate['offer'] + ')' if affiliate else 'none'}")
         print(f"--- tags: long {links['long_tag']}, Short {links['short_tag']}, Reel {links['reel_tag']}")
         return 0
-    long_id = upload(files["16x9.mp4"], sb["title"], long_d,
-                     ["--ab-thumbnails", str(files["thumb-A.jpg"]), str(files["thumb-B.jpg"]), str(files["thumb-C.jpg"])])
+    thumbs = [files["thumb-A.jpg"], files["thumb-B.jpg"], files["thumb-C.jpg"]]
+    long_id = upload(files["16x9.mp4"], "howto", sb["title"], long_d, files["thumb-A.jpg"])
     _, short_d = descriptions(sb, f"https://youtu.be/{long_id}", arm, links)
-    short_id = upload(files["9x16.mp4"], sb["short_title"], short_d, ["--thumbnail", str(files["thumb-A.jpg"])])
+    short_id = upload(files["9x16.mp4"], "howto-short", sb["short_title"], short_d, files["thumb-A.jpg"])
+    ab = start_abtest(long_id, thumbs)
+    if ab["started"]:
+        abtest = "started"
+    else:
+        queue_abtest(long_id, slug, thumbs, ab["detail"], eastern_today())
+        abtest = "queued"
+        print(f"A/B test not started ({ab['detail'][-160:]}); queued in {ABTEST_PENDING}, the video is up with thumbnail A")
     captions = {"long": add_captions(long_id, out / f"{slug}-16x9.srt"),
                 "short": add_captions(short_id, out / f"{slug}-9x16.srt")}
     instagram = add_reel(files["9x16.mp4"], short_id, sb["short_title"], short_d, sb["page"], long_id, links["reel_tag"])
@@ -292,7 +394,7 @@ def main() -> int:
                    "link_utm_content": links["long_tag"], "short_utm_content": links["short_tag"],
                    "affiliate": {"program": affiliate["program"], "offer": affiliate["offer"]} if affiliate else None,
                    "sources": sb.get("sources", []), "captions": captions,
-                   "instagram": instagram})
+                   "instagram": instagram, "upload": "api", "abtest": abtest})
     LEDGER.write_text(json.dumps(ledger, indent=1) + "\n")
     rot = json.loads(ROTATION.read_text())
     if rot["cycle"][rot["next"] % len(rot["cycle"])] == sb["app"]:
@@ -304,7 +406,8 @@ def main() -> int:
                         "--affected", f"youtube visits (utm_campaign=howto-link-test) to {sb['page']}; views of {long_id} and {short_id}",
                         "--comparison", "other apps' pages and earlier how-to videos",
                         "--metric", "views, utm_campaign=howto-link-test sessions and trials"], check=False)
-    print(f"published: https://youtu.be/{long_id} (A/B/C test) and https://youtube.com/shorts/{short_id}")
+    _mark_ledger_abtests(retry_pending_abtests(eastern_today(), skip={long_id}), eastern_today())
+    print(f"published: https://youtu.be/{long_id} (A/B/C test {abtest}) and https://youtube.com/shorts/{short_id}")
     return 0
 
 

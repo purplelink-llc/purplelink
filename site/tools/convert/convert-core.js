@@ -166,7 +166,7 @@
   }
 
   /** The message for a file this page cannot take, or "" when it can. */
-  function refuse(pair, kind, size) {
+  function refuse(pair, kind, size, name) {
     const c = CONVERSIONS[pair];
     if (!c) return "This page does not know that conversion.";
     if (kind === "xls" && c.accepts.indexOf("xlsx") !== -1) return "This is an older Excel workbook (.xls), or an .xlsx protected with a password. Save it as an unprotected .xlsx in Excel, Numbers or LibreOffice, and add that.";
@@ -176,7 +176,9 @@
     if (size > max) return "That file is over " + (max / 1048576) + " MB.";
     if (c.accepts.indexOf(kind) !== -1) return "";
     const want = c.accepts.map(function (k) { return KIND_NAMES[k]; }).join(", ").replace(/, ([^,]*)$/, " or $1");
-    return kind ? "This is " + article(KIND_NAMES[kind]) + " file, not " + want + "." : "This is not " + article(want) + " file, or it is damaged.";
+    // A .txt is read as CSV only so the CSV pages can take it; elsewhere it is just a text file.
+    const what = kind === "csv" && /\.txt$/i.test(String(name || "")) ? "text" : KIND_NAMES[kind];
+    return kind ? "This is " + article(what) + " file, not " + want + "." : "This is not " + article(want) + " file, or it is damaged.";
   }
 
   /** The message for a picture too large to decode here, or "". */
@@ -301,6 +303,86 @@
     const s = size / Math.max(w, h);
     const dw = Math.max(1, Math.round(w * s)), dh = Math.max(1, Math.round(h * s));
     return { x: Math.floor((size - dw) / 2), y: Math.floor((size - dh) / 2), width: dw, height: dh };
+  }
+
+  // ---------- HEIC colour ----------
+  // iPhones write HEIC photos in Display P3, and libheif hands back the P3 numbers unchanged. Drawn on a canvas as
+  // sRGB, saturated colours came out duller than in Photos (2026-12-09: P3 magenta 200,30,150 stayed 200,30,150, where
+  // macOS converts it to 217,0,153). The picture's colour space is read from its colr box, and P3 pixels are converted.
+
+  /** "display-p3", "srgb", or "" (unknown or none) for a HEIF file, from the first colr property in meta/iprp/ipco. */
+  function heifColorSpace(b) {
+    function u32(at) { return ((b[at] << 24) | (b[at + 1] << 16) | (b[at + 2] << 8) | b[at + 3]) >>> 0; }
+    function find(start, end, type) {
+      let at = start;
+      while (at + 8 <= end) {
+        let size = u32(at);
+        if (size === 1 || size < 8) return -1; // 64-bit or broken sizes: not in the small boxes we read
+        if (ascii(b, at + 4, at + 8) === type) return at;
+        at += size;
+      }
+      return -1;
+    }
+    function body(at) { return [at + 8, Math.min(b.length, at + u32(at))]; }
+    const meta = find(0, b.length, "meta");
+    if (meta < 0) return "";
+    const m = body(meta), iprp = find(m[0] + 4, m[1], "iprp"); // meta is a full box: 4 bytes of version and flags
+    if (iprp < 0) return "";
+    const ip = body(iprp), ipco = find(ip[0], ip[1], "ipco");
+    if (ipco < 0) return "";
+    const ic = body(ipco), colr = find(ic[0], ic[1], "colr");
+    if (colr < 0) return "";
+    const c = body(colr), kind = ascii(b, c[0], c[0] + 4);
+    if (kind === "nclx") {
+      const prim = (b[c[0] + 4] << 8) | b[c[0] + 5];
+      return prim === 12 ? "display-p3" : prim === 1 ? "srgb" : "";
+    }
+    if (kind === "prof" || kind === "rICC") return iccSpace(b.subarray(c[0] + 4, c[1]));
+    return "";
+  }
+
+  /** "display-p3" or "srgb" from an ICC profile's red colorant (rXYZ, D50), else "". */
+  function iccSpace(p) {
+    if (p.length < 132) return "";
+    function u32(at) { return ((p[at] << 24) | (p[at + 1] << 16) | (p[at + 2] << 8) | p[at + 3]) >>> 0; }
+    const n = u32(128);
+    for (let i = 0; i < n && 132 + 12 * i + 12 <= p.length; i++) {
+      const at = 132 + 12 * i;
+      if (ascii(p, at, at + 4) !== "rXYZ") continue;
+      const off = u32(at + 4);
+      if (off + 20 > p.length) return "";
+      const x = (u32(off + 8) | 0) / 65536, y = (u32(off + 12) | 0) / 65536;
+      if (Math.abs(x - 0.5151) < 0.01 && Math.abs(y - 0.2412) < 0.01) return "display-p3";
+      if (Math.abs(x - 0.4361) < 0.01 && Math.abs(y - 0.2225) < 0.01) return "srgb";
+      return "";
+    }
+    return "";
+  }
+
+  // Linear Display P3 to linear sRGB (both D65; the same transfer curve), as in CSS Color 4.
+  const P3_TO_SRGB = [1.2249401, -0.2249404, 0, -0.0420569, 1.0420571, 0, -0.0196376, -0.0786361, 1.0982735];
+  let srgbLut = null;
+
+  /** Convert RGBA pixels from Display P3 to sRGB in place, clipping colours sRGB cannot show. Alpha is unchanged. */
+  function p3ToSrgb(px) {
+    if (!srgbLut) {
+      const lin = new Float32Array(256), enc = new Uint8Array(4097);
+      for (let i = 0; i < 256; i++) { const v = i / 255; lin[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      for (let i = 0; i <= 4096; i++) {
+        const v = i / 4096;
+        enc[i] = Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055));
+      }
+      srgbLut = { lin: lin, enc: enc };
+    }
+    const L = srgbLut.lin, E = srgbLut.enc, M = P3_TO_SRGB;
+    function out(v) { return E[v <= 0 ? 0 : v >= 1 ? 4096 : Math.round(v * 4096)]; }
+    for (let i = 0; i < px.length; i += 4) {
+      const r = L[px[i]], g = L[px[i + 1]], b2 = L[px[i + 2]];
+      px[i] = out(M[0] * r + M[1] * g + M[2] * b2);
+      px[i + 1] = out(M[3] * r + M[4] * g + M[5] * b2);
+      px[i + 2] = out(M[6] * r + M[7] * g + M[8] * b2);
+    }
+    return px;
   }
 
   // ---------- ICO ----------
@@ -719,6 +801,64 @@
     const time = /[hs]/i.test(c) || /AM\/PM|A\/P/i.test(c);
     return date && time ? "datetime" : date ? "date" : time ? "time" : "";
   }
+  // Excel's built-in number formats that change how a number reads (ids 0-4, 9, 10). Others are dates or rarer forms.
+  const BUILTIN_FMTS = { 0: "General", 1: "0", 2: "0.00", 3: "#,##0", 4: "#,##0.00", 9: "0%", 10: "0.00%" };
+
+  /** A number as Excel displays it under a common format code, or null when the format is not one handled here (the
+      caller then writes the stored value). Handled: General (up to 10 significant digits, as a cell shows it), fixed
+      decimals (0.00), percent (0.0%), thousands separators (#,##0) and literal text around the number ($, "kg").
+      Rounding is half away from zero on the 15-digit decimal Excel keeps, so 1.005 with two decimals is 1.01. Only the
+      first section of a code is used, with a minus sign for negatives. */
+  /** |v| rounded to d decimals, half away from zero on the 15-digit decimal (as Excel shows it). */
+  function roundShown(v, d) {
+    const parts = Math.abs(v).toExponential(14).split("e");
+    return Number(Math.round(Number(parts[0] + "e" + (Number(parts[1]) + d))) + "e-" + d);
+  }
+  function displayedNumber(raw, code) {
+    const x = Number(raw);
+    if (!isFinite(x) || raw === "") return null;
+    let c = String(code || "General").split(";")[0];
+    if (/\[[<>=]/.test(c)) return null; // conditional sections ([>=1000]) choose a section by value
+    c = c.replace(/\[\$([^\]\-]*)(?:-[^\]]*)?\]/g, function (m, sym) { return sym ? '"' + sym + '"' : ""; }).replace(/\[[^\]]*\]/g, "");
+    if (/^\s*general\s*$/i.test(c) || c.trim() === "") {
+      // General fills at most 11 characters, sign and point included (=1/3 shows 0.333333333); past that Excel
+      // switches to scientific notation, and the stored value is written instead.
+      const sign = x < 0 ? 1 : 0, digits = String(Math.floor(Math.abs(x))).length;
+      if (sign + digits > 11) return null;
+      const room = Math.max(0, 11 - sign - digits - 1);
+      if (x !== 0 && Math.abs(x) < 1e-5) return null; // Excel shows these in scientific notation
+      const r = roundShown(x, room);
+      return (x < 0 ? "-" : "") + String(r);
+    }
+    let pre = "", post = "", body = "", i = 0, seenDigit = false;
+    while (i < c.length) {
+      const ch = c[i];
+      if (ch === '"') { const j = c.indexOf('"', i + 1); if (j < 0) return null; (seenDigit ? (post += c.slice(i + 1, j)) : (pre += c.slice(i + 1, j))); i = j + 1; continue; }
+      if (ch === "\\") { (seenDigit ? (post += c[i + 1] || "") : (pre += c[i + 1] || "")); i += 2; continue; }
+      if (ch === "_" || ch === "*") { i += 2; continue; } // padding: a space the width of the next character
+      if (/[0#?.,]/.test(ch)) { if (post) return null; body += ch; seenDigit = true; i++; continue; }
+      if (ch === "%") { (seenDigit ? (post += "%") : (pre += "%")); i++; continue; }
+      if (/[$\-+()\s:\/]/.test(ch) || ch === "\u20ac" || ch === "\u00a3" || ch === "\u00a5") { (seenDigit ? (post += ch) : (pre += ch)); i++; continue; }
+      return null; // exponents, fractions, text placeholders, letters: not handled
+    }
+    if (!/[0#?]/.test(body)) return null;
+    const scale = (body.match(/,+$/) || [""])[0].length; // trailing commas divide by 1000 each
+    body = body.replace(/,+$/, "");
+    const pct = (pre + post).indexOf("%") !== -1;
+    const dot = body.indexOf(".");
+    const decimals = dot < 0 ? 0 : (body.slice(dot + 1).match(/[0#?]/g) || []).length;
+    const intPart = dot < 0 ? body : body.slice(0, dot);
+    const thousands = /[0#?],[0#?]/.test(intPart);
+    const v = roundShown(Math.abs(x) * (pct ? 100 : 1) / Math.pow(1000, scale), decimals);
+    let txt = v.toFixed(decimals);
+    let [ip, fp] = txt.split(".");
+    if (thousands) ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    if (!/0/.test(intPart) && ip === "0" && fp !== undefined) ip = ""; // .00 and #.## show .50, not 0.50
+    txt = fp === undefined ? ip : ip + "." + fp;
+    const neg = x < 0 && /[1-9]/.test(txt);
+    return (neg ? "-" : "") + pre + txt + post;
+  }
+
   /** xl/styles.xml: for each cell style index (the s attribute), "date", "datetime", "time" or "". */
   function parseStyles(xml) {
     const custom = {};
@@ -729,8 +869,10 @@
     const out = [];
     if (!xfs) return out;
     const xre = /<(?:\w+:)?xf\b[^>]*>/g;
+    out.codes = []; // each style's number format code, for displayedNumber
     while ((m = xre.exec(xfs[1]))) {
       const id = Number(xmlAttr(m[0], "numFmtId") || 0);
+      out.codes.push(custom[id] !== undefined ? custom[id] : BUILTIN_FMTS[id] || "");
       if (custom[id] !== undefined) out.push(fmtKind(custom[id]));
       else out.push(DATE_FMT_IDS.indexOf(id) === -1 ? "" : TIME_ONLY_IDS.indexOf(id) !== -1 ? "time" : id === 22 ? "datetime" : "date");
     }
@@ -770,7 +912,7 @@
 
   /** A worksheet's XML to rows of strings. Cells and rows are placed by their references, so gaps stay empty.
       Returns { rows, formulasWithoutValue, cells }. Stops with an error past maxCells. */
-  function sheetRows(xml, shared, styles, date1904, maxCells, safe, withKinds) {
+  function sheetRows(xml, shared, styles, date1904, maxCells, safe, withKinds, displayed) {
     const rows = [], kinds = [];
     let lostFormulas = 0, cells = 0, nextRow = 0, slots = 0;
     const cap = maxCells || MAX_CELLS;
@@ -809,10 +951,13 @@
         else if (type === "e") out = xmlText(v[1]);
         else if (type === "d") out = xmlText(v[1]).replace("T", " ").replace(/Z$/, "");
         else {
-          // A number is written as the workbook stores it, not as Excel would display it.
+          // A number is written as the workbook stores it, not as Excel would display it, unless displayed is set
+          // (Excel to LaTeX, where a table should read as it does in Excel): then common formats are applied.
           const raw = v[1].trim(), num = Number(raw);
-          const kind = styles[Number(xmlAttr(attrs, "s") || 0)] || "";
-          out = kind && isFinite(num) && raw !== "" ? excelDate(num, kind, date1904) : raw;
+          const si = Number(xmlAttr(attrs, "s") || 0), kind = styles[si] || "";
+          if (kind && isFinite(num) && raw !== "") out = excelDate(num, kind, date1904);
+          else if (displayed) { const d = displayedNumber(raw, (styles.codes || [])[si]); out = d === null ? raw : d; }
+          else out = raw;
         }
         if (type === "inlineStr") out = safeText(out, safe);
         if (out === "") continue;
@@ -868,7 +1013,10 @@
   // ---------- JSON to CSV ----------
   /** JSON text with every integer literal of 16 digits or more turned into a marked string, outside strings only.
       JSON.parse rounds integers past 2^53 (tweet and order IDs); a string that starts with a NUL, which JSON text
-      cannot otherwise produce unescaped here, carries the digits through and is written back as the number. */
+      cannot otherwise produce unescaped here, carries the digits through and is written back as the number.
+      Object keys that look like array indexes ("2019", "0") get a leading U+0001 too: JS puts such keys before all
+      others, so a file with "country" then "2019", "2020" came out with the years first. The mark keeps them in file
+      order and unmark() takes it off again. */
   function protectBigInts(text) {
     const t = String(text);
     let out = null, last = 0, i = 0;
@@ -876,8 +1024,14 @@
     while (i < n) {
       const ch = t.charCodeAt(i);
       if (ch === 34) { // a string: skip to its closing quote
+        const open = i;
         i++;
         while (i < n) { const c = t.charCodeAt(i); if (c === 92) i += 2; else if (c === 34) break; else i++; }
+        if (i - open <= 11 && INDEX_KEY.test(t.slice(open + 1, i))) {
+          let k = i + 1;
+          while (k < n && (t[k] === " " || t[k] === "\t" || t[k] === "\n" || t[k] === "\r")) k++;
+          if (t[k] === ":") { (out = out || []).push(t.slice(last, open + 1), "\\u0001"); last = open + 1; }
+        }
         i++;
         continue;
       }
@@ -899,6 +1053,8 @@
     return out ? out.join("") + t.slice(last) : t;
   }
   function isBig(v) { return typeof v === "string" && v.charCodeAt(0) === 0; }
+  const INDEX_KEY = /^(?:0|[1-9]\d{0,9})$/;
+  function unmark(k) { return k.charCodeAt(0) === 1 ? k.slice(1) : k; }
 
   /** The rows in a JSON file: { records, from, others, lines }. from names the key an array was found under, others
       any other keys that held arrays of objects. */
@@ -923,7 +1079,7 @@
         const v = data[k];
         return Array.isArray(v) && v.some(function (x) { return x && typeof x === "object" && !Array.isArray(x); });
       }).sort(function (a, b) { return data[b].length - data[a].length; });
-      if (keys.length) { from = keys[0]; others = keys.slice(1); data = data[from]; } else data = [data];
+      if (keys.length) { data = data[keys[0]]; from = unmark(keys[0]); others = keys.slice(1).map(unmark); } else data = [data];
     } else if (!Array.isArray(data)) data = [data];
     return { records: data, from: from, others: others, lines: lines };
   }
@@ -935,10 +1091,10 @@
     const cols = [], index = Object.create(null);
     const cap = maxCells || MAX_CELLS;
     const flat = records.map(function (rec) {
-      const out = Object.create(null);
-      if (rec === null || typeof rec !== "object" || Array.isArray(rec)) out.value = cellValue(rec, safe);
+      const out = new Map(); // a Map keeps "2019" where it was; an object would list it first
+      if (rec === null || typeof rec !== "object" || Array.isArray(rec)) out.set("value", cellValue(rec, safe));
       else walk(rec, "", out, nested !== "json", safe);
-      for (const k in out) if (index[k] === undefined) { index[k] = cols.length; cols.push(k); }
+      for (const k of out.keys()) if (index[k] === undefined) { index[k] = cols.length; cols.push(k); }
       return out;
     });
     if (cols.length * flat.length > cap) {
@@ -946,23 +1102,23 @@
         " rows by " + cols.length.toLocaleString("en-US") + " columns), more than this page builds in a browser tab (" + (cap / 1e6) + " million).");
     }
     const rows = [cols.slice()];
-    flat.forEach(function (o) { rows.push(cols.map(function (k) { return o[k] === undefined ? "" : o[k]; })); });
+    flat.forEach(function (o) { rows.push(cols.map(function (k) { const v = o.get(k); return v === undefined ? "" : v; })); });
     return { rows: rows, columns: cols.length };
   }
   function walk(obj, prefix, out, deep, safe) {
     Object.keys(obj).forEach(function (k) {
       const v = obj[k];
-      let key = prefix + k;
+      let key = prefix + unmark(k);
       if (deep && v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length) { walk(v, key + ".", out, deep, safe); return; }
-      if (out[key] !== undefined) { let n = 2; while (out[key + " (" + n + ")"] !== undefined) n++; key = key + " (" + n + ")"; }
-      out[key] = cellValue(v, safe);
+      if (out.has(key)) { let n = 2; while (out.has(key + " (" + n + ")")) n++; key = key + " (" + n + ")"; }
+      out.set(key, cellValue(v, safe));
     });
   }
   function cellValue(v, safe) {
     if (v === null || v === undefined) return "";
     if (isBig(v)) return v.slice(1);
     if (typeof v === "string") return safeText(v, safe);
-    if (typeof v === "object") return safeText(JSON.stringify(v).replace(/"\\u0000(-?\d+)"/g, "$1"), safe);
+    if (typeof v === "object") return safeText(JSON.stringify(v).replace(/"\\u0000(-?\d+)"/g, "$1").replace(/"\\u0001(\d+)":/g, '"$1":'), safe);
     return String(v);
   }
 
@@ -1985,6 +2141,7 @@
     sniff: sniff, refuse: refuse, tooManyPixels: tooManyPixels, outName: outName, uniqueNames: uniqueNames,
     formatBytes: formatBytes, buildIcns: buildIcns, parseIcns: parseIcns, pngSize: pngSize,
     downscaleSteps: downscaleSteps, fitSquare: fitSquare, options: options,
+    heifColorSpace: heifColorSpace, iccSpace: iccSpace, p3ToSrgb: p3ToSrgb,
     kindOf: kindOf, ICO_SETS: ICO_SETS, buildIco: buildIco, parseIco: parseIco,
     jpegInfo: jpegInfo, displaySize: displaySize, pdfMatrix: pdfMatrix, pageLayout: pageLayout, PAGES: PAGES,
     decodeText: decodeText, ENCODINGS: ENCODINGS, DELIMS: DELIMS, MAX_CELLS: MAX_CELLS, detectDelimiter: detectDelimiter, parseCsv: parseCsv, cellNumber: cellNumber,
@@ -1997,7 +2154,7 @@
     unpackBits: unpackBits, tiffUnpredict: tiffUnpredict, tiffRGBA: tiffRGBA, tiffRowBytes: tiffRowBytes,
     orientTransform: orientTransform, tiffJpeg: tiffJpeg, tiffDecodeRaw: tiffDecodeRaw, tiffProblem: tiffProblem, csvToJson: csvToJson, jsonKeys: jsonKeys, columnTypes: columnTypes,
     readIcns: readIcns, icnsRle: icnsRle, icnsRGBA: icnsRGBA, readIco: readIco, icoBmp: icoBmp, jsonWrite: jsonWrite, sheetJson: sheetJson,
-    base64: base64, base64Snippet: base64Snippet, IMAGE_MIME: IMAGE_MIME, latexEscape: latexEscape, latexTable: latexTable,
+    base64: base64, base64Snippet: base64Snippet, IMAGE_MIME: IMAGE_MIME, latexEscape: latexEscape, latexTable: latexTable, displayedNumber: displayedNumber,
     latexLabel: latexLabel, pdfPageText: pdfPageText, parseSrt: parseSrt, writeVtt: writeVtt, parseVtt: parseVtt, writeSrt: writeSrt, subtitleKind: subtitleKind, subMs: subMs, pngEncode: pngEncode, crc32: crc32, ICNS_SLOTS: ICNS_SLOTS, MAX_TIFF_PAGES: MAX_TIFF_PAGES, TIFF_COMPRESSIONS: TIFF_COMPRESSIONS, svgSize: svgSize, svgWithSize: svgWithSize, svgNotes: svgNotes, svgOutSize: svgOutSize
   };
   if (typeof module === "object" && module.exports) module.exports = api;

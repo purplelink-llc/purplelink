@@ -35,6 +35,21 @@ class RemovedPages(unittest.TestCase):
         toml = (SITE.parent / "netlify.toml").read_text(encoding="utf-8")
         self.assertRegex(toml, r'from = "/focus-radio/\*"\n  to = "https://www.youtube.com/@PixelHearthMusic"\n  status = 301')
 
+    def test_lockerlink_redirects_to_circled_hoops(self):
+        """Lockerlink moved to Circled Hoops on 2026-12-04 (NBA only); its pages are gone and the old addresses 301 there with no chain."""
+        import tomllib
+        self.assertFalse((SITE / "games" / "lockerlink").exists())
+        self.assertFalse((SITE / "games" / "lockerlink.js").exists())
+        self.assertNotIn("/games/lockerlink/", sitemap_paths())
+        target = "https://circledhoops.com/games/lockerlink"
+        rules = tomllib.loads((SITE.parent / "netlify.toml").read_text(encoding="utf-8"))["redirects"]
+        by_from = {r["from"]: r for r in rules}
+        for src in ("/games/lockerlink", "/games/lockerlink/*", "/games/teamlink", "/games/teamlink/*"):
+            self.assertIn(src, by_from, src)
+            self.assertEqual((by_from[src]["to"], by_from[src]["status"], by_from[src].get("force")), (target, 301, True), src)
+        for r in rules:
+            self.assertNotIn("/games/lockerlink/", r["to"], f"{r['from']} would chain through the retired page")
+
 
 class Sitemap(unittest.TestCase):
     def test_well_formed(self):

@@ -169,7 +169,7 @@ def holdout_status(traffic: Path) -> dict | None:
 
 
 def fetch_items() -> list | None:
-    """Every (key, value) in the buddy-chat Dict plus the durable claims; None when Modal is unreachable."""
+    """Every (key, value) in the buddy-chat Dict plus the durable claims; None when either is unreadable."""
     try:
         import modal
 
@@ -182,8 +182,11 @@ def fetch_items() -> list | None:
             kept = DurableDict(d, modal.Volume.from_name("paper-review-durable"), "buddy-claims", key_prefix="claim:")
             seen = {str(k) for k, _ in items}
             items += [(k, v) for k, v in kept.items() if str(k) not in seen]
-        except Exception as exc:  # noqa: BLE001 -- the Dict alone still answers most of it
-            print(f"  ! buddy durable claims unavailable: {str(exc)[:100]}", file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001
+            # Without the durable copy, claims older than the Dict's 7-day TTL would drop out and the
+            # counts would shrink; write nothing so the last good files stay (the page marks them stale).
+            print(f"  ! buddy durable claims unavailable, kept the last files: {str(exc)[:100]}", file=sys.stderr)
+            return None
         return items
     except Exception as exc:  # noqa: BLE001
         print(f"  ! Buddy chat counters unavailable: {str(exc)[:100]}", file=sys.stderr)

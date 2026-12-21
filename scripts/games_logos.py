@@ -1,12 +1,12 @@
-"""Logos for the three sports games, drawn once as shapes in a 100 x 100 box and used three ways:
+"""Logos for the sports games, drawn once as shapes in a 100 x 100 box and used three ways:
   * standalone files (site/assets/games/<slug>.svg) with fixed colours, for the page header and the share cards;
   * inline tile art, using the page's per-game colour classes;
   * the 24 px nav glyphs are hand-drawn in site/games/glyphs.svg to match.
-Each mark has one idea: Lockerlink is a locker door whose handle is two chain links, Gridlink is a clue grid with a link in its
+Each mark has one idea: Gridlink is a clue grid with a link in its
 corner, Under the Cap is a shield with a zero and a star. Tanklink is a tank with a shell in flight. Colours follow site/games/games-ui.css (--gc and friends)."""
 import math
 
-HUE = {"lockerlink": 118, "gridlink": 150, "under-the-cap": 20, "tanklink": 75}
+HUE = {"gridlink": 150, "under-the-cap": 20, "tanklink": 75}
 
 
 def oklch_hex(l, c, h):
@@ -46,21 +46,6 @@ def star(cx, cy, r, k=0.45):
         a = math.radians(-90 + 36 * i); rr = r if i % 2 == 0 else r * k
         pts.append(f"{cx + rr * math.cos(a):.2f} {cy + rr * math.sin(a):.2f}")
     return "M" + " L".join(pts) + "Z"
-
-
-def lockerlink(P):
-    out = []
-    for x in (13, 53):                                   # a bank of two lockers
-        out.append(f'<rect x="{x}" y="12" width="34" height="76" rx="7.5" {P.fill("white")}/>')
-        for y in (20, 26.5, 33):
-            out.append(f'<rect x="{x + 7}" y="{y}" width="20" height="3.2" rx="1.6" {P.fill("deep")}/>')
-        for y in (73, 79.5):
-            out.append(f'<rect x="{x + 7}" y="{y}" width="20" height="3.2" rx="1.6" {P.fill("deep")}/>')
-    # two chain links hold them together across the gap
-    out.append(f'<rect x="28" y="47.5" width="27" height="14" rx="7" {P.stroke("deep", 4.6)}/>')
-    out.append(f'<rect x="45" y="47.5" width="27" height="14" rx="7" {P.stroke("deep", 4.6)}/>')
-    out.append(f'<path d="M48.6 47.5 A7 7 0 0 1 55 54.5" {P.stroke("deep", 4.6)}/>')
-    return "".join(out)
 
 
 def gridlink(P):
@@ -104,7 +89,7 @@ def tanklink(P):
 
 
 
-MARKS = {"lockerlink": lockerlink, "gridlink": gridlink, "under-the-cap": under_the_cap, "tanklink": tanklink}
+MARKS = {"gridlink": gridlink, "under-the-cap": under_the_cap, "tanklink": tanklink}
 
 
 def logo_svg(slug):

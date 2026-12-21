@@ -24,7 +24,10 @@
   "video",
   "small-business",
   "startup",
-  "creator"
+  "creator",
+  "game",
+  "maker",
+  "open-source"
  ],
  "theme_keywords": {
   "travel": [
@@ -174,7 +177,11 @@
    "pitch-large": 0.0005,
    "pitch-small": 0.01,
    "grant": 0.0005,
-   "academic-award": 0.005
+   "academic-award": 0.005,
+   "game-festival": 0.01,
+   "showcase": 0.05,
+   "casting": 0.0005,
+   "research-grant": 0.005
   },
   "value_per_image": {
    "photo": 40,
@@ -190,6 +197,55 @@
    "licence_not_found": 0.5,
    "winners_only_factor": 0.1
   },
-  "multiplier_cap": 3
+  "multiplier_cap": 3,
+  "max_fee_brief_usd": 100,
+  "briefs_per_week": 2,
+  "_max_fee_brief_usd": "Ben, 2026-12-04: a brief (lane brief) may carry an entry fee up to this amount; the fee is filed as a separate kind: spend item that only Ben approves. Picks stay free-only (max_fee_usd). Webby is excluded by its lane (watch) and its fee.",
+  "_briefs_per_week": "At most this many brief items enter the approval queue per ISO week; the rest wait in the digest (the queue cap is 15 pending)."
+ },
+ "stop_rule": {
+  "clock_start": "2026-12-04",
+  "weeks": 12,
+  "min_entries": 1,
+  "_doc": "Ben, 2026-12-04: the 12-week clock restarts when the extension lands. The digest counts entries and minutes spent since clock_start. At the end with fewer than min_entries the digest says to turn the weekly job off; it never turns it off itself."
+ },
+ "feed_keywords": {
+  "grants": [
+   "small business",
+   "sbir",
+   "sttr",
+   "software",
+   "cybersecurity",
+   "privacy",
+   "phishing",
+   "fraud",
+   "open source",
+   "artificial intelligence",
+   "trustworthy",
+   "education technology",
+   "research infrastructure",
+   "digital"
+  ],
+  "papers": [
+   "phishing",
+   "fraud",
+   "deception",
+   "social engineering",
+   "design science",
+   "misinformation",
+   "large language",
+   "generative ai",
+   "deepfake",
+   "scam",
+   "cybersecurity",
+   "cyber security",
+   "information security"
+  ],
+  "_doc": "Words a feed item must contain (whole-word prefix, case-insensitive) to become a lead. Tuned by hand; leads are only shown in the digest.",
+  "apple": [
+   "design award",
+   "app store award",
+   "nominat"
+  ]
  }
 }

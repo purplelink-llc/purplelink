@@ -252,7 +252,9 @@ def main():
     # The sweep closes its own tabs before this runs, so there may be none.
     t = Tab(pages[0]) if pages else Tab.new()
     t.front()
-    for name, fn in (("adobe", adobe), ("shutterstock", shutterstock), ("faa-sales", faa_sales)):
+    # FAA left the daily run 2026-12-18 (monthly hand entry); faa-sales.csv keeps its last rows and faa_sales stays
+    # for a one-off run.
+    for name, fn in (("adobe", adobe), ("shutterstock", shutterstock)):
         # Getty left the daily run 2026-10-18: monthly statement totals are entered with record-photo-month.py.
         # One retry: Getty's Account Management page failed with a bare "Uncaught" on 2026-10-09 and 10-10
         # but read fine when run alone, so a page that had not finished rendering is the likely cause.

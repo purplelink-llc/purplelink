@@ -57,7 +57,7 @@
         "Seven profiles",
         "Optional sound through the glasses, and open at login",
         "Recognises XREAL and VITURE glasses by display name; any other glasses through Use this display as my glasses",
-        "Collects nothing; the only network request is the update check"
+        "Collects nothing apart from anonymous trial counts; the only other network request is the update check"
       ],
       "offers": {
         "@type": "Offer",
@@ -66,9 +66,7 @@
         "availability": "https://schema.org/InStock",
         "url": "https://purplelink.llc/lenses/",
         "category": "One-time purchase, free 7-day trial",
-        "seller": {
-          "@id": "https://purplelink.llc/#organization"
-        },
+        "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
         "hasMerchantReturnPolicy": {
           "@type": "MerchantReturnPolicy",
           "applicableCountry": "US",
@@ -78,12 +76,8 @@
           "refundType": "https://schema.org/FullRefund"
         }
       },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
-      "creator": {
-        "@id": "https://purplelink.llc/about/#person"
-      }
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+      "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
     },
     {
       "@type": "FAQPage",
@@ -141,7 +135,7 @@
           "name": "Does it collect anything?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Lenses collects nothing. The only network request it makes is the update check, which sends no information about your displays or settings. Its settings stay on your Mac."
+            "text": "No. Lenses collects nothing apart from the anonymous trial counts. The only other network request it makes is the update check, which sends no information about your displays or settings. Its settings stay on your Mac."
           }
         },
         {
@@ -239,13 +233,17 @@
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="lenses">Buy Lenses, $4.99</button>
         </div>
         <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars.</p>
-        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=lenses#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 20% on both, or any third for 30% off all three; four or more get 30% off, capped at the Suite price. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=lenses#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=lenses-desk" data-track="home_cta" data-track-meta="pairs-lenses-desk">Mac desk set</a>: Panely, Summonly and Keyfeel, 30% off all three.</p><!-- pairs-well:end -->
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
-        <p class="waitlist-fine-print"><strong>Tested on RayNeo Air.</strong> It also recognises XREAL and VITURE glasses by name, which I have not tested. For any other glasses, choose &ldquo;Use this display as my glasses&rdquo; from the menu.</p>
-        <p class="waitlist-fine-print">Needs macOS 14 Sonoma or later and an Apple silicon Mac. The trial is the complete app for seven days from the first time you open it, with no account. Buying is one $4.99 payment with every update included, and you can ask for a full refund within 14 days. The license key arrives by email and on the page after you pay.</p>
-        <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=lenses-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once.</p>
-        <p class="waitlist-fine-print">Lenses collects nothing. The only network request it makes is the update check. Its settings stay on your Mac.</p>
-        <p class="waitlist-fine-print">New to AR glasses on a Mac? Read <a href="/guides/ar-glasses-mac-setup/">Setting up your new VR/AR glasses with a Mac</a>. It covers each setting by hand, and says where macOS cannot do it.</p>
+        <details class="hero-fine">
+          <summary>Trial, license, refunds and requirements</summary>
+          <p class="waitlist-fine-print"><strong>Tested on RayNeo Air.</strong> It also recognises XREAL and VITURE glasses by name, which I have not tested. For any other glasses, choose &ldquo;Use this display as my glasses&rdquo; from the menu.</p>
+          <p class="waitlist-fine-print">Needs macOS 14 Sonoma or later and an Apple silicon Mac. The trial is the complete app for seven days from the first time you open it, with no account. Buying is one $4.99 payment with every update included, and you can ask for a full refund within 14 days. The license key arrives by email and on the page after you pay.</p>
+          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=lenses-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
+          <p class="waitlist-fine-print">Lenses collects nothing apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>. The only other network request it makes is the update check. Its settings stay on your Mac.</p>
+          <p class="waitlist-fine-print">New to AR glasses on a Mac? Read <a href="/guides/ar-glasses-mac-setup/">Setting up your new VR/AR glasses with a Mac</a>. It covers each setting by hand, and says where macOS cannot do it. To judge the result on your glasses, open the free <a href="/tools/ar-glasses-text-test/">AR glasses text test</a> in your browser.</p>
+        </details>
       </div>
       <figure class="lenses-figure">
         <img class="lenses-pair" src="/assets/lenses/lenses-edges-pair.webp" alt="Before: the picture runs into the blurry edges of the lenses. After: with a 90% edge margin, the picture sits inside a black border and the edges show nothing." width="1600" height="628" decoding="async" fetchpriority="high">
@@ -452,11 +450,11 @@
       </div>
       <div class="features-grid">
         <div class="feature-item">
-          <h3>Collects nothing</h3>
-          <p>Lenses collects nothing. There is no account, and its settings stay on your Mac. Checking your license happens on the Mac, with no request to us.</p>
+          <h3>Collects nothing but trial counts</h3>
+          <p>Lenses collects nothing apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>. There is no account, and its settings stay on your Mac. Checking your license happens on the Mac, with no request to us.</p>
         </div>
         <div class="feature-item">
-          <h3>One network request</h3>
+          <h3>One other network request</h3>
           <p>Lenses checks once a day for a new version and asks before installing one. That request carries the app version and nothing about your displays.</p>
         </div>
       </div>
@@ -504,7 +502,7 @@
         </details>
         <details class="faq-item">
           <summary>Does it collect anything?</summary>
-          <div class="faq-body">No. Lenses collects nothing. The only network request it makes is the update check, which sends no information about your displays or settings. Its settings stay on your Mac.</div>
+          <div class="faq-body">No. Lenses collects nothing apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>. The only other network request it makes is the update check, which sends no information about your displays or settings. Its settings stay on your Mac.</div>
         </details>
         <details class="faq-item">
           <summary>Is there a trial, and what happens when it ends?</summary>
@@ -591,6 +589,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>
