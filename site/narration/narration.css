@@ -1,0 +1,25 @@
+/* /narration/ demo page. Colors track the theme through tokens; no hardcoded surfaces. */
+.narration-demo {
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--purple) 4%, var(--bg));
+}
+.narration-demo h3 { margin: 0 0 0.25rem; }
+.static-page .narration-tone { margin: 0 0 0.75rem; color: var(--muted); }
+.static-page .narration-pending {
+  display: inline-block;
+  margin: 0 0 0.75rem;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--purple) 12%, var(--bg));
+  font-size: 0.9rem;
+}
+.narration-demo audio { display: block; width: 100%; margin: 0 0 0.75rem; }
+.narration-script summary { cursor: pointer; color: var(--purple); font-weight: 600; }
+.narration-script summary:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; border-radius: 4px; }
+.narration-script[open] summary { margin-bottom: 0.5rem; }
+.static-page .narration-script p { max-width: 62ch; }
+.narration-steps { padding-left: 1.4em; }
+.narration-steps li { margin-bottom: 0.5em; }
