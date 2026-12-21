@@ -435,7 +435,7 @@ def test_ready_email_attaches_the_report_pdf_only(monkeypatch):
     _assert_never_the_manuscript(atts)
     assert sent["to"] == "buyer@example.com"
     assert "The report is attached." in sent["html"]
-    assert "deleted 30 minutes after you first open the result, or after 24 hours." in " ".join(sent["html"].split())
+    assert "deleted within about a day after you first open the result, or within 48 hours if you never do." in " ".join(sent["html"].split())
 
 
 def test_ready_email_renders_the_pdf_when_the_pipeline_has_none(monkeypatch):

@@ -14,6 +14,7 @@
  */
 import { clientIp, overDailyLimit } from "../lib/ratelimit.mjs"
 import { escapeHtml, page } from "../lib/fn-page.mjs"
+import { readForm } from "../lib/body.mjs"
 
 const MODAL_BASE = "https://ben-ampel--purplelink-latextools-web.modal.run"
 const START_URL = "/labs/start/"
@@ -78,7 +79,7 @@ export default async function handler(request, context) {
   if (!secret) return new Response("Server misconfigured", { status: 500 })
 
   if (request.method === "POST") {
-    const body = Object.fromEntries(new URLSearchParams(await request.text().catch(() => "")))
+    const body = await readForm(request)
     const key = String(body.k ?? "")
     if (!KEY_PATTERN.test(key)) return invalidKey()
     if (await overDailyLimit("lab-start-ip", clientIp(request), PER_IP_DAILY)) {

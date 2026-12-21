@@ -109,8 +109,9 @@ test("zip downloads are counted without personal data; HEAD, appcast and crawler
   await call("/batterymeter/BatteryMeter-1.2.1.zip", "HEAD");
   await call("/batterymeter/BatteryMeter-1.2.1.zip", "GET", { "user-agent": "Googlebot/2.1" });
   await call("/batterymeter/appcast.xml");
-  const stats = [...stores.entries()].filter(([k]) => k.startsWith("batterymeter-stats/"));
+  const stats = [...stores.entries()].filter(([k]) => k.startsWith("batterymeter-stats/") && !k.startsWith("batterymeter-stats/dl/"));   // dl/ = the per-event keys
   assert.equal(stores.get("batterymeter-stats/downloads:BatteryMeter-1.2.1.zip"), "2");
+  assert.equal([...stores.keys()].filter((k) => k.startsWith("batterymeter-stats/dl/batterymeter-stats/")).length, 2);
   assert.equal(stats.length, 2);
   for (const [k, v] of stats) assert.match(`${k}=${v}`, /^batterymeter-stats\/(downloads:BatteryMeter-1\.2\.1\.zip|day:\d{4}-\d{2}-\d{2})=\d+$/);
 });

@@ -90,8 +90,10 @@
         html += table("Other events", (d.otherEvents || []).map(function (x) { return [x.key, x.count]; }), ["Event", "Count"]);
         html += table("Other events, with detail", (d.otherEventDetail || []).map(function (x) { return [x.key, x.count]; }), ["Event: detail", "Count"]);
         html += "<p class='stats-note'>Updated " + esc(d.generatedAt || "") + "</p>";
+        html += "<div id='bx-out'><p class='stats-note'>Loading behaviour…</p></div>";
         html += "<div id='sales-out'><p class='stats-note'>Loading sales…</p></div>";
         out.innerHTML = html;
+        if (window.plStatsBehaviour) window.plStatsBehaviour(tok, days);
         loadSales(tok, days);
       })
       .catch(function (err) {

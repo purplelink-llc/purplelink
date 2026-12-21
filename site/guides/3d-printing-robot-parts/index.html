@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>3D printing parts for home robots: a living guide (2026)</title>
+    <meta name="description" content="Print robot parts that hold up: which open robots are printed, load and torque checks, PLA vs PETG vs nylon datasheet values, inserts and fits, grippers, and CAD to URDF. Checked weekly.">
+    <link rel="canonical" href="https://purplelink.llc/guides/3d-printing-robot-parts/">
+    <meta property="og:title" content="3D printing parts for home robots: a living guide (2026)">
+    <meta property="og:description" content="Print robot parts that hold up: which open robots are printed, load and torque checks, PLA vs PETG vs nylon datasheet values, inserts and fits, grippers, and CAD to URDF. Checked weekly.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/3d-printing-robot-parts/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-3d-printing-robot-parts.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="3D printing parts for home robots: a living guide (2026)">
+    <meta name="twitter:description" content="Print robot parts that hold up: which open robots are printed, load and torque checks, PLA vs PETG vs nylon datasheet values, inserts and fits, grippers, and CAD to URDF. Checked weekly.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-3d-printing-robot-parts.jpg">
+    <meta name="twitter:image:alt" content="3D printing parts for home robots, a living guide">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "3D printing parts for home robots: a living guide (2026)",
+      "description": "A living guide to 3D printing parts for home robots: which open robots are printed and what you still buy, load and torque checks, filament datasheet values, printing functional parts on a Bambu Lab P2S, joints, inserts and fits, printed gearboxes, grippers, CAD to URDF, iteration and safety. Every source dated and re-checked weekly.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "image": "https://purplelink.llc/assets/og/cards/guides-3d-printing-robot-parts.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/3d-printing-robot-parts/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "3D printing parts for home robots",
+          "item": "https://purplelink.llc/guides/3d-printing-robot-parts/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Can I print robot parts in PLA?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Often, yes. The SO-101, LeKiwi and Berkeley Humanoid Lite repositories all print in PLA. Bambu Lab's material table says PLA is not recommended above about 50 °C, and PLA creeps under steady load, so keep it away from hot motors, check the load and stiffness, and use PETG, ASA or a nylon grade for warm parts."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which filament should I use for printed gears?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Start with what the gear's design specifies, because tooth wear, friction and moisture matter as much as strength. Berkeley Humanoid Lite prints its cycloidal gearboxes in PLA, and ToddlerBot suggests PLA-CF for its waist gears. Of the Bambu Lab materials in this guide, PAHT-CF has the highest datasheet values (heat deflection at 194 °C under 0.45 MPa). It needs a hardened steel nozzle, which the P2S has, and drying before printing."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is a hobby servo strong enough for my printed arm?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "For a joint with a horizontal axis, multiply the load's weight in newtons by its horizontal distance from the axis in metres. A 1 kg load at 300 mm needs about 2.9 N·m. The SO-ARM100 README gives the 7.4 V STS3215 a stall torque of 16.5 kg·cm at 6 V, about 1.6 N·m, so that load is too heavy. Stall torque can rule out a servo that is too small, but the README gives no continuous rating, so it cannot show that one is big enough."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I sell printed parts for an open-source robot?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on the hardware licence. Apache-2.0 (SO-101, LeKiwi, XLeRobot) allows commercial use if you keep the licence and copyright notices. CC BY-SA allows it if changed designs you share keep the same licence. CERN-OHL-S allows it, but section 4 of the licence says each recipient of a product must get the complete source or be told where to find it. ToddlerBot's CC BY-NC-SA design licence does not by itself permit commercial use, and LEAP Hand's LICENSE file and README both say non-commercial, though they name different licences. This is not legal advice."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I turn my CAD into a URDF?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In Onshape, onshape-to-robot (MIT) exports URDF, SDF or MuJoCo files from an assembly whose joint mates have names starting with dof_. In FreeCAD, the CROSS and RobotCAD workbenches export URDF. The SO-101 model in its repository was made with onshape-to-robot and then edited by hand."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">Living guide</p>
+        <h1 class="post-title">3D printing parts for home robots</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-18">December 18, 2026</time> · Checked every week</p>
+        <p class="post-lede">Most open hobby robots are printed plastic around bought motors. Start by reproducing a design whose files and print settings are published, such as the SO-101 arm. Work out the load on each printed part before you pick a material, print one joint and test it before you print a whole robot, and keep PLA away from hot motors.</p>
+      </div>
+
+      <article class="post-body">
+        <p>This guide covers what changes when a printed part has to carry a load, move, or sit next to a motor. It is written for someone with a Bambu Lab P2S and a computer, and it builds on the <a href="/guides/open-source-home-robotics/">open-source home robotics guide</a>, which covers the SO-101 print table and settings, LeRobot and training. Slicers, filament basics and AI-made models are in the <a href="/guides/3d-printing-and-ai-models/">3D printing at home and AI-made models guide</a>. Facts come from each project's own repository, licence file, documentation or paper, or a manufacturer's datasheet, with the date I read it. The worked calculations and the advice on testing are mine, and the text says so where it matters. A weekly script re-reads the tracked sources and checks every link, and I review what it finds before the page changes. I have not built or load-tested these robots myself, so the page reports what the sources say and gives you the steps to test your own parts.</p>
+
+        <section class="guide-changelog" id="what-changed" aria-labelledby="what-changed-h">
+          <h2 id="what-changed-h">What changed</h2>
+          <!-- changelog:start -->
+          <ul>
+            <li><strong>December 18, 2026.</strong> First version. As of today, onshape-to-robot is at 1.11.0 (December 16), the FreeCAD RobotCAD workbench at 12.11.1, and OpenArm's v2 docs say head and chest covers released before November 9, 2026 interfere with the camera mount.</li>
+          </ul>
+          <!-- changelog:end -->
+        </section>
+
+        <nav class="page-toc" aria-labelledby="toc-heading">
+          <h2 id="toc-heading">On this page</h2>
+          <ol>
+            <li><a href="#start">Reproduce a robot or design your own</a></li>
+            <li><a href="#safety">Safety for printed robots</a></li>
+            <li><a href="#robots">Which open robots are printed, and what you still buy</a></li>
+            <li><a href="#loads">Work out the load first</a></li>
+            <li><a href="#materials">Materials for moving and load-bearing parts</a></li>
+            <li><a href="#printing">Printing functional parts on a P2S</a></li>
+            <li><a href="#design">Design: joints, fasteners, fits and cables</a></li>
+            <li><a href="#gearboxes">Printed gearboxes and actuators</a></li>
+            <li><a href="#grippers">Grippers, hands, teleoperation devices and mounts</a></li>
+            <li><a href="#cad">From CAD to a robot model</a></li>
+            <li><a href="#iterate">Iterate: gauge, one joint, versions, spares</a></li>
+            <li><a href="#troubleshooting">Common problems</a></li>
+            <li><a href="#glossary">Glossary</a></li>
+            <li><a href="#last-checked">Last checked</a></li>
+            <li><a href="#faq">Frequently asked questions</a></li>
+          </ol>
+        </nav>
+
+        <h2 id="start">Reproduce a robot or design your own</h2>
+        <p>Decide first whether you are reproducing a published robot or designing your own parts, because the work is different. Reproducing means printing someone else's files with their settings, buying their parts list and following their assembly guide. The designers have already chosen the materials, the orientation and the fasteners, and other builders have found many of the problems. Designing means you make those choices, and you need the load, material and testing sections below.</p>
+        <p>Start by reproducing. The SO-101 arm is the usual first build, and the <a href="/guides/open-source-home-robotics/#printing">robotics guide's printing section</a> gives its files and P2S settings. Change one part at a time after the stock robot works, for example a gripper or a camera mount, and keep the original file so you can go back.</p>
+
+        <h2 id="safety">Safety for printed robots</h2>
+        <p>Printed parts fail differently from metal ones. They can split along a layer without warning, sag slowly under a constant load, or soften next to a warm motor. Read this list before you power a printed robot for the first time.</p>
+        <ul>
+          <li><strong>Expect a joint to move when power is cut.</strong> Hobby servos hold position only while powered, and gear friction alone may not hold an arm up. Assume an unpowered arm can drop or swing, support any load it holds before you cut power, and keep loads light and the arm low until you know how each joint behaves.</li>
+          <li><strong>Plan for the first power-up.</strong> Clamp the base, put each joint in a safe starting pose, and set low speed and current limits where your controller has them. Keep your hands clear while the robot starts, because some setups move joints during start-up.</li>
+          <li><strong>Keep fingers out of printed gears and grippers.</strong> A printed gearbox has open meshing teeth unless you cover them, and a gripper closes with whatever torque its controller allows. Print covers for gears and test grippers on a soft object, never a finger.</li>
+          <li><strong>Keep PLA away from heat.</strong> Bambu Lab's material table says PLA is not recommended above about 50 °C, where it may slowly soften and deform. Feetech's translated STS3215 datasheet lists an operating range up to 60 °C and says the servo turns off torque when its temperature reading passes 70 °C. Neither number tells you how hot the case or the mount gets, so feel or measure the mount after a long session and keep PLA from pressing against servo cases.</li>
+          <li><strong>Watch for stored energy.</strong> A gripper finger or a spring that is bent and held can snap back when a part breaks. Never test a part to failure on the assembled robot. Test it on the bench, behind a shield, with the weight restrained so it cannot fall on anything, and wear safety glasses.</li>
+          <li><strong>Printed battery boxes give no fire protection.</strong> A plastic enclosure does not contain a lithium battery fire. Charge batteries as the pack and robot makers say, and follow the <a href="/guides/open-source-home-robotics/#safety">battery advice in the robotics guide</a>.</li>
+          <li><strong>Ventilate the room.</strong> Melting filament gives off fumes, and ABS, ASA and nylon print hotter than PLA. An enclosed printer is not a fume extractor, so print in a ventilated room, with extraction to the outside where you can.</li>
+        </ul>
+        <p>The robotics guide's <a href="/guides/open-source-home-robotics/#safety">safety section</a> covers power supplies, motion limits and the off switch. Those rules apply here unchanged.</p>
+
+        <h2 id="robots">Which open robots are printed, and what you still buy</h2>
+        <p>"Open" covers several things that are licensed separately: the software, the hardware design, the print files and the editable CAD. Read each licence before you build, and especially before you sell anything. Two of the robots below (ToddlerBot and Reachy Mini) use non-commercial licences for their hardware.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Open robots and their printed parts, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Robot</th><th class="u-th" scope="col">Hardware licence</th><th class="u-th" scope="col">You print</th><th class="u-th" scope="col">Main bought parts</th><th class="u-th" scope="col">Stated parts cost</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener"><strong>SO-101</strong></a></td><td class="u-cell">Apache-2.0 (repo licence)</td><td class="u-cell">All structural parts, PLA+</td><td class="u-cell">STS3215 servos, boards, supplies</td><td class="u-cell">$229.88 a pair</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/SIGRobotics-UIUC/LeKiwi" rel="noopener"><strong>LeKiwi</strong></a></td><td class="u-cell">Apache-2.0</td><td class="u-cell">Base plates, motor mounts, wheel hubs, PLA</td><td class="u-cell">Omni wheels, servos, Pi 5, battery</td><td class="u-cell">$482 and $499</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/Vector-Wangel/XLeRobot" rel="noopener"><strong>XLeRobot</strong></a></td><td class="u-cell">Apache-2.0</td><td class="u-cell">Two arms, head, wheel base, TPU fingers</td><td class="u-cell">Servos, IKEA cart, wheels, battery</td><td class="u-cell">About $660</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/HybridRobotics/berkeley-humanoid-lite" rel="noopener"><strong>Berkeley Humanoid Lite</strong></a></td><td class="u-cell">CC BY-SA 4.0 assets, MIT code</td><td class="u-cell">All custom structure and gearboxes, PLA</td><td class="u-cell">22 brushless motors, drivers, bearings</td><td class="u-cell">Under $5,000</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/hshi74/toddlerbot" rel="noopener"><strong>ToddlerBot</strong></a></td><td class="u-cell">CC BY-NC-SA design, MIT code</td><td class="u-cell">Body and gears</td><td class="u-cell">Dynamixel servos, Jetson, bearings</td><td class="u-cell">Under $6,000</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/enactic/openarm" rel="noopener"><strong>OpenArm</strong></a></td><td class="u-cell">CERN-OHL-S-2.0, Apache-2.0 code</td><td class="u-cell">Covers and attachments only</td><td class="u-cell">Machined aluminium, actuators</td><td class="u-cell">$6,500 a pair</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/asimovinc/asimov-1" rel="noopener"><strong>Asimov 1</strong></a></td><td class="u-cell">CERN-OHL-S-2.0, GPL-2.0 code</td><td class="u-cell">Shoes (TPU), display hands, chair</td><td class="u-cell">CNC aluminium, MJF nylon, steel</td><td class="u-cell">$20,000 kit</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/pollen-robotics/reachy_mini" rel="noopener"><strong>Reachy Mini</strong></a></td><td class="u-cell">CC BY-SA-NC (as written in the README)</td><td class="u-cell">Not a print-it-yourself build</td><td class="u-cell">Sold as a kit</td><td class="u-cell">$399 and $499 kits</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The table makes three points. First, only the first five are robots you mostly print at home. LeKiwi's and XLeRobot's stated costs exclude printing, and LeKiwi's printing notes estimate about 34 hours of it. Second, printing is the cheap part. ToddlerBot's paper says 90% of its cost is motors and computers, and Berkeley Humanoid Lite's paper puts its printed parts at $200 of a $4,312 US parts list. Third, OpenArm and Asimov 1 rely on machined and service-made parts. OpenArm's arm is machined aluminium and sheet steel, and Asimov 1's fabrication list uses CNC aluminium, MJF nylon (multi jet fusion, a powder process run by print services) and printed steel. Reachy Mini's hardware page lists ABS, PC, aluminium and steel, and Pollen sells it as a kit. Its repository contains part meshes for simulation, but I found no official print-at-home instructions.</p>
+        <p>The licences matter once you share or sell anything. Apache-2.0 and MIT allow commercial use if you keep the licence and copyright notices, and Apache-2.0 also asks you to mark files you changed. CC BY-SA allows selling too, but a changed design you share must carry the same licence (changes you keep to yourself do not count). CERN-OHL-S goes further. Section 4 of the <a href="https://github.com/enactic/openarm_hardware/blob/main/LICENSE.txt" rel="noopener">licence</a> says that if you make products and convey them (sell or give them away), changed or not, you must give each recipient the complete source or tell them where to find it. CC BY-NC-SA (ToddlerBot's design) does not by itself permit commercial use, so selling printed ToddlerBot parts or kits would need the designers' permission. A repository-wide licence may not cover every third-party file inside it, and a repository with no licence file gives you no stated permission to reuse it. This is a summary, not legal advice.</p>
+
+        <h2 id="loads">Work out the load first</h2>
+        <p>A part that prints cleanly and moves once can still fail later through creep, fatigue or heat. Work out the load before you choose a material or orientation. The quickest check is the torque a joint must hold. For a joint whose axis is horizontal (a shoulder or elbow), gravity torque equals the weight times its horizontal distance from the axis. A joint that turns about a vertical axis (a base that rotates) carries no gravity torque about that axis.</p>
+        <figure class="post-figure">
+          <img src="/assets/guides/3d-printing-robot-parts/lever-arm-torque.webp" width="1400" height="788" loading="lazy" alt="Side view of a servo clamped to a table with a straight arm sticking out to the right. A 1 kg weight hangs from the end, 300 mm from the servo shaft, and a curved red arrow around the shaft is labelled About 2.9 N·m.">
+          <figcaption>A 1 kg load held 300 mm from the joint needs about 2.9 N·m of torque at the shaft, before the arm's own weight and any acceleration. Illustration made with ChatGPT image generation.</figcaption>
+        </figure>
+        <p>Here is the arithmetic for the figure. One kilogram weighs 9.81 newtons, and 9.81 N × 0.3 m = 2.94 N·m. The SO-ARM100 README says the 7.4 V STS3215 servo has a stall torque of 16.5 kg·cm at 6 V. That is 16.5 × 9.81 ÷ 100 = about 1.6 N·m, roughly half of what the figure's load needs. Stall torque is the torque the motor gives when it is held still at the stated voltage, and a servo held near it draws high current and heats up. The README gives no continuous torque rating, so the load a servo can hold for a whole session is unknown. A stall figure can rule out a servo that is too small, but it cannot show that one is big enough. The same README lists a 12 V STS3215 at 30 kg·cm (about 2.9 N·m), which only matches the figure's load at stall.</p>
+        <p>Do the same sum for each joint, starting at the shoulder, which carries everything beyond it. Include the weight of each link, motor and gripper beyond the joint, each at its own centre of mass. Then check two separate cases the static sum leaves out: (1) acceleration when the arm starts and stops, and (2) a bump or a dropped object. Both can raise the peak load well above the static one.</p>
+        <p>The motor check and the part check are separate questions. A bracket that holds a servo carries the same torque back into its screws, and in a link held out from a joint the bending moment is largest at the root, where it meets the joint. A rough check for a solid rectangular link is the bending stress σ = M × c ÷ I. Here M is the bending moment, c is half the link's height, and I = b × h³ ÷ 12 for a section b wide and h tall. For the figure's 2.94 N·m (2,940 N·mm) on a link 20 mm wide and 10 mm tall, I is about 1,667 mm⁴, and σ = 2,940 × 5 ÷ 1,667 = about 8.8 MPa. Datasheet strengths come from test pieces, so this number does not give you a safety margin. Use it to compare designs: doubling the link's height cuts the stress to a quarter.</p>
+        <p>Check stiffness too, because a printed link often bends too far long before it breaks. The tip deflection of a cantilever is δ = F × L³ ÷ (3 × E × I). With F = 9.81 N, L = 300 mm and the 2,750 MPa bending modulus from Bambu's PLA Basic datasheet, δ = 9.81 × 300³ ÷ (3 × 2,750 × 1,667) = about 19 mm. A solid PLA link of that size would sag about 19 mm under the payload alone, which is why arm links are tubes, ribbed shells or deeper sections. These formulas assume a solid, uniform part. Infill and walls change the section's effective stiffness, holes and sharp inside corners concentrate stress, and layer bonding and creep reduce what the part can carry over time. Add fillets (rounded inside corners) and gussets (small triangular ribs) where a link meets its mount.</p>
+
+        <h2 id="materials">Materials for moving and load-bearing parts</h2>
+        <p>Pick the material from the load and the temperature, then check the repository's recommendation. The table uses Bambu Lab's own datasheets because the reader owns a Bambu printer. Other brands publish different numbers, and "PLA+" has no standard definition, so compare datasheets for the exact spool you buy.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Bambu Lab datasheet values, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Material</th><th class="u-th" scope="col">HDT, 0.45 MPa</th><th class="u-th" scope="col">Tensile, X-Y / Z</th><th class="u-th" scope="col">Hardened nozzle</th><th class="u-th" scope="col">Use for</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><a href="https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf" rel="noopener">PLA Basic</a></td><td class="u-cell">57 °C</td><td class="u-cell">35 / 31 MPa</td><td class="u-cell">No</td><td class="u-cell">Arms and brackets at room temperature</td></tr>
+              <tr><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf" rel="noopener">PETG Basic</a></td><td class="u-cell">71 °C</td><td class="u-cell">51 / 35 MPa</td><td class="u-cell">No</td><td class="u-cell">Tougher arms, mounts near motors</td></tr>
+              <tr><td class="u-cell"><a href="https://store.bblcdn.com/626e4f424bf345ae965ad0ddfcaf2459.pdf" rel="noopener">PETG-CF</a></td><td class="u-cell">74 °C</td><td class="u-cell">35 / 29 MPa</td><td class="u-cell">Yes</td><td class="u-cell">Stiff links</td></tr>
+              <tr><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/23b4cf2b83d5470bb96d19970b5f3ae8/Bambu_ABS_Technical_Data_Sheet_V3.pdf" rel="noopener">ABS</a></td><td class="u-cell">87 °C</td><td class="u-cell">33 / 28 MPa</td><td class="u-cell">No</td><td class="u-cell">Warm parts, enclosed printer</td></tr>
+              <tr><td class="u-cell"><a href="https://store.bblcdn.com/ad7b08230c164e72856cffbe06bb7dc9.pdf" rel="noopener">ASA</a></td><td class="u-cell">100 °C</td><td class="u-cell">37 / 31 MPa</td><td class="u-cell">No</td><td class="u-cell">Warm or outdoor parts</td></tr>
+              <tr><td class="u-cell"><a href="https://store.bblcdn.com/7166b20bc68f4c87b32c972b856eeb4b.pdf" rel="noopener">PAHT-CF</a></td><td class="u-cell">194 °C</td><td class="u-cell">92 / 47 MPa</td><td class="u-cell">Yes</td><td class="u-cell">Gears, hot or high-load parts</td></tr>
+              <tr><td class="u-cell"><a href="https://store.bblcdn.com/58df32731eab4c90a7dac9b12e13ba88.pdf" rel="noopener">TPU 95A HF</a></td><td class="u-cell">Not given</td><td class="u-cell">27 / 22 MPa</td><td class="u-cell">No</td><td class="u-cell">Gripper fingers, feet, bumpers</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Read the table with three cautions. First, HDT (heat deflection temperature, the point at which a standard test bar bends a set amount under a set load) is a test result. It does not give a safe working temperature. A part under steady load creeps (deforms slowly over time) well below its HDT, and a peer-reviewed study measured creep in printed PLA at room temperature (Waseem et al., <a href="https://doi.org/10.3390/polym12122962" rel="noopener">Polymers, 2020</a>). Second, the Z column (pulling across layers) is lower for every material, and much lower for some fibre-filled grades: PAHT-CF drops from 92 to 47 MPa. Fibre usually makes a part stiffer than the same plastic without it, but it does not fix the layer bond. Third, Bambu's datasheets say their values are for design reference and comparison only. They come from standard test pieces, so treat them as a way to rank materials, not as limits for your part.</p>
+        <p>The repositories mostly use PLA. The SO-101 README recommends PLA+, LeKiwi prints in generic PLA, and Berkeley Humanoid Lite prints even its gearboxes in PLA. XLeRobot suggests PETG HF, PLA-CF or a tougher PLA for stronger arms and drying PLA at 45 °C for 8 hours in humid rooms. ToddlerBot's tips suggest PLA-CF with more wall loops for the waist gears, to make them last longer. Berkeley Humanoid Lite's paper lists, as a limitation, that the team had not studied the heat effects on printed parts in long operation.</p>
+        <p>Use TPU (thermoplastic polyurethane, a rubbery filament) where a part should flex or grip. The SO-101's optional compliant gripper and XLeRobot's soft fingers both use TPU 95A, and Asimov 1's printed shoes use TPU 95A as well. Dry nylon and TPU before printing. Bambu's datasheets give 80 °C for 8 to 12 hours for PAHT-CF and 70 °C for 8 hours for TPU 95A HF.</p>
+
+        <h2 id="printing">Printing functional parts on a P2S</h2>
+        <p>The P2S can print every material in the table. Bambu Lab's specification sheet lists a 256 × 256 × 256 mm build volume, a hardened steel 0.4 mm nozzle, a 300 °C nozzle limit and a 110 °C bed. It names PLA, PETG, ABS, ASA, TPU and fibre-filled grades including PETG-CF, PA6-CF and PAHT-CF. The chamber is enclosed but not actively heated, so ABS, ASA and nylon rely on the heat the bed and nozzle leave in it. Slicer basics and the SO-101 settings are in other guides, so this section covers only what matters for a part under load.</p>
+        <figure class="post-figure">
+          <img src="/assets/guides/3d-printing-robot-parts/layer-orientation.webp" width="1400" height="472" loading="lazy" alt="Two drawings of the same L-shaped bracket with a red arrow pressing down on the end of its horizontal arm. On the left the printed layers are horizontal, so they run along the arm. On the right the layers are vertical, stacked across the arm, and a crack opens between two layers where the arm meets the upright.">
+          <figcaption>The same bracket printed two ways. On the left, bending stresses the arm along its printed lines. On the right, the same load pulls the layers apart, and the inside corner is a likely place for a crack to start. The upright leg on the left is still loaded across its layers. Printing the bracket on its side, with the layers parallel to the L shape, puts both legs along their printed lines. Illustration made with ChatGPT image generation.</figcaption>
+        </figure>
+        <ul>
+          <li><strong>Orient for the load.</strong> Lay a part so the bending stress runs along the printed lines and does not pull layers apart, as on the left of the figure. This often costs more supports, and repository files are usually oriented already. The SO-101 README says its plates are oriented to minimize supports, so check its orientation against your load if you change a part.</li>
+          <li><strong>Add walls before infill.</strong> Bending stress is highest at a part's surface, so for parts that mainly bend, extra wall loops usually add more strength than extra infill. ToddlerBot's tips give that advice for its waist gears. Screw holes and bearing seats also gain from more walls around them.</li>
+          <li><strong>Keep supports off mating faces.</strong> Support scars change the fit of a bearing seat or a servo pocket. The SO-101 README says to leave supports out of screw holes with horizontal axes.</li>
+          <li><strong>Put the seam where it does not matter.</strong> The Z seam (where each layer starts and ends) leaves a small ridge. A round bore always has one, so place it away from the faces that carry the bearing or slide, or ream the bore after printing.</li>
+          <li><strong>Print fibre-filled material with a hardened nozzle.</strong> Bambu's material table says to always use a hardened steel nozzle for carbon- and glass-filled filaments. The P2S ships with one.</li>
+        </ul>
+        <figure class="post-figure">
+          <img src="/assets/guides/3d-printing-robot-parts/d405-mount-supports.webp" width="1400" height="816" loading="lazy" alt="A slicer view of an orange wrist camera mount on a print plate, with green support structures under its overhanging wings.">
+          <figcaption>The SO-ARM100 repository's print orientation for its RealSense D405 wrist camera mount, with supports in green. Image from <a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">TheRobotStudio/SO-ARM100</a>, Apache-2.0.</figcaption>
+        </figure>
+
+        <h2 id="design">Design: joints, fasteners, fits and cables</h2>
+        <p>Interfaces are common failure points: where a part meets a screw, a shaft, a bearing or a motor. Get those right before you design a gearbox.</p>
+        <ul>
+          <li><strong>Support the joint, not only the motor shaft.</strong> A hobby servo's output shaft is not meant to carry a long arm's bending load alone. Add a bearing or an idler on the opposite side of the link so the bending load is shared and the output shaft does not carry it alone. Keep the two supports aligned, because a misaligned bearing adds load instead of removing it.</li>
+          <li><strong>Use heat-set inserts for screws you will remove.</strong> A screw threaded straight into plastic can strip after repeated removal, and ToddlerBot's docs say repeated screwing can strip holes and force a reprint. A brass heat-set insert carries the thread instead. Prusa and ruthex both say to set inserts with an iron 10 to 20 °C (Prusa) or 10 to 15 °C (ruthex) above the filament's print temperature. Size the hole from the insert maker's drawing and test it on a scrap print.</li>
+          <li><strong>Consider through-bolts for high loads.</strong> A bolt that runs across the layers, with a nut on the far side, can clamp them together. Berkeley Humanoid Lite's paper uses through-screws and embedded brass hex standoffs to stop parts splitting at layer boundaries. Printed plastic relaxes under a clamped screw, so the joint can loosen over time. Washers spread the pressure, and a metal sleeve sized to run through the plastic (a compression limiter) takes the bolt's clamping force instead of the plastic.</li>
+          <li><strong>Start servo mounts from a working design.</strong> If you change how a servo is held, begin from the repository's own motor holder and change as little as possible, so the screw pattern and clearances stay right.</li>
+          <li><strong>Design fits from a test print.</strong> First decide which fit you need: a clearance fit slides or turns freely, and a press fit holds a bearing or pin by friction. Too tight a press fit can crack the housing or squeeze a bearing, and plastic creep can loosen it over time. Printers do not print a nominal size exactly, so print a test piece of that fit (a bearing seat, a shaft hole, a servo pocket) in the same material and orientation as the real part, and adjust the CAD.</li>
+          <li><strong>Route cables with slack at each joint.</strong> Leave a loop of cable at every joint so full travel never pulls it tight, add printed clips along the links, and keep cables away from gear teeth and pinch points. Put a strain relief at every connector, because servo plugs work loose.</li>
+        </ul>
+
+        <h2 id="gearboxes">Printed gearboxes and actuators</h2>
+        <p>Printed gearboxes are an advanced step. Their teeth wear, some designs call for grease and others run dry, and a lubricant can attack some plastics, so follow each design's own notes. Read its documentation before you print one, and check its licence.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Printed actuators, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Design</th><th class="u-th" scope="col">Licence</th><th class="u-th" scope="col">Transmission</th><th class="u-th" scope="col">Printed in</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><a href="https://berkeley-humanoid-lite.gitbook.io/docs" rel="noopener">Berkeley Humanoid Lite actuators</a></td><td class="u-cell">CC BY-SA 4.0 assets</td><td class="u-cell">Cycloidal, brushless motor</td><td class="u-cell">PLA</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/open-dynamic-robot-initiative/open_robot_actuator_hardware" rel="noopener">ODRI actuator module</a></td><td class="u-cell">BSD-3-Clause</td><td class="u-cell">Two-stage belt, 9:1</td><td class="u-cell">Mostly printed shells</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/aaedmusa/OpenQDD-V1" rel="noopener">OpenQDD V1</a></td><td class="u-cell">No licence file</td><td class="u-cell">Quasi-direct drive</td><td class="u-cell">Printed</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Berkeley Humanoid Lite's paper describes a cycloidal drive (a reducer in which a lobed disc rolls inside a ring of pins) printed in PLA around a brushless drone motor. Its printed output shaft is reinforced by a brass hex standoff. The paper reports a 60-hour durability test and says backlash stayed within acceptable limits. The ODRI module is older (last updated in 2022) and uses two timing-belt stages, and its README describes it as mostly printed parts plus off-the-shelf components. OpenQDD's repository has no licence file, so you have no stated permission to reuse or share it.</p>
+
+        <h2 id="grippers">Grippers, hands, teleoperation devices and mounts</h2>
+        <h3>Grippers</h3>
+        <ul>
+          <li><strong><a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/Compliant_Gripper" rel="noopener">SO-101 compliant gripper</a> (Apache-2.0).</strong> A TPU 95A replacement for the stock moving jaw, with hollow ribs that bend around an object. Its README says it needs no change to the assembly and that the design is loosely inspired by the Fin Ray Effect. It was printed with supports, which are harder to remove in TPU.</li>
+          <li><strong><a href="https://github.com/Vector-Wangel/XLeRobot/tree/main/hardware" rel="noopener">XLeRobot soft fingers</a> (Apache-2.0).</strong> Fin-ray style fingers printed in TPU 95A, with STEP files for editing. The SO-ARM100 README lists this design as a second compliant gripper option, with a TPU 95A finger on a PLA base, and says the finger needs no supports and two extra M3 screws.</li>
+          <li><strong><a href="https://github.com/real-stanford/universal_manipulation_interface" rel="noopener">UMI gripper</a> (MIT).</strong> A hand-held gripper for collecting demonstration data. Its paper says its 95A TPU fingers have a rib pattern that keeps the fingertip rigid, and its hardware guide prints the body in PLA.</li>
+        </ul>
+        <h3>Hands</h3>
+        <p>Printed hands are a bigger project than a gripper. <a href="https://github.com/leap-hand/LEAP_Hand_API" rel="noopener">LEAP Hand</a> releases its CAD, but its LICENSE file says CC BY-NC 4.0 while its README says CC BY-NC-SA for CAD, so treat it as non-commercial either way. <a href="https://www.eng.yale.edu/grablab/openhand/" rel="noopener">Yale OpenHand</a> is licensed CC BY-NC 3.0, and its fingers combine printing with resin casting.</p>
+        <h3>Teleoperation devices</h3>
+        <p><a href="https://github.com/wuphilipp/gello_mechanical" rel="noopener">GELLO</a> (MIT) is a printed copy of a robot arm that you move by hand to drive the real arm, the same idea as the SO-101 leader arm. Its STL files print directly and it uses Dynamixel servos as joint sensors. Its README says the CAD files are available on request rather than in the repository.</p>
+        <h3>Camera and sensor mounts</h3>
+        <p>The SO-ARM100 repository has optional wrist mounts for a 32 × 32 mm UVC camera module, RealSense D405 and D435 cameras and a webcam, plus overhead camera mounts and a mount for 4040 aluminium profile. Print camera mounts stiff (PLA or PETG with more walls), because a mount that flexes moves the camera between recordings and a trained policy sees a different picture.</p>
+
+        <h2 id="cad">From CAD to a robot model</h2>
+        <p>A robot model (URDF, MJCF or SDF, files that describe links, joints and meshes) lets you check joint limits, plan motions and simulate before you print. The SO-101 model in its repository was generated with onshape-to-robot and then edited by hand, according to its Simulation README.</p>
+        <figure class="post-figure">
+          <img src="/assets/guides/3d-printing-robot-parts/so100-urdf-rerun.webp" width="1400" height="645" loading="lazy" alt="A yellow 3D model of the SO-100 robot arm with its gripper open, shown in a dark 3D viewer.">
+          <figcaption>The SO-100 arm's URDF model shown in the Rerun viewer. Image cropped from <a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">TheRobotStudio/SO-ARM100</a>, Apache-2.0.</figcaption>
+        </figure>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>CAD exporters, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Tool</th><th class="u-th" scope="col">CAD</th><th class="u-th" scope="col">Outputs</th><th class="u-th" scope="col">Licence</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><a href="https://github.com/Rhoban/onshape-to-robot" rel="noopener">onshape-to-robot</a> 1.11.0</td><td class="u-cell">Onshape</td><td class="u-cell">URDF, SDF, MuJoCo</td><td class="u-cell">MIT</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/galou/freecad.cross" rel="noopener">CROSS</a></td><td class="u-cell">FreeCAD</td><td class="u-cell">URDF, xacro</td><td class="u-cell">LGPL-2.1</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/drfenixion/freecad.robotcad" rel="noopener">RobotCAD</a> 12.11.1</td><td class="u-cell">FreeCAD</td><td class="u-cell">URDF, xacro, ROS 2 launch</td><td class="u-cell">LGPL-2.1</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/syuntoku14/fusion2urdf" rel="noopener">fusion2urdf</a></td><td class="u-cell">Fusion</td><td class="u-cell">URDF package</td><td class="u-cell">MIT</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/ros/solidworks_urdf_exporter" rel="noopener">SW2URDF</a> 1.6.1</td><td class="u-cell">SolidWorks</td><td class="u-cell">URDF</td><td class="u-cell">MIT</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/dfki-ric/phobos" rel="noopener">Phobos</a> 2.0.2</td><td class="u-cell">Blender</td><td class="u-cell">URDF, SDF, SMURF</td><td class="u-cell">BSD-3-Clause</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>For a new design I would start with onshape-to-robot, because it exports all three formats and the SO-101 model was made with it. Its docs say to make the robot a top-level Onshape assembly and give each mate that should become a joint a name starting with <code>dof_</code>. Then put an Onshape API key and secret in environment variables and run <code>onshape-to-robot</code> on a folder with a <code>config.json</code>. Its docs say the first instance in the assembly list becomes the base link. Onshape's free plan is for non-commercial work and keeps documents public, so anyone can see a free-plan robot design. CROSS and RobotCAD keep the work in FreeCAD on your own computer. fusion2urdf has not changed since March 2025, and its active forks are newer. I have not checked whether each plugin runs on macOS. SolidWorks itself runs only on Windows, and the exporter's last release targets SolidWorks 2021. Phobos's README still names Blender 3.3 LTS, so check that version before you install it.</p>
+        <p>MuJoCo loads URDF directly. Its modelling docs say it supports a subset of URDF, and that a MuJoCo-specific <code>mujoco</code> element inside the URDF is how you specify mesh directories. Check the model's mass properties before you trust a simulation. A CAD solid assumes 100% infill, so its mass is too high for a part printed at 15% (though not 15% of it, because walls and top and bottom layers stay solid). Weigh each printed part and the screws, bearings and motors. Then give each component its measured mass in the CAD (most CAD tools let you override a part's mass). The tool then works out each link's centre of mass and inertia from where the parts sit. Check that the joint axes and collision shapes match the real robot.</p>
+
+        <h2 id="iterate">Iterate: gauge, one joint, versions, spares</h2>
+        <ol>
+          <li><strong>Print a gauge first.</strong> The SO-ARM100 repository has two gauge sets in <code>STL/Gauges</code>: one that fits an STS3215 servo and one that fits a standard 4 × 2 Lego brick. Print the zero gauge, test the fit, and change printer settings before you print the arm.</li>
+          <li><strong>Build one complete joint.</strong> Print the parts for one joint, assemble them with their motor, screws and bearings, and clamp the assembly down. Check clearances and the configured joint limits by hand first, then command small moves before the full range. Slow moves can still crush a finger, so keep hands clear. Then test it in two separate steps. For the structure, leave the motor unpowered and hold the joint where it is normally supported (a printed lock or a clamp on the horn), so the bracket and link still carry the bending load. Put a loose catch under the weight that only takes the load if something breaks. Add weight in small steps up to your expected load, measure the tip deflection at each step, and look for cracks, loosened screws and any bend that remains after you remove the weight. For the motor, start unloaded and add load in steps. Watch the servo's temperature (with a contact or infrared thermometer, or the temperature the servo reports if your software reads it) and stop well before the 70 °C cut-off. Write down what you will count as a pass (no crack, no lasting bend, no new play, deflection within what your task can accept) before you start. A short test like this can reveal bad fits and weak orientations, but a weak part can survive it. It does not prove the part will last, because creep grows over hours and fatigue can break a part after repeated loads.</li>
+          <li><strong>Version every part.</strong> Put a version in each file name (for example <code>wrist_mount_v3.stl</code>), keep your CAD and print files in git, and write one line per change saying what you changed and why. Record the filament, orientation, nozzle and slicer profile with each version, because the same file prints differently with different settings. Emboss the version on the part where it does not affect the fit, so a part in your hand tells you which file it came from.</li>
+          <li><strong>Keep a spare-parts plate.</strong> Once a robot works, save one plate with the parts that wear or break (gripper fingers, horns, small brackets) and print a spare set. ToddlerBot's docs advise reprinting parts whose holes have stripped, which is faster with the plate ready.</li>
+        </ol>
+
+        <h2 id="troubleshooting">Common problems</h2>
+        <ul>
+          <li><strong>A part cracks between layers.</strong> Either the load is pulling the layers apart or the layers did not bond well (wet filament, too much cooling, too low a nozzle temperature or under-extrusion). Reorient the part so the bending stress runs along the printed lines, add walls, add a through-bolt across the layers, and dry the filament.</li>
+          <li><strong>A mount sags or a joint drifts over a session.</strong> If the bend keeps growing under a constant load and stays after you remove the load, the plastic is creeping, often from heat. Move it away from the motor, switch from PLA to PETG or ASA, and reduce the steady load. If the bend disappears when unloaded, the part is too flexible and needs a stiffer section. If nothing has bent, look for a slipping horn, loose screws, backlash or a servo that is overheating.</li>
+          <li><strong>Screw holes strip.</strong> Use heat-set inserts or through-bolts, and do not overtighten into plain plastic.</li>
+          <li><strong>A servo or bearing does not fit.</strong> Print the repository's gauge or your own fit test, check you printed the right file at 100% scale, and keep supports out of the pocket.</li>
+          <li><strong>A TPU part prints stringy or will not feed.</strong> Dry the filament and print slower. Some printers need different hardware for flexible filament, as the SO-ARM100 compliant gripper README warns.</li>
+          <li><strong>A printed gearbox skips, binds or grinds.</strong> Stop at once and disconnect power before you inspect it. Check the teeth for wear and layer defects, the shaft alignment and the lubrication the design calls for.</li>
+        </ul>
+
+        <h2 id="glossary">Glossary</h2>
+        <dl class="guide-glossary">
+          <dt>Anisotropy</dt><dd>Strength that depends on direction. Printed parts are usually weaker when pulled across their layers (Z) than along them (X-Y).</dd>
+          <dt>Backlash</dt><dd>Lost motion in a gearbox when it reverses direction: the input turns a little before the output follows.</dd>
+          <dt>Creep</dt><dd>Slow deformation of a part under a steady load that grows over time. Some of it can remain after the load is removed. Heat speeds it up.</dd>
+          <dt>Cycloidal drive</dt><dd>A compact reducer in which a lobed disc rolls around a ring of pins.</dd>
+          <dt>Fin Ray gripper</dt><dd>A flexible finger with internal ribs that bends around the object it presses on. Festo popularized the effect.</dd>
+          <dt>HDT (heat deflection temperature)</dt><dd>The temperature at which a standard test bar bends a set amount under a set load. It does not give a safe working temperature.</dd>
+          <dt>Heat-set insert</dt><dd>A threaded brass sleeve melted into a printed hole so screws thread into brass instead of plastic.</dd>
+          <dt>MJCF</dt><dd>MuJoCo's own robot model format.</dd>
+          <dt>Stall torque</dt><dd>The torque a motor gives when held still at its stated voltage and drive limits. A servo held near stall draws high current and heats up, so it is not a load it can hold all session.</dd>
+          <dt>TPU (thermoplastic polyurethane)</dt><dd>A flexible, rubbery filament. 95A is its Shore hardness, firm but bendable.</dd>
+          <dt>URDF (Unified Robot Description Format)</dt><dd>A file describing a robot's links, joints, limits and meshes, used by simulators and planners.</dd>
+          <dt>Wall loops</dt><dd>The outlines the printer lays around each layer before the infill. More walls usually make a part stronger in bending.</dd>
+        </dl>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>Every item below was read on the source shown, on the date shown. A weekly job re-reads each source, and the <a href="#what-changed">What changed</a> list records every edit it makes.</p>
+        <!-- sources:start -->
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <thead><tr><th class="u-th" scope="col">Item</th><th class="u-th" scope="col">Value</th><th class="u-th" scope="col">Source</th><th class="u-th" scope="col">Checked</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell">SO-101 print material</td><td class="u-cell">PLA+, 15% infill</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">SO-ARM100 gauges</td><td class="u-cell">Servo and Lego gauges</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/STL/Gauges" rel="noopener">SO-ARM100 gauges</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">STS3215 7.4 V stall torque</td><td class="u-cell">16.5 kg·cm at 6 V</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">STS3215 operating range</td><td class="u-cell">Up to 60 °C</td><td class="u-cell"><a href="https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf" rel="noopener">Feetech datasheet (translated)</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">SO-101 compliant gripper</td><td class="u-cell">TPU 95A</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100/tree/main/Optional/Compliant_Gripper" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">LeKiwi print time</td><td class="u-cell">About 34 hours</td><td class="u-cell"><a href="https://github.com/SIGRobotics-UIUC/LeKiwi/blob/main/3DPrinting.md" rel="noopener">LeKiwi</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">LeKiwi parts</td><td class="u-cell">$482 and $499</td><td class="u-cell"><a href="https://github.com/SIGRobotics-UIUC/LeKiwi/blob/main/BOM.md" rel="noopener">LeKiwi BOM</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">XLeRobot parts</td><td class="u-cell">About $660</td><td class="u-cell"><a href="https://github.com/Vector-Wangel/XLeRobot" rel="noopener">XLeRobot</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">SO-101 parts, pair</td><td class="u-cell">$229.88</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Berkeley Humanoid Lite</td><td class="u-cell">Under $5,000</td><td class="u-cell"><a href="https://github.com/HybridRobotics/berkeley-humanoid-lite" rel="noopener">berkeley-humanoid-lite</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Berkeley Humanoid Lite assets</td><td class="u-cell">CC BY-SA 4.0</td><td class="u-cell"><a href="https://github.com/HybridRobotics/berkeley-humanoid-lite#license" rel="noopener">berkeley-humanoid-lite</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">ToddlerBot design licence</td><td class="u-cell">CC BY-NC-SA</td><td class="u-cell"><a href="https://github.com/hshi74/toddlerbot#license" rel="noopener">toddlerbot</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">OpenArm, bimanual</td><td class="u-cell">$6,500</td><td class="u-cell"><a href="https://github.com/enactic/openarm" rel="noopener">openarm</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">OpenArm hardware licence</td><td class="u-cell">CERN-OHL-S-2.0</td><td class="u-cell"><a href="https://github.com/enactic/openarm_hardware" rel="noopener">openarm_hardware</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Asimov 1 kit</td><td class="u-cell">$20,000</td><td class="u-cell"><a href="https://github.com/asimovinc/asimov-1" rel="noopener">asimov-1</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Reachy Mini kits</td><td class="u-cell">$399 and $499</td><td class="u-cell"><a href="https://www.pollen-robotics.com/reachy-mini/" rel="noopener">Pollen Robotics</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Bambu Lab P2S nozzle</td><td class="u-cell">Hardened steel, 0.4 mm</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/2d1a01cd2dca425eb071ccc28c26c9fa/spec.pdf" rel="noopener">P2S spec sheet</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Bambu Lab P2S volume</td><td class="u-cell">256 mm cube</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">PLA Basic HDT</td><td class="u-cell">57 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">PETG Basic HDT</td><td class="u-cell">71 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">PETG-CF HDT</td><td class="u-cell">74 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/626e4f424bf345ae965ad0ddfcaf2459.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">ABS HDT</td><td class="u-cell">87 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/s7/default/23b4cf2b83d5470bb96d19970b5f3ae8/Bambu_ABS_Technical_Data_Sheet_V3.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">ASA HDT</td><td class="u-cell">100 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/ad7b08230c164e72856cffbe06bb7dc9.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">PAHT-CF HDT</td><td class="u-cell">194 °C</td><td class="u-cell"><a href="https://store.bblcdn.com/7166b20bc68f4c87b32c972b856eeb4b.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">TPU 95A HF tensile</td><td class="u-cell">27 / 22 MPa</td><td class="u-cell"><a href="https://store.bblcdn.com/58df32731eab4c90a7dac9b12e13ba88.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Bambu PLA heat note</td><td class="u-cell">Not above about 50 °C</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/general/filament-guide-material-table" rel="noopener">Bambu Lab wiki</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Heat-set insert iron</td><td class="u-cell">10 to 15 °C over print temp</td><td class="u-cell"><a href="https://www.ruthex.de/en/products/ruthex-m2-m3-m4-m5-gewindeeinsatze-sortimentskasten-lotspitzen-set-70-100-50-50-stuck-gewindebuchsen-aus-messing" rel="noopener">ruthex</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">PLA Basic bending modulus</td><td class="u-cell">2,750 MPa</td><td class="u-cell"><a href="https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf" rel="noopener">Bambu TDS</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Prusa insert iron</td><td class="u-cell">10 to 20 °C over print temp</td><td class="u-cell"><a href="https://www.prusa3d.com/en/product/heat-set-inserts-m3-standard-100-pcs/" rel="noopener">Prusa</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">ODRI actuator reduction</td><td class="u-cell">9:1</td><td class="u-cell"><a href="https://github.com/open-dynamic-robot-initiative/open_robot_actuator_hardware" rel="noopener">ODRI</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">LEAP Hand LICENSE file</td><td class="u-cell">CC BY-NC 4.0</td><td class="u-cell"><a href="https://github.com/leap-hand/LEAP_Hand_API" rel="noopener">LEAP_Hand_API</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">onshape-to-robot</td><td class="u-cell">1.11.0</td><td class="u-cell"><a href="https://pypi.org/project/onshape-to-robot/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">RobotCAD</td><td class="u-cell">12.11.1</td><td class="u-cell"><a href="https://github.com/drfenixion/freecad.robotcad/releases" rel="noopener">Releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Phobos</td><td class="u-cell">2.0.2</td><td class="u-cell"><a href="https://github.com/dfki-ric/phobos/releases" rel="noopener">Releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">SolidWorks URDF exporter</td><td class="u-cell">1.6.1</td><td class="u-cell"><a href="https://github.com/ros/solidworks_urdf_exporter/releases" rel="noopener">Releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Onshape free plan</td><td class="u-cell">Public documents only</td><td class="u-cell"><a href="https://www.onshape.com/en/pricing" rel="noopener">Onshape pricing</a></td><td class="u-cell">2026-12-18</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- sources:end -->
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2 id="faq">Frequently asked questions</h2>
+        <details><summary>Can I print robot parts in PLA?</summary><div class="faq-body">Often, yes. The SO-101, LeKiwi and Berkeley Humanoid Lite repositories all print in PLA. Bambu Lab's material table says PLA is not recommended above about 50 °C, and PLA creeps under steady load, so keep it away from hot motors, check the load and stiffness, and use PETG, ASA or a nylon grade for warm parts.</div></details>
+        <details><summary>Which filament should I use for printed gears?</summary><div class="faq-body">Start with what the gear's design specifies, because tooth wear, friction and moisture matter as much as strength. Berkeley Humanoid Lite prints its cycloidal gearboxes in PLA, and ToddlerBot suggests PLA-CF for its waist gears. Of the Bambu Lab materials in this guide, PAHT-CF has the highest datasheet values (heat deflection at 194 °C under 0.45 MPa). It needs a hardened steel nozzle, which the P2S has, and drying before printing.</div></details>
+        <details><summary>Is a hobby servo strong enough for my printed arm?</summary><div class="faq-body">For a joint with a horizontal axis, multiply the load's weight in newtons by its horizontal distance from the axis in metres. A 1 kg load at 300 mm needs about 2.9 N·m. The SO-ARM100 README gives the 7.4 V STS3215 a stall torque of 16.5 kg·cm at 6 V, about 1.6 N·m, so that load is too heavy. Stall torque can rule out a servo that is too small, but the README gives no continuous rating, so it cannot show that one is big enough.</div></details>
+        <details><summary>Can I sell printed parts for an open-source robot?</summary><div class="faq-body">It depends on the hardware licence. Apache-2.0 (SO-101, LeKiwi, XLeRobot) allows commercial use if you keep the licence and copyright notices. CC BY-SA allows it if changed designs you share keep the same licence. CERN-OHL-S allows it, but section 4 of the licence says each recipient of a product must get the complete source or be told where to find it. ToddlerBot's CC BY-NC-SA design licence does not by itself permit commercial use, and LEAP Hand's LICENSE file and README both say non-commercial, though they name different licences. This is not legal advice.</div></details>
+        <details><summary>How do I turn my CAD into a URDF?</summary><div class="faq-body">In Onshape, onshape-to-robot (MIT) exports URDF, SDF or MuJoCo files from an assembly whose joint mates have names starting with dof_. In FreeCAD, the CROSS and RobotCAD workbenches export URDF. The SO-101 model in its repository was made with onshape-to-robot and then edited by hand.</div></details>
+      </section>
+
+      <nav class="tool-related" aria-label="Related guides">
+        <h2>Related guides</h2>
+        <ul>
+          <li><a href="/guides/open-source-home-robotics/">Open-source home robotics: a step-by-step guide</a></li>
+          <li><a href="/guides/3d-printing-and-ai-models/">3D printing at home and AI-made models: a step-by-step guide</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

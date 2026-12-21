@@ -133,17 +133,34 @@
     /* Keep Tab free so keyboard users can always move on. Tab still lights up. Command and Control
        shortcuts are left to the browser. */
     if (boardHasFocus(e.target) && code !== "Tab" && !e.metaKey && !e.ctrlKey) e.preventDefault();
-    if (!e.repeat) {
-      mark(code, true);
-      elLast.textContent = nameOf(code) + " (" + code + ")";
-      if (soundOn && window.KeySounds) window.KeySounds.play(currentSet(), "down", code);
-    }
+    if (!e.repeat) press(code);
     render();
+  }
+
+  function press(code) {
+    mark(code, true);
+    elLast.textContent = nameOf(code) + " (" + code + ")";
+    if (soundOn && window.KeySounds) window.KeySounds.play(currentSet(), "down", code);
+    if (code === "CapsLock") capsPressed();
+  }
+
+  /* On macOS, Chrome and Safari send Caps Lock as a lock, not a key: one keydown when it turns on, one keyup when it
+     turns off. So it is lit briefly instead of held (else it counts toward "held at once" while the lock is on), and a
+     keyup with no keydown before it (the lock was on when the page opened) counts as a press. Firefox sends both. */
+  var capsDown = false, capsTimer = 0;
+  function capsPressed() {
+    capsDown = true;
+    clearTimeout(capsTimer);
+    capsTimer = setTimeout(function () { delete held.CapsLock; render(); }, 250);
   }
 
   function onKeyUp(e) {
     var code = e.code;
     if (!code) return;
+    if (code === "CapsLock") {
+      if (!capsDown) { press(code); render(); return; }
+      capsDown = false;
+    }
     mark(code, false);
     /* macOS sends no keyup for a key pressed while Command is held, so release them with Command. */
     if (code === "MetaLeft" || code === "MetaRight") {

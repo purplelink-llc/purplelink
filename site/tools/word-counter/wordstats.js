@@ -13,20 +13,35 @@
   // Tokenisation primitives
   // ---------------------------------------------------------------------
 
+  // Chinese and Japanese are written without spaces, so each Han, Hiragana or Katakana character counts as one word,
+  // as Microsoft Word counts them; the rest of a token (Latin text, numbers) counts once. Korean uses spaces.
+  var CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f]/;
+  var CJK_SPLIT = /([\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f])/;
+
   function words(text) {
     var t = (text || "").trim();
     if (!t) return [];
-    return t.split(/\s+/).filter(function (w) { return w.length > 0; });
+    var out = [];
+    t.split(/\s+/).forEach(function (w) {
+      if (!w) return;
+      if (!CJK.test(w)) { out.push(w); return; }
+      w.split(CJK_SPLIT).forEach(function (part) {
+        if (CJK.test(part) || /[\p{L}\p{N}]/u.test(part)) out.push(part);
+      });
+    });
+    return out;
   }
 
   // "Real" word tokens for linguistic stats — letters/digits only, lowercased.
   function lexicalWords(text) {
-    var m = (text || "").toLowerCase().match(/[a-z0-9']+/g);
+    // Any letter, mark or digit, so accented words (résumé, Gödel) stay whole instead of breaking into fragments.
+    var m = (text || "").toLowerCase().match(/[\p{L}\p{M}\p{N}']+/gu);
     return m || [];
   }
 
   function sentences(text) {
-    var m = (text || "").match(/[^.!?]+[.!?]+(?=\s|$)/g);
+    // Chinese and Japanese full stops (。！？) end a sentence without a following space.
+    var m = (text || "").match(/[^.!?\u3002\uff01\uff1f]+(?:[.!?]+(?=\s|$)|[\u3002\uff01\uff1f]+)/g);
     if (m && m.length) return m.map(function (s) { return s.trim(); });
     return (text || "").trim() ? [text.trim()] : [];
   }

@@ -12,6 +12,7 @@ approved/. Stdlib only.
   approval_queue.py digest [--max 7] [--write]
   approval_queue.py approve ID [--note TEXT] [--by-ben]   --by-ben: required for items with needs_ben: true
   approval_queue.py reject ID --reason CODE [--text TEXT]
+  (front matter `replaces: ID`: approving the item rejects that item as wrong-fact if it is still pending or snoozed; warns if it is approved or done)
   approval_queue.py edit ID --file NEWDRAFT.md   store the edit as a diff, status edited
   approval_queue.py snooze ID YYYY-MM-DD
   approval_queue.py done ID [--result TEXT] [--url URL]   --url: where the placement went live (marketing hub)
@@ -36,6 +37,10 @@ REASONS = {"tone", "wrong-target", "wrong-fact", "not-now", "no-value", "risk"}
 REQUIRED_FIELDS = ["id", "created", "job", "model", "kind", "target", "executor", "risk", "effort_minutes", "expires", "expected_effect", "ledger", "status"]
 REQUIRED_SECTIONS = ["Ask", "Why now", "Draft", "Verify", "If approved", "If rejected", "Evidence"]
 WORD_CAPS = {"email": 150, "post": 220}
+# The monthly customer newsletter (scripts/newsletter/newsletter.py) is an email item, but an issue is a page of
+# news, not a cold note: it gets its own cap. Ben approves the exact text, so the whole issue stays in ## Draft.
+NEWSLETTER_JOB = "newsletter-monthly"
+NEWSLETTER_WORD_CAP = 700
 PENDING_CAP = 15
 # Marketing hub (docs/growth-briefs/marketing-hub-2026-10-23.md): from this date every link to purplelink.llc in an
 # outward draft carries utm_source and a utm_content no other item uses, so each placement is counted on its own
@@ -180,6 +185,17 @@ def find_item(ident: str):
     sys.exit(f"no item {ident!r}")
 
 
+def replaced_item(fm: dict, items: list):
+    """The queue item that `fm` names in `replaces: ID`, or None (no such field, or no such item)."""
+    rid = str(fm.get("replaces") or "").strip()
+    if not rid:
+        return None
+    for it in items:
+        if it["fm"].get("id") == rid or it["path"].stem == rid:
+            return it
+    return None
+
+
 def git_commit(msg: str):
     if not (ROOT / ".git").exists():
         return
@@ -241,6 +257,11 @@ def url_ok(url: str) -> bool:
     return False
 
 
+def _promotes(text: str) -> bool:
+    """A draft is self-promotion for the community limit when it links the site."""
+    return bool(re.search(r"purplelink\.llc", text or "", re.I))
+
+
 def lint(fm: dict, body: str, offline: bool = False, others: list | None = None, today: dt.date | None = None) -> tuple:
     """Returns (checks dict of pass/fail/skip, list of problems)."""
     problems, checks = [], {}
@@ -299,6 +320,8 @@ def lint(fm: dict, body: str, offline: bool = False, others: list | None = None,
             copy_problems.append(f"phrase: {ph}")
     # Poster items carry one variant per channel and are held to each channel's own limit in scripts/social.
     cap = None if fm.get("executor") == "poster" else WORD_CAPS.get(fm.get("kind"))
+    if fm.get("job") == NEWSLETTER_JOB and fm.get("kind") == "email":
+        cap = NEWSLETTER_WORD_CAP
     if cap:
         for blk in drafts_of(draft_text) or [draft_text]:
             if len(words(blk)) > cap:
@@ -349,6 +372,14 @@ def lint(fm: dict, body: str, offline: bool = False, others: list | None = None,
         problems.append(f"draft quotes more than 15 words from scraped evidence ({quote_hit})")
     checks["untrusted_quotes"] = "fail" if quote_hit else "pass"
 
+    # replaces: an item that corrects an earlier one names it; approving it rejects the original (cmd_approve)
+    rid = str(fm.get("replaces") or "").strip()
+    if rid:
+        if rid == fm.get("id"):
+            problems.append("replaces: an item cannot replace itself")
+        elif others is not None and replaced_item(fm, others) is None:
+            problems.append(f"replaces: no queue item {rid!r}")
+
     # duplicates and rate limits
     dup, rate = False, False
     if others is not None:
@@ -358,6 +389,8 @@ def lint(fm: dict, body: str, offline: bool = False, others: list | None = None,
             ofm = o["fm"]
             if ofm.get("id") == fm.get("id") or o["folder"] in ("rejected", "expired", "needs-work"):
                 continue
+            if rid and (ofm.get("id") == rid or o["path"].stem == rid):
+                continue  # the item being replaced does not block its replacement
             try:
                 when = dt.datetime.fromisoformat(str(ofm.get("created")))
                 age_days = (dt.datetime.now(when.tzinfo) - when).days
@@ -367,7 +400,11 @@ def lint(fm: dict, body: str, offline: bool = False, others: list | None = None,
                 continue
             if str(ofm.get("target", "")).strip().lower() == tgt and tgt:
                 dup = True
-            if sub and fm.get("kind") in SELF_PROMO and ofm.get("kind") in SELF_PROMO and sub.group(0) in str(ofm.get("target", "")).lower():
+            # Only promotional drafts (ones that link purplelink.llc) count toward the community limit; plain help
+            # with no link does not (Ben 2026-12-11).
+            if (sub and fm.get("kind") in SELF_PROMO and ofm.get("kind") in SELF_PROMO
+                    and sub.group(0) in str(ofm.get("target", "")).lower()
+                    and _promotes(draft_text) and _promotes(sections(o.get("body", "")).get("Draft", ""))):
                 rate = True
         if dup:
             problems.append("another item targets the same place within 30 days")
@@ -445,13 +482,16 @@ def cmd_new(a):
     others = all_items()
     checks, problems = lint(fm, body, offline=a.offline, others=others)
     pending = sum(1 for i in others if i["folder"] == "pending")
-    if not problems and pending >= PENDING_CAP:
+    named = replaced_item(fm, others)
+    if not problems and pending >= PENDING_CAP and not (named and named["folder"] == "pending"):
         problems.append(f"pending is at the cap ({PENDING_CAP}); name an older item this replaces")
     fm["checks"] = checks
     folder = "needs-work" if problems else "pending"
     fm["status"] = "pending" if folder == "pending" else "needs-work"
     name = f"{dt.date.today().isoformat()}-{fm.get('kind', 'item')}-{slugify(str(fm.get('target', 'item')))}.md"
     dest = ROOT / folder / name
+    if any((ROOT / f / name).exists() for f in FOLDERS):  # same target, kind and day (a replacement): never overwrite the other item
+        dest = ROOT / folder / f"{name[:-3]}-{fm['id']}.md"
     dest.write_text(join_item(fm, body))
     write_index(); log_event(fm["id"], f"new:{folder}", fm.get("job", "job")); git_commit(f"new {fm['id']}")
     print(f"{fm['id']} -> {folder}")
@@ -472,10 +512,28 @@ def cmd_lint(a):
 def cmd_list(a):
     rows = [i for i in all_items() if not a.status or i["folder"] == a.status or i["fm"].get("status") == a.status]
     if a.json:
-        print(json.dumps([{"id": i["fm"].get("id"), "folder": i["folder"], "kind": i["fm"].get("kind"), "target": i["fm"].get("target"), "expires": i["fm"].get("expires")} for i in rows], indent=1))
-    else:
-        for i in rows:
-            print(f"{i['folder']:<10} {i['fm'].get('id')}  {i['fm'].get('kind'):<10} exp {i['fm'].get('expires')}  {str(i['fm'].get('target'))[:60]}")
+        print(json.dumps([{"id": i["fm"].get("id"), "folder": i["folder"], "kind": i["fm"].get("kind"), "target": i["fm"].get("target"), "expires": i["fm"].get("expires"),
+                           "replaces": i["fm"].get("replaces")} for i in rows], indent=1))
+        return
+    # a replacement is printed right under the item it replaces (when both are in this listing)
+    ids = {i["fm"].get("id") for i in rows}
+    kids = {}
+    for i in rows:
+        rid = i["fm"].get("replaces")
+        if rid and rid in ids:
+            kids.setdefault(rid, []).append(i)
+    nested = {id(k) for ks in kids.values() for k in ks}
+
+    def line(i, mark=""):
+        return f"{mark}{i['folder']:<10} {i['fm'].get('id')}  {i['fm'].get('kind'):<10} exp {i['fm'].get('expires')}  {str(i['fm'].get('target'))[:60]}"
+
+    for i in rows:
+        if id(i) in nested:
+            continue
+        extra = f"  replaces {i['fm']['replaces']}" if i["fm"].get("replaces") else ""
+        print(line(i) + extra)
+        for k in kids.get(i["fm"].get("id"), []):
+            print(line(k, "  -> replaced by: "))
 
 
 def score(fm: dict) -> float:
@@ -566,8 +624,31 @@ def cmd_approve(a):
     if str(it["fm"].get("needs_ben", "")).lower() in ("true", "yes", "1") and not a.by_ben:
         sys.exit(f"{it['fm'].get('id')} needs Ben's own yes (needs_ben: true); standing approvals do not cover it. "
                  "Run with --by-ben only after he said yes in chat.")
-    decide(it, "approved", "approved", note=a.note)
+    # by_ben marks Ben's own yes on the item itself, so an executor (scripts/newsletter/newsletter.py send) can refuse
+    # an item that was approved any other way.
+    decide(it, "approved", "approved", {"by_ben": "true"} if a.by_ben else None, note=a.note)
     print(f"approved {it['fm']['id']}: executor {it['fm'].get('executor')}")
+    retire_replaced(it)
+
+
+def retire_replaced(new):
+    """After `new` is approved: its `replaces` item, if still open (pending or snoozed), goes to rejected as wrong-fact.
+    One that is already approved or done is left alone with a warning (it may have gone out); one already closed is only noted."""
+    rid = str(new["fm"].get("replaces") or "").strip()
+    if not rid:
+        return
+    old = replaced_item(new["fm"], [i for i in all_items() if i["path"] != new["path"]])
+    if old is None:
+        print(f"warning: {new['fm']['id']} replaces {rid}, but there is no such item", file=sys.stderr)
+    elif old["folder"] in ("pending", "snoozed"):
+        decide(old, "rejected", "rejected", {"reason": "wrong-fact", "replaced_by": new["fm"]["id"]},
+               note=f"Replaced by {new['fm']['id']}.", actor="queue")
+        print(f"rejected {old['fm']['id']} (wrong-fact): replaced by {new['fm']['id']}")
+    elif old["folder"] in ("approved", "done"):
+        print(f"warning: {new['fm']['id']} replaces {old['fm']['id']}, which is already {old['folder']}; left as it is, check it is not sent as well",
+              file=sys.stderr)
+    else:
+        print(f"note: {new['fm']['id']} replaces {old['fm']['id']}, which is already {old['folder']}")
 
 
 def cmd_reject(a):
@@ -639,7 +720,7 @@ def cmd_expire(a):
                     move(it, "pending", {"status": "pending"}); n += 1
             except Exception:
                 pass
-        elif it["folder"] == "pending":
+        elif it["folder"] in ("pending", "needs-work"):  # a needs-work item past its date is stale too
             try:
                 if dt.date.fromisoformat(str(fm.get("expires"))[:10]) < today:
                     move(it, "expired", {"status": "expired"}); log_event(fm["id"], "expired", "queue"); n += 1

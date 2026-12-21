@@ -76,11 +76,11 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/panely/",
             "category": "One-time purchase, updates included",
-            "seller": { "@id": "https://purplelink.llc/#organization" },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 14, "returnFees": "https://schema.org/FreeReturn", "refundType": "https://schema.org/FullRefund" }
           },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
-          "creator":   { "@id": "https://purplelink.llc/about/#person" }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator":   { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -169,7 +169,7 @@
             {
               "@type": "Question",
               "name": "Does it work offline, and does it need an account?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, it works offline, and there is no account. Layouts, shortcuts and settings are kept on your Mac. Pasting a license key works offline. The only network use is the check for a new version." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes, it works offline, and there is no account. Layouts, shortcuts and settings are kept on your Mac. Pasting a license key works offline. Apart from the anonymous trial counts, the only network use is the check for a new version." }
             }
           ]
         },
@@ -220,12 +220,16 @@
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="panely" data-pf-gated data-pf-live-text="Buy Panely">Buy Panely</button>
         </div>
         <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars.</p>
-        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=panely#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 20% on both, or any third for 30% off all three; four or more get 30% off, capped at the Suite price. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=panely#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with Summonly and Keyfeel in the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=panely-desk" data-track="home_cta" data-track-meta="pairs-panely-desk">Mac desk set</a>, 30% off all three.</p><!-- pairs-well:end -->
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
-        <p class="waitlist-fine-print" data-pf-facts>Version 1.2.1, released November 11, 2026. 7 MB disk image.</p>
-        <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $9.99 payment, for life, with every update included. You get a license key by email and on the page after you pay.</p>
-        <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=panely-buy">Mac Suite</a>, $99.99 once.</p>
-        <p class="waitlist-fine-print">Compare Panely with Rectangle, Magnet, Moom and others in <a href="/guides/best-window-managers-for-mac/">Best window managers for Mac</a>, or read <a href="/guides/snap-windows-on-mac/">how to snap and tile windows on a Mac</a> with the tools macOS already has.</p>
+        <details class="hero-fine">
+          <summary>Trial, license, refunds and requirements</summary>
+          <p class="waitlist-fine-print" data-pf-facts>Version 1.2.1, released November 11, 2026. 7 MB disk image.</p>
+          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $9.99 payment, for life, with every update included. You get a license key by email and on the page after you pay.</p>
+          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=panely-buy">Mac Suite</a>, $99.99 once.</p>
+          <p class="waitlist-fine-print">Read <a href="/guides/snap-windows-on-mac/">how to snap and tile windows on a Mac</a> with the tools macOS already has.</p>
+        </details>
       </div>
       <figure class="app-hero-window pf-hero-window">
         <div class="frame-soft">
@@ -378,7 +382,7 @@
       <div class="features-grid">
         <div class="feature-item">
           <h3>Works offline</h3>
-          <p>Panely needs no network connection for any of its features. There are no accounts. The only network use is its check for a new version, which carries the app&#x27;s name and version.</p>
+          <p>Panely needs no network connection for any of its features. There are no accounts. Apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>, the only network use is its check for a new version, which carries the app&#x27;s name and version.</p>
         </div>
         <div class="feature-item">
           <h3>Positions, sizes and titles</h3>
@@ -429,7 +433,7 @@
           </table>
         </div>
       <p class="specs-more">Competitor facts from <a href="https://rectangleapp.com/" rel="noopener">rectangleapp.com</a>, <a href="https://apps.apple.com/us/app/magnet/id441258766?mt=12" rel="noopener">Magnet's Mac App Store listing</a> and <a href="https://manytricks.com/moom/" rel="noopener">manytricks.com/moom</a>, checked on October 13, 2026. The macOS column, Rectangle Pro's app arrangement and Moom's display adjustment are from our October 12, 2026 guide. "Not stated" means the pages read did not say.</p>
-      <p class="specs-more"><strong>Use what macOS already has</strong> if halves and quarters are enough. <strong>Pick Rectangle</strong> if you want a capable free app, or you run an older macOS. <strong>Pick Magnet</strong> for a low-priced snapper from the App Store. <strong>Pick Moom</strong> if you want the deepest custom actions. <strong>Pick Panely</strong> if you want saved layouts that return after a monitor is reconnected, for one payment. More apps, with prices and permissions, are in <a href="/guides/best-window-managers-for-mac/">Best window managers for Mac</a>.</p>
+      <p class="specs-more"><strong>Use what macOS already has</strong> if halves and quarters are enough. <strong>Pick Rectangle</strong> if you want a capable free app, or you run an older macOS. <strong>Pick Magnet</strong> for a low-priced snapper from the App Store. <strong>Pick Moom</strong> if you want the deepest custom actions. <strong>Pick Panely</strong> if you want saved layouts that return after a monitor is reconnected, for one payment.</p>
     </section>
 
 <section class="faq-section" id="faq" aria-labelledby="faq-heading">
@@ -497,7 +501,7 @@
         </details>
         <details class="faq-item">
           <summary>Does it work offline, and does it need an account?</summary>
-          <div class="faq-body">Yes, it works offline, and there is no account. Layouts, shortcuts and settings are kept on your Mac. Pasting a license key works offline. The only network use is the check for a new version.</div>
+          <div class="faq-body">Yes, it works offline, and there is no account. Layouts, shortcuts and settings are kept on your Mac. Pasting a license key works offline. Apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>, the only network use is the check for a new version.</div>
         </details>
       </div>
     </section>
@@ -578,6 +582,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

@@ -598,6 +598,14 @@ def _extract_page_text(page) -> str:
 _BIB_HEADING_PHRASES = (
     "references", "bibliography", "works cited", "literature cited",
     "references cited", "reference list",
+    # Other languages (2026-12-11: a German paper's "Literatur" was not found, so it had no references to check).
+    "literatur", "literaturverzeichnis", "literaturliste", "quellenverzeichnis",
+    "références", "références bibliographiques", "bibliographie",
+    "referencias", "referencias bibliográficas", "bibliografía",
+    "referências", "referências bibliográficas", "bibliografia",
+    "riferimenti", "riferimenti bibliografici",
+    "literatuur", "referenties", "referenser", "litteratur", "referanser", "viitteet",
+    "参考文献", "参考资料",
 )
 _BIB_HEADING_ALTERNATION = "|".join(re.escape(p) for p in _BIB_HEADING_PHRASES)
 
@@ -1113,6 +1121,44 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
         )
 
     return structure
+
+
+_NOT_PDF_MAGIC = (
+    (b"PK\x03\x04", "zip"),            # .docx and other zip-based files
+    (b"\xd0\xcf\x11\xe0", "doc"),      # old binary Word
+    (b"\x89PNG", "image"),
+    (b"\xff\xd8\xff", "image"),
+    (b"GIF8", "image"),
+)
+
+
+def extraction_error_code(exc: BaseException, pdf_bytes: bytes) -> str:
+    """The error code a failed extraction reports: "extraction_failed:<why>".
+
+    <why> is scanned, password, damaged or not_pdf_<kind>, so the status page can say what happened and what to do
+    (before 2026-12-11 every failure reported only the exception class name, so a password-protected, truncated,
+    scanned and non-PDF upload all showed the same message). Anything unrecognised keeps the old
+    "extraction_failed: <ExceptionClass>" form, which the status page shows with its generic message."""
+    head = (pdf_bytes or b"")[:1024]
+    if b"%PDF" not in head:
+        for magic, kind in _NOT_PDF_MAGIC:
+            if head.startswith(magic):
+                return f"extraction_failed:not_pdf_{kind}"
+        if head.lstrip()[:15].lower().startswith((b"<html", b"<!doctype", b"<?xml")):
+            return "extraction_failed:not_pdf_web"
+        return "extraction_failed:not_pdf_other"
+    names: list[str] = []
+    x: BaseException | None = exc
+    while x is not None and len(names) < 6:
+        names.append(type(x).__name__)
+        x = x.__cause__ or x.__context__
+    if any("Password" in n or "Encrypt" in n for n in names):
+        return "extraction_failed:password"
+    if isinstance(exc, PaperExtractionError):
+        return "extraction_failed:scanned"
+    if "PdfminerException" in names or any(n.startswith(("PS", "PDF")) for n in names):
+        return "extraction_failed:damaged"
+    return f"extraction_failed: {type(exc).__name__}"
 
 
 def render_pages_as_images(
@@ -2024,7 +2070,14 @@ async def run_layer_1_vision(
         logger.exception("L1 vision call failed")
         return {"status": "error", "findings": []}
 
-    findings = _parse_json_findings(raw)
+    findings, parsed = _parse_json_findings_checked(raw)
+    if not parsed:
+        # A reply cut off at the output limit keeps its complete objects; one with no readable array at all is a
+        # failed scan, not a clean one (2026-12-11: it used to read as "ok, no findings").
+        findings = _salvage_json_objects(raw)
+        if not findings:
+            logger.warning("L1 reply unreadable as a JSON array (%d chars); scan marked failed", len(raw or ""))
+            return {"status": "error", "findings": []}
     findings = _scrub_l1_findings(findings)
     return {"status": "ok", "findings": findings}
 
@@ -2205,7 +2258,8 @@ def _doi_unreachable(status_code: int) -> bool:
 # of the result.
 _RETRACTED_TYPES = frozenset({"retraction", "withdrawal", "removal"})
 _CONCERN_TYPES = frozenset({"expression_of_concern", "partial_retraction"})
-_RETRACTED_TITLE_RE = re.compile(r"^\s*(?:retracted|withdrawn)\s*[:\-\u2013\u2014]", re.I)
+# Includes the "RETRACTED ARTICLE:" prefix (Springer Nature, Taylor & Francis, Thieme); see citation_check._TITLE_FLAG.
+_RETRACTED_TITLE_RE = re.compile(r"^\s*(?:retracted|withdrawn)(?:\s+article)?\s*[:\-\u2013\u2014]", re.I)
 
 
 def _update_date(update: dict) -> str:
@@ -2979,11 +3033,17 @@ async def run_layer_3_deep_pass(
         )
     # The first pass wrote the cache moments ago, so no pre-warm: just run the seven calls.
     panel = await asyncio.gather(*[j() for j in jobs], return_exceptions=True)
+    first_by_persona = {e.get("persona"): e for e in first_pass.get("panel", [])}
     panel_clean: list[dict] = []
-    for entry in panel:
+    for key, entry in zip(PERSONA_PROMPTS, panel):
         if isinstance(entry, Exception):
             logger.exception("deep persona call raised: %s", entry)
-            continue
+            entry = {"persona": key, "findings": [], "status": "error"}
+        first = first_by_persona.get(key)
+        if entry.get("status") == "error" and first and first.get("status") != "error" and first.get("findings"):
+            # The second pass replaces a reviewer's first-pass findings, so a failed one must not leave that
+            # reviewer with nothing (2026-12-11): keep what the first pass found.
+            entry = {**first, "note": "deep_pass_failed"}
         panel_clean.append(entry)
     return _consensus_filter(panel_clean)
 
@@ -3428,6 +3488,39 @@ async def run_layer_4_rectify(
 # Top-level pipeline
 # ----------------------------------------------------------------------------
 
+_L2_UNREACHABLE = ("network_error", "crossref_unavailable")
+
+
+def degradation_notes(*, l1: dict, l2: dict, anonymity_failed: bool = False, compliance_failed: bool = False,
+                      annotation_failed: bool = False) -> str:
+    """A short section for the report naming the parts of the review that could not run, or "" when all did.
+
+    Before 2026-12-11 these failures were logged and the report was delivered as if complete: a figure scan that
+    errored, a reference lookup that got no answer, an anonymity or journal check that raised, or a missing
+    annotated PDF left no trace in what the customer received. A review where everything ran is unchanged."""
+    items: list[str] = []
+    if l1.get("status") == "error":
+        items.append("The figure and table scan did not run, so this report has no figure-level findings.")
+    elif l1.get("status") == "skipped":
+        items.append("The figure and table scan was skipped because no pages could be rendered, so this report has no "
+                     "figure-level findings.")
+    checked = int(l2.get("checked") or 0)
+    unreachable = sum(1 for i in l2.get("issues", []) if i.get("status") in _L2_UNREACHABLE)
+    if unreachable:
+        items.append(f"{unreachable} of {checked} references could not be looked up because the reference service did "
+                     "not answer. A reference marked unverified for that reason is not evidence of a problem with it.")
+    if anonymity_failed:
+        items.append("The anonymity check could not be completed, so this report does not say whether the manuscript "
+                     "is anonymous. Run it again from the upload page.")
+    if compliance_failed:
+        items.append("The journal compliance check could not be completed, so this report has no compliance section.")
+    if annotation_failed:
+        items.append("The annotated PDF could not be produced. The report above is complete.")
+    if not items:
+        return ""
+    return "## Parts of this review that could not be completed\n\n" + "\n".join(f"- {i}" for i in items) + "\n"
+
+
 @dataclass
 class ReviewProgress:
     """Mutable progress record written to the modal.Dict so the polling UI
@@ -3509,7 +3602,7 @@ async def run_review_pipeline(
     except Exception as e:
         logger.exception("paper extraction failed")
         progress.status = "error"
-        progress.error = f"extraction_failed: {type(e).__name__}"
+        progress.error = extraction_error_code(e, pdf_bytes)
         progress.finished_at = time.time()
         _emit()
         return progress.to_dict()
@@ -3533,6 +3626,8 @@ async def run_review_pipeline(
         l2 = attach_audit(l2, audit)
         progress.layer_status["l1"] = l1.get("status", "ok")
         progress.layer_status["l2"] = "ok"
+        if any(i.get("status") in _L2_UNREACHABLE for i in l2.get("issues", [])):
+            progress.layer_status["l2"] = "degraded"
         progress.progress_pct = 45
         progress.stage = "panel"
         _emit()
@@ -3553,6 +3648,7 @@ async def run_review_pipeline(
 
         # Anonymity check (optional add-on)
         anonymity_result = None
+        anonymity_failed = False
         if anonymity_check:
             from latextools import paperreview_extras
             try:
@@ -3561,9 +3657,15 @@ async def run_review_pipeline(
                 )
             except Exception:
                 logger.exception("anonymity check failed")
+                anonymity_failed = True
+            if (anonymity_result or {}).get("status") == "error":
+                # run_anonymity_check reports its own failure this way instead of raising. Passing that to the
+                # synthesis step would read as "no leaks found" and the section would be left out.
+                anonymity_failed = True
 
         # Journal-compliance check (rule-based, no API call)
         compliance_result = None
+        compliance_failed = False
         if journal_pack:
             from latextools import journals
             try:
@@ -3572,6 +3674,7 @@ async def run_review_pipeline(
                 )
             except Exception:
                 logger.exception("journal compliance check failed")
+                compliance_failed = True
 
         # Deterministic ground-truth checks (no LLM): statcheck/GRIM, number arithmetic, text
         # hygiene, open-science statements, and reference integrity over the extracted bibliography.
@@ -3596,7 +3699,7 @@ async def run_review_pipeline(
         # L4 — synthesis
         l4 = await run_layer_4_rectify(
             client, structure, l1, l2, l3,
-            anonymity=anonymity_result,
+            anonymity=None if anonymity_failed else anonymity_result,
             compliance=compliance_result,
             deterministic=deterministic_findings,
         )
@@ -3621,6 +3724,13 @@ async def run_review_pipeline(
     progress.stage = "done"
     progress.status = "done" if l4.get("status") == "ok" else "error"
     progress.result_md = l4.get("markdown") or ""
+    if progress.result_md:
+        _notes = degradation_notes(
+            l1=l1, l2=l2, anonymity_failed=anonymity_failed, compliance_failed=compliance_failed,
+            annotation_failed=progress.layer_status.get("annotation") == "error",
+        )
+        if _notes:
+            progress.result_md = progress.result_md.rstrip() + "\n\n" + _notes
     progress.annotated_pdf_b64 = annotated_b64
     progress.finished_at = time.time()
     _emit()

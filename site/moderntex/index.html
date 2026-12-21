@@ -31,13 +31,14 @@
     <link rel="manifest" href="/manifest.json">
     <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/assets/moderntex-icon-2.webp" as="image" fetchpriority="high">
+    <link rel="preload" as="image" type="image/avif" href="/assets/stories/moderntex/hero-1200.avif" imagesrcset="/assets/stories/moderntex/hero-800.avif 800w, /assets/stories/moderntex/hero-1200.avif 1200w, /assets/stories/moderntex/hero-1600.avif 1600w" imagesizes="(min-width: 1100px) 52vw, 94vw" fetchpriority="high">
     <script src="/theme.js"></script>
     <script src="/send-to-mac.js"></script>
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
     <link rel="stylesheet" href="/vt.css">
     <link rel="stylesheet" href="/product-flair.css">
+    <link rel="stylesheet" href="/product-story.css">
     <link rel="stylesheet" href="/moderntex/seats.css">
     <link rel="stylesheet" href="/buy.css">
     <link rel="stylesheet" href="/intl.css">
@@ -96,11 +97,11 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/moderntex/",
             "category": "One-time purchase, all updates included, forever",
-            "seller": { "@id": "https://purplelink.llc/#organization" },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 14, "returnFees": "https://schema.org/FreeReturn", "refundType": "https://schema.org/FullRefund" }
           },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
-          "creator":   { "@id": "https://purplelink.llc/about/#person" }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator":   { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -166,7 +167,7 @@
             {
               "@type": "Question",
               "name": "Does ModernTex work offline?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your files are ordinary files on your Mac and the compile runs on your Mac, so there is no server and no compile timeout. You need a TeX distribution, MacTeX or TinyTeX, and ModernTex can install TinyTeX for you. The license key is checked inside the app with no server involved. The optional AI features run on Apple Intelligence on your Mac, or on your own Claude or OpenAI account, which needs a connection." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Your files are ordinary files on your Mac and the compile runs on your Mac, so there is no server and no compile timeout. You need a TeX distribution, MacTeX or TinyTeX, and ModernTex can install TinyTeX for you. The license key is checked inside the app with no server involved. The optional AI features run on Apple Intelligence on an Apple silicon Mac with macOS 26 or later, or on your own Claude or OpenAI account, which needs a connection." }
             },
             {
               "@type": "Question",
@@ -181,7 +182,7 @@
             {
               "@type": "Question",
               "name": "What does Fix with AI send?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Only when you click it on a build error. By default it runs on Apple Intelligence on your Mac and sends nothing. If you choose a Claude or OpenAI account instead, the app asks for your consent first, and then sends the lines around the error, some surrounding context and the document preamble to that provider. The repair is shown as a diff, and nothing changes until you accept it." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Only when you click it on a build error. By default it runs on Apple Intelligence on your Mac and sends nothing, when your Mac can run it: an Apple silicon Mac on macOS 26 or later with Apple Intelligence turned on. Otherwise it uses a Claude account you have signed in to, or an OpenAI key you have added. If you choose a Claude or OpenAI account instead, the app asks for your consent first, and then sends the lines around the error, some surrounding context and the document preamble to that provider. The repair is shown as a diff, and nothing changes until you accept it." }
             },
             {
               "@type": "Question",
@@ -229,28 +230,28 @@
         <a href="/about/">About</a>
       </nav>
     </header>
-    <main id="main-content" data-progress>
+    <main id="main-content" data-progress data-story="moderntex">
 
     <nav class="lang-switch" aria-label="Language"><a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a> <a href="/moderntex/" lang="en" hreflang="en" aria-current="true">English</a></nav>
 
     <a class="back-link" href="/#show-moderntex">&larr; All apps</a>
 
     <div class="app-hero">
-      <img class="app-hero-icon" src="/assets/moderntex-icon-2.webp" width="120" height="120" fetchpriority="high" alt="ModernTex app icon">
+      <img class="app-hero-icon" src="/assets/moderntex-icon-2.webp" width="120" height="120" alt="ModernTex app icon">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
           <span class="platform-tag platform-macos">macOS</span>
           <span class="product-status product-status-live">Free 7-day trial · $19.99 to keep · v3.5.0</span>
         </div>
         <h1 class="app-hero-name">ModernTex</h1>
-        <p class="app-hero-tagline">A native macOS LaTeX editor for researchers. It has multi-file editing, a synchronized PDF preview, and the full academic manuscript workflow in one app.</p>
+        <p class="app-hero-tagline">A Mac LaTeX editor for journal articles and dissertations. It builds on your Mac with no account and no compile timeout, explains each compile error in plain language with a suggested fix, finds references by author or title, and checks the manuscript before you submit. Co-authors can stay in Overleaf: pull their edits, write here, and build a PDF with your changes marked.</p>
         <div class="app-hero-actions" id="buy">
-          <a class="btn btn-primary" id="trial-download" href="/.netlify/functions/moderntex-download?trial=1">Download the free 7-day trial</a>
+          <a class="btn btn-primary" id="trial-download" href="/.netlify/functions/moderntex-download?trial=1">Download the free trial</a>
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">Buy ModernTex, $19.99</button>
         </div>
-        <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase. Updates are included forever. The download is signed and notarized by Apple, and your files stay on your Mac with no account.</p>
+        <!-- trial-pair:start --><p class="buy-pair" id="trial-pair" hidden><button type="button" class="buy-pair-btn" id="trial-pair-buy" data-track="home_cta" data-track-meta="trial-pair">Or get ModernTex with ModernPaper as a pair, 25% off.</button></p><!-- trial-pair:end -->
+        <p class="buy-assurance">Checkout shows your local currency. Updates are included forever, and a refund takes one email within 14 days. You need a TeX distribution; ModernTex can install TinyTeX (about 200 MB) for you.</p>
         <!-- release-proof:start --><p class="buy-proof buy-releases">70 updates since launch on September 4. The latest, 3.5.0, came out December 5. <a href="#changelog">See every update</a></p><!-- release-proof:end -->
-        <p class="buy-suite">Or get the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once.</p>
         <!-- send-to-mac:start -->
         <form class="send-to-mac" data-send-to-mac data-product="moderntex" hidden novalidate aria-labelledby="s2m-head">
           <p class="send-to-mac-head" id="s2m-head">On Windows or a phone? ModernTex runs on a Mac, so I can email you the download link to open there.</p>
@@ -266,7 +267,6 @@
           <p class="trial-remind-note"><a href="/.netlify/functions/moderntex-download?trial=1" data-s2m-anyway>Download the disk image here anyway</a> · <a href="/privacy/#send-to-mac">Privacy</a></p>
         </form>
         <!-- send-to-mac:end -->
-        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=moderntex#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
         <p class="buy-proof"><span class="buy-proof-quote">&ldquo;Because you&rsquo;re an academic you know the game and it shows in your products.&rdquo;</span> Michael, biologist at Wake Forest University. <a href="#customers">More from customers</a></p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <form class="trial-remind" data-trial-signup hidden novalidate>
@@ -296,27 +296,150 @@
           </div>
           <p class="trial-remind-note" data-ask-status aria-live="polite">Counted with no email or other identifier.</p>
         </form>
-        <p class="waitlist-fine-print">The trial is the full app for seven days, no account, nothing to enter. Buying is $19.99 once, with all updates included, forever (<a href="/terms/">terms</a>). The receipt email includes a permanent license key. After the seven days the app asks for it. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase and it is refunded. Already using the trial? Choose Enter license key in the app, paste the key, and the copy you have unlocks straight away, with no reinstall. Version 3.5.0 · 62 MB disk image · macOS 14 or later · Apple silicon and Intel. <a href="#requirements">Requirements</a>. Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-mention-2">Mac Suite</a> with Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once. <a href="/moderntex/start/">First ten minutes: install and first build</a>.</p>
+        <details class="hero-fine">
+          <summary>Trial, license, refunds and requirements</summary>
+          <p class="waitlist-fine-print">The trial is the full app for seven days, no account, nothing to enter. Checkout can also switch back to US dollars. Buying is $19.99 once, with all updates included, forever (<a href="/terms/">terms</a>). The receipt email includes a permanent license key. After the seven days the app asks for it. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase and it is refunded. Already using the trial? Choose Enter license key in the app, paste the key, and the copy you have unlocks straight away, with no reinstall. The disk image is signed and notarized by Apple, and your files stay on your Mac with no account. Version 3.5.0 · 62 MB disk image · macOS 14 or later · Apple silicon and Intel. <a href="#requirements">Requirements</a>. Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-mention-2">Mac Suite</a> with Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once. <a href="/moderntex/start/">First ten minutes: install and first build</a>.</p>
+        </details>
       </div>
-      <figure class="app-hero-window">
-        <div class="frame-soft hero-media" data-motion="video">
-          <img src="/assets/moderntex-screens/20-editor-v2-1416.webp" alt="ModernTex 2.0 on a sample paper: the project's files in a sidebar, the LaTeX source in the middle, and the PDF it builds on the right" width="1416" height="836" fetchpriority="high" decoding="async">
-          <video muted loop playsinline preload="none" poster="/assets/moderntex-screens/20-editor-v2-1416.webp" aria-hidden="true" tabindex="-1" disablepictureinpicture>
-            <source data-src="/assets/video/moderntex-hero-v2.mp4" type="video/mp4">
-            <source data-src="/assets/video/moderntex-hero-v2.webm" type="video/webm">
-          </video>
-          <button type="button" class="motion-toggle" data-motion-toggle hidden>Pause video</button>
-        </div>
-        <figcaption>ModernTex on a sample manuscript: source on the left, the PDF it builds on the right.</figcaption>
+      <figure class="app-hero-window story-hero">
+        <picture>
+          <source type="image/avif" srcset="/assets/stories/moderntex/hero-800.avif 800w, /assets/stories/moderntex/hero-1200.avif 1200w, /assets/stories/moderntex/hero-1600.avif 1600w" sizes="(min-width: 1100px) 52vw, 94vw">
+          <img src="/assets/stories/moderntex/hero-1200.webp" srcset="/assets/stories/moderntex/hero-800.webp 800w, /assets/stories/moderntex/hero-1200.webp 1200w, /assets/stories/moderntex/hero-1600.webp 1600w" sizes="(min-width: 1100px) 52vw, 94vw" width="1600" height="1000" fetchpriority="high" decoding="async" alt="A laptop running ModernTex 3.5 on a sample paper, Random Walks on a Ring: the project's files in a sidebar, the LaTeX source in the middle and the PDF it builds on the right. The same page lies printed beside the laptop, with a pencil.">
+        </picture>
+        <figcaption>ModernTex on a sample manuscript. The printed page beside it is the PDF it built.</figcaption>
       </figure>
     </div>
     <script src="/moderntex/seats.js" defer></script>
+    <script src="/moderntex/trial-pair.js" defer></script>
     <script src="/moderntex/quotes.js" defer></script>
     <script src="/moderntex/poll.js" defer></script>
-    <script src="/exp-moderntex-hero.js"></script>
+
+    <nav class="story-onpage" aria-label="On this page"><a href="#sync">How it works</a> <a href="#vs-overleaf">Compared with Overleaf</a> <a href="#requirements">What it needs</a> <a href="#faq">Questions</a></nav>
+
+    <section class="flair-scene" id="sync" data-flair="steps" aria-labelledby="sync-h">
+      <div class="flair-track" data-flair-track>
+        <div class="flair-stage">
+          <div class="flair-head">
+            <h2 id="sync-h">Source and PDF, always in sync</h2>
+            <p>One window holds the project, the source and the PDF it builds. Here is a sample manuscript in it, one part at a time.</p>
+          </div>
+          <figure class="flair-shot">
+            <picture>
+              <source type="image/avif" srcset="/assets/moderntex-screens/20-editor-v2-800.avif 800w, /assets/moderntex-screens/20-editor-v2-1416.avif 1416w, /assets/moderntex-screens/20-editor-v2.avif 2832w" sizes="(min-width: 900px) 64vw, 92vw">
+              <img src="/assets/moderntex-screens/20-editor-v2-1416.webp" srcset="/assets/moderntex-screens/20-editor-v2-800.webp 800w, /assets/moderntex-screens/20-editor-v2-1416.webp 1416w, /assets/moderntex-screens/20-editor-v2.webp 2832w" sizes="(min-width: 900px) 64vw, 92vw" alt="ModernTex editor: the project's files, figures and .bib file in a sidebar, LaTeX source with syntax highlighting in the middle, and the two-page PDF it builds on the right" width="1416" height="836" decoding="async" loading="lazy">
+            </picture>
+            <span class="flair-spot" aria-hidden="true"></span>
+          </figure>
+          <div class="flair-steps-wrap">
+            <ol class="flair-steps">
+              <li data-step data-spot="5.6 83.3 1.4 0.3">
+                <h3>Open the folder</h3>
+                <p>ModernTex finds the root file and lists the project's chapters, figures and .bib files in the sidebar. Jump between them without losing your place.</p>
+              </li>
+              <li data-step data-spot="5.6 29.3 1.4 16.9">
+                <h3>Write, and it builds</h3>
+                <p>In Live mode the PDF rebuilds as you type. The sample in this window compiled in under a second, on the Mac, with no server involved.</p>
+              </li>
+              <li data-step data-spot="5.6 0.3 1.4 71.0">
+                <h3>Click to jump either way</h3>
+                <p>Click a line in the source to find it in the PDF, or click the PDF to land on the line that made it.</p>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="specs-section fix-demo" data-motion="fix" aria-labelledby="fix-h">
+      <h2 id="fix-h">From a cryptic error to a fix</h2>
+      <p class="section-intro">LaTeX reports a mistake in its own terms and leaves you to work out what it means. ModernTex translates the error into plain explanations, with a suggested fix.</p>
+      <div class="fix-stage">
+        <div class="fix-panel fix-raw">
+          <p class="fix-label">What LaTeX prints</p>
+<pre><code>! Undefined control sequence.
+l.42 As shown by <span class="fix-bad">\citeauthr</span>
+                           {smith2024}, the effect holds.</code></pre>
+        </div>
+        <div class="fix-link fix-step" aria-hidden="true"></div>
+        <div class="fix-panel fix-step fix-explain-panel">
+          <p class="fix-label">What ModernTex tells you</p>
+          <p class="fix-explain">LaTeX does not recognize the command <code>\citeauthr</code> on line 42. This is usually a misspelled command, or a package that defines it is not loaded.</p>
+        </div>
+        <div class="fix-panel fix-step fix-fix-panel">
+          <p class="fix-label">Suggested fix</p>
+          <div class="fix-diff">
+            <div class="fix-minus"><span aria-hidden="true">- </span><span class="visually-hidden">Remove: </span>\citeauthr{smith2024}</div>
+            <div class="fix-plus"><span aria-hidden="true">+ </span><span class="visually-hidden">Add: </span>\citeauthor{smith2024}</div>
+          </div>
+        </div>
+      </div>
+      <p class="fix-note">This is an illustrative example, not a capture from the app. The wording varies with the error.</p>
+      <figure class="flair-compare flair-compare--source fix-compare" data-flair="compare">
+        <div class="flair-compare-frame">
+          <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/moderntex-screens/24-fix-before-800.avif 800w, /assets/moderntex-screens/24-fix-before-1040.avif 1040w, /assets/moderntex-screens/24-fix-before-1360.avif 1360w, /assets/moderntex-screens/24-fix-before-1920.avif 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw">
+              <img src="/assets/moderntex-screens/24-fix-before-1360.webp" srcset="/assets/moderntex-screens/24-fix-before-800.webp 800w, /assets/moderntex-screens/24-fix-before-1040.webp 1040w, /assets/moderntex-screens/24-fix-before-1360.webp 1360w, /assets/moderntex-screens/24-fix-before-1920.webp 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw" alt="Before: ModernTex after a build that failed on line 14, which reads lamda for lambda. The line is marked in the margin, a note under the source says Line 14: Unknown LaTeX command, with a button that reads Replace \lamda with \lambda, and a bar over the PDF says it shows the last successful build" width="1360" height="939" loading="lazy" decoding="async">
+            </picture>
+            <span class="flair-compare-tag" aria-hidden="true">Before</span>
+          </div>
+          <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/moderntex-screens/24-fix-after-800.avif 800w, /assets/moderntex-screens/24-fix-after-1040.avif 1040w, /assets/moderntex-screens/24-fix-after-1360.avif 1360w, /assets/moderntex-screens/24-fix-after-1920.avif 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw">
+              <img src="/assets/moderntex-screens/24-fix-after-1360.webp" srcset="/assets/moderntex-screens/24-fix-after-800.webp 800w, /assets/moderntex-screens/24-fix-after-1040.webp 1040w, /assets/moderntex-screens/24-fix-after-1360.webp 1360w, /assets/moderntex-screens/24-fix-after-1920.webp 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw" alt="After: the same window once line 14 reads lambda. The margin mark, the note and the bar over the PDF are gone, and the PDF is the new build" width="1360" height="939" loading="lazy" decoding="async">
+            </picture>
+            <span class="flair-compare-tag" aria-hidden="true">After</span>
+          </div>
+        </div>
+        <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
+        <figcaption>The same kind of mistake in the app, captured from ModernTex 3.4.2 on an invented paper: a mistyped <code>\lambda</code>, then the fix and a clean build. While a build fails, the PDF pane keeps the last good PDF and says so. The button in the note makes the change for you.</figcaption>
+      </figure>
+      <button type="button" class="btn btn-ghost fix-replay" data-motion-replay hidden>Replay the example</button>
+    </section>
+
+    <section class="features-section" id="switching" aria-labelledby="switching-h">
+      <div class="features-header">
+        <h2 id="switching-h">Coming from another editor</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-item">
+          <h3>From Overleaf</h3>
+          <p>Bring the project over as a zip, or as a Git clone if your Overleaf plan has Git. It builds on your Mac, so there is no compile timeout. There is no real-time co-editing, so a co-author can stay in Overleaf. <a href="#coauthors">How that works</a>, and <a href="#vs-overleaf">the comparison</a>.</p>
+        </div>
+        <div class="feature-item">
+          <h3>From TeXShop or TeXstudio</h3>
+          <p>Open the same folder; there is nothing to convert. What changes is plain-language errors, bibliography search by author or title, and submission checks. It is Mac only. <a href="#vs-free-editors">The comparison</a>.</p>
+        </div>
+        <div class="feature-item">
+          <h3>From VS Code</h3>
+          <p>VS Code with LaTeX Workshop is free and very configurable. ModernTex is for people who want build, PDF, bibliography and submission checks to work without setting anything up. If you like building your own setup, stay where you are. <a href="/guides/best-mac-latex-editors/#hands-on">What I tested</a>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="screenshots-section mt-pair-section" aria-labelledby="new21-h">
+      <h2 id="new21-h">At the end: theorems, and a ZIP for the journal</h2>
+      <p class="section-intro">Two small jobs from the end of a paper, done from the app instead of by hand.</p>
+      <div class="mt-pair">
+        <figure>
+          <picture>
+            <source type="image/avif" srcset="/assets/moderntex-screens/22-theorem-insert.avif">
+            <img src="/assets/moderntex-screens/22-theorem-insert.webp" alt="ModernTex's command palette searched for theorem: Insert Theorem is selected, with Insert Proof, Insert Lemma and Insert Remark further down the list" width="562" height="450" decoding="async" loading="lazy">
+          </picture>
+          <figcaption>Type <kbd>&#8679;&#8984;P</kbd>, then theorem. Insert Theorem puts the environment with a label at the cursor, and adds <code>\usepackage{amsthm}</code> and the <code>\newtheorem</code> line to the preamble when they are missing. Lemma, proposition, corollary, definition, remark and proof work the same way, also from the Insert menu.</figcaption>
+        </figure>
+        <figure>
+          <picture>
+            <source type="image/avif" srcset="/assets/moderntex-screens/23-export-zip.avif">
+            <img src="/assets/moderntex-screens/23-export-zip.webp" alt="ModernTex's Export Project as ZIP sheet: options to include the compiled PDF and to make one folder for arXiv, and the list of files in the archive: main.tex, figures/ring.pdf, main.bbl, references.bib and sections/proof.tex" width="565" height="525" decoding="async" loading="lazy">
+          </picture>
+          <figcaption>File &gt; Export &gt; Project as ZIP collects the main file, every file it reads with <code>\input</code> or <code>\include</code>, the figures, the .bib and .bbl files, and your class and style files. For arXiv it can make one folder with the references rewritten. Nothing in the project is changed.</figcaption>
+        </figure>
+      </div>
+    </section>
 
     <section class="screenshots-section tour-section">
-      <h2>Sixty-five seconds, start to submission</h2>
+      <h2>The whole thing in sixty-five seconds</h2>
       <p class="section-intro">A mistyped command caught as you type, TikZ and tables built visually, a searchable symbol palette, revision snapshots, and the submission checker. Real footage of the app on a sample manuscript.</p>
       <div class="yt-embed" data-motion="youtube" data-youtube-id="PDUmckUEq7o" data-youtube-title="ModernTex tour: LaTeX editor for Mac with TikZ designer, table editor and submission checks">
         <img class="yt-poster" src="/assets/video/moderntex-tour-v3-poster.webp" alt="" width="1440" height="810" loading="lazy" decoding="async">
@@ -396,40 +519,6 @@
       </div>
     </section>
 
-    <section class="flair-scene" id="sync" data-flair="steps" aria-labelledby="sync-h">
-      <div class="flair-track" data-flair-track>
-        <div class="flair-stage">
-          <div class="flair-head">
-            <h2 id="sync-h">Source and PDF, always in sync</h2>
-            <p>One window holds the project, the source and the PDF it builds. Here is a sample manuscript in it, one part at a time.</p>
-          </div>
-          <figure class="flair-shot">
-            <picture>
-              <source type="image/avif" srcset="/assets/moderntex-screens/20-editor-v2-800.avif 800w, /assets/moderntex-screens/20-editor-v2-1416.avif 1416w, /assets/moderntex-screens/20-editor-v2.avif 2832w" sizes="(min-width: 900px) 64vw, 92vw">
-              <img src="/assets/moderntex-screens/20-editor-v2-1416.webp" srcset="/assets/moderntex-screens/20-editor-v2-800.webp 800w, /assets/moderntex-screens/20-editor-v2-1416.webp 1416w, /assets/moderntex-screens/20-editor-v2.webp 2832w" sizes="(min-width: 900px) 64vw, 92vw" alt="ModernTex editor: the project's files, figures and .bib file in a sidebar, LaTeX source with syntax highlighting in the middle, and the two-page PDF it builds on the right" width="1416" height="836" decoding="async" loading="lazy">
-            </picture>
-            <span class="flair-spot" aria-hidden="true"></span>
-          </figure>
-          <div class="flair-steps-wrap">
-            <ol class="flair-steps">
-              <li data-step data-spot="5.6 83.3 1.4 0.3">
-                <h3>Open the folder</h3>
-                <p>ModernTex finds the root file and lists the project's chapters, figures and .bib files in the sidebar. Jump between them without losing your place.</p>
-              </li>
-              <li data-step data-spot="5.6 29.3 1.4 16.9">
-                <h3>Write, and it builds</h3>
-                <p>In Live mode the PDF rebuilds as you type. The sample in this window compiled in under a second, on the Mac, with no server involved.</p>
-              </li>
-              <li data-step data-spot="5.6 0.3 1.4 71.0">
-                <h3>Click to jump either way</h3>
-                <p>Click a line in the source to find it in the PDF, or click the PDF to land on the line that made it.</p>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="screenshots-section bg-purple-xlight flair-chapters">
       <h2>Two things nobody enjoys writing by hand</h2>
       <p class="section-intro">A TikZ diagram or a results table usually starts as a syntax reference and a blank line. ModernTex builds both visually and drops in the real source underneath. Nothing is hidden, and you could have typed all of it yourself.</p>
@@ -458,27 +547,6 @@
         </div>
       </div>
       <p class="section-intro section-outro"><a href="/blog/tikz-and-tables-without-the-syntax/">Read more about both on the blog →</a></p>
-    </section>
-
-    <section class="screenshots-section mt-pair-section" aria-labelledby="new21-h">
-      <h2 id="new21-h">New in 2.1: theorems, and a ZIP for the journal</h2>
-      <p class="section-intro">Two small jobs from the end of a paper, done from the app instead of by hand.</p>
-      <div class="mt-pair">
-        <figure>
-          <picture>
-            <source type="image/avif" srcset="/assets/moderntex-screens/22-theorem-insert.avif">
-            <img src="/assets/moderntex-screens/22-theorem-insert.webp" alt="ModernTex's command palette searched for theorem: Insert Theorem is selected, with Insert Proof, Insert Lemma and Insert Remark further down the list" width="562" height="450" decoding="async" loading="lazy">
-          </picture>
-          <figcaption>Type <kbd>&#8679;&#8984;P</kbd>, then theorem. Insert Theorem puts the environment with a label at the cursor, and adds <code>\usepackage{amsthm}</code> and the <code>\newtheorem</code> line to the preamble when they are missing. Lemma, proposition, corollary, definition, remark and proof work the same way, also from the Insert menu.</figcaption>
-        </figure>
-        <figure>
-          <picture>
-            <source type="image/avif" srcset="/assets/moderntex-screens/23-export-zip.avif">
-            <img src="/assets/moderntex-screens/23-export-zip.webp" alt="ModernTex's Export Project as ZIP sheet: options to include the compiled PDF and to make one folder for arXiv, and the list of files in the archive: main.tex, figures/ring.pdf, main.bbl, references.bib and sections/proof.tex" width="565" height="525" decoding="async" loading="lazy">
-          </picture>
-          <figcaption>File &gt; Export &gt; Project as ZIP collects the main file, every file it reads with <code>\input</code> or <code>\include</code>, the figures, the .bib and .bbl files, and your class and style files. For arXiv it can make one folder with the references rewritten. Nothing in the project is changed.</figcaption>
-        </figure>
-      </div>
     </section>
 
     <div class="flair-statement-wrap">
@@ -526,53 +594,6 @@
     </section>
 
 
-    <section class="specs-section fix-demo" data-motion="fix" aria-labelledby="fix-h">
-      <h2 id="fix-h">From a cryptic error to a fix</h2>
-      <p class="section-intro">LaTeX reports a mistake in its own terms and leaves you to work out what it means. ModernTex translates the error into plain explanations, with a suggested fix.</p>
-      <div class="fix-stage">
-        <div class="fix-panel fix-raw">
-          <p class="fix-label">What LaTeX prints</p>
-<pre><code>! Undefined control sequence.
-l.42 As shown by <span class="fix-bad">\citeauthr</span>
-                           {smith2024}, the effect holds.</code></pre>
-        </div>
-        <div class="fix-link fix-step" aria-hidden="true"></div>
-        <div class="fix-panel fix-step fix-explain-panel">
-          <p class="fix-label">What ModernTex tells you</p>
-          <p class="fix-explain">LaTeX does not recognize the command <code>\citeauthr</code> on line 42. This is usually a misspelled command, or a package that defines it is not loaded.</p>
-        </div>
-        <div class="fix-panel fix-step fix-fix-panel">
-          <p class="fix-label">Suggested fix</p>
-          <div class="fix-diff">
-            <div class="fix-minus"><span aria-hidden="true">- </span><span class="visually-hidden">Remove: </span>\citeauthr{smith2024}</div>
-            <div class="fix-plus"><span aria-hidden="true">+ </span><span class="visually-hidden">Add: </span>\citeauthor{smith2024}</div>
-          </div>
-        </div>
-      </div>
-      <p class="fix-note">This is an illustrative example, not a capture from the app. The wording varies with the error.</p>
-      <figure class="flair-compare flair-compare--source fix-compare" data-flair="compare">
-        <div class="flair-compare-frame">
-          <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/moderntex-screens/24-fix-before-800.avif 800w, /assets/moderntex-screens/24-fix-before-1040.avif 1040w, /assets/moderntex-screens/24-fix-before-1360.avif 1360w, /assets/moderntex-screens/24-fix-before-1920.avif 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw">
-              <img src="/assets/moderntex-screens/24-fix-before-1360.webp" srcset="/assets/moderntex-screens/24-fix-before-800.webp 800w, /assets/moderntex-screens/24-fix-before-1040.webp 1040w, /assets/moderntex-screens/24-fix-before-1360.webp 1360w, /assets/moderntex-screens/24-fix-before-1920.webp 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw" alt="Before: ModernTex after a build that failed on line 14, which reads lamda for lambda. The line is marked in the margin, a note under the source says Line 14: Unknown LaTeX command, with a button that reads Replace \lamda with \lambda, and a bar over the PDF says it shows the last successful build" width="1360" height="939" loading="lazy" decoding="async">
-            </picture>
-            <span class="flair-compare-tag" aria-hidden="true">Before</span>
-          </div>
-          <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/moderntex-screens/24-fix-after-800.avif 800w, /assets/moderntex-screens/24-fix-after-1040.avif 1040w, /assets/moderntex-screens/24-fix-after-1360.avif 1360w, /assets/moderntex-screens/24-fix-after-1920.avif 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw">
-              <img src="/assets/moderntex-screens/24-fix-after-1360.webp" srcset="/assets/moderntex-screens/24-fix-after-800.webp 800w, /assets/moderntex-screens/24-fix-after-1040.webp 1040w, /assets/moderntex-screens/24-fix-after-1360.webp 1360w, /assets/moderntex-screens/24-fix-after-1920.webp 1920w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 166vw, 94vw" alt="After: the same window once line 14 reads lambda. The margin mark, the note and the bar over the PDF are gone, and the PDF is the new build" width="1360" height="939" loading="lazy" decoding="async">
-            </picture>
-            <span class="flair-compare-tag" aria-hidden="true">After</span>
-          </div>
-        </div>
-        <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-        <figcaption>The same kind of mistake in the app, captured from ModernTex 3.4.2 on an invented paper: a mistyped <code>\lambda</code>, then the fix and a clean build. While a build fails, the PDF pane keeps the last good PDF and says so. The button in the note makes the change for you.</figcaption>
-      </figure>
-      <button type="button" class="btn btn-ghost fix-replay" data-motion-replay hidden>Replay the example</button>
-    </section>
-
     <section class="features-section bg-purple-xlight">
       <div class="features-header">
         <h2>For academic authors</h2>
@@ -594,25 +615,6 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
       <p class="mt-not-for"><strong>Not the right fit if</strong> several co-authors need to type in the same document at the same moment (keep Overleaf for that draft), you work on Windows, Linux or an iPad, or you would rather not have a TeX distribution on your Mac. ModernTex was first released in September 2026, so it has less of a track record than TeXShop or Texifier. The <a href="/guides/best-mac-latex-editors/">comparison of Mac LaTeX editors</a> covers the alternatives.</p>
     </section>
 
-    <section class="features-section" id="switching" aria-labelledby="switching-h">
-      <div class="features-header">
-        <h2 id="switching-h">Coming from another editor</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>From Overleaf</h3>
-          <p>Bring the project over as a zip, or as a Git clone if your Overleaf plan has Git. It builds on your Mac, so there is no compile timeout. There is no real-time co-editing, so a co-author can stay in Overleaf. <a href="#coauthors">How that works</a>, and <a href="#vs-overleaf">the comparison</a>.</p>
-        </div>
-        <div class="feature-item">
-          <h3>From TeXShop or TeXstudio</h3>
-          <p>Open the same folder; there is nothing to convert. What changes is plain-language errors, bibliography search by author or title, and submission checks. It is Mac only. <a href="#vs-free-editors">The comparison</a>.</p>
-        </div>
-        <div class="feature-item">
-          <h3>From VS Code</h3>
-          <p>VS Code with LaTeX Workshop is free and very configurable. ModernTex is for people who want build, PDF, bibliography and submission checks to work without setting anything up. If you like building your own setup, stay where you are. <a href="/guides/best-mac-latex-editors/#hands-on">What I tested</a>.</p>
-        </div>
-      </div>
-    </section>
 
     <section class="features-section bg-purple-xlight" id="speech" aria-labelledby="speech-h">
       <h2 id="speech-h">Hear your manuscript, and dictate into it</h2>
@@ -645,7 +647,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
           <tr><th scope="row">TeX distribution</th><td>Uses MacTeX or TinyTeX. If neither is installed, ModernTex offers a one-click TinyTeX install.</td></tr>
           <tr><th scope="row">Your files</th><td>Ordinary .tex, .bib and figure files in a folder on your disk. No cloud storage and no account.</td></tr>
           <tr><th scope="row">Working with co-authors</th><td>No real-time co-editing. Get Changes and Send Changes sync between your Macs or with a co-author.</td></tr>
-          <tr><th scope="row">AI features</th><td>Optional. Fix with AI proposes a repair for a build error and shows it as a diff before anything changes. It runs on Apple Intelligence on your Mac, or on your own Claude or OpenAI account. Nothing leaves your Mac unless you sign in to Claude or add an OpenAI key, and the app asks for your consent before the first request to either. Purplelink charges nothing for it.</td></tr>
+          <tr><th scope="row">AI features</th><td>Optional. Fix with AI proposes a repair for a build error and shows it as a diff before anything changes. It runs on Apple Intelligence on an Apple silicon Mac with macOS 26 or later, or on your own Claude or OpenAI account. Nothing leaves your Mac unless you sign in to Claude or add an OpenAI key, and the app asks for your consent before the first request to either. Purplelink charges nothing for it.</td></tr>
           <tr><th scope="row">Updates</th><td>Checks once a day and installs in place, or choose Check for Updates.</td></tr>
           <tr><th scope="row">Current version</th><td>3.5.0, released December 5, 2026. <a href="#changelog">Every update since launch is listed below</a>.</td></tr>
         </tbody>
@@ -726,7 +728,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </ol>
         <p class="release-strip-foot">The app installs updates in place. Your work stays in ordinary .tex files, so you can open it in Overleaf or TeXShop whenever you like. <a href="/changelog/">Full changelog</a></p>
       </div>
-      <p class="specs-more">Coming from Overleaf? <a href="/guides/overleaf-alternative-mac/">What changes when you write locally</a>, or see <a href="/guides/best-mac-latex-editors/">how the Mac LaTeX editors compare</a>, including <a href="/guides/texshop-alternative-mac/">ModernTex against TeXShop and TeXstudio</a>.</p>
+      <p class="specs-more">Coming from Overleaf? See <a href="/guides/best-mac-latex-editors/">how the Mac LaTeX editors compare</a>, including <a href="/guides/texshop-alternative-mac/">ModernTex against TeXShop and TeXstudio</a>.</p>
       <p class="specs-more">Submitting soon? Work through the free <a href="/tools/submission-checklist/">submission checklist</a>, or try the free <a href="/tools/paper-review/#pr-preview-h">reference and retraction check</a> on your PDF. You can also see <a href="/tools/paper-review/sample/">a sample Paper Review report</a> ($9, back in minutes).</p>
     </section>
 
@@ -751,7 +753,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         <h3>A co-author who stays in Overleaf</h3>
         <p>ModernTex can keep a local copy of an Overleaf project through Overleaf's Git integration. In Overleaf, open the project, choose Menu, then Git, and copy the address, which looks like https://git.overleaf.com/ followed by the project id. Create a Git authentication token in your Overleaf account settings. In ModernTex, open Overleaf sync (Command-Shift-E), paste the address, and enter the token as the password. Pull, edit and build on your Mac, then Push to send your changes back to the project. Your co-author sees them in Overleaf.</p>
         <p>Two limits. Overleaf's Git integration is a paid Overleaf feature: it is available when the project's owner has a paid plan (<a href="https://docs.overleaf.com/integrations-and-add-ons/git-integration-and-github-synchronization/git-integration" rel="noopener">Overleaf's Git documentation</a>, read October 15, 2026). The zip route works on every plan. And it is not real-time: you and your co-author each work on a copy, and Overleaf advises against mixing Git pushes with its track changes and comments, because a push can disrupt them.</p>
-        <p>For two Macs, or a co-author who uses GitHub or GitLab, Get Changes and Send Changes work with any plain Git remote, and Changes Since Last Sync builds a PDF with your edits marked. Step by step: <a href="/guides/move-overleaf-project-to-mac-with-git/">Move an Overleaf project to a local Mac editor with Git</a>.</p>
+        <p>For two Macs, or a co-author who uses GitHub or GitLab, Get Changes and Send Changes work with any plain Git remote, and Changes Since Last Sync builds a PDF with your edits marked. Step by step: <a href="/guides/overleaf-git-sync-free-plan/">Move an Overleaf project to a local Mac editor with Git</a>.</p>
       </div>
     </section>
 
@@ -791,6 +793,14 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
       <p class="waitlist-fine-print">Your email is used for release notes and nothing else. <a href="/privacy/">Privacy Policy</a> · <a href="/blog/the-latex-editor-academics-want/">Why ModernTex →</a></p>
     </section>
 
+    <section class="specs-section" id="more-apps" aria-labelledby="more-apps-h">
+      <h2 id="more-apps-h">With other Purplelink apps</h2>
+      <p class="buy-suite">ModernTex is also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-buy">Mac Suite</a> with ten other Mac apps, $99.99 once.</p>
+      <!-- bundle-lines:here -->
+      <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 20% on both, or any third for 30% off all three; four or more get 30% off, capped at the Suite price. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=moderntex#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+      <!-- pairs-well:start --><p class="buy-bundle">Pairs well with ModernPaper and Tapefolio in the <a href="/products/?set=academic&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=moderntex-academic" data-track="home_cta" data-track-meta="pairs-moderntex-academic">Academic set</a>, 30% off all three.</p><!-- pairs-well:end -->
+    </section>
+
     <section class="specs-section" id="departments" aria-labelledby="departments-h">
       <h2 id="departments-h">Buying for more than one person?</h2>
       <p>Buy seats here with a card. Each seat is one license key. The more seats, the lower the price per seat, and every seat in an order is charged the price of its tier. From 25 seats it is $9.99 each, about half the single-copy price.</p>
@@ -812,7 +822,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
       <p>Need an invoice or a purchase order instead? Ask for a quote. You get an invoice, and a W-9 on request, so a lab or a department can pay with a purchase order or a P-card. Write to <a href="mailto:ben@purplelink.llc?subject=ModernTex%20for%20a%20lab%20or%20department">ben@purplelink.llc</a> with the number of seats and who the invoice should name.</p>
       <table class="compare-table specs-table" data-motion="rows">
         <tbody>
-          <tr><th scope="row">Where documents go</th><td>Nowhere. Manuscripts are edited and compiled on the Mac. There is no cloud sync and no data collection.</td></tr>
+          <tr><th scope="row">Where documents go</th><td>Nowhere. Manuscripts are edited and compiled on the Mac. There is no cloud sync, and documents are never uploaded. A trial copy sends a few anonymous counts, described on the <a href="/privacy/#app-trial-counts">privacy page</a>.</td></tr>
           <tr><th scope="row">Licensing</th><td>One key per person, verified inside the app with no server involved. There is no activation count and no license server to reach.</td></tr>
           <tr><th scope="row">Updates</th><td>The app checks once a day and installs in place. Updates are included in the purchase.</td></tr>
           <tr><th scope="row">Installing</th><td>One signed, notarized disk image for macOS 14 or later, Apple silicon or Intel. Each person needs a TeX distribution (MacTeX or TinyTeX), and ModernTex can install TinyTeX itself.</td></tr>
@@ -854,16 +864,16 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>What does it cost?</summary>
-          <div class="faq-body">$19.99, once, after a free 7-day trial. That covers all updates, forever. There is no subscription and no account. The optional AI features run on Apple Intelligence or your own Claude or OpenAI account.</div>
+          <div class="faq-body">$19.99, once, after a free 7-day trial. That covers all updates, forever. There is no subscription and no account. The optional AI features run on Apple Intelligence (Apple silicon, macOS 26 or later) or your own Claude or OpenAI account.</div>
         </details>
         <details class="faq-item">
           <summary>How is ModernTex different from TeXShop or Overleaf?</summary>
           <div class="faq-body">ModernTex is a native macOS app designed specifically for the academic manuscript workflow. It is not a web app and not a general-purpose code editor. It combines multi-file manuscript navigation, synchronized PDF preview, BibTeX autocomplete that searches by author or title, plain-language error diagnostics, and submission-readiness checks. Designed for researchers, not programmers.</div>
-          <div class="faq-body">Coming from Overleaf: download the project as a zip, or clone it with Overleaf's Git integration (Git needs a paid Overleaf plan; the zip works on every plan), and open the folder. The files stay ordinary .tex, .bib and image files, so you can upload them back to Overleaf or open them in TeXShop at any time. There is no real-time co-editing. For a draft several people type in at once, keep Overleaf. <a href="/guides/best-mac-latex-editors/">See how the best LaTeX editors for Mac compare</a>, or read <a href="/guides/overleaf-alternative-mac/">what changes when you move from Overleaf to a Mac editor</a>.</div>
+          <div class="faq-body">Coming from Overleaf: download the project as a zip, or clone it with Overleaf's Git integration (Git needs a paid Overleaf plan; the zip works on every plan), and open the folder. The files stay ordinary .tex, .bib and image files, so you can upload them back to Overleaf or open them in TeXShop at any time. There is no real-time co-editing. For a draft several people type in at once, keep Overleaf. <a href="/guides/best-mac-latex-editors/">See how the best LaTeX editors for Mac compare</a>.</div>
         </details>
         <details class="faq-item">
           <summary>Can I move a project from Overleaf?</summary>
-          <div class="faq-body">Yes. Download the project as a zip, or clone it with Overleaf's Git integration (Git needs a paid Overleaf plan; the zip works on every plan), and open the folder in ModernTex. The files stay ordinary .tex, .bib and image files, so you can upload them back to Overleaf at any time. <a href="/guides/overleaf-alternative-mac/">What changes when you write locally</a></div>
+          <div class="faq-body">Yes. Download the project as a zip, or clone it with Overleaf's Git integration (Git needs a paid Overleaf plan; the zip works on every plan), and open the folder in ModernTex. The files stay ordinary .tex, .bib and image files, so you can upload them back to Overleaf at any time.</div>
         </details>
         <details class="faq-item">
           <summary>Why not just use a free editor like TeXstudio?</summary>
@@ -883,7 +893,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>Does ModernTex work offline?</summary>
-          <div class="faq-body">Yes. Your files are ordinary files on your Mac and the compile runs on your Mac, so there is no server and no compile timeout. You need a TeX distribution, MacTeX or TinyTeX, and ModernTex can install TinyTeX for you. The license key is checked inside the app with no server involved. The optional AI features run on Apple Intelligence on your Mac, or on your own Claude or OpenAI account, which needs a connection.</div>
+          <div class="faq-body">Yes. Your files are ordinary files on your Mac and the compile runs on your Mac, so there is no server and no compile timeout. You need a TeX distribution, MacTeX or TinyTeX, and ModernTex can install TinyTeX for you. The license key is checked inside the app with no server involved. The optional AI features run on Apple Intelligence on an Apple silicon Mac with macOS 26 or later, or on your own Claude or OpenAI account, which needs a connection.</div>
         </details>
         <details class="faq-item">
           <summary>What if I stop using ModernTex?</summary>
@@ -895,7 +905,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>What does Fix with AI send?</summary>
-          <div class="faq-body">Only when you click it on a build error. By default it runs on Apple Intelligence on your Mac and sends nothing. If you choose a Claude or OpenAI account instead, the app asks for your consent first, and then sends the lines around the error, some surrounding context and the document preamble to that provider. The repair is shown as a diff, and nothing changes until you accept it.</div>
+          <div class="faq-body">Only when you click it on a build error. By default it runs on Apple Intelligence on your Mac and sends nothing, when your Mac can run it: an Apple silicon Mac on macOS 26 or later with Apple Intelligence turned on. Otherwise it uses a Claude account you have signed in to, or an OpenAI key you have added. If you choose a Claude or OpenAI account instead, the app asks for your consent first, and then sends the lines around the error, some surrounding context and the document preamble to that provider. The repair is shown as a diff, and nothing changes until you accept it.</div>
         </details>
         <details class="faq-item">
           <summary>Does it work with my journal's or university's class file?</summary>
@@ -1027,6 +1037,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

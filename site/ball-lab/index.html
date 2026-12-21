@@ -58,9 +58,7 @@
         "name": "Purplelink",
         "url": "https://purplelink.llc/"
       },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "primaryImageOfPage": {
         "@type": "ImageObject",
         "url": "https://purplelink.llc/assets/og/ball-lab.png",
@@ -104,9 +102,7 @@
         "priceCurrency": "USD"
       },
       "isAccessibleForFree": true,
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      }
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" }
     },
     {
       "@type": "FAQPage",
@@ -186,7 +182,7 @@
           <button class="btn" type="button" data-mode="sandbox" aria-pressed="true">Sandbox</button>
           <button class="btn" type="button" data-mode="poly" aria-pressed="false">Polyrhythm</button>
         </div>
-        <div class="bl-stage">
+        <div class="bl-stage" data-buddy-avoid>
           <canvas id="bl-canvas" role="img" aria-label="Glowing balls bouncing around. Tap or click to drop more."></canvas>
           <div id="bl-hint">Tap to drop balls</div>
         </div>
@@ -272,6 +268,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

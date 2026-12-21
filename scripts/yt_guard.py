@@ -45,6 +45,10 @@ LOOKUP_RETRIES = 2
 LOOKUP_WAIT_SECONDS = 6
 VERIFY_RETRIES = 4
 VERIFY_WAIT_SECONDS = 5
+# Step g (private -> requested visibility) right after processing can get a one-off 403 "forbidden" from YouTube
+# (RubbleFront 2026-12-09: the same update went through by hand later). Retry it with growing waits before giving up.
+PUBLISH_RETRIES = 4
+PUBLISH_WAIT_SECONDS = 30
 LOCK_TIMEOUT_SECONDS = 3 * 3600
 # Kinds disclosed to YouTube as altered or synthetic content by default. Ambient videos are generated scenes; the photo
 # quiz shows Ben's real photographs, so labelling it synthetic would be wrong (2026-10-18).
@@ -361,7 +365,7 @@ def guarded_upload(channel_key, kind, path, title, description="", tags=None, ca
         if want != "private" and (item.get("status") or {}).get("privacyStatus") != want:
             # g. only now, on the verified channel, give it the requested visibility
             status = {k: v for k, v in body["status"].items() if k != "publishAt"}
-            service.videos().update(part="status", body={"id": vid, "status": dict(status, privacyStatus=want)}).execute()
+            _set_visibility(service, vid, dict(status, privacyStatus=want), sleep)
             item = verify_landed(service, vid, ch, channel_key, notify, sleep)
         thumb_ok = None
         if thumbnail and not duplicate:
@@ -375,6 +379,18 @@ def guarded_upload(channel_key, kind, path, title, description="", tags=None, ca
                 "channel_title": item["snippet"].get("channelTitle") or channel_title,
                 "privacy": (item.get("status") or {}).get("privacyStatus"),
                 "duplicate": duplicate, "thumbnail": thumb_ok}
+
+
+def _set_visibility(service, vid, status, sleep):
+    """Step g's update, retried: a transient 403 or 5xx right after upload otherwise leaves the video Private.
+    Quota errors are not retried (they will not clear in minutes); the last error is raised as before."""
+    for attempt in range(PUBLISH_RETRIES):
+        try:
+            return service.videos().update(part="status", body={"id": vid, "status": status}).execute()
+        except Exception as e:
+            if "quota" in str(e).lower() or attempt == PUBLISH_RETRIES - 1:
+                raise
+            sleep(PUBLISH_WAIT_SECONDS * (attempt + 1))
 
 
 def _insert(service, body, path, media_factory, sleep):

@@ -136,3 +136,18 @@ def test_yesterdays_zero_counts_once_a_newer_day_is_listed(tmp_path):
         "2026-11-11,2026-11-11T21:40:00,nl,Total,2026-11-11,0.0,USD\n"
     )
     assert td.tiktok_api_daily(p)["nl"] == {"2026-11-10": 0.0}
+
+
+def test_an_all_zero_snapshot_does_not_wipe_real_days(tmp_path):
+    # 2026-12-19 21:47: the collector read every one of the 60 days as 0.00 and, as the newest snapshot, turned the whole
+    # rewards series to zero. A snapshot with no nonzero day is a failed read when the pipeline has real figures elsewhere.
+    p = tmp_path / "income.csv"
+    p.write_text(
+        "snapshot_date,snapshot_at,pipeline,program,day,est_income,currency\n"
+        "2026-12-18,2026-12-18T21:54:01,nl,Total,2026-12-16,0.37,USD\n"
+        "2026-12-18,2026-12-18T21:54:01,nl,Total,2026-12-17,0.29,USD\n"
+        "2026-12-19,2026-12-19T21:47:45,nl,Total,2026-12-16,0.0,USD\n"
+        "2026-12-19,2026-12-19T21:47:45,nl,Total,2026-12-17,0.0,USD\n"
+        "2026-12-19,2026-12-19T21:47:45,nl,Total,2026-12-18,0.0,USD\n"
+    )
+    assert td.tiktok_api_daily(p)["nl"] == {"2026-12-16": 0.37, "2026-12-17": 0.29}

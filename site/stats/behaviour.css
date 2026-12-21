@@ -1,0 +1,12 @@
+/* Behaviour section of /stats/ (site/stats/behaviour.js). */
+.bx-controls { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 1rem 0; }
+.bx-controls select { font: inherit; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); max-width: 100%; }
+.bx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin: 1rem 0 1.5rem; }
+.bx-fig { margin: 0; }
+.bx-fig figcaption { font-size: 0.85rem; color: var(--purple-dim); margin-bottom: 0.4rem; }
+.bx-fig svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.bx-cell { fill: var(--purple); }
+.bx-axis { stroke: var(--line); stroke-width: 1; }
+.bx-curve { fill: none; stroke: var(--purple); stroke-width: 2.5; }
+.bx-dot { fill: var(--purple); }
+.bx-label { fill: var(--purple-dim); font-size: 11px; font-family: inherit; }

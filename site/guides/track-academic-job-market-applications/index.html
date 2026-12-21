@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>How to track your academic job market applications</title>
+    <meta name="description" content="A spreadsheet method for an academic job search: what to record for each application, and how to track materials, recommendation letters, deadlines, interviews and offers in Excel or Google Sheets.">
+    <link rel="canonical" href="https://purplelink.llc/guides/track-academic-job-market-applications/">
+    <meta property="og:title" content="How to track your academic job market applications">
+    <meta property="og:description" content="One row per application, a fixed list of statuses, and formulas for deadlines, letters, interviews and offers. Works in Excel and Google Sheets.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/track-academic-job-market-applications/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-track-academic-job-market-applications.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="How to track your academic job market applications">
+    <meta name="twitter:description" content="One row per application, a fixed list of statuses, and formulas for deadlines, letters, interviews and offers. Works in Excel and Google Sheets.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-track-academic-job-market-applications.jpg">
+    <meta name="twitter:image:alt" content="How to track your academic job market applications">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "How to track your academic job market applications",
+      "description": "A spreadsheet method for an academic job search: what to record for each application, and how to track materials, recommendation letters, deadlines, interviews and offers in Excel or Google Sheets.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+      "datePublished": "2026-12-13",
+      "dateModified": "2026-12-13",
+      "image": "https://purplelink.llc/assets/og/cards/guides-track-academic-job-market-applications.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/track-academic-job-market-applications/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Track your academic job market applications",
+          "item": "https://purplelink.llc/guides/track-academic-job-market-applications/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Should I use Excel or Google Sheets for a job search?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Either works. Every formula in this guide runs in both. Google Sheets is easier to share with an adviser, and an Excel file stays on your computer. A job search sheet holds recommender names and your own notes on institutions, so share it only with the people who need it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I stop a submitted application from showing as due soon?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Add a status test to the flag formula so only Planned and Materials in progress rows can show Due soon. The formula is in the deadlines section of this guide."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does the tracker know each institution's deadlines and requirements?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. It records what you enter and does the counting and date arithmetic. Copy the deadline and the required documents from each posting."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">How-to</p>
+        <h1 class="post-title">How to track your academic job market applications</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-13">December 13, 2026</time></p>
+        <p class="post-lede">An academic job search runs on deadlines, portals and letters that differ for every posting. Here is what to record for each application, and the formulas that keep it current in Excel or Google Sheets.</p>
+      </div>
+
+      <article class="post-body">
+        <p>A spreadsheet is enough to run a job search if every application is one row and every row answers the same questions. The setup below works in Excel and Google Sheets. The last section covers a ready-made workbook for anyone who would rather not build it.</p>
+
+        <h2>One row per application</h2>
+        <p>Give each job its own row and keep the same ten columns for every row:</p>
+        <ul>
+          <li><strong>Institution</strong> and <strong>department</strong> (columns A and B).</li>
+          <li><strong>Position type</strong> (column C), such as tenure-track, postdoc, teaching or industry.</li>
+          <li><strong>Source link</strong> (column D). Postings change or disappear, so keep the address of the one you applied to.</li>
+          <li><strong>Deadline</strong> (column E), stored as a real date and not as text.</li>
+          <li><strong>Portal or email</strong> (column F), meaning how you submit.</li>
+          <li><strong>Status</strong> (column G), <strong>submitted date</strong> (column H), <strong>next action</strong> (column I) and <strong>notes</strong> (column J).</li>
+        </ul>
+        <p>Copy the posting's requirements into the notes the day you find it. A posting that asks for a writing sample or a diversity statement changes your materials list, and the posting may not be there in January.</p>
+
+        <h2>Use a fixed list of statuses</h2>
+        <p>Free-text statuses drift ("sent," "submitted," "applied") and break every count built on them. Set column G to a dropdown (Data, then Data validation, then a list) with one value for each stage: Planned, Materials in progress, Submitted, Longlist, Airport-video interview (a short first-round video interview), Campus visit, Offer, Rejected and Withdrawn.</p>
+        <p>With a fixed list, one formula counts the applications at any stage:</p>
+        <pre><code>=COUNTIF(G2:G101,&quot;Submitted&quot;)</code></pre>
+
+        <h2>Count the days to each deadline</h2>
+        <p>Put the days remaining in column K. This formula leaves the cell empty when no deadline is set:</p>
+        <pre><code>=IF(E2=&quot;&quot;,&quot;&quot;,E2-TODAY())</code></pre>
+        <p>Format column K as a number. Column L can then flag anything due within two weeks. The status test keeps submitted applications from appearing:</p>
+        <pre><code>=IF(AND(ISNUMBER(K2),K2&gt;=0,K2&lt;=14,OR(G2=&quot;Planned&quot;,G2=&quot;Materials in progress&quot;)),&quot;Due soon&quot;,&quot;&quot;)</code></pre>
+        <p>Change the 14 to whatever window you need. Postings often state a time zone for the deadline, so write it in the notes.</p>
+
+        <h2>Track the materials for each application</h2>
+        <p>Each posting asks for a different set of documents. Keep a second sheet with one row per application and one column per document: CV, cover letter, research statement, teaching statement, diversity statement, writing sample, teaching evidence and transcripts. Mark every cell Done, In progress, Not started or Not required. The last value matters, because without it an application that does not need a diversity statement can never reach 100 percent. With the eight documents in columns B to I, this gives the percent complete:</p>
+        <pre><code>=IFERROR(COUNTIF(B2:I2,&quot;Done&quot;)/(COUNTA(B2:I2)-COUNTIF(B2:I2,&quot;Not required&quot;)),&quot;&quot;)</code></pre>
+        <p>Fill every cell in the row, since blank cells are not counted as documents.</p>
+
+        <h2>Track recommendation letters on their own sheet</h2>
+        <p>One recommender writes many letters, so letters need one row per request and not one column per application. Record the recommender, the institution, the date you asked, the due date and the date submitted. A reminder date two weeks after the request tells you when to follow up. If the request date is in column C:</p>
+        <pre><code>=C2+14</code></pre>
+        <p>A count of requested, submitted and outstanding letters for each recommender shows who is carrying the most at any moment.</p>
+
+        <h2>Record interviews and thank-you notes</h2>
+        <p>Give each interview a row with the stage, date, format and prep notes, and add a column for the date you sent a thank-you note. With the interview date in column C and the thank-you date in column D, this formula prompts you once the interview has passed:</p>
+        <pre><code>=IF(AND(C2&lt;&gt;&quot;&quot;,C2&lt;TODAY(),D2=&quot;&quot;),&quot;Send thank-you&quot;,&quot;&quot;)</code></pre>
+
+        <h2>Compare offers with weights you choose</h2>
+        <p>Offers differ on salary, startup funds, teaching load, summer support, moving allowance and how well the job fits you. Rate each factor from 1 to 5 in columns B to G, put your weight for each factor in B1 to G1, and add them up:</p>
+        <pre><code>=SUMPRODUCT(B2:G2,$B$1:$G$1)</code></pre>
+        <pre><code>=RANK(H2,$H$2:$H$7)</code></pre>
+        <p>The score is arithmetic on your own weights. Change a weight and the ranking changes, so use it to see which factors drive the result and not to make the decision for you. Keep the deadline to respond next to the offer, outside the score.</p>
+
+        <h2>Excel or Google Sheets</h2>
+        <p>Every formula above runs in both. To move an Excel file into Google Sheets, open a blank spreadsheet, choose File, Import, Upload, pick the .xlsx and choose Replace spreadsheet. Charts can look slightly different in Sheets. The numbers are the same.</p>
+
+        <h2>If you would rather not build it</h2>
+        <p>I made a workbook with this structure, the <a href="/sheets/job-market-tracker/">Academic Job Market Tracker</a> ($9, one time). It is one .xlsx file for Excel and Google Sheets with eight tabs: Start Here, Dashboard, Setup, Applications, Materials, Letters, Interviews and Offers. It holds up to 100 applications and 200 letter requests. The dashboard shows applications by status, submission rate, response rate and the deadlines coming up in the next 14 and 30 days. The Offers tab compares up to six offers on your weights. It comes with eight example rows that use invented institutions and dates, and Start Here lists the ranges to clear.</p>
+        <p>The workbook records what you enter and does the counting and date arithmetic. It does not know any institution's requirements or timelines, does not connect to job boards or email, and does not predict your chances.</p>
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Should I use Excel or Google Sheets for a job search?</summary><div class="faq-body">Either works. Every formula in this guide runs in both. Google Sheets is easier to share with an adviser, and an Excel file stays on your computer. A job search sheet holds recommender names and your own notes on institutions, so share it only with the people who need it.</div></details>
+        <details><summary>How do I stop a submitted application from showing as due soon?</summary><div class="faq-body">Add a status test to the flag formula so only Planned and Materials in progress rows can show Due soon. The formula is in the deadlines section of this guide.</div></details>
+        <details><summary>Does the tracker know each institution&#x27;s deadlines and requirements?</summary><div class="faq-body">No. It records what you enter and does the counting and date arithmetic. Copy the deadline and the required documents from each posting.</div></details>
+      </section>
+
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of this guide</p>
+        <h2>A job market tracker that is already set up</h2>
+        <p>The Academic Job Market Tracker is one workbook for applications, materials, recommendation letters, interviews and offers. It costs $9 once and works in Excel and Google Sheets.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/sheets/job-market-tracker/" data-track="guide_sub_click" data-track-meta="guides:track-academic-job-market-applications:end-page">See the Academic Job Market Tracker</a>
+        </div>
+      </section>
+
+      <nav class="tool-related" aria-label="Related tools and guides">
+        <h2>Related tools and guides</h2>
+        <ul>
+          <li><a href="/sheets/job-market-tracker/">Academic Job Market Tracker, Excel and Google Sheets</a></li>
+          <li><a href="/guides/review-resume-before-applying/">Review your resume before a research job application</a></li>
+          <li><a href="/guides/track-academic-cv-tenure-case/">How to track your academic CV and tenure case in 2026</a></li>
+          <li><a href="/guides/best-academic-record-tracking-software/">Software for tracking your academic record</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
