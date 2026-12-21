@@ -665,7 +665,7 @@
 
 @media (max-width: 600px) {
   .games[data-g="chess-puzzles"] .game-dock .dock-list { display: none; }
-  .games[data-g="chess-puzzles"] .game-head { margin: 2px 0 6px; }
+  .games[data-g="chess-puzzles"] .game-head { margin: 0 0 4px; }
   .games[data-g="chess-puzzles"] .game-head h1 { font-size: 1.5rem; }
   .games[data-g="chess-puzzles"] .game-lede { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 0 0 10px; font-size: 0.9rem; }
   .games[data-g="chess-puzzles"] .mode-switch { margin: 0 0 10px; }
@@ -739,9 +739,13 @@
 .ld-links a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .ld-links .ld-yt { color: var(--gc-text, var(--purple)); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 600px) {
-  .ld-brand { margin: 0 0 8px; padding: 4px 10px; }
+  .ld-brand { margin: 0 0 2px; padding: 0 4px 0 10px; flex-wrap: nowrap; gap: 4px; min-height: 0; border-radius: 10px; }
   .ld-tag { display: none; }
-  .ld-mark { font-size: 1rem; }
-  .ld-links a { padding: 0 8px; font-size: 0.84rem; }
+  .ld-id { flex: none; }
+  .ld-mark { font-size: 0.82rem; letter-spacing: 0; white-space: nowrap; }
+  .ld-links { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .ld-links::-webkit-scrollbar { display: none; }
+  .ld-links a { min-height: 28px; padding: 0 4px; font-size: 0.76rem; white-space: nowrap; }
+  .ld-mark { line-height: 1; }
 }
 .tile-group { color: var(--gc-text, var(--purple)); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
