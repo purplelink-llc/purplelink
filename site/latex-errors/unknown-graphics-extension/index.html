@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Unknown graphics extension: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX error &#x27;Unknown graphics extension&#x27; means: a real log excerpt, three usual causes (a file type pdfLaTeX cannot read, a dot in the name with a wrong path, an extension in an unlisted spelling) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/unknown-graphics-extension/">
+    <meta property="og:title" content="Unknown graphics extension: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX error &#x27;Unknown graphics extension&#x27; means: a real log excerpt, three usual causes (a file type pdfLaTeX cannot read, a dot in the name with a wrong path, an extension in an unlisted spelling) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/unknown-graphics-extension/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Unknown graphics extension: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX error &#x27;Unknown graphics extension&#x27; means: a real log excerpt, three usual causes (a file type pdfLaTeX cannot read, a dot in the name with a wrong path, an extension in an unlisted spelling) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Unknown graphics extension: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Unknown graphics extension: what it means and how to fix it",
+      "description": "What the LaTeX error 'Unknown graphics extension' means: a real log excerpt, three usual causes (a file type pdfLaTeX cannot read, a dot in the name with a wrong path, an extension in an unlisted spelling) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/unknown-graphics-extension/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/unknown-graphics-extension/",
+      "inLanguage": "en",
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-16",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why does a missing file give this error and not File not found?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the run for this page, a file name with a dot in it, images/results.v2, pointed at a folder that did not exist. LaTeX treated .v2 as the extension, found no file, and reported the extension. The log showed a File not found warning on the line above the error, and that warning is the real clue. With the extension written, images/results.v2.png gave a File not found error instead."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which extensions does pdfLaTeX read?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In TeX Live 2026 the default list in pdftex.def is .pdf, .png, .jpg, .mps, .jpeg, .jbig2 and .jb2, plus the same endings in capitals except .mps. Anything else, such as .svg, .gif or .tif, gave this error in the runs for this page."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I still get a PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. In every run that gave the error, TeX wrote a one-page PDF without the picture. Fix the error and compile again."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Unknown graphics extension",
+          "item": "https://purplelink.llc/latex-errors/unknown-graphics-extension/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Unknown graphics extension</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-16">December 16, 2026</time></p>
+        <p class="post-lede">\includegraphics met a file name whose ending is not one pdfLaTeX reads. A wrong path can cause it too, which makes the message misleading.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p><code>\includegraphics</code> looks at the ending of the file name, the part after the last dot, and checks it against a short list of picture types that pdfLaTeX can read. If the ending is not on the list, TeX reports "Unknown graphics extension" and skips the picture. It is one error, and TeX goes on and writes a PDF without the picture. It does not mean the file is damaged.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers it. The picture is an SVG file that sits next to the source:</p>
+        <pre><code>\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics[width=3cm]{diagram.svg}
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file reports:</p>
+        <pre><code>! LaTeX Error: Unknown graphics extension: .svg.
+
+See the LaTeX manual or LaTeX Companion for explanation.
+Type  H &lt;return&gt;  for immediate help.
+ ...
+
+l.4 \includegraphics[width=3cm]{diagram.svg}
+
+Try typing  &lt;return&gt;  to proceed.
+If that doesn&#x27;t work, type  X &lt;return&gt;  to quit.</code></pre>
+        <p>The first line is the error, and it names the ending it did not accept, here <code>.svg</code>. The <code>l.4</code> line is the <code>\includegraphics</code> that holds it. Run with <code>--file-line-error</code> and the first line starts with the file and line in place of the <code>!</code>. Look at the line above the error as well. When it says "File ... not found", the real problem is the path, not the type. Cause 2 below shows how that happens.</p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the error, the After file does not. In TeX Live 2026 the list of endings pdfLaTeX tries is <code>.pdf</code>, <code>.png</code>, <code>.jpg</code>, <code>.mps</code>, <code>.jpeg</code>, <code>.jbig2</code> and <code>.jb2</code>, plus the same in capitals except <code>.mps</code>. This comes from the file <code>pdftex.def</code> in the installation.</p>
+        <h3>1. A file type pdfLaTeX cannot read</h3>
+        <p>A name ending in <code>.svg</code>, <code>.gif</code> or <code>.tif</code> gave the error in my runs, and the SVG case did so with the file present and in the right place. These formats are common for web graphics and exports, and they are not on the list. Save or export a copy of the picture as PNG (or as one of the other listed types) from the program that made it, and point <code>\includegraphics</code> at that.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\includegraphics[width=3cm]{diagram.svg}
+% Unknown graphics extension: .svg.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\includegraphics[width=3cm]{diagram.png}</code></pre>
+        <h3>2. A dot in the name and a path that does not match</h3>
+        <p>A name such as <code>results.v2</code> has a dot, so LaTeX takes <code>.v2</code> for the extension. If the file is where you wrote it, it finds <code>results.v2.png</code> anyway and nothing goes wrong. If the path is wrong, it finds nothing and reports the extension, not the missing file. In this run the log shows "File `images/results.v2' not found" and then "Unknown graphics extension: .v2". The fix is the path. Writing the extension out in the same wrong path gave a different error, "File ... not found: using draft setting", which says what is wrong more plainly.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\includegraphics[width=3cm]{images/results.v2}   % there is no images folder
+% Unknown graphics extension: .v2.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\includegraphics[width=3cm]{results.v2}</code></pre>
+        <h3>3. An extension in a spelling that is not on the list</h3>
+        <p>The list has <code>.png</code> and <code>.PNG</code> but not <code>.Png</code>. A file called <code>plot.Png</code>, sitting where it should, gave the error. Rename the file so its ending is all lower case, and change the name in the source to match.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\includegraphics[width=3cm]{plot.Png}
+% Unknown graphics extension: .Png.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\includegraphics[width=3cm]{plot-renamed.png}</code></pre>
+        <p>Leaving the ending off, as in <code>\includegraphics{diagram}</code>, also worked in my test, because LaTeX then tries each listed ending in turn. It only helps if the file has a listed ending.</p>
+
+        <h2>How to find the line</h2>
+        <p>Read the <code>l.</code> line of the error. It shows the <code>\includegraphics</code> and the name. Then look at the line above the error for a "File ... not found" warning. If there is one, check the folder in the path and the spelling of the name. If there is none, the file was found and its ending is what LaTeX rejected, so check the ending against the list above.</p>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/file-not-found/">File `x.sty' not found</a>: when LaTeX cannot find a package or class file.</li>
+          <li><a href="/latex-errors/undefined-control-sequence/">Undefined control sequence</a>: when a command is not defined.</li>
+          <li><a href="/latex-errors/not-in-outer-par-mode/">Not in outer par mode</a>: when a figure or table sits inside a box or another float.</li>
+        </ul>
+      </article>
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Why does a missing file give this error and not File not found?</summary><div class="faq-body">In the run for this page, a file name with a dot in it, images/results.v2, pointed at a folder that did not exist. LaTeX treated .v2 as the extension, found no file, and reported the extension. The log showed a File not found warning on the line above the error, and that warning is the real clue. With the extension written, images/results.v2.png gave a File not found error instead.</div></details>
+        <details><summary>Which extensions does pdfLaTeX read?</summary><div class="faq-body">In TeX Live 2026 the default list in pdftex.def is .pdf, .png, .jpg, .mps, .jpeg, .jbig2 and .jb2, plus the same endings in capitals except .mps. Anything else, such as .svg, .gif or .tif, gave this error in the runs for this page.</div></details>
+        <details><summary>Do I still get a PDF?</summary><div class="faq-body">Yes. In every run that gave the error, TeX wrote a one-page PDF without the picture. Fix the error and compile again.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:unknown-graphics-extension:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:unknown-graphics-extension:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
