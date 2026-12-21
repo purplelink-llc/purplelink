@@ -28,8 +28,16 @@ export const LATE_ARRIVAL_DAYS = 7;
 
 export const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 
-/** Client event time to milliseconds: Unix seconds (or milliseconds) as a number, else null. */
+// The Mac apps send `at` as an ISO 8601 UTC time (ISO8601DateFormatter, .withInternetDateTime: 2026-12-22T14:03:09Z).
+const ISO_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+
+/** Client event time to milliseconds: Unix seconds (or milliseconds) as a number, or an ISO 8601 UTC string; else null. */
 export function parseAt(raw) {
+  if (typeof raw === "string") {
+    if (!ISO_UTC_RE.test(raw)) return null;
+    const ms = Date.parse(raw);
+    return Number.isFinite(ms) && ms > 0 ? ms : null;
+  }
   if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) return null;
   return raw > 1e12 ? Math.round(raw) : Math.round(raw * 1000);
 }
