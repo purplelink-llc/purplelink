@@ -73,7 +73,7 @@ const call = (a, query, headers = {}, method = "GET") =>
     method, headers: { "x-nf-client-connection-ip": "198.51.100.5", ...headers },
   }), {});
 
-const statsKeys = (a) => [...stores.keys()].filter((k) => k.startsWith(`${a.app}-stats/`)).map((k) => k.slice(a.app.length + 7)).sort();
+const statsKeys = (a) => [...stores.keys()].filter((k) => k.startsWith(`${a.app}-stats/`)).map((k) => k.slice(a.app.length + 7)).filter((k) => !/^(dl|dlp|dlsum)\//.test(k)).sort();   // the per-event keys are tested in download-events.test.mjs
 // The trial door serves the newest DMG (apps with a separate trial build serve it only while the paid build is older
 // than their unified version), so the counted name is read from what was actually served.
 const served = async (res) => { const t = await res.text(); assert.match(t, /^bytes:[A-Za-z]+-/); return t.slice("bytes:".length); };

@@ -39,6 +39,7 @@ import { createHash } from "node:crypto";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { readSignals, recentWeeks, isoWeek } from "../lib/signals.mjs";
 import { TOOL_SLUGS, COUNT_FIELDS, emptyCounts, readToolCounts } from "../lib/tool-counts.mjs";
+import { APP_SLUGS_ALL, readEventsV2, LATE_ARRIVAL_DAYS } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, readBehaviour, GRID_COLS, GRID_ROWS, TTFC_BUCKETS } from "../lib/behaviour.mjs";
 
 function json(status, body) {
@@ -760,6 +761,34 @@ export default async function handler(request) {
   if (errs.days || errs.records) console.error(`stats: could not read ${errs.days} day(s) and ${errs.records} record(s)`);
   for (const p of partials) if (p) mergePartial(s, p, hostFilter);
 
+  // App events from builds that send an id (schema version 2, lib/app-events.mjs) live under ev2/<app>/<event day>/<id>.
+  // They are added to the same per-app counts, by the day the event HAPPENED. This is read fresh on every request, not
+  // through the day cache, so an event that arrives up to LATE_ARRIVAL_DAYS late still lands on its own day.
+  // legacy = events from builds with no id (read above); instrumented = events from builds with an id.
+  let appEventShare = null;
+  if (!hostFilter) {
+    const legacy = Object.values(s.appEvents).reduce((a, n) => a + n, 0);
+    const recs = await readEventsV2(store, APP_SLUGS_ALL, new Set(dayKeys), errs);
+    let instrumented = 0;
+    for (const rec of recs) {
+      const day = new Date(rec.at || rec.ts).toISOString().slice(0, 10);
+      if (!APP_COUNT_EVENTS.includes(rec.type) || rec.synthetic || /:0\.0\.0$/.test(String(rec.meta || ""))) continue;
+      const am = APP_COUNT_META_RE.exec(String(rec.meta || ""));
+      if (!am || !dayKeys.includes(day)) continue;
+      instrumented++;
+      const k = `${am[1]}:${rec.type}`;
+      s.appEvents[k] = (s.appEvents[k] || 0) + 1;
+      const byDay = s.appEventsByDay[day] || (s.appEventsByDay[day] = {});
+      byDay[k] = (byDay[k] || 0) + 1;
+      const f = APP_EVENT_FIELDS[rec.type];
+      if (f && am[1] === "moderntex") {
+        s.totals[f]++;
+        if (s.byDay[day]) s.byDay[day][f]++;
+      }
+    }
+    appEventShare = { legacy, instrumented, instrumentedShare: legacy + instrumented ? Math.round((instrumented / (legacy + instrumented)) * 1000) / 1000 : null, lateArrivalDays: LATE_ARRIVAL_DAYS };
+  }
+
   return json(200, {
     ...(through ? { through } : {}),
     generatedAt: new Date().toISOString(),
@@ -797,6 +826,7 @@ export default async function handler(request) {
     // App counts per "<app>:<event>" (all of them, never cut) and per UTC day; see APP_COUNT_EVENTS.
     appEvents: Object.fromEntries(Object.entries(s.appEvents).sort()),
     appEventsByDay: Object.fromEntries(Object.entries(s.appEventsByDay).sort()),
+    ...(appEventShare ? { appEventTelemetry: appEventShare } : {}),
     otherEvents: topN(s.otherEvents, 50),
     otherEventDetail: topN(s.otherEventDetail, 60),
     // Buddy chat and house promo events by meta, not cut to the overall top 60 (the dashboard's Buddy funnel and promo
