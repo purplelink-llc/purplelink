@@ -65,6 +65,17 @@
   btn.addEventListener("click", start);
   try {
     var q = params();
-    if (q && (q.get("from") === "trial" || q.get("utm_source") === "moderntex-app")) start();
+    // Not when the buyer pressed Back from Stripe and the page loaded afresh: that would send them straight back there.
+    var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    var cameBack = Boolean(nav && nav.type === "back_forward");
+    if (!cameBack && q && (q.get("from") === "trial" || q.get("utm_source") === "moderntex-app")) start();
   } catch (e) { /* the button still works */ }
+
+  // Back from Stripe: the browser can restore this page as it was left, with the button still disabled.
+  window.addEventListener("pageshow", function (ev) {
+    if (!ev.persisted) return;
+    started = false;
+    btn.disabled = false;
+    say("", false);
+  });
 })();
