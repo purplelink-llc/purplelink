@@ -1,0 +1,106 @@
+{
+ "id": "howto-jpg-to-pdf-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Combine JPG photos into one PDF on Mac (not one PDF per photo)",
+ "short_title": "Photos into one PDF on Mac",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/how-to-merge-jpg-files-in-one-pdf-file.1930526/",
+  "https://forums.macrumors.com/threads/what-is-the-easiest-way-to-make-a-pdf-from-photos.1435084/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "d=$(mktemp -d); cd \"$HOWTO_REPO/video/howto/fixtures/modernpaper/jpg-to-pdf-mac\" && sips -s format pdf page-1.jpg page-2.jpg page-3.jpg --out \"$d\" >/dev/null 2>&1; ls \"$d\"",
+    "output": "page-1.pdf\npage-2.pdf\npage-3.pdf"
+   }
+  ],
+  "docs": [
+   "https://support.apple.com/guide/mac-help/combine-files-into-a-pdf-mchl21ac2368/mac",
+   "https://support.apple.com/guide/preview/prvw1012/mac"
+  ],
+  "notes": "Run 2026-12-15 on the Mac mini (macOS 27.2) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. The three photos are invented pages (a made-up garden club's plot application, rules and work days) drawn with Python Pillow and saved as JPEG in this fixture folder, with no EXIF, author or path (checked with strings and mdls). Run 1 converts them with macOS sips into a fresh mktemp folder and lists it: three photos give three PDFs, one per photo. Apple's 'Convert image file types using Preview on Mac' (prvw1012) converts several images by selecting them in the sidebar and choosing File > Export; the video does not claim what that writes. The free fix shown in the steps scene follows Apple's 'Combine files into a PDF on Mac' (mchl21ac2368), read 2026-12-15: select the files in the order you want, Control-click them, choose Quick Actions > Create PDF; the file gets a name like the first file's; the Preview pane of a Finder window has a Create PDF button. It was not clicked (no GUI automation of Finder). The app scene claims only what https://purplelink.llc/modernpaper/ (Version 1.2.0) states on 2026-12-15: pictures open as a PDF, offline; Create PDF from Files combines any mix into one PDF with a bookmark for each; it runs on the Mac with no account; seven-day trial. ModernPaper's own combined result was not produced: its --convert-check launch option combines only a fixed set of office files, not pictures, and the screen was locked during this run, so a background window capture failed ('could not create image from window') and the app's own --window-snapshot of a photo opened in a throwaway llc.purplelink.modernpaper.howtocap.handtest copy of the 1.2.0 release (/Volumes/Extreme SSD/Recto/releases/ModernPaper-1.2.0.dmg) drew its toolbar and 'Converted from a picture on this Mac; nothing was uploaded' bar but a blank page, so it is not used. There is no check scene credited to ModernPaper, and the app picture is the real 1.1.0 capture of an invented paper published on the ModernPaper page (site/assets/modernpaper-screens/hero-1920.webp), as in the 2026-12-12 compress-pdf-mac video. Demand: two MacRumors threads, one asking to merge several JPGs into one PDF with built-in apps without converting each picture first, one asking for the easiest way to make one PDF from scanned photos; both answered 200 on 2026-12-15. The topic bank's Apple Community thread redirects to the Apple Support home page. Topic 5 (preview-annotations-disappear) was passed over again: the live page does not state that annotations are flattened."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "One PDF",
+   "title": "Three photos, three PDFs",
+   "sub": "You wanted one file to send.",
+   "narration": "You photographed a three page form and need to send it as one PDF. Convert the photos, and you get three PDFs instead.",
+   "img": "video/assets/howto/modernpaper/jpg-to-pdf-mac/photos.jpg"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ sips -s format pdf page-1.jpg page-2.jpg page-3.jpg --out pdfs",
+    "$ ls pdfs",
+    "page-1.pdf",
+    "page-2.pdf",
+    "page-3.pdf"
+   ],
+   "narration": "Ask the Mac's own image tool to turn the photos into PDF. It writes one PDF for each photo."
+  },
+  {
+   "type": "cause",
+   "text": "Converting a photo makes a PDF of that one photo. To get one file, the pages have to be combined.",
+   "narration": "Converting a photo makes a PDF of that one photo, so three photos give three files. To get a single file, the pages have to be combined."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Free on any Mac",
+   "lines": [
+    "In Finder, select the photos in page order",
+    "Control-click the selected files",
+    "Quick Actions > Create PDF",
+    "The PDF takes the first photo's name"
+   ],
+   "ui": "The pages follow the order you selected the photos in.",
+   "narration": "In Finder, select the photos in the order you want the pages. Control-click them, and choose Quick Actions, then Create PDF. The Mac makes one PDF, named after the first photo you selected."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Pictures open as a PDF, and Create PDF from Files combines any mix into one PDF with a bookmark for each.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/jpg-to-pdf-mac/hero.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. Pictures open in it as PDFs, and Create PDF from Files combines any mix of files into one PDF, with a bookmark for each. It runs on your Mac with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Just one PDF",
+   "before": "page-3.pdf",
+   "after": "Quick Actions > Create PDF"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Three photos,\nthree PDFs?",
+   "lines": [
+    "$ ls pdfs",
+    "page-1.pdf",
+    "page-2.pdf",
+    "page-3.pdf"
+   ],
+   "hl": "page-3.pdf"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Photos into one PDF",
+   "img": "video/assets/howto/modernpaper/jpg-to-pdf-mac/hero.jpg",
+   "zoom": 1.2,
+   "pos": "20% 30%"
+  }
+ }
+}

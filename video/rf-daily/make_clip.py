@@ -54,6 +54,7 @@ SEASON = "Full game Spring 2027"
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from crop_fit import fit_crop  # noqa: E402
 from rf_lint import lint  # noqa: E402
 from rf_voice import OUTRO, make_voice, spoken_intro  # noqa: E402
 
@@ -343,7 +344,9 @@ def main() -> int:
         "tiktok": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. RubbleFront is a turn-based "
                   f"tactics roguelite. Free demo, link in bio. {SEASON}. "
                   f"#RubbleFront #indiegame #tactics #roguelite #gamedev",
-        "yt_title": f"{hook[0]} | RubbleFront turn-based tactics",
+        # The odds go in the title: the hook pool is small, and yt_guard returns (does not upload) a video whose
+        # title matches one from the last 24 h, so a repeated opener cost the 2026-12-08 and 12-17 YouTube posts.
+        "yt_title": f"{hook[0]} {hook[1]} | RubbleFront turn-based tactics",
         "yt_description": f"Real gameplay; every hit chance and result is the game's own roll.\n"
                           f"Free demo for Mac and Windows: https://rubblefront.com\n{SEASON}.\n{ai_line}",
         "instagram": f"{hook[0]} {hook[1]}. Real gameplay, the game's own dice. Free demo for Mac and Windows, "
@@ -357,7 +360,12 @@ def main() -> int:
         print("GATE lint:\n  " + "\n  ".join(problems), file=sys.stderr)
         return 4
 
-    x, y, cw, ch = L["crop"]
+    iw, ih = (int(v) for v in subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+         "-of", "csv=p=0:s=x", str(a.clip)], capture_output=True, text=True, check=True).stdout.strip().split("x"))
+    x, y, cw, ch = fit_crop(L["crop"], iw, ih)
+    if (x, y, cw, ch) != tuple(L["crop"]):
+        print(f"crop {L['crop']} does not fit the {iw}x{ih} capture; using {(x, y, cw, ch)}", file=sys.stderr)
     inputs = ["-ss", f"{start:.3f}", "-t", f"{body:.3f}", "-i", str(a.clip),
               "-ss", f"{start:.3f}", "-t", f"{body:.3f}", "-i", str(a.clip.with_suffix(".wav"))]
     for _, _, png in segs:

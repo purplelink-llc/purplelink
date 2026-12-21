@@ -1,0 +1,47 @@
+{
+ "id": "tex-capacity-loop",
+ "series": "latex-errors-long",
+ "title": "Fix TeX capacity exceeded, cause 3: a loop that never ends or makes too much",
+ "source": "https://purplelink.llc/latex-errors/tex-capacity-exceeded/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause three: a loop that makes too much.",
+   "tag": "Cause 3 of 5",
+   "caption": "A loop that makes too much."
+  },
+  {
+   "narration": "The log says number of strings is full. This loop wants to create two million command names, and TeX's table of strings runs out long before that.",
+   "tag": "The log",
+   "caption": "The table of strings is full."
+  },
+  {
+   "narration": "Check the end condition. Here the loop stops at two hundred, and it builds.",
+   "tag": "The fix",
+   "caption": "Stop the loop sooner."
+  },
+  {
+   "narration": "Now it compiles.",
+   "tag": "Result",
+   "caption": "Now it compiles."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}

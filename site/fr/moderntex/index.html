@@ -96,9 +96,7 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/fr/moderntex/",
             "category": "Achat unique, toutes les mises à jour incluses",
-            "seller": {
-              "@id": "https://purplelink.llc/#organization"
-            },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": {
               "@type": "MerchantReturnPolicy",
               "applicableCountry": "US",
@@ -108,12 +106,8 @@
               "refundType": "https://schema.org/FullRefund"
             }
           },
-          "publisher": {
-            "@id": "https://purplelink.llc/#organization"
-          },
-          "creator": {
-            "@id": "https://purplelink.llc/about/#person"
-          }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -140,7 +134,7 @@
               "name": "Combien coûte ModernTex ?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "19,99 $ US en une fois, après 7 jours d’essai gratuit. Toutes les mises à jour sont incluses, sans limite de durée. Il n’y a ni abonnement ni compte. Les fonctions d’IA facultatives s’appuient sur Apple Intelligence ou sur votre propre compte Claude ou OpenAI."
+                "text": "19,99 $ US en une fois, après 7 jours d’essai gratuit. Toutes les mises à jour sont incluses, sans limite de durée. Il n’y a ni abonnement ni compte. Les fonctions d’IA facultatives s’appuient sur Apple Intelligence (Mac Apple silicon, macOS 26 ou version ultérieure) ou sur votre propre compte Claude ou OpenAI."
               }
             },
             {
@@ -212,7 +206,7 @@
               "name": "ModernTex fonctionne-t-il hors ligne ?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Oui. Vos fichiers sont sur votre Mac et la compilation se fait sur votre Mac : pas de serveur, pas de limite de temps. Il vous faut une distribution TeX, MacTeX ou TinyTeX, et ModernTex peut installer TinyTeX pour vous. La clé de licence est vérifiée dans l’application, sans serveur. Les fonctions d’IA facultatives utilisent Apple Intelligence sur votre Mac, ou votre propre compte Claude ou OpenAI, ce qui demande une connexion."
+                "text": "Oui. Vos fichiers sont sur votre Mac et la compilation se fait sur votre Mac : pas de serveur, pas de limite de temps. Il vous faut une distribution TeX, MacTeX ou TinyTeX, et ModernTex peut installer TinyTeX pour vous. La clé de licence est vérifiée dans l’application, sans serveur. Les fonctions d’IA facultatives utilisent Apple Intelligence sur un Mac Apple silicon sous macOS 26 ou version ultérieure, ou votre propre compte Claude ou OpenAI, ce qui demande une connexion."
               }
             },
             {
@@ -228,7 +222,7 @@
               "name": "Qu’envoie Fix with AI ?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Seulement quand vous cliquez dessus après une erreur de compilation. Par défaut, la fonction utilise Apple Intelligence sur votre Mac et n’envoie rien. Si vous choisissez plutôt un compte Claude ou OpenAI, l’application demande d’abord votre accord, puis envoie à ce fournisseur les lignes autour de l’erreur, un peu de contexte et le préambule du document. La correction apparaît sous forme de diff, et rien ne change avant votre accord."
+                "text": "Seulement quand vous cliquez dessus après une erreur de compilation. Par défaut, la fonction utilise Apple Intelligence sur votre Mac et n’envoie rien, si votre Mac peut l’exécuter : un Mac Apple silicon sous macOS 26 ou version ultérieure, avec Apple Intelligence activé. Sinon, elle utilise un compte Claude auquel vous êtes connecté, ou une clé OpenAI que vous avez ajoutée. Si vous choisissez plutôt un compte Claude ou OpenAI, l’application demande d’abord votre accord, puis envoie à ce fournisseur les lignes autour de l’erreur, un peu de contexte et le préambule du document. La correction apparaît sous forme de diff, et rien ne change avant votre accord."
               }
             },
             {
@@ -300,9 +294,12 @@
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">Acheter ModernTex, 19,99 $ US</button>
         </div>
         <p class="buy-assurance">Remboursement si vous écrivez dans les 14 jours suivant l’achat. Toutes les mises à jour sont incluses, sans limite de durée. La page de paiement affiche le prix dans votre monnaie locale.</p>
-        <p class="buy-suite">Ou le <a href="/suite/">Mac Suite</a> (page en anglais) : ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper et Vitae Plus à vie, 99,99 $ US en une fois.</p>
+        <p class="buy-suite">Ou le <a href="/suite/">Mac Suite</a> (page en anglais) : ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper et Vitae à vie, 99,99 $ US en une fois.</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
-        <p class="waitlist-fine-print">L’essai est l’application complète, pendant sept jours, sans compte et sans rien saisir. L’achat coûte 19,99 $ US (USD 19.99) en une fois et comprend toutes les mises à jour, sans limite de durée (<a href="/terms/">conditions</a>, en anglais). Le reçu envoyé par e-mail contient une clé de licence permanente, que l’application demande après les sept jours. Pas convaincu ? Écrivez à <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> dans les 14 jours suivant l’achat, et la somme est remboursée. L’essai est déjà en cours ? Choisissez « Enter license key » dans l’application et collez la clé : votre copie est déverrouillée aussitôt, sans réinstallation. macOS 14 ou plus récent, Apple Silicon et Intel. <a href="#prerequis">Prérequis</a>.</p>
+        <details class="hero-fine">
+          <summary>Essai, licence, remboursement et configuration requise</summary>
+          <p class="waitlist-fine-print">L’essai est l’application complète, pendant sept jours, sans compte et sans rien saisir. L’achat coûte 19,99 $ US (USD 19.99) en une fois et comprend toutes les mises à jour, sans limite de durée (<a href="/terms/">conditions</a>, en anglais). Le reçu envoyé par e-mail contient une clé de licence permanente, que l’application demande après les sept jours. Pas convaincu ? Écrivez à <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> dans les 14 jours suivant l’achat, et la somme est remboursée. L’essai est déjà en cours ? Choisissez « Enter license key » dans l’application et collez la clé : votre copie est déverrouillée aussitôt, sans réinstallation. macOS 14 ou plus récent, Apple Silicon et Intel. <a href="#prerequis">Prérequis</a>.</p>
+        </details>
         <p class="intl-note">Ceci est la version française de la page produit. Le prix est de 19,99 $ US. À la caisse, Stripe l’affiche dans votre monnaie locale, par exemple en euros, et vous pouvez revenir aux dollars américains. Les conditions, la politique de confidentialité et le journal des modifications n’existent qu’en anglais. L’interface de l’application est en anglais. Elle peut s’afficher en allemand depuis la version 2.0, ainsi qu’en japonais et en chinois (bêta), mais le français n’est pas encore une langue d’interface. ModernTex compile sans difficulté les documents rédigés en français : babel ou polyglossia, encodage T1 et csquotes fonctionnent comme avec n’importe quelle installation TeX.</p>
       </div>
       <figure class="app-hero-window">
@@ -448,7 +445,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </div>
         <div class="feature-item">
           <h3>Les données restent sur le Mac</h3>
-          <p>Les manuscrits sont modifiés et compilés sur le Mac. Il n’y a pas de synchronisation dans le cloud, et les documents ne sont jamais envoyés. Une copie d’essai envoie deux comptages anonymes, décrits dans la <a href="/privacy/#moderntex-trial-counts">politique de confidentialité</a>. La fonction d’IA facultative utilise Apple Intelligence sur votre Mac, ou votre propre compte Claude ou OpenAI après votre accord.</p>
+          <p>Les manuscrits sont modifiés et compilés sur le Mac. Il n’y a pas de synchronisation dans le cloud, et les documents ne sont jamais envoyés. Une copie d’essai envoie quelques comptages anonymes, décrits dans la <a href="/privacy/#app-trial-counts">politique de confidentialité</a>. La fonction d’IA facultative utilise Apple Intelligence sur un Mac Apple silicon sous macOS 26 ou version ultérieure, ou votre propre compte Claude ou OpenAI après votre accord.</p>
         </div>
       </div>
     </section>
@@ -505,7 +502,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
           <tr><th scope="row">Distribution TeX</th><td>Utilise MacTeX ou TinyTeX. Si ModernTex n’en trouve aucune, il propose d’installer TinyTeX en un clic.</td></tr>
           <tr><th scope="row">Vos fichiers</th><td>De simples fichiers .tex, .bib et image dans un dossier de votre disque. Pas de stockage dans le cloud, pas de compte.</td></tr>
           <tr><th scope="row">Collaboration</th><td>Pas d’édition simultanée en temps réel. Get Changes et Send Changes synchronisent entre vos Mac ou avec un coauteur.</td></tr>
-          <tr><th scope="row">Fonctions d’IA</th><td>Facultatives. Fix with AI propose une correction pour une erreur de compilation et la montre sous forme de diff avant tout changement. Elle utilise Apple Intelligence sur votre Mac ou votre propre compte Claude ou OpenAI. Rien ne quitte le Mac tant que vous ne vous connectez pas à Claude ou ne saisissez pas de clé OpenAI, et l’application demande votre accord avant la première requête. Purplelink ne facture rien pour cela.</td></tr>
+          <tr><th scope="row">Fonctions d’IA</th><td>Facultatives. Fix with AI propose une correction pour une erreur de compilation et la montre sous forme de diff avant tout changement. Elle utilise Apple Intelligence sur un Mac Apple silicon sous macOS 26 ou version ultérieure, ou votre propre compte Claude ou OpenAI. Rien ne quitte le Mac tant que vous ne vous connectez pas à Claude ou ne saisissez pas de clé OpenAI, et l’application demande votre accord avant la première requête. Purplelink ne facture rien pour cela.</td></tr>
           <tr><th scope="row">Mises à jour</th><td>L’application vérifie une fois par jour et s’installe sur place, ou choisissez Check for Updates.</td></tr>
           <tr><th scope="row">Version actuelle</th><td>La version et toutes les modifications depuis le lancement figurent dans le <a href="/changelog/">journal des modifications</a> (en anglais).</td></tr>
         </tbody>
@@ -569,7 +566,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>Combien coûte ModernTex ?</summary>
-          <div class="faq-body">19,99 $ US en une fois, après 7 jours d’essai gratuit. Toutes les mises à jour sont incluses, sans limite de durée. Il n’y a ni abonnement ni compte. Les fonctions d’IA facultatives s’appuient sur Apple Intelligence ou sur votre propre compte Claude ou OpenAI.</div>
+          <div class="faq-body">19,99 $ US en une fois, après 7 jours d’essai gratuit. Toutes les mises à jour sont incluses, sans limite de durée. Il n’y a ni abonnement ni compte. Les fonctions d’IA facultatives s’appuient sur Apple Intelligence (Mac Apple silicon, macOS 26 ou version ultérieure) ou sur votre propre compte Claude ou OpenAI.</div>
         </details>
         <details class="faq-item">
           <summary>Puis-je payer en euros ? Quelles cartes sont acceptées ?</summary>
@@ -605,7 +602,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>ModernTex fonctionne-t-il hors ligne ?</summary>
-          <div class="faq-body">Oui. Vos fichiers sont sur votre Mac et la compilation se fait sur votre Mac : pas de serveur, pas de limite de temps. Il vous faut une distribution TeX, MacTeX ou TinyTeX, et ModernTex peut installer TinyTeX pour vous. La clé de licence est vérifiée dans l’application, sans serveur. Les fonctions d’IA facultatives utilisent Apple Intelligence sur votre Mac, ou votre propre compte Claude ou OpenAI, ce qui demande une connexion.</div>
+          <div class="faq-body">Oui. Vos fichiers sont sur votre Mac et la compilation se fait sur votre Mac : pas de serveur, pas de limite de temps. Il vous faut une distribution TeX, MacTeX ou TinyTeX, et ModernTex peut installer TinyTeX pour vous. La clé de licence est vérifiée dans l’application, sans serveur. Les fonctions d’IA facultatives utilisent Apple Intelligence sur un Mac Apple silicon sous macOS 26 ou version ultérieure, ou votre propre compte Claude ou OpenAI, ce qui demande une connexion.</div>
         </details>
         <details class="faq-item">
           <summary>Que se passe-t-il si je cesse d’utiliser ModernTex ?</summary>
@@ -613,7 +610,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>Qu’envoie Fix with AI ?</summary>
-          <div class="faq-body">Seulement quand vous cliquez dessus après une erreur de compilation. Par défaut, la fonction utilise Apple Intelligence sur votre Mac et n’envoie rien. Si vous choisissez plutôt un compte Claude ou OpenAI, l’application demande d’abord votre accord, puis envoie à ce fournisseur les lignes autour de l’erreur, un peu de contexte et le préambule du document. La correction apparaît sous forme de diff, et rien ne change avant votre accord.</div>
+          <div class="faq-body">Seulement quand vous cliquez dessus après une erreur de compilation. Par défaut, la fonction utilise Apple Intelligence sur votre Mac et n’envoie rien, si votre Mac peut l’exécuter : un Mac Apple silicon sous macOS 26 ou version ultérieure, avec Apple Intelligence activé. Sinon, elle utilise un compte Claude auquel vous êtes connecté, ou une clé OpenAI que vous avez ajoutée. Si vous choisissez plutôt un compte Claude ou OpenAI, l’application demande d’abord votre accord, puis envoie à ce fournisseur les lignes autour de l’erreur, un peu de contexte et le préambule du document. La correction apparaît sous forme de diff, et rien ne change avant votre accord.</div>
         </details>
         <details class="faq-item">
           <summary>La classe de ma revue ou de mon établissement fonctionne-t-elle ?</summary>

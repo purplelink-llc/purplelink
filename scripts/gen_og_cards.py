@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Per-page social cards (1200x630 JPEG) for the pages that share a generic card.
 
-Pages covered: /format/references-for-*/, the guides, the blog posts, the /research/ pages and the /tools/ pages whose og:image is still
+Pages covered: the top-level pages in SITE_PAGES (about, press, security, students, support, terms, privacy, changelog, vitae), /format/references-for-*/, the guides, the blog posts, the /research/ pages and the /tools/ pages whose og:image is still
 assets/og/purplelink-card.png or assets/og/brand.png. Each gets site/assets/og/cards/<section>-<slug>.jpg: a
 background from site/assets/og/bg/ (made with ChatGPT, no text in the image), the page title in Fraunces, and the
 brand mark. The page's og:image and twitter:image tags are rewritten to point at it.
@@ -37,7 +37,9 @@ BLOG_BG = {
     "what-counts-as-a-run": "latex", "producing-a-diff-pdf-for-journal-resubmission": "latex",
     "starting-purplelink": "general", "keeping-up-when-your-research-crosses-fields": "general",
 }
-FOOT = {"format": "Reference formats for journals and conferences", "guides": "Free guides for academic authors",
+# Top-level pages that sit directly under site/<slug>/ (added 2026-12-13, Ben's yes). Cards: site-<slug>.jpg.
+SITE_PAGES = ("about", "press", "security", "students", "support", "terms", "privacy", "changelog", "vitae")
+FOOT = {"site": "Making software that lasts", "format": "Reference formats for journals and conferences", "guides": "Free guides for academic authors",
         "blog": "Notes from a one-person software studio",
         "tools": "Tools for researchers and Mac users",
         "research": "Original data from Purplelink",
@@ -45,11 +47,11 @@ FOOT = {"format": "Reference formats for journals and conferences", "guides": "F
         "fr/guides": "Guides gratuits pour les chercheurs",
         "pt-br/guides": "Guias gratuitos para pesquisadores", "ja/guides": "研究者のための無料ガイド",
         "zh-cn/guides": "为研究者准备的免费指南"}
-KICKER = {"format": "Reference format", "guides": "Guide", "blog": "Blog", "tools": "Tool", "research": "Research",
+KICKER = {"site": "Purplelink", "format": "Reference format", "guides": "Guide", "blog": "Blog", "tools": "Tool", "research": "Research",
           "de/guides": "Anleitung", "fr/guides": "Guide", "pt-br/guides": "Guia", "ja/guides": "ガイド", "zh-cn/guides": "指南"}
 # Localized guides (2026-10-29). Their cards are named de-guides-<slug>.jpg, and the template draws CJK text with
 # the system fonts, since Fraunces and Plus Jakarta Sans are Latin subsets.
-SECTIONS = ("format", "guides", "blog", "tools", "research", "de/guides", "fr/guides", "pt-br/guides", "ja/guides", "zh-cn/guides")
+SECTIONS = ("format", "guides", "blog", "tools", "research", "de/guides", "fr/guides", "pt-br/guides", "ja/guides", "zh-cn/guides", "site")
 
 
 def meta(t, prop):
@@ -69,12 +71,15 @@ def title_of(t, section):
 def plan(only=None, refresh=False):
     jobs = []
     for section in SECTIONS:
-        pages = sorted((SITE / section).glob("*/index.html"))
+        if section == "site":
+            pages = [SITE / name / "index.html" for name in SITE_PAGES]
+        else:
+            pages = sorted((SITE / section).glob("*/index.html"))
         # A section's own index page (e.g. /guides/) is rendered only when asked for by name: --only guides/index
         if only == f"{section}/index" and (SITE / section / "index.html").exists():
             pages = [SITE / section / "index.html"]
         for p in pages:
-            slug = p.parent.name if p.parent != SITE / section else "index"
+            slug = p.parent.name if section == "site" or p.parent != SITE / section else "index"
             if slug == "digest" or (only and f"{section}/{slug}" != only):
                 continue
             t = p.read_text(encoding="utf-8", errors="ignore")
@@ -92,6 +97,8 @@ def plan(only=None, refresh=False):
             elif section == "tools":
                 # Image converters and Photo to Logo (2026-11-02) get the apps background; the rest are research tools.
                 bg = "apps" if slug in ("heic-to-jpg", "webp-to-png", "png-to-icns", "png-to-ico", "avif-to-jpg", "jpg-to-pdf", "csv-to-xlsx", "pdf-to-jpg", "svg-to-png", "png-to-jpg", "xlsx-to-csv", "json-to-csv", "tiff-to-jpg", "csv-to-json", "icns-to-png", "ico-to-png", "xlsx-to-json", "vtt-to-srt", "srt-to-vtt", "xlsx-to-latex", "pdf-to-text", "image-to-base64", "photo-to-logo") else "research"
+            elif section == "site":
+                bg = "apps" if slug == "vitae" else "general"
             else:
                 bg = BLOG_BG.get(slug, "research")
             if slug == "index":

@@ -30,7 +30,12 @@ TAG = {"linkle": "Five letters. Six tries. A new twist every weekday.", "quadlin
        "crossword": "A themeless crossword. New puzzles stop Nov 14.", "peaklink": "Guess the mountain.",
        "chess-puzzles": "Unlimited puzzles. Climb the rating.", "leaderboard": "Top ratings in chess puzzles."}
 
-def card(name, kind, tag, photo, site):
+# The Long Diagonal chess pages (2026-12-21): the kind line carries the channel name and the footer shows the on-screen short address.
+LD = {"chess-puzzles": ("Chess Puzzles", "The Long Diagonal, free chess", "Unlimited puzzles. Climb the rating."),
+      "chess": ("Play Chess", "The Long Diagonal, free chess", "Play Stockfish or a friend."),
+      "chess-analysis": ("Chess Analysis", "The Long Diagonal, free chess", "Every move graded by Stockfish.")}
+
+def card(name, kind, tag, photo, site, url="purplelink.llc/games"):
     logo = photo.startswith("logo:")
     side = (f"<div class=photo style=\"display:flex;align-items:center;justify-content:center;padding-right:70px;\"><img src='{site}/assets/games/{photo[5:]}.svg' width='430' height='430' alt=''></div>" if logo else
             f"<div class=photo style=\"background-image:url('{site}/assets/photography/hub/{photo}-1200.webp')\"></div><div class=fade></div>")
@@ -38,17 +43,24 @@ def card(name, kind, tag, photo, site):
             f"{side}"
             f"<div class=body><div class=top><img src='{site}/assets/purplelink-logo.png' alt=''><span class=brand>Purplelink</span></div>"
             f"<div><p class=kind>{html.escape(kind)}</p><h1>{html.escape(name)}</h1><p class=tag>{html.escape(tag)}</p></div>"
-            f"<p class=url>purplelink.llc/games</p></div></div>")
+            f"<p class=url>{html.escape(url)}</p></div></div>")
 
 def main():
     site = SITE.as_uri()
     jobs = [(m["slug"], m["name"], m["genre"] + (", free" if m["slug"] == "crossword" else ", free daily"), TAG[m["slug"]], m["og_photo"]) for m in GAMES.values()]
     jobs.append(("hub", "Daily games", "Free, every midnight", "Word games, a crossword, chess and more.", HUB["og_photo"]))
+    jobs = [j + ("purplelink.llc/games",) for j in jobs]
+    for slug, (name, kind, tag) in LD.items():
+        jobs = [j for j in jobs if j[0] != slug]
+        jobs.append((slug, name, kind, tag, "dsc-6626-edit", "purplelink.llc/chess"))
+    only = set(sys.argv[1:])  # optional slugs: render just those cards
+    if only:
+        jobs = [j for j in jobs if j[0] in only]
     tmp = Path(tempfile.mkdtemp()) / "card.html"
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1200, "height": 630})
-        for slug, name, kind, tag, photo in jobs:
-            tmp.write_text(card(name, kind, tag, photo, site)); pg.goto(tmp.as_uri(), wait_until="load")
+        b = p.chromium.launch(executable_path="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"); pg = b.new_page(viewport={"width": 1200, "height": 630})
+        for slug, name, kind, tag, photo, url in jobs:
+            tmp.write_text(card(name, kind, tag, photo, site, url)); pg.goto(tmp.as_uri(), wait_until="load")
             pg.evaluate("document.fonts.ready"); pg.wait_for_timeout(400)
             out = SITE / "assets" / "og" / f"games-{slug}.png"
             pg.screenshot(path=str(out)); print("wrote", out.name)

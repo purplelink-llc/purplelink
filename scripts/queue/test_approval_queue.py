@@ -65,10 +65,16 @@ for label, kw in [("em dash", {"_body": "## Ask\nx\n\n## Why now\n- a\n\n## Draf
 
 # rate limit: second self-promo to same subreddit
 _, f1, b1 = item(kind="post", target="r/macapps App Pile reply", executor="ben")
-aq.main(["new", write("c.md", aq.join_item(f1, b1)), "--offline"])
+_, _, plain = item(kind="post", target="tmp")
+promo = plain.replace("Native macOS LaTeX editor for journal manuscripts.",
+                      "Native macOS LaTeX editor: https://purplelink.llc/moderntex/?utm_source=reddit&utm_content=t-1")
+aq.main(["new", write("c.md", aq.join_item(f1, promo)), "--offline"])
 _, f2, b2 = item(kind="post", target="r/macapps main feed post", executor="ben")
-c, p = aq.lint(f2, b2, offline=True, others=aq.all_items())
+c, p = aq.lint(f2, promo, offline=True, others=aq.all_items())
 check(c["rate_limit"] == "fail", "subreddit rate limit")
+# a plain-help comment with no site link does not count as self-promotion (Ben 2026-12-11)
+c, p = aq.lint(f2, b2, offline=True, others=aq.all_items())
+check(c["rate_limit"] == "pass", "no-link help comment is outside the self-promotion limit")
 
 # quotes from evidence
 (aq.ROOT / "evidence" / "src.md").write_text("The quick brown fox jumps over the lazy dog while the small quiet cat sleeps on the warm windowsill today")
@@ -104,8 +110,16 @@ check(txt.count("-> approve") == 7 and "more pending" in txt, "digest caps at 7"
 _, fe, be = item(target="Old")
 fe["expires"] = (TODAY - dt.timedelta(days=1)).isoformat(); fe["id"] = "q-old-001"; fe["status"] = "pending"
 (aq.ROOT / "pending" / "old.md").write_text(aq.join_item(fe, be))
+_, fw, bw = item(target="Old needs-work")
+fw["expires"] = (TODAY - dt.timedelta(days=1)).isoformat(); fw["id"] = "q-old-002"; fw["status"] = "needs-work"
+(aq.ROOT / "needs-work" / "oldnw.md").write_text(aq.join_item(fw, bw))
+_, fk, bk = item(target="Live needs-work")
+fk["id"] = "q-live-003"; fk["status"] = "needs-work"
+(aq.ROOT / "needs-work" / "livenw.md").write_text(aq.join_item(fk, bk))
 aq.main(["expire"])
 check((aq.ROOT / "expired" / "old.md").exists(), "expire sweep")
+check((aq.ROOT / "expired" / "oldnw.md").exists(), "expire sweep covers needs-work past its date")
+check((aq.ROOT / "needs-work" / "livenw.md").exists(), "expire sweep keeps needs-work that has not expired")
 check("Approval queue" in txt and Path(aq.ROOT / "queue.json").exists(), "index written")
 check("waiting" in txt or "new today" in txt, "digest shows how long an item has waited")
 
@@ -189,5 +203,72 @@ with contextlib.redirect_stderr(err):
     aq.all_items()
 broken.unlink()
 check("broken.md" in err.getvalue(), "all_items warns about an unparseable file")
+
+# replaces: approving the new item retires a still-pending original, warns on an approved or done one, list shows the pair
+def replaces_pair(target, **over):
+    ot, _, _ = item(target=target)
+    aq.main(["new", write(f"{target}-o.md", ot), "--offline"])
+    oid = [aq.split_item(q.read_text())[0]["id"] for q in (aq.ROOT / "pending").glob("*.md") if target in q.read_text()][0]
+    nt, _, _ = item(target=target, replaces=oid, **over)
+    r = aq.main(["new", write(f"{target}-n.md", nt), "--offline"])
+    nid = [aq.split_item(q.read_text())[0]["id"] for q in (aq.ROOT / "pending").glob("*.md") if "replaces" in q.read_text() and target in q.read_text()]
+    return oid, nid, r
+
+
+def folder_of(ident):
+    return aq.find_item(ident)["folder"]
+
+
+# 1. a replacement of the same target is not blocked as a duplicate; list shows it under the original
+oid, nid, r = replaces_pair("REPL-A")
+check(r == 0 and len(nid) == 1, f"replacement with the same target goes pending ({r})")
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    aq.main(["list", "--status", "pending"])
+lines = [l for l in out.getvalue().splitlines() if "REPL-A" in l]
+check(len(lines) == 2 and oid in lines[0] and "replaced by" in lines[1] and nid[0] in lines[1], f"list shows the pair together {lines}")
+out = io.StringIO()
+with contextlib.redirect_stdout(out):
+    aq.main(["list", "--json"])
+check(f'"replaces": "{oid}"' in out.getvalue(), "list --json carries replaces")
+# 2. approving it rejects the pending original as wrong-fact
+aq.main(["approve", nid[0], "--note", "ok"])
+check(folder_of(nid[0]) == "approved" and folder_of(oid) == "rejected", "approve moves a pending original to rejected")
+ofm = aq.find_item(oid)["fm"]
+check(ofm["reason"] == "wrong-fact" and ofm["replaced_by"] == nid[0], f"original rejected as wrong-fact {ofm}")
+# 3. an original that is already approved is left alone, with a warning
+oid, nid, _ = replaces_pair("REPL-B")
+aq.main(["approve", oid])
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    aq.main(["approve", nid[0]])
+check(folder_of(oid) == "approved" and folder_of(nid[0]) == "approved", "an approved original stays approved")
+check("already approved" in err.getvalue() and oid in err.getvalue(), f"warning for an approved original {err.getvalue()!r}")
+# 4. the same for done
+oid, nid, _ = replaces_pair("REPL-C")
+aq.main(["approve", oid]); aq.main(["done", oid, "--result", "sent"])
+err = io.StringIO()
+with contextlib.redirect_stderr(err):
+    aq.main(["approve", nid[0]])
+check(folder_of(oid) == "done" and "already done" in err.getvalue(), "a done original stays done, with a warning")
+# 5. a snoozed original counts as still open
+oid, nid, _ = replaces_pair("REPL-D")
+aq.main(["snooze", oid, (TODAY + dt.timedelta(days=3)).isoformat()])
+aq.main(["approve", nid[0]])
+check(folder_of(oid) == "rejected", "a snoozed original is rejected too")
+# 6. lint: unknown or self-referencing replaces
+t6, _, _ = item(target="REPL-E", replaces="q-does-not-exist")
+aq.main(["new", write("e.md", t6), "--offline"])
+check(any("REPL-E" in q.read_text() for q in (aq.ROOT / "needs-work").glob("*.md")), "unknown replaces goes to needs-work")
+f6 = {"id": "q-self", "replaces": "q-self"}
+_, pr = aq.lint(dict(item()[1], **f6), item()[2], offline=True, others=[])
+check(any("cannot replace itself" in x for x in pr), "an item cannot replace itself")
+# 7. an item without replaces approves exactly as before (no extra output, nothing else moves)
+t7, _, _ = item(target="REPL-F")
+aq.main(["new", write("f.md", t7), "--offline"])
+fid = [aq.split_item(q.read_text())[0]["id"] for q in (aq.ROOT / "pending").glob("*.md") if "REPL-F" in q.read_text()][0]
+before = {q.name for q in (aq.ROOT / "rejected").glob("*.md")}
+aq.main(["approve", fid])
+check({q.name for q in (aq.ROOT / "rejected").glob("*.md")} == before, "no replaces, nothing rejected")
 
 print("approval queue tests ok")

@@ -27,14 +27,10 @@
       "@type": "Article",
       "headline": "Not enough space to install macOS 27: what to check and what to clear",
       "description": "The macOS 27 installer says there is not enough space. Read-only checks for free space, local snapshots and old installers, then what is safe to clear.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-23",
-      "dateModified": "2026-11-23",
+      "dateModified": "2026-12-14",
       "image": "https://purplelink.llc/assets/og/purplelink-card.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/not-enough-space-to-install-macos-27/"
     },
@@ -94,7 +90,7 @@
       "name": "Will Legroom free the space the installer needs?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "It can show where space went and move files you choose to the Trash. It does not run commands, does not clean inside system folders and does not scan as an administrator. Every check in this guide is free without it."
+        "text": "It can show where space went and move files you choose to the Trash. It runs a command only for developer tools, after you confirm, does not clean inside system folders and does not scan as an administrator. Every check in this guide is free without it."
       }
     }
   ]
@@ -169,7 +165,7 @@
           <li><strong>Space Map.</strong> It draws where space goes on the disk as a sunburst chart (rings of folders sized by what they hold). Version 1.14.0, released on November 18, 2026, adds iPhone and iPad backups to the Space Map.</li>
           <li><strong>Find Files.</strong> It lists large, old and duplicate files. For duplicates it always keeps one copy, and it moves files to the Trash only.</li>
         </ul>
-        <p>Version 1.14.0 also names the oldest and newest local Time Machine snapshot. Legroom does not run commands, does not clean inside system folders and does not scan as an administrator. Every command above is free, and you do not need an app to run them. Legroom's page has <a href="/legroom/">the details</a>.</p>
+        <p>Version 1.14.0 also names the oldest and newest local Time Machine snapshot. Legroom runs a command only for developer tools, after you confirm, does not clean inside system folders and does not scan as an administrator. Every command above is free, and you do not need an app to run them. Legroom's page has <a href="/legroom/">the details</a>.</p>
 
         <h2>Frequently asked</h2>
         <h3>Does Apple say how much free space the macOS 27 installer needs?</h3>
@@ -177,7 +173,7 @@
         <h3>Is it safe to delete local Time Machine snapshots to make room?</h3>
         <p>Usually you do not need to. Apple says Time Machine removes them as they age or when other tasks need the space. Check what you have with <code>tmutil listlocalsnapshots /</code> first, and delete a snapshot only if you know what made it.</p>
         <h3>Will Legroom free the space the installer needs?</h3>
-        <p>It can show where space went and move files you choose to the Trash. It does not run commands, does not clean inside system folders and does not scan as an administrator. Every check in this guide is free without it.</p>
+        <p>It can show where space went and move files you choose to the Trash. It runs a command only for developer tools, after you confirm, does not clean inside system folders and does not scan as an administrator. Every check in this guide is free without it.</p>
 
         <h2>Related guides</h2>
         <ul>

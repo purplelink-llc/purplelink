@@ -73,15 +73,17 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: many vendor guides and several dedicated watermark Mac App Store apps; no Apple thread found.",
    "sources": [
-    "https://community.adobe.com/t5/acrobat-discussions/watermark-is-always-showed-on-mac-preview/m-p/11391602"
+    "https://forums.macrumors.com/threads/pdf-file-editing.2332205/",
+    "https://www.macscripter.net/t/watermark-pdf/72387"
    ],
-   "manual_fix": "Preview: Markup text box or pasted image per page, no opacity control (guide claims)",
+   "manual_fix": "Preview: Markup text box or pasted image per page, no opacity control (guide claims); Automator's Watermark PDF Documents action draws an image into each page (read 2026-12-10)",
    "fix_doc": null,
    "free_mac_fix": false,
    "modernpaper": "Pages > Add Watermark (diagonal or across, see-through, every page)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done",
+   "storyboard": "video/storyboards/howto/watermark-pdf-mac.json"
   },
   {
    "rank": 5,
@@ -102,7 +104,8 @@
    "modernpaper": "Annotate (highlights, notes, drawings); File > Save Flattened Copy draws them into the page so every reader shows them",
    "since": "1.0.0",
    "page_states_it": true,
-   "status": "open"
+   "status": "open",
+   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened). 2026-12-21: passed over again (page 1.3.0 still says highlights and notes save into the PDF, not that they are flattened)."
   },
   {
    "rank": 6,
@@ -160,8 +163,8 @@
    "free_mac_fix": true,
    "modernpaper": "File > Create PDF from Files (any mix, one bookmark per file)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 9,
@@ -171,17 +174,17 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: many Apple threads over a decade incl. recent; Preview filter is known to degrade quality.",
    "sources": [
-    "https://discussions.apple.com/thread/251652353",
-    "https://discussions.apple.com/thread/253247239",
-    "https://discussions.apple.com/thread/4975061"
+    "https://forums.macrumors.com/threads/reducing-file-size-for-pdf.905607/",
+    "https://forums.macrumors.com/threads/scanned-pdf-files-too-large.1305176/",
+    "https://forums.macrumors.com/threads/compressing-pdf-file.2258453/"
    ],
    "manual_fix": "Preview: File > Export > Quartz Filter > Reduce File Size; custom filter via ColorSync Utility",
    "fix_doc": "https://support.apple.com/guide/preview/prvw1509",
    "free_mac_fix": true,
    "modernpaper": "File > Save Compressed Copy (measure the result's size and look at it before claiming anything about quality)",
-   "since": "1.0.0",
-   "page_states_it": false,
-   "status": "open"
+   "since": "1.2.0",
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 10,
@@ -191,16 +194,16 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: several 2025-26 Apple threads on this exact problem; partial built-in fix.",
    "sources": [
-    "https://discussions-jp-prz.apple.com/thread/256101512",
-    "https://discussions-jp-prz.apple.com/thread/256116930"
+    "https://forums.macrumors.com/threads/import-to-html-pages-or.2216139/",
+    "https://forums.macrumors.com/threads/bulk-convert-html-files-to-pdf.1970762/"
    ],
    "manual_fix": "Safari: File > Export as PDF, or Print > PDF",
-   "fix_doc": "https://support.apple.com/guide/safari/ibrw1060/mac",
+   "fix_doc": "https://support.apple.com/guide/mac-help/save-a-document-as-a-pdf-on-mac-mchlp1531/mac",
    "free_mac_fix": true,
    "modernpaper": "File > Open an .html file: it opens as a PDF, offline; File > Save",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 11,
@@ -210,15 +213,17 @@
    "demand_estimate": "high",
    "demand_basis": "ESTIMATE: many vendor and MacRumors guides, Apple thread; Preview solves it free.",
    "sources": [
-    "https://discussions.apple.com/thread/255703364"
+    "https://forums.macrumors.com/threads/how-to-merge-jpg-files-in-one-pdf-file.1930526/",
+    "https://forums.macrumors.com/threads/what-is-the-easiest-way-to-make-a-pdf-from-photos.1435084/"
    ],
    "manual_fix": "Preview: open all images, View > Thumbnails, File > Print > Save as PDF; or Finder Quick Action > Create PDF",
-   "fix_doc": "https://support.apple.com/guide/preview/prvw1012",
+   "fix_doc": "https://support.apple.com/guide/mac-help/combine-files-into-a-pdf-mchl21ac2368/mac",
    "free_mac_fix": true,
    "modernpaper": "File > Create PDF from Files with the pictures",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done",
+   "publish_note": "2026-12-15: built and passed the gate and the rendered-video check (storyboard video/storyboards/howto/jpg-to-pdf-mac.json, Charlotte narration, video in /Volumes/Archive HDD/Video/purplelink-out/howto-mp-2026-12-15). Nothing was uploaded: howto-publish.py stopped before the first upload with 'automation Chrome is not signed in to an account that manages the channel' (the channel's uploads list was checked read-only afterwards; the newest is from 2026-12-14). After signing the automation Chrome in to YouTube Studio, publish from the kept worktree: cd '/Volumes/Extreme SSD/_worktrees/Purplelink LLC/howto-mp-2026-12-15' && python3 scripts/howto-publish.py jpg-to-pdf-mac  (no upload happened, so a full publish is safe), then set status done and commit the ledger. 2026-12-20: published from the backlog (daily-modernpaper-video): https://youtu.be/Nmcpo-1QUKk and https://youtube.com/shorts/DAyFdsIKG7M."
   },
   {
    "rank": 12,
@@ -228,9 +233,8 @@
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: three long-lived Apple threads, but old (2008-2012) so current search demand uncertain; Preview only partly solves it (XMP stays), good app angle.",
    "sources": [
-    "https://discussions.apple.com/thread/4464363",
-    "https://discussions.apple.com/thread/1045791",
-    "https://discussions.apple.com/thread/2498396"
+    "https://forums.macrumors.com/threads/editing-or-removing-metadata-from-pdf-files.1901516/",
+    "https://forums.macrumors.com/threads/how-do-i-remove-my-name-as-the-author-when-creating-pdf-in-safari.376046/"
    ],
    "manual_fix": "Preview: Tools > Show Inspector edits Title/Author/Subject/Keywords only; Print > PDF > Save as PDF dialog also lets you edit them; XMP data remains (guide claim, not Apple doc)",
    "fix_doc": null,
@@ -238,8 +242,9 @@
    "modernpaper": "File > Save Clean Copy (document properties, XMP, attachments, scripts)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open",
-   "overlaps": "howto-author-name-in-pdf-properties-double-blind (published): choose a different angle, such as attachments, XMP and scripts, not the author field alone"
+   "status": "drafted",
+   "overlaps": "howto-author-name-in-pdf-properties-double-blind (published): choose a different angle, such as attachments, XMP and scripts, not the author field alone",
+   "publish_note": "2026-12-14: long video live and public (https://youtu.be/uJow1qBHEnc, A/B/C test running, captions added). The Short upload stopped at a Google sign-in challenge in YouTube Studio, so the Short, its captions, the Instagram Reel and the ledger entry are pending. After signing in to Studio, finish with: python3 ~/.purplelink/howto/pending/resume_publish.py '/Volumes/Extreme SSD/_worktrees/Purplelink LLC/howto-mp-2026-12-14' remove-pdf-metadata-before-sending uJow1qBHEnc  (never re-run howto-publish.py for this slug: it would upload the long video again). Then set status done."
   },
   {
    "rank": 13,
@@ -249,7 +254,7 @@
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: niche (legal) but near-zero free Mac options, many vendor guides target it; only one community thread found.",
    "sources": [
-    "https://discussions-jp-prz.apple.com/thread/255460252"
+    "https://forums.macrumors.com/threads/pdf-expert-for-mac-any-good.1956732/"
    ],
    "manual_fix": "No free built-in fix found; Preview cannot do it",
    "fix_doc": null,
@@ -257,7 +262,7 @@
    "modernpaper": "Pages > Add Page Numbers, Bates style (prefix, zero-padded digits, start number carried to the next file)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "done"
   },
   {
    "rank": 14,
@@ -275,8 +280,8 @@
    "free_mac_fix": false,
    "modernpaper": "Pages > Delete Blank Pages (lists them first; Edit > Undo puts them back)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 15,
@@ -286,7 +291,9 @@
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: paid single-purpose apps (PDF Bookmark Splitter, PDFSplitter Pro) exist; split by pages in Preview is well covered, by bookmarks is not.",
    "sources": [
-    "https://discussions.apple.com/thread/7574866"
+    "https://community.adobe.com/questions-9/how-can-i-split-a-large-book-pdf-in-to-separate-files-of-different-chapters-automatically-1651314",
+    "https://www.physicsforums.com/threads/splitting-a-352mb-pdf-calculus-textbook-by-chapters.1036901/",
+    "https://forums.macrumors.com/threads/split-pdf-file-into-multiple-pdf-files.1886574/"
    ],
    "manual_fix": "Preview: thumbnails, select a chapter's pages, drag out to Desktop (manual); no bookmark split",
    "fix_doc": null,
@@ -294,7 +301,7 @@
    "modernpaper": "File > Split into Files (every N pages or at each top-level bookmark)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "done"
   },
   {
    "rank": 16,
@@ -312,7 +319,8 @@
    "modernpaper": "Pages > Add Bookmark (Command-D); rename or delete in the table of contents",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "open",
+   "skip_note": "2026-12-21: passed over; the live page mentions a bookmark per file in Create PDF from Files and splitting at bookmarks, not adding or renaming bookmarks."
   },
   {
    "rank": 17,
@@ -330,7 +338,7 @@
    "modernpaper": "File > Export Annotations (Markdown literature note with page numbers and cite key)",
    "since": "1.0.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "done"
   },
   {
    "rank": 18,

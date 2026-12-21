@@ -176,7 +176,7 @@ class Registry(GuardCase):
         self.assertIs(r["purplelink"]["confirmed"], True)
         self.assertIn("confirmed", r["pixelhearth"])
         self.assertEqual(r["pixelhearth"]["kinds"], ["ambient", "photo-quiz"])
-        self.assertEqual(r["purplelink"]["kinds"], ["howto", "howto-short", "product", "tutorial", "latex"])
+        self.assertEqual(r["purplelink"]["kinds"], ["howto", "howto-short", "product", "tutorial", "latex", "experiment-short"])
         self.assertEqual(r["pixelhearth"]["default_category"], "10")
         self.assertEqual(r["purplelink"]["default_category"], "28")
         self.assertNotEqual(r["pixelhearth"]["id"], PL_REAL)

@@ -1,0 +1,71 @@
+/* The Overview tab: the default view. Tokens come from office.css; dark only. One column on a phone, about 65/35 from
+   1024 px (left: what needs you and what was delivered; right: desks, pipeline, health, plan). */
+.ov { padding: 4px max(12px, env(safe-area-inset-right)) 20px max(12px, env(safe-area-inset-left)); }
+.ov[hidden] { display: none !important; }
+body.ov-on .main { display: none; }
+.ov-grid { display: grid; gap: 14px; }
+.ov-col { display: contents; }
+.ov-needs { order: 1; } .ov-desks { order: 2; } .ov-pipe { order: 3; } .ov-delivered { order: 4; }
+.ov-health { order: 5; } .ov-plan { order: 6; }
+.ov-card { background: var(--panel); border: 1.5px solid var(--edge); border-radius: 18px; padding: 14px; min-width: 0; }
+.ov-h { display: flex; align-items: baseline; gap: 8px; font-size: 1.12rem; margin-bottom: 8px; }
+.ov-h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: 14px; font-weight: 750; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.04em; }
+.ov-n { margin-left: auto; font: 700 14px/1 "Plus Jakarta Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--raise); border-radius: 100px; padding: 4px 10px; }
+.ov-needs .ov-h .ov-n { background: var(--warn); color: var(--warn-ink); }
+.ov-sec + .ov-sec { margin-top: 14px; }
+.ov-sub { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+.ov-list, .ov-items, .ov-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ov-row {
+  width: 100%; min-height: 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px;
+  padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--edge); background: var(--raise); color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.ov-row:hover:not(:disabled) { border-color: var(--purple); }
+.ov-row:disabled { cursor: default; }
+.ov-row.bad { border-color: var(--bad); }
+.ov-who { font-weight: 750; font-size: 13px; color: var(--muted); }
+.ov-line { min-width: 0; overflow-wrap: anywhere; }
+.ov-meta { font-size: 13px; color: var(--muted); }
+.ov-more { margin-top: 6px; min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--purple);
+  font: inherit; font-weight: 650; cursor: pointer; border-radius: 10px; }
+.ov-group { margin-top: 6px; }
+.ov-group > summary, .ov-tile > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px;
+  font-weight: 650; list-style: none; }
+.ov-group > summary { font-size: 14px; color: var(--muted); }
+.ov-group > summary::before { content: "\25B8"; display: inline-block; width: 1em; }
+.ov-group[open] > summary::before { content: "\25BE"; }
+.ov-empty, .ov-ok { color: var(--muted); }
+.ov-ok { color: var(--good); font-weight: 650; }
+.ov-bad { color: var(--warn); font-weight: 650; }
+.ov-head { font-weight: 750; margin-bottom: 6px; }
+.ov-why { margin-top: 8px; }
+.ov-why-item { padding: 8px 12px; border-radius: 12px; background: var(--raise); border-left: 4px solid var(--line); font-size: 14.5px; }
+.ov-why-paused, .ov-why-signed_out, .ov-why-out_of_usage, .ov-why-incident { border-left-color: var(--bad); }
+.ov-why-gate, .ov-why-draining, .ov-why-cooldown, .ov-why-swarm, .ov-why-held { border-left-color: var(--warn); }
+.ov-why-nothing_queued, .ov-why-backlogs_waiting, .ov-why-starting { border-left-color: var(--muted); }
+.ov-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: start; }
+.ov-tile { background: var(--raise); border-radius: 14px; padding: 6px 10px 10px; }
+.ov-tile > summary { flex-direction: column; align-items: flex-start; gap: 0; }
+.ov-tile > summary::-webkit-details-marker, .ov-group > summary::-webkit-details-marker { display: none; }
+.ov-big { font: 700 1.7rem/1.1 "Fraunces", Georgia, serif; font-variant-numeric: tabular-nums; }
+.ov-tile-ready .ov-big { color: var(--good); }
+.ov-tile-blocked .ov-big, .ov-tile-held .ov-big { color: var(--warn); }
+.ov-lbl { font-size: 13px; color: var(--muted); }
+.ov-roles { font-size: 13px; color: var(--muted); margin: 4px 0; }
+.ov-items { font-size: 13px; }
+.ov-incident { padding: 8px 12px; border-radius: 12px; background: color-mix(in oklch, var(--bad) 22%, var(--raise));
+  margin-bottom: 8px; }
+.ov-bar { display: block; width: 100%; height: 10px; margin: 6px 0 10px; accent-color: var(--purple); }
+.ov-note { padding: 16px; color: var(--muted); }
+@media (min-width: 1024px) {
+  .ov { padding: 0 24px 24px; order: 2; }
+  .ov-grid { grid-template-columns: minmax(0, 13fr) minmax(0, 7fr); align-items: start; gap: 16px; }
+  .ov-col { display: grid; gap: 14px; align-content: start; }
+  .ov-card { order: 0; }
+}
+@media (max-width: 420px) { .ov-tiles { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ov-row { transition: border-color 0.15s ease; }
+}

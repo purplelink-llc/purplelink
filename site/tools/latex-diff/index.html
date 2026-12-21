@@ -155,10 +155,10 @@
           <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">6</span></p>
           <ul id="rail-g-review" aria-labelledby="rail-h-review">
             <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/wording-review/">Wording Review</a></li>
             <li><a href="/tools/response-review/">Response to Reviewers</a></li>
             <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
             <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
-            <li><a href="/tools/cover-letter/">Cover Letter</a></li>
             <li><a href="/tools/resume-review/">Resume Review</a></li>
           </ul>
         </div>
@@ -212,13 +212,16 @@
           </ul>
         </div>
         <div class="tool-rail-group" data-group="util">
-          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">5</span></p>
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">8</span></p>
           <ul id="rail-g-util" aria-labelledby="rail-h-util">
             <li><a href="/tools/word-counter/">Word Counter</a></li>
             <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
             <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/keyboard-sound-test/">Keyboard Sound Test</a></li>
             <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/stock-keyword-checker/">Stock Keyword Checker</a></li>
             <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+            <li><a href="/tools/ar-glasses-text-test/">AR Glasses Text Test</a></li>
           </ul>
         </div>
       </div>
@@ -267,6 +270,7 @@
         <p class="tool-status" id="status" aria-live="polite"></p>
         <div class="tool-result" id="result"></div>
         <p class="tool-next" data-tool-next="#result" hidden>For the revision itself, <a data-track="tool_next" data-track-meta="latex-diff" href="/tools/paper-review/revision/">Revision Review</a> ($5) checks the revised manuscript against an earlier Paper Review. <a data-track="tool_next" data-track-meta="latex-diff" href="/tools/response-review/">Response to Reviewers</a> ($12) reads your response letter against each comment.</p>
+        <p class="tool-next" data-tool-next-error="#result" hidden>If the diff will not build here, ModernTex (a native LaTeX editor for Mac) can compare versions on your own machine. It takes a snapshot of the whole project at any point and compares any two snapshots, so there is nothing to zip or upload. <a data-track="offer_click" data-track-meta="moderntex" href="/moderntex/?utm_source=tool-latex-diff&amp;utm_medium=tool&amp;utm_campaign=moderntex&amp;utm_content=latex-diff-error-next-tool-261210">See ModernTex</a>: $19.99 once, after a free 7-day trial.</p>
         <p class="tool-privacy">Changes inside tables are shown in final form only (not marked). Files are not kept: they sit in a temporary folder on our server only while the PDF is built, then they are deleted.</p>
       </div>
 
@@ -281,7 +285,7 @@
 
       <section class="tool-faq">
         <h2>About this tool</h2>
-        <p>Project with several files, or need latexdiff options? See <a href="/guides/latexdiff-online/">latexdiff online for a multi-file project</a> for local commands.</p>
+        <p>Project with several files, or need latexdiff options? <a href="/guides/latex-track-changes/">Show changes between two LaTeX versions</a> covers running it locally.</p>
         <p>This runs <code>latexdiff</code> with table-safe defaults, then compiles the result. Added text is blue and underlined. Deleted text is red and struck through. Upload plain <code>.tex</code> files or full project <code>.zip</code> archives.</p>
         <details><summary>Are my files stored?</summary><div class="faq-body">No. Both files are written to a temporary folder on our server only while the PDF is built, then deleted.</div></details>
         <details><summary>Can I diff a project with figures?</summary><div class="faq-body">Yes. Zip each version with main.tex at the root and upload the .zip files. The new version's assets (figures, styles) are used for compilation, so the output PDF renders correctly.</div></details>

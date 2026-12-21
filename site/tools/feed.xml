@@ -5,8 +5,36 @@
   <link href="https://purplelink.llc/tools/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/tools/"/>
   <id>https://purplelink.llc/tools/</id>
-  <updated>2026-12-09T12:00:00Z</updated>
+  <updated>2026-12-17T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>AR Glasses Text Test</title>
+    <link href="https://purplelink.llc/tools/ar-glasses-text-test/"/>
+    <id>https://purplelink.llc/tools/ar-glasses-text-test/</id>
+    <updated>2026-12-17T12:00:00Z</updated>
+    <summary>A full-screen test page for judging text clarity on XREAL, VITURE or RayNeo glasses used as a Mac display: text sizes and weights, contrast steps, one-pixel lines and edge markers, on black or other backgrounds. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Stock Keyword Checker</title>
+    <link href="https://purplelink.llc/tools/stock-keyword-checker/"/>
+    <id>https://purplelink.llc/tools/stock-keyword-checker/</id>
+    <updated>2026-12-17T12:00:00Z</updated>
+    <summary>Paste a stock photo title and keywords and see what Adobe Stock or Shutterstock states and what this page only suspects: count, title length, repeats, plurals, order and symbols. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Keyboard Sound Test</title>
+    <link href="https://purplelink.llc/tools/keyboard-sound-test/"/>
+    <id>https://purplelink.llc/tools/keyboard-sound-test/</id>
+    <updated>2026-12-17T12:00:00Z</updated>
+    <summary>Type in a box and hear four keyboard sounds (clicky, tactile, linear, soft) made in your browser. Sound is off until you turn it on, and nothing you type is stored.</summary>
+  </entry>
+  <entry>
+    <title>Wording Review</title>
+    <link href="https://purplelink.llc/tools/wording-review/"/>
+    <id>https://purplelink.llc/tools/wording-review/</id>
+    <updated>2026-12-12T12:00:00Z</updated>
+    <summary>Paste a draft or open a Word or LaTeX file and see each phrase that reads like a chatbot wrote it, counted per 1,000 words with a fix for each. Your text stays in your browser.</summary>
+  </entry>
   <entry>
     <title>PDF Citation Generator</title>
     <link href="https://purplelink.llc/tools/pdf-citation-generator/"/>
@@ -398,13 +426,6 @@
     <id>https://purplelink.llc/tools/equation-renderer/</id>
     <updated>2026-09-24T12:00:00Z</updated>
     <summary>Free online LaTeX equation renderer. Paste any LaTeX math and download a high-resolution PNG. Powered by pdfLaTeX. No sign-up, nothing stored.</summary>
-  </entry>
-  <entry>
-    <title>Cover Letter Generator</title>
-    <link href="https://purplelink.llc/tools/cover-letter/"/>
-    <id>https://purplelink.llc/tools/cover-letter/</id>
-    <updated>2026-09-24T12:00:00Z</updated>
-    <summary>Turn your abstract and the target journal into a first-pass cover letter that you edit and sign. $2 per letter. Calibrated tone, no hype.</summary>
   </entry>
   <entry>
     <title>Abstract Checker</title>

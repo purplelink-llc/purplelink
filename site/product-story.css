@@ -1,0 +1,48 @@
+/* Product pages with their own story and look (docs/designs/product-page-stories.md).
+
+   <main data-story="<product>"> redefines the accent tokens for everything inside it: buttons, links, focus
+   rings, tints, the hero glow. Header and footer sit outside <main> and keep the site purple. Every accent is
+   checked for WCAG AA in both themes by site-tests/test_product_stories.py (button label on fill, link on
+   --bg), so add a product here only with its values in that test. Dark is the default; light is opt-in. */
+
+/* ModernTex: brass, from the app's cream and ink editor */
+main[data-story="moderntex"] {
+  --purple:        oklch(50% 0.11 70);
+  --purple-dim:    oklch(56% 0.09 70);
+  --purple-light:  oklch(93% 0.04 75);
+  --purple-xlight: oklch(96% 0.02 75);
+}
+:root:not([data-theme="light"]) main[data-story="moderntex"] {
+  --purple:        oklch(78% 0.12 75);
+  --purple-dim:    oklch(70% 0.11 75);
+  --purple-light:  oklch(34% 0.05 70);
+  --purple-xlight: oklch(26% 0.03 70);
+}
+
+/* Hero render: a transparent image of the app on a device, no window frame */
+.story-hero picture { display: block; }
+.story-hero img { display: block; width: 100%; height: auto; }
+.story-hero figcaption { text-align: center; }
+@media (min-width: 1100px) {
+  /* The copy column is tall (price, proof lines, forms); keep the scene beside the name, not at its middle. */
+  .app-hero:has(.story-hero) .story-hero {
+    align-self: start;
+    position: sticky;
+    top: 96px;
+    margin-right: clamp(-48px, -3vw, 0px);
+  }
+}
+
+/* "On this page" line under the hero */
+.story-onpage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 24px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+.story-onpage a { color: var(--muted); text-decoration: none; }
+.story-onpage a:hover,
+.story-onpage a:focus-visible { color: var(--purple); text-decoration: underline; }

@@ -27,14 +27,10 @@
       "@type": "Article",
       "headline": "Overleaf version history on the free plan (24 hours)",
       "description": "Overleaf's free plan shows the last 24 hours of edits plus labelled versions. Full history is a paid feature. How to keep your own snapshots and compare them.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-27",
-      "dateModified": "2026-11-27",
+      "dateModified": "2026-12-14",
       "image": "https://purplelink.llc/assets/og/cards/guides-overleaf-version-history-free-plan.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/overleaf-version-history-free-plan/"
     },
@@ -178,7 +174,7 @@
 
         <h2 id="local">History on your own machine</h2>
         <p>On your own computer, history has no time limit. If you know Git, run <code>git init</code> in the unzipped project folder and commit after each work session. Git is free, runs locally and does not need Overleaf's paid Git integration.</p>
-        <p>ModernTex is my option if you would rather not use Git. It keeps revision snapshots you take at any point (before a revision, after peer review, before resubmission) and compares any two of them in a diff. It costs $19.99 once after a free 7-day trial and needs macOS 14 or later. It is a single-user app, so keep Overleaf for any draft several people type in at once. The <a href="/guides/best-mac-latex-editors/">LaTeX editor for Mac</a> comparison covers the free editors as well.</p>
+        <p>ModernTex is my option if you would rather not use Git. It keeps revision snapshots you take at any point (before a revision, after peer review, before resubmission) and compares any two of them in a diff. It costs $19.99 once after a free 7-day trial and needs macOS 14 or later. It has no real-time co-editing (Get Changes and Send Changes sync with a co-author), so keep Overleaf for any draft several people type in at once. The <a href="/guides/best-mac-latex-editors/">LaTeX editor for Mac</a> comparison covers the free editors as well.</p>
 
         <h2 id="last-checked">Last checked</h2>
         <p>November 27, 2026. If Overleaf's history rules have changed, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
@@ -209,9 +205,9 @@
         <h2>Related tools and guides</h2>
         <ul>
           <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+          <li><a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac: offline LaTeX editors</a></li>
           <li><a href="/guides/latex-track-changes/">Show changes between two LaTeX versions</a></li>
           <li><a href="/guides/overleaf-git-sync-free-plan/">Overleaf Git and GitHub sync on the free plan</a></li>
-          <li><a href="/guides/overleaf-collaborator-limit/">Overleaf collaborator limit on the free plan</a></li>
           <li><a href="/guides/best-mac-latex-editors/">LaTeX editor for Mac: the options compared</a></li>
         </ul>
       </nav>

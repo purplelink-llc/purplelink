@@ -74,13 +74,18 @@ import { recordRevocation, clearDispute, paymentIntentOf, revocationFor } from "
 import { handleExpired, markBought, STORE as RECOVERY_STORE } from "../lib/checkout-recovery.mjs";
 import { sendRedditPurchase } from "../lib/reddit-capi.mjs";
 import { issueCode, markUsed, crossSellOffer, expiryText, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
+import { markUpgradeUsed, STORE as UPGRADE_STORE } from "../lib/suite-upgrade.mjs";
 import { registerBuyer, saveReferral, referralText } from "../lib/referrals.mjs";
+import { readBodyText } from "../lib/body.mjs";
 import { currentSecretKey, runWithAccount, setRequestAccount, webhookSecrets } from "../lib/stripe-account.mjs";
-import { enrollBuyer, FOLLOWUP_SUPPRESSED_STORE, NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE } from "../lib/newsletter.mjs";
+import {
+  enrollBuyer, FOLLOWUP_SUPPRESSED_STORE, NEWSLETTER_STORE, NEWSLETTER_UNSUB_STORE, newsletterOptinOffer,
+} from "../lib/newsletter.mjs";
 
 /**
  * Newsletter enrollment for a paid order (netlify/lib/newsletter.mjs decides who qualifies). Best effort: it never
- * throws, never changes the response, and logs the outcome code only, never the address.
+ * throws, never changes the response, and logs the outcome code only, never the address. Returns that code ("error"
+ * when it failed), so the purchase email can offer an opt-in link to a buyer the purchase did not add.
  */
 async function newsletterEnroll(session, product) {
   try {
@@ -88,8 +93,10 @@ async function newsletterEnroll(session, product) {
       list: getStore(NEWSLETTER_STORE), unsub: getStore(NEWSLETTER_UNSUB_STORE), followup: getStore(FOLLOWUP_SUPPRESSED_STORE),
     }, { NEWSLETTER_BUYER_OPTOUT: Netlify.env.get("NEWSLETTER_BUYER_OPTOUT") });
     console.log("newsletter enroll", r);
+    return r;
   } catch (_) {
     console.error("newsletter enroll failed");
+    return "error";
   }
 }
 
@@ -140,6 +147,7 @@ const MODAL_LIFECYCLE_URL =
 const LIFECYCLE_PRODUCTS = new Set(["moderntex"]);
 const MODAL_BASE = "https://ben-ampel--purplelink-latextools-web.modal.run";
 const ANNUAL_PRODUCT = "paper-review-annual";
+export const MAX_WEBHOOK_BYTES = 1024 * 1024;
 // Lab plans: subscriptions owned by Modal (backend lab routes). Checkout stamps metadata.product on the session and on
 // the subscription (subscription_data[metadata][product]).
 export const LAB_PRODUCTS = new Set(["lab-monthly", "lab-annual", "lab-plus-monthly", "lab-plus-annual"]);
@@ -147,7 +155,7 @@ export const LAB_PRODUCTS = new Set(["lab-monthly", "lab-annual", "lab-plus-mont
 const ORDER_PRODUCTS = new Set([
   "paper-review-standard", "paper-review-journal", "paper-review-deep", "paper-review-pack-5", "paper-review-pack-20",
   "cover-letter", "anonymity-check", "journal-check", "citation-gap", "revision-review", "response-review",
-  "response-draft", "publication-pack", "resume-review",
+  "response-draft", "publication-pack", "resume-review", "prose-review", "prose-review-long",
 ]);
 const RESEND_API_URL = "https://api.resend.com/emails";
 // The delivery dedupe key is written before the buyer's email goes out (a second send would mint a second license
@@ -155,6 +163,10 @@ const RESEND_API_URL = "https://api.resend.com/emails";
 // A timeout turns the hang into an ordinary failure, which alerts the operator with the link to send by hand.
 const RESEND_TIMEOUT_MS = 6000;
 const ALERT_TIMEOUT_MS = 3000;
+// A Modal call that never answers would hold the function until the platform kills it: Stripe sees a bare timeout and
+// no operator alert fires. Past this the call fails like any other Modal error (alert + 502, Stripe retries; Modal's
+// register is idempotent per session). Under the 60 s function limit, over a Modal cold start.
+const MODAL_TIMEOUT_MS = 25_000;
 // Delivery marker states. The dedupe key holds "pending:<iso>" while a delivery runs and "done:<iso>" after it (older
 // keys hold a bare ISO date and count as done). A function killed mid-delivery leaves "pending"; Stripe then retries
 // (it got no 2xx), and the retry alerts the operator instead of silently answering "duplicate". Nothing is re-sent, so
@@ -204,6 +216,8 @@ const PURPLELINK_PRODUCTS = new Set([
   "response-draft",
   "publication-pack",
   "resume-review",
+  "prose-review",
+  "prose-review-long",
   "digest-monthly",
   "digest-annual",
 ]);
@@ -219,6 +233,7 @@ export const BLOB_DELIVERED_PRODUCTS = new Map([
   ["kit-monetization",  { name: "The Monetization Stack kit",        successPath: "/kits/success/" }],
   ["kit-bundle",        { name: "the kit bundle",                    successPath: "/kits/success/" }],
   ["kit-clip",          { name: "The Clip Pipeline kit",             successPath: "/kits/success/" }],
+  ["kit-social",        { name: "The Agent Posting Playbook kit",    successPath: "/kits/success/" }],
   ["moderntex",         { name: "ModernTex for macOS",               successPath: "/moderntex/success/" }],
   ["moderntex-seats",   { name: "ModernTex for macOS (license seats)",   successPath: "/moderntex/success/" }],
   ["outbound-veil",     { name: "Outbound Veil for macOS",           successPath: "/outbound-veil/success/" }],
@@ -229,15 +244,19 @@ export const BLOB_DELIVERED_PRODUCTS = new Map([
   ["lenses",            { name: "Lenses for macOS",                  successPath: "/lenses/success/" }],
   ["nee",          { name: "Née for macOS",                successPath: "/nee/success/" }],
   ["modernpaper",       { name: "ModernPaper for macOS",          successPath: "/modernpaper/success/" }],
+  // Vitae for macOS: 7-day trial from first launch, then $24.99 once. Nothing is downloaded from here (the trial is the free
+  // download at /vitae/download); the success page and this email deliver the lifetime key from vitae-license.mjs.
+  ["vitae",             { name: "Vitae for macOS",                   successPath: "/vitae/plus/success/" }],
   ["panely",          { name: "Panely for macOS",                successPath: "/panely/success/" }],
   ["summonly",          { name: "Summonly for macOS",                successPath: "/summonly/success/" }],
-  // Mac Suite: ModernTex + Outbound Veil + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae Plus for life. /suite/success/
-  // lists all eleven downloads and asks vitae-license.mjs for the lifetime Vitae Plus key.
+  // Mac Suite: ModernTex + Outbound Veil + Legroom + Keyfeel + Tapefolio + Panely + Summonly + Née + Lenses + ModernPaper + Vitae for life. /suite/success/
+  // lists all eleven downloads and asks vitae-license.mjs for the lifetime Vitae key.
   ["app-suite",         { name: "the Purplelink Mac Suite",          successPath: "/suite/success/" }],
   // Custom bundles: any 2 or any 3 of the eleven Suite parts, one fixed price (netlify/lib/bundles.mjs). The same page
   // lists only the chosen parts; each download function and vitae-license.mjs read metadata.apps back.
   ["bundle-2",          { name: "the Purplelink Mac Suite custom bundle", successPath: "/suite/success/" }],
   ["bundle-3",          { name: "the Purplelink Mac Suite custom bundle", successPath: "/suite/success/" }],
+  ["bundle-4",          { name: "the Purplelink Mac Suite custom bundle", successPath: "/suite/success/" }],
   ["sheet-submission",  { name: "the Journal Submission & R&R Tracker", successPath: "/sheets/success/" }],
   ["sheet-tenure",      { name: "the Tenure & Promotion Dossier Tracker", successPath: "/sheets/success/" }],
   ["sheet-jobmarket",   { name: "the Academic Job Market Tracker", successPath: "/sheets/success/" }],
@@ -359,6 +378,7 @@ async function postModal(path, body, backendSecret) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-webhook-secret": backendSecret },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(MODAL_TIMEOUT_MS),
     });
     const text = await r.text().catch(() => "");
     return { ok: r.ok, status: r.status, text };
@@ -630,7 +650,7 @@ export function paperReviewOffer(productKey, nowMs = Date.now()) {
 // Stop rule: no calendar sale by December 10 means this line comes out early.
 export const CALENDAR_LINE_LAST_DAY_MS = Date.UTC(2027, 0, 15, 23, 59, 59);
 const CALENDAR_LINE_PRODUCTS = new Set(["moderntex", "moderntex-seats", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee",
-  "panely", "summonly", "app-suite", "bundle-2", "bundle-3"]);
+  "panely", "summonly", "app-suite", "bundle-2", "bundle-3", "bundle-4"]);
 
 export function calendarOffer(productKey, nowMs = Date.now()) {
   if (!CALENDAR_LINE_PRODUCTS.has(productKey) || nowMs > CALENDAR_LINE_LAST_DAY_MS) return { text: "", html: "" };
@@ -652,13 +672,14 @@ export function calendarOffer(productKey, nowMs = Date.now()) {
  * paid buyer with neither the page nor the email is exactly what the alert
  * exists for.
  */
-async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = "", addons = "", buyerCode = null, referralLink = "" } = {}) {
+async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = "", addons = "", buyerCode = null, referralLink = "", newsletter = "" } = {}) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
   const entry = BLOB_DELIVERED_PRODUCTS.get(productKey);
   if (!apiKey || !to || !entry) {
     if (!apiKey && to) console.error(`stripe-webhook: RESEND_API_KEY unset, download email not sent for session ${sessionId}`);
     return false;
   }
+  if (productKey === "vitae") return emailVitaePurchase(to, sessionId, apiKey, { buyerCode, referralLink, newsletter });
   const link = `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}`;
   // Every app that needs a key: each runs free for 7 days from first launch, then a license key unlocks it
   // for good, offline, no account. A signing failure (missing secret, transient error) must not block the
@@ -703,15 +724,19 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
   const xsOffer = crossSellOffer(buyerCode);
   const refOffer = referralText(referralLink);
   if (refOffer.text) refOffer.text += "\n\n";
+  // Buyers the purchase did not put on the newsletter (Managed Payments hides the notice; opt-out not allowed where
+  // they live) get one line with a signed opt-in link. Never breaks the email.
+  let nlOffer = { text: "", html: "" };
+  try { nlOffer = newsletterOptinOffer(to, Netlify.env.get("SUBSCRIBE_SECRET"), newsletter); } catch (_) { /* no line */ }
   const reviewHtmlBlock = reviewApp ? `<p>${reviewAsk}</p>` : "";
   // Mac Suite: say what is on the page, since one link carries six things.
   const suiteText = isSuite
-    ? `That page has eleven things: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae Plus key ` +
-      `(for life; in Vitae open Settings, then Vitae Plus, paste it and click Activate). Vitae itself is a free download from the same page.\n\n`
+    ? `That page has eleven things: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key ` +
+      `(for life; in Vitae open Settings, then License, paste it and click Activate). the Vitae app is a download from the same page.\n\n`
     : "";
   const suiteHtml = isSuite
-    ? `<p>That page has eleven things: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae Plus key ` +
-      `(for life; in Vitae open Settings, then Vitae Plus, paste it and click Activate). Vitae itself is a free download from the same page.</p>`
+    ? `<p>That page has eleven things: the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads, and your Vitae key ` +
+      `(for life; in Vitae open Settings, then License, paste it and click Activate). the Vitae app is a download from the same page.</p>`
     : "";
   // Custom bundle: name the chosen parts, and say that the page lists those and nothing else.
   const bundleVitae = bundleParts.includes("vitae-plus");
@@ -719,7 +744,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
   const bundleLine = isBundle && bundleParts.length
     ? `Your bundle: ${partsSentence(bundleParts)}. That page has ` +
       (bundleApps.length ? `the ${partsSentence(bundleApps)} download${bundleApps.length > 1 ? "s" : ""}` : "") +
-      (bundleVitae ? `${bundleApps.length ? " and " : ""}your lifetime Vitae Plus key (in Vitae open Settings, then Vitae Plus, paste it and click Activate; Vitae itself is a free download from the same page)` : "") +
+      (bundleVitae ? `${bundleApps.length ? " and " : ""}your lifetime Vitae key (in Vitae open Settings, then License, paste it and click Activate; the Vitae app is a download from the same page)` : "") +
       "."
     : "";
   // A second app added at checkout (25% off): say so once, and that the page carries both.
@@ -853,6 +878,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
     calOffer.text +
     xsOffer.text +
     refOffer.text +
+    nlOffer.text +
     `Purplelink LLC, Atlanta, Georgia`;
   const html =
     `<p>Thanks for buying ${entry.name}.</p>` +
@@ -877,6 +903,7 @@ async function emailDownloadLink(to, sessionId, productKey, { seats = 0, apps = 
     calOffer.html +
     xsOffer.html +
     refOffer.html +
+    nlOffer.html +
     `<p>Purplelink LLC, Atlanta, Georgia</p>`;
   try {
     const resp = await fetch(RESEND_API_URL, {
@@ -957,6 +984,61 @@ async function emailVitaePlusLink(to, sessionId) {
   return false;
 }
 
+/**
+ * Email a Vitae buyer (one-time $24.99) the page with the lifetime key and the recovery page. Same bearer-token link as
+ * the old Vitae Plus email: vitae-license.mjs re-checks payment and refunds every time the page asks for the key, so
+ * the link is safe to keep. The key itself is not in the email (it is signed on request, like the Suite's Vitae key).
+ * Never throws; a failed send alerts the operator, because a paid buyer with neither page nor email is what the alert is for.
+ */
+async function emailVitaePurchase(to, sessionId, apiKey, { buyerCode = null, referralLink = "", newsletter = "" } = {}) {
+  const link = `${SITE_ORIGIN}/vitae/plus/success/?session_id=${encodeURIComponent(sessionId)}`;
+  const recover = `${SITE_ORIGIN}/vitae/plus/recover/`;
+  // The same closing offers every other purchase email carries (the buyer's cross-sell code was issued for this order, so it
+  // must reach them), each of which never breaks the email.
+  const xsOffer = crossSellOffer(buyerCode);
+  const refOffer = referralText(referralLink);
+  if (refOffer.text) refOffer.text += "\n\n";
+  let nlOffer = { text: "", html: "" };
+  try { nlOffer = newsletterOptinOffer(to, Netlify.env.get("SUBSCRIBE_SECRET"), newsletter); } catch (_) { /* no line */ }
+  const text =
+    `Thanks for buying Vitae.\n\n` +
+    `Your license key is on this page, and the page gives you the key whenever you open it:\n${link}\n\n` +
+    `In Vitae, open Settings, then License, paste the key and click Activate. ` +
+    `It unlocks Vitae for good, with all future updates. No account, and it works offline.\n\n` +
+    `Lost the key later, or moving to a new Mac? Ask for it again at ${recover}\n\n` +
+    `Questions: reply to this email.\n\n` +
+    xsOffer.text +
+    refOffer.text +
+    nlOffer.text +
+    `Purplelink LLC, Atlanta, Georgia`;
+  const html =
+    `<p>Thanks for buying Vitae.</p>` +
+    `<p><a href="${link}">Open the page with your license key</a>. It gives you the key whenever you open it.</p>` +
+    `<p>In Vitae, open Settings, then License, paste the key and click Activate. ` +
+    `It unlocks Vitae for good, with all future updates. No account, and it works offline.</p>` +
+    `<p>Lost the key later, or moving to a new Mac? <a href="${recover}">Ask for it again</a>.</p>` +
+    `<p>Questions: reply to this email.</p>` +
+    xsOffer.html +
+    refOffer.html +
+    nlOffer.html +
+    `<p>Purplelink LLC, Atlanta, Georgia</p>`;
+  try {
+    const resp = await fetch(RESEND_API_URL, {
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({ from: ORDER_FROM_ADDRESS, reply_to: ORDER_REPLY_TO, to: [to], subject: "Your Vitae license key", text, html }),
+    });
+    if (resp.ok) return true;
+    await alertOperator("Download email failed for a paid order",
+      `session_id=${sessionId}\nproduct=vitae\nemail=${to}\nresend_status=${resp.status}\nSend the buyer this link by hand: ${link}`);
+  } catch (err) {
+    await alertOperator("Download email failed for a paid order",
+      `session_id=${sessionId}\nproduct=vitae\nemail=${to}\nerror=${String(err)}\nSend the buyer this link by hand: ${link}`);
+  }
+  return false;
+}
+
 /** Email a live-sheet subscriber their setup page. Same contract as the other senders. */
 async function emailLiveSetupLink(to, sessionId, productKey) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
@@ -996,10 +1078,32 @@ async function emailLiveSetupLink(to, sessionId, productKey) {
 }
 
 export default function handler(request, context) {
-  return runWithAccount(() => handleStripeEvent(request, context));
+  return runWithAccount(async () => {
+    const trace = {};
+    try {
+      return await handleStripeEvent(request, context, trace);
+    } catch (err) {
+      // An unexpected throw (a Blobs write, a parse) used to end as a bare 500 with no alert. Stripe still retries, but a
+      // paid buyer stuck behind a lasting fault must reach the operator. Only paid-checkout events, to keep this quiet.
+      console.error("stripe-webhook: unhandled error:", String(err).slice(0, 200));
+      if (trace.sessionId) {
+        await alertOperator("Webhook error while delivering a paid session",
+          `session_id=${trace.sessionId}\nproduct=${trace.product || ""}\nevent=${trace.type}\nerror=${String(err).slice(0, 200)}\n\n` +
+            `Stripe will retry this webhook. If it keeps failing, this buyer must be delivered by hand.`);
+      }
+      return jsonResponse(500, { error: "internal_error" });
+    }
+  });
 }
 
-async function handleStripeEvent(request, context) {
+// A paid buyer with no email address cannot be emailed; say so instead of finishing silently.
+async function alertNoBuyerEmail(sessionId, product, link = "") {
+  await alertOperator("Paid order has no buyer email",
+    `session_id=${sessionId}\nproduct=${product}\n\nStripe gave no email address, so nothing was sent.` +
+      (link ? ` The buyer's page, to send by hand: ${link}` : " Find the address in the Stripe dashboard and deliver by hand."));
+}
+
+async function handleStripeEvent(request, context, trace = {}) {
   if (request.method !== "POST") {
     return jsonResponse(405, { error: "method_not_allowed" });
   }
@@ -1015,7 +1119,13 @@ async function handleStripeEvent(request, context) {
   }
 
   // Stripe signature verification requires the raw request body.
-  const rawBody = await request.text();
+  // Capped before the signature check so an unsigned caller cannot make this buffer a multi-megabyte body.
+  // Real events are tens of KB; 1 MB leaves a wide margin. Stripe retries a 413, and the cap is logged.
+  const rawBody = await readBodyText(request, MAX_WEBHOOK_BYTES);
+  if (rawBody === null) {
+    console.error("stripe-webhook: body over the size cap, refused");
+    return jsonResponse(413, { error: "too_large" });
+  }
   const signature = request.headers.get("stripe-signature");
   const verified = stripeSecrets.find((s) => verifyStripeSignature(rawBody, signature, s.secret));
   if (!verified) {
@@ -1281,6 +1391,7 @@ async function handleStripeEvent(request, context) {
   // Checked before payment_status: a checkout that starts a free trial completes
   // with payment_status "no_payment_required", and it is still ours.
   const sessionProduct = (session.metadata && session.metadata.product) || "";
+  trace.sessionId = session.id; trace.product = sessionProduct; trace.type = event.type;
   // Vitae Plus and live sheets email on the completed event (status "complete" even when unpaid); never email twice.
   if (asyncPaid && (sessionProduct.startsWith(VITAE_PLUS_PREFIX) || LIVE_PRODUCTS.has(sessionProduct))) {
     return jsonResponse(200, { status: "async_payment_acknowledged", product: sessionProduct });
@@ -1289,6 +1400,7 @@ async function handleStripeEvent(request, context) {
     console.log("stripe-webhook: vitae plus checkout completed", sessionProduct, session.payment_status);
     const to = (session.customer_details && session.customer_details.email) || session.customer_email || "";
     const emailed = session.status === "complete" && to ? await emailVitaePlusLink(to, session.id) : false;
+    if (session.status === "complete" && !to) await alertNoBuyerEmail(session.id, sessionProduct);
     return jsonResponse(200, { status: "vitae_plus_acknowledged", product: sessionProduct, emailed });
   }
   if (LIVE_PRODUCTS.has(sessionProduct)) {
@@ -1300,6 +1412,7 @@ async function handleStripeEvent(request, context) {
     }
     await dedupeStore.set(dedupeKey, new Date().toISOString());
     const emailed = session.status === "complete" && to ? await emailLiveSetupLink(to, session.id, sessionProduct) : false;
+    if (session.status === "complete" && !to) await alertNoBuyerEmail(session.id, sessionProduct);
     return jsonResponse(200, { status: "live_sheet_acknowledged", product: sessionProduct, emailed });
   }
   // A 100%-off promotion code (early-reviewer and test codes) completes the session with payment_status
@@ -1309,6 +1422,19 @@ async function handleStripeEvent(request, context) {
     session.status === "complete" && (session.amount_total || 0) === 0;
   if (session.payment_status !== "paid" && !freeOrder) {
     return jsonResponse(200, { status: "not_paid", payment_status: session.payment_status });
+  }
+
+  // A paid ModernTex-owner Suite upgrade uses up its key (netlify/lib/suite-upgrade.mjs), before any delivery step can
+  // return early. It never blocks delivery; a second paid use of one key, or a store failure, goes to the operator.
+  if (session.metadata && session.metadata.upgrade_key_hash) {
+    try {
+      const r = await markUpgradeUsed(getStore(UPGRADE_STORE), session);
+      if (r === "duplicate") {
+        await alertOperator("Suite upgrade key paid twice", `session_id=${session.id}\nkey_hash=${session.metadata.upgrade_key_hash}\nThe same ModernTex key already paid for an upgrade in another session. Refund this session if it was not intended.`);
+      }
+    } catch (err) {
+      await alertOperator("Suite upgrade key not recorded", `session_id=${session.id}\nkey_hash=${session.metadata.upgrade_key_hash}\nerror=${String(err?.message || err).slice(0, 160)}\nThe key could be used again; record it by hand in Blobs store suite-upgrades.`);
+    }
   }
 
   const sessionId = session.id;
@@ -1396,10 +1522,14 @@ async function handleStripeEvent(request, context) {
     const deliverMeta = deliverSession.metadata || {};
     // A buyer who later lets another checkout expire must not get a "you did not finish" email.
     try { await markBought(getStore(RECOVERY_STORE), rawProduct, email, entitledParts(rawProduct, deliverMeta)); } catch (_) { /* best effort */ }
-    await newsletterEnroll(session, rawProduct);
+    const enrolled = await newsletterEnroll(session, rawProduct);
     const buyerCode = await buyerCodeFor(deliverSession, rawProduct, email);
     const ref = await referralFor(session, rawProduct, email, backendSecret);
-    const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "" });
+    const emailed = await emailDownloadLink(email, sessionId, rawProduct, { seats: parseInt(session.metadata?.seats || "0", 10) || 0, apps: session.metadata?.apps || "", addons: deliverMeta.addons || "", buyerCode, referralLink: ref?.link || "", newsletter: enrolled });
+    if (!email) {
+      const entry = BLOB_DELIVERED_PRODUCTS.get(rawProduct);
+      await alertNoBuyerEmail(sessionId, rawProduct, entry ? `${SITE_ORIGIN}${entry.successPath}?session_id=${encodeURIComponent(sessionId)}` : "");
+    }
     await finishDelivery(dedupeStore, dedupeKey);
     if (LIFECYCLE_PRODUCTS.has(rawProduct) && email) {
       // Day-3 tips and a day-21 note, sent by the backend's daily sweep with
@@ -1532,6 +1662,7 @@ async function handleStripeEvent(request, context) {
   let registerResp;
   try {
     registerResp = await fetch(MODAL_REGISTER_URL, {
+      signal: AbortSignal.timeout(MODAL_TIMEOUT_MS),
       method: "POST",
       headers: {
         "Content-Type": "application/json",

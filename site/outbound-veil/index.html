@@ -48,7 +48,7 @@
           "softwareVersion": "1.9.0",
           "operatingSystem": "macOS 14+",
           "url": "https://purplelink.llc/outbound-veil/",
-          "description": "Outbound Veil is a Mac menu-bar app that checks what you type for personal information before you send it. The checking runs on your Mac, nothing you type is stored or sent, and the app has no analytics.",
+          "description": "Outbound Veil is a Mac menu-bar app that checks what you type for personal information before you send it. The checking runs on your Mac, nothing you type is stored or sent, and the app has no analytics apart from the anonymous trial counts.",
           "screenshot": "https://purplelink.llc/assets/outbound-veil-screens/marked.webp",
           "softwareRequirements": "macOS 14 (Sonoma) or later, Apple silicon or Intel.",
           "processorRequirements": "Apple silicon or Intel",
@@ -57,7 +57,7 @@
             "Shows a badge when it finds something",
             "Redact or ignore each finding",
             "Optional send hold in apps you choose",
-            "Runs on your Mac with no accounts and no analytics"
+            "Runs on your Mac with no accounts and no analytics apart from anonymous trial counts"
           ],
           "offers": {
             "@type": "Offer",
@@ -66,11 +66,11 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/outbound-veil/",
             "category": "One-time purchase, updates included",
-            "seller": { "@id": "https://purplelink.llc/#organization" },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 14, "returnFees": "https://schema.org/FreeReturn", "refundType": "https://schema.org/FullRefund" }
           },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
-          "creator":   { "@id": "https://purplelink.llc/about/#person" }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator":   { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "VideoObject",
@@ -98,7 +98,7 @@
             {
               "@type": "Question",
               "name": "Does it send what I type anywhere?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. What you type is checked on your Mac. Nothing you type is stored or sent, and the app has no analytics. Apart from the download itself, the only network use is the check for a new version." }
+              "acceptedAnswer": { "@type": "Answer", "text": "No. What you type is checked on your Mac. Nothing you type is stored or sent, and the app has no analytics apart from the anonymous trial counts. Apart from the download itself and those counts, the only network use is the check for a new version." }
             },
             {
               "@type": "Question",
@@ -189,7 +189,8 @@
           <p class="trial-remind-note"><a href="/.netlify/functions/outbound-veil-download?trial=1" data-s2m-anyway>Download the disk image here anyway</a> · <a href="/privacy/#send-to-mac">Privacy</a></p>
         </form>
         <!-- send-to-mac:end -->
-        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=outbound-veil#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 20% on both, or any third for 30% off all three; four or more get 30% off, capped at the Suite price. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=outbound-veil#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with Tapefolio in the <a href="/products/?set=private-ai&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=outbound-veil-private-ai" data-track="home_cta" data-track-meta="pairs-outbound-veil-private-ai">Private AI set</a>, 20% off both.</p><!-- pairs-well:end -->
         <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase. Updates are included forever.</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <form class="trial-remind" data-ov-trial-signup hidden novalidate>
@@ -203,9 +204,12 @@
           <p class="trial-remind-note"><a class="tool-offer-link" href="/outbound-veil/start/">Or open the setup guide now</a></p>
           <p class="trial-remind-note" data-ov-trial-status aria-live="polite">Optional. Two emails, then nothing, each with an unsubscribe link. Your address is deleted once the second is sent.</p>
         </form>
-        <p class="waitlist-fine-print">The trial is the full app for seven days from first launch, with no account. After that the app asks for a license key. Buying is a single $29.99 payment, and the key goes into the copy you already have. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). Version 1.9.0 · 35 MB disk image · macOS 14 or later, Apple silicon and Intel. <a href="/outbound-veil/start/">First ten minutes: install, Accessibility and your first check</a>. Buying for several Macs? See <a href="/outbound-veil/organizations/">Outbound Veil for organizations</a>.</p>
-        <p class="waitlist-fine-print">If you installed version 1.0.0 or 1.0.1, the app cannot update itself. Download the current version once from this page; updates work from then on.</p>
-          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=outbound-veil-buy">Mac Suite</a>: Outbound Veil, ModernTex, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once.</p>
+        <details class="hero-fine">
+          <summary>Trial, license, refunds and requirements</summary>
+          <p class="waitlist-fine-print">The trial is the full app for seven days from first launch, with no account. After that the app asks for a license key. Buying is a single $29.99 payment, and the key goes into the copy you already have. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). Version 1.9.0 · 35 MB disk image · macOS 14 or later, Apple silicon and Intel. <a href="/outbound-veil/start/">First ten minutes: install, Accessibility and your first check</a>. Buying for several Macs? See <a href="/outbound-veil/organizations/">Outbound Veil for organizations</a>.</p>
+          <p class="waitlist-fine-print">If you installed version 1.0.0 or 1.0.1, the app cannot update itself. Download the current version once from this page; updates work from then on.</p>
+            <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=outbound-veil-buy">Mac Suite</a>: Outbound Veil, ModernTex, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
+        </details>
       </div>
       <figure class="app-hero-window">
         <div class="frame-soft hero-media" data-motion="video">
@@ -323,7 +327,7 @@
       <p class="specs-more">Some apps do not expose their text fields to macOS, and Outbound Veil cannot read those. The menu bar says so when it happens. In Apple Mail it reads the body of a new message and highlights what it finds, and you edit those details by hand; it never rewrites a Mail message. Safari, Slack, VS Code and most other apps have not been tested yet. The <a href="/outbound-veil/works-in/">full table of apps and fields</a> says which are which, and how to check your own app during the free trial.</p>
       <h3>A Social Security number in an email</h3>
       <p class="specs-more">If you type or paste a Social Security number into a new Apple Mail message, Outbound Veil highlights it before you send, so you can take it out. In Microsoft Word, Notes, Messages and Chrome text areas you can also redact it to a placeholder. It will miss some things and it is not a compliance product.</p>
-      <p class="specs-more">Comparing it with other ways to keep personal details out of AI chats? See <a href="/guides/best-pii-redaction-tools-for-chatgpt/">the comparison of redaction tools for ChatGPT and other AI chats</a>, which says plainly where a competitor is the better choice. Using Apple Mail? See <a href="/guides/stop-sending-email-to-the-wrong-person-mac/">what Apple Mail can and cannot catch</a>.</p>
+      <p class="specs-more">Deciding what to keep out of an AI chat? See <a href="/guides/before-you-paste-client-notes-into-chatgpt/">the checklist before you paste client notes into ChatGPT or Claude</a>.</p>
     </section>
 
     <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
@@ -333,7 +337,7 @@
       <div class="features-grid">
         <div class="feature-item">
           <h3>Checked on your Mac</h3>
-          <p>What you type is checked by a model that runs on your Mac. Nothing you type is stored or sent. There are no accounts and no analytics in the app.</p>
+          <p>What you type is checked by a model that runs on your Mac. Nothing you type is stored or sent. There are no accounts in the app, and no analytics apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>.</p>
         </div>
         <div class="feature-item">
           <h3>Accessibility permission</h3>
@@ -344,7 +348,7 @@
           <p>This second permission is requested only if you turn on send hold, so the app can notice the send key. If you never use send hold, you never grant it.</p>
         </div>
       </div>
-      <p>Apart from the download itself, the only network use is the check for a new version. Details are on the <a href="/privacy/">privacy page</a>. For what Accessibility and Input Monitoring allow and how to review them, see <a href="/guides/mac-privacy-permissions-explained/">the permissions guide</a>.</p>
+      <p>Apart from the download itself and the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>, the only network use is the check for a new version. Details are on the <a href="/privacy/">privacy page</a>.</p>
     </section>
 
     <section class="specs-section" aria-labelledby="limits-h">
@@ -377,7 +381,7 @@
         </details>
         <details class="faq-item">
           <summary>Does it send what I type anywhere?</summary>
-          <div class="faq-body">No. What you type is checked on your Mac. Nothing you type is stored or sent, and the app has no analytics. Apart from the download itself, the only network use is the check for a new version.</div>
+          <div class="faq-body">No. What you type is checked on your Mac. Nothing you type is stored or sent, and the app has no analytics apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>. Apart from the download itself and those counts, the only network use is the check for a new version.</div>
         </details>
         <details class="faq-item">
           <summary>Are updates included?</summary>

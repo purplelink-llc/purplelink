@@ -1,0 +1,19 @@
+{
+ "id": "uc-long-moderntex",
+ "series": "latex-errors-long",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "If you write LaTeX on a Mac, ModernTex lists each error in plain language, steps through them one by one, and shows the full log when you want it. There is a free seven day trial."
+  }
+ ],
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}

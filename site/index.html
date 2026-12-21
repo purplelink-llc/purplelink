@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name='impact-site-verification' value='cb0c8afe-7404-41a6-8bf2-6e475a50ea25'>
+    <meta name="business-profile-verification" content="ihQ-VBCTHbCCisKCQEWbWJMdplKr-HgShpbbaEm57Jc">
     <meta name="p:domain_verify" content="3ef3a38f90b4c8e6ef3c0e8466edc69f">
     <meta name="robots" content="index, follow">
 
@@ -60,7 +61,7 @@
             "email": "ben@purplelink.llc",
             "contactType": "customer inquiries"
           },
-          "founder": { "@id": "https://purplelink.llc/about/#person" },
+          "founder": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "areaServed": "US",
           "sameAs": [
             "https://www.linkedin.com/company/purplelink-llc/",
@@ -82,7 +83,7 @@
             "itemListElement": [
               { "@type": "Offer", "price": "19.99", "priceCurrency": "USD", "url": "https://purplelink.llc/moderntex/", "itemOffered": { "@type": "SoftwareApplication", "name": "ModernTex", "operatingSystem": "macOS 14+", "applicationCategory": "DeveloperApplication" } },
               { "@type": "Offer", "price": "14", "priceCurrency": "USD", "url": "https://purplelink.llc/tools/paper-review/", "itemOffered": { "@type": "Service", "name": "Paper Review", "description": "AI pre-submission review of an academic manuscript: seven reviewer personas, a CrossRef check of every reference and a figure scan." } },
-              { "@type": "Offer", "price": "0", "priceCurrency": "USD", "url": "https://purplelink.llc/vitae/", "itemOffered": { "@type": "SoftwareApplication", "name": "Vitae", "operatingSystem": "macOS 15+", "applicationCategory": "BusinessApplication" } }
+              { "@type": "Offer", "price": "24.99", "priceCurrency": "USD", "url": "https://purplelink.llc/vitae/", "itemOffered": { "@type": "SoftwareApplication", "name": "Vitae", "operatingSystem": "macOS 15+", "applicationCategory": "BusinessApplication" } }
             ]
           }
         },
@@ -142,7 +143,7 @@
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
     <script src="/showcase.js" defer></script>
-    <script src="/ads-defer.js" defer></script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -193,6 +194,8 @@
             <li><a href="#show-haea" data-track="home_cta" data-track-meta="hero-icon-haea"><img src="/assets/home/logo-xs-haea.webp" alt="haea" width="112" height="120" decoding="async" fetchpriority="low"></a></li>
         </ul>
 
+        <p class="stage-note">Mac apps from $4.99 to $49. Each runs free for 7 days, then costs one payment, with no account and a 14-day refund.</p>
+
         <div class="stage-actions">
           <a class="btn btn-primary" href="#apps" data-track="home_cta" data-track-meta="hero-see-apps">See the apps</a>
           <a class="btn btn-ghost" href="#all-apps" data-track="home_cta" data-track-meta="hero-all-apps">All apps and prices</a>
@@ -230,7 +233,7 @@
             <a href="/tools/response-review/" data-track="home_cta" data-track-meta="suite-response">
               <span class="suite-step-when">Before you resubmit</span>
               <strong class="suite-step-name">Response Review</strong>
-              <span class="suite-step-desc">Checks your response letter against the comments, or drafts it.</span>
+              <span class="suite-step-desc">Checks your response letter against the comments, or builds a reply plan.</span>
               <span class="suite-step-price">$12 or $24</span>
             </a>
           </li>
@@ -245,7 +248,7 @@
       </section>
 
       <section id="apps" class="showcase" aria-labelledby="showcase-h">
-        <div class="showcase-head"><h2 id="showcase-h">Twelve apps, one job each.</h2><p>Scroll through them, or <a href="#all-apps">jump to the full list with prices</a>.</p></div>
+        <div class="showcase-head"><h2 id="showcase-h">One job each.</h2><p>Scroll through them, or <a href="#all-apps">jump to the full list with prices</a>.</p></div>
 
         <article class="show  show-mac" id="show-moderntex" aria-labelledby="show-moderntex-h">
           <div class="show-stage" data-tilt>
@@ -368,7 +371,7 @@
             <p class="show-kicker">Lenses &middot; AR glasses setup for Mac</p>
             <h3 id="show-lenses-h">Get the most out of your AR glasses</h3>
             <p class="show-desc">Plug them in and your Mac sets itself up. It applies a profile when the glasses connect and restores your display when they leave: sharp text, 120 Hz where the glasses offer it, and a See-Through Mode for the room around your windows.</p>
-            <p class="show-price">$4.99, no trial</p>
+            <p class="show-price">$4.99, 7-day free trial</p>
             <a class="btn btn-ghost" href="/lenses/" data-track="home_cta" data-track-meta="show-lenses">See Lenses</a>
           </div>
         </article>
@@ -381,8 +384,8 @@
           <div class="show-copy">
             <p class="show-kicker">Vitae &middot; Academic record for Mac</p>
             <h3 id="show-vitae-h">Every paper, grant, and deadline in one place</h3>
-            <p class="show-desc">Vitae keeps your submissions, grants, projects, and co-authors in one record on your Mac, with no account. Import a CV, DOIs, BibTeX, or Zotero, check what it found, and generate your CV when you need it. The app is free; Plus adds Word export, one-page CVs, and reports.</p>
-            <p class="show-price">Free app, Plus from $2.99 a month</p>
+            <p class="show-desc">Vitae keeps your submissions, grants, projects, and co-authors in one record on your Mac, with no account. Import a CV, DOIs, BibTeX, or Zotero, check what it found, and generate your CV when you need it. Free for 7 days, then $24.99 once.</p>
+            <p class="show-price">Free for 7 days, then $24.99 once</p>
             <a class="btn btn-ghost" href="/vitae/" data-track="home_cta" data-track-meta="show-vitae">See Vitae</a>
           </div>
         </article>
@@ -422,7 +425,7 @@
           <div class="show-copy">
             <p class="show-kicker">Mac Suite &middot; Eleven Mac apps</p>
             <h3 id="show-suite-h">All eleven Mac apps for $99.99</h3>
-            <p class="show-desc">ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, N&eacute;e, Lenses, ModernPaper, and Vitae Plus for life. No subscription, and updates are included. Buying fewer? Any two apps are 25% off, and any three are 40% off.</p>
+            <p class="show-desc">ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, N&eacute;e, Lenses, ModernPaper, and Vitae for life. No subscription, and updates are included. Buying fewer? Any two apps are 20% off, any three are 30% off, and four or more are 30% off up to the Suite price.</p>
             <p class="show-price">$99.99 once. Every app has a free trial or free version</p>
             <a class="btn btn-ghost" href="/suite/" data-track="home_cta" data-track-meta="show-suite">See the Mac Suite</a>
           </div>
@@ -503,7 +506,23 @@
               <span class="dock-art"><img src="/assets/dock/lenses-icon.webp" alt="" width="96" height="96" loading="lazy" decoding="async"></span>
               <strong class="dock-name">Lenses</strong>
               <span class="dock-desc">Sets up your display glasses when you plug them in.</span>
-              <span class="dock-price">$4.99, no trial</span>
+              <span class="dock-price">$4.99, 7-day free trial</span>
+            </a>
+          </li>
+          <li>
+            <a class="dock-app" href="/modernpaper/" data-track="home_cta" data-track-meta="dock-modernpaper">
+              <span class="dock-art"><img src="/assets/dock/modernpaper-icon.webp" alt="" width="96" height="96" loading="lazy" decoding="async"></span>
+              <strong class="dock-name">ModernPaper</strong>
+              <span class="dock-desc">A PDF reader for people who read papers for a living.</span>
+              <span class="dock-price">Free for 7 days, $49</span>
+            </a>
+          </li>
+          <li>
+            <a class="dock-app" href="/lenscrib/" data-track="home_cta" data-track-meta="dock-lenscrib">
+              <span class="dock-art"><img src="/assets/dock/lenscrib-icon.webp" alt="" width="96" height="96" loading="lazy" decoding="async"></span>
+              <strong class="dock-name">Lenscrib</strong>
+              <span class="dock-desc">Drafts stock photo titles and keywords on your Mac. Sold on its own.</span>
+              <span class="dock-price">Free for 7 days, $19.99</span>
             </a>
           </li>
           <li>
@@ -511,7 +530,7 @@
               <span class="dock-art"><img src="/assets/dock/vitae-icon.webp" alt="" width="96" height="96" loading="lazy" decoding="async"></span>
               <strong class="dock-name">Vitae</strong>
               <span class="dock-desc">Tracks your submissions, grants and CV, locally.</span>
-              <span class="dock-price">Free app, optional Plus from $2.99 a month</span>
+              <span class="dock-price">Free for 7 days, then $24.99 once</span>
             </a>
           </li>
           </ul>
@@ -536,8 +555,8 @@
           <li>
             <a class="dock-app dock-suite" href="/tools/response-review/" data-track="home_cta" data-track-meta="dock-response-review">
               <strong class="dock-name">Response Review</strong>
-              <span class="dock-desc">Checks or drafts your response to reviewers.</span>
-              <span class="dock-price">$12, or $24 with a draft</span>
+              <span class="dock-desc">Checks your response to reviewers, or builds a reply plan.</span>
+              <span class="dock-price">$12, or $24 with a reply plan</span>
             </a>
           </li>
           <li>
@@ -599,7 +618,7 @@
           </ul>
         </div>
 
-        <p class="stage-suite">ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, together: <a href="/suite/">the Mac Suite, $99.99 once</a>.</p>
+        <p class="stage-suite">ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, together: <a href="/suite/">the Mac Suite, $99.99 once</a>.</p>
       </section>
 
       <!-- ── The rest of the studio ─────────────────────── -->
@@ -610,7 +629,6 @@
             <h3><a href="/publication-suite/">Publication suite</a></h3>
             <p>Paper Review, Revision Review and Response Review for one paper. From $5.</p>
             <ul>
-              <li><a href="/tools/cover-letter/">Cover letter</a></li>
               <li><a href="/tools/anonymity-check/">Anonymity check</a></li>
               <li><a href="/tools/citation-gap/">Citation gap scan</a></li>
               <li><a href="/tools/resume-review/">Resume review</a></li>
@@ -632,7 +650,6 @@
             <p>How-tos for LaTeX, academic writing and Mac utilities.</p>
             <ul>
               <li><a href="/guides/best-mac-latex-editors/">LaTeX editors for Mac, tested</a></li>
-              <li><a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac</a></li>
               <li><a href="/guides/install-latex-on-mac/">Install LaTeX on a Mac</a></li>
               <li><a href="/guides/mac/">Mac utility guides</a></li>
               <li><a href="/blog/">The blog</a></li>
@@ -643,6 +660,8 @@
             <p>Free daily puzzles, new every midnight.</p>
             <ul>
               <li><a href="/games/">Play today's puzzles</a></li>
+              <li><a href="/games/chess-puzzles/">Free chess puzzles</a></li>
+              <li><a href="/games/peaklink/">Peaklink, name the mountain</a></li>
               <li><a href="https://rubblefront.com/?utm_source=purplelink&amp;utm_medium=home-links" rel="noopener">RubbleFront, our tactics game</a></li>
             </ul>
           </div>
@@ -710,8 +729,8 @@
       <section id="cost" class="section-cost" aria-labelledby="cost-h">
         <h2 id="cost-h" class="cost-title">What things cost</h2>
         <ol class="cost-ladder" data-motion="stagger">
-          <li class="cost-step"><span class="cost-price">Free</span><span class="cost-what">The <a href="/tools/">LaTeX and BibTeX tools</a>, <a href="/vitae/">Vitae</a> (optional Plus is $2.99 a month) and Scholar Utility Belt (optional Pro from $3 a month).</span></li>
-          <li class="cost-step"><span class="cost-price">$2 to $6</span><span class="cost-what">Single manuscript checks, such as <a href="/tools/anonymity-check/">Anonymity Check</a> at $2 and <a href="/tools/response-review/">Response to Reviewers</a> at $6.</span></li>
+          <li class="cost-step"><span class="cost-price">Free</span><span class="cost-what">The <a href="/tools/">LaTeX and BibTeX tools</a> and Scholar Utility Belt (optional Pro from $3 a month).</span></li>
+          <li class="cost-step"><span class="cost-price">$2 to $12</span><span class="cost-what">Single manuscript checks, such as <a href="/tools/anonymity-check/">Anonymity Check</a> at $2 and <a href="/tools/response-review/">Response to Reviewers</a> at $6.</span></li>
           <li class="cost-step"><span class="cost-price">$14 to $39</span><span class="cost-what"><a href="/tools/paper-review/">Paper Review</a>, with references checked free first.</span></li>
           <li class="cost-step"><span class="cost-price">$9.99 once</span><span class="cost-what"><a href="/legroom/">Legroom</a>, after a 7-day trial.</span></li>
           <li class="cost-step"><span class="cost-price">$9.99 once</span><span class="cost-what"><a href="/keyfeel/">Keyfeel</a>, after a 7-day trial.</span></li>
@@ -720,6 +739,7 @@
           <li class="cost-step"><span class="cost-price">$14.99 once</span><span class="cost-what"><a href="/nee/">Née</a>, after a 7-day trial.</span></li>
           <li class="cost-step"><span class="cost-price">$4.99 once</span><span class="cost-what"><a href="/lenses/">Lenses</a>, for AR glasses on a Mac. 7-day trial, 14-day refund.</span></li>
           <li class="cost-step"><span class="cost-price">$19.99 once</span><span class="cost-what"><a href="/moderntex/">ModernTex</a>, after a 7-day trial.</span></li>
+          <li class="cost-step"><span class="cost-price">$24.99 once</span><span class="cost-what"><a href="/vitae/">Vitae</a>, after a 7-day trial.</span></li>
           <li class="cost-step"><span class="cost-price">$29.99 once</span><span class="cost-what"><a href="/tapefolio/">Tapefolio</a>, after a 7-day trial.</span></li>
           <li class="cost-step"><span class="cost-price">7-day trial</span><span class="cost-what"><a href="/outbound-veil/">Outbound Veil</a>, then $29.99 once.</span></li>
         </ol>
@@ -759,7 +779,6 @@
           <li><a href="/tools/response-review/"><span class="submit-price">$12</span><strong>Response to Reviewers</strong><span>Your response letter, read against the reviewers' comments.</span></a></li>
           <li><a href="/tools/citation-gap/"><span class="submit-price">$3</span><strong>Citation Gap Analysis</strong><span>Prior work you should cite and don't.</span></a></li>
           <li><a href="/tools/anonymity-check/"><span class="submit-price">$2</span><strong>Anonymity Check</strong><span>What gives the authors away in a double-blind submission.</span></a></li>
-          <li><a href="/tools/cover-letter/"><span class="submit-price">$2</span><strong>Cover Letter</strong><span>A first pass from your abstract, for you to edit and sign.</span></a></li>
         </ul>
       </section>
 
@@ -832,9 +851,9 @@
             <p>Colleagues, editing services, AI assistants, preprints and Paper Review, compared honestly.</p>
             <span class="catalog-card-cta">Read the guide →</span>
           </a>
-          <a class="catalog-card" href="/guides/overleaf-alternative-mac/">
+          <a class="catalog-card" href="/guides/best-mac-latex-editors/">
             <span class="catalog-card-price">LaTeX on a Mac</span>
-            <h3>Overleaf alternatives for Mac</h3>
+            <h3>Best Mac LaTeX editors</h3>
             <p>What you gain and give up by writing locally, seven editors compared, and how to move a project.</p>
             <span class="catalog-card-cta">Read the guide →</span>
           </a>

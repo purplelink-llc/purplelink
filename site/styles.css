@@ -1326,11 +1326,10 @@ dd {
 
   .topbar nav {
     width: 100%;
-    overflow-x: auto;
+    /* Wrap instead of scrolling sideways, so every link (About included) is visible on a phone. */
+    flex-wrap: wrap;
+    column-gap: 18px;
     padding-bottom: 2px;
-    /* Affordance: subtle right-edge fade so users see there's more nav off-screen. */
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-            mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }
 
 
@@ -1430,9 +1429,80 @@ dd {
 
 .app-hero-actions {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
+  align-items: center;
 }
+
+/* Product hero buttons (PR 1130). Rounded corners have little to no click effect in a powered replication
+   (Kohavi et al. 2025, arXiv 2512.24521), so the 8px plate is a look choice over the site pill. One button is
+   filled; the other keeps a visible border and label (NN/g 2017: weak signifiers cost 22% more looking time).
+   No coloured glow; a dark bottom edge gives the fill its depth. */
+.app-hero-actions > .btn {
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  letter-spacing: 0.005em;
+}
+.app-hero-actions > .btn-primary,
+.app-hero-actions > .btn-primary:hover { box-shadow: inset 0 -2px 0 oklch(0% 0 0 / 0.2); }
+.app-hero-actions > .btn-primary ~ .btn-primary,
+.app-hero-actions > .btn-ghost,
+.app-hero-actions > .btn-secondary {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--purple-dim);
+  box-shadow: none;
+}
+.app-hero-actions > .btn-primary ~ .btn-primary:hover,
+.app-hero-actions > .btn-ghost:hover,
+.app-hero-actions > .btn-secondary:hover {
+  background: var(--purple-xlight);
+  border-color: var(--purple);
+  color: var(--ink);
+  box-shadow: none;
+}
+@media (max-width: 560px) {
+  .app-hero-actions > .btn { flex: 1 1 100%; }
+}
+/* Other buttons and fields in the hero copy (Hear it, the email forms) share the 8px corner. */
+.app-hero-copy .btn,
+.app-hero-copy .trial-remind-row input { border-radius: 8px; }
+
+/* The short lines under the hero buttons: one size, muted, close together. */
+.app-hero-copy :is(.buy-assurance, .buy-proof, .buy-suite, .buy-bundle) {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+  line-height: 1.55;
+}
+.app-hero-copy .buy-proof-quote { color: var(--ink); }
+
+/* Hero fine print (trial, license, refunds, requirements), folded under one line. */
+.hero-fine {
+  margin-top: 14px;
+  max-width: 64ch;
+  border-top: 1px solid var(--line);
+}
+.hero-fine summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  cursor: pointer;
+  list-style: none;
+}
+.hero-fine summary::-webkit-details-marker { display: none; }
+.hero-fine summary::after { content: "+"; font-size: 1.05rem; line-height: 1; }
+.hero-fine[open] summary::after { content: "\2212"; }
+.hero-fine summary:hover,
+.hero-fine summary:focus-visible { color: var(--ink); }
+.hero-fine .waitlist-fine-print { margin: 0 0 8px; }
 
 /* The pick-two bundle line under the buy buttons (scripts/apply_bundle_nudge.py). */
 .buy-bundle {
@@ -1442,6 +1512,28 @@ dd {
   line-height: 1.5;
   color: var(--muted);
 }
+
+/* The ModernTex page keeps its hero to the buy buttons; the Suite and bundle lines sit in its own section at body size. */
+#more-apps :is(.buy-suite, .buy-bundle) { margin: 0 0 10px; max-width: 65ch; font-size: 1rem; line-height: 1.6; color: var(--ink); }
+
+/* The pair option under the Buy button when the app's Buy link sent the visitor (site/moderntex/trial-pair.js). */
+.buy-pair { margin: 4px 0 0; font-size: 0.88rem; line-height: 1.55; }
+.buy-pair[hidden] { display: none; }
+.buy-pair-btn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.buy-pair-btn:hover { color: var(--ink); }
+.buy-pair-btn:focus-visible { color: var(--ink); outline: 2px solid currentColor; outline-offset: 2px; }
+.buy-pair-btn:disabled { cursor: default; opacity: 0.6; }
 
 /* ─── Feature section ──────────────────────────────────────────────────── */
 
@@ -3085,7 +3177,7 @@ dd {
 .kit-dl-btn { display: block; margin: 10px auto; max-width: 440px; }
 
 /* ============================================================
-   Vitae Plus (/vitae/plus/ and its success page)
+   Vitae purchase (/vitae/plus/ and its success page)
    The license key box: monospaced, wraps anywhere, and one click
    selects the whole key so it can be copied by hand if needed.
    ============================================================ */
@@ -3103,7 +3195,7 @@ dd {
 /* Four extras read as a 2 x 2 grid instead of 3 + 1 with an empty cell. */
 .plus-grid-2 { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 700px) { .plus-grid-2 { grid-template-columns: 1fr; } }
-/* Plan cards on /vitae/plus/: two side by side, stacked on narrow screens. */
+/* Buy card on /vitae/plus/ (one card since 2026-12-19; the grid still stacks if a second is ever added). */
 .plus-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; max-width: 720px; }
 .plus-plan { display: flex; flex-direction: column; gap: 8px; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .plus-plan h3 { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; margin: 0; color: var(--ink); }
@@ -3111,6 +3203,7 @@ dd {
 .plus-plan-price span { font-family: var(--font-body); font-size: 1rem; font-weight: 400; color: var(--muted); }
 .plus-plan-note { color: var(--muted); font-size: 0.92rem; line-height: 1.6; margin: 0 0 8px; flex-grow: 1; }
 .plus-plan .btn { align-self: flex-start; }
+.plus-plans-single { max-width: 380px; }
 .plus-plans-status { max-width: 720px; }
 .plus-plans-fine { color: var(--muted); font-size: 0.88rem; line-height: 1.65; max-width: 62ch; margin: 4px 0 0; }
 
@@ -3710,6 +3803,7 @@ dd {
 
 .pr-field-help-spaced { margin-top: 1rem; }
 .success-next { margin-top: 32px; }
+.success-pair-actions { display: flex; justify-content: center; margin-top: 12px; }
 
 /* Baseline: section headings inside main use the display face unless a
    component sets its own. Several paid-tool sections ("What you get") had no
@@ -3789,6 +3883,14 @@ main h2 { font-family: var(--font-display); letter-spacing: -0.02em; }
 .post-body .page-toc ol ol li { margin: 3px 0; }
 .post-body .page-toc a { color: var(--purple); text-decoration: none; }
 .post-body .page-toc a:hover { text-decoration: underline; }
+/* Living guides: dated change log and glossary (guides/open-source-home-robotics) */
+.post-body .guide-changelog { margin: 1.6rem 0; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in oklch, var(--purple) 4%, var(--bg)); }
+.post-body .guide-changelog h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.post-body .guide-changelog ul { margin: 0; }
+.post-body .guide-glossary { margin: 1rem 0 1.6rem; }
+.post-body .guide-glossary dt { margin-top: 0.9em; font-weight: 700; color: var(--ink); }
+.post-body .guide-glossary dd { margin: 0.2em 0 0; color: var(--muted); }
+.post-body .u-table-wide caption { caption-side: top; margin-bottom: 8px; text-align: left; color: var(--muted); font-size: 0.85rem; }
 
 /* ─── 404: a way back into the site ───────────────────────────────────── */
 

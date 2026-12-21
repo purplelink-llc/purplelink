@@ -246,21 +246,25 @@
           }
         } catch (e) { /* ignore */ }
         var pending = _fetch.call(this, input, init);
-        // How the run ended, for the per-tool counts: ok, error, or limit (the tool refused because of its size,
-        // time or daily limit). Counts only; the response body is never kept, and a read for the timeout flag
-        // happens on a clone so the tool's own code still gets the untouched response.
+        // How the run ended, for the per-tool counts, as one class (2026-12-11; before that a bare "error" mixed all of
+        // these): ok; limit (the tool refused because of its size, time or daily limit: 408, 413, 429, 504, or a body
+        // that says timeout); user_input (400, 415 or 422, the document itself failed: a compile error, a file that is
+        // not LaTeX, bad input); server (every other answer: 5xx, a route that is missing or refused, or a network
+        // failure). Counts only; the response body is never kept, and a read for the timeout flag happens on a clone
+        // so the tool's own code still gets the untouched response.
         if (toolCall) {
           pending.then(function (resp) {
             try {
-              var st = resp.status, kind = "error";
+              var st = resp.status, kind = "server";
               if (resp.ok) kind = "ok";
               else if (st === 408 || st === 413 || st === 429 || st === 504) kind = "limit";
-              if (kind !== "error" || !/json/.test(resp.headers.get("content-type") || "")) { window.plTrack("tool_outcome", kind); return; }
+              else if (st === 400 || st === 415 || st === 422) kind = "user_input";
+              if (kind !== "user_input" || !/json/.test(resp.headers.get("content-type") || "")) { window.plTrack("tool_outcome", kind); return; }
               resp.clone().json().then(function (j) {
-                window.plTrack("tool_outcome", j && j.error === "timeout" ? "limit" : "error");
-              }, function () { window.plTrack("tool_outcome", "error"); });
+                window.plTrack("tool_outcome", j && j.error === "timeout" ? "limit" : "user_input");
+              }, function () { window.plTrack("tool_outcome", "user_input"); });
             } catch (e) { /* ignore */ }
-          }, function () { window.plTrack("tool_outcome", "error"); });
+          }, function () { window.plTrack("tool_outcome", "server"); });
         }
         return pending;
       };

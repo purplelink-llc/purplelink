@@ -10,6 +10,7 @@
   var resultEl = document.getElementById("rc-result");
   var outEl = document.getElementById("rc-out");
   var detectedEl = document.getElementById("rc-detected");
+  var dlBtn = document.getElementById("rc-download");
 
   if (!inputEl || !fromEl || !toEl || !runBtn) return;
 
@@ -87,11 +88,29 @@
     var a = raw.trim().replace(/\s+/g, " ");
     if (!a) return "";
     if (a.indexOf(",") !== -1) return a; // already Last, First
+    // A name wrapped whole in braces, {World Health Organization}, is a corporate author in BibTeX: keep it as one unit
+    // (2026-12-11: it was flipped to "Organization, World Health", a person who does not exist).
+    if (/^\{[^{}]+\}$/.test(a)) return a;
     // "First Middle Last" -> "Last, First Middle"
     var parts = a.split(" ");
     if (parts.length === 1) return parts[0];
     var last = parts.pop();
     return last + ", " + parts.join(" ");
+  }
+
+  // BibTeX separates names with " and " at brace depth 0 only: {Johnson and Johnson} is one corporate author.
+  function splitNames(val) {
+    var out = [], depth = 0, cur = "", i = 0;
+    while (i < val.length) {
+      var c = val[i];
+      if (c === "{") depth++;
+      else if (c === "}") depth = Math.max(0, depth - 1);
+      var m = depth === 0 && /\s/.test(c) ? /^\s+and\s+/i.exec(val.slice(i)) : null;
+      if (m) { out.push(cur); cur = ""; i += m[0].length; continue; }
+      cur += c; i++;
+    }
+    out.push(cur);
+    return out;
   }
 
   function makeKey(e) {
@@ -223,8 +242,8 @@
   function assignBibtexField(key, val, e) {
     switch (key) {
       case "title": e.title = val; break;
-      case "author": e.authors = val.split(/\s+and\s+/i).map(normAuthor).filter(Boolean); break;
-      case "editor": e.editors = val.split(/\s+and\s+/i).map(normAuthor).filter(Boolean); break;
+      case "author": e.authors = splitNames(val).map(normAuthor).filter(Boolean); break;
+      case "editor": e.editors = splitNames(val).map(normAuthor).filter(Boolean); break;
       case "year": e.year = (val.match(/\d{4}/) || [val])[0]; break;
       case "date": e.year = e.year || (val.match(/\d{4}/) || [""])[0]; break;
       case "journal": case "journaltitle": case "booktitle":
@@ -432,9 +451,88 @@
     return lines.join("\n");
   }
 
+  // ---- Word bibliography XML (Sources.xml) ---------------------------
+  // Namespace and element names are from Microsoft Learn (Open XML SDK, DocumentFormat.OpenXml.Bibliography:
+  // Sources, Source, DataSourceValues, Author, Editor, Person; DocumentFormat.OpenXml.Linq.B for the namespace).
+  // The schema has no DOI element, so a DOI is written as a b:URL (https://doi.org/...) when the entry has no URL.
+  var WORD_NS = "http://schemas.openxmlformats.org/officeDocument/2006/bibliography";
+  var NEUTRAL_TO_WORD = {
+    article: "JournalArticle", book: "Book", inproceedings: "ConferenceProceedings",
+    incollection: "BookSection", techreport: "Report", phdthesis: "Report",
+    mastersthesis: "Report", webpage: "InternetSite", misc: "Misc"
+  };
+  var WORD_CONTAINER = {
+    article: "JournalName", inproceedings: "ConferenceName", incollection: "BookTitle",
+    webpage: "InternetSiteTitle"
+  };
+
+  function xmlEsc(v) {
+    return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  }
+  function wordPerson(name) {
+    var parts = name.split(",").map(function (x) { return x.trim(); });
+    if (parts.length === 1) return null; // one word and no comma: an organisation, not a person
+    var given = parts.slice(1).join(" ").split(/\s+/).filter(Boolean);
+    var x = "<b:Person><b:Last>" + xmlEsc(parts[0]) + "</b:Last>";
+    if (given.length) x += "<b:First>" + xmlEsc(given[0]) + "</b:First>";
+    if (given.length > 1) x += "<b:Middle>" + xmlEsc(given.slice(1).join(" ")) + "</b:Middle>";
+    return x + "</b:Person>";
+  }
+  function wordNames(e, names) {
+    var items = [], orgs = 0;
+    names.forEach(function (n) {
+      var t = plain(e, n);
+      if (!t) return;
+      var p = wordPerson(t);
+      if (p) items.push(p);
+      else { orgs++; items.push({ org: t }); }
+    });
+    if (!items.length) return "";
+    // A name list holds persons. A lone organisation is a b:Corporate author. Otherwise every name stays in its original
+    // order, an organisation as a person whose last name is the organisation, so no author is dropped or moved.
+    if (orgs === 1 && items.length === 1) return "<b:Corporate>" + xmlEsc(items[0].org) + "</b:Corporate>";
+    return "<b:NameList>" + items.map(function (it) {
+      return typeof it === "string" ? it : "<b:Person><b:Last>" + xmlEsc(it.org) + "</b:Last></b:Person>";
+    }).join("") + "</b:NameList>";
+  }
+  function toWordXml(entries) {
+    var used = {};
+    var out = ['<?xml version="1.0" encoding="UTF-8"?>', '<b:Sources xmlns:b="' + WORD_NS + '">'];
+    entries.forEach(function (e, i) {
+      var tag = String(e._key || e.key || makeKey(e)).replace(/[^A-Za-z0-9]/g, "") || "Source";
+      var base = tag, n = 1;
+      while (used[tag]) { n++; tag = base + n; }
+      used[tag] = true;
+      var x = ["<b:Source>", "<b:Tag>" + xmlEsc(tag) + "</b:Tag>",
+        "<b:SourceType>" + (NEUTRAL_TO_WORD[e.type] || "Misc") + "</b:SourceType>"];
+      var au = wordNames(e, e.authors || []), ed = wordNames(e, e.editors || []);
+      if (au || ed) {
+        x.push("<b:Author>");
+        if (au) x.push("<b:Author>" + au + "</b:Author>");
+        if (ed && ed.indexOf("<b:NameList>") === 0) x.push("<b:Editor>" + ed + "</b:Editor>");
+        x.push("</b:Author>");
+      }
+      function f(name, v) { if (v) x.push("<b:" + name + ">" + xmlEsc(v) + "</b:" + name + ">"); }
+      f("Title", plain(e, e.title));
+      f("Year", e.year);
+      f(WORD_CONTAINER[e.type], plain(e, e.container));
+      f("Volume", e.volume);
+      f("Issue", e.issue);
+      f("Pages", e.pages);
+      f("Publisher", plain(e, e.publisher));
+      f("URL", e.url || (e.doi ? "https://doi.org/" + e.doi : ""));
+      x.push("</b:Source>");
+      out.push(x.join(""));
+    });
+    out.push("</b:Sources>");
+    return out.join("\n");
+  }
+
   var PARSERS = { bibtex: parseBibtex, ris: parseRis, endnote: parseEndnote };
   var SERIALIZERS = { bibtex: serBibtex, ris: serRis, endnote: serEndnote };
-  var LABELS = { bibtex: "BibTeX", ris: "RIS", endnote: "EndNote" };
+  var LABELS = { bibtex: "BibTeX", ris: "RIS", endnote: "EndNote", wordxml: "Word (Sources.xml)" };
 
   // ---- Wiring ------------------------------------------------------
   function showError(msg) {
@@ -482,7 +580,8 @@
     assignKeys(entries);
 
     var ser = SERIALIZERS[to];
-    var out = entries.map(function (e, i) { return ser(e, i); }).join("\n\n");
+    var out = to === "wordxml" ? toWordXml(entries) : entries.map(function (e, i) { return ser(e, i); }).join("\n\n");
+    if (dlBtn) dlBtn.hidden = to !== "wordxml";
 
     outEl.textContent = out;
     detectedEl.textContent = (detectedNote ? detectedNote + " " : "") +
@@ -490,6 +589,17 @@
       " to " + LABELS[to] + ".";
     resultEl.hidden = false;
     copyBtn.textContent = "Copy";
+  });
+
+  if (dlBtn) dlBtn.addEventListener("click", function () {
+    var blob = new Blob([outEl.textContent], { type: "application/xml" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "Sources.xml";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   });
 
   copyBtn.addEventListener("click", function () {

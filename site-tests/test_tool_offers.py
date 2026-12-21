@@ -81,7 +81,7 @@ class ToolOffers(unittest.TestCase):
             "moderntex": ["$19.99 once, after a free 7-day trial", "macOS 14"],
             "tapefolio": ["$29.99", "7 days", "macOS 26 or later on a Mac with Apple silicon", "It will mishear words"],
             "outbound-veil": ["$29.99", "7 days", "macOS 14 or later", "It will miss some things", "not a compliance product"],
-            "vitae": ["The app is free, with no limits on your record", "macOS 15 Sequoia or later"],
+            "vitae": ["Free for 7 days, then $24.99 once", "macOS 15 Sequoia or later"],
             "modernpaper": ["$49", "Try it free for 7 days", "Needs macOS 14 or later"],
             "lenscrib": ["$19.99", "7 days", "macOS 14 or later", "Apple silicon", "visible text", "model release"],
         }
@@ -99,6 +99,7 @@ class ToolOffers(unittest.TestCase):
             "citation-generator": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),
             "pdf-citation-generator": ("modernpaper", ["Highlights, notes and drawings", "A search index across your PDFs", "OCR so scanned articles search like any other file"]),
             "caption-safe-zone-checker": ("lenscrib", ["drafts a title, a description and keywords for each photo", "writes them into your image files", "visible text such as signs and brands", "faces that need a model release"]),
+            "stock-keyword-checker": ("lenscrib", ["drafts a title, a description and keywords for each photo on your Mac", "Your photos stay on your Mac until you upload them to an agency"]),
             "alt-text-generator": ("lenscrib", ["drafts a title, a description and keywords for each photo on your Mac", "Your photos stay on your Mac until you upload them to an agency"]),
             "lecture-video-to-slides": ("modernpaper", ["Highlights, notes and drawings", "OCR so scanned articles"]),
             "reference-converter": ("moderntex", ["BibTeX autocomplete that searches your bibliography by author, title, or key"]),

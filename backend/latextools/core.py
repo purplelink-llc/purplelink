@@ -38,6 +38,30 @@ class ValidationError(Exception):
     """Raised when an uploaded file fails a safety/format check."""
 
 
+NOT_UTF8_MESSAGE = (
+    "This file is not saved as UTF-8 (for example Latin-1 or Windows-1252), so some characters could not be read. "
+    "In your editor choose Save with Encoding, then UTF-8, and upload it again."
+)
+
+
+def decode_tex_upload(data: bytes) -> str:
+    """Text of an uploaded .tex file. UTF-16 with a byte-order mark (what Notepad's \"Unicode\" option writes) is read as
+    UTF-16; a file with NUL bytes is binary, not LaTeX, and is refused with a plain message; anything else is UTF-8
+    with unreadable bytes replaced, as before. Before 2026-12-11 a UTF-16 file compiled to \"Unicode character U+FFFD\"
+    and a binary file became a junk Word document in the converter."""
+    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        try:
+            return data.decode("utf-16")
+        except UnicodeDecodeError:
+            raise ValidationError(NOT_UTF8_MESSAGE)
+    if b"\x00" in data:
+        raise ValidationError(
+            "This file contains binary data, so it is not a plain-text .tex file. Upload the .tex source itself "
+            "(a .zip if the project has several files), not a PDF, Word file or image renamed to .tex."
+        )
+    return data.decode("utf-8", errors="replace")
+
+
 def validate_upload(filename: str, size_bytes: int) -> None:
     """Validate an uploaded LaTeX file's name and size. Raises ValidationError."""
     if size_bytes <= 0:
@@ -268,6 +292,60 @@ def validate_resume_upload(filename: str, size_bytes: int) -> None:
         raise ValidationError("invalid filename")
     if not filename.lower().endswith(RESUME_ALLOWED_EXTENSIONS):
         raise ValidationError("File must be a .pdf or .docx resume.")
+
+
+PROSE_ALLOWED_EXTENSIONS = (".docx", ".tex", ".txt", ".md")
+
+
+def validate_prose_upload(filename: str, data: bytes) -> int:
+    """Validate a Wording Review upload and return its prose word count (the number the price tier is checked
+    against). Raises ValidationError with a message the buyer can act on."""
+    if not data:
+        raise ValidationError("File is empty.")
+    if len(data) > MAX_PAPER_UPLOAD_BYTES:
+        raise ValidationError(f"File is too large (max {MAX_PAPER_UPLOAD_BYTES // (1024 * 1024)} MB).")
+    if any(c in filename for c in ("/", "\\", "\x00")) or filename in ("", ".", ".."):
+        raise ValidationError("invalid filename")
+    low = filename.lower()
+    if low.endswith(".pdf"):
+        raise ValidationError("Send the Word, LaTeX or text file, not a PDF: the edits go into the file you write in.")
+    if low.endswith(".doc"):
+        raise ValidationError("Save the file as .docx (File > Save As in Word) and send that.")
+    if not low.endswith(PROSE_ALLOWED_EXTENSIONS):
+        raise ValidationError("File must be .docx, .tex, .txt or .md.")
+    from latextools import prose_tells
+
+    if low.endswith(".docx"):
+        if not data.startswith(b"PK"):
+            raise ValidationError("That file is not a Word .docx file.")
+        from latextools import prose_docx
+
+        try:
+            if prose_docx.pending_revisions(data):
+                raise ValidationError("This file already has tracked changes. Accept or reject them in Word "
+                                      "(Review > Accept All, or Reject All), save, and send it again.")
+            text = "\n\n".join(p["text"] for p in prose_docx.paragraphs(data))
+        except ValidationError:
+            raise
+        except Exception as e:
+            raise ValidationError("Word could not read this file. Open it in Word, save it again as .docx, "
+                                  "and send that.") from e
+    else:
+        if b"\x00" in data[:4096] and not data.startswith((b"\xff\xfe", b"\xfe\xff")):
+            raise ValidationError("That file is not text.")
+        text = prose_tells.decode_text(data)
+        if text is None:
+            raise ValidationError("Save the file as UTF-8 text and send it again.")
+    words = prose_tells.count_words(prose_tells.blank(text))
+    if words >= 150:
+        from latextools import prose_review
+
+        paras = prose_review.split_plain(text)
+        if not prose_review.eligible(paras, is_tex=low.endswith(".tex")):
+            raise ValidationError("No paragraph in this file is long enough to edit (each needs a full sentence or "
+                                  "two). If every sentence sits on its own line, join them into paragraphs and "
+                                  "send it again.")
+    return words
 
 
 DOC2MD_ALLOWED_EXTENSIONS = (
@@ -567,6 +645,15 @@ def _bang_errors(lines: list[str]) -> list[dict]:
     return found
 
 
+MISSING_END_MESSAGE = (
+    "The file ends before \\end{document}. Check that the last line is \\end{document} and that every \\begin has its \\end."
+)
+NO_ERROR_LINE_MESSAGE = (
+    "LaTeX stopped without printing an error line. Check that the file ends with \\end{document} and that every "
+    "\\begin has its \\end, then try again."
+)
+
+
 def parse_latex_log(log_text: str) -> list[dict]:
     """Extract structured errors from a latexmk/pdflatex log.
 
@@ -601,6 +688,10 @@ def parse_latex_log(log_text: str) -> list[dict]:
             break
     if not errors:
         errors = _bang_errors(lines)
+    if not errors and re.search(r"^! Emergency stop\.\s*\n<\*> main\.tex", log_text, re.MULTILINE):
+        # TeX prints only "Emergency stop" and the <*> main.tex input marker, which is dropped as noise below, so the visitor saw no message
+        # at all (2026-12-11, a file with no \\end{document}).
+        errors = [{"file": "main.tex", "line": 0, "message": MISSING_END_MESSAGE}]
     missing = list(dict.fromkeys(_MISSING_FILE.findall(log_text)))[:5]
     if missing:
         anchor = next((e for e in errors if any(n in e["message"] for n in missing)), errors[0] if errors else None)
@@ -611,7 +702,13 @@ def parse_latex_log(log_text: str) -> list[dict]:
     # "Emergency stop" and "==> Fatal error occurred" only restate that the run stopped. Drop them whenever a real
     # error remains (2026-10-23); keep them when they are all the log has, so the visitor still sees something.
     real = [e for e in errors if not _NOISE.match(e["message"])]
-    return real or errors
+    out = real or errors
+    for e in out:
+        # U+FFFD is what an unreadable byte became when the upload was decoded: the file is not UTF-8. Saying "Unicode
+        # character not supported" would send the visitor to XeLaTeX for a problem a re-save fixes.
+        if re.search(r"Unicode character \ufffd|U\+FFFD", e["message"]):
+            e["message"] = NOT_UTF8_MESSAGE
+    return out
 
 
 def log_has_tex_error(log_text: str) -> bool:
@@ -629,16 +726,36 @@ _DIFF_LEGEND = (
 )
 
 
-def build_latexdiff_command(old_name: str, new_name: str) -> list[str]:
-    """Build the latexdiff argv with table-safe defaults (spec §latex-diff)."""
+def build_latexdiff_command(old_name: str, new_name: str, markup: str = "UNDERLINE") -> list[str]:
+    """Build the latexdiff argv with table-safe defaults (spec §latex-diff).
+
+    *markup* is latexdiff's --type. UNDERLINE (wavy underline and strike-through, from the ulem package) is the
+    default; CFONT (blue and red text, no ulem) is the fallback when ulem itself stops the compile."""
+    if markup not in ("UNDERLINE", "CFONT"):
+        raise ValueError("unsupported latexdiff markup: " + markup)
     return [
         "latexdiff",
-        "--type=UNDERLINE",
+        f"--type={markup}",
         f"--config={_PICTUREENV}",
         "--",
         old_name,
         new_name,
     ]
+
+
+# What a compile stops on when the ulem package, which latexdiff's UNDERLINE markup draws with, cannot take the
+# document: "Forbidden control sequence found while scanning use of \UL@word" (seen twice on the live tool, 2026-12-10)
+# or an option clash with the document's own \usepackage{ulem}. \UL@ names appear only in ulem's own error context.
+_ULEM_FAILURE = re.compile(r"\\UL@\w+|Option clash for package ulem")
+CFONT_NOTE = (
+    "The underline markup could not be built for this document (it conflicts with the ulem package), so changes are "
+    "marked with colour instead: added text is blue, deleted text is small and red."
+)
+
+
+def ulem_failure(log_text: str) -> bool:
+    """True when a compile log shows ulem, not the document's own content, stopped the run."""
+    return bool(_ULEM_FAILURE.search(log_text or ""))
 
 
 _IMAGE_EXT = re.compile(r"\.(pdf|png|jpe?g|eps)$", re.IGNORECASE)

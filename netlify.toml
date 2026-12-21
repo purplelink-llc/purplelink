@@ -67,7 +67,7 @@
     # removing the /* ones (two CSP headers are both enforced). With
     # 'unsafe-inline' already in script-src it adds little: any script that can run here could already run JavaScript.
     # docs/designs/browser-file-converters.md, "CSP: one added keyword".
-    Content-Security-Policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' blob:; img-src 'self' data: https://alb.reddit.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.google.com https://www.gstatic.com https://fundingchoicesmessages.google.com https://media.ethicalads.io https://www.google-analytics.com https://www.googleadservices.com https://ad.doubleclick.net https://*.adtrafficquality.google; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.redditstatic.com https://static.cloudflareinsights.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.googletagservices.com https://tpc.googlesyndication.com https://fundingchoicesmessages.google.com https://media.ethicalads.io https://www.googleadservices.com https://www.google.com https://*.adtrafficquality.google; connect-src 'self' https://alb.reddit.com https://pixel-config.reddit.com https://ben-ampel--purplelink-latextools-web.modal.run https://api.crossref.org https://openlibrary.org https://export.arxiv.org https://cloudflareinsights.com https://pagead2.googlesyndication.com https://fundingchoicesmessages.google.com https://server.ethicalads.io https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://googleads.g.doubleclick.net https://www.google.com https://www.googleadservices.com https://ad.doubleclick.net https://*.adtrafficquality.google; frame-src 'self' blob: https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://fundingchoicesmessages.google.com https://*.adtrafficquality.google https://www.google.com; object-src 'self' blob:"
+    Content-Security-Policy = "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; media-src 'self' blob:; img-src 'self' data: https://alb.reddit.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.google.com https://www.gstatic.com https://fundingchoicesmessages.google.com https://media.ethicalads.io https://www.google-analytics.com https://www.googleadservices.com https://ad.doubleclick.net https://*.adtrafficquality.google; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.redditstatic.com https://static.cloudflareinsights.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.googletagservices.com https://tpc.googlesyndication.com https://fundingchoicesmessages.google.com https://media.ethicalads.io https://www.googleadservices.com https://www.google.com https://*.adtrafficquality.google https://js.stripe.com https://*.js.stripe.com; connect-src 'self' https://alb.reddit.com https://pixel-config.reddit.com https://ben-ampel--purplelink-latextools-web.modal.run https://api.crossref.org https://openlibrary.org https://export.arxiv.org https://cloudflareinsights.com https://pagead2.googlesyndication.com https://fundingchoicesmessages.google.com https://server.ethicalads.io https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://googleads.g.doubleclick.net https://www.google.com https://www.googleadservices.com https://ad.doubleclick.net https://*.adtrafficquality.google https://api.stripe.com; frame-src 'self' blob: https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://fundingchoicesmessages.google.com https://*.adtrafficquality.google https://www.google.com https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com; object-src 'self' blob:"
 
 # Fonts and self-hosted vendor scripts are inherently stable — keep them
 # immutable. The catch-all /assets/* rule below uses a shorter cache so that
@@ -154,8 +154,9 @@
     Cache-Control = "public, max-age=31536000, immutable"
 
 # /games/ scripts and styles carry ?v=<hash> stamps like the tools above. The puzzle data
-# files are not stamped (a new horoscope week replaces stars.json in place), so they get a
-# short cache.
+# files are not stamped. They are written far ahead (word games about two years, the chess pool
+# and the daily chess file whole), so a day's cache is safe; stale-while-revalidate covers the
+# week after (games review 2026-12-21; was max-age=300, must-revalidate).
 [[headers]]
   for = "/games/*.css"
   [headers.values]
@@ -169,7 +170,7 @@
 [[headers]]
   for = "/games/data/*"
   [headers.values]
-    Cache-Control = "public, max-age=300, must-revalidate"
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
 [[headers]]
   for = "/sitemap.xml"
@@ -229,6 +230,18 @@
   from = "/grant-review/*"
   to = "/tools/paper-review/"
   status = 301
+
+# The Long Diagonal (chess YouTube channel, @LongDiagonalChess): /chess is shown on screen at the end of every Short.
+# 302 so the landing page can change later; tagged so analytics.js records the visit as channel "youtube".
+[[redirects]]
+  from = "/chess"
+  to = "/games/chess-puzzles/?utm_source=youtube&utm_medium=video&utm_campaign=longdiagonal&utm_content=ld-onscreen"
+  status = 302
+
+[[redirects]]
+  from = "/chess/"
+  to = "/games/chess-puzzles/?utm_source=youtube&utm_medium=video&utm_campaign=longdiagonal&utm_content=ld-onscreen"
+  status = 302
 
 # LinkedIn short links: a post can carry purplelink.llc/li/<slug>, which is easy to type on a Mac after reading on a
 # phone, and still lands tagged so analytics.js records the visit as channel "linkedin". 302, not 301, so a
@@ -988,6 +1001,16 @@
   status = 301
 
 [[redirects]]
+  from = "/games/crossword/*"
+  to = "/games/"
+  status = 301
+
+[[redirects]]
+  from = "/games/crossword"
+  to = "/games/"
+  status = 301
+
+[[redirects]]
   from = "/games/sudoku/*"
   to = "/games/"
   status = 301
@@ -1084,6 +1107,13 @@
   from = "/moderntex/appcast.xml"
   to = "/moderntex/"
   status = 301
+
+# Prose Review was renamed Wording Review on 2026-12-12 (simpler word for second-language authors).
+[[redirects]]
+  from = "/tools/prose-review/*"
+  to = "/tools/wording-review/:splat"
+  status = 301
+  force = true
 
 # Paper Review annual plan page (cancel, undo, email box): rendered by a function so a GET never changes anything.
 [[redirects]]
@@ -1186,6 +1216,237 @@
   force = true
 
 # AKA was renamed Née on 2026-11-02, before any sale (docs/products/nee.md). The old URLs point at the new page.
+# AdSense triage 2026-12-16: untested comparison guides pulled; see docs/adsense-guide-triage-2026-12-16.md
+[[redirects]]
+  from = "/guides/best-keyboard-sound-apps-for-mac/"
+  to = "/guides/keyboard-sounds-on-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-keyboard-sound-apps-for-mac"
+  to = "/guides/keyboard-sounds-on-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-window-managers-for-mac/"
+  to = "/guides/snap-windows-on-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-window-managers-for-mac"
+  to = "/guides/snap-windows-on-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-disk-space-analyzer-for-mac/"
+  to = "/guides/mac-system-data-huge/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-disk-space-analyzer-for-mac"
+  to = "/guides/mac-system-data-huge/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-alfred-alternatives-for-mac/"
+  to = "/guides/find-files-on-mac-when-spotlight-cant/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-alfred-alternatives-for-mac"
+  to = "/guides/find-files-on-mac-when-spotlight-cant/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-travel-map-apps-for-iphone/"
+  to = "/guides/globepin-vs-polarsteps/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-travel-map-apps-for-iphone"
+  to = "/guides/globepin-vs-polarsteps/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-pii-redaction-tools-for-chatgpt/"
+  to = "/guides/before-you-paste-client-notes-into-chatgpt/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/best-pii-redaction-tools-for-chatgpt"
+  to = "/guides/before-you-paste-client-notes-into-chatgpt/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/free-offline-file-converters-mac/"
+  to = "/guides/permute-alternative-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/free-offline-file-converters-mac"
+  to = "/guides/permute-alternative-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/ai-paper-review-tools-compared/"
+  to = "/tools/paper-review/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/ai-paper-review-tools-compared"
+  to = "/tools/paper-review/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/vscode-latex-workshop-mac/"
+  to = "/guides/best-mac-latex-editors/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/vscode-latex-workshop-mac"
+  to = "/guides/best-mac-latex-editors/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/zotero-latex-mac/"
+  to = "/guides/bibtex/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/zotero-latex-mac"
+  to = "/guides/bibtex/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/move-prism-project-to-mac/"
+  to = "/guides/install-latex-on-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/move-prism-project-to-mac"
+  to = "/guides/install-latex-on-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/move-overleaf-project-to-mac-with-git/"
+  to = "/guides/overleaf-git-sync-free-plan/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/move-overleaf-project-to-mac-with-git"
+  to = "/guides/overleaf-git-sync-free-plan/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/overleaf-collaborator-limit/"
+  to = "/guides/overleaf-git-sync-free-plan/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/overleaf-collaborator-limit"
+  to = "/guides/overleaf-git-sync-free-plan/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/latexdiff-online/"
+  to = "/guides/latex-track-changes/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/latexdiff-online"
+  to = "/guides/latex-track-changes/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/tagged-accessible-pdf-latex-mac/"
+  to = "/guides/install-latex-on-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/tagged-accessible-pdf-latex-mac"
+  to = "/guides/install-latex-on-mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/import-publications-into-faculty180/"
+  to = "/guides/faculty-annual-report-import-faculty180-faculty-success/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/import-publications-into-faculty180"
+  to = "/guides/faculty-annual-report-import-faculty180-faculty-success/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/import-cv-and-publications-into-faculty-success/"
+  to = "/guides/faculty-annual-report-import-faculty180-faculty-success/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/import-cv-and-publications-into-faculty-success"
+  to = "/guides/faculty-annual-report-import-faculty180-faculty-success/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/faculty-annual-report-from-your-record/"
+  to = "/guides/faculty-annual-report-import-faculty180-faculty-success/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/faculty-annual-report-from-your-record"
+  to = "/guides/faculty-annual-report-import-faculty180-faculty-success/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/nih-common-form-biosketch/"
+  to = "/vitae/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/nih-common-form-biosketch"
+  to = "/vitae/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/manuscript-declaration-statements/"
+  to = "/tools/submission-checklist/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/manuscript-declaration-statements"
+  to = "/tools/submission-checklist/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/mac-privacy-permissions-explained/"
+  to = "/guides/mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/mac-privacy-permissions-explained"
+  to = "/guides/mac/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/stop-sending-email-to-the-wrong-person-mac/"
+  to = "/guides/is-it-safe-to-email-social-security-number/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/stop-sending-email-to-the-wrong-person-mac"
+  to = "/guides/is-it-safe-to-email-social-security-number/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/convert-references-bibtex-ris-endnote/"
+  to = "/tools/reference-converter/"
+  status = 301
+
+[[redirects]]
+  from = "/guides/convert-references-bibtex-ris-endnote"
+  to = "/tools/reference-converter/"
+  status = 301
+
 [[redirects]]
   from = "/aka/"
   to = "/nee/"

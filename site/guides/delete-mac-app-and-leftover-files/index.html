@@ -27,10 +27,10 @@
           "@type": "Article",
           "headline": "How to delete a Mac app and the files it leaves behind",
           "description": "Dragging a Mac app to the Trash leaves preferences, caches and support folders. Find them by bundle ID, see which are safe to remove, and free tools.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-13",
-          "dateModified": "2026-10-19",
+          "dateModified": "2026-12-16",
           "image": "https://purplelink.llc/assets/og/products.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/delete-mac-app-and-leftover-files/"
         },
@@ -142,7 +142,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">How to delete a Mac app and the files it leaves behind</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-13">October 13, 2026</time>, updated <time datetime="2026-10-19">October 19, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-13">October 13, 2026</time>, updated <time datetime="2026-12-16">December 16, 2026</time></p>
         <p class="post-lede">Moving an app to the Trash removes the app, not what it saved to your Library. Most of what stays is a few megabytes of preferences and caches, but a support folder can hold real data, so look before you delete.</p>
       </div>
 
@@ -206,14 +206,14 @@
         <p>A Mac app is a folder you can drag anywhere. macOS does not keep a list of what an app wrote to your Library while it ran. Dragging the app to the Trash therefore loses nothing and cleans up nothing.</p>
 
         <h2 id="tools">Tools that do this for you</h2>
-        <p>From each tool's own description or a current review, read October 13, 2026. I did not test any of them for this guide.</p>
+        <p>From each tool's own description or a current review, read October 13, 2026, and checked again against each tool's own page on December 16, 2026. I did not test any of them for this guide.</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
             <thead><tr><th class="u-th" scope="col">Tool</th><th class="u-th" scope="col">Price</th><th class="u-th" scope="col">What it does</th><th class="u-th" scope="col">Worth knowing</th></tr></thead>
             <tbody>
-              <tr><td class="u-cell"><a href="https://github.com/alienator88/Pearcleaner" rel="noopener">Pearcleaner</a></td><td class="u-cell">Free</td><td class="u-cell">Finds leftovers for an app you drop on it, searches for leftovers of apps already deleted, and can watch the Trash</td><td class="u-cell">Source-available under Apache 2.0 with the Commons Clause, which bars selling it, so it is not open source in the strict sense. Review what it finds before deleting. Third-party sources list macOS 13 or later, but I could not confirm that on the project's page.</td></tr>
-              <tr><td class="u-cell"><a href="https://freemacsoft.net/appcleaner/" rel="noopener">AppCleaner</a></td><td class="u-cell">Free</td><td class="u-cell">Drop an app on it and it lists the related files</td><td class="u-cell">Long established. I could not read the developer's page, so I am not stating a minimum macOS version. Not the same product as Nektony's paid App Cleaner and Uninstaller.</td></tr>
-              <tr><td class="u-cell"><a href="https://github.com/tw93/Mole" rel="noopener">Mole</a></td><td class="u-cell">Free command-line tool (GPL-3.0). A separate Mac app has its own price</td><td class="u-cell"><code>mo uninstall</code> removes an app with related files, keeps data shared with other installed copies, and supports <code>--dry-run</code></td><td class="u-cell">Terminal only. Runs on macOS 12 or newer.</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/alienator88/Pearcleaner" rel="noopener">Pearcleaner</a></td><td class="u-cell">Free</td><td class="u-cell">Finds leftovers for an app you drop on it, searches for leftovers of apps already deleted, and can watch the Trash</td><td class="u-cell">Source-available under Apache 2.0 with the Commons Clause, which bars selling it, so it is not open source in the strict sense. Review what it finds before deleting. Its page lists macOS 13 or later. Its README says development has basically stopped since the end of 2025; the latest release is 5.4.3.</td></tr>
+              <tr><td class="u-cell"><a href="https://freemacsoft.net/appcleaner/" rel="noopener">AppCleaner</a></td><td class="u-cell">No price stated; the page asks for donations</td><td class="u-cell">Drop an app on it and it lists the related files</td><td class="u-cell">Long established. Version 3.7 is listed for macOS 15 and later, with older versions offered for older systems. Not the same product as Nektony's paid App Cleaner and Uninstaller.</td></tr>
+              <tr><td class="u-cell"><a href="https://github.com/tw93/Mole" rel="noopener">Mole</a></td><td class="u-cell">Free command-line tool (GPL-3.0). Mole for Mac is a separate proprietary app, $19 once for 2 Macs, for macOS 14 or later</td><td class="u-cell"><code>mo uninstall</code> removes an app with related files, keeps data shared with other installed copies, and supports <code>--dry-run</code></td><td class="u-cell">The command-line tool is Terminal only and runs on macOS 12 or newer.</td></tr>
               <tr><td class="u-cell"><a href="/legroom/">Legroom</a> (mine)</td><td class="u-cell">Free 7-day trial, then $9.99 once</td><td class="u-cell">Its Uninstaller reads the app's bundle identifier, lists matches from a fixed set of Library folders with sizes, ticks the ones whose names match exactly, and moves them to the Trash only after you confirm</td><td class="u-cell">Young. It does not offer Apple apps or system folders. It lists leftovers in the system Library with a command for you to run yourself. I have not yet watched it move real files on my own Mac, only the preview and confirm steps.</td></tr>
             </tbody>
           </table>
@@ -238,7 +238,6 @@
         <h2>Related guides</h2>
         <ul>
           <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac?</a>: what fills the category and which causes are safe to remove.</li>
-          <li><a href="/guides/best-disk-space-analyzer-for-mac/">Best disk space analyzer and cleaner for Mac (2026)</a>: folder maps and cleaners compared.</li>
           <li><a href="/guides/find-intel-apps-on-mac/">Find the Intel apps on your Mac before macOS 28</a>: the apps that need Rosetta, and which ones to update or remove.</li>
           <li><a href="/legroom/">Legroom</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
           <li><a href="/guides/find-electron-apps-on-mac/">Find the Electron apps on your Mac and how much space they take</a>: one read-only Terminal command that lists them with their size and Electron version.</li>

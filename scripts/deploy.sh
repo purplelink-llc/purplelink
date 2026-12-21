@@ -9,11 +9,17 @@
 #
 # Usage:
 #   bash scripts/deploy.sh                  # frontend + IndexNow
-#   bash scripts/deploy.sh --backend         # also deploy backend/ to Modal
+#   bash scripts/deploy.sh --backend         # Modal only: app.py + both MCP apps; never Netlify (see below)
 #   bash scripts/deploy.sh --message "..."   # custom Netlify deploy message
 #   bash scripts/deploy.sh --skip-ping       # frontend only, no IndexNow
 #   bash scripts/deploy.sh --ping-all        # ping every URL in the sitemap
 #   bash scripts/deploy.sh --dry-run         # print the planned actions, don't execute
+#
+# --backend is Modal only. It deploys backend/app.py (purplelink-latextools), citation_mcp_app.py and
+# compile_mcp_app.py, never touches Netlify, the sitemap or IndexNow, and refuses to run unless HEAD contains
+# origin/main and the tree is clean (no tracked changes, no untracked files under backend/). It prints the apps and
+# the commit it deployed. Combine with --dry-run to see the checks and the commands without running them.
+# Frontend publishes follow the batched builds (06:00 and 17:00 ET); a plain run of this script is for emergencies.
 #
 # Exits non-zero on first failure. IndexNow is best-effort — its failure is
 # reported but does not fail the deploy (your site is already live).
@@ -24,6 +30,7 @@ DO_BACKEND=0
 SKIP_PING=0
 PING_ALL=0
 DRY_RUN=0
+DONE_APPS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -43,6 +50,57 @@ done
 
 # Run from repo root regardless of invocation path
 cd "$(dirname "$0")/.."
+# --- Backend only: Modal, no Netlify ---------------------------------------------
+# Runs before the frontend guards below because none of them apply here. Lessons it encodes: on 2026-12-09 a stale
+# worktree shipped old code as a Modal version, and on 2026-12-11 this flag turned out to publish the whole site and
+# to skip the two MCP apps.
+if [[ $DO_BACKEND -eq 1 ]]; then
+  MODAL_CMD="${MODAL_CMD:-modal}"
+  BACKEND_APPS=(
+    "purplelink-latextools|app.py"
+    "purplelink-citation-mcp|citation_mcp_app.py"
+    "purplelink-latex-mcp|compile_mcp_app.py"
+  )
+  if ! git fetch -q origin main 2>/dev/null; then
+    echo "REFUSING TO DEPLOY: could not fetch origin/main, so cannot tell whether HEAD is current." >&2
+    exit 2
+  fi
+  if ! git merge-base --is-ancestor origin/main HEAD; then
+    echo "REFUSING TO DEPLOY: HEAD ($(git rev-parse --short HEAD)) does not contain origin/main ($(git rev-parse --short origin/main))." >&2
+    echo "Fix: git checkout --detach origin/main   (or rebase), then re-run." >&2
+    exit 2
+  fi
+  DIRTY="$(git status --porcelain --untracked-files=no)"
+  UNTRACKED="$(git ls-files --others --exclude-standard -- backend)"
+  if [[ -n "$DIRTY" || -n "$UNTRACKED" ]]; then
+    echo "REFUSING TO DEPLOY: the tree is not clean. Modal uploads backend/ as it is on disk." >&2
+    { [[ -z "$DIRTY" ]] || printf '%s\n' "$DIRTY"; [[ -z "$UNTRACKED" ]] || printf '?? %s\n' $UNTRACKED; } | head -8 >&2
+    echo "Fix: deploy from a clean worktree, e.g. git worktree add --detach <path> origin/main" >&2
+    exit 2
+  fi
+  SHA="$(git rev-parse --short HEAD)"
+  SUBJECT="$(git log -1 --pretty=%s)"
+  printf "\n=== backend deploy of %s: %s ===\n" "$SHA" "$SUBJECT"
+  for entry in "${BACKEND_APPS[@]}"; do
+    app="${entry%%|*}"; file="${entry##*|}"
+    if [[ $DRY_RUN -eq 1 ]]; then
+      echo "  · (cd backend && $MODAL_CMD deploy $file)   # $app"
+    else
+      printf "\n=== %s deploy %s (%s) ===\n" "$MODAL_CMD" "$file" "$app"
+      (cd backend && $MODAL_CMD deploy "$file")
+      DONE_APPS+=("$app")
+    fi
+  done
+  if [[ $DRY_RUN -eq 1 ]]; then
+    echo "dry run: checks passed (HEAD contains origin/main, tree clean); nothing was deployed. Netlify is never touched."
+  else
+    echo
+    echo "Deployed ${DONE_APPS[*]} from commit $SHA ($SUBJECT)."
+    echo "Next: stop warm containers older than this deploy (modal container list --json; modal container stop -y <id>), then live-test one merged fix."
+  fi
+  exit 0
+fi
+
 # A page still carrying a placeholder (for example a YouTube id waiting on an upload) must not go live.
 if grep -rIl "PENDING_UPLOAD" site --include=*.html >/dev/null 2>&1; then
   echo "ERROR: placeholder PENDING_UPLOAD still on: $(grep -rIl 'PENDING_UPLOAD' site --include=*.html | tr '\n' ' ')" >&2
@@ -87,7 +145,6 @@ step() { printf "\n=== %s ===\n" "$*"; }
 
 if [[ $DRY_RUN -eq 1 ]]; then
   step "DRY RUN — planned actions"
-  [[ $DO_BACKEND -eq 1 ]] && echo "  · modal deploy backend/app.py"
   echo "  · python3 scripts/gen_sitemap.py"
   echo "  · python3 scripts/check_og_images.py"
   python3 scripts/check_og_images.py 2>&1 | sed 's/^/      /' || true
@@ -104,12 +161,6 @@ if [[ $DRY_RUN -eq 1 ]]; then
     fi
   fi
   exit 0
-fi
-
-# 1. Backend (optional)
-if [[ $DO_BACKEND -eq 1 ]]; then
-  step "modal deploy backend/app.py"
-  (cd backend && modal deploy app.py)
 fi
 
 # 2. Sitemap

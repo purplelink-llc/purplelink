@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Needs more compile time on Overleaf? Fix the timeout</title>
-    <meta name="description" content="Overleaf says your project needs more compile time? The free plan stops a compile at 10 seconds. Fixes to try in order, and when a local compile is simpler.">
+    <title>Overleaf says your project needs more compile time? How to fix it</title>
+    <meta name="description" content="Overleaf's free plan stops a compile at 10 seconds. Check that it is a timeout, try the fixes in order, then compile on your own machine with no limit.">
     <link rel="canonical" href="https://purplelink.llc/guides/overleaf-compile-timeout/">
-    <meta property="og:title" content="Needs more compile time on Overleaf? Fix the timeout">
+    <meta property="og:title" content="Overleaf says your project needs more compile time? How to fix it">
     <meta property="og:description" content="The 2026 limits by plan, the fixes worth trying in order, when staying on Overleaf is fine, and one timed local compile.">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://purplelink.llc/guides/overleaf-compile-timeout/">
@@ -15,7 +15,7 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Needs more compile time on Overleaf? Fix the timeout">
+    <meta name="twitter:title" content="Overleaf says your project needs more compile time? How to fix it">
     <meta name="twitter:description" content="The 2026 limits by plan, the fixes worth trying in order, when staying on Overleaf is fine, and one timed local compile.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/overleaf-compile-timeout.png">
     <meta name="twitter:image:alt" content="Overleaf compile timeout guide">
@@ -25,12 +25,12 @@
       "@graph": [
         {
           "@type": "Article",
-          "headline": "Needs more compile time on Overleaf? Fix the timeout",
-          "description": "Overleaf says your project needs more compile time? The free plan stops a compile at 10 seconds. Fixes to try in order, and when a local compile is simpler.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "headline": "Overleaf says your project needs more compile time? How to fix it",
+          "description": "Overleaf's free plan stops a compile at 10 seconds. Check that it is a timeout, try the fixes in order, then compile on your own machine with no limit.",
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-05",
-          "dateModified": "2026-10-13",
+          "dateModified": "2026-12-14",
           "image": "https://purplelink.llc/assets/og/overleaf-compile-timeout.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/overleaf-compile-timeout/"
         },
@@ -125,9 +125,9 @@
       <a class="back-link" href="/guides/">← All guides</a>
       <div class="post-hero">
         <p class="post-date">How-to</p>
-        <h1 class="post-title">Needs more compile time on Overleaf? Fix it or go local</h1>
+        <h1 class="post-title">Overleaf says your project needs more compile time: fix it or go local</h1>
         <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-05">October 5, 2026</time>, updated <time datetime="2026-10-13">October 13, 2026</time></p>
-        <p class="post-lede">Overleaf stops a compile that runs past its limit, which its plan-limits page lists as 10 seconds on the free plan and 240 seconds (4 minutes) on premium plans. Most timeouts come from a short list of causes you can fix inside the project. If yours is a heavy project that simply needs more time, a local build has no limit.</p>
+        <p class="post-lede">When Overleaf says &ldquo;Your project needs more compile time,&rdquo; turn on Stop on first error in the Recompile menu first. If the compile then fails quickly, <a href="#timeout-or-error">an error was hiding behind the timeout</a>. If it still times out, <a href="#fixes">a short list of fixes</a> (draft mode, externalized TikZ figures, lighter packages) usually brings it under the limit. Overleaf&rsquo;s plan-limits page lists that limit as 10 seconds on the free plan and 240 seconds (4 minutes) on premium plans, which many universities provide. A heavy project can also <a href="#time-it">build locally</a>, where there is no limit.</p>
       </div>
 
       <article class="post-body">
@@ -185,7 +185,7 @@
         <ul>
           <li><strong>The fixes above work.</strong> Most projects get under the limit once the hidden errors and slow figures are dealt with, and then nothing else changes.</li>
           <li><strong>Your institution already pays for it.</strong> Many universities provide premium plans through a site licence, which brings the 240-second limit. Check before you buy or install anything.</li>
-          <li><strong>Several people edit the same document.</strong> Local editors do not match live co-editing with comments, so keep the shared draft on Overleaf. See <a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac</a> for what you give up by leaving.</li>
+          <li><strong>Several people edit the same document.</strong> Local editors do not match live co-editing with comments, so keep the shared draft on Overleaf.</li>
           <li><strong>You do not want to maintain a TeX install.</strong> A local setup needs disk space and an update about once a year.</li>
         </ul>
 
@@ -199,7 +199,7 @@
           <li>Download the source from the Overleaf menu and unzip it into a folder you keep.</li>
           <li>Install a TeX distribution. The <a href="/guides/install-latex-on-mac/">install guide for MacTeX, BasicTeX and TinyTeX</a> lists the installer sizes (MacTeX 6.4 GB, BasicTeX 134 MB, as TUG listed them in March 2026). It also covers adding missing packages with <code>tlmgr</code>.</li>
           <li>Pick an editor. The <a href="/guides/best-mac-latex-editors/">comparison of Mac LaTeX editors</a> covers free and paid options, or just run <code>latexmk</code> from the Terminal.</li>
-          <li>If co-authors stay on Overleaf, sync through Git (a premium Overleaf feature) or upload changed files by hand, as the <a href="/guides/overleaf-alternative-mac/#hybrid">hybrid workflow section</a> describes.</li>
+          <li>If co-authors stay on Overleaf, sync through Git (a premium Overleaf feature) or upload changed files by hand, as the <a href="/guides/best-mac-latex-editors/#hybrid">hybrid workflow section</a> describes.</li>
         </ol>
 
         <h2 id="options">Your options when you hit the limit</h2>
@@ -207,11 +207,11 @@
           <li><strong>Fix the project.</strong> Free, and often enough. The checklist above is the whole list.</li>
           <li><strong>Move to a premium plan.</strong> Overleaf lists 240 seconds on premium plans, though its own documentation says very large projects may need a local compile even then. Many universities provide premium through a site licence, so check whether yours does before paying.</li>
           <li><strong>Compile locally.</strong> No limit and no account. You give up live co-editing for that copy, and you take on a TeX installation.</li>
-          <li><strong>Do both.</strong> Keep the shared draft on Overleaf for co-authors and build the heavy version on your own machine. The guide to <a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac</a> covers moving a project over and syncing with Git.</li>
+          <li><strong>Do both.</strong> Keep the shared draft on Overleaf for co-authors and build the heavy version on your own machine. Git sync is covered in <a href="/guides/overleaf-git-sync-free-plan/">Overleaf Git and GitHub sync on the free plan</a>.</li>
         </ul>
 
         <h2 id="mac">If you are on a Mac</h2>
-        <p>ModernTex is a native Mac editor that compiles on your own machine, so there is no compile limit. It explains LaTeX errors in plain language instead of leaving you with the raw log. It is a single-user app, so two people cannot type in the same document. Keep Overleaf for that. ModernTex costs $19.99 once with all updates included, after a free 7-day trial with no account. It needs macOS 14 or later plus MacTeX or TinyTeX (it offers a one-click TinyTeX install). The free editors in the <a href="/guides/best-mac-latex-editors/">comparison of Mac LaTeX editors</a> do the same job for no cost if you prefer them.</p>
+        <p>ModernTex is a native Mac editor that compiles on your own machine, so there is no compile limit. It explains LaTeX errors in plain language instead of leaving you with the raw log. It has no real-time co-editing, so two people cannot type in the same document. Keep Overleaf for that. ModernTex costs $19.99 once with all updates included, after a free 7-day trial with no account. It needs macOS 14 or later plus MacTeX or TinyTeX (it offers a one-click TinyTeX install). The free editors in the <a href="/guides/best-mac-latex-editors/">comparison of Mac LaTeX editors</a> do the same job for no cost if you prefer them.</p>
 
       </article>
 
@@ -241,12 +241,11 @@
         <h2>Related tools and guides</h2>
         <ul>
           <li><a href="/moderntex/">ModernTex, the native Mac LaTeX editor</a></li>
+          <li><a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac: offline LaTeX editors</a></li>
           <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac</a></li>
           <li><a href="/tools/latex-to-pdf/">Compile LaTeX to PDF</a></li>
           <li><a href="/guides/compile-latex-project-to-pdf-online/">Compile a LaTeX project online</a></li>
           <li><a href="/guides/latex/">LaTeX guides hub</a></li>
-          <li><a href="/guides/move-overleaf-project-to-mac-with-git/">Move an Overleaf project to a local Mac editor with Git</a></li>
-          <li><a href="/guides/move-prism-project-to-mac/">Prism shuts down January 1, 2027: move your projects to a Mac</a></li>
         </ul>
       </nav>
     </main>

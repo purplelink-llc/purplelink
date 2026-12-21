@@ -59,7 +59,7 @@ GROUPS = [
         ("reproducibility-checker", "Replication Package Checker"), ("arxiv-latex-cleaner", "arXiv LaTeX Cleaner"),
         ("response-letter-template", "Response Letter Template")]),
     ("review", "AI manuscript review", [
-        ("paper-review", "Paper Review"), ("response-review", "Response to Reviewers"),
+        ("paper-review", "Paper Review"), ("wording-review", "Wording Review"), ("response-review", "Response to Reviewers"),
         ("citation-gap", "Citation Gap Analysis"), ("anonymity-check", "Anonymity Check"),
         ("cover-letter", "Cover Letter"), ("resume-review", "Resume Review")]),
     ("files", "Convert files", [
@@ -79,8 +79,9 @@ GROUPS = [
         ("transcript-cleaner", "Transcript Cleaner")]),
     ("util", "Everyday utilities", [
         ("word-counter", "Word Counter"), ("academic-email-signature", "Academic Email Signature"),
-        ("mac-keyboard-tester", "Mac Keyboard Tester"), ("stock-keyword-cleaner", "Stock Keyword Cleaner"),
-        ("alt-text-generator", "Alt Text Generator")]),
+        ("mac-keyboard-tester", "Mac Keyboard Tester"), ("keyboard-sound-test", "Keyboard Sound Test"),
+        ("stock-keyword-cleaner", "Stock Keyword Cleaner"), ("stock-keyword-checker", "Stock Keyword Checker"),
+        ("alt-text-generator", "Alt Text Generator"), ("ar-glasses-text-test", "AR Glasses Text Test")]),
 ]
 
 APPS = {
@@ -98,12 +99,12 @@ APPS = {
                       "$29.99 once, after a free 7-day trial."),
     "vitae": ("Vitae", "/vitae/", "/assets/vitae-icon.webp",
               "Tracks submissions, grants and co-authors on your Mac, then builds your CV.",
-              "Free. Vitae Plus is optional, from $2.99 a month."),
+              "Free for 7 days, then $24.99 once."),
     "nee": ("Née", "/nee/", "/assets/nee-icon-128.webp",
             "Converts images, PDFs, video, audio and documents on your Mac. Drag files onto an action.",
             "$14.99 once, after a free 7-day trial."),
     "suite": ("Mac Suite", "/suite/", "/assets/purplelink-mark.svg",
-              "ModernTex, ModernPaper, Tapefolio, Née and six more Mac apps, plus Vitae Plus, for life.",
+              "ModernTex, ModernPaper, Tapefolio, Née and six more Mac apps, plus Vitae, for life.",
               "$99.99 once, with a 14-day refund."),
     "keyfeel": ("Keyfeel", "/keyfeel/", "/assets/keyfeel-icon-128.webp",
                 "Plays recorded keyboard-switch sounds as you type, plus click sounds and scroll ticks.",
@@ -111,6 +112,9 @@ APPS = {
     "lenscrib": ("Lenscrib", "/lenscrib/", "/assets/lenscrib-icon-128.webp",
                  "Drafts a title, description and keywords for each stock photo, and writes them into your files.",
                  "$19.99 once, after a free 7-day trial."),
+    "lenses": ("Lenses", "/lenses/", "/assets/lenses-icon-128.webp",
+               "Applies a sharp display mode, 120 Hz and an edge margin when AR glasses connect to a Mac, and puts the Mac back when you unplug.",
+               "$4.99 once, after a free 7-day trial."),
     "paper-review": ("Paper Review", "/tools/paper-review/", "/assets/purplelink-mark.svg",
                      "Seven AI reviewers read your manuscript before you submit, and every reference is checked.",
                      "$14, $24 or $39. Ready in 4 to 8 minutes."),
@@ -128,7 +132,7 @@ APP_FOR = {
     "submission-checklist": "moderntex", "abstract-checker": "moderntex", "thesis-format-checker": "moderntex",
     "camera-ready-checker": "moderntex", "word-counter": "moderntex", "arxiv-latex-cleaner": "moderntex",
     "reproducibility-checker": "paper-review", "response-letter-template": "paper-review",
-    "citation-gap": "paper-review", "cover-letter": "paper-review",
+    "citation-gap": "paper-review", "cover-letter": "paper-review", "wording-review": "paper-review",
     # PDFs
     "markdown-to-pdf": "modernpaper", "file-to-markdown": "modernpaper", "pdf-structure": "modernpaper",
     "pdf-tools": "modernpaper", "pdf-citation-generator": "modernpaper", "lecture-video-to-slides": "modernpaper",
@@ -145,12 +149,15 @@ APP_FOR = {
     "xlsx-to-json": "suite", "csv-to-json": "suite", "json-to-csv": "suite",
     "pdf-to-text": "tapefolio", "vtt-to-srt": "tapefolio", "srt-to-vtt": "tapefolio",
     # Other
-    "mac-keyboard-tester": "keyfeel",
-    "stock-keyword-cleaner": "lenscrib", "caption-safe-zone-checker": "lenscrib", "alt-text-generator": "lenscrib",
+    "mac-keyboard-tester": "keyfeel", "keyboard-sound-test": "keyfeel",
+    "stock-keyword-cleaner": "lenscrib", "stock-keyword-checker": "lenscrib", "ar-glasses-text-test": "lenses", "caption-safe-zone-checker": "lenscrib", "alt-text-generator": "lenscrib",
     # paper-review, response-review (paid products themselves), retraction-check, photo-to-logo: no card.
 }
 
 SLUGS = [s for _, _, tools in GROUPS for s, _ in tools]
+# Tools kept live for people with the link but left out of every other page's rail
+# (hidden from search and navigation 2026-12-11, AdSense policy review).
+HIDDEN = {"cover-letter"}
 PAGE_RE = re.compile(r"^tools/([a-z0-9-]+)/index\.html$")
 BLOCK_RE = re.compile(r"[ \t]*" + re.escape(OPEN) + r".*?" + re.escape(CLOSE) + r"\n", re.S)
 
@@ -189,7 +196,8 @@ def rail_html(slug: str, i: str = "    ") -> str:
         f'{i}  </div>\n',
         f'{i}  <div class="tool-rail-groups">\n',
     ]
-    for key, label, tools in GROUPS:
+    for key, label, all_tools in GROUPS:
+        tools = [(s, n) for s, n in all_tools if s not in HIDDEN or s == slug]
         here = any(s == slug for s, _ in tools)
         out.append(f'{i}    <div class="tool-rail-group" data-group="{key}"'
                    f'{" data-current" if here else ""}>\n')

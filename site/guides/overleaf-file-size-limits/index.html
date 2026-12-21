@@ -27,14 +27,10 @@
       "@type": "Article",
       "headline": "Overleaf file limits: 7 MB editable, 2000 files, 50 MB",
       "description": "Overleaf allows 2000 files per project, 7 MB of editable text, 2 MB per editable file and 50 MB per upload, on every plan. What each limit covers and how to get under it.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-27",
-      "dateModified": "2026-11-27",
+      "dateModified": "2026-12-14",
       "image": "https://purplelink.llc/assets/og/cards/guides-overleaf-file-size-limits.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/overleaf-file-size-limits/"
     },
@@ -188,7 +184,7 @@
 
         <h2 id="local">When a local copy is simpler</h2>
         <p>On your own computer the only limit is disk space. If a project is large by design (a thesis with hundreds of figures, a data appendix), keep the full version locally and share a trimmed copy on Overleaf, or skip Overleaf for that project. The <a href="/guides/install-latex-on-mac/">MacTeX vs BasicTeX</a> guide covers the TeX install, and the <a href="/guides/best-mac-latex-editors/">LaTeX editor for Mac</a> comparison covers the editors, free ones included.</p>
-        <p>ModernTex is my option. It opens a project folder on your Mac and builds it with MacTeX or TinyTeX, with no upload step. It costs $19.99 once after a free 7-day trial and needs macOS 14 or later. It is a single-user app, so keep Overleaf for any draft several people type in at once.</p>
+        <p>ModernTex is my option. It opens a project folder on your Mac and builds it with MacTeX or TinyTeX, with no upload step. It costs $19.99 once after a free 7-day trial and needs macOS 14 or later. It has no real-time co-editing (Get Changes and Send Changes sync with a co-author), so keep Overleaf for any draft several people type in at once.</p>
 
         <h2 id="last-checked">Last checked</h2>
         <p>November 27, 2026. If a number here no longer matches Overleaf's pages, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
@@ -218,8 +214,8 @@
       <nav class="tool-related" aria-label="Related tools and guides">
         <h2>Related tools and guides</h2>
         <ul>
-          <li><a href="/guides/overleaf-compile-timeout/">Needs more compile time on Overleaf? Fix the timeout</a></li>
-          <li><a href="/guides/overleaf-collaborator-limit/">Overleaf collaborator limit on the free plan</a></li>
+          <li><a href="/guides/overleaf-compile-timeout/">Overleaf says your project needs more compile time? How to fix it</a></li>
+          <li><a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac: offline LaTeX editors</a></li>
           <li><a href="/guides/overleaf-git-sync-free-plan/">Overleaf Git and GitHub sync on the free plan</a></li>
           <li><a href="/guides/submit-latex-source-to-journal-zip/">Submit LaTeX source to a journal as a ZIP</a></li>
           <li><a href="/guides/best-mac-latex-editors/">LaTeX editor for Mac: the options compared</a></li>

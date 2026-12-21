@@ -20,7 +20,7 @@ const shopJs = readFileSync(new URL("products/shop.js", root), "utf8");
 
 // Catalog entries priced only by a Stripe Price id carry no inline amount; their prices as sold today.
 const ENV_PRICED = {
-  "kit-faceless": 4900, "kit-monetization": 2900, "kit-clip": 1000, "kit-bundle": 5900,
+  "kit-faceless": 4900, "kit-monetization": 2900, "kit-clip": 1000, "kit-social": 3900, "kit-bundle": 5900,
   "outbound-veil": 2999, "legroom": 999, "vitae-plus-monthly": 299, "vitae-plus-annual": 2399,
   "cover-letter": 200, "anonymity-check": 200, "citation-gap": 300, "resume-review": 500,
 };
@@ -61,9 +61,9 @@ test("every Buy link falls back to a page that exists", () => {
   }
 });
 
-test("every paid app, the Suite and Vitae Plus can be bought from the store", () => {
+test("every paid app, the Suite and Vitae can be bought from the store", () => {
   const keys = new Set(buys.map((b) => b.key));
-  for (const k of [...lib.BUNDLE_SLUGS.filter((s) => s !== "vitae-plus"), "app-suite", "vitae-plus-annual", "vitae-plus-monthly"]) {
+  for (const k of [...lib.BUNDLE_SLUGS.filter((s) => s !== "vitae-plus"), "app-suite", "vitae"]) {
     assert.ok(keys.has(k), `no Buy button for ${k}`);
   }
   const bundled = new Set([...html.matchAll(/data-bundle="([^"]+)"/g)].map((m) => m[1]));
@@ -77,4 +77,35 @@ test("shop.js display tables equal bundles.mjs", () => {
   const pct = Object.fromEntries(Object.values(lib.BUNDLES).map((b) => [String(b.count), b.percent]));
   assert.deepEqual(table("BUNDLE_PERCENT"), pct);
   assert.equal(Number(shopJs.match(/var SUITE_CENTS = (\d+);/)[1]), PRODUCT_CATALOG["app-suite"].amount ?? 5999);
+});
+
+test("named sets are real bundles, priced by the tray's own code, and the app pages point to them", () => {
+  const sets = JSON.parse(shopJs.match(/var SETS = (\{[^;]*\});/)[1]);
+  assert.deepEqual(sets, {
+    "academic": ["moderntex", "modernpaper", "tapefolio"],
+    "desk": ["panely", "summonly", "keyfeel"],
+    "private-ai": ["outbound-veil", "tapefolio"],
+  });
+  for (const [key, parts] of Object.entries(sets)) {
+    assert.ok(lib.bundleCents(parts) > 0, `${key} is not a valid bundle`);
+    assert.ok(html.includes(`data-set="${key}"`), `${key} has no button`);
+    assert.ok(html.includes(`data-set-price="${key}"`), `${key} has no price slot`);
+    assert.match(html, new RegExp(`data-set="${key}" data-track="home_cta"`), `${key} button is not tracked`);
+  }
+  assert.doesNotMatch(html, /shop-set-price"[^>]*>\s*\$/, "set prices must come from shop.js, not the HTML");
+  assert.equal(lib.bundleCents(sets["academic"]), 6929); // (1999 + 4900 + 2999) * 0.7
+});
+
+test("the ModernTex success page offers ModernPaper + Tapefolio as bundle-2 at the server's price", () => {
+  const offer = readFileSync(new URL("moderntex/success-offer.js", root), "utf8");
+  const page = readFileSync(new URL("moderntex/success/index.html", root), "utf8");
+  const table = JSON.parse(offer.match(/var PART_PRICE = (\{[^;]*\});/)[1]);
+  assert.deepEqual(table, { modernpaper: lib.PART_CENTS.modernpaper, tapefolio: lib.PART_CENTS.tapefolio });
+  assert.equal(Number(offer.match(/var PERCENT = (\d+);/)[1]), lib.BUNDLES["bundle-2"].percent);
+  assert.match(offer, /product: "bundle-2", apps: APPS\.slice\(\)/);
+  assert.match(offer, /var APPS = \["modernpaper", "tapefolio"\];/);
+  assert.equal(lib.bundleCents(["modernpaper", "tapefolio"]), 6319); // (4900 + 2999) * 0.8, rounded
+  assert.match(page, /src="\/moderntex\/success-offer\.js(\?v=\w+)?"/);
+  assert.match(page, /id="pair-buy" data-track="home_cta"/);
+  assert.doesNotMatch(page, /<[^>]+ style=/);
 });

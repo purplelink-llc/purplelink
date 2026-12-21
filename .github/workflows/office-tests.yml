@@ -1,0 +1,22 @@
+name: Office tests
+
+on:
+  push:
+    paths: ["scripts/office/**", ".github/workflows/office-tests.yml"]
+  pull_request:
+    paths: ["scripts/office/**", ".github/workflows/office-tests.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  office:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+      # A fake claude CLI stands in for the real one: no model calls.
+      - run: python -m unittest scripts/office/test_office.py -v
+      - run: python -m unittest scripts/office/test_codex_bridge.py scripts/office/test_render_mcp.py scripts/office/test_chats_roles.py -v

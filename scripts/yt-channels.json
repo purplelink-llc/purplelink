@@ -5,7 +5,7 @@
       "id": "UCUv28P5SUzT4RLQOmi3EK8w",
       "title": "Purplelink",
       "token": "~/.config/purplelink/yt_token_purplelink.json",
-      "kinds": ["howto", "howto-short", "product", "tutorial", "latex"],
+      "kinds": ["howto", "howto-short", "product", "tutorial", "latex", "experiment-short"],
       "default_category": "28",
       "confirmed": true
     },

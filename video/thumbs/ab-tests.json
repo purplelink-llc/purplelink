@@ -986,5 +986,115 @@
   "started": "2026-12-09",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-09"
+ },
+ {
+  "video": "NzyEvLUPyDg",
+  "variants": {
+   "A": "video/out/howto/watermark-pdf-mac/watermark-pdf-mac-thumb-A.jpg",
+   "B": "video/out/howto/watermark-pdf-mac/watermark-pdf-mac-thumb-B.jpg",
+   "C": "video/out/howto/watermark-pdf-mac/watermark-pdf-mac-thumb-C.jpg"
+  },
+  "started": "2026-12-10",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-10"
+ },
+ {
+  "video": "k-p4rwr53GI",
+  "variants": {
+   "A": "video/out/howto/window-snaps-to-half-screen-when-dragged/window-snaps-to-half-screen-when-dragged-thumb-A.jpg",
+   "B": "video/out/howto/window-snaps-to-half-screen-when-dragged/window-snaps-to-half-screen-when-dragged-thumb-B.jpg",
+   "C": "video/out/howto/window-snaps-to-half-screen-when-dragged/window-snaps-to-half-screen-when-dragged-thumb-C.jpg"
+  },
+  "started": "2026-12-11",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-11"
+ },
+ {
+  "video": "TNYKy7sUIdo",
+  "variants": {
+   "A": "video/out/howto/combine-files-into-one-pdf/combine-files-into-one-pdf-thumb-A.jpg",
+   "B": "video/out/howto/combine-files-into-one-pdf/combine-files-into-one-pdf-thumb-B.jpg",
+   "C": "video/out/howto/combine-files-into-one-pdf/combine-files-into-one-pdf-thumb-C.jpg"
+  },
+  "started": "2026-12-11",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-11"
+ },
+ {
+  "video": "gX-gxAVwNoo",
+  "variants": {
+   "A": "video/out/howto/app-not-showing-in-spotlight/app-not-showing-in-spotlight-thumb-A.jpg",
+   "B": "video/out/howto/app-not-showing-in-spotlight/app-not-showing-in-spotlight-thumb-B.jpg",
+   "C": "video/out/howto/app-not-showing-in-spotlight/app-not-showing-in-spotlight-thumb-C.jpg"
+  },
+  "started": "2026-12-12",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-12"
+ },
+ {
+  "video": "uWXR851L5sM",
+  "variants": {
+   "A": "video/out/howto/compress-pdf-mac/compress-pdf-mac-thumb-A.jpg",
+   "B": "video/out/howto/compress-pdf-mac/compress-pdf-mac-thumb-B.jpg",
+   "C": "video/out/howto/compress-pdf-mac/compress-pdf-mac-thumb-C.jpg"
+  },
+  "started": "2026-12-12",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-12"
+ },
+ {
+  "video": "4_55LCglr10",
+  "variants": {
+   "A": "video/out/howto/html-webpage-to-pdf-mac/html-webpage-to-pdf-mac-thumb-A.jpg",
+   "B": "video/out/howto/html-webpage-to-pdf-mac/html-webpage-to-pdf-mac-thumb-B.jpg",
+   "C": "video/out/howto/html-webpage-to-pdf-mac/html-webpage-to-pdf-mac-thumb-C.jpg"
+  },
+  "started": "2026-12-13",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-13"
+ },
+ {
+  "video": "Ew_OwBoB0c8",
+  "variants": {
+   "A": "video/out/howto/natbib-author-undefined-citet-plain-style/natbib-author-undefined-citet-plain-style-thumb-A.jpg",
+   "B": "video/out/howto/natbib-author-undefined-citet-plain-style/natbib-author-undefined-citet-plain-style-thumb-B.jpg",
+   "C": "video/out/howto/natbib-author-undefined-citet-plain-style/natbib-author-undefined-citet-plain-style-thumb-C.jpg"
+  },
+  "started": "2026-12-14",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-14"
+ },
+ {
+  "video": "uJow1qBHEnc",
+  "variants": {
+   "A": "video/out/howto/remove-pdf-metadata-before-sending/remove-pdf-metadata-before-sending-thumb-A.jpg",
+   "B": "video/out/howto/remove-pdf-metadata-before-sending/remove-pdf-metadata-before-sending-thumb-B.jpg",
+   "C": "video/out/howto/remove-pdf-metadata-before-sending/remove-pdf-metadata-before-sending-thumb-C.jpg"
+  },
+  "started": "2026-12-14",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-14"
+ },
+ {
+  "video": "-EF6a4vbjHo",
+  "variants": {
+   "A": "video/out/howto/held-key-shows-accent-menu-not-repeat/held-key-shows-accent-menu-not-repeat-thumb-A.jpg",
+   "B": "video/out/howto/held-key-shows-accent-menu-not-repeat/held-key-shows-accent-menu-not-repeat-thumb-B.jpg",
+   "C": "video/out/howto/held-key-shows-accent-menu-not-repeat/held-key-shows-accent-menu-not-repeat-thumb-C.jpg"
+  },
+  "started": "2026-12-17",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-17"
+ },
+ {
+  "video": "e7DynJ-RpqA",
+  "variants": {
+   "A": "video/out/howto/bates-numbering-mac/bates-numbering-mac-thumb-A.jpg",
+   "B": "video/out/howto/bates-numbering-mac/bates-numbering-mac-thumb-B.jpg",
+   "C": "video/out/howto/bates-numbering-mac/bates-numbering-mac-thumb-C.jpg"
+  },
+  "started": "2026-12-17",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-17"
  }
 ]

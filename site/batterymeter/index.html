@@ -49,7 +49,7 @@
           "downloadUrl": "https://purplelink.llc/batterymeter/BatteryMeter-1.4.1.zip",
           "fileSize": "1344487 bytes",
           "isAccessibleForFree": true,
-          "description": "BatteryMeter is a free Mac menu-bar app. It shows battery percent, an arrow for the direction of charge, and battery power in watts, with a menu of charge, time, adapter, capacity and cycle count details. Once a day it checks purplelink.llc for a newer version and sends nothing else. A menu item turns the daily check off.",
+          "description": "BatteryMeter is a free Mac menu-bar app. It shows battery percent, an arrow for the direction of charge, and battery power in watts, with a menu of charge, time, adapter, capacity and cycle count details. Once a day it checks purplelink.llc for a newer version. Apart from one anonymous first-launch count, it sends nothing else. A menu item turns the daily check off.",
           "softwareRequirements": "macOS 13 or later on a Mac with Apple silicon. Intel Macs are not supported.",
           "featureList": [
             "Battery icon, percent, a trend arrow and battery power in watts in the menu bar",
@@ -66,14 +66,14 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/batterymeter/"
           },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
-          "creator":   { "@id": "https://purplelink.llc/about/#person" }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator":   { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
           "mainEntity": [
             {"@type": "Question", "name": "Does it work on a desktop Mac?", "acceptedAnswer": {"@type": "Answer", "text": "No. BatteryMeter reads the battery, so a Mac without one shows No battery. It is for MacBooks."}},
-            {"@type": "Question", "name": "Does it send anything?", "acceptedAnswer": {"@type": "Answer", "text": "BatteryMeter makes one kind of network request. Once a day it fetches purplelink.llc/batterymeter/appcast.xml to see whether a newer version exists. That request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. BatteryMeter has no analytics, collects nothing and stores only its display preferences on your Mac. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates."}},
+            {"@type": "Question", "name": "Does it send anything?", "acceptedAnswer": {"@type": "Answer", "text": "Apart from one anonymous first-launch count, BatteryMeter makes one kind of network request. Once a day it fetches purplelink.llc/batterymeter/appcast.xml to see whether a newer version exists. That request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. BatteryMeter has no analytics apart from that count, collects nothing else and stores only its display preferences on your Mac. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates."}},
             {"@type": "Question", "name": "Why does its capacity differ from the health figure in System Settings?", "acceptedAnswer": {"@type": "Answer", "text": "BatteryMeter shows capacity against design (raw) and the nominal charge capacity, both read from the battery. Apple's own health figure uses its own method and can differ."}},
             {"@type": "Question", "name": "Does it show the battery temperature?", "acceptedAnswer": {"@type": "Answer", "text": "Only if macOS provides it. The battery entry on the Mac used for testing has no temperature, so the app shows none there."}},
             {"@type": "Question", "name": "Does it run on an Intel Mac?", "acceptedAnswer": {"@type": "Answer", "text": "No. BatteryMeter is built for Apple silicon (M-series chips) only, and it needs macOS 13 or later."}},
@@ -129,13 +129,16 @@
         <div class="app-hero-actions" id="download">
           <a class="btn btn-primary" href="/batterymeter/BatteryMeter-1.4.1.zip" download data-track="download" data-track-meta="batterymeter">Download for Mac</a>
         </div>
-        <p class="waitlist-fine-print">Version 1.4.1, released October 24, 2026. ZIP file, <span id="bm-size">1,344,487 bytes</span> (1,313 KB). Open it and move BatteryMeter to Applications.</p>
-        <p class="waitlist-fine-print">Requires macOS 13 or later on a Mac with Apple silicon. Intel Macs are not supported. The app is notarized (checked by Apple) and signed with a Developer ID.</p>
-        <p class="waitlist-fine-print">SHA-256 (a fingerprint you can use to check the download): <code class="bm-hash" id="bm-sha">a0bd930f9ff7caabe538e15c7eb643ebc3b633cd4f937e2c24ec2d17d2dc0b2e</code></p>
-        <p class="waitlist-fine-print">Updates: from version 1.2.0 the app checks once a day and asks before it installs. A menu item, Check for updates automatically, turns the daily check off. If you have version 1.1.0 or earlier, download this version once by hand. See <a href="#faq">How does it update?</a> and the <a href="/changelog/">changelog</a>.</p>
-        <p class="waitlist-fine-print">Made by Purplelink LLC, a one-person studio. Not on the Mac App Store.</p>
-        <p class="waitlist-fine-print">Also free: <a href="/photography/wallpapers/?utm_source=batterymeter&amp;utm_medium=referral&amp;utm_content=bm-hero-wallpapers" data-track="wallpapers_click" data-track-meta="batterymeter-hero">five Mac wallpapers</a> from travel photographs, sized for a 6K display and a MacBook.</p>
-        <p class="waitlist-fine-print">From the same maker: <a href="https://purplelink.llc/legroom/?utm_source=batterymeter&amp;utm_medium=social&amp;utm_campaign=hub-legroom&amp;utm_content=legroom-referral-261122" data-track="legroom_click" data-track-meta="batterymeter-hero">Legroom</a> shows in the menu bar what fills your disk and clears what you pick, after a preview. Free for 7 days, then $9.99 once.</p>
+        <details class="hero-fine">
+          <summary>Download details and requirements</summary>
+          <p class="waitlist-fine-print">Version 1.4.1, released October 24, 2026. ZIP file, <span id="bm-size">1,344,487 bytes</span> (1,313 KB). Open it and move BatteryMeter to Applications.</p>
+          <p class="waitlist-fine-print">Requires macOS 13 or later on a Mac with Apple silicon. Intel Macs are not supported. The app is notarized (checked by Apple) and signed with a Developer ID.</p>
+          <p class="waitlist-fine-print">SHA-256 (a fingerprint you can use to check the download): <code class="bm-hash" id="bm-sha">a0bd930f9ff7caabe538e15c7eb643ebc3b633cd4f937e2c24ec2d17d2dc0b2e</code></p>
+          <p class="waitlist-fine-print">Updates: from version 1.2.0 the app checks once a day and asks before it installs. A menu item, Check for updates automatically, turns the daily check off. If you have version 1.1.0 or earlier, download this version once by hand. See <a href="#faq">How does it update?</a> and the <a href="/changelog/">changelog</a>.</p>
+          <p class="waitlist-fine-print">Made by Purplelink LLC, a one-person studio. Not on the Mac App Store.</p>
+          <p class="waitlist-fine-print">Also free: <a href="/photography/wallpapers/?utm_source=batterymeter&amp;utm_medium=referral&amp;utm_content=bm-hero-wallpapers" data-track="wallpapers_click" data-track-meta="batterymeter-hero">five Mac wallpapers</a> from travel photographs, sized for a 6K display and a MacBook.</p>
+          <p class="waitlist-fine-print">From the same maker: <a href="https://purplelink.llc/legroom/?utm_source=batterymeter&amp;utm_medium=social&amp;utm_campaign=hub-legroom&amp;utm_content=legroom-referral-261122" data-track="legroom_click" data-track-meta="batterymeter-hero">Legroom</a> shows in the menu bar what fills your disk and clears what you pick, after a preview. Free for 7 days, then $9.99 once.</p>
+        </details>
       </div>
       <figure class="app-hero-window bm-hero-window">
         <div class="frame-soft">
@@ -288,7 +291,7 @@
         </div>
         <div class="feature-item">
           <h3>One daily update check</h3>
-          <p>Its only network request is a check once a day of purplelink.llc/batterymeter/appcast.xml for a newer version. The request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. A menu item, Check for updates automatically, turns the check off. It collects nothing and has no analytics and no account. Process names are shown on screen and never stored.</p>
+          <p>Apart from <a href="/privacy/#app-trial-counts">one anonymous first-launch count</a>, its only network request is a check once a day of purplelink.llc/batterymeter/appcast.xml for a newer version. The request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. A menu item, Check for updates automatically, turns the check off. It collects nothing else and has no analytics and no account. Process names are shown on screen and never stored.</p>
         </div>
         <div class="feature-item">
           <h3>Nothing changed</h3>
@@ -325,7 +328,7 @@
         </details>
         <details class="faq-item">
           <summary>Does it send anything?</summary>
-          <div class="faq-body">BatteryMeter makes one kind of network request. Once a day it fetches purplelink.llc/batterymeter/appcast.xml to see whether a newer version exists. That request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. BatteryMeter has no analytics, collects nothing and stores only its display preferences on your Mac. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates.</div>
+          <div class="faq-body">Apart from <a href="/privacy/#app-trial-counts">one anonymous first-launch count</a>, BatteryMeter makes one kind of network request. Once a day it fetches purplelink.llc/batterymeter/appcast.xml to see whether a newer version exists. That request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. BatteryMeter has no analytics apart from that count, collects nothing else and stores only its display preferences on your Mac. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates.</div>
         </details>
         <details class="faq-item">
           <summary>Why does its capacity differ from the health figure in System Settings?</summary>

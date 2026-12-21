@@ -22,6 +22,7 @@ import {
   SITE_ORIGIN, LIST_SITE, ALLOWED_ORIGINS, EMAIL_PATTERN, DAY_MS, STORE, TOKEN_STORE,
   newToken, parseRecord, isExpiredPending, removeRecord, sendMail, confirmationEmail,
 } from "../lib/rubblefront-list.mjs";
+import { readBodyText, readJson } from "../lib/body.mjs";
 
 const PER_EMAIL_DAILY = 3;
 const PER_IP_DAILY = 20;
@@ -80,10 +81,10 @@ export default async function handler(request) {
 
   let body = null;
   if (isForm) {
-    const text = await request.text().catch(() => null);
+    const text = await readBodyText(request);
     if (text !== null) body = Object.fromEntries(new URLSearchParams(text));
   } else {
-    body = await request.json().catch(() => null);
+    body = await readJson(request);
   }
   if (!body || typeof body !== "object") return out(400, { error: "invalid_json" });
   // Honeypot: a filled "website" field is a bot. Answer as if it worked.

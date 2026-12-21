@@ -47,7 +47,7 @@
             {
               "@type": "Question",
               "name": "Which formats are supported?",
-              "acceptedAnswer": { "@type": "Answer", "text": "BibTeX, RIS, and EndNote (the tagged .enw / refer style). You can convert from any of these to any other, and auto-detect the input format." }
+              "acceptedAnswer": { "@type": "Answer", "text": "BibTeX, RIS, and EndNote (the tagged .enw / refer style). You can convert from any of these to any other, and auto-detect the input format. The To menu also writes Word (Sources.xml), the file Word's source manager reads. Word (Sources.xml) is an output only." }
             },
             {
               "@type": "Question",
@@ -154,10 +154,10 @@
           <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">6</span></p>
           <ul id="rail-g-review" aria-labelledby="rail-h-review">
             <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/wording-review/">Wording Review</a></li>
             <li><a href="/tools/response-review/">Response to Reviewers</a></li>
             <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
             <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
-            <li><a href="/tools/cover-letter/">Cover Letter</a></li>
             <li><a href="/tools/resume-review/">Resume Review</a></li>
           </ul>
         </div>
@@ -211,13 +211,16 @@
           </ul>
         </div>
         <div class="tool-rail-group" data-group="util">
-          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">5</span></p>
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">8</span></p>
           <ul id="rail-g-util" aria-labelledby="rail-h-util">
             <li><a href="/tools/word-counter/">Word Counter</a></li>
             <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
             <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/keyboard-sound-test/">Keyboard Sound Test</a></li>
             <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/stock-keyword-checker/">Stock Keyword Checker</a></li>
             <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+            <li><a href="/tools/ar-glasses-text-test/">AR Glasses Text Test</a></li>
           </ul>
         </div>
       </div>
@@ -272,6 +275,7 @@
               <option value="bibtex" selected>BibTeX</option>
               <option value="ris">RIS</option>
               <option value="endnote">EndNote</option>
+              <option value="wordxml">Word (Sources.xml)</option>
             </select>
           </div>
         </div>
@@ -284,7 +288,10 @@
         <div class="tool-result" id="rc-result" hidden>
           <div class="rc-result-head">
             <h2>Converted output</h2>
-            <button class="btn" id="rc-copy" type="button">Copy</button>
+            <div class="rc-result-actions">
+              <button class="btn" id="rc-copy" type="button">Copy</button>
+              <button class="btn" id="rc-download" type="button" hidden>Download Sources.xml</button>
+            </div>
           </div>
           <pre class="rc-out"><code id="rc-out"></code></pre>
           <p class="rc-detected" id="rc-detected"></p>
@@ -302,10 +309,21 @@
         </ol>
       </section>
 
+      <section class="tool-howto" id="word-import">
+        <h2>Import into Word</h2>
+        <p>Choose Word (Sources.xml) in the To menu, press Convert, then press Download Sources.xml. Word keeps its own list of sources and formats them in the style you pick (APA, IEEE and the rest), so your .bst file plays no part.</p>
+        <ol>
+          <li>In Word for Windows, open References, then Manage Sources, and press Browse.</li>
+          <li>Open the Sources.xml file you downloaded.</li>
+          <li>Select the entries you want and press Copy.</li>
+        </ol>
+        <p>Abstracts and keywords do not carry over, because Word's source format has no field for them. It has no DOI field either, so a DOI becomes the URL when an entry has none. I have not tried the import in Word for Mac, so there are no Mac steps here. I wrote the file to Microsoft's published schema and checked that it parses as XML, but I have not opened it in Word myself.</p>
+      </section>
+
       <section class="tool-faq">
         <h2>About this tool</h2>
         <p>This converter parses each reference into a neutral model. The model holds the entry type, title, authors, year, container (the journal or book title), volume, issue, pages, publisher, DOI, URL, abstract and keywords. It then re-serializes the model in your chosen format. The whole process runs in your browser with no network calls.</p>
-        <details><summary>Which formats are supported?</summary><div class="faq-body">BibTeX, RIS, and EndNote (the tagged <code>.enw</code> / refer style that uses <code>%0</code>, <code>%A</code>, <code>%T</code>…). You can convert from any of these to any other.</div></details>
+        <details><summary>Which formats are supported?</summary><div class="faq-body">BibTeX, RIS, and EndNote (the tagged <code>.enw</code> / refer style that uses <code>%0</code>, <code>%A</code>, <code>%T</code>…). You can convert from any of these to any other. The To menu also writes Word (Sources.xml), the file Word's source manager reads. It is an output only, so the converter does not read Sources.xml back in.</div></details>
         <details><summary>How accurate is the conversion?</summary><div class="faq-body">The conversion is best-effort. Common entry types (journal article, book, conference paper, chapter, report, thesis, web page) and core fields map cleanly. Unusual fields, non-standard tags and heavily customized BibTeX may not round-trip perfectly. Title, authors, year and container are always preserved. Scan the output quickly before you use it.</div></details>
         <details><summary>How are authors handled?</summary><div class="faq-body">Authors are normalized to <code>Last, First</code>. BibTeX joins them with <code>and</code>; RIS uses one <code>AU  -</code> line each; EndNote uses one <code>%A</code> line each.</div></details>
         <details><summary>Is my data stored?</summary><div class="faq-body">No. The whole conversion happens client-side in JavaScript. There is no upload, no server, and nothing is logged or stored.</div></details>
