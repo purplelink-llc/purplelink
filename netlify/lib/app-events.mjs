@@ -48,8 +48,12 @@ export function eventV2(b, appBase, now = Date.now()) {
   const app = appBase.meta.split(":")[0];
   const version = appBase.meta.slice(app.length + 1);
   const id = b.id.toLowerCase();
+  // The trial id (random per trial, made in the app when the trial starts, deleted there after 45 days or on a license).
+  // Optional, UUID v4 or the request is refused; it joins the trial's events to its purchase and is stripped after 180 days.
+  if (b.tid !== undefined && (typeof b.tid !== "string" || !UUID_V4_RE.test(b.tid))) return { ok: false, reason: "bad_tid" };
   const rec = { type: appBase.type, meta: appBase.meta, host: "app", path: "", app, version, sv: SCHEMA_VERSION, id, at, ts: now };
   if (atClamped) rec.atClamped = true;
+  if (b.tid !== undefined) rec.tid = b.tid.toLowerCase();
   return { ok: true, key: `ev2/${app}/${dayOf(at)}/${id}`, rec };
 }
 

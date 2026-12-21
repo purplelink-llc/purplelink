@@ -2,12 +2,32 @@
 // Sends a pageview on load, exposes window.plTrack(type, meta), and wraps fetch
 // so every call to the LaTeX-tools Modal backend is recorded as a "tool_use"
 // event (tagged by the tool page). This is what Cloudflare Web Analytics can't
-// tell you: which tools are actually run (tool_use, plus tool_outcome and offer_view/offer_click for the per-tool counts in track.mjs), and which affiliate links are clicked (affiliate_click: program and page, never the destination). No fingerprinting. The one cookie is pl_attr,
-// set by the server (not this script) when an ad or campaign visitor downloads the ModernTex trial; see the trial
-// link code at the bottom. Honors Do Not Track. Same-origin only (no CSP change, no third-party load).
+// tell you: which tools are actually run (tool_use, plus tool_outcome and offer_view/offer_click for the per-tool counts in track.mjs), and which affiliate links are clicked (affiliate_click: program and page, never the destination). No fingerprinting. Cookies are set by the server only, never by this
+// script: pl_attr (an ad or campaign visitor downloading the ModernTex trial, see the trial link code at the bottom),
+// pl_vid (a random visitor id, once the visitor allows it where consent is required, or by default elsewhere) and
+// pl_consent (the choice). The first beacon of a page waits for the server's answer, which says whether to show the
+// consent prompt (EEA, UK, Switzerland, unknown country). Honors Do Not Track and Global Privacy Control. Same-origin only (no CSP change, no third-party load).
 (function () {
+  // The trial id from the Mac app's Buy link (?tid=<uuid>). Removed from the address bar at once (site/tid-strip.js does it
+  // earlier, in the head, on the buy page), held in memory only, and added to the checkout request below. Never stored.
+  var TID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  var tid = "";
+  try {
+    tid = window.__plTid || "";
+    try { delete window.__plTid; } catch (e) { window.__plTid = undefined; }
+    var tq = new URLSearchParams(location.search);
+    if (tq.has("tid")) {
+      if (!tid) tid = tq.get("tid") || "";
+      tq.delete("tid");
+      var qs = tq.toString();
+      if (history.replaceState) history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    }
+    if (!TID_RE.test(tid)) tid = "";
+  } catch (e) { tid = ""; }
   var dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
   if (dnt === "1" || dnt === "yes") return;
+  var gpcOn = navigator.globalPrivacyControl === true;
+  if (gpcOn) tid = "";
 
   var ENDPOINT = "/.netlify/functions/track";
   var TOOL_API_HOST = "purplelink-latextools-web.modal.run";
@@ -164,9 +184,12 @@
   };
   var FUNNEL = /^(checkout_click|download|send_to_mac|trial_download|ov_trial_download|lg_trial_download|kf_trial_download|tf_trial_download|pn_trial_download|sm_trial_download|nee_trial_download|lenses_trial_download|lcb_trial_download|mp_trial_download|guide_mtx_trial|ball_lab_play|ball_lab_share|ball_lab_games|ball_lab_follow)$/;
 
-  function send(payload) {
+  // The first beacon of a page is a fetch the page waits on: the server answers whether to show the consent prompt and, when a
+  // cookie is allowed, sets it on THAT response, so the first event already carries it. Later beacons wait for that answer
+  // (at most 3 s), then go as before; if the page is hidden first, the waiting ones go by sendBeacon so none is lost.
+  var helloDone = false, sentFirst = false, waiting = [];
+  function post(body) {
     try {
-      var body = JSON.stringify(payload);
       if (navigator.sendBeacon) {
         navigator.sendBeacon(ENDPOINT, new Blob([body], { type: "application/json" }));
       } else {
@@ -174,6 +197,78 @@
       }
     } catch (e) { /* analytics must never break the page */ }
   }
+  function flush() { helloDone = true; var q = waiting; waiting = []; for (var i = 0; i < q.length; i++) post(q[i]); }
+  function send(payload) {
+    try {
+      var body = JSON.stringify(payload);
+      if (helloDone || typeof fetch !== "function") { post(body); return; }
+      if (sentFirst) { waiting.push(body); return; }
+      sentFirst = true;
+      var timer = setTimeout(flush, 3000);
+      var pending = fetch(ENDPOINT, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "x-pl-hello": "1" }, body: body, keepalive: true });
+      if (!pending || !pending.then) { clearTimeout(timer); flush(); post(body); return; }
+      // A network failure of the fetch itself sends the event once more by beacon; a bad answer does not (it arrived).
+      pending
+        .then(function (r) { return r.ok ? r.json().then(function (j) { return j; }, function () { return null; }) : null; },
+          function () { post(body); return null; })
+        .then(function (j) { clearTimeout(timer); if (j && j.prompt) openConsent(); flush(); });
+    } catch (e) { flush(); post(body); }
+  }
+  try {
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && waiting.length) flush(); });
+    window.addEventListener("pagehide", function () { if (waiting.length) flush(); });
+  } catch (e) { /* older browser: held beacons still go after the first answer or 3 s */ }
+
+  // The consent prompt and the footer's "Cookie choices" button. The choice is stored by the server (functions/consent.mjs)
+  // in pl_consent; allowing also sets pl_vid. Both buttons look the same, so declining is as easy as allowing. Not shown
+  // under Global Privacy Control, which already means no cookie.
+  var consentBar = null;
+  function consentPost(choice, done) {
+    try {
+      fetch("/.netlify/functions/consent", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choice: choice }) })
+        .then(function () { done(); }, function () { done(); });
+    } catch (e) { done(); }
+  }
+  function closeConsent(returnFocus) {
+    if (consentBar && consentBar.parentNode) consentBar.parentNode.removeChild(consentBar);
+    consentBar = null;
+    if (returnFocus && returnFocus.focus) { try { returnFocus.focus(); } catch (e) { /* ignore */ } }
+  }
+  function openConsent(opener) {
+    if (consentBar || gpcOn || !document.body) return;
+    var bar = document.createElement("section");
+    bar.className = "consent-bar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Cookie choice");
+    bar.innerHTML = '<p class="consent-text">I would like to set one cookie. It holds a random number and nothing else, and it lets me see which pages lead to a download or a purchase. ' +
+      'Allow it or decline, and the site works the same. <a href="/privacy/#cookies">What it holds and how long</a></p>' +
+      '<div class="consent-actions"><button type="button" class="btn btn-secondary" data-consent="allow">Allow</button>' +
+      '<button type="button" class="btn btn-secondary" data-consent="decline">Decline</button></div>';
+    bar.addEventListener("click", function (e) {
+      var t = e.target && e.target.closest ? e.target.closest("[data-consent]") : null;
+      if (!t) return;
+      var choice = t.getAttribute("data-consent");
+      consentPost(choice, function () { closeConsent(opener); });
+    });
+    document.body.appendChild(bar);
+    consentBar = bar;
+    if (opener) { var first = bar.querySelector("button"); if (first) first.focus(); }
+  }
+  function footerLink() {
+    if (gpcOn) return;
+    var host = document.querySelector(".footer-bottom");
+    if (!host || host.querySelector("[data-consent-open]")) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "consent-link";
+    b.setAttribute("data-consent-open", "");
+    b.textContent = "Cookie choices";
+    b.addEventListener("click", function () { openConsent(b); });
+    host.appendChild(b);
+  }
+  try {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", footerLink); else footerLink();
+  } catch (e) { /* no footer button */ }
 
   // Link checkers and preview fetchers that run JavaScript click the trial link within a moment of loading the page
   // and never touch it. Trial beacons therefore carry how long the page had been open (dwell_ms) and whether the
@@ -234,6 +329,10 @@
                 if (typeof parsed.src === "string" && /^[a-z0-9_-]{1,20}$/.test(parsed.src)) product += "+" + parsed.src;
                 if (!parsed.rdt && (rdtClick || channel() === "paid:reddit")) {
                   parsed.rdt = rdtClick ? { c: rdtClick } : {};
+                  init = Object.assign({}, init, { body: JSON.stringify(parsed) });
+                }
+                if (tid && !parsed.tid) {
+                  parsed.tid = tid;
                   init = Object.assign({}, init, { body: JSON.stringify(parsed) });
                 }
                 if ((attr.first || attr.last) && !parsed.attr) {
