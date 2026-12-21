@@ -252,13 +252,15 @@ test("stats?section=signals returns weekly counts, whynot by trial-day bucket", 
 // ---- pages and scripts ---------------------------------------------------------------------------------------
 test("buy.js sends a valid td and utm_source, drops an invalid td, and starts checkout for the app link", () => {
   const src = read("site/moderntex/buy/buy.js");
-  function run(search) {
+  function run(search, navType = "navigate") {
     const sent = [];
+    const nav = { getEntriesByType: () => [{ type: navType }] };
     const btn = { disabled: false, addEventListener() {} };
     const sandbox = {
-      URLSearchParams, JSON, Promise,
+      URLSearchParams, JSON, Promise, Boolean,
       document: { getElementById: (id) => (id === "checkout-btn" ? btn : null) },
-      window: { location: { search, assign() {} } },
+      window: { addEventListener() {}, performance: nav, location: { search, assign() {} } },
+      performance: nav,
       fetch: (u, o) => { sent.push(JSON.parse(o.body)); return new Promise(() => {}); },
     };
     vm.runInNewContext(src, sandbox);
@@ -274,6 +276,7 @@ test("buy.js sends a valid td and utm_source, drops an invalid td, and starts ch
   assert.deepEqual(run("?utm_source=moderntex-app&td=unknown")[0].td, "unknown");
   assert.equal(run("?utm_source=newsletter").length, 0, "other visits do not auto-start");
   assert.equal(run("").length, 0);
+  assert.equal(run("?utm_source=moderntex-app", "back_forward").length, 0, "Back from Stripe must not start checkout again");
 });
 
 test("/moderntex/not-now/ is noindex, has no ad or analytics script and no inline script or style, and posts to signal", () => {

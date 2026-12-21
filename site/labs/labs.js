@@ -43,4 +43,13 @@
         });
     });
   });
+
+  // Back from Stripe: the browser can restore this page as it was left, with the button still disabled.
+  window.addEventListener("pageshow", function (ev) {
+    if (!ev.persisted) return;
+    document.querySelectorAll("[data-lab-buy]").forEach(function (group) {
+      setGroupDisabled(group, false);
+      setStatus(group, "", false);
+    });
+  });
 })();
