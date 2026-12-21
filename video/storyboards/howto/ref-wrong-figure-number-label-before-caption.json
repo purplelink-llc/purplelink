@@ -1,0 +1,114 @@
+{
+ "id": "howto-ref-wrong-figure-number-label-before-caption",
+ "app": "moderntex",
+ "title": "LaTeX \\ref wrong figure number on Mac (put \\label after \\caption)",
+ "short_title": "Figure reference shows the wrong number? Move \\label after \\caption",
+ "url": "purplelink.llc/moderntex",
+ "page": "https://purplelink.llc/moderntex/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://tug.org/pipermail/macostex-archives/2022-February/058134.html",
+  "https://tug.org/pipermail/macostex-archives/2022-February/058135.html",
+  "https://tug.org/pipermail/texhax/2010-December/016317.html"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"\\\\documentclass{article}\" \"\\\\begin{document}\" \"\\\\section{Introduction}\" \"\\\\section{Results}\" \"\\\\begin{figure}[h]\\\\centering\\\\rule{4cm}{2cm}\" \"\\\\label{fig:results}\" \"\\\\caption{Results}\" \"\\\\end{figure}\" \"See Figure~\\\\ref{fig:results}.\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n -e 'label' -e 'caption' main.tex; grep 'fig:results' main.aux; grep -c '^!' out.txt",
+    "output": "6:\\label{fig:results}\n7:\\caption{Results}\n\\newlabel{fig:results}{{2}{1}{}{section.2}{}}\n0"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && print -rl -- \"\\\\documentclass{article}\" \"\\\\begin{document}\" \"\\\\section{Introduction}\" \"\\\\section{Results}\" \"\\\\begin{figure}[h]\\\\centering\\\\rule{4cm}{2cm}\" \"\\\\caption{Results}\" \"\\\\label{fig:results}\" \"\\\\end{figure}\" \"See Figure~\\\\ref{fig:results}.\" \"\\\\end{document}\" > main.tex && pdflatex -interaction=nonstopmode main.tex > out.txt; pdflatex -interaction=nonstopmode main.tex > out.txt; grep -n -e 'label' -e 'caption' main.tex; grep 'fig:results' main.aux; grep -c '^!' out.txt; grep -o 'Output written on main.pdf (1 page' out.txt",
+    "output": "6:\\caption{Results}\n7:\\label{fig:results}\n\\newlabel{fig:results}{{1}{1}{}{figure.1}{}}\n0\nOutput written on main.pdf (1 page"
+   }
+  ],
+  "docs": [],
+  "notes": "Each run writes a small article with two sections and one figure in a fresh temporary folder and runs pdfLaTeX twice (TinyTeX, TeX Live 2026). With \\label before \\caption, the .aux records the label as 2 with anchor section.2, so \\ref prints the section number. With \\label after \\caption it records 1 with anchor figure.1, and the build has no errors. The second field of \\newlabel is the page. The MacOSX-TeX thread (TeXShop on an M1 Mac) shows the same code giving 3.2 instead of 3.3; the texhax reply explains that the label takes the current reference, which \\caption sets. The byte count in the Output written line can change, so the check records only its start."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "LaTeX on a Mac",
+   "title": "Wrong figure number",
+   "sub": "\\ref prints the section instead.",
+   "narration": "If your reference to a figure prints the wrong number, often the number of the section it sits in, the order of two lines is the cause."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ grep -n -e 'label' -e 'caption' main.tex",
+    "6:\\label{fig:results}",
+    "7:\\caption{Results}",
+    "$ grep 'fig:results' main.aux",
+    "\\newlabel{fig:results}{{2}{1}{}{section.2}{}}"
+   ],
+   "narration": "Here the figure is figure one, in section two. The label comes before the caption, and the aux file stores the label as two, pointing at section two. So the text says see figure two."
+  },
+  {
+   "type": "cause",
+   "text": "\\label takes the number of the last thing that was numbered. Before \\caption runs, that is the section. Put \\label after \\caption.",
+   "narration": "The label command stores whatever was numbered last. The figure only gets its number when the caption runs. Put the label first, and it picks up the section number instead."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "main.tex",
+   "lines": [
+    "Move \\label{fig:results} below \\caption{Results}",
+    "$ pdflatex main.tex",
+    "$ pdflatex main.tex"
+   ],
+   "narration": "Move the label so it comes right after the caption, inside the figure. Then build twice, so the new number reaches the reference."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Figure 1 again",
+   "lines": [
+    "6:\\caption{Results}",
+    "7:\\label{fig:results}",
+    "$ grep 'fig:results' main.aux",
+    "\\newlabel{fig:results}{{1}{1}{}{figure.1}{}}"
+   ],
+   "narration": "Now the label is stored as one, pointing at figure one, and the reference prints the right number."
+  },
+  {
+   "type": "app",
+   "name": "ModernTex",
+   "line": "Rebuilds the PDF as you type, and a click in the PDF lands on the line that made it.",
+   "url": "purplelink.llc/moderntex",
+   "img": "site/assets/moderntex-screens/01-editor-clean-1440.webp",
+   "icon": "site/assets/moderntex-icon.png",
+   "narration": "If you write LaTeX on a Mac, ModernTex rebuilds the PDF as you type. Click a number in the PDF, and it takes you to the line in the source that made it."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Wrong number",
+   "before": "6:\\label{fig:results}",
+   "after": "6:\\caption{Results}"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Figure 1 says\nFigure 2?",
+   "lines": [
+    "6:\\label{fig:results}",
+    "7:\\caption{Results}"
+   ],
+   "hl": "\\label"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernTex",
+   "line": "Wrong figure number? Fixed",
+   "img": "site/assets/moderntex-screens/01-editor-clean-1440.webp",
+   "icon": "site/assets/moderntex-icon.png"
+  }
+ }
+}

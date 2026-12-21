@@ -488,7 +488,7 @@
     <summary>Purplelink's free Thesis Format Checker reads your PDF in your browser and checks margins, font size, page numbers and spacing against your school's rules.</summary>
   </entry>
   <entry>
-    <title>TeXShop alternative for Mac: ModernTex, TeXShop and TeXstudio compared</title>
+    <title>TeXShop vs TeXstudio on a Mac (2026), plus ModernTex</title>
     <link href="https://purplelink.llc/guides/texshop-alternative-mac/"/>
     <id>https://purplelink.llc/guides/texshop-alternative-mac/</id>
     <published>2026-10-07T12:00:00Z</published>
@@ -496,7 +496,7 @@
     <summary>A comparison of ModernTex, TeXShop and TeXstudio for Mac users: price and licence, platforms, PDF sync, multi-file projects, bibliographies, and an honest guide to who should pick which, including when a free editor is the better choice.</summary>
   </entry>
   <entry>
-    <title>Needs more compile time on Overleaf? Fix the timeout</title>
+    <title>Overleaf says your project needs more compile time? How to fix it</title>
     <link href="https://purplelink.llc/guides/overleaf-compile-timeout/"/>
     <id>https://purplelink.llc/guides/overleaf-compile-timeout/</id>
     <published>2026-10-05T12:00:00Z</published>
@@ -528,7 +528,7 @@
     <summary>A workflow for tracking word count, readability scores and writing-style flags across thesis chapters using Purplelink's free Word Counter, with a CSV export to compare drafts over time.</summary>
   </entry>
   <entry>
-    <title>Overleaf alternative Mac 2026: offline editors</title>
+    <title>Overleaf alternatives for Mac (2026): offline LaTeX editors</title>
     <link href="https://purplelink.llc/guides/overleaf-alternative-mac/"/>
     <id>https://purplelink.llc/guides/overleaf-alternative-mac/</id>
     <published>2026-09-24T12:00:00Z</published>

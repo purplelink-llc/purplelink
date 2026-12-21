@@ -81,7 +81,7 @@ class ToolOffers(unittest.TestCase):
             "moderntex": ["$19.99 once, after a free 7-day trial", "macOS 14"],
             "tapefolio": ["$29.99", "7 days", "macOS 26 or later on a Mac with Apple silicon", "It will mishear words"],
             "outbound-veil": ["$29.99", "7 days", "macOS 14 or later", "It will miss some things", "not a compliance product"],
-            "vitae": ["The app is free, with no limits on your record", "macOS 15 Sequoia or later"],
+            "vitae": ["Free for 7 days, then $24.99 once", "macOS 15 Sequoia or later"],
             "modernpaper": ["$49", "Try it free for 7 days", "Needs macOS 14 or later"],
             "lenscrib": ["$19.99", "7 days", "macOS 14 or later", "Apple silicon", "visible text", "model release"],
         }

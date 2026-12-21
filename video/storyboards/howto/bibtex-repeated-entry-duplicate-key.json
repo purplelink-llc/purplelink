@@ -1,0 +1,144 @@
+{
+ "id": "howto-bibtex-repeated-entry-duplicate-key",
+ "app": "vitae",
+ "title": "BibTeX Repeated entry on Mac (find the duplicate key in your .bib)",
+ "short_title": "BibTeX says Repeated entry? Find the duplicate key",
+ "url": "purplelink.llc/vitae",
+ "page": "https://purplelink.llc/vitae/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.zotero.org/discussion/comment/397161",
+  "https://forums.zotero.org/discussion/comment/308363"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '@article{smith2020,\\n  title={Trust in email},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n\\n@article{smith2020,\\n  title={Phishing at work},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n' > refs.bib && printf '\\\\citation{*}\\n\\\\bibstyle{plain}\\n\\\\bibdata{refs}\\n' > paper.aux && bibtex paper | grep -A1 Repeated",
+    "output": "Repeated entry---line 8 of file refs.bib\n : @article{smith2020"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '@article{smith2020,\\n  title={Trust in email},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n\\n@article{smith2020,\\n  title={Phishing at work},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n' > refs.bib && printf '\\\\citation{*}\\n\\\\bibstyle{plain}\\n\\\\bibdata{refs}\\n' > paper.aux && bibtex paper > /dev/null; grep -c bibitem paper.bbl",
+    "output": "1"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '@article{smith2020,\\n  title={Trust in email},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n\\n@article{smith2020,\\n  title={Phishing at work},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n' > refs.bib && grep -o '^@[a-z]*{[^,]*' refs.bib | cut -d{ -f2 | sort | uniq -d",
+    "output": "smith2020"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '@article{smith2020,\\n  title={Trust in email},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n\\n@article{smith2020,\\n  title={Phishing at work},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n' > refs.bib && grep -n '{smith2020,' refs.bib",
+    "output": "1:@article{smith2020,\n8:@article{smith2020,"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '@article{smith2020,\\n  title={Trust in email},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n\\n@article{smith2020b,\\n  title={Phishing at work},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n' > refs.bib && grep -n '{smith2020' refs.bib",
+    "output": "1:@article{smith2020,\n8:@article{smith2020b,"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '@article{smith2020,\\n  title={Trust in email},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n\\n@article{smith2020b,\\n  title={Phishing at work},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n' > refs.bib && printf '\\\\citation{*}\\n\\\\bibstyle{plain}\\n\\\\bibdata{refs}\\n' > paper.aux && bibtex paper | grep -c Repeated",
+    "output": "0"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '@article{smith2020,\\n  title={Trust in email},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n\\n@article{smith2020b,\\n  title={Phishing at work},\\n  author={Smith, Ann},\\n  journal={Inf. Sec.},\\n  year={2020}\\n}\\n' > refs.bib && printf '\\\\citation{*}\\n\\\\bibstyle{plain}\\n\\\\bibdata{refs}\\n' > paper.aux && bibtex paper > /dev/null; grep -c bibitem paper.bbl",
+    "output": "2"
+   }
+  ],
+  "docs": [
+   "https://ctan.org/pkg/bibtex"
+  ],
+  "notes": "Run 2026-12-18 on the Mac mini with /bin/zsh, PATH=TinyTeX bin:/usr/bin:/bin (BibTeX 0.99d from TeX Live). Each command makes a fresh mktemp -d folder and writes a sample refs.bib (two different papers given the same key smith2020, the case in both sources) and a minimal paper.aux that cites every entry with plain style, so the gate can re-run them with no files. The screen shows the same commands reading refs.bib and paper.aux. BibTeX keeps the first entry with a key and skips the next one, so the .bbl has one item instead of two; after renaming the second key to smith2020b it has two and BibTeX prints no Repeated entry line (grep -c prints 0). Both Zotero threads report exported .bib files in which two different papers by the same author and year got the same key, the BibTeX Repeated entry case; latex.org has a LyX thread with the same message and the rename fix (t=32540), not cited because it timed out from this Mac. Vitae claims come from purplelink.llc/vitae: it brings in publications from DOIs, pasted BibTeX or Zotero, shows each one for review before saving, and exports publications as RIS and BibTeX. The page makes no claim that Vitae finds or fixes duplicate keys, so the video makes none."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "BibTeX",
+   "title": "Repeated entry",
+   "sub": "One paper silently drops out of your bibliography.",
+   "narration": "BibTeX says repeated entry, the document still builds, and one of your papers is missing from the reference list. Here is how to find the duplicate key in Terminal and fix it."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ bibtex paper",
+    "Repeated entry---line 8 of file refs.bib",
+    " : @article{smith2020",
+    "$ grep -c bibitem paper.bbl",
+    "1"
+   ],
+   "narration": "Run BibTeX and it warns about a repeated entry on line eight of refs dot bib. Count the items it wrote out. There is only one, but the file holds two papers."
+  },
+  {
+   "type": "cause",
+   "text": "Two entries share the key smith2020. BibTeX keeps the first and skips the second.",
+   "narration": "Every entry in a bib file needs its own key. Here two different papers are both called smith2020, which often happens when keys are made from author and year. BibTeX keeps the first and skips the second."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Find the key",
+   "lines": [
+    "$ grep -o '^@[a-z]*{[^,]*' refs.bib | cut -d{ -f2 | sort | uniq -d",
+    "smith2020",
+    "$ grep -n '{smith2020,' refs.bib",
+    "1:@article{smith2020,",
+    "8:@article{smith2020,"
+   ],
+   "ui": "Same paper twice: delete one. Two papers: rename one key and its \\cite.",
+   "narration": "List every key that appears more than once. Then find the lines that use it. If both entries are the same paper, delete one. If they are different papers, give the second its own key, and change the cite command that points to it."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Both papers are listed",
+   "lines": [
+    "$ grep -n '{smith2020' refs.bib",
+    "1:@article{smith2020,",
+    "8:@article{smith2020b,",
+    "$ bibtex paper | grep -c Repeated",
+    "0",
+    "$ grep -c bibitem paper.bbl",
+    "2"
+   ],
+   "narration": "The second paper is now smith2020b. Run BibTeX again. No repeated entry warning, and both papers are in the list."
+  },
+  {
+   "type": "app",
+   "name": "Vitae",
+   "line": "Brings in publications from DOIs, pasted BibTeX or Zotero, and shows each one for review before saving.",
+   "url": "purplelink.llc/vitae",
+   "img": "site/assets/vitae-screens/cv-1440.webp",
+   "icon": "site/assets/vitae-icon.webp",
+   "narration": "If you keep your publication list on a Mac, Vitae is a free app that brings in publications from D O Is, pasted BibTeX or Zotero, and shows each one for review before saving. It exports your publications as BibTeX or R I S."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Repeated?",
+   "before": "8:@article{smith2020,",
+   "after": "8:@article{smith2020b,",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Repeated entry\nin BibTeX?",
+   "lines": [
+    "uniq -d",
+    "smith2020"
+   ],
+   "hl": "uniq -d"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Vitae",
+   "line": "Review each paper before saving",
+   "img": "site/assets/vitae-screens/cv-1440.webp",
+   "icon": "site/assets/vitae-icon.webp",
+   "zoom": 1.4,
+   "pos": "30% 70%"
+  }
+ }
+}

@@ -42,7 +42,7 @@ SALES = {"sales", "sales_to_date", "downloads"}
 # itself (see platform_money_asof) -- none of the three get their own row.
 # Platforms whose balance is entered by hand once a month (scripts/record-photo-month.py), not read daily: their
 # last value is current until the next statement, so it is never shown as stale.
-MONTHLY_MANUAL = {"getty", "vecteezy"}
+MONTHLY_MANUAL = {"getty", "vecteezy", "fineartamerica"}
 # Fine Art America's control panel shows a running balance but no order count, so its "sales" read 0 while it had
 # earned $45.60 (2026-10-20). scripts/sales-ledgers.py writes one row per order from FAA's Sales page; the FAA row
 # takes its count from there, and its earnings are the larger of the balance and the orders' total (the balance goes

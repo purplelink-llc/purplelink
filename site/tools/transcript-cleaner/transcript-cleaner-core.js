@@ -555,7 +555,7 @@
     }
     if (o.output === "qda" || o.output === "nvivo-tsv") return renderTimed(doc, o, turns, removed, dropped);
     var join = o.paragraphs ? " " : "\n";
-    var txt = [], md = [];
+    var txt = [], md = [], docx = [];
     for (var k = 0; k < turns.length; k++) {
       var turn = turns[k];
       var showTime = o.timestamps && turn.start != null;
@@ -567,6 +567,8 @@
       var block = [], blockMd = [];
       for (var q = 0; q < paras.length; q++) {
         var body = paras[q], withPrefix = q === 0 && prefixTxt !== "";
+        // Pieces for the Word file: time (plain), speaker (bold), then the words.
+        docx.push({ time: q === 0 && showTime ? tsText : "", name: q === 0 && showName ? turn.speaker + ":" : "", body: body });
         block.push(withPrefix ? prefixTxt + " " + body : body);
         var mdLines = body.split("\n").map(function (ln, li) { ln = mdInline(ln); return withPrefix && li === 0 ? ln : mdLead(ln); });
         blockMd.push((withPrefix ? prefixMd + " " : "") + mdLines.join("  \n"));
@@ -577,6 +579,7 @@
     return {
       txt: txt.length ? txt.join("\n\n") + "\n" : "",
       md: md.length ? md.join("\n\n") + "\n" : "",
+      docx: docx,
       stats: baseStats(doc, turns, removed, dropped)
     };
   }
