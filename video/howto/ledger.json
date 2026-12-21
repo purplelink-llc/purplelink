@@ -1953,6 +1953,38 @@
    "utm_content": "howto-jpg-to-pdf-mac-reel"
   },
   "upload": "api",
+  "abtest": "dropped 2026-12-21"
+ },
+ {
+  "slug": "howto-p-value-does-not-match-t-statistic-one-tailed",
+  "app": "paper-review",
+  "date": "2026-12-21",
+  "title": "Reported p-value doesn't match the t value on Mac (recompute it in R)",
+  "long_id": "HmEZACafK-k",
+  "short_id": "zWsb68LG348",
+  "link_arm": "A",
+  "link_utm_content": "howto-p-value-does-not-match-t-statistic-one-tailed",
+  "short_utm_content": "howto-p-value-does-not-match-t-statistic-one-tailed-short",
+  "affiliate": null,
+  "sources": [
+   "https://pmc.ncbi.nlm.nih.gov/articles/PMC7540394/",
+   "https://arxiv.org/abs/1610.01010"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "HmEZACafK-k",
+    "caption_id": "AUieDabb1M7PG0ZKq-5Xb8H-LVTYThk1lkAc1ESAh_AF9_DM6YfigfpQ"
+   },
+   "short": {
+    "video_id": "zWsb68LG348",
+    "caption_id": "AUieDaam9AGBxxFV-ovMCPPMniHNCEXll7O9xFqF52gR3LlyvXn7To8Y"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-p-value-does-not-match-t-statistic-one-tailed-reel"
+  },
+  "upload": "api",
   "abtest": "queued"
  }
 ]
