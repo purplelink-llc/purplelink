@@ -96,9 +96,7 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/zh-cn/moderntex/",
             "category": "一次性买断，所有更新永久包含",
-            "seller": {
-              "@id": "https://purplelink.llc/#organization"
-            },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": {
               "@type": "MerchantReturnPolicy",
               "applicableCountry": "US",
@@ -108,12 +106,8 @@
               "refundType": "https://schema.org/FullRefund"
             }
           },
-          "publisher": {
-            "@id": "https://purplelink.llc/#organization"
-          },
-          "creator": {
-            "@id": "https://purplelink.llc/about/#person"
-          }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -284,7 +278,7 @@
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">购买 ModernTex，19.99 美元</button>
         </div>
         <p class="buy-assurance">购买后 14 天内发邮件即可退款。所有更新永久包含。结账页面会以你所在地区的货币显示价格。</p>
-        <p class="buy-suite">也可以选 <a href="/suite/">Mac Suite</a>（英文页面）：ModernTex、Outbound Veil、Legroom、Keyfeel、Tapefolio、Panely、Summonly、Née、Lenses、ModernPaper，加上终身 Vitae Plus，一次性 99.99 美元。</p>
+        <p class="buy-suite">也可以选 <a href="/suite/">Mac Suite</a>（英文页面）：ModernTex、Outbound Veil、Legroom、Keyfeel、Tapefolio、Panely、Summonly、Née、Lenses、ModernPaper，加上终身 Vitae，一次性 99.99 美元。</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <details class="hero-fine">
           <summary>试用、许可证、退款和系统要求</summary>

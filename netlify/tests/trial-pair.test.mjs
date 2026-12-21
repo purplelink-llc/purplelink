@@ -41,7 +41,7 @@ test("the pair option is hidden unless the visit came from the trial app", () =>
   }
   const r = run("?from=trial&d=3");
   assert.equal(r.box.hidden, false);
-  assert.equal(r.buy.textContent, "Or get ModernTex with ModernPaper as a pair, 25% off.");
+  assert.equal(r.buy.textContent, "Or get ModernTex with ModernPaper as a pair, 20% off.");
 });
 
 test("the label's percent is the server's, and no price is typed on the page", () => {

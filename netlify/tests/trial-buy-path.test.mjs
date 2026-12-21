@@ -11,7 +11,7 @@ try { mock.module("@netlify/blobs", { exports: blobsModule }); } catch { mock.mo
 globalThis.Netlify = {
   env: { get: (k) => (k === "STRIPE_SECRET_KEY" ? "sk_test_dummy" : k === "PAPER_REVIEW_ANNUAL_OPEN" ? "1" : k.startsWith("STRIPE_PRICE_") ? "price_dummy" : undefined) },
 };
-const { default: handler } = await import("../functions/checkout.mjs");
+const { default: handler, TAX_TEXT } = await import("../functions/checkout.mjs");
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const analyticsSrc = read("site/analytics.js");
@@ -173,13 +173,17 @@ test("the Suite sentence sits in the ModernTex 'With other Purplelink apps' sect
   assert.ok(sentence[1].includes('href="/suite/?utm_source=purplelink'));
 });
 
-test("the ModernTex success page and buy page name the Suite at the catalog price", () => {
-  for (const p of ["site/moderntex/success/index.html", "site/moderntex/buy/index.html"]) {
-    const html = read(p);
-    assert.match(html, /Mac Suite<\/a>/, p);
-    assert.ok(html.includes(`${suitePrice} once`), `${p} says ${suitePrice}`);
-    assert.ok(!/\$(\d+\.\d\d) once/.test(html.replace(`${suitePrice} once`, "")), `${p} names no other once-price`);
-  }
+test("the ModernTex buy page names the Suite at the catalog price; the success page offers the owner upgrade at the Suite price less the upgrade discount", () => {
+  const buyHtml = read("site/moderntex/buy/index.html");
+  assert.match(buyHtml, /Mac Suite<\/a>/);
+  assert.ok(buyHtml.includes(`${suitePrice} once`), `buy page says ${suitePrice}`);
+  assert.ok(!/\$(\d+\.\d\d) once/.test(buyHtml.replace(`${suitePrice} once`, "")), "buy page names no other once-price");
+  const off = Number(read("netlify/lib/suite-upgrade.mjs").match(/UPGRADE_OFF_CENTS = (\d+);/)[1]);
+  const upgradePrice = `$${((suiteCents - off) / 100).toFixed(2)}`;
+  const ok = read("site/moderntex/success/index.html");
+  assert.match(ok, /Mac Suite<\/a>/);
+  assert.ok(ok.includes(`${upgradePrice} for you instead of ${suitePrice}`), `success page offers ${upgradePrice} against ${suitePrice}`);
+  assert.match(ok, /href="\/suite\/#upgrade"/);
 });
 
 // ---- Refund line --------------------------------------------------------------------------------------
@@ -220,15 +224,15 @@ for (const [product, heading] of Object.entries(APPS)) {
     const p = await sessionParams(product, `203.0.113.${n++}`);
     const msg = p.get("custom_text[submit][message]");
     assert.ok(msg, "refund line present");
-    assert.equal(msg, termsRefund(heading));
+    assert.equal(msg, `${termsRefund(heading)} ${TAX_TEXT}`);
     assert.ok(msg.length <= 1200, "within Stripe's 1200-character limit");
   });
 }
 
-test("products whose terms differ get no refund line (nothing invented)", async () => {
+test("products whose terms differ get no refund line, only the tax line (nothing invented)", async () => {
   for (const [i, product] of ["paper-review-standard", "kit-clip", "moderntex-seats", "vitae-plus-monthly"].entries()) {
     if (product === "moderntex-seats") continue; // needs a seat count; no no-reason policy in the terms either way
     const p = await sessionParams(product, `203.0.113.${120 + i}`);
-    assert.equal(p.get("custom_text[submit][message]"), null, product);
+    assert.equal(p.get("custom_text[submit][message]"), TAX_TEXT, product);
   }
 });

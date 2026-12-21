@@ -52,7 +52,7 @@ APPS = {
     "vitae": {
         "name": "Vitae",
         "href": "/vitae/",
-        "meta": "The app is free, with no limits on your record. Needs macOS 15 or later.",
+        "meta": "Free for 7 days, then $24.99 once. Needs macOS 15 or later.",
     },
 }
 

@@ -12,6 +12,7 @@ approved/. Stdlib only.
   approval_queue.py digest [--max 7] [--write]
   approval_queue.py approve ID [--note TEXT] [--by-ben]   --by-ben: required for items with needs_ben: true
   approval_queue.py reject ID --reason CODE [--text TEXT]
+  (front matter `replaces: ID`: approving the item rejects that item as wrong-fact if it is still pending or snoozed; warns if it is approved or done)
   approval_queue.py edit ID --file NEWDRAFT.md   store the edit as a diff, status edited
   approval_queue.py snooze ID YYYY-MM-DD
   approval_queue.py done ID [--result TEXT] [--url URL]   --url: where the placement went live (marketing hub)
@@ -182,6 +183,17 @@ def find_item(ident: str):
         if it["fm"].get("id") == ident or it["path"].stem == ident or it["path"].stem.endswith(ident):
             return it
     sys.exit(f"no item {ident!r}")
+
+
+def replaced_item(fm: dict, items: list):
+    """The queue item that `fm` names in `replaces: ID`, or None (no such field, or no such item)."""
+    rid = str(fm.get("replaces") or "").strip()
+    if not rid:
+        return None
+    for it in items:
+        if it["fm"].get("id") == rid or it["path"].stem == rid:
+            return it
+    return None
 
 
 def git_commit(msg: str):
@@ -360,6 +372,14 @@ def lint(fm: dict, body: str, offline: bool = False, others: list | None = None,
         problems.append(f"draft quotes more than 15 words from scraped evidence ({quote_hit})")
     checks["untrusted_quotes"] = "fail" if quote_hit else "pass"
 
+    # replaces: an item that corrects an earlier one names it; approving it rejects the original (cmd_approve)
+    rid = str(fm.get("replaces") or "").strip()
+    if rid:
+        if rid == fm.get("id"):
+            problems.append("replaces: an item cannot replace itself")
+        elif others is not None and replaced_item(fm, others) is None:
+            problems.append(f"replaces: no queue item {rid!r}")
+
     # duplicates and rate limits
     dup, rate = False, False
     if others is not None:
@@ -369,6 +389,8 @@ def lint(fm: dict, body: str, offline: bool = False, others: list | None = None,
             ofm = o["fm"]
             if ofm.get("id") == fm.get("id") or o["folder"] in ("rejected", "expired", "needs-work"):
                 continue
+            if rid and (ofm.get("id") == rid or o["path"].stem == rid):
+                continue  # the item being replaced does not block its replacement
             try:
                 when = dt.datetime.fromisoformat(str(ofm.get("created")))
                 age_days = (dt.datetime.now(when.tzinfo) - when).days
@@ -460,13 +482,16 @@ def cmd_new(a):
     others = all_items()
     checks, problems = lint(fm, body, offline=a.offline, others=others)
     pending = sum(1 for i in others if i["folder"] == "pending")
-    if not problems and pending >= PENDING_CAP:
+    named = replaced_item(fm, others)
+    if not problems and pending >= PENDING_CAP and not (named and named["folder"] == "pending"):
         problems.append(f"pending is at the cap ({PENDING_CAP}); name an older item this replaces")
     fm["checks"] = checks
     folder = "needs-work" if problems else "pending"
     fm["status"] = "pending" if folder == "pending" else "needs-work"
     name = f"{dt.date.today().isoformat()}-{fm.get('kind', 'item')}-{slugify(str(fm.get('target', 'item')))}.md"
     dest = ROOT / folder / name
+    if any((ROOT / f / name).exists() for f in FOLDERS):  # same target, kind and day (a replacement): never overwrite the other item
+        dest = ROOT / folder / f"{name[:-3]}-{fm['id']}.md"
     dest.write_text(join_item(fm, body))
     write_index(); log_event(fm["id"], f"new:{folder}", fm.get("job", "job")); git_commit(f"new {fm['id']}")
     print(f"{fm['id']} -> {folder}")
@@ -487,10 +512,28 @@ def cmd_lint(a):
 def cmd_list(a):
     rows = [i for i in all_items() if not a.status or i["folder"] == a.status or i["fm"].get("status") == a.status]
     if a.json:
-        print(json.dumps([{"id": i["fm"].get("id"), "folder": i["folder"], "kind": i["fm"].get("kind"), "target": i["fm"].get("target"), "expires": i["fm"].get("expires")} for i in rows], indent=1))
-    else:
-        for i in rows:
-            print(f"{i['folder']:<10} {i['fm'].get('id')}  {i['fm'].get('kind'):<10} exp {i['fm'].get('expires')}  {str(i['fm'].get('target'))[:60]}")
+        print(json.dumps([{"id": i["fm"].get("id"), "folder": i["folder"], "kind": i["fm"].get("kind"), "target": i["fm"].get("target"), "expires": i["fm"].get("expires"),
+                           "replaces": i["fm"].get("replaces")} for i in rows], indent=1))
+        return
+    # a replacement is printed right under the item it replaces (when both are in this listing)
+    ids = {i["fm"].get("id") for i in rows}
+    kids = {}
+    for i in rows:
+        rid = i["fm"].get("replaces")
+        if rid and rid in ids:
+            kids.setdefault(rid, []).append(i)
+    nested = {id(k) for ks in kids.values() for k in ks}
+
+    def line(i, mark=""):
+        return f"{mark}{i['folder']:<10} {i['fm'].get('id')}  {i['fm'].get('kind'):<10} exp {i['fm'].get('expires')}  {str(i['fm'].get('target'))[:60]}"
+
+    for i in rows:
+        if id(i) in nested:
+            continue
+        extra = f"  replaces {i['fm']['replaces']}" if i["fm"].get("replaces") else ""
+        print(line(i) + extra)
+        for k in kids.get(i["fm"].get("id"), []):
+            print(line(k, "  -> replaced by: "))
 
 
 def score(fm: dict) -> float:
@@ -585,6 +628,27 @@ def cmd_approve(a):
     # an item that was approved any other way.
     decide(it, "approved", "approved", {"by_ben": "true"} if a.by_ben else None, note=a.note)
     print(f"approved {it['fm']['id']}: executor {it['fm'].get('executor')}")
+    retire_replaced(it)
+
+
+def retire_replaced(new):
+    """After `new` is approved: its `replaces` item, if still open (pending or snoozed), goes to rejected as wrong-fact.
+    One that is already approved or done is left alone with a warning (it may have gone out); one already closed is only noted."""
+    rid = str(new["fm"].get("replaces") or "").strip()
+    if not rid:
+        return
+    old = replaced_item(new["fm"], [i for i in all_items() if i["path"] != new["path"]])
+    if old is None:
+        print(f"warning: {new['fm']['id']} replaces {rid}, but there is no such item", file=sys.stderr)
+    elif old["folder"] in ("pending", "snoozed"):
+        decide(old, "rejected", "rejected", {"reason": "wrong-fact", "replaced_by": new["fm"]["id"]},
+               note=f"Replaced by {new['fm']['id']}.", actor="queue")
+        print(f"rejected {old['fm']['id']} (wrong-fact): replaced by {new['fm']['id']}")
+    elif old["folder"] in ("approved", "done"):
+        print(f"warning: {new['fm']['id']} replaces {old['fm']['id']}, which is already {old['folder']}; left as it is, check it is not sent as well",
+              file=sys.stderr)
+    else:
+        print(f"note: {new['fm']['id']} replaces {old['fm']['id']}, which is already {old['folder']}")
 
 
 def cmd_reject(a):

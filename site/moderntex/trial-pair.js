@@ -4,7 +4,7 @@
 // netlify/tests/trial-pair.test.mjs keeps it equal to the server's. The page shows a percentage, never a price.
 (function () {
   var APPS = ["moderntex", "modernpaper"];
-  var PERCENT = 25;
+  var PERCENT = 20;
   var q = new URLSearchParams(window.location.search);
   if (q.get("from") !== "trial") return;
   var box = document.getElementById("trial-pair");

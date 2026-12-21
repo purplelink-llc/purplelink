@@ -158,6 +158,27 @@ try:
 except Exception as e:
     add("traffic dashboard", "ERROR", f"{type(e).__name__}: {e}")
 
+# --- Cambium (cambiumgoods.com, 2026-12-19): beacon counts, waitlist counts and Search Console, all in the traffic run
+try:
+    cb = (json.loads((TRAFFIC / "history.json").read_text()).get("sites") or {}).get("cambium")
+    if cb is None:
+        add("Cambium site", "unknown", "not collected yet (the traffic run adds it)", problem=False)
+    else:
+        bits, bad = [], False
+        if cb.get("error"):
+            bits.append(f"visits: {cb['error'][:60]}"); bad = True
+        if cb.get("waitlistError"):
+            bits.append(f"waitlist counts: {cb['waitlistError'][:60]}"); bad = True
+        elif cb.get("waitlist"):
+            bits.append(f"{cb['waitlist']['confirmed']} on the waitlist")
+        g = cb.get("gscStatus")
+        if g and g != "ok":
+            bits.append(f"search: {g}")
+            bad = bad or g != "waiting for access"   # waiting on a person adding the service account is not a fault
+        add("Cambium site", "ERROR" if bad else "ok", "; ".join(bits) or "ok", key="cambium-site", problem=bad)
+except Exception as e:
+    add("Cambium site", "ERROR", f"{type(e).__name__}: {e}", key="cambium-site")
+
 # --- marketplaces
 try:
     m = json.loads((TRAFFIC / "marketplaces.json").read_text())
