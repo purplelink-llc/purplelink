@@ -281,7 +281,7 @@ Ben asked for workers that run on their own for routine work. The office now ans
   - **ask** (stays on the page for Ben): outward, destructive, money or account words; wide patterns (`Bash`, wildcards, a bare `git`/`python3`/`node`…, `bash -c`); environment values with spaces or quotes; absolute paths outside `_worktrees` and the role's folder.
 - After an always or once, the worker reruns the blocked task in a new process, because new tools need a new CLI process.
 - If a pattern the office allowed is refused again within 30 minutes, it goes to Ben, so a grant that doesn't take can never loop.
-- A wide request (`Bash(git:*)`, `Bash(hdiutil:*)`) is decided on the narrowest grant that covers the command the worker actually ran. For example, `Bash(git -C "<repo>" worktree add:*)` is allowed only for a checkout listed in `repos`, and only when the new worktree goes under `_worktrees`. The wide pattern itself is never granted automatically.
+- A wide request (`Bash(git:*)`, `Bash(hdiutil:*)`) is decided on the narrowest grant that covers the command the worker actually ran. The wide pattern itself is never granted automatically. If the narrowed form is one the `DENY` list overrides (`git -C ...`, `open ...`), nothing is granted: see "Grants the deny list overrides" below.
 - Requests still open (from before a restart, or saved without their commands) are checked again at start and then every minute. The command comes back from the worker's own transcript: its last refused Bash call that the pattern covers.
 - `daily_cap` counts a run only once its CLI sends the init event, so starts refused while signed out don't use up the day. A run that dies before init counts as an instant failure instead, and the sign-in guard stops it from restarting in a loop.
 - Every decision is logged as `ev: "auto-perm"` with its reason. The worker's card shows "Auto-approved … for good / for one task".
@@ -405,6 +405,22 @@ each outward script (social posting, mail senders, YouTube and other uploaders, 
 `butler`), the queue's approve/done/reject by either path, `osascript`, `npx`, `npm publish`, `open`, `git -C`,
 `python3 -m http.server`, `wget`, `ssh`, `scp`, `security`, the other outward `gh` verbs and removing a PAUSE file;
 `--disallowedTools` wins over any grant. A test checks that every `NEVER` category has a matching `DENY` entry.
+Grants the deny list overrides (2026-12-19): `--disallowedTools` wins over any grant, so allowing `Bash(git -C ...)`
+or `Bash(open ...)` on the page used to be accepted and then do nothing (Ada's `git -C ... worktree add`, Ziggy's
+`git -C ... add` and Quinn's `open -g -n ...ModernTex.app` stayed refused). The office now says so instead:
+- a grant (Allow once, Always allow or Add permission) whose pattern is a denied command, or a narrower form of one,
+  is refused with "Blocked by the office deny list: <entry> is refused whatever is granted, so this grant would have no
+  effect", plus what to do instead (`perm-grant-refused` in `log.jsonl`);
+- a denied command that runs into the deny list opens no request and raises no "needs permission" hand: it is logged
+  (`perm-blocked-by-deny`) and shown on the worker's card with the same sentence; the office's own auto-grant never
+  adds a narrowed form the deny list overrides, and old open requests like that are dropped at the next check;
+- a card for such a pattern, if one is ever shown, offers Deny only, with the reason;
+- a wider grant such as `Bash(git:*)` is still allowed: it works for every command the deny list does not name;
+- a role's `unblock` list (`UNBLOCKABLE`) is respected, so only that role may use the lifted entry. Nothing was added
+  to `unblock` and `DENY` is unchanged.
+Workers are told in `OFFICE_RULES` to never use `git -C <dir> ...` (run `cd <worktree>` as its own command, then
+`git ...`) and never to launch an app with `open` (run `<App>.app/Contents/MacOS/<App>` directly, or use
+`scripts/ui-test/ad.sh` for UI tests).
 Known limit: prefix rules cannot stop `python3 -c` (or a new script) from making network calls. The briefs, the
 usage gauge and the Done tray keep that in check, not the tool list. Any pattern
 that covers a whole command (`Bash`, `Bash(*)`, `Bash(git:*)`, `Bash(cat:*)`) or holds a wildcard needs a second
@@ -668,3 +684,23 @@ Version binding: the queue snapshot carries a hash of each item's file (`rev`). 
 `/api/queue/approve` recomputes it from the file; an outward item with no hash, or a changed one, is refused as stale
 and the page gets the new version to read again. Approval stays page-only (Origin-checked). There is no switch for this;
 it is a safety rule, not a feature.
+
+## Chats workspace (Ben 2026-12-19: "browse existing worker chats and reply in them, edit and steer roles, upload files")
+
+**Chats** (top-bar "Chats", or Ctrl/Command K)
+- One row per worker conversation: status (waiting on Ben, failed, working, on hold, idle), unread dot, last message, time. Waiting-on-Ben rows sort first. Search and filter chips (waiting, working, failed, on hold, idle, unread); filters and the last chat opened are remembered in the browser.
+- Opening a row shows the transcript read from the worker's own session file (`chats.py`, read-only): tool calls collapsed, secrets masked on the server, text only (no HTML), `OPTION:` lines from a worker offered as quick replies that fill the reply box.
+- The reply box goes through the same `/api/message` as before, so a running worker gets it now and an idle one takes it as its next task; the page says which. Drafts are kept per worker. "Redirect" prefixes the message so the worker drops its current approach.
+- Hold or Resume (takes effect before the next turn) and "Move to top" for backlog items reuse the existing endpoints.
+- Unread markers are Ben's own, kept in `chat_seen.json`.
+
+**Roles** (the Roles tab)
+- Private roles in `~/.purplelink/office/roles` can be edited from the page: the brief and name, title, persona, model, hue, self start, breed, outfit and partners. Review changes shows a diff, Save keeps the old file in `roles-history/<id>/` (outside the roles folder, 50 kept) and the worker uses the new brief from its next run. Compare or restore any version; a restore is a normal save and is snapshotted too.
+- Never editable here, and refused by the server (`roles_admin.py`): `tools`, `cwd`, `shifts`, `queue_jobs`, `pr_branches`, `room`, `unblock`, `id`. The always-blocked list (DENY) and the never list are shown read-only; they live in the office code, not in role files. Repo roles are read-only. Saves need the file's current hash, so a stale page cannot overwrite a newer file.
+- New workers still come from the existing "New worker" sheet (`/api/create/worker`), which checks tools against Ben's standard kit.
+- Every edit and revert is logged in `log.jsonl` (`role-edit`, `role-revert`).
+
+**Files**
+- Attach images, PDF, plain text, Markdown or CSV (10 MB, 200 a day) to a reply. They are stored under `~/.purplelink/office/uploads/` with generated names (mode 0600), checked by content, served back only through the token-guarded page-only endpoint as downloads, and the message tells the worker to treat them as data. Uploads to roles are not offered: a role changes only through the diff-and-history path.
+
+**Endpoints** (all need the page token; writes are page-only): `GET /api/chats`, `GET /api/chat/<role>?limit=&before=`, `POST /api/chat/seen`, `GET /api/roles`, `GET /api/role/<id>`, `GET /api/role/<id>/version/<v>`, `POST /api/role/preview|save|revert`, `POST /api/upload` (now any allowed file type).

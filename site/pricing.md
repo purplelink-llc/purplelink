@@ -1,13 +1,13 @@
 # Pricing: Purplelink LLC
 
-Last checked: 2026-10-17. Prices are in US dollars. Each Mac app is one download: it runs free for 7 days from first launch, then needs a license key. A key is a one-time purchase with updates included. There is no account and no subscription for these apps. Refund window: 14 days. Product pages are the source of truth: https://purplelink.llc/products/
+Last checked: 2026-12-19. Prices are in US dollars. Each Mac app is one download: it runs free for 7 days from first launch, then needs a license key. A key is a one-time purchase with updates included. There is no account and no subscription for these apps. Refund window: 14 days. Product pages are the source of truth: https://purplelink.llc/products/
 
 ## Mac apps
 
 | Product | Price | Trial | Requires | What it does |
 |---|---|---|---|---|
 | ModernTex | $19.99 once | 7 days | macOS 14 or later | Native LaTeX editor: multi-file projects, synced PDF preview, BibTeX completion, works offline. https://purplelink.llc/moderntex/ |
-| Outbound Veil | $29.99 once; team licence by quote | 7 days | macOS 14 or later | Menu-bar app that checks what you type, in any app, for personal information before you send. On-device, no analytics. Not a compliance product. https://purplelink.llc/outbound-veil/ |
+| Outbound Veil | $29.99 once; team licence by quote | 7 days | macOS 14 or later | Menu-bar app that checks what you type, in any app, for personal information before you send. On-device, no analytics apart from anonymous trial counts. Not a compliance product. https://purplelink.llc/outbound-veil/ |
 | Legroom | $9.99 once | 7 days | macOS 14 or later | Menu-bar free-space readout, low-space alerts, cleaning rules you approve from a preview, and an Uninstaller. The readout and alerts stay free after the trial. https://purplelink.llc/legroom/ |
 | Keyfeel | $9.99 once | 7 days | macOS 13 or later | Menu-bar app that plays recorded keyboard-switch sounds as you type, with click sounds, scroll ticks and optional trackpad haptics. https://purplelink.llc/keyfeel/ |
 | Tapefolio | $29.99 once | 7 days | macOS 26 or later, Apple silicon | Transcribes audio and reads scans and PDFs on the Mac, labels speakers, and replaces identifying details with codes (it misses some; read every transcript). https://purplelink.llc/tapefolio/ |
@@ -15,13 +15,14 @@ Last checked: 2026-10-17. Prices are in US dollars. Each Mac app is one download
 | Panely | $9.99 once | 7 days | macOS 14 or later | Menu-bar window snapping: halves, thirds, quarters and sixths by shortcut or by dragging to a screen edge, saved layouts, and windows put back when a monitor is reconnected. Works offline. https://purplelink.llc/panely/ |
 | Summonly | $9.99 once | 7 days | macOS 14 or later | Menu-bar launcher that finds files, apps and clipboard history from one box (Option-Space), with quick answers and web search keywords. Private index on your Mac. https://purplelink.llc/summonly/ |
 | Née | $14.99 once | 7 days | macOS 14 or later | File converter: hold Option while dragging files, drop them on one of 51 actions in a ring at the pointer, and the result is saved next to the original. Runs on your Mac. https://purplelink.llc/nee/ |
-| Lenses | $4.99 once | 7 days, 14-day refund | macOS 14 or later, Apple silicon | Menu-bar app for AR glasses: sharp display mode, 120 Hz where offered, edge margin, night tint, Dark Mode and a bigger pointer, restored on unplug. Tested on RayNeo Air. Collects nothing; its only network request is the update check. https://purplelink.llc/lenses/ |
-| Mac Suite | $99.99 once | 14-day refund | see each app | ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life. https://purplelink.llc/suite/ |
-| BatteryMeter | Free | n/a | macOS 13 or later, Apple silicon | Menu-bar battery readout: percent, power in watts, volts and amps, capacity against design, cycle count and the five apps using the most power. Collects nothing. https://purplelink.llc/batterymeter/ |
+| Lenses | $4.99 once | 7 days, 14-day refund | macOS 14 or later, Apple silicon | Menu-bar app for AR glasses: sharp display mode, 120 Hz where offered, edge margin, night tint, Dark Mode and a bigger pointer, restored on unplug. Tested on RayNeo Air. Collects nothing apart from anonymous trial counts; its only other network request is the update check. https://purplelink.llc/lenses/ |
+| ModernPaper | $49 once | 7 days, 14-day refund | macOS 14 or later | PDF reader and editor for academics. Reading, search and read-aloud stay free after the trial; saving annotations, forms, page tools and redaction need a license key. Every future version is included. https://purplelink.llc/modernpaper/ |
+| Mac Suite | $99.99 once | 14-day refund | see each app | ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life. https://purplelink.llc/suite/ |
+| BatteryMeter | Free | n/a | macOS 13 or later, Apple silicon | Menu-bar battery readout: percent, power in watts, volts and amps, capacity against design, cycle count and the five apps using the most power. Collects nothing apart from one anonymous first-launch count. https://purplelink.llc/batterymeter/ |
 | Buddy | Free, open source (MIT) | n/a | macOS 14 or later, Apple silicon, Claude Code | Notch companion for Claude Code: shows what each session is doing and opens when one needs you, with session usage and automatic updates. Network only for the daily update check and optional exact usage. Not affiliated with Anthropic. https://purplelink.llc/buddy/ |
-| Vitae | Free; Plus $2.99 a month or $23.99 a year | n/a | macOS 15 or later | Free Mac app for academics to keep submissions, grants and a CV record. https://purplelink.llc/vitae/ |
+| Vitae | $24.99 once, after a free 7-day trial | 14-day refund | macOS 15 or later | Mac app for academics to keep submissions, grants and a CV record. Used before version 1.16.0 (December 19, 2026): what was free stays free. https://purplelink.llc/vitae/ |
 
-Pick your own: any 2 of the eleven Suite parts are 25% off their combined price, and any 3 are 40% off (Vitae Plus counts as one part, at its first-year price). For four or more, the Suite has all eleven for $99.99. https://purplelink.llc/suite/
+Pick your own: any 2 of the eleven Suite parts are 20% off their combined price, any 3 are 30% off, and any 4 to 10 are 30% off up to $99.99, the Suite price (Vitae counts as one part, at its one-time price of $24.99). A bundle never costs less than its most expensive app alone. All eleven are the Suite for $99.99. https://purplelink.llc/suite/
 
 ## Web tools
 

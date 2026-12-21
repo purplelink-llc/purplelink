@@ -97,11 +97,11 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/moderntex/",
             "category": "One-time purchase, all updates included, forever",
-            "seller": { "@id": "https://purplelink.llc/#organization" },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 14, "returnFees": "https://schema.org/FreeReturn", "refundType": "https://schema.org/FullRefund" }
           },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
-          "creator":   { "@id": "https://purplelink.llc/about/#person" }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator":   { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -244,13 +244,13 @@
           <span class="product-status product-status-live">Free 7-day trial · $19.99 to keep · v3.5.0</span>
         </div>
         <h1 class="app-hero-name">ModernTex</h1>
-        <p class="app-hero-tagline">A Mac LaTeX editor for journal articles and dissertations. Find a reference by author or title, read compile errors in plain language, and check the manuscript before you submit. It compiles on your Mac, with no account.</p>
+        <p class="app-hero-tagline">A Mac LaTeX editor for journal articles and dissertations. It builds on your Mac with no account and no compile timeout, explains each compile error in plain language with a suggested fix, finds references by author or title, and checks the manuscript before you submit. Co-authors can stay in Overleaf: pull their edits, write here, and build a PDF with your changes marked.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" href="/.netlify/functions/moderntex-download?trial=1">Download the free trial</a>
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">Buy ModernTex, $19.99</button>
         </div>
         <!-- trial-pair:start --><p class="buy-pair" id="trial-pair" hidden><button type="button" class="buy-pair-btn" id="trial-pair-buy" data-track="home_cta" data-track-meta="trial-pair">Or get ModernTex with ModernPaper as a pair, 25% off.</button></p><!-- trial-pair:end -->
-        <p class="buy-assurance">Checkout shows your local currency. Updates are included forever, and a refund takes one email within 14 days.</p>
+        <p class="buy-assurance">Checkout shows your local currency. Updates are included forever, and a refund takes one email within 14 days. You need a TeX distribution; ModernTex can install TinyTeX (about 200 MB) for you.</p>
         <!-- release-proof:start --><p class="buy-proof buy-releases">70 updates since launch on September 4. The latest, 3.5.0, came out December 5. <a href="#changelog">See every update</a></p><!-- release-proof:end -->
         <!-- send-to-mac:start -->
         <form class="send-to-mac" data-send-to-mac data-product="moderntex" hidden novalidate aria-labelledby="s2m-head">
@@ -298,7 +298,7 @@
         </form>
         <details class="hero-fine">
           <summary>Trial, license, refunds and requirements</summary>
-          <p class="waitlist-fine-print">The trial is the full app for seven days, no account, nothing to enter. Checkout can also switch back to US dollars. Buying is $19.99 once, with all updates included, forever (<a href="/terms/">terms</a>). The receipt email includes a permanent license key. After the seven days the app asks for it. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase and it is refunded. Already using the trial? Choose Enter license key in the app, paste the key, and the copy you have unlocks straight away, with no reinstall. The disk image is signed and notarized by Apple, and your files stay on your Mac with no account. Version 3.5.0 · 62 MB disk image · macOS 14 or later · Apple silicon and Intel. <a href="#requirements">Requirements</a>. Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-mention-2">Mac Suite</a> with Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once. <a href="/moderntex/start/">First ten minutes: install and first build</a>.</p>
+          <p class="waitlist-fine-print">The trial is the full app for seven days, no account, nothing to enter. Checkout can also switch back to US dollars. Buying is $19.99 once, with all updates included, forever (<a href="/terms/">terms</a>). The receipt email includes a permanent license key. After the seven days the app asks for it. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase and it is refunded. Already using the trial? Choose Enter license key in the app, paste the key, and the copy you have unlocks straight away, with no reinstall. The disk image is signed and notarized by Apple, and your files stay on your Mac with no account. Version 3.5.0 · 62 MB disk image · macOS 14 or later · Apple silicon and Intel. <a href="#requirements">Requirements</a>. Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-mention-2">Mac Suite</a> with Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once. <a href="/moderntex/start/">First ten minutes: install and first build</a>.</p>
         </details>
       </div>
       <figure class="app-hero-window story-hero">
@@ -797,8 +797,8 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
       <h2 id="more-apps-h">With other Purplelink apps</h2>
       <p class="buy-suite">ModernTex is also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=moderntex-buy">Mac Suite</a> with ten other Mac apps, $99.99 once.</p>
       <!-- bundle-lines:here -->
-      <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=moderntex#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
-      <!-- pairs-well:start --><p class="buy-bundle">Pairs well with ModernPaper and Tapefolio in the <a href="/products/?set=academic&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=moderntex-academic" data-track="home_cta" data-track-meta="pairs-moderntex-academic">Academic set</a>, 40% off all three.</p><!-- pairs-well:end -->
+      <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 20% on both, or any third for 30% off all three; four or more get 30% off, capped at the Suite price. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=moderntex#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+      <!-- pairs-well:start --><p class="buy-bundle">Pairs well with ModernPaper and Tapefolio in the <a href="/products/?set=academic&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=moderntex-academic" data-track="home_cta" data-track-meta="pairs-moderntex-academic">Academic set</a>, 30% off all three.</p><!-- pairs-well:end -->
     </section>
 
     <section class="specs-section" id="departments" aria-labelledby="departments-h">
@@ -822,7 +822,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
       <p>Need an invoice or a purchase order instead? Ask for a quote. You get an invoice, and a W-9 on request, so a lab or a department can pay with a purchase order or a P-card. Write to <a href="mailto:ben@purplelink.llc?subject=ModernTex%20for%20a%20lab%20or%20department">ben@purplelink.llc</a> with the number of seats and who the invoice should name.</p>
       <table class="compare-table specs-table" data-motion="rows">
         <tbody>
-          <tr><th scope="row">Where documents go</th><td>Nowhere. Manuscripts are edited and compiled on the Mac. There is no cloud sync, and documents are never uploaded. A trial copy sends two anonymous counts, described on the <a href="/privacy/#moderntex-trial-counts">privacy page</a>.</td></tr>
+          <tr><th scope="row">Where documents go</th><td>Nowhere. Manuscripts are edited and compiled on the Mac. There is no cloud sync, and documents are never uploaded. A trial copy sends a few anonymous counts, described on the <a href="/privacy/#app-trial-counts">privacy page</a>.</td></tr>
           <tr><th scope="row">Licensing</th><td>One key per person, verified inside the app with no server involved. There is no activation count and no license server to reach.</td></tr>
           <tr><th scope="row">Updates</th><td>The app checks once a day and installs in place. Updates are included in the purchase.</td></tr>
           <tr><th scope="row">Installing</th><td>One signed, notarized disk image for macOS 14 or later, Apple silicon or Intel. Each person needs a TeX distribution (MacTeX or TinyTeX), and ModernTex can install TinyTeX itself.</td></tr>

@@ -333,7 +333,7 @@ def send_whispers(db, user: "twitch_auth.TwitchUser", today: dt.date, dry_run: b
         db.execute("UPDATE steam_key SET status='spent', spent_at=? WHERE key=?", (dt.datetime.now().isoformat(timespec="seconds"), key))
         db.commit()
         st, body, _ = user.request("POST", "whispers", params={"from_user_id": me["user_id"], "to_user_id": to_id}, json_body={"message": text})
-        stamp = dt.datetime.now().isoformat(timespec="seconds")
+        stamp = dt.datetime.combine(today, dt.datetime.now().time()).isoformat(timespec="seconds")  # the day attempts_today counts
         err = str(body.get("message", "")) if isinstance(body, dict) else ""
         if st in (200, 204):
             db.execute("INSERT INTO whisper_log(message_id, attempted_at, outcome, http_status) VALUES(?,?,?,?)", (m["id"], stamp, "sent", st))

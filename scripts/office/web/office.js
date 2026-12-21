@@ -1021,10 +1021,13 @@
     const req = w.perm_request, o = out(), rec = (req.suggest || {}).patterns || {};
     return h("div", { class: "card card-ask" },
       h("p", {}, h("strong", {}, "Needs permission")),
-      ...req.patterns.map((pat) => h("div", { class: "perm-ask" }, h("code", {}, pat),
-        h("div", { class: "acts" },
-          markRec(btn("Allow once", "", () => permCall("once", w, pat, o)), rec[pat] === "once"),
-          markRec(btn("Always allow", "", () => permCall("always", w, pat, o)), rec[pat] === "always")))),
+      ...req.patterns.map((pat) => {
+        const blocked = ((req.cards || []).find((c) => c.pattern === pat) || {}).blocked ? (req.cards.find((c) => c.pattern === pat).why) : null;
+        return h("div", { class: "perm-ask" }, h("code", {}, pat), blocked ? h("p", { class: "muted small" }, blocked) : null,
+          blocked ? null : h("div", { class: "acts" },
+            markRec(btn("Allow once", "", () => permCall("once", w, pat, o)), rec[pat] === "once"),
+            markRec(btn("Always allow", "", () => permCall("always", w, pat, o)), rec[pat] === "always")));
+      }),
       h("div", { class: "acts" }, markRec(btn("Deny", "btn-danger", () => permCall("deny", w, null, o)), (req.suggest || {}).action === "deny")),
       req.refused && req.refused.length ? h("p", { class: "muted small" }, `Never grantable: ${req.refused.join(", ")}`) : null, o);
   }
@@ -1852,7 +1855,7 @@
       h("code", { class: "pq-pat" }, c.primary[2] && c.primary[2] !== g.pattern ? c.primary[2] : g.pattern),
       c.primary[2] && c.primary[2] !== g.pattern ? h("p", { class: "muted small" }, `Asked for ${g.pattern}`) : null,
       x.cmd ? h("pre", { class: "pq-cmd" }, clip(x.cmd, 220)) : null,
-      h("p", { class: "pq-why" }, !g.ok ? `Never grantable: ${g.why}` : `For: ${clip((x.task || "").split("\n")[0], 110)}`),
+      h("p", { class: "pq-why" }, g.blocked ? g.why : !g.ok ? `Never grantable: ${g.why}` : `For: ${clip((x.task || "").split("\n")[0], 110)}`),
       h("div", { class: "pq-acts" },
         btn(c.primary[0], `btn-big pq-primary ${c.primary[1] === "deny" ? "btn-danger" : "btn-good"}`, () => permDecide(g, c.primary)),
         c.small.length ? h("div", { class: "pq-small" }, ...c.small.map((s) => btn(s[0], s[1] === "deny" ? "btn-danger" : "", () => permDecide(g, s)))) : null,

@@ -68,9 +68,7 @@
         "priceCurrency": "USD",
         "url": "https://purplelink.llc/nee/",
         "category": "One-time purchase, free 7-day trial",
-        "seller": {
-          "@id": "https://purplelink.llc/#organization"
-        },
+        "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
         "hasMerchantReturnPolicy": {
           "@type": "MerchantReturnPolicy",
           "applicableCountry": "US",
@@ -80,12 +78,8 @@
           "refundType": "https://schema.org/FullRefund"
         }
       },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
-      "creator": {
-        "@id": "https://purplelink.llc/about/#person"
-      }
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+      "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
     },
     {
       "@type": "FAQPage",
@@ -111,7 +105,7 @@
           "name": "Do my files leave my Mac?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Every action runs on your Mac with Apple's own frameworks, including text recognition, background removal and transcription. There is no account and nothing is uploaded. The only use of the internet is the app's check for a new version. While you drag, Née reads only the names and types of the files being dragged; it reads a file's contents after you drop it."
+            "text": "No. Every action runs on your Mac with Apple's own frameworks, including text recognition, background removal and transcription. There is no account and nothing is uploaded. Apart from the anonymous trial counts, the only use of the internet is the app's check for a new version. While you drag, Née reads only the names and types of the files being dragged; it reads a file's contents after you drop it."
           }
         },
         {
@@ -268,8 +262,8 @@
           <p class="trial-remind-note"><a href="/.netlify/functions/nee-download?trial=1" data-s2m-anyway>Download the disk image here anyway</a> · <a href="/privacy/#send-to-mac">Privacy</a></p>
         </form>
         <!-- send-to-mac:end -->
-        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=nee#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
-        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=nee-desk" data-track="home_cta" data-track-meta="pairs-nee-desk">Mac desk set</a>: Panely, Summonly and Keyfeel, 40% off all three.</p><!-- pairs-well:end -->
+        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 20% on both, or any third for 30% off all three; four or more get 30% off, capped at the Suite price. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=nee#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=nee-desk" data-track="home_cta" data-track-meta="pairs-nee-desk">Mac desk set</a>: Panely, Summonly and Keyfeel, 30% off all three.</p><!-- pairs-well:end -->
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <form class="trial-remind" data-reminder-signup data-reminder-api="/.netlify/functions/nee-reminder" data-reminder-link="nee-download" hidden novalidate>
           <p class="trial-remind-head" id="nee-remind-head-1">Your download has started. Want setup tips by email, and one reminder before the trial ends?</p>
@@ -284,7 +278,7 @@
         <details class="hero-fine">
           <summary>Trial, license, refunds and requirements</summary>
           <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $14.99 payment, with every update included. You get a license key by email and on the page after you pay. Paste it into the same app and it stays valid, with no second download. One key works on two of your Macs. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). <span data-nee-facts>Version 1.0.0, released November 2, 2026. 5 MB disk image.</span> Needs macOS 14 or later.</p>
-          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=nee-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once.</p>
+          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=nee-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
         </details>
       </div>
       <figure class="app-hero-window nee-hero-window">
@@ -391,11 +385,11 @@
       <div class="features-grid">
         <div class="feature-item">
           <h3>Your files stay on your Mac</h3>
-          <p>Conversion, text recognition, background removal and transcription all run on your Mac with Apple's own frameworks. There are no accounts and no analytics inside the app.</p>
+          <p>Conversion, text recognition, background removal and transcription all run on your Mac with Apple's own frameworks. There are no accounts inside the app, and no analytics apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>.</p>
         </div>
         <div class="feature-item">
-          <h3>One use of the internet</h3>
-          <p>The app checks for a new version. Nothing you drop on it is in that request. Details are on the <a href="/privacy/">privacy page</a>.</p>
+          <h3>Two uses of the internet</h3>
+          <p>The app checks for a new version and sends the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>. Nothing you drop on it is in either request. Details are on the <a href="/privacy/">privacy page</a>.</p>
         </div>
         <div class="feature-item">
           <h3>Few permissions</h3>
@@ -430,7 +424,7 @@
         <tbody>
           <tr><th scope="row">macOS</th><td>14 or later.</td></tr>
           <tr><th scope="row">Mac</th><td>Apple silicon or Intel.</td></tr>
-          <tr><th scope="row">Internet</th><td>Not needed to convert. Used only for the update check.</td></tr>
+          <tr><th scope="row">Internet</th><td>Not needed to convert. Used for the update check and the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>.</td></tr>
         </tbody>
       </table>
     </section>
@@ -448,7 +442,7 @@
         </details>
         <details class="faq-item">
           <summary>Do my files leave my Mac?</summary>
-          <div class="faq-body">No. Every action runs on your Mac with Apple's own frameworks, including text recognition, background removal and transcription. There is no account and nothing is uploaded. The only use of the internet is the app's check for a new version. While you drag, Née reads only the names and types of the files being dragged; it reads a file's contents after you drop it.</div>
+          <div class="faq-body">No. Every action runs on your Mac with Apple's own frameworks, including text recognition, background removal and transcription. There is no account and nothing is uploaded. Apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>, the only use of the internet is the app's check for a new version. While you drag, Née reads only the names and types of the files being dragged; it reads a file's contents after you drop it.</div>
         </details>
         <details class="faq-item">
           <summary>Does it change my original files?</summary>

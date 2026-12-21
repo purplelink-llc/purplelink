@@ -608,3 +608,11 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .draft-text { margin: 0; font: inherit; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
 .draft-text:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
 .irow-draft > .irow-acts { padding: 0; flex-wrap: wrap; }
+
+/* phones (panel C, 2026-12-19): the top bar wrapped its status chips past the screen edge, so the whole page panned
+   sideways at 375px. The chips get their own row and scroll inside it. */
+@media (max-width: 599px) {
+  .top { flex-wrap: wrap; row-gap: 6px; }
+  .top .chips { flex-basis: 100%; margin-left: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .top .chips .chip { flex: none; }
+}

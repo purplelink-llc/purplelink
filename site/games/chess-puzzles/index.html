@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow, max-image-preview:large">
-    <title>Chess Puzzles: unlimited rated tactics from the Lichess database</title>
-    <meta name="description" content="Free, unlimited chess puzzles with a rating that rises and falls as you solve. Puzzles come from the Lichess database. Sign in to join the leaderboard.">
+    <title>Chess Puzzles: unlimited rated tactics | The Long Diagonal</title>
+    <meta name="description" content="Free, unlimited chess puzzles with a rating that rises and falls as you solve. No account and no ads: your rating is kept on this device. Puzzles come from the Lichess database.">
     <link rel="canonical" href="https://purplelink.llc/games/chess-puzzles/">
-    <meta property="og:title" content="Chess Puzzles: unlimited rated tactics from the Lichess database">
-    <meta property="og:description" content="Free, unlimited chess puzzles with a rating that rises and falls as you solve. Puzzles come from the Lichess database. Sign in to join the leaderboard.">
+    <meta property="og:title" content="Chess Puzzles: unlimited rated tactics | The Long Diagonal">
+    <meta property="og:description" content="Free, unlimited chess puzzles with a rating that rises and falls as you solve. No account and no ads: your rating is kept on this device. Puzzles come from the Lichess database.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/games/chess-puzzles/">
     <meta property="og:site_name" content="Purplelink">
@@ -16,12 +16,12 @@
     <meta property="og:image" content="https://purplelink.llc/assets/og/games-chess-puzzles.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Chess Puzzles, a free daily puzzle from Purplelink">
+    <meta property="og:image:alt" content="Chess Puzzles from The Long Diagonal, free rated tactics on Purplelink">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Chess Puzzles: unlimited rated tactics from the Lichess database">
-    <meta name="twitter:description" content="Free, unlimited chess puzzles with a rating that rises and falls as you solve. Puzzles come from the Lichess database. Sign in to join the leaderboard.">
+    <meta name="twitter:title" content="Chess Puzzles: unlimited rated tactics | The Long Diagonal">
+    <meta name="twitter:description" content="Free, unlimited chess puzzles with a rating that rises and falls as you solve. No account and no ads: your rating is kept on this device. Puzzles come from the Lichess database.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/games-chess-puzzles.png">
-    <meta name="twitter:image:alt" content="Chess Puzzles, a free daily puzzle from Purplelink">
+    <meta name="twitter:image:alt" content="Chess Puzzles from The Long Diagonal, free rated tactics on Purplelink">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -37,11 +37,24 @@
           ]
         },
         {
+          "@type": "Organization",
+          "@id": "https://purplelink.llc/#long-diagonal",
+          "name": "The Long Diagonal",
+          "url": "https://www.youtube.com/@LongDiagonalChess",
+          "description": "The Long Diagonal is Purplelink's chess YouTube channel: a daily puzzle Short hosted by Ines, with every move checked by Stockfish and puzzles from the Lichess database.",
+          "sameAs": [
+            "https://www.youtube.com/@LongDiagonalChess"
+          ],
+          "parentOrganization": {
+            "@id": "https://purplelink.llc/#organization"
+          }
+        },
+        {
           "@type": "WebPage",
           "@id": "https://purplelink.llc/games/chess-puzzles/#webpage",
           "url": "https://purplelink.llc/games/chess-puzzles/",
-          "name": "Chess Puzzles: unlimited rated tactics from the Lichess database",
-          "description": "Free, unlimited chess puzzles with a rating that rises and falls as you solve. Puzzles come from the Lichess database. Sign in to join the leaderboard.",
+          "name": "Chess Puzzles: unlimited rated tactics | The Long Diagonal",
+          "description": "Free, unlimited chess puzzles with a rating that rises and falls as you solve. No account and no ads: your rating is kept on this device. Puzzles come from the Lichess database.",
           "inLanguage": "en",
           "isPartOf": {
             "@type": "WebSite",
@@ -65,7 +78,7 @@
             "height": 630
           },
           "datePublished": "2026-10-04",
-          "dateModified": "2026-10-06",
+          "dateModified": "2026-12-21",
           "speakable": {
             "@type": "SpeakableSpecification",
             "cssSelector": [
@@ -87,26 +100,44 @@
           "browserRequirements": "Requires JavaScript",
           "inLanguage": "en",
           "isAccessibleForFree": true,
+          "isBasedOn": {
+            "@type": "Dataset",
+            "name": "Lichess puzzle database",
+            "url": "https://database.lichess.org/#puzzles",
+            "license": "https://creativecommons.org/publicdomain/zero/1.0/"
+          },
+          "potentialAction": {
+            "@type": "PlayAction",
+            "target": "https://purplelink.llc/games/chess-puzzles/"
+          },
           "offers": {
             "@type": "Offer",
             "price": "0",
             "priceCurrency": "USD"
           },
           "featureList": [
+            "No account needed: the rating is kept on this device",
+            "No daily limit and no ads",
             "Unlimited puzzles, picked near your rating",
             "Rush: three minutes, as many as you can",
-            "An Elo-style puzzle rating",
+            "A Glicko-2 puzzle rating, separate from Lichess",
             "Optional leaderboard for signed-in players",
             "Puzzles from the Lichess database (CC0)"
           ],
           "image": "https://purplelink.llc/assets/og/games-chess-puzzles.png",
           "datePublished": "2026-10-04",
-          "dateModified": "2026-10-06",
+          "dateModified": "2026-12-21",
           "publisher": {
             "@id": "https://purplelink.llc/#organization"
           },
           "author": {
             "@id": "https://purplelink.llc/#organization"
+          },
+          "brand": {
+            "@id": "https://purplelink.llc/#long-diagonal"
+          },
+          "creator": {
+            "@id": "https://purplelink.llc/#long-diagonal"
           }
         },
         {
@@ -144,6 +175,14 @@
         {
           "@type": "FAQPage",
           "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Do I need an account?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Without one, your rating is kept on this device. Signing in with an email link keeps it across devices and lets you appear on the leaderboard if you choose."
+              }
+            },
             {
               "@type": "Question",
               "name": "What is Rush?",
@@ -202,14 +241,6 @@
             },
             {
               "@type": "Question",
-              "name": "Do I need an account?",
-              "acceptedAnswer": {
-                "@type": "Answer",
-                "text": "No. Without one, your rating is kept on this device. Signing in with an email link keeps it across devices and lets you appear on the leaderboard if you choose."
-              }
-            },
-            {
-              "@type": "Question",
               "name": "How do the leaderboards work?",
               "acceptedAnswer": {
                 "@type": "Answer",
@@ -229,7 +260,7 @@
               "name": "Are there ads?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. This page shows Google ads, which is how the unlimited puzzles stay free. The daily games have none."
+                "text": "No. This page has no ads, and neither do the daily games."
               }
             }
           ]
@@ -298,7 +329,6 @@
         <li><a class="dock-link dock-all" href="/games/" title="All games"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#grid"/></svg><span class="dock-name">All games</span></a></li>
         <li><a class="dock-link" data-g="linkle" href="/games/linkle/"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#linkle"/></svg><span class="dock-name">Linkle</span><span class="dock-state" aria-hidden="true"></span><span class="visually-hidden dock-sr"></span></a></li>
         <li><a class="dock-link" data-g="quadlink" href="/games/quadlink/"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#quadlink"/></svg><span class="dock-name">Quadlink</span><span class="dock-state" aria-hidden="true"></span><span class="visually-hidden dock-sr"></span></a></li>
-        <li><a class="dock-link" data-g="crossword" href="/games/crossword/"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#crossword"/></svg><span class="dock-name">Daily Crossword</span><span class="dock-state" aria-hidden="true"></span><span class="visually-hidden dock-sr"></span></a></li>
         <li><a class="dock-link" data-g="peaklink" href="/games/peaklink/"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#peaklink"/></svg><span class="dock-name">Peaklink</span><span class="dock-state" aria-hidden="true"></span><span class="visually-hidden dock-sr"></span></a></li>
         <li class="dock-more"><a class="dock-link" data-g="chess-puzzles" data-x href="/games/chess-puzzles/" aria-current="page" title="Chess Puzzles"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#chess-puzzles"/></svg><span class="dock-name">Chess Puzzles</span></a></li>
         <li class="dock-more"><a class="dock-link" data-g="leaderboard" data-x href="/games/leaderboard/" title="Leaderboards"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#leaderboard"/></svg><span class="dock-name">Leaderboards</span></a></li>
@@ -310,17 +340,21 @@
       </div>
     </nav>
       <div class="games-wrap">
+        <div class="ld-brand">
+          <div class="ld-id">
+            <p class="ld-mark">The Long Diagonal</p>
+            <p class="ld-tag">Purplelink's chess channel. A daily puzzle Short with Ines, every move checked with Stockfish.</p>
+          </div>
+          <nav class="ld-links" aria-label="The Long Diagonal chess pages">
+            <a href="/games/chess-puzzles/" aria-current="page">Puzzles</a><a href="/games/chess/">Play</a><a href="/games/chess/analysis/">Analysis</a><a class="ld-yt" href="https://www.youtube.com/@LongDiagonalChess" rel="noopener">YouTube</a>
+          </nav>
+        </div>
         <div class="game-head">
           <h1>Chess Puzzles</h1>
           <span class="game-num" id="ch-number"></span>
         </div>
-        <p class="game-lede">Chess Puzzles is a free, unlimited chess tactics trainer. Each puzzle is picked near your rating from the Lichess puzzle database. Solve it and your rating goes up, miss it and it goes down, with no daily limit.</p>
+        <p class="game-lede">Chess Puzzles is a free, unlimited chess tactics trainer, with no account needed. Each puzzle is picked near your rating from the Lichess puzzle database. Solve it and your rating goes up, miss it and it goes down, with no daily limit.</p>
         <p class="mode-switch" role="group" aria-label="Choose a mode"><a class="mode-opt" id="mode-rated" href="/games/chess-puzzles/">Rated</a><a class="mode-opt" id="mode-daily" href="/games/chess-puzzles/?mode=daily">Daily</a><a class="mode-opt" id="mode-streak" href="/games/chess-puzzles/?mode=streak">Streak</a><a class="mode-opt" id="mode-rush" href="/games/chess-puzzles/?mode=rush">Rush, 3 minutes</a></p>
-        <details class="ch-themes" id="ch-themes">
-          <summary><span id="ch-theme-name"></span>Practice a theme, or change the difficulty</summary>
-          <label class="ch-set-row ch-diff-row"><span>Difficulty</span><select id="ch-diff"><option value="easier">Easier, about 300 below your rating</option><option value="normal">Near your rating</option><option value="harder">Harder, about 300 above</option></select></label>
-          <ul class="ch-theme-list" id="ch-theme-list" aria-label="Puzzle themes"><li><a class="ch-theme" href="/games/chess-puzzles/">All themes</a></li></ul>
-        </details>
         <div class="rush-hud" id="streak-hud" hidden>
           <div class="rate-stat"><span class="rate-n" id="sk-n">0</span><span class="rate-l">Solved in a row</span></div>
           <div class="rate-stat"><span class="rate-n rate-n--sm" id="sk-best">0</span><span class="rate-l">Your best</span></div>
@@ -360,6 +394,7 @@
           </div>
           <textarea class="wg-share-text" id="ru-share-text" hidden readonly aria-label="Result text"></textarea>
         </section>
+        <p class="ld-note" id="ld-note" hidden>Same puzzles as the videos, now your move. Rated, free, no account.</p>
         <div class="rate-hud" id="rate-hud">
           <div class="rate-stat"><span class="rate-n" id="cr-rating">1000</span><span class="rate-l" id="cr-tier-top">Learner</span></div>
           <div class="rate-stat"><span class="rate-n rate-n--sm" id="cr-streak-top">0</span><span class="rate-l">Solved in a row</span></div>
@@ -391,7 +426,7 @@
               <button type="button" class="btn btn-ghost ch-step" id="rv-fwd" aria-label="Forward one move"><svg class="ch-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M6 4v12l9-6z"/></svg></button>
               <button type="button" class="btn btn-ghost ch-step" id="rv-end" aria-label="Go to the end"><svg class="ch-ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M14 4h2v12h-2zM4 4v12l9-6z"/></svg></button>
             </div>
-            <p class="ch-keys">Arrow keys step through the moves. Home and End jump to the start and the end.</p>
+            <p class="ch-keys">Arrow keys step through the moves. Home and End jump to the start and the end. N opens the next puzzle.</p>
             <div class="game-actions"><button type="button" class="btn btn-ghost" id="rv-retry">Try this puzzle again, unrated</button></div>
           </section>
           <form class="ch-type" id="ch-type" hidden>
@@ -403,6 +438,11 @@
           <div class="game-actions" id="ch-controls">
             <button type="button" class="btn btn-ghost" id="ch-giveup">Show solution</button>
           </div>
+          <details class="ch-themes" id="ch-themes">
+            <summary><span id="ch-theme-name"></span>Practice a theme, or change the difficulty</summary>
+            <label class="ch-set-row ch-diff-row"><span>Difficulty</span><select id="ch-diff"><option value="easier">Easier, about 300 below your rating</option><option value="normal">Near your rating</option><option value="harder">Harder, about 300 above</option></select></label>
+            <ul class="ch-theme-list" id="ch-theme-list" aria-label="Puzzle themes"><li><a class="ch-theme" href="/games/chess-puzzles/">All themes</a></li></ul>
+          </details>
           <details class="ch-settings" id="ch-settings">
             <summary>Board and settings</summary>
             <fieldset>
@@ -411,7 +451,7 @@
                 <label class="ch-set-row"><span>Pieces</span><select data-pref="set"></select></label>
                 <label class="ch-set-row"><span>Board</span><select data-pref="theme"></select></label>
                 <label class="ch-set-row"><span>View</span><select data-pref="view"></select></label>
-                <link rel="prefetch" href="/games/chess/board3d.js" as="script" data-board3d>
+                <a hidden data-board3d href="/games/chess/board3d.js"></a>
               </div>
               <div class="ch-set-grid ch-set-colors" hidden>
                 <label class="ch-set-row"><span>Light squares</span><input type="color" data-pref="light"></label>
@@ -461,9 +501,9 @@
             <textarea class="wg-share-text" id="cr-share-text" hidden readonly aria-label="Result text"></textarea>
           </section>
         </div>
-        <p class="ad-note">This page shows Google ads. They are how the unlimited puzzles stay free.</p>
         <div class="games-prose">
         <h2>How it works</h2>
+        <p>The puzzles come from the Lichess puzzle database, released under CC0, and about 9,700 of them are on this site. Your rating is a Glicko-2 rating that starts at 1000 and is kept apart from Lichess. You need no account, there are no ads and there is no daily limit.</p>
         <p>Each puzzle starts right after your opponent moves. Find the best move for the side at the bottom of the board and keep going until the puzzle ends. A solve raises your rating and a miss lowers it. The next puzzle is picked near your rating, so the level follows you.</p>
         <h2>Ratings at a glance</h2>
         <table class="games-table">
@@ -474,6 +514,8 @@
           </tbody>
         </table>
         <h2>Questions</h2>
+        <h3>Do I need an account?</h3>
+        <p>No. Without one, your rating is kept on this device. Signing in with an email link keeps it across devices and lets you appear on the leaderboard if you choose.</p>
         <h3>What is Rush?</h3>
         <p>Rush is a three-minute run mode on the same page. Puzzles start easy and get harder. A wrong move costs five seconds and a strike, three strikes end the run, and your score is the number of puzzles solved. Rush does not change your rating, and your best score is kept on this device.</p>
         <h3>What are Daily, Streak and themes?</h3>
@@ -488,14 +530,12 @@
         <p>The first wrong move ends the puzzle, as on Lichess. The board then waits at the position you missed, marks the right move, and lets you step through the solution at your own pace or replay it at the speed you choose. Show solution also counts as a miss. A move that gives checkmate is always accepted. You can try a missed puzzle again without it counting toward your rating.</p>
         <h3>Is there a daily limit?</h3>
         <p>No. Play as many puzzles as you like. Each new puzzle is picked near your current rating and avoids ones you saw recently.</p>
-        <h3>Do I need an account?</h3>
-        <p>No. Without one, your rating is kept on this device. Signing in with an email link keeps it across devices and lets you appear on the leaderboard if you choose.</p>
         <h3>How do the leaderboards work?</h3>
         <p>Signed-in players can opt in under a display name. The board shows the top 100 by rating and the top 100 by rating gained this week. The rating service checks that every report is for a real puzzle taken in a plausible time. It works out the rating itself, so the browser cannot send a rating.</p>
         <h3>Where do the puzzles come from?</h3>
         <p>From the Lichess puzzle database, released under the CC0 licence. Move rules are handled by chess.js, used under its BSD licence.</p>
         <h3>Are there ads?</h3>
-        <p>Yes. This page shows Google ads, which is how the unlimited puzzles stay free. The daily games have none.</p>
+        <p>No. This page has no ads, and neither do the daily games.</p>
         <p class="quiz-credit">Puzzles come from the <a href="https://database.lichess.org/#puzzles" rel="noopener">Lichess puzzle database</a>, released under CC0. Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a>, used under its BSD licence. The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink and High visibility sets are our own.</p>
         </div>
         <div class="games-prose">
@@ -518,18 +558,19 @@
       </div>
     </main>
 
+    <a hidden data-later href="/games/achievements.js"></a>
+    <a hidden data-later href="/games/confetti.js"></a>
+    <a hidden data-later href="/games/share.js"></a>
+    <a hidden data-later href="/games/partners.js"></a>
     <script src="/games/core.js" defer></script>
     <script src="/games/fx.js" defer></script>
     <script src="/games/sync.js" defer></script>
-    <script src="/games/achievements.js" defer></script>
     <script src="/games/goals.js" defer></script>
-    <script src="/games/confetti.js" defer></script>
     <script src="/games/dock.js" defer></script>
-    <script src="/games/share.js" defer></script>
     <script src="/games/ratings.js" defer></script>
-    <script src="/games/partners.js" defer></script>
     <script src="/games/chess/board.js" defer></script>
     <script src="/games/chess-puzzles.js" defer></script>
+    <script src="/games/later.js" defer></script>
     <footer class="footer">
       <div class="footer-grid">
         <div class="footer-about">

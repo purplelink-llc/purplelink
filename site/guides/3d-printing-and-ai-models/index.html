@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>3D printing at home and AI-made models: a step-by-step guide (2026)</title>
+    <meta name="description" content="Start home 3D printing on a Bambu Lab P2S or a first printer, then use AI to make printable models: slicers, materials, CAD, image-to-3D licences, mesh repair and safety. Checked weekly.">
+    <link rel="canonical" href="https://purplelink.llc/guides/3d-printing-and-ai-models/">
+    <meta property="og:title" content="3D printing at home and AI-made models: a step-by-step guide (2026)">
+    <meta property="og:description" content="Start home 3D printing on a Bambu Lab P2S or a first printer, then use AI to make printable models: slicers, materials, CAD, image-to-3D licences, mesh repair and safety. Checked weekly.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/3d-printing-and-ai-models/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-3d-printing-and-ai-models.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="3D printing at home and AI-made models: a step-by-step guide (2026)">
+    <meta name="twitter:description" content="Start home 3D printing on a Bambu Lab P2S or a first printer, then use AI to make printable models: slicers, materials, CAD, image-to-3D licences, mesh repair and safety. Checked weekly.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-3d-printing-and-ai-models.jpg">
+    <meta name="twitter:image:alt" content="3D printing at home and AI-made models, a step-by-step guide">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "3D printing at home and AI-made models: a step-by-step guide (2026)",
+      "description": "A living, step-by-step guide to home filament 3D printing and to making printable models with AI: where to start by budget, safety, a first print on a Bambu Lab P2S, file formats, slicers, materials, design rules, CAD tools, AI-written CAD code, open and hosted image-to-3D models and their licences, mesh repair, model licences, costs, troubleshooting and a glossary. Every source dated and re-checked weekly.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "image": "https://purplelink.llc/assets/og/cards/guides-3d-printing-and-ai-models.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/3d-printing-and-ai-models/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "3D printing and AI-made models",
+          "item": "https://purplelink.llc/guides/3d-printing-and-ai-models/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Which slicer should I use with a Bambu Lab P2S?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Start with Bambu Studio. It ships the P2S profiles, sends prints over the network and reads the AMS. OrcaSlicer is a free fork that also has P2S profiles and more calibration tools. Both are AGPL-3.0. On December 18, 2026 the latest releases were Bambu Studio 2.9.2.65 and OrcaSlicer 2.5.4."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can AI make a 3D-printable model?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, in two ways. A chat model can write OpenSCAD or CadQuery code for exact parts such as brackets and clips, which you render, measure and adjust. An image-to-3D model such as TRELLIS.2, Hunyuan3D or Stable Fast 3D, or a hosted service such as Meshy or Tripo, turns a picture into a mesh for figures and decorations. Generated meshes usually need repair, scaling and thickening before they print."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I run image-to-3D models on a Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Partly. Stable Fast 3D's README lists experimental Apple silicon (MPS) support and suggests its CPU version on Macs with less than 32 GB of memory. TRELLIS and TRELLIS.2 state NVIDIA GPUs with 16 and 24 GB of memory. On a Mac, the practical options for the larger models are a rented cloud GPU or a hosted service."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I sell prints of a model I downloaded?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Only if its licence allows it. CC0, CC BY and CC BY-SA allow selling prints, with credit for BY and BY-SA. NonCommercial (NC) licences forbid uses primarily for money, so ask the designer. MakerWorld's Standard Digital File License forbids selling prints unless the designer grants a commercial licence."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is 3D printing safe indoors?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "With ventilation and care, for PLA in particular. NIOSH says desktop filament printers emit respiratory irritants and recommends ventilation, filtration and PLA over ABS where possible. Bambu Lab asks you to print ABS, ASA and PC in an enclosed printer away from living areas. Keep the printer on a non-flammable surface with a smoke alarm nearby, and do not leave it running while nobody is home."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">Living guide</p>
+        <h1 class="post-title">3D printing at home and AI-made models: a step-by-step guide</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-18">December 18, 2026</time> · Checked every week</p>
+        <p class="post-lede">If you own a Bambu Lab P2S, start with PLA, Bambu Studio and its default 0.20 mm profile, and print one small part you designed yourself. Then add AI in two ways: a chat model that writes OpenSCAD code for parts that must fit, and an image-to-3D model for figures, whose meshes need repair and scaling before they print. Check every model's licence before you sell a print.</p>
+      </div>
+
+      <article class="post-body">
+        <p>This guide covers home filament printing and the AI tools that make printable models, in the order you need them. Facts come from each vendor's own documentation, each project's repository or model card, and each licence's own text. Each table of prices, versions and licences carries the date I last read its sources. Every week a script re-reads the tracked sources and checks every link, and I review what it finds before the page changes. The log below records each change. The page reports what the sources say. Where a source does not give a number, the page says so instead of guessing.</p>
+
+        <section class="guide-changelog" id="what-changed" aria-labelledby="what-changed-h">
+          <h2 id="what-changed-h">What changed</h2>
+          <!-- changelog:start -->
+          <ul>
+            <li><strong>December 18, 2026.</strong> First version. Recent changes it reflects: OrcaSlicer 2.5.4 (December 14), Bambu Studio 2.9.2.65 (December 8), Cura 5.14.1 with a 3MF security fix (December 8), FreeCAD's switch to calendar versions with 26.3 (December 3), and the OpenSCAD 2026.11 release candidate (December 15).</li>
+          </ul>
+          <!-- changelog:end -->
+        </section>
+
+        <nav class="page-toc" aria-labelledby="toc-heading">
+          <h2 id="toc-heading">On this page</h2>
+          <ol>
+            <li><a href="#start">Where to start, by budget and goal</a></li>
+            <li><a href="#safety">Safety before you buy or print</a></li>
+            <li><a href="#first-print">Your first print on a Bambu Lab P2S</a></li>
+            <li><a href="#files">File formats you will meet</a></li>
+            <li><a href="#slicers">Slicers and the settings that matter</a></li>
+            <li><a href="#materials">Materials, drying and nozzles</a></li>
+            <li><a href="#design">Design parts that print well</a></li>
+            <li><a href="#cad">CAD for printable parts</a></li>
+            <li><a href="#ai">Using AI to make printable models</a></li>
+            <li><a href="#mesh-to-print">Make an AI mesh printable, step by step</a></li>
+            <li><a href="#licences">Where to find models, and what their licences allow</a></li>
+            <li><a href="#costs">Running costs and maintenance</a></li>
+            <li><a href="#troubleshooting">Common problems</a></li>
+            <li><a href="#glossary">Glossary</a></li>
+            <li><a href="#last-checked">Last checked</a></li>
+          </ol>
+        </nav>
+
+        <h2 id="start">Where to start, by budget and goal</h2>
+        <p>Pick a path, then finish one milestone before you spend more. The first milestone on every path is the same: a part you designed yourself, printed in PLA, that fits the thing it was made for. Prices below are US list prices from each vendor's store, read on December 18, 2026, before tax and shipping. Several stores were running holiday sales that day, and sale prices are marked as such.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Four starting paths, prices read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Path</th><th class="u-th" scope="col">Printer cost</th><th class="u-th" scope="col">What it adds</th><th class="u-th" scope="col">Best for</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong>You own a Bambu Lab P2S</strong></td><td class="u-cell">$549 list ($449 on sale)</td><td class="u-cell">Enclosure, hardened nozzle, 256 mm cube</td><td class="u-cell">Most filaments, including ABS, ASA and fibre blends</td></tr>
+              <tr><td class="u-cell"><strong>First printer, open frame</strong></td><td class="u-cell">$219 (Bambu A1 mini) to $299 (A1)</td><td class="u-cell">PLA, PETG and TPU</td><td class="u-cell">Learning, small parts</td></tr>
+              <tr><td class="u-cell"><strong>Enclosed printer</strong></td><td class="u-cell">$399 (P1S) to $549 (P2S)</td><td class="u-cell">ABS, ASA, PC and fibre blends</td><td class="u-cell">Heat-resistant, outdoor parts</td></tr>
+              <tr><td class="u-cell"><strong>No printer yet</strong></td><td class="u-cell">$0 to a few dollars a part</td><td class="u-cell">Library or print service</td><td class="u-cell">Trying it before buying</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>If you own a P2S, start with Bambu's PLA, Bambu Studio and the steps in <a href="#first-print">Your first print</a>. The P2S <a href="https://wiki.bambulab.com/en/p2s/manual/p2s-faq" rel="noopener">FAQ</a> lists a 300 °C nozzle limit, a 110 °C bed and a closed chamber, and Bambu's filament guide puts the P2S among the enclosed printers for ABS, ASA, PC and nylon. The Combo version adds the AMS 2 Pro, a four-spool unit that switches and dries filament, for $749 list ($649 on sale). You can add an AMS later, and the standalone printer needs a separate filament buffer to do so.</p>
+        <p>The open-frame A1 and A1 mini print PLA, PETG and TPU well, and Bambu's filament guide says ABS, ASA, PC and nylon need an enclosed printer. Creality's Ender-3 V3 SE listed at $199 ($169 on sale) and Prusa's printers cost more. Each brand has its own slicer, so the slicer advice below still applies.</p>
+        <figure class="post-figure post-figure-portrait">
+          <img src="/assets/guides/3d-printing-and-ai-models/open-frame-printer.webp" width="960" height="1090" loading="lazy" alt="An Original Prusa MINI+ desktop printer on a white table: a single vertical column holds the print head over a square black textured steel sheet, with a small touchscreen at the front right.">
+          <figcaption>An open-frame printer, the Original Prusa MINI+. Open frames suit PLA, PETG and TPU. Photo: Klaus-Dieter Keller, <a href="https://commons.wikimedia.org/wiki/File:Prusa_Mini%2B.jpg" rel="noopener">Wikimedia Commons</a>, CC0, resized.</figcaption>
+        </figure>
+        <p>Without a printer, try a library first. Many public libraries print STL or 3MF files for free or for the cost of material. The <a href="https://library.nashville.gov/services/3d-printing" rel="noopener">Nashville Public Library</a> prints for free with a 220 by 220 by 300 mm limit and 6.5 hours a print. The Portsmouth, New Hampshire library charges $0.10 a gram, including supports. Online services such as <a href="https://jlc3dp.com/" rel="noopener">JLC3DP</a> quote by upload and publish their own minimum wall thicknesses, from 1.6 mm for a 50 mm part upward. If you already use the robotics guide on this site, its <a href="/guides/open-source-home-robotics/#printing">P2S section</a> covers printing arm parts.</p>
+
+
+        <h2 id="safety">Safety before you buy or print</h2>
+        <p>Decide where the printer will live before you order one. A filament printer melts plastic at 190 to 300 °C, and the National Institute for Occupational Safety and Health (NIOSH) says desktop printers of this kind emit respiratory irritants. Bambu Lab's own material pages tell you to run the printer in a well-ventilated area or with an effective filter or exhaust. The list below covers fumes, fire, burns, resin and the parts a home print should never be.</p>
+        <ul>
+          <li><strong>Ventilate, and pick the room first.</strong> An Illinois Institute of Technology study in <a href="https://doi.org/10.1021/acs.est.5b04983" rel="noopener">Environmental Science &amp; Technology</a> measured ultrafine particle (smaller than 100 nanometres) emissions from about 10<sup>8</sup> to 10<sup>11</sup> particles a minute, varying mostly by filament. ABS released styrene at about 10 to 110 µg a minute, while PLA released lactide at about 4 to 5 µg a minute. NIOSH's <a href="https://www.cdc.gov/niosh/docs/2020-115/pdfs/2020-115.pdf" rel="noopener">checklist for filament printing</a> asks for HEPA-filtered exhaust near the printer, gas and vapour filters if you are concerned about volatile organic compounds (VOCs), and PLA instead of ABS when either will do. Keep the printer out of bedrooms.</li>
+          <li><strong>Treat ABS, ASA and PC as enclosure-and-ventilation materials.</strong> Bambu's <a href="https://wiki.bambulab.com/en/filament/abs_asa_pc" rel="noopener">ABS, ASA and PC page</a> says these release harmful gases such as styrene at printing temperature, which can cause dizziness or nausea. It asks you to print them in an enclosed chamber, avoid living areas, and pause or ventilate more when someone with asthma, a pregnant person or a child is near. The P2S has no exhaust fan. It filters chamber air through activated carbon and switches between internal and external circulation, and Bambu suggests replacing the filter after about 1,440 printing hours. A carbon filter does not replace the room ventilation NIOSH asks for.</li>
+          <li><strong>Plan for fire.</strong> A 110 °C bed and a 300 °C hotend run for hours. In 2024 the US Consumer Product Safety Commission <a href="https://www.cpsc.gov/Recalls/2024/Bambu-Lab-Recalls-A1-3D-Printers-Due-to-Electric-Shock-and-Fire-Hazards" rel="noopener">recalled about 12,800 Bambu Lab A1 printers</a> because a bent or damaged heatbed cable could short, spark or burn through its insulation. Bambu had 19 reports of damaged cables, one of them sparking, and no injuries. Put the printer on a hard, non-flammable surface, keep paper and solvents away from it, have a working smoke alarm in the room, and watch the first layers of every print. Use the printer's camera to check long prints, and do not leave one running while nobody is home.</li>
+          <li><strong>Avoid burns and pinches.</strong> NIOSH lists thermal gloves for handling hot parts. Let the bed cool before you flex the plate, and keep fingers out of the toolhead's path while the printer homes.</li>
+          <li><strong>Handle resin as a skin hazard.</strong> This guide covers filament printers, but if you add a resin printer, NIOSH's <a href="https://www.cdc.gov/niosh/media/pdfs/2025/01/Safe-3D-Printing.pdf" rel="noopener">3D printing flyer</a> says uncured resin contains acrylates that can cause asthma or dermatitis. Wear gloves rated for acrylates and isopropyl alcohol (IPA) and change them often. NIOSH also lists a lab coat and eye protection. Formlabs' <a href="https://formlabs.com/support/Safety-Formlabs-SLA-printers/" rel="noopener">safety page</a> notes that IPA vapour is flammable and asks for at least three full air changes an hour. Dispose of resin waste and used solvent as the resin's safety data sheet (SDS) and your local rules require.</li>
+          <li><strong>Sand and cut with care.</strong> Sanding makes plastic dust, and carbon-fibre and glass-fibre filaments make abrasive dust. Sand wet or with dust extraction, and wear a mask rated for fine dust.</li>
+          <li><strong>Know what not to print.</strong> Bambu says its PLA (except PLA Pure) and its ABS and ASA are not food-contact grade. Layer lines also trap food and bacteria. Do not use a home print for anything whose failure can hurt someone, such as climbing gear, child seats, car parts under load, helmets, medical devices or anything that holds weight overhead.</li>
+          <li><strong>Keep children and pets out of reach of a running printer.</strong> The hotend and bed stay hot after a print ends, and an open-frame printer leaves both exposed.</li>
+        </ul>
+
+
+        <h2 id="first-print">Your first print on a Bambu Lab P2S</h2>
+        <p>This walkthrough follows Bambu's <a href="https://wiki.bambulab.com/en/p2s/manual/unboxing-p2s" rel="noopener">unboxing</a> and <a href="https://wiki.bambulab.com/en/p2s/manual/first-print" rel="noopener">first print</a> pages. Success is a test model that comes off the plate in one piece, with a flat bottom and no loose strands. Keep the packaging and screws until the first print succeeds.</p>
+        <ol>
+          <li><strong>Place the printer.</strong> Use a sturdy table in a ventilated room, away from curtains and paper, with at least 10 cm of space behind it. Bambu lists 10 to 30 °C as the room range.</li>
+          <li><strong>Remove the transport locks.</strong> Use the H2.0 Allen key to remove the three screws marked in red, the red protectors on the lead screws, the zip ties, the tape and the desiccant. The Combo has extra screws on its accessory box and a transport fixture. Leave the foam under the heatbed until calibration ends, and peel off all tape at the bottom of the side panels, because it can block cooling.</li>
+          <li><strong>Calibrate.</strong> Seat the build plate, plug in and switch on, and follow the touchscreen's calibration. On the standalone P2S, put a container under the rear purge chute first. Remove the foam under the bed afterward.</li>
+          <li><strong>Install Bambu Studio and connect.</strong> Download it from <a href="https://github.com/bambulab/BambuStudio/releases" rel="noopener">GitHub</a> or Bambu's site, sign in, and add the printer. Bambu Studio installs the Bambu Network Plug-in, which handles printing over the network and remote control. To keep the printer off the internet, turn on LAN Only mode in the printer's settings and connect with its access code. Bambu says LAN Only mode turns off remote printing, the Bambu Handy app and print history.</li>
+          <li><strong>Load PLA.</strong> On the Combo, connect the AMS as the unboxing page shows. Then push the filament about 2 cm into a slot and it feeds itself. Without one, load from the spool holder at the back, following Bambu's first-print page.</li>
+          <li><strong>Slice and print a test model.</strong> Download a small test model from MakerWorld or Printables, open it in Bambu Studio and choose the P2S, its 0.4 mm nozzle and the plate you have installed. Keep the default 0.20 mm Standard profile, slice it and read the preview layer by layer. If Bambu Studio offers to open a 3MF as a project, choose Import geometry only so your own settings stay in place. In the print dialog, check that each AMS slot or the external spool is mapped to the right filament. Send it to the printer and watch the first layer go down.</li>
+          <li><strong>Let it cool before removing the print.</strong> Bambu says to wait until the bed and model reach room temperature, then flex the plate. Clean the plate with warm water and dish soap when prints stop sticking.</li>
+        </ol>
+        <p>A USB drive helps. Bambu's FAQ says the P2S can print from its built-in storage, but without a USB drive it does not record timelapses or export logs, and Bambu Studio cannot store files on the printer.</p>
+
+        <h2 id="files">File formats you will meet</h2>
+        <p>Keep the editable source of anything you design, and treat exported meshes as copies. Each format below stores something different, and some lose information when you convert.</p>
+        <ul>
+          <li><strong>STL.</strong> The Library of Congress describes STL as the surface of an object as triangles, with no colour or texture. The file stores no unit, so a part drawn in inches can import 25.4 times too small. Check the size after every import.</li>
+          <li><strong>3MF.</strong> The <a href="https://github.com/3MFConsortium/spec_core" rel="noopener">3MF specification</a> declares the unit in the file, and a 3MF can carry colours, materials and print settings. A Bambu Studio project is a 3MF with the whole plate and its settings.</li>
+          <li><strong>STEP.</strong> The standard exchange format between CAD programs, with exact curves instead of triangles. Bambu Studio imports STEP and converts it to a mesh, and its import options set how smooth the curves are.</li>
+          <li><strong>OBJ and GLB.</strong> Formats that carry texture and colour, common from AI generators and 3D scanners. Bambu Studio imports both. The texture does not print as surface detail. If a slicer rejects a GLB, open it in Blender (free) and export STL or 3MF.</li>
+          <li><strong>G-code.</strong> The sliced instructions for one specific printer, nozzle and filament. Slice your own from a model instead of printing G-code you downloaded, because it was made for someone else's setup.</li>
+        </ul>
+
+        <h2 id="slicers">Slicers and the settings that matter</h2>
+        <p>A slicer turns a 3D model into the toolpath (G-code) the printer follows, layer by layer. With a Bambu printer, use Bambu Studio first: it ships the P2S profiles, sends jobs over the network and reads the AMS. OrcaSlicer, a community fork, also ships P2S profiles and adds calibration tools. All four slicers below are free and open source.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Slicers, versions read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Slicer</th><th class="u-th" scope="col">Latest</th><th class="u-th" scope="col">Licence</th><th class="u-th" scope="col">Mac build</th><th class="u-th" scope="col">P2S profile</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong><a href="https://github.com/bambulab/BambuStudio/releases" rel="noopener">Bambu Studio</a></strong></td><td class="u-cell">2.9.2.65</td><td class="u-cell">AGPL-3.0</td><td class="u-cell">Yes</td><td class="u-cell">Yes, since 2.3.0</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/OrcaSlicer/OrcaSlicer/releases" rel="noopener">OrcaSlicer</a></strong></td><td class="u-cell">2.5.4</td><td class="u-cell">AGPL-3.0</td><td class="u-cell">Universal (Apple silicon and Intel)</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/prusa3d/PrusaSlicer/releases" rel="noopener">PrusaSlicer</a></strong></td><td class="u-cell">2.9.8</td><td class="u-cell">AGPL-3.0</td><td class="u-cell">Yes</td><td class="u-cell">No Bambu profile</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/Ultimaker/Cura/releases" rel="noopener">UltiMaker Cura</a></strong></td><td class="u-cell">5.14.1</td><td class="u-cell">LGPL-3.0</td><td class="u-cell">Apple silicon and Intel builds</td><td class="u-cell">No Bambu profile</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Update Cura to 5.14.1 or later before you open project files from the internet. Its release notes say 5.14.1 fixes a security flaw in how Cura opens 3MF project files, affecting every version up to 5.14.0. PrusaSlicer 2.9.8 also fixes several security issues. Bambu's store page says the P2S accepts standard G-code from other slicers, such as PrusaSlicer and Cura, with some advanced features limited.</p>
+        <h3>The settings to learn first</h3>
+        <p>Bambu Studio's default process profile prints 0.2 mm layers, 2 walls, 15% infill, 5 top and 3 bottom layers, with supports off. Change one setting at a time, and only when a part needs it.</p>
+        <ul>
+          <li><strong>Layer height.</strong> OrcaSlicer's wiki puts the useful range at 20% to 80% of the nozzle diameter, which is 0.08 to 0.32 mm for a 0.4 mm nozzle. Thinner layers show less stepping on curves and take longer.</li>
+          <li><strong>Walls (perimeters).</strong> The outlines printed around each layer. OrcaSlicer's wiki says more wall loops add strength, rigidity and layer adhesion, at the cost of print time. Add walls before you add infill for a part that takes load.</li>
+          <li><strong>Infill.</strong> The pattern inside the walls, as a percentage of the volume (100% is solid). The default 15% suits most parts.</li>
+          <li><strong>Supports.</strong> Material printed under overhangs and removed afterward. Tree supports branch from a trunk, and the OrcaSlicer wiki says they aim to minimize material use. Bambu Studio's default type is tree (auto).</li>
+          <li><strong>Brim.</strong> A flat ring printed around the base. OrcaSlicer's wiki says it helps parts with small footprints or ones prone to warping stay on the bed.</li>
+          <li><strong>Seam.</strong> Where each layer starts and ends leaves a small mark. "Aligned" stacks the seams in a line, usually in a concave corner where it hides best.</li>
+        </ul>
+
+        <figure class="post-figure">
+          <img src="/assets/guides/3d-printing-and-ai-models/slicer-supports.webp" width="720" height="483" loading="lazy" alt="Slicer preview of a block with a ledge: the walls are red, the top surface yellow, and a light blue support block fills the space under the overhanging ledge down to the build plate.">
+          <figcaption>A slicer preview with support (light blue) under an overhang. Image: M6oh7z, <a href="https://commons.wikimedia.org/wiki/File:Support_structure_in_3D_printing.jpg" rel="noopener">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>, converted to WebP.</figcaption>
+        </figure>
+
+        <h2 id="materials">Materials, drying and nozzles</h2>
+        <p>Start with PLA and add other filaments when a part needs heat resistance, toughness or flex. The temperatures below are Bambu Lab's ranges from its <a href="https://wiki.bambulab.com/en/general/filament-guide-material-table" rel="noopener">filament guide</a>. Another brand's filament can differ, so read the label on the spool first.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Common filaments, Bambu Lab ranges read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Filament</th><th class="u-th" scope="col">Nozzle</th><th class="u-th" scope="col">Bed</th><th class="u-th" scope="col">Enclosure</th><th class="u-th" scope="col">Good for</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong>PLA</strong></td><td class="u-cell">190 to 240 °C</td><td class="u-cell">35 to 65 °C</td><td class="u-cell">Not needed. Open the door if the bed is above 45 °C</td><td class="u-cell">Models, prototypes, indoor parts</td></tr>
+              <tr><td class="u-cell"><strong>PETG</strong></td><td class="u-cell">240 to 270 °C</td><td class="u-cell">60 to 80 °C</td><td class="u-cell">Recommended for layer strength</td><td class="u-cell">Tougher parts, mild heat, outdoors</td></tr>
+              <tr><td class="u-cell"><strong>TPU 95A</strong></td><td class="u-cell">200 to 250 °C</td><td class="u-cell">30 to 45 °C</td><td class="u-cell">Not needed</td><td class="u-cell">Flexible parts: bumpers, gaskets, cases</td></tr>
+              <tr><td class="u-cell"><strong>ABS and ASA</strong></td><td class="u-cell">240 to 280 °C</td><td class="u-cell">90 to 100 °C</td><td class="u-cell">Required, door closed</td><td class="u-cell">Heat-resistant parts, ASA for sunlight</td></tr>
+              <tr><td class="u-cell"><strong>PC</strong></td><td class="u-cell">260 to 290 °C</td><td class="u-cell">100 to 120 °C (P2S bed maximum is 110 °C)</td><td class="u-cell">Required</td><td class="u-cell">Stiff, heat-resistant parts</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Bambu's guide groups ABS, ASA, PC, nylon (PA) and their carbon-fibre and glass-fibre blends as materials that need an enclosed printer, because they warp and split between layers in cool air. It says the opposite problem applies to PLA and TPU: these soften below 60 °C, so with a bed above 45 °C you open the door or lift the top glass to keep the chamber cool. The P2S <a href="https://wiki.bambulab.com/en/p2s/manual/p2s-faq" rel="noopener">FAQ</a> says it can print PLA and PETG with the cover closed when the room is below 30 °C, because it switches between internal and external air circulation.</p>
+        <h3>Dry filament before it causes problems</h3>
+        <p>Filament absorbs water from the air, and wet filament strings, pops and prints weak. Bambu's <a href="https://wiki.bambulab.com/en/filament-acc/filament/dry-filament" rel="noopener">drying page</a> lists drying as recommended for PLA, PETG, ABS and ASA, and required for TPU and PC. Its settings assume a convection oven. They are 50 °C for 8 hours for PLA Basic, 60 to 65 °C for 8 hours for PETG, and 75 to 85 °C for 8 hours for ABS, ASA and PC. A dedicated filament dryer is the simpler choice. If you use a household oven, check its temperature with a separate thermometer first. The AMS 2 Pro unit dries at up to 65 °C. Bambu warns that this may not fully dry ABS, ASA, PC or TPU. Store dried spools in a sealed box with desiccant (a drying agent such as silica gel).</p>
+        <h3>Nozzles</h3>
+        <p>The P2S ships with a 0.4 mm hardened steel nozzle, so it can print carbon-fibre and glass-fibre filaments, which wear out brass nozzles. Check each filament's recommended nozzle size before you buy it. Bambu sells <a href="https://wiki.bambulab.com/en/filament-acc/acc/nozzles" rel="noopener">P2S hotends</a> in 0.2, 0.4, 0.6 and 0.8 mm. A 0.2 mm nozzle prints fine detail slowly. A 0.6 or 0.8 mm nozzle lays wider lines, which suits large parts where visible layers do not matter. Start with the 0.4 mm nozzle.</p>
+
+        <h2 id="design">Design parts that print well</h2>
+        <p>Design for the printer from the first sketch, because a filament printer builds each layer on the one below. Prusa's <a href="https://help.prusa3d.com/article/modeling-with-3d-printing-in-mind_164135" rel="noopener">modelling guide</a> and Bambu's wiki give the rules below. These rules matter as much for an AI-written model as for one you draw.</p>
+        <figure class="post-figure">
+          <img src="/assets/guides/3d-printing-and-ai-models/overhangs.webp" width="1600" height="900" loading="lazy" alt="Diagram titled Overhangs and orientation. Left: a wall leaning 45 degrees from vertical with a check mark, captioned Up to about 45 degrees prints without support. Middle: a flat shelf held up by purple tree supports, captioned Flat overhang needs support. Right: a hook printed lying flat with the load arrow along its layers and a check mark, beside the same hook standing upright with the load across its layers and a red cross, captioned Lay layers along the load.">
+          <figcaption>Overhang angle, supports and layer direction. Angles are measured from vertical. Illustration made with ChatGPT image generation.</figcaption>
+        </figure>
+        <ul>
+          <li><strong>Keep overhangs moderate.</strong> Prusa says a printer can cleanly print overhangs of 45 to 60 degrees, depending on nozzle and settings, and short horizontal bridges without support. Bambu Studio's automatic supports go under any surface tilted less than 30 degrees from horizontal by default. Add a chamfer (an angled edge) under a ledge so it needs no support.</li>
+          <li><strong>Make walls at least two lines thick.</strong> Prusa says walls thinner than one nozzle line cannot print, and one line from a 0.4 mm nozzle is about 0.45 mm wide. Design walls of 0.9 mm (two lines) or more, and three or four lines (about 1.35 to 1.8 mm) for parts that take load.</li>
+          <li><strong>Leave clearance between parts that fit together.</strong> Prusa says its printers are accurate to at least 0.2 mm and suggests a gap of at least 0.3 mm between moving surfaces as a starting value, adding that no single value suits every model. Print a small test, or a full-size section of the thinnest part, before the full part.</li>
+          <li><strong>Expect holes to print small.</strong> Bambu's <a href="https://wiki.bambulab.com/en/software/bambu-studio/xy-hole-contour-compensation" rel="noopener">hole compensation page</a> shows an M6 hole that printed 0.24 mm undersize. Either make holes slightly larger in CAD or set X-Y hole compensation in the slicer, which grows a hole's diameter by twice the value. The setting is calibrated per filament.</li>
+          <li><strong>Correct elephant's foot.</strong> The first layer is squashed onto the bed and bulges outward. Bambu's elephant foot compensation shrinks the first layer to cancel it. A small chamfer on the bottom edge also hides it.</li>
+          <li><strong>Orient for strength.</strong> Prusa compares a print to wood: it is stronger in one direction than another. A part is weakest where layers separate, so lay a hook or bracket flat so its load runs along the layers instead of pulling them apart.</li>
+          <li><strong>Put the flat face down.</strong> The face on the bed takes the plate's surface (smooth or textured), and faces printed over supports come out rough. Prusa also suggests chamfers instead of fillets (rounded edges) on edges that face the bed, because a fillet there becomes a steep overhang.</li>
+        </ul>
+
+
+        <h2 id="cad">CAD for printable parts</h2>
+        <p>Use CAD (computer-aided design) when a part has to fit something real. A CAD model stores exact dimensions. A parametric one (built from sizes you can edit) changes when you edit a number, which is what you need when the first print is 0.3 mm too tight. Pick one tool and learn it. Onshape suits people who like to sketch and drag. OpenSCAD suits people who like to type, and because an OpenSCAD model is plain text, it is the easiest to write with a chat model (see <a href="#ai-cad">AI-written CAD</a>).</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>CAD tools, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Tool</th><th class="u-th" scope="col">Style</th><th class="u-th" scope="col">Cost and licence</th><th class="u-th" scope="col">Mac</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong><a href="https://openscad.org/downloads.html" rel="noopener">OpenSCAD</a></strong></td><td class="u-cell">Code (solids)</td><td class="u-cell">Free, GPL-2.0</td><td class="u-cell">Stable 2021.01 is Intel only. 2026.11 release candidate and nightly builds are universal</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/FreeCAD/FreeCAD/releases" rel="noopener">FreeCAD</a></strong></td><td class="u-cell">Parametric sketches and features</td><td class="u-cell">Free, LGPL-2.1</td><td class="u-cell">Apple silicon builds</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://pypi.org/project/cadquery/" rel="noopener">CadQuery</a></strong> and <strong><a href="https://pypi.org/project/build123d/" rel="noopener">build123d</a></strong></td><td class="u-cell">Python code</td><td class="u-cell">Free, Apache-2.0</td><td class="u-cell">Python packages</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://www.onshape.com/en/products/free" rel="noopener">Onshape Free</a></strong></td><td class="u-cell">Parametric, in the browser</td><td class="u-cell">Free for non-commercial work, public documents</td><td class="u-cell">Browser</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://www.autodesk.com/products/fusion-360/personal" rel="noopener">Fusion (personal use)</a></strong></td><td class="u-cell">Parametric, desktop</td><td class="u-cell">Free for non-commercial use under $1,000 a year</td><td class="u-cell">Yes. Apple silicon required from end of March 2027</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://www.tinkercad.com/" rel="noopener">Tinkercad</a></strong></td><td class="u-cell">Blocks, in the browser</td><td class="u-cell">Free</td><td class="u-cell">Browser and iPad</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Read the free plans' terms before you sell anything. Onshape's pricing page says its Free plan is for non-commercial projects with public document storage, and only paid plans allow private data and commercial use. Autodesk's personal-use Fusion is for personal, non-commercial projects by people earning less than $1,000 a year from them, and Autodesk says new Fusion plans arrive in January 2027. OpenSCAD, FreeCAD, CadQuery and build123d carry no such limits, because their licences cover the software and not what you make with it.</p>
+        <p>Tinkercad is the gentlest start for a child or a first afternoon. FreeCAD 26.3 (December 3, 2026) is the most capable free desktop option, and it changed to calendar version numbers this year, so tutorials that mention 1.0 or 1.1 describe the same program.</p>
+
+        <h2 id="ai">Using AI to make printable models</h2>
+        <p>AI tools make printable models in two different ways, and each suits a different kind of object. A chat model can write CAD code (a script that builds exact solids), which suits brackets, clips, boxes and anything that must fit. An image-to-3D model turns a photo or a text prompt into a mesh (a surface of triangles), which suits figures, decorations and organic shapes where a millimetre does not matter. The two routes share the same last steps: slice, check the preview, print a test.</p>
+        <figure class="post-figure">
+          <img src="/assets/guides/3d-printing-and-ai-models/two-routes.webp" width="1600" height="900" loading="lazy" alt="Diagram titled Two ways to make a printable model with AI. Top row, Code CAD for functional parts: Measure the part, Ask a chat model for OpenSCAD code, Render and check sizes, Export 3MF, Slice, Print a test piece. Bottom row, Mesh model for figures and decor: Photo or text prompt, Image-to-3D model, Repair the mesh, Set real size, Slice, Print.">
+          <figcaption>The two AI routes to a print. Code CAD gives exact sizes, and a mesh model gives free-form shapes that need repair. Illustration made with ChatGPT image generation.</figcaption>
+        </figure>
+
+        <h3 id="ai-cad">Route 1: a chat model writes the CAD code</h3>
+        <p>Any capable chat model can write OpenSCAD or CadQuery code from a description with measurements. The code is the model: you read it, change a number and re-render, which is much easier than fixing a mesh. The model can still get geometry wrong (a hole on the wrong face, a wall left at zero thickness), so check every dimension in the render before you print.</p>
+        <ol>
+          <li><strong>Measure the real thing.</strong> Use digital calipers and write every dimension down in millimetres, including the ones the part must clear.</li>
+          <li><strong>Ask for parameters, not a shape.</strong> Name the language, give every measurement, say how the part will sit on the bed, and ask for each size to be a named variable at the top of the file. For example: "Write OpenSCAD for a C-shaped clip that snaps around a 6 mm cable. Put cable diameter, clearance, wall thickness and width as variables at the top. It prints lying flat. Units are millimetres."</li>
+          <li><strong>Render and measure the render.</strong> Open the file in OpenSCAD and render it (F6). Then check the overall size in the slicer, which shows each object's dimensions. For the clip below it should read about 11.2 by 11.2 by 10 mm. Measure the hole and the opening on the first print with calipers. Ask the chat model to fix what is wrong, or change the variables yourself.</li>
+          <li><strong>Export 3MF or STL and slice it.</strong> OpenSCAD exports both. Print one test piece, check the fit, change the clearance and print again.</li>
+        </ol>
+        <p>The code below is the kind of file this produces: a C-shaped cable clip built from three primitives (two cylinders and a box) cut from each other. It is an example to read and adjust, not a tested design.</p>
+        <pre><code>// C-shaped cable clip. All sizes in millimetres.
+cable_d   = 6;     // measured cable diameter
+clearance = 0.4;   // extra room so the cable slides in
+wall      = 2.4;   // ring wall thickness
+width     = 10;    // clip width (print height)
+gap       = 0.8 * cable_d;  // opening; narrower than the cable so it snaps in
+$fn = 96;          // smooth circles
+
+r_in = (cable_d + clearance) / 2;
+
+difference() {
+  cylinder(h = width, r = r_in + wall);                          // outer ring
+  translate([0, 0, -1]) cylinder(h = width + 2, r = r_in);        // cable hole
+  translate([0, -gap / 2, -1]) cube([r_in + wall + 1, gap, width + 2]);  // opening
+}</code></pre>
+        <p>Research models aim to do this step without a general chat model. Two of the four below are non-commercial and one declares no licence, so read the licence before you build on one.</p>
+        <ul>
+          <li><strong><a href="https://github.com/SadilKhan/Text2CAD" rel="noopener">Text2CAD</a></strong> (NeurIPS 2024) turns text into a sequence of CAD operations. Code, weights and data are CC BY-NC-SA 4.0 (non-commercial).</li>
+          <li><strong><a href="https://github.com/microsoft/CADFusion" rel="noopener">CADFusion</a></strong> (Microsoft, ICML 2025) also turns text into CAD sequences. Code and weights are MIT.</li>
+          <li><strong><a href="https://github.com/filaPro/cad-recode" rel="noopener">CAD-Recode</a></strong> (ICCV 2025) turns a 3D point cloud (a set of measured surface points), such as a scan, into CadQuery code. Code and weights are CC BY-NC 4.0.</li>
+          <li><strong><a href="https://github.com/Text-to-CadQuery/Text-to-CadQuery" rel="noopener">Text-to-CadQuery</a></strong> (2025) fine-tunes small Qwen models to write CadQuery from text. Its repository and weights declare no licence, which means no permission to reuse them until the authors add one.</li>
+        </ul>
+
+        <h3 id="ai-mesh">Route 2: an image-to-3D model makes a mesh</h3>
+        <p>Image-to-3D models take one photo or a picture you generate from a prompt and return a textured mesh, usually as GLB. The open-weight ones run on your own computer, mostly on an NVIDIA GPU. The hosted ones run in a browser and charge in credits. In both cases, the output is not ready to print until you repair and scale it (see <a href="#mesh-to-print">the next section</a>).</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Open-weight image-to-3D models, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Model</th><th class="u-th" scope="col">Weights licence</th><th class="u-th" scope="col">GPU the repo states</th><th class="u-th" scope="col">Mac</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong><a href="https://github.com/microsoft/TRELLIS.2" rel="noopener">TRELLIS.2</a></strong> (Microsoft)</td><td class="u-cell">MIT</td><td class="u-cell">NVIDIA, 24 GB or more</td><td class="u-cell">Community ports only</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/microsoft/TRELLIS" rel="noopener">TRELLIS</a></strong> (Microsoft)</td><td class="u-cell">MIT</td><td class="u-cell">NVIDIA, 16 GB or more</td><td class="u-cell">Community ports only</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/Tencent-Hunyuan/Hunyuan3D-2.1" rel="noopener">Hunyuan3D 2.1</a></strong> (Tencent)</td><td class="u-cell">Tencent community licence</td><td class="u-cell">10 GB shape, 29 GB with texture</td><td class="u-cell">README lists macOS</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/stepfun-ai/Step1X-3D" rel="noopener">Step1X-3D</a></strong> (StepFun)</td><td class="u-cell">Apache-2.0</td><td class="u-cell">27 GB with texture</td><td class="u-cell">Not stated</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/Stability-AI/stable-fast-3d" rel="noopener">Stable Fast 3D</a></strong> (Stability AI)</td><td class="u-cell">Stability community licence</td><td class="u-cell">About 6 GB</td><td class="u-cell">Experimental (MPS)</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/VAST-AI-Research/TripoSR" rel="noopener">TripoSR</a></strong> (VAST, Stability AI)</td><td class="u-cell">MIT</td><td class="u-cell">About 6 GB</td><td class="u-cell">Not stated</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>A Mac can run Stable Fast 3D through PyTorch's MPS backend (Apple's GPU interface for PyTorch), which its README calls experimental. The README recommends the CPU version on a Mac with less than 32 GB of unified memory (the RAM a Mac's CPU and GPU share). The larger models assume NVIDIA's CUDA (its GPU programming platform), so on a Mac the practical options are a rented cloud GPU or a hosted service. Hunyuan3D's README lists macOS, but its texture step needs far more memory than its shape step.</p>
+        <p>Two of these models say how their meshes are built. Step1X-3D's README says its geometry model produces watertight output. TRELLIS.2's README says its representation handles open surfaces and non-manifold geometry, and its export has a remesh option. Treat every generated mesh as broken until a check says otherwise.</p>
+        <h3>Hosted services</h3>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Hosted image-to-3D services, plans read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Service</th><th class="u-th" scope="col">Free plan</th><th class="u-th" scope="col">Entry paid plan</th><th class="u-th" scope="col">Who owns the output</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong><a href="https://www.meshy.ai/pricing" rel="noopener">Meshy</a></strong></td><td class="u-cell">100 credits a month</td><td class="u-cell">Pro, $20 a month</td><td class="u-cell">Free: Meshy owns it, you get CC BY 4.0. Paid: you</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://www.tripo3d.ai/pricing" rel="noopener">Tripo</a></strong></td><td class="u-cell">200 credits a month</td><td class="u-cell">Pro, $20 a month</td><td class="u-cell">Free: public, rights waived to everyone. Paid: you</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://makerworld.com/en/makerlab" rel="noopener">MakerWorld MakerLab</a></strong> (Bambu Lab)</td><td class="u-cell">Limited free use</td><td class="u-cell">MakerLab credits</td><td class="u-cell">Not guaranteed. Commercial use not restricted</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The ownership column comes from each service's terms, not its marketing. Meshy's <a href="https://www.meshy.ai/terms-of-use" rel="noopener">terms</a> say Meshy owns free-plan output and licenses it to you under CC BY 4.0, so you must credit Meshy, while paid users own their output. Tripo's <a href="https://www.tripo3d.ai/terms" rel="noopener">terms</a> say free outputs are public and that you waive your rights so anyone may use them, even commercially. Its pricing page labels the free plan "Non-Commercial Use", so the two pages disagree. Read the terms yourself and treat free outputs as public. MakerWorld's MakerLab runs Tripo, Meshy and Hi3D models behind its own credits. Its <a href="https://makerworld.com/en/makerlab-paid-credits-terms-and-conditions" rel="noopener">credit terms</a> make no promise about who owns generated content, while its Aimia FAQ says it does not restrict commercial use. Do not upload photos of anything confidential to a free plan whose output is public.</p>
+        <h3 id="ai-licences">Four licences to check for every AI model</h3>
+        <p>"Open" can mean four different things for an AI model, and each one has its own licence.</p>
+        <ol>
+          <li><strong>The code.</strong> The repository's licence covers the software that runs the model.</li>
+          <li><strong>The weights.</strong> The trained model file often has a separate, stricter licence. Hunyuan3D's licence does not apply in the European Union, the United Kingdom or South Korea, needs a separate licence above 1 million monthly users, and forbids using its output to improve other AI models. Stability AI's community licence is free for organisations under $1 million in annual revenue and asks commercial users to register.</li>
+          <li><strong>The service.</strong> A hosted tool's terms of use decide who owns what you generate, as in the table above.</li>
+          <li><strong>The output's copyright.</strong> The US Copyright Office's <a href="https://www.copyright.gov/ai/Copyright-and-Artificial-Intelligence-Part-2-Copyrightability-Report.pdf" rel="noopener">January 2025 report</a> says copyright does not extend to purely AI-generated material, or to material where a person had too little control over the expressive elements. A mesh made from a prompt alone may have no copyright for you to license, while your own edits and CAD work can.</li>
+        </ol>
+
+        <h2 id="mesh-to-print">Make an AI mesh printable, step by step</h2>
+        <p>A generated mesh can look fine on screen and still fail in the slicer. The steps below turn it into a solid of the right size, and each step names a free tool that does it. Do them in this order, because scaling or hollowing a broken mesh gives unreliable results.</p>
+        <ol>
+          <li><strong>Check that it is a closed solid.</strong> A printable mesh is watertight, which trimesh's documentation defines as every edge shared by exactly two faces, and it must enclose a volume with consistent face directions, which trimesh checks as <code>is_volume</code>. In <a href="https://extensions.blender.org/add-ons/print3d-toolbox/" rel="noopener">Blender's 3D-Print Toolbox</a> (GPL-3.0, an extension for Blender 4.2 or later), run Analyze to list bad geometry. In Python, <a href="https://pypi.org/project/trimesh/" rel="noopener">trimesh</a> (MIT) reports <code>is_watertight</code> and <code>is_volume</code>.</li>
+          <li><strong>Repair it.</strong> OrcaSlicer's Fix Model works on Mac, Windows and Linux and closes holes, flips inverted faces and removes stray pieces. It leaves large overlaps alone and lists parts it cannot make solid. Bambu Studio repairs some errors on its own, but its wiki says the deeper repair through Netfabb only works on Windows and suggests MeshLab for the rest. The Toolbox's Make Manifold and <a href="https://www.meshlab.net/" rel="noopener">MeshLab</a> (GPL-3.0) handle harder cases.</li>
+          <li><strong>Look for problems a repair hides.</strong> Delete loose floating pieces, merge or remove internal shells (a second surface inside the first), and reduce the triangle count (decimate, i.e., merge small triangles into fewer large ones) if slicing is slow. Generators often paint detail into the texture instead of the shape, and texture does not print.</li>
+          <li><strong>Set the real size.</strong> AI meshes come at an arbitrary scale. Decide the height in millimetres and scale to it in the slicer or Blender.</li>
+          <li><strong>Check thickness at that size.</strong> Thin parts such as fingers, ears and antennas shrink with the model. Anything thinner than about two nozzle lines (0.9 mm on a 0.4 mm nozzle) will be missing or fragile. Thicken it in Blender or print larger.</li>
+          <li><strong>Give it a flat base.</strong> Cut the bottom flat in the slicer (Bambu Studio and OrcaSlicer both have a cut tool) so it stands and grips the bed.</li>
+          <li><strong>Orient and support.</strong> Use tree supports for figures. Turn the model so its face and fine details point up or sideways, away from supports.</li>
+          <li><strong>Read the slice before printing.</strong> Step through the preview layer by layer, looking for floating islands, missing walls and gaps where the mesh was thin. Print a full-size section of the thinnest part first, because scaling a model down also thins its walls.</li>
+        </ol>
+
+        <h2 id="licences">Where to find models, and what their licences allow</h2>
+        <p>Check a model's licence before you print it for anyone else. The three big model sites are <a href="https://www.printables.com/" rel="noopener">Printables</a> (Prusa), <a href="https://makerworld.com/" rel="noopener">MakerWorld</a> (Bambu Lab) and <a href="https://www.thingiverse.com/" rel="noopener">Thingiverse</a>, which <a href="https://ultimaker.com/learn/myminifactory-acquires-thingiverse/" rel="noopener">UltiMaker sold to MyMiniFactory</a> in February 2026. All three let the designer pick a licence for each model, and the licence on the model page is the one that applies. Printables' terms say the choice cannot be changed after publication.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>What common model licences allow, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Licence</th><th class="u-th" scope="col">Print for yourself</th><th class="u-th" scope="col">Sell prints</th><th class="u-th" scope="col">Share a remix</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong><a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noopener">CC0</a></strong></td><td class="u-cell">Yes</td><td class="u-cell">Yes</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY</a></strong></td><td class="u-cell">Yes</td><td class="u-cell">Yes, with credit</td><td class="u-cell">Yes, with credit</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA</a></strong></td><td class="u-cell">Yes</td><td class="u-cell">Yes, with credit</td><td class="u-cell">Yes, same licence</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://creativecommons.org/licenses/by-nd/4.0/" rel="noopener">CC BY-ND</a></strong></td><td class="u-cell">Yes</td><td class="u-cell">Unmodified only, with credit</td><td class="u-cell">No</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://creativecommons.org/licenses/by-nc/4.0/" rel="noopener">CC BY-NC</a></strong></td><td class="u-cell">Yes</td><td class="u-cell">No</td><td class="u-cell">Yes, non-commercial</td></tr>
+              <tr><td class="u-cell"><strong>MakerWorld Standard Digital File License</strong></td><td class="u-cell">Yes</td><td class="u-cell">No</td><td class="u-cell">Only on MakerWorld</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The NonCommercial (NC) term covers uses "primarily intended for or directed towards commercial advantage or monetary compensation", in the words of the <a href="https://creativecommons.org/licenses/by-nc/4.0/legalcode.en" rel="noopener">CC legal code</a>. Selling prints of an NC model fits that description, so ask the designer for permission first. The ND (NoDerivatives) licences forbid sharing an adapted version, and SA (ShareAlike) requires a shared remix to carry the same or a compatible licence. On MakerWorld, the Standard Digital File License on a model page forbids selling the file or printed copies and charging money in any way without permission. MakerWorld's <a href="https://makerworld.com/en/creator-membership-agreement" rel="noopener">creator membership agreement</a> lets some designers sell a commercial licence, which allows subscribers to sell physical prints of their exclusive models.</p>
+        <p>AI models change the picture in two ways. First, a model you generated may carry the service's terms (see the <a href="#ai-mesh">hosted services table</a>), so a free Meshy model needs credit to Meshy. Second, Printables' <a href="https://help.prusa3d.com/article/printables-ai-tag-rules-guidelines_1306155" rel="noopener">AI tag rules</a> say it may add or remove an AI tag depending on how much AI was involved, and that uploaders stay responsible for not infringing anyone's rights. Label AI-generated uploads on every site, and never upload an AI model of a character or logo someone else owns.</p>
+
+        <h2 id="costs">Running costs and maintenance</h2>
+        <p>Filament is the main running cost. Bambu's PLA Basic lists at $17.99 for 1 kg on a spool and $14.99 as a refill without one. After slicing, Bambu Studio shows the length and weight of filament each print uses, including what it flushes out at each colour change and the prime tower (a small block printed at each change so the new filament flows evenly). Enter your price per kilogram in the filament settings and it estimates the cost.</p>
+        <ul>
+          <li><strong>Multicolour waste adds up.</strong> Every colour change flushes filament. In Bambu's own <a href="https://wiki.bambulab.com/en/software/bambu-studio/reduce-wasting-during-filament-change" rel="noopener">example</a>, a four-colour cube wasted 83 g at 0.2 mm layers and 61 g at 0.28 mm. Flushing into the infill or supports reuses some of that waste.</li>
+          <li><strong>Electricity is small.</strong> Bambu's FAQ lists the P2S at 200 W steady state when printing PLA. A 10-hour print uses about 2 kWh, which is about $0.34 at an assumed $0.17 per kWh.</li>
+          <li><strong>Plan for wear parts.</strong> Hotends, the nozzle wiping pad, the carbon filter and build plates wear out.</li>
+        </ul>
+        <p>Bambu's <a href="https://wiki.bambulab.com/en/p2s/maintenance/period-maintenance" rel="noopener">P2S maintenance schedule</a> depends on use. At 1 to 5 hours a day, clean and oil the X and Y shafts every 2 months and grease the Z lead screws every 4 months. Use oil, not grease, on the X and Y shafts. Unplug the printer first, and run a full calibration afterward.</p>
+
+        <h2 id="troubleshooting">Common problems</h2>
+        <p>Change one thing at a time and print a small test after each change. The likely causes below come from Bambu's and OrcaSlicer's documentation and are listed in the order to check them.</p>
+        <ul>
+          <li><strong>The first layer does not stick.</strong> Wash the plate with warm water and dish soap, as Bambu's first-print page advises, check that the plate type in the slicer matches the plate on the bed, and add a brim for small parts.</li>
+          <li><strong>Corners lift (warping).</strong> For ABS, ASA and PC, keep the door closed and the chamber warm. For PLA, check the bed temperature against the filament's range. Add a brim, and round sharp corners in the design.</li>
+          <li><strong>Strings and blobs between parts.</strong> Dry the filament first. Then run the slicer's temperature and retraction (pulling filament back between moves to stop oozing) calibrations. OrcaSlicer's calibration guide lists temperature as the calibration with the biggest effect on quality.</li>
+          <li><strong>PLA clogs or under-extrudes in a warm chamber.</strong> PLA softens below 60 °C. Open the door or lift the top glass when the bed is above 45 °C, as Bambu's filament guide advises.</li>
+          <li><strong>Holes and fits are too tight.</strong> Calibrate X-Y hole compensation for that filament, add clearance in the CAD, and correct elephant's foot.</li>
+          <li><strong>Supports will not come off, or fuse to the part.</strong> Raise the gap between support and part (the top Z distance), or switch to tree supports. Orient the model to need fewer supports.</li>
+          <li><strong>A spaghetti mess.</strong> The part came loose or a support failed. Check adhesion and supports, and use the printer's camera to stop a failed print early.</li>
+          <li><strong>The AMS will not feed a filament.</strong> Bambu says filaments that are too soft (TPU 95A and softer), too brittle or too rough (some carbon-fibre and nylon blends) do not belong in the AMS. Print them from the external spool holder.</li>
+          <li><strong>An AI mesh will not slice or slices with holes.</strong> Repeat the repair and thickness steps in <a href="#mesh-to-print">Make an AI mesh printable</a>.</li>
+        </ul>
+
+        <h2 id="glossary">Glossary</h2>
+        <dl class="guide-glossary">
+          <dt>AMS (Automatic Material System)</dt><dd>Bambu Lab's unit that holds four spools, switches between them during a print and, in the AMS 2 Pro, dries them.</dd>
+          <dt>Bridge</dt><dd>A horizontal span printed in mid-air between two supports.</dd>
+          <dt>Brim</dt><dd>A flat ring printed around a part's base to hold it to the bed.</dd>
+          <dt>CAD (computer-aided design)</dt><dd>Software that models exact solids with dimensions you can edit.</dd>
+          <dt>Elephant's foot</dt><dd>A bulge at the bottom of a print where the first layer was squashed onto the bed.</dd>
+          <dt>FDM or FFF (fused deposition modelling, fused filament fabrication)</dt><dd>Printing by melting plastic filament through a nozzle, layer by layer. Every printer in this guide works this way.</dd>
+          <dt>G-code</dt><dd>The machine instructions a slicer writes for one printer.</dd>
+          <dt>Infill</dt><dd>The pattern that fills a part's inside, given as a percentage.</dd>
+          <dt>Manifold</dt><dd>A mesh whose surface is one clean sheet, with no edge shared by more than two faces. Slicers need it.</dd>
+          <dt>Watertight</dt><dd>A mesh with no holes, where every edge is shared by exactly two faces.</dd>
+          <dt>Mesh</dt><dd>A 3D surface made of triangles, as in STL, OBJ and GLB files.</dd>
+          <dt>Open weights</dt><dd>An AI model whose trained weights you can download. Its licence may still limit how you use it.</dd>
+          <dt>Overhang</dt><dd>Any part of a model that leans out over empty space.</dd>
+          <dt>PEI (polyetherimide) plate</dt><dd>A common build surface that grips while hot and releases when cool.</dd>
+          <dt>Slicer</dt><dd>Software that turns a model into layers and G-code.</dd>
+          <dt>Supports</dt><dd>Temporary structures printed under overhangs and removed afterward.</dd>
+          <dt>VOC (volatile organic compound)</dt><dd>A gas released by some plastics while they melt, such as styrene from ABS.</dd>
+          <dt>Wall (perimeter)</dt><dd>One outline of a layer. More walls make a part stronger.</dd>
+        </dl>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>Every item below was read on the source shown, on the date shown. Store prices are list prices, and several stores were running holiday sales that day. A weekly job re-reads each source, and the <a href="#what-changed">What changed</a> list records every edit it makes.</p>
+        <!-- sources:start -->
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <thead><tr><th class="u-th" scope="col">Item</th><th class="u-th" scope="col">Value</th><th class="u-th" scope="col">Source</th><th class="u-th" scope="col">Checked</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell">Bambu Lab P2S, list</td><td class="u-cell">$549</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">P2S Combo, list</td><td class="u-cell">$749</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">A1 mini, A1, P1S, list</td><td class="u-cell">$219, $299, $399</td><td class="u-cell"><a href="https://us.store.bambulab.com/collections/3d-printer" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Ender-3 V3 SE, list</td><td class="u-cell">$199</td><td class="u-cell"><a href="https://store.creality.com/products/ender-3-v3-se-3d-printer" rel="noopener">Creality store</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Bambu PLA Basic 1 kg</td><td class="u-cell">$17.99</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/pla-basic-filament" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">P2S nozzle and bed maximum</td><td class="u-cell">300 and 110 °C</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/p2s/manual/p2s-faq" rel="noopener">P2S FAQ</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">P2S power, PLA</td><td class="u-cell">200 W</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/p2s/manual/p2s-faq" rel="noopener">P2S FAQ</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">PLA Basic drying, oven</td><td class="u-cell">50 °C, 8 hours</td><td class="u-cell"><a href="https://wiki.bambulab.com/en/filament-acc/filament/dry-filament" rel="noopener">Bambu wiki</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Bambu Studio</td><td class="u-cell">2.9.2.65</td><td class="u-cell"><a href="https://github.com/bambulab/BambuStudio/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">OrcaSlicer</td><td class="u-cell">2.5.4</td><td class="u-cell"><a href="https://github.com/OrcaSlicer/OrcaSlicer/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">PrusaSlicer</td><td class="u-cell">2.9.8</td><td class="u-cell"><a href="https://github.com/prusa3d/PrusaSlicer/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">UltiMaker Cura</td><td class="u-cell">5.14.1</td><td class="u-cell"><a href="https://github.com/Ultimaker/Cura/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">OpenSCAD stable</td><td class="u-cell">2021.01</td><td class="u-cell"><a href="https://github.com/openscad/openscad/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">OpenSCAD next release</td><td class="u-cell">2026.11 RC1</td><td class="u-cell"><a href="https://openscad.org/news.html" rel="noopener">OpenSCAD news</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">FreeCAD</td><td class="u-cell">26.3</td><td class="u-cell"><a href="https://github.com/FreeCAD/FreeCAD/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">CadQuery</td><td class="u-cell">2.8.0</td><td class="u-cell"><a href="https://pypi.org/project/cadquery/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">build123d</td><td class="u-cell">0.15.0</td><td class="u-cell"><a href="https://pypi.org/project/build123d/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Onshape Free</td><td class="u-cell">Non-commercial, public documents</td><td class="u-cell"><a href="https://www.onshape.com/en/pricing" rel="noopener">Onshape pricing</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Fusion personal use</td><td class="u-cell">Non-commercial, under $1,000 a year</td><td class="u-cell"><a href="https://www.autodesk.com/products/fusion-360/personal" rel="noopener">Autodesk</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">TRELLIS.2 GPU</td><td class="u-cell">24 GB NVIDIA</td><td class="u-cell"><a href="https://raw.githubusercontent.com/microsoft/TRELLIS.2/main/README.md" rel="noopener">TRELLIS.2 README</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Hunyuan3D 2.1 licence</td><td class="u-cell">Excludes EU, UK, South Korea</td><td class="u-cell"><a href="https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2.1/main/LICENSE" rel="noopener">Hunyuan3D 2.1 licence</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Stable Fast 3D licence</td><td class="u-cell">Free under $1M revenue</td><td class="u-cell"><a href="https://raw.githubusercontent.com/Stability-AI/stable-fast-3d/main/LICENSE.md" rel="noopener">SF3D licence</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Meshy Pro</td><td class="u-cell">$20 a month</td><td class="u-cell"><a href="https://www.meshy.ai/pricing" rel="noopener">Meshy pricing</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Meshy free output</td><td class="u-cell">CC BY 4.0, owned by Meshy</td><td class="u-cell"><a href="https://www.meshy.ai/terms-of-use" rel="noopener">Meshy terms</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Tripo Pro</td><td class="u-cell">$20 a month</td><td class="u-cell"><a href="https://www.tripo3d.ai/pricing" rel="noopener">Tripo pricing</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Tripo free output</td><td class="u-cell">Public, rights waived</td><td class="u-cell"><a href="https://www.tripo3d.ai/terms" rel="noopener">Tripo terms</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">trimesh</td><td class="u-cell">5.2.5</td><td class="u-cell"><a href="https://pypi.org/project/trimesh/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">MeshLab</td><td class="u-cell">2025.07</td><td class="u-cell"><a href="https://github.com/cnr-isti-vclab/meshlab/releases" rel="noopener">GitHub releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">CC BY-NC definition</td><td class="u-cell">Not primarily for commercial advantage</td><td class="u-cell"><a href="https://creativecommons.org/licenses/by-nc/4.0/legalcode.en" rel="noopener">CC legal code</a></td><td class="u-cell">2026-12-18</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- sources:end -->
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Which slicer should I use with a Bambu Lab P2S?</summary><div class="faq-body">Start with Bambu Studio. It ships the P2S profiles, sends prints over the network and reads the AMS. OrcaSlicer is a free fork that also has P2S profiles and more calibration tools. Both are AGPL-3.0. On December 18, 2026 the latest releases were Bambu Studio 2.9.2.65 and OrcaSlicer 2.5.4.</div></details>
+        <details><summary>Can AI make a 3D-printable model?</summary><div class="faq-body">Yes, in two ways. A chat model can write OpenSCAD or CadQuery code for exact parts such as brackets and clips, which you render, measure and adjust. An image-to-3D model such as TRELLIS.2, Hunyuan3D or Stable Fast 3D, or a hosted service such as Meshy or Tripo, turns a picture into a mesh for figures and decorations. Generated meshes usually need repair, scaling and thickening before they print.</div></details>
+        <details><summary>Can I run image-to-3D models on a Mac?</summary><div class="faq-body">Partly. Stable Fast 3D&#x27;s README lists experimental Apple silicon (MPS) support and suggests its CPU version on Macs with less than 32 GB of memory. TRELLIS and TRELLIS.2 state NVIDIA GPUs with 16 and 24 GB of memory. On a Mac, the practical options for the larger models are a rented cloud GPU or a hosted service.</div></details>
+        <details><summary>Can I sell prints of a model I downloaded?</summary><div class="faq-body">Only if its licence allows it. CC0, CC BY and CC BY-SA allow selling prints, with credit for BY and BY-SA. NonCommercial (NC) licences forbid uses primarily for money, so ask the designer. MakerWorld&#x27;s Standard Digital File License forbids selling prints unless the designer grants a commercial licence.</div></details>
+        <details><summary>Is 3D printing safe indoors?</summary><div class="faq-body">With ventilation and care, for PLA in particular. NIOSH says desktop filament printers emit respiratory irritants and recommends ventilation, filtration and PLA over ABS where possible. Bambu Lab asks you to print ABS, ASA and PC in an enclosed printer away from living areas. Keep the printer on a non-flammable surface with a smoke alarm nearby, and do not leave it running while nobody is home.</div></details>
+      </section>
+
+      <nav class="tool-related" aria-label="Related guides">
+        <h2>Related guides</h2>
+        <ul>
+          <li><a href="/guides/open-source-home-robotics/">Open-source home robotics: a step-by-step guide</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

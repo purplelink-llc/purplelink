@@ -1,0 +1,105 @@
+{
+ "id": "howto-delete-blank-pages-pdf",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Remove blank pages from a scanned PDF on Mac (Preview can't)",
+ "short_title": "Preview cannot find the blank pages in a PDF",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://discourse.devontechnologies.com/t/automatically-delete-blank-pages/17040",
+  "https://forums.macrumors.com/threads/document-scanner-with-feeder.2244232/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "osascript -l JavaScript \"$HOWTO_REPO/video/howto/fixtures/modernpaper/delete-blank-pages-pdf/pages.js\" \"$HOWTO_REPO/video/howto/fixtures/modernpaper/delete-blank-pages-pdf/site survey.pdf\"",
+    "output": "5 pages, blank: 2, 4"
+   },
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -c -i 'delete blank' | sed 's/^/Delete Blank strings: /'",
+    "output": "Delete Blank strings: 0"
+   },
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -o '\"[^\"]*Blank[^\"]*\"' | sort -u",
+    "output": "\"Insert Blank Page\""
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-18 on the Mac mini (macOS 27.2.1) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. Run 1 runs pages.js (committed beside the fixture) on the invented fixture site survey.pdf (made with cupsfilter from invented text with two empty form-feed pages; no author, checked with strings) through PDFKit and lists the pages with no text: 2 and 4. Run 2 and 3 read Preview 11.0's own English strings: no string contains 'Delete Blank'; the only one with 'Blank' is 'Insert Blank Page'; none of Preview's 55 .loctable files has 'delete blank' either (searched 2026-12-18). Preview can delete pages only one selection at a time from the sidebar, by hand. Sources: the topic bank's Adobe Community thread did not answer (connection timed out 2026-12-18), so a MacRumors thread where a Mac user says Image Capture and Preview do not leave out empty pages replaces it; it and the DEVONtechnologies thread (a user deleting blank pages one by one across thousands of PDFs) answered 200 on 2026-12-18. ModernPaper: the live page https://purplelink.llc/modernpaper/ (read 2026-12-18) says it can 'delete blank pages'; the 1.1.0 release notes list 'Delete blank pages'. The page does not name the menu path; the steps scene names it from ModernPaper's source (Sources/Recto/AppDelegate.swift, the Pages menu item 'Delete Blank Pages…'; Sources/Recto/BlankPageTools.swift asks 'Delete N blank pages?' and names the pages before deleting; the delete writes the file itself (PageTools.swift rewritePages), so no separate save step is shown). The 1.1.0 release notes list it under 'Work with pages'. Pictures: the screen was locked at run time (CGSSessionScreenIsLocked true; howto_mp_capture.sh shot found no window for the ModernPaper 1.1.0 copy), so no new capture was possible. pages.jpg is the real ModernPaper 1.1.0 window capture of the invented sample paper on the live page (site/assets/modernpaper-screens/pages-1920.webp), cropped to 1800x1012 from the top, the same picture as howto-bates-numbering-mac. No after state is shown: no ModernPaper launch option runs Delete Blank Pages (--pages-check inserts a blank page, it does not delete blank ones), so the app scene states only the page's claim."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Blank pages",
+   "title": "Blank pages in a scanned PDF",
+   "sub": "Preview cannot find them for you.",
+   "narration": "Your scan came out full of blank pages. Preview cannot find them for you."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ osascript -l JavaScript pages.js 'site survey.pdf'",
+    "5 pages, blank: 2, 4",
+    "$ plutil -extract en json -o - Localizable.loctable | grep -c -i 'delete blank'",
+    "Delete Blank strings: 0"
+   ],
+   "narration": "This five page survey has blank pages at two and four. Search Preview's own menu words for Delete Blank. There are none."
+  },
+  {
+   "type": "cause",
+   "text": "Preview can insert a blank page, but it has no way to find one. You pick each page in the sidebar and delete it by hand.",
+   "narration": "Preview has a command to insert a blank page, but nothing that finds them. You open the sidebar, look at every thumbnail, and delete the empty ones one at a time. In a long scan, it is easy to miss one."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "Choose Pages > Delete Blank Pages",
+    "Check the page list, then Delete"
+   ],
+   "ui": "It names the blank pages before it deletes them.",
+   "narration": "Open the PDF in ModernPaper, open the Pages menu and choose Delete Blank Pages. It tells you which pages it found. Check the list, then choose Delete."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Delete blank pages, crop margins and rotate pages. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/delete-blank-pages-pdf/pages.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. It deletes blank pages, crops white margins and rotates pages, and it runs on your Mac with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Blank pages?",
+   "before": "5 pages, blank: 2, 4",
+   "after": "Choose Pages > Delete Blank Pages"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Blank pages\nin a scan?",
+   "lines": [
+    "5 pages, blank: 2, 4"
+   ],
+   "hl": "5 pages, blank: 2, 4"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Delete blank pages from a PDF",
+   "img": "video/assets/howto/modernpaper/delete-blank-pages-pdf/pages.jpg",
+   "zoom": 1.3,
+   "pos": "50% 20%"
+  }
+ }
+}
