@@ -27,10 +27,10 @@
           "@type": "Article",
           "headline": "Why is System Data so big on my Mac? What fills it and what is safe to remove",
           "description": "What macOS System Data is, how to see what fills it, and which folders are safe to remove (caches, snapshots, device backups) and which to leave alone.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-12",
-          "dateModified": "2026-11-23",
+          "dateModified": "2026-12-16",
           "image": "https://purplelink.llc/assets/og/products.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/mac-system-data-huge/"
         },
@@ -126,7 +126,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -225,7 +224,7 @@
         <p>For scale, this is a Mac running macOS 27.2 with a 228 GB startup disk and 52 GB free. Under my Library: Application Support 11 GB, Group Containers 7.4 GB, Containers 4.8 GB, Caches 3.5 GB, the media analysis cache 491 MB, the Messages photo library 3.2 GB (measured October 19, 2026), and device backups none. It is an ordinary working Mac, and none of its folders is anywhere near the 100 GB reports. System Data is large on some Macs because of one specific thing. The folders above are how you find out which.</p>
 
         <h2 id="tools">Tools that show or clear it</h2>
-        <p>A folder map is the fastest way to find the big folder. The guide on <a href="/guides/best-disk-space-analyzer-for-mac/">disk space analyzers and cleaners for Mac</a> compares them in detail. In short, here is what each vendor's own page said on October 12, 2026:</p>
+        <p>A folder map is the fastest way to find the big folder. Here is what each vendor's own page said on October 12, 2026:</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
             <thead><tr><th class="u-th" scope="col">Tool</th><th class="u-th" scope="col">Price</th><th class="u-th" scope="col">What its page says</th></tr></thead>
@@ -243,8 +242,8 @@
         <p>If Mole or OnyX feels too technical, as the r/MacOS poster found, a visual map such as DaisyDisk or GrandPerspective is the gentler route. I did not test any of these for this guide. The table repeats what each page states.</p>
 
         <h2 id="legroom">Where Legroom fits, and where it does not</h2>
-        <p>Legroom lives in the menu bar and shows free space on the startup disk. Its daily "what grew" comparison over 1, 7 or 30 days names the folders that filled the disk, which helps when something quietly grew over a week. Cleaning is by rules you make, and each rule previews what it would remove before you approve it. Its Space Map draws folders as rings.</p>
-        <p>The limits matter for this problem. Legroom does not offer Apple's media analysis cache for cleaning, and it does not remove Apple Intelligence models. It does not scan as an administrator, so it reports space such as local Time Machine snapshots as not measured. It shows the Terminal command as text and does not run it. Legroom will therefore not find or clear the 100 GB folder from the reports above. A folder map such as DaisyDisk will find it, and you then decide what to do. Pick Legroom if you want a free-space readout, a view of what grew, and cleaning rules you approve first, and you accept a young product from a one-person studio.</p>
+        <p>Legroom lives in the menu bar and shows free space on the startup disk. Its daily "what grew" comparison over 1, 7 or 30 days names the folders that filled the disk, which helps when something quietly grew over a week. Cleaning is by rules you make, each previewed before you approve it, plus lists you tick yourself, such as Find Files and the Uninstaller. Its Space Map draws folders as rings.</p>
+        <p>The limits matter for this problem. Legroom does not offer Apple's media analysis cache for cleaning, and it does not remove Apple Intelligence models. It does not scan as an administrator, so it reports space such as local Time Machine snapshots as not measured. For those, and for leftovers in the system Library, it shows the Terminal command as text and does not run it. It does run a developer tool's own command, such as a cache cleaner, but only after you confirm a preview. Legroom will therefore not find or clear the 100 GB folder from the reports above. A folder map such as DaisyDisk will find it, and you then decide what to do. Pick Legroom if you want a free-space readout, a view of what grew, and cleaning rules you approve first, and you accept a young product from a one-person studio.</p>
 
         <h2>Frequently asked</h2>
         <h3>What is System Data on a Mac?</h3>
@@ -269,7 +268,6 @@
           <li><a href="/guides/mac-storage-full-after-deleting-files/">Mac storage still full after deleting files: five reasons and how to check each</a>: the five things that keep a deleted file's space in use, with a check for each.</li>
           <li><a href="/guides/mac-mail-storage-huge/">Why is Apple Mail taking up so much space on my Mac?</a>: Mail's attachments and the settings that shrink them.</li>
           <li><a href="/guides/delete-mac-app-and-leftover-files/">How to delete a Mac app and the files it leaves behind</a>: what an app leaves in your Library after you delete it, and which of it is safe to remove.</li>
-          <li><a href="/guides/best-disk-space-analyzer-for-mac/">Best disk space analyzer and cleaner for Mac (2026)</a>: the tools above compared in detail.</li>
           <li><a href="/guides/show-free-disk-space-mac-menu-bar/">Show free disk space in the Mac menu bar</a>: keep the free number in view.</li>
           <li><a href="/legroom/">Legroom</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
           <li><a href="/guides/clean-up-xcode-simulators-mac/">Xcode and the iOS simulators: where the space goes and how to get it back</a>: where Xcode, simulator runtimes and DerivedData put their space, and the simctl commands that remove them safely.</li>

@@ -101,7 +101,7 @@
     if (!loading3d) loading3d = new Promise(function (resolve, reject) {
       var s = document.createElement("script");
       // the page names the file in a prefetch link, so the build's ?v= stamp reaches it (games JS is cached for a year)
-      var link = document.querySelector("link[data-board3d]");
+      var link = document.querySelector("[data-board3d]");
       s.src = (link && link.getAttribute("href")) || "/games/chess/board3d.js";
       s.onload = function () { if (window.PLBoard3D) resolve(window.PLBoard3D); else reject(new Error("3d")); };
       s.onerror = function () { loading3d = null; reject(new Error("3d")); };

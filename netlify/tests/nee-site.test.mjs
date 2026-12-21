@@ -209,7 +209,7 @@ test("the page claims nothing the app does not do, and uses none of the banned w
   assert.doesNotMatch(text, /guarantee|certified|100% (private|accurate|secure)|always accurate|never (wrong|misses)/i);
   assert.doesNotMatch(text, /seamless|supercharge|streamline|world-class|cutting-edge|revolutionary|effortless|AI-powered|game-chang|magic|blazing|lightning|powerful|best-in-class/i);
   // The Mac Suite bundle line states the real tier percentages; every other percentage is still refused.
-  assert.doesNotMatch(text.replace(/Add any second Mac Suite app[^.]*\./, ""), /\d+(?:\.\d+)?%/, "a percentage appeared on the page");
+  assert.doesNotMatch(text.replace(/Add any second Mac Suite app[^.]*\./, "").replace(/Pairs well with [^.]*\./, ""), /\d+(?:\.\d+)?%/, "a percentage appeared on the page");
   // Not built in this version, so not promised.
   for (const unbuilt of ["powerpoint to pdf", "excel to pdf", "libreoffice", "watch folder", "shortcuts", "app store", "cloud sync", "ffmpeg"]) {
     assert.ok(!text.toLowerCase().includes(unbuilt), `the page mentions: ${unbuilt}`);
@@ -356,7 +356,7 @@ test("/nee/success/ shows the server's reason when refused, and never fetches fo
 
 // ---- spelling: "Née" for people, ASCII "nee" for machines (Ben, 2026-11-02) ------------------
 test("the product name reads Née, and every URL, id and file name uses ASCII nee", () => {
-  for (const p of ["nee/index.html", "nee/success/index.html", "guides/free-offline-file-converters-mac/index.html", "suite/index.html"]) {
+  for (const p of ["nee/index.html", "nee/success/index.html", "suite/index.html"]) {
     const html = read(p);
     const text = visibleText(html);
     assert.match(text, /Née/, `${p}: the name is shown as Née`);

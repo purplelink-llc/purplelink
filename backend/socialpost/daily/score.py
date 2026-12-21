@@ -63,8 +63,12 @@ def freshness(c: Candidate, today: dt.date, cfg: dict) -> float:
     return 0.5 ** (c.age_days(today) / hl)
 
 
-def evergreen_weight(c: Candidate, max_traffic: int) -> float:
-    """0.5 for an unranked page, up to 1.0 for the most visited."""
+def evergreen_weight(c: Candidate, max_traffic: int, cfg: dict | None = None) -> float:
+    """0.5 for an unranked page, up to 1.0 for the most visited. An app product page has no traffic rank to earn it a
+    place (nothing links to it from the guides), so it takes the fixed `evergreen_app_weight` (default 0.85): it
+    beats guides, tools and posts below 70% of the top page's visits, loses to the very top few."""
+    if c.page_kind == "app":
+        return float((cfg or {}).get("evergreen_app_weight", 0.85))
     if max_traffic <= 0:
         return 0.5
     return 0.5 + 0.5 * min(1.0, c.traffic / max_traffic)
@@ -88,7 +92,7 @@ def score(c: Candidate, fmt: str, today: dt.date, cfg: dict, learned: dict, hist
           max_traffic: int = 0) -> float:
     base = float(cfg["importance"][c.kind]) * freshness(c, today, cfg)
     if c.kind == "evergreen":
-        base *= evergreen_weight(c, max_traffic)
+        base *= evergreen_weight(c, max_traffic, cfg)
     base *= multiplier(learned, "kind", c.kind) * multiplier(learned, "format", fmt)
     return base - fatigue(c.kind, history, today, cfg)
 
@@ -97,7 +101,7 @@ def rank(cands: list[Candidate], fmt: str, today: dt.date, cfg: dict, learned: d
          log=None, platforms=None) -> list[tuple[float, Candidate]]:
     """Eligible candidates, best first. `log(msg)` receives the reason each excluded candidate was left out."""
     log = log or (lambda m: None)
-    mx = max((c.traffic for c in cands if c.kind == "evergreen"), default=0)
+    mx = max((c.traffic for c in cands if c.kind == "evergreen" and c.page_kind != "app"), default=0)
     out = []
     for c in cands:
         if is_dropped(learned, "kind", c.kind):

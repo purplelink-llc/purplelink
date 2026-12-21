@@ -94,9 +94,12 @@ def build_drafts(db, passing, today, assume_list_activity, settings, limit) -> t
     for score, c, sig in scored:
         if len(out) >= limit:
             break
-        facts = draft.pick_facts([dict(s) for s in sig])
-        if len(facts) < 2:
-            extra[c["id"]] = [("too_few_facts", "fewer than two checkable facts")]
+        # One recorded Twitch stream of a tactics game is enough evidence for a discovered streamer (the email names
+        # that game); list rows and YouTube still need two dated facts.
+        need = 1 if c["list_kind"] == "twitch-discovered" else 2
+        facts = draft.pick_facts([dict(s) for s in sig], min_facts=need)
+        if len(facts) < need or (need == 1 and not draft.pick_game([dict(s) for s in sig])):
+            extra[c["id"]] = [("too_few_facts", "not enough checkable facts")]
             continue
         content = draft.utm_content(c["handle"])
         subject, body = draft.first_touch(c["name"], facts, content, settings, game=draft.pick_game([dict(s) for s in sig]))
@@ -192,7 +195,7 @@ def queue_lint_offline(d, today) -> list:
 
 def queue_drafts(db, drafts, today) -> list:
     out = []
-    now = dt.datetime.now().isoformat(timespec="seconds")
+    now = dt.datetime.combine(today, dt.datetime.now().time()).isoformat(timespec="seconds")   # stamped with the run day, which the caps count by
     for d in drafts:
         c = d["creator"]
         text = queue_item_text(d, today)

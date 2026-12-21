@@ -27,12 +27,8 @@
       "@type": "Article",
       "headline": "Setting up your new VR/AR glasses with a Mac",
       "description": "Eight steps to set up RayNeo, XREAL or VITURE display glasses with a Mac: sharp mode, 120 Hz, smaller picture, Dark Mode, and where macOS cannot help.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-05",
       "dateModified": "2026-12-14",
       "image": "https://purplelink.llc/assets/og/lenses.png",
@@ -121,7 +117,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -178,7 +173,7 @@
 
         <h2>Step 8. Or do all of this automatically</h2>
         <p>Steps 2, 3, 5 and 7 are settings you can change once and forget, but you have to change them back when you unplug, and the edge margin and the night tint cannot be done at all in System Settings.</p>
-        <p><a href="/lenses/">Lenses</a> is a menu-bar app I made for this, with a free 7-day trial and then a $4.99 license key. When the glasses connect it applies the profile you chose, which can set a sharp HiDPI mode, 120 Hz where offered, an edge margin and a night tint. The Mirror 70% profile also turns on Dark Mode and a bigger pointer, and See-Through Mode turns on Dark Mode with a black desktop. When you unplug them it puts the Mac back. It collects nothing; the only network request it makes is the update check.</p>
+        <p><a href="/lenses/">Lenses</a> is a menu-bar app I made for this, with a free 7-day trial and then a $4.99 license key. When the glasses connect it applies the profile you chose, which can set a sharp HiDPI mode, 120 Hz where offered, an edge margin and a night tint. The Mirror 70% profile also turns on Dark Mode and a bigger pointer, and See-Through Mode turns on Dark Mode with a black desktop. When you unplug them it puts the Mac back. It collects nothing apart from the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>; the only other network request it makes is the update check.</p>
         <p>I tested it on RayNeo Air. It recognises XREAL and VITURE glasses by display name, which I have not tested, and any other glasses can be marked with Use this display as my glasses in its menu. It needs macOS 14 or later and an Apple silicon Mac, with a 14-day refund. Everything above works without it.</p>
         <h2 id="maker-apps">The glasses makers' own apps, and BetterDisplay</h2>
         <p>Most glasses work on a Mac with no app at all, because macOS sees them as a second display. The makers also publish Mac apps that do more, mostly virtual screens (extra desktop windows that stay fixed in space as you turn your head).</p>
@@ -202,6 +197,7 @@
 
         <h2>Related guides</h2>
         <ul>
+          <li><a href="/tools/ar-glasses-text-test/">AR glasses text test</a>: a free full-screen page of text sizes, contrast steps and thin lines, for judging each change on the glasses.</li>
           <li><a href="/lenses/">Lenses</a>: the Purplelink Mac menu-bar app that applies these settings when the glasses connect.</li>
           <li><a href="/guides/snap-windows-on-mac/">How to snap and tile windows on a Mac</a>: useful on a wide virtual screen.</li>
           <li><a href="/products/">All products</a> and <a href="/guides/">all guides</a>.</li>

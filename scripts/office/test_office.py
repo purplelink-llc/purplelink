@@ -502,6 +502,45 @@ class HttpTests(Base):
         self.assertEqual(self.req("/api/assign", {"role": "nobody", "task": "x"}, tok)[0], 400)
 
 
+class ImageUploadTests(HttpTests):
+    PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+    def up(self, data, ctype="image/png", page=True):
+        h = {"X-Office-Token": self.token, "Content-Type": ctype}
+        if page:
+            h["Origin"] = f"http://127.0.0.1:{self.port}"
+        r = urllib.request.Request(f"http://127.0.0.1:{self.port}/api/upload", data=data, headers=h)
+        try:
+            resp = urllib.request.urlopen(r, timeout=5)
+            return resp.status, json.loads(resp.read())
+        except urllib.error.HTTPError as ex:
+            return ex.code, json.loads(ex.read() or b"{}")
+
+    def test_image_saved_served_and_readable_by_workers(self):
+        code, out = self.up(self.PNG)
+        self.assertEqual(code, 200, out)
+        f = Path(out["path"])
+        self.assertEqual(f.parent, self.o.uploads_dir())
+        self.assertEqual(f.read_bytes(), self.PNG)
+        code, body = self.req(f"/api/upload/{out['name']}?token={self.token}", headers={"Content-Type": "x"})
+        self.assertEqual((code, body), (200, self.PNG))
+        cmd = self.o.command(self.o.workers["alpha"])
+        self.assertIn(str(self.o.uploads_dir()), [cmd[i + 1] for i, x in enumerate(cmd) if x == "--add-dir"])
+
+    def test_upload_is_page_only_and_checks_the_bytes(self):
+        self.assertEqual(self.up(self.PNG, page=False)[0], 403)            # MCP or curl without the page's Origin
+        self.assertEqual(self.up(b"<svg onload=alert(1)>", "image/svg+xml")[0], 400)
+        self.assertEqual(self.up(b"not a png at all", "image/png")[0], 400)  # the bytes must match the claimed type
+        self.assertEqual(self.up(b"RIFF\x00\x00\x00\x00WAVE", "image/webp")[0], 400)
+        self.assertEqual(self.up(b"", "image/png")[0], 400)
+        self.assertFalse(self.o.uploads_dir().exists() and any(self.o.uploads_dir().iterdir()))
+
+    def test_served_names_cannot_escape(self):
+        self.assertEqual(self.req(f"/api/upload/..%2Foffice.json?token={self.token}")[0], 404)
+        self.assertEqual(self.req(f"/api/upload/20261216-000000-deadbeef.png?token={self.token}")[0], 404)
+        self.assertEqual(self.req("/api/upload/20261216-000000-deadbeef.png")[0], 401)
+
+
 class McpTests(unittest.TestCase):
     def test_tools_list_has_no_approve(self):
         import mcp_server
@@ -606,6 +645,31 @@ class AutopilotPureTests(unittest.TestCase):
         out = ap.stalled_tasks(reg, lambda n, i: owner.get(n), nowts, 3)
         self.assertEqual([(s["id"], s["role"]) for s in out], [("late", "beta")])   # 'ran' ran; 'fresh' is newer than its due time
 
+    def test_no_stall_alerts_while_the_app_cannot_save_its_registry(self):
+        # 2026-12-14: a symlinked account folder stopped the app saving scheduled-tasks.json for five hours, so every
+        # task showed an old lastRunAt and the office raised "should have run" for tasks that had run.
+        reg = TMP / "reg-stale.json"
+        nowts = time.mktime((2026, 12, 14, 12, 0, 0, 0, 0, -1))
+        iso = lambda ts: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+        reg.write_text(json.dumps({"scheduledTasks": [
+            {"id": "stale", "displayName": "Shift alpha", "enabled": True, "cronExpression": "0 5 * * *", "createdAt": 0,
+             "lastRunAt": iso(time.mktime((2026, 12, 12, 5, 1, 0, 0, 0, -1)))}]}))
+        owner = {"Shift alpha": "alpha"}
+        who = lambda n, i: owner.get(n)
+        self.assertEqual(len(ap.stalled_tasks(reg, who, nowts, 3)), 1)                     # the rule itself is unchanged
+        self.assertEqual(ap.stalled_tasks(reg, who, nowts, 3, save_failing=True), [])      # but silent while saves fail
+        guard = TMP / "guard"
+        guard.mkdir(exist_ok=True)
+        (guard / "ALERT.md").unlink(missing_ok=True)
+        self.assertFalse(ap.guard_save_failing(guard))
+        (guard / "ALERT.md").write_text("# Task guard alert\n\n- The app is failing to save its task list (ENOTDIR). "
+                                        "An account folder is probably a symlink again.\n")
+        self.assertTrue(ap.guard_save_failing(guard))
+        (guard / "ALERT.md").write_text("# Task guard alert\n\n- Tasks dropped from the app's list: x\n")
+        self.assertFalse(ap.guard_save_failing(guard))                                     # another alert does not mute stalls
+        (guard / "ALERT.md").unlink()
+        self.assertFalse(ap.guard_save_failing(guard))                                     # guard cleared: alerts resume
+
     def test_itch_ids_and_ci_states(self):
         html = '<div id="post-111" class="community_post"></div><div data-post=\'{"id":222,"user_id":5}\'></div>' \
                '<div id="post-111"></div>'
@@ -651,6 +715,43 @@ class AutopilotPureTests(unittest.TestCase):
 
 
 class AutopilotWorkerTests(Base):
+    def test_a_message_lifts_a_ben_or_denial_hold_but_not_a_usage_hold(self):
+        o = self.o
+        w = o.workers["alpha"]
+        o.cfg["self_start"] = False
+        w.held, w.held_why = True, "denials"
+        r = o.message("alpha", "what are you on hold for?")
+        self.assertTrue(r["released"])
+        self.assertFalse(w.held)
+        w2 = o.workers["beta"]
+        w2.held, w2.held_why = True, "usage"
+        r2 = o.message("beta", "hello")
+        self.assertTrue(w2.held)
+        self.assertEqual(r2["held"], "usage")
+        time.sleep(0.05)
+
+    def test_audit_trail_and_backlog_view(self):
+        o = self.o
+        it = o.backlog_add("alpha", "tidy the notes sk-ant-abcdefghijklmnopqrstuv")
+        o.audit_note("/api/backlog/add", {"role": "alpha", "task": "tidy sk-ant-abcdefghijklmnopqrstuv"})
+        o.audit_note("/api/hold", {"role": "alpha", "on": False})
+        o.audit_note("/api/idea/route", {"text": "not audited"})
+        ev = o.audit_view()["events"]
+        self.assertEqual([e["act"] for e in ev], ["hold", "backlog add"])
+        self.assertNotIn("sk-ant", json.dumps(ev))
+        self.assertIs(ev[0]["on"], False)
+        b2 = o.backlog_add("alpha", "second thing")
+        o.backlog_remove("alpha", it["id"])
+        self.assertEqual([x["id"] for x in o.backlog("alpha")], [b2["id"]])
+        o.backlog_restore("alpha", it["id"])
+        self.assertEqual([x["id"] for x in o.backlog("alpha")], [it["id"], b2["id"]])    # back in its old place
+        with self.assertRaises(KeyError):
+            o.backlog_restore("alpha", it["id"])                                         # only once
+        o.backlog_remove("alpha", b2["id"])
+        rows = o.backlog_all()["items"]
+        self.assertEqual([r["id"] for r in rows if r["role"] == "alpha"], [it["id"]])
+        self.assertNotIn("sk-ant", json.dumps(rows))
+
     def test_backlog_feeds_only_through_the_gate(self):
         o = self.o
         it = o.backlog_add("alpha", "tidy the notes")
@@ -857,6 +958,7 @@ class AutopilotWorkerTests(Base):
         pushed = []
         orig = ap.push
         ap.push = lambda title, body, priority="high", click=None: pushed.append((title, body, click)) or True
+        self.o.cfg["attn_batch"] = False     # the old one-push-per-hand route (the batched route: test_attention.py)
         try:
             self.o.assign("alpha", "QUESTIONME me")
             w = self.o.workers["alpha"]
@@ -1268,6 +1370,7 @@ class PermissionTests(Base):
             self.assertEqual(ap.grant_check(narrow)[:2], (True, False), narrow)
 
     def test_denied_tool_raises_hand_then_allow_once(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         log = TMP / f"args-{self._testMethodName}.jsonl"
         os.environ["FAKE_ARGS_LOG"] = str(log)
         pushed = []
@@ -1321,6 +1424,122 @@ class PermissionTests(Base):
         self.assertEqual([e["ev"] for e in evs if e["ev"].startswith("perm-")][:4],
                          ["perm-denied", "perm-grant", "perm-remove", "perm-denied"])
         self.assertIn("perm-deny", [e["ev"] for e in evs])
+
+    def test_deny_matching_is_by_whole_words_and_per_part_of_a_chain(self):
+        deny = ["Bash(git -C:*)", "Bash(open:*)", "Bash(git push:*)"]
+        for pat in ("Bash(git -C:*)", 'Bash(git -C "/x" add:*)', "Bash(open:*)", "Bash(open -g -n a.app:*)", "Bash(git push origin x)"):
+            self.assertIsNotNone(ap.deny_for_pattern(pat, deny), pat)
+        for pat in ("Bash(git:*)", "Bash(git status:*)", "Bash(openssl:*)", "Bash(opener x:*)", "Bash(git -Cx:*)", "Read", "Bash"):
+            self.assertIsNone(ap.deny_for_pattern(pat, deny), pat)
+        self.assertEqual(ap.deny_for_command('cd /x && git -C /y add f', deny), "Bash(git -C:*)")
+        self.assertEqual(ap.deny_for_command("ls | open -a Foo", deny), "Bash(open:*)")
+        self.assertIsNone(ap.deny_for_command("cd /x && git add f && openssl version", deny))
+        self.assertIsNone(ap.deny_for_command("", deny))
+
+    def test_a_grant_the_deny_list_overrides_is_refused_with_the_reason(self):
+        # 2026-12-19: Ben granted git -C and open on the page; --disallowedTools wins, so they did nothing and gave no
+        # warning. Every grant route now refuses them, names the DENY entry and says what to do instead.
+        o = self.o
+        before = list(o.roles["beta"]["tools"])
+        for pat, entry, alt in (('Bash(git -C "/x/repo" worktree add:*)', "Bash(git -C:*)", "cd <worktree>"),
+                                ("Bash(git -C:*)", "Bash(git -C:*)", "cd <worktree>"),
+                                ("Bash(open -g -n /x/ModernTex.app:*)", "Bash(open:*)", "Contents/MacOS"),
+                                ("Bash(open:*)", "Bash(open:*)", "ad.sh")):
+            for action in ("once", "always", "add"):
+                o.workers["beta"].perm_request = {"id": ap.new_id(), "patterns": [pat], "refused": [], "task": "t",
+                                                  "t": time.time(), "wide": {}, "cmds": {}}
+                with self.assertRaises(ValueError) as cm:
+                    o.perm_action(action, "beta", pat, confirm=True)
+                msg = str(cm.exception)
+                self.assertIn("Blocked by the office deny list", msg)
+                self.assertIn(entry, msg)
+                self.assertIn("no effect", msg)
+                self.assertIn(alt, msg)
+        self.assertEqual(o.roles["beta"]["tools"], before)                         # nothing was added
+        evs = [json.loads(l) for l in (o.home / "log.jsonl").read_text().splitlines()]
+        self.assertEqual(len([e for e in evs if e["ev"] == "perm-grant-refused"]), 12)
+        self.assertFalse([e for e in evs if e["ev"] == "perm-grant"])
+
+    def test_the_queue_card_route_refuses_it_too(self):
+        w = self.o.workers["beta"]
+        w.perm_request = {"id": ap.new_id(), "patterns": ['Bash(git -C "/x" add:*)'], "refused": [], "task": "t",
+                          "t": time.time(), "wide": {}, "cmds": {}}
+        with self.assertRaises(ValueError) as cm:
+            self.o.perm_action("always", "beta", source='Bash(git -C "/x" add:*)')
+        self.assertIn("Blocked by the office deny list", str(cm.exception))
+        self.assertEqual(w.perm_request["patterns"], ['Bash(git -C "/x" add:*)'])   # the request is still there to deny
+
+    def test_wider_and_lookalike_grants_still_work_and_unblock_is_respected(self):
+        o = self.o
+        o.perm_action("add", "beta", "Bash(git:*)", confirm=True)                  # wider: the deny list still stops git -C
+        o.perm_action("add", "beta", "Bash(openssl version:*)")                    # a different command, not "open"
+        self.assertIn("Bash(openssl version:*)", o.roles["beta"]["tools"])
+        o._save_grants({"beta": {"add": [], "remove": [], "unblock": ["Bash(git -C:*)"]}})
+        o.reload_role("beta")
+        o.perm_action("add", "beta", 'Bash(git -C "/x" status:*)')                 # this role has git -C unblocked
+        self.assertIn('Bash(git -C "/x" status:*)', o.roles["beta"]["tools"])
+        with self.assertRaises(ValueError):
+            o.perm_action("add", "beta", "Bash(open:*)")                            # open was never unblocked
+
+    def test_a_denied_command_on_the_deny_list_raises_no_request_and_no_hand(self):
+        for auto in (False, True):
+            self.o.cfg["auto_perm"] = auto
+            w = self.o.workers["alpha"]
+            w.perm_request = None
+            denials = [{"tool_name": "Bash", "tool_input": {"command": 'git -C "/x/repo" worktree add /y -b b'}},
+                       {"tool_name": "Bash", "tool_input": {"command": "open -g -n /x/ModernTex.app"}},
+                       {"tool_name": "Bash", "tool_input": {"command": "cd /x && git -C /y add f.txt"}}]
+            self.assertTrue(self.o._denials(w, denials))                            # still counts as a denial
+            self.assertIsNone(w.perm_request)                                       # nothing for Ben to grant
+            text = " ".join(e["text"] for e in w.events if e.get("kind") == "error")
+            self.assertIn("Bash(git -C:*)", text)
+            self.assertIn("Bash(open:*)", text)
+            self.assertIn("cd <worktree>", text)
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        blocked = [e for e in evs if e["ev"] == "perm-blocked-by-deny"]
+        self.assertEqual(sorted({e["entry"] for e in blocked}), ["Bash(git -C:*)", "Bash(open:*)"])
+        self.assertFalse([e for e in evs if e["ev"] == "perm-denied"])               # no request was ever opened
+
+    def test_cards_show_a_blocked_pattern_as_deny_only_with_the_reason(self):
+        req = {"patterns": ["Bash(git:*)", "Bash(npm test:*)"],
+               "cmds": {"Bash(git:*)": 'git -C "/x" status', "Bash(npm test:*)": "npm test"}}
+        cards = {c["pattern"]: c for c in office.perm_cards(req, office.DENY)}
+        git = cards["Bash(git:*)"]
+        self.assertEqual((git["ok"], git["blocked"], git["narrow"]), (False, "Bash(git -C:*)", None))
+        self.assertIn("Blocked by the office deny list", git["why"])
+        self.assertTrue(cards["Bash(npm test:*)"]["ok"])
+        self.assertNotIn("blocked", cards["Bash(npm test:*)"])
+        plain = {c["pattern"]: c for c in office.perm_cards(req)}                    # no deny list given: as before
+        self.assertTrue(plain["Bash(git:*)"]["ok"])
+        # the snapshot the page reads carries the same cards, using the role's own deny list
+        self.o.workers["beta"].perm_request = dict(req, id="r", refused=[], task="t", t=time.time(), wide={})
+        snap = self.o.snapshot_worker("beta")["perm_request"]["cards"]
+        self.assertTrue(next(c for c in snap if c["pattern"] == "Bash(git:*)")["blocked"])
+
+    def test_the_page_shows_the_reason_and_offers_deny_only(self):
+        script = r"""
+        require(process.argv[1]);
+        const Q = globalThis.PermQ;
+        const w = { id: "ada", name: "Ada", perm_request: { t: 1, task: "t", cards: [
+          { pattern: "Bash(git:*)", cmd: "git -C x status", ok: false, wide: false, why: "Blocked by the office deny list: x", blocked: "Bash(git -C:*)" }] } };
+        const g = Q.queue([w], null, [])[0];
+        console.log(JSON.stringify({ blocked: g.blocked, ok: g.ok, primary: Q.choices(g).primary[1], small: Q.choices(g).small.length }));
+        """
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "permq.js")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {"blocked": "Bash(git -C:*)", "ok": False, "primary": "deny", "small": 0})
+        self.assertIn("g.blocked ? g.why", (HERE / "web" / "office.js").read_text())
+
+    def test_worker_rules_tell_workers_to_cd_and_not_to_use_git_dash_c_or_open(self):
+        rules = office.OFFICE_RULES.format(notes="n", queue="q", rid="r")
+        self.assertIn("Never use `git -C <dir> ...`", rules)
+        self.assertIn("run `cd <worktree>` as its own command", rules)
+        self.assertIn("Never use `open` to launch an app", rules)
+        self.assertIn("Contents/MacOS/<App>", rules)
+        self.assertIn("scripts/ui-test/ad.sh", rules)
+        for entry in ("Bash(git -C:*)", "Bash(open:*)"):
+            self.assertIn(entry, office.DENY)                                       # DENY itself is unchanged
+        self.assertEqual(office.UNBLOCKABLE, ("Bash(curl:*)", "Bash(wget:*)", "Bash(git -C:*)"))
 
     def test_wide_needs_second_confirmation_and_repo_roles_use_overlay(self):
         home = TMP / "home-perm-repo"
@@ -1592,18 +1811,35 @@ class PendingPermTests(Base):
                           "wide": {}, **({"cmds": cmds} if cmds else {})}
         return w
 
-    def test_an_old_wide_request_is_granted_in_its_narrowest_form(self):
+    def test_an_old_wide_request_for_git_dash_c_is_not_granted_because_the_deny_list_wins(self):
+        # Until 2026-12-19 this was granted as Bash(git -C "<repo>" worktree add:*), which DENY then overrode: the
+        # grant looked fine on the page and the worker was refused again (Ada, Ziggy). Now nothing is granted, the
+        # request is closed with the reason logged, and the worker is not rerun for a grant that cannot take.
         wt = office.WORKTREES
         cmd = f'git -C "{self.o.roles["alpha"]["cwd"]}" worktree add "{wt}/R/office-x" -b office/x origin/main'
         w = self.pending("alpha", ["Bash(git:*)"])
         self.transcript(w.session_id, cmd)
         self.assertEqual(self.o.review_pending_perms(), ["alpha"])
-        grant = f'Bash(git -C "{self.o.roles["alpha"]["cwd"]}" worktree add:*)'
-        self.assertIn(grant, self.o.roles["alpha"]["tools"])
-        self.assertNotIn("Bash(git:*)", self.o.roles["alpha"]["tools"])       # the wide one is never granted
+        tools = self.o.roles["alpha"]["tools"]
+        self.assertFalse([t for t in tools if "git -C" in t])
+        self.assertNotIn("Bash(git:*)", tools)                                  # the wide one is never granted
         self.assertIsNone(w.perm_request)
-        self.assertTrue(wait(lambda: w.runs == 1 and not w.running))
-        self.assertIn("make the branch", w.last_result["task"])
+        evs = [json.loads(l) for l in (self.o.home / "log.jsonl").read_text().splitlines()]
+        self.assertTrue(any(e["ev"] == "perm-blocked-by-deny" and e["entry"] == "Bash(git -C:*)" for e in evs))
+        self.assertTrue(any(e["ev"] == "auto-perm" and e["decision"] == "blocked-by-deny" for e in evs))
+        self.assertTrue(any("deny list" in e["text"] and "cd <worktree>" in e["text"] for e in w.events))
+        time.sleep(0.5)
+        self.assertEqual(w.runs, 0)                                             # no rerun for a grant that cannot work
+
+    def test_an_open_request_naming_a_denied_command_is_dropped_but_the_rest_stays(self):
+        w = self.pending("alpha", ["Bash(open -g -n /x/ModernTex.app:*)", "Bash(rm:*)"],
+                         cmds={"Bash(open -g -n /x/ModernTex.app:*)": "open -g -n /x/ModernTex.app", "Bash(rm:*)": "rm x"})
+        self.o.cfg["auto_perm"] = False
+        self.o.review_pending_perms()
+        self.assertEqual(w.perm_request["patterns"], ["Bash(rm:*)"])
+        w2 = self.pending("beta", ["Bash(open:*)"])
+        self.o.review_pending_perms()
+        self.assertIsNone(w2.perm_request)
 
     def test_a_request_saved_with_its_commands_and_one_left_for_ben(self):
         w = self.pending("beta", ["Bash(LIFE_DIFF_RULES_OK=1:*)", "Bash(rm:*)"],
@@ -1699,6 +1935,7 @@ class PermQueueTests(Base):
         self.assertIsNone(self.o.workers["alpha"].perm_request)
 
     def test_permission_pushes_open_the_queue(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         pushed, orig = [], ap.push
         ap.push = lambda t, b, priority="high", click=None: pushed.append((t, click)) or True
         self.o.cfg["tailnet"] = {"host": "box.example.ts.net", "login": "x"}
@@ -2875,7 +3112,7 @@ class IdeaHireTests(GrowTests):
         finally:
             os.environ.pop("FAKE_MGR_LOG")
         prompt = json.loads(log.read_text().splitlines()[0])[1]
-        self.assertIn("Never answer that nothing fits", prompt)
+        self.assertIn("Always reply with a status", prompt)          # Delphi: a clear status replaces "never say none"
         self.assertIn("Floors with free desks", prompt)
         self.assertIn("corgi", prompt)
 
@@ -2998,6 +3235,7 @@ class OversightTests(Base):
         super().tearDown()
 
     def test_three_denials_in_a_row_hold_the_worker_and_push_once(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         w = self.o.workers["alpha"]
         self.o._streak(w, True)
         self.o._streak(w, False, ok=True)                      # a clean run resets
@@ -3103,7 +3341,7 @@ class OversightTests(Base):
         html = (HERE / "web" / "index.html").read_text()
         self.assertLess(html.index("inbox.js"), html.index("office.js"))
         js = (HERE / "web" / "office.js").read_text()
-        for needle in ("Ready for review", "Needs you", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
+        for needle in ("Decisions", "Missing inputs", "Recently auto-approved", "Allow all ${fam.length}", "Help desk",
                        "document.title"):
             self.assertIn(needle, js)
 
@@ -3272,6 +3510,7 @@ class SwarmTests(Base):
             self.assertIsNone(o.workers[rid].swarm)
 
     def test_squad_plan_needs_ben_then_claims_stay_disjoint(self):
+        self.o.cfg["attn_batch"] = False      # the immediate-push route; the broker's own tests: test_attention.py
         o = self.o
         s = o.swarm_start("alpha", "Split the docs", "squad", 1)
         self.assertTrue(wait(lambda: self.swarm(s["id"])["state"] == "plan_ready", 10), self.swarm(s["id"]))
@@ -3610,7 +3849,7 @@ class QuietTests(Base):
         os.utime(flag, (time.time() + 5, time.time() + 5))
         self.assertTrue(o._ready("alpha", it))
         it2 = o.backlog_add("alpha", "Check the totals once Beta's export lands, then report")
-        o.assign("beta", "Export the totals")                         # a related Done item: Beta finished a task
+        o.assign("beta", r"SAY[The export lands now.\nHere are the totals]SAY")   # Beta finished a task that names the item's words
         self.assertTrue(wait(lambda: any(e["role"] == "alpha" and e["why"] == "Beta finished a task"
                                          for e in self.evs("backlog-wake"))))
         it3 = o.backlog_add("gamma", "On or after 2099-01-01: renew the certificate")
@@ -3940,6 +4179,23 @@ class CmdRunTests(Base):
         d2 = self.ask([f"touch {f}"], check="cat /etc/hosts")
         self.tap(d2, 0)
         self.assertNotIn("check_run", d2)                              # left to the worker's own verify run
+
+
+
+class UnblockTests(Base):
+    def test_grant_unblock_lifts_only_unblockable_entries(self):
+        (self.o.home / "grants.json").write_text(json.dumps(
+            {"alpha": {"add": ["Bash"], "unblock": ["Bash(curl:*)", "Bash(git push:*)"]}}))
+        self.o.reload_role("alpha")
+        cmd = self.o.command(self.o.workers["alpha"])
+        denied = cmd[cmd.index("--disallowedTools") + 1:]
+        self.assertNotIn("Bash(curl:*)", denied)
+        self.assertIn("Bash(git push:*)", denied)       # never unblockable
+        self.assertIn("Bash", cmd[cmd.index("--allowedTools") + 1:cmd.index("--disallowedTools")])
+        (self.o.home / "grants.json").write_text("{}")
+        self.o.reload_role("alpha")
+        cmd = self.o.command(self.o.workers["alpha"])
+        self.assertIn("Bash(curl:*)", cmd[cmd.index("--disallowedTools") + 1:])
 
 
 if __name__ == "__main__":

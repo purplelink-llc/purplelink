@@ -27,12 +27,8 @@
       "@type": "Article",
       "headline": "Mac storage still full after deleting files: five reasons and how to check each",
       "description": "Free space did not return after you deleted files. Five causes (Trash, local snapshots, APFS clones, purgeable space) and a read-only check for each.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-16",
       "dateModified": "2026-12-14",
       "image": "https://purplelink.llc/assets/og/purplelink-card.png",
@@ -173,7 +169,7 @@
           <li><strong>Find Files.</strong> It lists large, old and duplicate files. For duplicates it always keeps one copy, and it moves files to the Trash only.</li>
           <li><strong>What Grew.</strong> It shows that local Time Machine snapshots exist, with the dates of the oldest and newest when macOS reports them, and it never deletes a snapshot (Legroom's own README). It shows no size for them: its text says macOS does not report their size. Disk Utility's snapshot table, described above, is where to look for a figure.</li>
         </ul>
-        <p>Legroom names shared data as a possible reason, but it cannot release space that a snapshot or a clone still holds. Every command above is free, and you do not need an app to run them. Legroom's page has <a href="/legroom/">the details</a>, and the guide on <a href="/guides/best-disk-space-analyzer-for-mac/">disk space analyzers for Mac</a> compares it with other tools.</p>
+        <p>Legroom names shared data as a possible reason, but it cannot release space that a snapshot or a clone still holds. Every command above is free, and you do not need an app to run them. Legroom's page has <a href="/legroom/">the details</a>.</p>
 
         <h2>Frequently asked</h2>
         <h3>Why did deleting 35 GB free nothing on my Mac?</h3>
@@ -186,7 +182,6 @@
         <h2>Related guides</h2>
         <ul>
           <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac? What fills it and what is safe to remove</a>: snapshots as one cause among several, and the other folders to check.</li>
-          <li><a href="/guides/best-disk-space-analyzer-for-mac/">Best disk space analyzer and cleaner for Mac (2026)</a>: the tools that show where the space went.</li>
           <li><a href="/guides/show-free-disk-space-mac-menu-bar/">Show free disk space in the Mac menu bar</a>: the free number in view, and how the built-in views differ.</li>
           <li><a href="/legroom/">Legroom</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
         </ul>

@@ -1,0 +1,102 @@
+/**
+ * ModernTex owners upgrade to the Mac Suite for the Suite price less $30 (pricing panel 2026-12-21: ChatGPT, Gemini
+ * and Claude agreed on "Suite less $30"; the Suite stayed $99.99 on a Grok tiebreak, so the upgrade is $69.99).
+ *
+ * Proof of ownership is the buyer's ModernTex licence key (MTX1). It is checked here against the PUBLIC key that the
+ * app also carries, the same offline check the app does, so no secret is needed and every past buyer qualifies,
+ * including the ones whose 30-day cross-sell code has run out. (A refunded ModernTex order's key cannot be told apart
+ * here: refund records are keyed by the order, and a key does not lead back to its order.)
+ *
+ * One key, one upgrade:
+ * - The record is keyed by a hash of the DECODED key bytes, so spellings that decode to the same key (O for 0, I or L
+ *   for 1, the unused low bit of the last character, case, dashes) all land on one record.
+ * - Opening an upgrade checkout reserves the key for RESERVE_MS; the session itself expires then too, so two upgrade
+ *   checkouts can never be open at once (a retry of the same request reuses its own reservation).
+ * - The paid session's webhook turns the reservation into a used record. A second paid session for the same key
+ *   (which the reservation should prevent) is reported so the operator can refund it.
+ *
+ * The session stays product "app-suite" (delivery, keys, refunds and recovery are the Suite's, unchanged) and only
+ * the amount differs. It never stacks: no buyer code, no friend discount, no promotion-code box, no add-on rows.
+ * The key itself is never stored, logged, put in a URL or sent to Stripe; only its hash is.
+ */
+import { createHash, createPublicKey, verify as edVerify } from "node:crypto";
+import { SUITE_CENTS } from "./bundles.mjs";
+import { crockfordDecode } from "./license.mjs";
+
+export const UPGRADE_OFF_CENTS = 3000;
+export const UPGRADE_CENTS = SUITE_CENTS - UPGRADE_OFF_CENTS;
+export const STORE = "suite-upgrades";
+/** Stripe's shortest session lifetime is 30 minutes; the reservation outlives the session by a minute. */
+export const SESSION_SECONDS = 31 * 60;
+export const RESERVE_MS = (SESSION_SECONDS + 60) * 1000;
+/** The ModernTex public key (same bytes as stripe-webhook.mjs and the app's LicenseKey.swift). */
+export const MTX_PUBLIC_KEY_B64 = "2bJapUgUz0FhlnCVgEnPUGOdr6TE8swfvdqHkB/6cBM=";
+const DOMAIN = Buffer.from("ModernTexLicenseV1", "utf8");
+const b64url = (b64) => b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+/** The key's 68 decoded bytes (4-byte nonce, 64-byte signature), or null when it is not shaped like an MTX1 key. */
+export function keyBytes(key) {
+  if (typeof key !== "string" || key.length > 200) return null;
+  const t = key.trim().toUpperCase().replace(/[\s-]/g, "");
+  if (!t.startsWith("MTX1")) return null;
+  const body = t.slice(4);
+  if (body.length !== 109) return null;   // 68 bytes in Crockford Base32
+  const raw = crockfordDecode(body);
+  return raw && raw.length === 68 ? raw : null;
+}
+
+/** True when the key was signed by the ModernTex licence key (offline Ed25519 check). Never throws. */
+export function verifyModernTexKey(key, { publicB64 = MTX_PUBLIC_KEY_B64 } = {}) {
+  const raw = keyBytes(key);
+  if (!raw) return false;
+  try {
+    const publicKey = createPublicKey({ key: { kty: "OKP", crv: "Ed25519", x: b64url(publicB64) }, format: "jwk" });
+    return edVerify(null, Buffer.concat([DOMAIN, raw.subarray(0, 4)]), publicKey, raw.subarray(4));
+  } catch {
+    return false;
+  }
+}
+
+/** A stable hash of the decoded key for the one-use record and Stripe metadata (the key itself is never kept). */
+export function keyHash(key) {
+  const raw = keyBytes(key);
+  return raw ? createHash("sha256").update("suite-upgrade|").update(raw).digest("hex").slice(0, 32) : null;
+}
+
+async function readRec(store, hash) {
+  const v = await store.get(`key/${hash}`);
+  if (!v) return null;
+  try { return typeof v === "string" ? JSON.parse(v) : v; } catch { return { paid: true }; }   // unreadable: treat as used
+}
+
+/**
+ * Can this key open an upgrade checkout now? "ok", "used" (paid before) or "open" (another upgrade checkout for it
+ * was opened in the last RESERVE_MS by a different request). Throws on a store error (checkout then asks to retry).
+ */
+export async function upgradeState(store, hash, requestId, nowMs = Date.now()) {
+  if (!hash) return "used";
+  const rec = await readRec(store, hash);
+  if (!rec) return "ok";
+  if (rec.paid) return "used";
+  if (rec.until > nowMs && rec.request !== requestId) return "open";
+  return "ok";
+}
+
+/** Reserves the key for a just-created upgrade session. Throws on a store error. */
+export async function reserveUpgrade(store, hash, requestId, sessionId, nowMs = Date.now()) {
+  await store.set(`key/${hash}`, JSON.stringify({ paid: false, request: requestId, session: sessionId || null, until: nowMs + RESERVE_MS }));
+}
+
+/**
+ * Records a paid upgrade session. Returns "recorded", "already" (this session was recorded before), "duplicate"
+ * (the key had already paid through another session: the caller reports it) or "skipped" (not a paid upgrade).
+ * Throws on a store error, so the caller can report that too.
+ */
+export async function markUpgradeUsed(store, session, nowMs = Date.now()) {
+  const hash = session?.metadata?.upgrade_key_hash;
+  if (!hash || !/^[0-9a-f]{32}$/.test(hash) || session?.payment_status !== "paid") return "skipped";
+  const rec = await readRec(store, hash);
+  if (rec && rec.paid) return rec.session === session.id ? "already" : "duplicate";
+  await store.set(`key/${hash}`, JSON.stringify({ paid: true, session: session.id, at: new Date(nowMs).toISOString() }));
+  return "recorded";
+}

@@ -245,6 +245,7 @@
   .dock-app:active { transform: none; }
 }
 
+.stage-note { margin: 0 0 16px; max-width: 48ch; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
 .stage-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* Hero icon strip: the first screen gets most attention, so it carries the 3D logos and jumps to each app. */

@@ -394,6 +394,15 @@ def test_companion_is_queued_for_a_posted_linkedin_post(env, cfg):
     assert igp.read_state()["companions"][str(li.id)] == it.id
 
 
+def test_one_dollar_posts_get_no_instagram_companion(env, cfg):
+    for iid, camp in (("odl", "one-dollar-launch"), ("odd", "one-dollar-daily")):
+        it = items.create(iid, ["linkedin"], "https://purplelink.llc/labs/one-dollar/", camp)
+        it.sections = {"default": "Day 1 of trying to make a million dollars, one dollar at a time.\n\n{link}"}
+        it.meta.update(status="posted", results={"linkedin": {"status": "posted", "posted_at": items.iso(NOW - dt.timedelta(hours=1))}})
+        it.save()
+    assert run_ig(cfg)["queued"] == []
+
+
 def test_gate_blocks_hype_and_notifies(env, cfg):
     posted_linkedin(env, "New guide: The ultimate guide!\n\nIt is amazing.\n\n{link}")
     res = run_ig(cfg)

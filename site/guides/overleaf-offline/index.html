@@ -27,12 +27,8 @@
       "@type": "Article",
       "headline": "Does Overleaf work offline? 2 minutes free, 10 paid",
       "description": "Overleaf keeps a short offline editing window: 2 minutes on the free plan, 10 minutes on paid plans, for the open file. It cannot compile offline. The routes that do work.",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-12-06",
       "dateModified": "2026-12-13",
       "image": "https://purplelink.llc/assets/og/cards/guides-overleaf-offline.jpg",
@@ -172,7 +168,7 @@
 
         <h2 id="covers">What the window covers</h2>
         <p>The window covers a dropped connection (a Wi-Fi hiccup, a tunnel, a router restart). You keep typing in the open file, and Overleaf syncs the text when the connection returns. It does not cover a flight, a train ride or a field site, because the window ends after 2 or 10 minutes.</p>
-        <p>Two limits apply even inside the window. First, the premium features page names only the current file, so plan on editing one file. Second, compiling needs Overleaf's servers, so you see no new PDF until you are back online. Overleaf keeps the TeX distribution on its side, which is also why it needs no install (the <a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac</a> guide covers that trade-off).</p>
+        <p>Two limits apply even inside the window. First, the premium features page names only the current file, so plan on editing one file. Second, compiling needs Overleaf's servers, so you see no new PDF until you are back online. Overleaf keeps the TeX distribution on its side, which is also why it needs no install.</p>
         <p>For anything longer than a few minutes, work from a local copy. The next two sections cover how to get one and what to open it with.</p>
 
         <h2 id="git">Work offline with Git or GitHub sync</h2>
@@ -184,7 +180,7 @@
           <li><strong>Commit as you go.</strong> Git stores each commit on your machine, so a long offline stretch costs nothing.</li>
           <li><strong>Pull, then push when you reconnect.</strong> Pull first, so Git merges any edits your co-authors made in Overleaf in the meantime.</li>
         </ol>
-        <p>The <a href="/guides/move-overleaf-project-to-mac-with-git/">guide to moving an Overleaf project to a Mac with Git</a> has the exact commands. If you are on the free plan, the <a href="/guides/overleaf-git-sync-free-plan/">free-plan guide</a> covers the zip download and upload route, which also gives you an offline copy.</p>
+        <p>The <a href="/guides/overleaf-git-sync-free-plan/">guide to moving an Overleaf project to a Mac with Git</a> has the exact commands. If you are on the free plan, the <a href="/guides/overleaf-git-sync-free-plan/">free-plan guide</a> covers the zip download and upload route, which also gives you an offline copy.</p>
 
         <h2 id="local">A local setup on a Mac</h2>
         <p>An offline setup has two parts: a TeX distribution (the software that turns .tex files into a PDF) and an editor. Install <a href="https://www.tug.org/mactex/" rel="noopener">MacTeX</a> for the full distribution, or BasicTeX for a smaller one that needs extra packages added by hand. The <a href="/guides/install-latex-on-mac/">LaTeX install guide</a> compares the two.</p>
@@ -226,10 +222,9 @@
       <nav class="tool-related" aria-label="Related tools and guides">
         <h2>Related tools and guides</h2>
         <ul>
-          <li><a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac</a></li>
           <li><a href="/guides/overleaf-git-sync-free-plan/">Overleaf Git and GitHub sync on the free plan</a></li>
-          <li><a href="/guides/move-overleaf-project-to-mac-with-git/">Move an Overleaf project to a local Mac editor with Git</a></li>
-          <li><a href="/guides/overleaf-compile-timeout/">Needs more compile time on Overleaf? Fix the timeout</a></li>
+          <li><a href="/guides/overleaf-alternative-mac/">Overleaf alternatives for Mac: offline LaTeX editors</a></li>
+          <li><a href="/guides/overleaf-compile-timeout/">Overleaf says your project needs more compile time? How to fix it</a></li>
           <li><a href="/guides/overleaf-file-size-limits/">Overleaf file and project size limits</a></li>
         </ul>
       </nav>

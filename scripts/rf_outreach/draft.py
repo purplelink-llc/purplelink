@@ -54,13 +54,18 @@ def _fact(s, first: bool):
     return (f"You posted about {t} on {d}." if first else f"Before that you posted about {t} on {d}."), s["url"]
 
 
-def pick_facts(signals: list):
+def pick_facts(signals: list, min_facts: int = 2):
     """Two checkable facts, each (sentence, evidence_url). A fact needs an exact date and a URL: approximate dates
     ("about 4 months ago") are stored with no date and never reach a sentence. A quoted title is a video title; an
     unquoted one is a topic named in the research list, so the sentence says the creator posted about it. The two
     items must be within 120 days of each other. Fewer than two returns [] (the row is dropped as too_few_facts)."""
-    vids = sorted([s for s in signals if s["date"] and s["url"] and s["kind"] in ("video", "topic") and exact_ok(s["title"])],
+    # The email no longer quotes titles; facts only go in the evidence block. Twitch stream titles are often long or
+    # shouted, so the exact-title rule applies only to the two-fact (list and YouTube) path.
+    vids = sorted([s for s in signals if s["date"] and s["url"] and s["kind"] in ("video", "topic")
+                   and (min_facts == 1 or exact_ok(s["title"]))],
                   key=lambda s: s["date"], reverse=True)
+    if len(vids) == 1 and min_facts == 1:
+        return [_fact(vids[0], True)]
     if len(vids) < 2:
         return []
     a, b = vids[0], vids[1]
@@ -73,6 +78,9 @@ def pick_facts(signals: list):
 def greeting_name(name: str) -> str:
     n = re.sub(r"\s*\(.*?\)", "", name).strip()
     n = re.sub(r"^The\s+", "", n)
+    if len(n) > 6 and n.isupper():   # short ones (XCOM, NL) are real names
+        # a shouted handle (LORDJESSIAH1) reads like a mail merge; write it as a name, without trailing digits
+        n = re.sub(r"\d+$", "", n).capitalize() or n
     return n or name
 
 
@@ -116,19 +124,19 @@ def first_touch(name: str, facts: list, content: str, settings: dict, game=None)
     sender = settings.get("sender_name", "Ben Ampel")
     first = sender.split()[0]
     if game:
-        fit = f"You've had {game} on the channel lately, so I thought it might be up your alley."
+        fit = f"You've had {game} on the channel lately, so it might be up your alley."
     else:
-        fit = "You cover a lot of strategy games, so I thought it might be up your alley."
+        fit = "You cover a lot of strategy games, so it might be up your alley."
     if settings.get("ea_date_public"):
         steam = f"It comes out in Early Access on Steam on January 12, 2027, for $4.99: {steam_link(content)}"
     else:
         steam = f"The Steam page is here, $4.99: {steam_link(content)}"
     body = (
         f"Hi {greeting_name(name)},\n\n"
-        f"I'm {first}, and I'm making a turn-based tactics game called RubbleFront, mostly on my own. {fit} "
+        f"I'm {first}. I'm making a turn-based tactics game called RubbleFront, mostly on my own. {fit} "
         "You lead a small squad across isometric maps, every shot shows its real hit chance, and most cover can be "
         "shot down to rubble.\n\n"
-        f"There's a free demo for Mac and Windows if you want to try it: {config.DEMO_URL}\n\n"
+        f"There's a free demo for Mac and Windows: {config.DEMO_URL}\n\n"
         f"{steam}\n\n"
         "Heads up: the art is AI-generated, and the Steam page says so.\n\n"
         "No need to reply if it's not your thing.\n\n"

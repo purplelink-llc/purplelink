@@ -20,7 +20,34 @@ INACTIVE_DAYS = 60
 MIN_SIZE = 500
 MAX_SIZE = 100000
 WORD_CAP = 150
+WHISPER_DAY_CAP = 10         # whispers queued, and sent, per day
+WHISPER_CHAR_CAP = 450       # Twitch allows 500
+WHISPER_SPACING = (20, 60)   # random seconds between sends
+WHISPER_UTM_SOURCE = "creator-whisper"
+WHISPER_UTM_PREFIX = "rf-tw-"
+WHISPER_JOB = "rf-outreach-whisper"
+WHISPER_LEDGER = "rubblefront-whispers"
+KEY_PLACEHOLDER = "<KEY>"
 SUPPORTED_LANGUAGES = {"english"}
+
+# Twitch discovery (discover-twitch). Viewer band is concurrent viewers; the follower total (VOD-only users) goes
+# through the ordinary MIN_SIZE and MAX_SIZE band above. Edit the games in <state>/twitch_games.txt, one per line.
+TWITCH_MIN_VIEWERS = 50
+TWITCH_MAX_VIEWERS = 2000
+# Small Twitch streamers are the target, so Twitch rows sized by followers use a lower floor than YouTube subscribers.
+TWITCH_MIN_FOLLOWERS = 100
+TWITCH_CALL_BUDGET = 400
+TWITCH_GAMES = [
+    "MENACE", "Into the Breach", "XCOM 2", "XCOM: Chimera Squad", "Fire Emblem", "Advance Wars", "Battle Brothers",
+    "Warhounds", "Showgunners", "Tactical Breach Wizards", "Wildfrost", "Shardpunk", "Jagged Alliance 3",
+    "Phoenix Point", "Gears Tactics", "Wartales", "Mechabellum", "Triangle Strategy",
+]
+# A business address on one of these (substring of the domain) or with one of these local parts is a sponsor, agency or
+# ad desk, not the streamer's own route.
+AGENCY_DOMAIN_PARTS = ["agency", "management", "mgmt", "talent", "sponsor", "advert", "marketing", "partner", "influencer",
+                       "creatorhub", "network"]
+AGENCY_LOCAL_PARTS = {"press", "pr", "ads", "advertising", "sponsor", "sponsors", "sponsorship", "sponsorships", "partnerships",
+                      "partner", "sales", "noreply", "no-reply", "abuse", "legal", "privacy"}
 
 DEFAULT_MARKETING_DIR = "/Volumes/Extreme SSD/RubbleFront/docs/launch/marketing"
 
@@ -67,6 +94,15 @@ def secret(env_name: str, filename: str) -> str:
     if f.exists():
         return f.read_text().strip()
     return ""
+
+
+def twitch_games() -> list:
+    """The comparable games to search on Twitch: <state>/twitch_games.txt (one per line, # comments) or the default."""
+    f = state_dir() / "twitch_games.txt"
+    if f.exists():
+        out = [ln.split("#", 1)[0].strip() for ln in f.read_text().splitlines()]
+        return [g for g in out if g]
+    return list(TWITCH_GAMES)
 
 
 def paused() -> bool:

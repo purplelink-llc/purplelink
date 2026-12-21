@@ -132,7 +132,8 @@ else:
 # Itemized sales on the dashboard come only from these files. On 2026-10-20 the sweep failed and FAA's order list
 # went stale without any warning, so a $2.00 order was missing from the daily ledger. Flag any ledger not rewritten
 # within STALE_H; the fix is the same as for a failed sweep.
-LEDGERS = {"faa-sales.csv": "Fine Art America orders", "adobe-sales.csv": "Adobe Stock sales",
+# faa-sales.csv left this list 2026-12-18: FAA is entered by hand monthly, so its ledger no longer changes daily.
+LEDGERS = {"adobe-sales.csv": "Adobe Stock sales",
            "shutterstock-days.csv": "Shutterstock days"}
 if ssd:
     an = VOL / "photo-licensing-workspace" / "analytics"
@@ -156,6 +157,27 @@ try:
     add("traffic dashboard", "ok" if a < STALE_H else "STALE", f"last run {t:%Y-%m-%d %H:%M} ({a:.0f}h ago)")
 except Exception as e:
     add("traffic dashboard", "ERROR", f"{type(e).__name__}: {e}")
+
+# --- Cambium (cambiumgoods.com, 2026-12-19): beacon counts, waitlist counts and Search Console, all in the traffic run
+try:
+    cb = (json.loads((TRAFFIC / "history.json").read_text()).get("sites") or {}).get("cambium")
+    if cb is None:
+        add("Cambium site", "unknown", "not collected yet (the traffic run adds it)", problem=False)
+    else:
+        bits, bad = [], False
+        if cb.get("error"):
+            bits.append(f"visits: {cb['error'][:60]}"); bad = True
+        if cb.get("waitlistError"):
+            bits.append(f"waitlist counts: {cb['waitlistError'][:60]}"); bad = True
+        elif cb.get("waitlist"):
+            bits.append(f"{cb['waitlist']['confirmed']} on the waitlist")
+        g = cb.get("gscStatus")
+        if g and g != "ok":
+            bits.append(f"search: {g}")
+            bad = bad or g != "waiting for access"   # waiting on a person adding the service account is not a fault
+        add("Cambium site", "ERROR" if bad else "ok", "; ".join(bits) or "ok", key="cambium-site", problem=bad)
+except Exception as e:
+    add("Cambium site", "ERROR", f"{type(e).__name__}: {e}", key="cambium-site")
 
 # --- marketplaces
 try:

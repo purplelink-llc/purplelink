@@ -70,6 +70,23 @@ const VARIANTS = {
       "Free 7-day trial, no account",
     ],
   },
+  "unicode-character": {
+    heading: "Unicode character not set up",
+    pill: "LaTeX error",
+    lede: "The three usual causes, most likely first, and the fix for each.",
+    url: "purplelink.llc/latex-errors/unicode-character",
+    causes: [
+      "A letter or symbol typed as a character",
+      "A minus sign from Word or a PDF",
+      "Spaces that look ordinary",
+    ],
+    // from the page's "How to find the line": the Build Results panel, Compile > Next Issue and Raw Log
+    mtPoints: [
+      "Lists each build error in plain language",
+      "Steps through the errors one by one, and Raw Log shows the full log",
+      "Free 7-day trial, no account",
+    ],
+  },
   "tex-capacity": {
     heading: "TeX capacity exceeded",
     url: "purplelink.llc/latex-errors/tex-capacity-exceeded",

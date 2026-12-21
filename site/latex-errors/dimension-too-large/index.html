@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Dimension too large: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX error &#x27;Dimension too large&#x27; means: a real log excerpt, three usual causes (a length over the limit, a scale factor that is too big, a drawing coordinate that is too big) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/dimension-too-large/">
+    <meta property="og:title" content="Dimension too large: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX error &#x27;Dimension too large&#x27; means: a real log excerpt, three usual causes (a length over the limit, a scale factor that is too big, a drawing coordinate that is too big) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/dimension-too-large/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Dimension too large: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX error &#x27;Dimension too large&#x27; means: a real log excerpt, three usual causes (a length over the limit, a scale factor that is too big, a drawing coordinate that is too big) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Dimension too large: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Dimension too large: what it means and how to fix it",
+      "description": "What the LaTeX error 'Dimension too large' means: a real log excerpt, three usual causes (a length over the limit, a scale factor that is too big, a drawing coordinate that is too big) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/dimension-too-large/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/dimension-too-large/",
+      "inLanguage": "en",
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-16",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How big is too big?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the runs for this page, \\hspace{16383pt} compiled with no error and \\hspace{16384pt} gave \"Dimension too large\". TeX's own help text says it cannot work with sizes bigger than about 19 feet, which is about 5.8 metres."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I still get a PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. In every run for this page that gave the error, TeX wrote a PDF. The log says \"Continue and I'll use the largest value I can\", so the page shows a box cut to the limit, not the size you asked for."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "I got \"Arithmetic overflow\" and not \"Dimension too large\". Is it the same problem?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is a close cousin, and not the same error. In the run for this page, multiplying a length with the calc package, \\setlength{\\wide}{\\textwidth*100}, gave \"Arithmetic overflow\". Multiplying by 10 instead compiled with no error. The cure is the same: make the result smaller."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Dimension too large",
+          "item": "https://purplelink.llc/latex-errors/dimension-too-large/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Dimension too large</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-16">December 16, 2026</time></p>
+        <p class="post-lede">A length, a scale or a coordinate went past the largest size TeX can hold, about 5.76 metres. TeX stops short of the number you wrote and carries on.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>TeX stores every length as a whole number of tiny units, and the largest it can hold is 16383.99999pt, about 5.76 metres or 19 feet. A length, a scale or a coordinate past that gives "Dimension too large". It is not a memory problem and your file is not damaged. Something in the source asks for a size no page could hold, and the cause is usually a typo, a unit slip or a number with an extra zero. In the runs behind this page TeX went on to write a PDF each time.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers it. The space asked for is 20000pt, past the limit:</p>
+        <pre><code>\documentclass{article}
+\begin{document}
+Before\hspace{20000pt}After
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file reports:</p>
+        <pre><code>! Dimension too large.
+&lt;to be read again&gt;
+                   \relax
+l.3 Before\hspace{20000pt}
+                          After
+I can&#x27;t work with sizes bigger than about 19 feet.
+Continue and I&#x27;ll use the largest value I can.</code></pre>
+        <p>The first line is the error. The <code>l.</code> line shows the command that held the size, here <code>\hspace</code>. The help text at the end says what TeX did next: it used the largest size it can, so the line comes out about 16096pt too wide, not 20000pt wide. After this error the log usually adds an "Overfull \hbox" warning with a width near 16096pt. That warning is a result of the same mistake. Fix the size and it goes. Run with <code>--file-line-error</code> and the first line starts with the file and line in place of the <code>!</code>.</p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the error, the After file does not.</p>
+        <h3>1. A length written bigger than TeX allows</h3>
+        <p><code>\hspace</code>, <code>\vspace</code>, <code>\rule</code> and <code>\setlength</code> all gave the error with a value past the limit: <code>\hspace{20000pt}</code>, <code>\vspace{1000cm}</code>, <code>\rule{600cm}{1pt}</code> and <code>\setlength{\parindent}{20000pt}</code>. A negative value gave it too, <code>\hspace{-20000pt}</code>. The line sits right at the limit: <code>\hspace{16383pt}</code> compiled with no error and <code>\hspace{16384pt}</code> did not. A unit slip, such as <code>pt</code> where <code>mm</code> was meant, or an extra zero would do it.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>Before\hspace{20000pt}After
+% Dimension too large.</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>Before\hspace{10000pt}After</code></pre>
+        <p>A length under the limit compiles, but a space that wide is still wider than the line. The After file gave an "Overfull \hbox" warning about 9712pt wide. Pick the size you actually want, such as <code>2cm</code>.</p>
+        <h3>2. A scale factor that makes a box too big</h3>
+        <p><code>\scalebox{5000}{A}</code> multiplies the width and height of the box by 5000, so a single letter ends up far past the limit. This gave three errors in a row, all inside <code>\Gscale@box</code>, and all pointing at the same <code>\scalebox</code> line. Use a smaller factor.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\scalebox{5000}{A}
+% Dimension too large.   (three times)</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\scalebox{5}{A}</code></pre>
+        <h3>3. A drawing coordinate that is too big</h3>
+        <p>A TikZ line to <code>(20000pt,0)</code> gave four errors, three at the <code>\draw</code> line and the last at <code>\end{tikzpicture}</code>, where the picture is measured. A plain <code>picture</code> environment with <code>\unitlength</code> set to 1pt gave one error for <code>\put(20000,0){A}</code>, with <code>\unitlength</code> named in the context line. Check the numbers in the drawing, and check whether the units are what you think. In <code>picture</code> the coordinates are multiplied by <code>\unitlength</code>.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\begin{tikzpicture}
+\draw (0,0) -- (20000pt,0);
+\end{tikzpicture}
+% Dimension too large.   (four times)</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\begin{tikzpicture}
+\draw (0,0) -- (200pt,0);
+\end{tikzpicture}</code></pre>
+        <h3>A similar error with a different name</h3>
+        <p>With the <code>calc</code> package, <code>\setlength{\wide}{\textwidth*100}</code> gave "Arithmetic overflow", not "Dimension too large". It means the same thing: the result is past what TeX can hold. <code>\textwidth*10</code> compiled with no error.</p>
+
+        <h2>How to find the line</h2>
+        <p>Read the <code>l.</code> line of the error and look at the numbers on it. If they look fine, the size may be built from something else: a macro, a variable or a value read from a file. In a drawing, look at the numbers in the line or the lines above it. For a scale, look at the factor. After you fix it, a leftover "Overfull \hbox" warning with a huge width, 10000pt or more, tells you a size is still too big for the page.</p>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/overfull-hbox/">Overfull \hbox</a>: the warning that often follows this error.</li>
+          <li><a href="/latex-errors/missing-number/">Missing number, treated as zero</a>: when a length or number is missing where one is needed.</li>
+          <li><a href="/latex-errors/tex-capacity-exceeded/">TeX capacity exceeded, sorry</a>: when TeX runs out of room rather than past a size limit.</li>
+        </ul>
+      </article>
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>How big is too big?</summary><div class="faq-body">In the runs for this page, \hspace{16383pt} compiled with no error and \hspace{16384pt} gave &quot;Dimension too large&quot;. TeX&#x27;s own help text says it cannot work with sizes bigger than about 19 feet, which is about 5.8 metres.</div></details>
+        <details><summary>Do I still get a PDF?</summary><div class="faq-body">Yes. In every run for this page that gave the error, TeX wrote a PDF. The log says &quot;Continue and I&#x27;ll use the largest value I can&quot;, so the page shows a box cut to the limit, not the size you asked for.</div></details>
+        <details><summary>I got &quot;Arithmetic overflow&quot; and not &quot;Dimension too large&quot;. Is it the same problem?</summary><div class="faq-body">It is a close cousin, and not the same error. In the run for this page, multiplying a length with the calc package, \setlength{\wide}{\textwidth*100}, gave &quot;Arithmetic overflow&quot;. Multiplying by 10 instead compiled with no error. The cure is the same: make the result smaller.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:dimension-too-large:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:dimension-too-large:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

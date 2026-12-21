@@ -96,9 +96,7 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/zh-cn/moderntex/",
             "category": "一次性买断，所有更新永久包含",
-            "seller": {
-              "@id": "https://purplelink.llc/#organization"
-            },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": {
               "@type": "MerchantReturnPolicy",
               "applicableCountry": "US",
@@ -108,12 +106,8 @@
               "refundType": "https://schema.org/FullRefund"
             }
           },
-          "publisher": {
-            "@id": "https://purplelink.llc/#organization"
-          },
-          "creator": {
-            "@id": "https://purplelink.llc/about/#person"
-          }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -140,7 +134,7 @@
               "name": "ModernTex 多少钱？",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "免费试用 7 天后，一次性 19.99 美元，包含所有更新，永久有效。没有订阅，也没有账号。可选的 AI 功能运行在 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上。"
+                "text": "免费试用 7 天后，一次性 19.99 美元，包含所有更新，永久有效。没有订阅，也没有账号。可选的 AI 功能运行在 Apple Intelligence（Apple 芯片 Mac，macOS 26 或更高版本），或你自己的 Claude 或 OpenAI 账号上。"
               }
             },
             {
@@ -204,7 +198,7 @@
               "name": "ModernTex 能离线使用吗？",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "能。你的文件在你的 Mac 上，编译也在你的 Mac 上进行，所以没有服务器，也没有编译超时。你需要一个 TeX 发行版，MacTeX 或 TinyTeX，ModernTex 可以替你安装 TinyTeX。许可证密钥在应用内验证，不需要服务器。可选的 AI 功能运行在 Mac 上的 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上，后者需要联网。"
+                "text": "能。你的文件在你的 Mac 上，编译也在你的 Mac 上进行，所以没有服务器，也没有编译超时。你需要一个 TeX 发行版，MacTeX 或 TinyTeX，ModernTex 可以替你安装 TinyTeX。许可证密钥在应用内验证，不需要服务器。可选的 AI 功能运行在 Apple 芯片 Mac（macOS 26 或更高版本）上的 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上，后者需要联网。"
               }
             },
             {
@@ -220,7 +214,7 @@
               "name": "Fix with AI 会发送什么？",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "只有当你在编译错误上点击它时才会运行。默认运行在你 Mac 上的 Apple Intelligence，不发送任何内容。如果你改选 Claude 或 OpenAI 账号，应用会先征得你的同意，然后把错误附近的行、一些上下文和文档导言区发送给该服务商。修改以 diff 显示，在你接受之前不会有任何改动。"
+                "text": "只有当你在编译错误上点击它时才会运行。默认运行在你 Mac 上的 Apple Intelligence，不发送任何内容，前提是你的 Mac 能运行它：macOS 26 或更高版本的 Apple 芯片 Mac，并已开启 Apple Intelligence。否则它会使用你已登录的 Claude 账号，或你已添加的 OpenAI 密钥。如果你改选 Claude 或 OpenAI 账号，应用会先征得你的同意，然后把错误附近的行、一些上下文和文档导言区发送给该服务商。修改以 diff 显示，在你接受之前不会有任何改动。"
               }
             },
             {
@@ -284,7 +278,7 @@
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">购买 ModernTex，19.99 美元</button>
         </div>
         <p class="buy-assurance">购买后 14 天内发邮件即可退款。所有更新永久包含。结账页面会以你所在地区的货币显示价格。</p>
-        <p class="buy-suite">也可以选 <a href="/suite/">Mac Suite</a>（英文页面）：ModernTex、Outbound Veil、Legroom、Keyfeel、Tapefolio、Panely、Summonly、Née、Lenses、ModernPaper，加上终身 Vitae Plus，一次性 99.99 美元。</p>
+        <p class="buy-suite">也可以选 <a href="/suite/">Mac Suite</a>（英文页面）：ModernTex、Outbound Veil、Legroom、Keyfeel、Tapefolio、Panely、Summonly、Née、Lenses、ModernPaper，加上终身 Vitae，一次性 99.99 美元。</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <details class="hero-fine">
           <summary>试用、许可证、退款和系统要求</summary>
@@ -435,7 +429,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </div>
         <div class="feature-item">
           <h3>界面可选中文，数据留在 Mac 上</h3>
-          <p>应用界面可以显示为简体中文（测试版）。稿件在你的 Mac 上编辑和编译，没有云同步，稿件也不会上传。试用版只发送两种匿名计数（见<a href="/privacy/#moderntex-trial-counts">隐私政策</a>）。可选的 AI 功能运行在 Mac 上的 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上，使用前会先征得你的同意。</p>
+          <p>应用界面可以显示为简体中文（测试版）。稿件在你的 Mac 上编辑和编译，没有云同步，稿件也不会上传。试用版会发送几种匿名计数（见<a href="/privacy/#app-trial-counts">隐私政策</a>）。可选的 AI 功能运行在 Apple 芯片 Mac（macOS 26 或更高版本）上的 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上，使用前会先征得你的同意。</p>
         </div>
       </div>
     </section>
@@ -492,7 +486,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
           <tr><th scope="row">TeX 发行版</th><td>使用 MacTeX 或 TinyTeX。如果两者都没有，ModernTex 可以一键安装 TinyTeX。</td></tr>
           <tr><th scope="row">你的文件</th><td>磁盘上一个文件夹里的普通 .tex、.bib 和图片文件。没有云存储，也没有账号。</td></tr>
           <tr><th scope="row">与合作者协作</th><td>没有实时协同编辑。Get Changes 和 Send Changes 可以在你的几台 Mac 之间，或与合作者同步。</td></tr>
-          <tr><th scope="row">AI 功能</th><td>可选。Fix with AI 为编译错误提出修改，并在改动前以 diff 显示。它运行在你 Mac 上的 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上。除非你登录 Claude 或填入 OpenAI 密钥，否则没有任何内容离开你的 Mac，而且应用在首次向两者发出请求前会征得你的同意。Purplelink 不为此收费。</td></tr>
+          <tr><th scope="row">AI 功能</th><td>可选。Fix with AI 为编译错误提出修改，并在改动前以 diff 显示。它运行在 Apple 芯片 Mac（macOS 26 或更高版本）上的 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上。除非你登录 Claude 或填入 OpenAI 密钥，否则没有任何内容离开你的 Mac，而且应用在首次向两者发出请求前会征得你的同意。Purplelink 不为此收费。</td></tr>
           <tr><th scope="row">更新</th><td>每天检查一次并原地安装，也可以选择 Check for Updates。</td></tr>
           <tr><th scope="row">当前版本</th><td>版本号和发布以来的所有变化见<a href="/changelog/">更新日志</a>（英文）。</td></tr>
         </tbody>
@@ -556,7 +550,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>ModernTex 多少钱？</summary>
-          <div class="faq-body">免费试用 7 天后，一次性 19.99 美元，包含所有更新，永久有效。没有订阅，也没有账号。可选的 AI 功能运行在 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上。</div>
+          <div class="faq-body">免费试用 7 天后，一次性 19.99 美元，包含所有更新，永久有效。没有订阅，也没有账号。可选的 AI 功能运行在 Apple Intelligence（Apple 芯片 Mac，macOS 26 或更高版本），或你自己的 Claude 或 OpenAI 账号上。</div>
         </details>
         <details class="faq-item">
           <summary>可以用人民币付款吗？支持哪些银行卡？</summary>
@@ -592,7 +586,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>ModernTex 能离线使用吗？</summary>
-          <div class="faq-body">能。你的文件在你的 Mac 上，编译也在你的 Mac 上进行，所以没有服务器，也没有编译超时。你需要一个 TeX 发行版，MacTeX 或 TinyTeX，ModernTex 可以替你安装 TinyTeX。许可证密钥在应用内验证，不需要服务器。可选的 AI 功能运行在 Mac 上的 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上，后者需要联网。</div>
+          <div class="faq-body">能。你的文件在你的 Mac 上，编译也在你的 Mac 上进行，所以没有服务器，也没有编译超时。你需要一个 TeX 发行版，MacTeX 或 TinyTeX，ModernTex 可以替你安装 TinyTeX。许可证密钥在应用内验证，不需要服务器。可选的 AI 功能运行在 Apple 芯片 Mac（macOS 26 或更高版本）上的 Apple Intelligence，或你自己的 Claude 或 OpenAI 账号上，后者需要联网。</div>
         </details>
         <details class="faq-item">
           <summary>如果我不再使用 ModernTex 会怎样？</summary>
@@ -600,7 +594,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </details>
         <details class="faq-item">
           <summary>Fix with AI 会发送什么？</summary>
-          <div class="faq-body">只有当你在编译错误上点击它时才会运行。默认运行在你 Mac 上的 Apple Intelligence，不发送任何内容。如果你改选 Claude 或 OpenAI 账号，应用会先征得你的同意，然后把错误附近的行、一些上下文和文档导言区发送给该服务商。修改以 diff 显示，在你接受之前不会有任何改动。</div>
+          <div class="faq-body">只有当你在编译错误上点击它时才会运行。默认运行在你 Mac 上的 Apple Intelligence，不发送任何内容，前提是你的 Mac 能运行它：macOS 26 或更高版本的 Apple 芯片 Mac，并已开启 Apple Intelligence。否则它会使用你已登录的 Claude 账号，或你已添加的 OpenAI 密钥。如果你改选 Claude 或 OpenAI 账号，应用会先征得你的同意，然后把错误附近的行、一些上下文和文档导言区发送给该服务商。修改以 diff 显示，在你接受之前不会有任何改动。</div>
         </details>
       </div>
     </section>

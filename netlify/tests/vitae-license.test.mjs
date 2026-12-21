@@ -194,7 +194,7 @@ test("manage emails each subscriber at most 3 times a day", async () => {
   assert.equal(resendCalls().length, 3);
 });
 
-// ---- Mac Suite: a one-time payment that carries a lifetime Vitae Plus key ----
+// ---- Mac Suite: a one-time payment that carries a lifetime Vitae key ----
 
 const suiteSession = (over = {}) => ({
   id: "cs_live_suite1234567890", mode: "payment", status: "complete", payment_status: "paid",
@@ -265,7 +265,7 @@ test("recover includes lifetime keys for Mac Suite purchases made with that addr
   assert.equal(sent.length, 1);
   const body = JSON.parse(sent[0].opts.body);
   assert.deepEqual(body.to, ["buyer@example.com"]);
-  assert.match(body.text, /Lifetime \(Mac Suite\)/);
+  assert.match(body.text, /Vitae license key/);
   assert.match(body.text, /does not expire/);
   assert.doesNotMatch(body.text, /renews the key by itself/);
   const keys = body.text.match(/VP2-[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g);
@@ -291,4 +291,72 @@ test("recover leaves out the lifetime key of a disputed Suite purchase", async (
   blobs.set("refunds/pi:pi_suitedispute", JSON.stringify({ reason: "dispute" }));
   await post({ recover: "buyer@example.com" });
   for (const c of resendCalls()) assert.doesNotMatch(JSON.parse(c.opts.body).text, /VP2-/);
+});
+
+// ---- Vitae bought alone: $24.99 once ("vitae", 2026-12-19) ----
+
+const vitaeSession = (over = {}) => suiteSession({ id: "cs_live_vitae12345678", metadata: { product: "vitae" }, ...over });
+
+test("a paid one-time Vitae session issues the same lifetime v2 key a Suite buyer gets", async () => {
+  stripe["/checkout/sessions/cs_live_vitae12345678"] = vitaeSession();
+  const res = await get("?session_id=cs_live_vitae12345678", "198.51.100.60");
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.plan, "lifetime");
+  const decoded = decodeKey(body.key);
+  assert.deepEqual(Object.keys(decoded), ["exp", "iat", "id", "p", "plan", "v"]);
+  assert.equal(decoded.p, "vitae-plus");
+  assert.equal(decoded.plan, "lifetime");
+  assert.equal(decoded.v, 2);
+  const years = (decoded.exp - decoded.iat) / (365 * 86400);
+  assert.ok(years > 99 && years < 101, `expires in ${years} years`);
+  assert.match(body.key, /^VP2-/);
+});
+
+test("an unpaid one-time Vitae session is refused with 402 and no key", async () => {
+  stripe["/checkout/sessions/cs_live_vitaeunpaid1234"] = vitaeSession({ id: "cs_live_vitaeunpaid1234", payment_status: "unpaid", status: "open" });
+  const res = await get("?session_id=cs_live_vitaeunpaid1234", "198.51.100.61");
+  assert.equal(res.status, 402);
+  assert.equal((await res.json()).key, undefined);
+});
+
+test("a 100%-off Vitae order (no_payment_required, $0) gets its key; a non-zero total with that status does not", async () => {
+  stripe["/checkout/sessions/cs_live_vitaefree12345"] = vitaeSession({ id: "cs_live_vitaefree12345", payment_status: "no_payment_required", amount_total: 0 });
+  const res = await get("?session_id=cs_live_vitaefree12345", "198.51.100.63");
+  assert.equal(res.status, 200);
+  assert.equal(decodeKey((await res.json()).key).plan, "lifetime");
+  stripe["/checkout/sessions/cs_live_vitaeodd123456"] = vitaeSession({ id: "cs_live_vitaeodd123456", payment_status: "no_payment_required", amount_total: 2499 });
+  assert.equal((await get("?session_id=cs_live_vitaeodd123456", "198.51.100.64")).status, 402);
+  stripe["/checkout/sessions/cs_live_vitaefreeopen12"] = vitaeSession({ id: "cs_live_vitaefreeopen12", payment_status: "no_payment_required", amount_total: 0, status: "open" });
+  assert.equal((await get("?session_id=cs_live_vitaefreeopen12", "198.51.100.65")).status, 402);
+});
+
+test("recover includes the key of a 100%-off Vitae order", async () => {
+  stripe["/customers?email="] = { data: [] };
+  stripe["/checkout/sessions?customer_details"] = { data: [vitaeSession({ id: "cs_live_vitaefree12345", payment_status: "no_payment_required", amount_total: 0 })] };
+  assert.equal((await post({ recover: "buyer@example.com" })).status, 200);
+  const keys = JSON.parse(resendCalls()[0].opts.body).text.match(/VP2-[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g);
+  assert.equal(keys.length, 1);
+});
+
+test("a refunded one-time Vitae session gets no key, and recover leaves it out like a Suite refund", async () => {
+  stripe["/checkout/sessions/cs_live_vitaerefund1234"] = vitaeSession({ id: "cs_live_vitaerefund1234", payment_intent: "pi_vitaerefund" });
+  blobs.set("refunds/pi:pi_vitaerefund", JSON.stringify({ reason: "refund" }));
+  const res = await get("?session_id=cs_live_vitaerefund1234", "198.51.100.62");
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).error, "refunded");
+  stripe["/customers?email="] = { data: [] };
+  stripe["/checkout/sessions?customer_details"] = { data: [vitaeSession({ id: "cs_live_vitaerefund1234", payment_intent: "pi_vitaerefund" })] };
+  await post({ recover: "buyer@example.com" });
+  for (const c of resendCalls()) assert.doesNotMatch(JSON.parse(c.opts.body).text, /VP2-/);
+});
+
+test("recover emails the key of a paid one-time Vitae purchase", async () => {
+  stripe["/customers?email="] = { data: [] };
+  stripe["/checkout/sessions?customer_details"] = { data: [vitaeSession()] };
+  assert.equal((await post({ recover: "buyer@example.com" })).status, 200);
+  const body = JSON.parse(resendCalls()[0].opts.body);
+  assert.match(body.text, /Vitae license key/);
+  assert.equal(body.text.match(/VP2-[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g).length, 1);
+  assert.doesNotMatch(body.text, /renews the key by itself/);
 });

@@ -19,3 +19,17 @@ out of git because they hold local paths. TeX exits 1 on an error, which is expe
 the editor used to write the sources turns them into plain spaces, so the file was written by a script with ` ` and the count of that character in it was checked with the same script.
 
 In all three runs TeX carried on and wrote a PDF. XeLaTeX and LuaLaTeX were not run.
+
+## Long video (2026-12-17)
+
+`node build-latexfix-long.mjs --series unicode-character` builds the three-cause video: title card, the three cuts
+(`storyboards/latex-errors/unicode-character-{symbol,minus,narrow-space}.json`), ModernTex card. Output (not tracked)
+is `video/out/latex-errors/unicode-character-long/`: 108.7 s, 8.5 MB, poster, frames, thumbnails A/B/C
+(`thumbs/ab/unicode-character-long.json`). Narration is ElevenLabs.
+
+- Every on-screen log line matches the real pdfLaTeX log (UTF-8 comparison; `verify-latexfix.mjs` reads logs as latin1,
+  so it reports the lines holding β, U+2212 and U+202F as missing, which is a reader artifact). All three fixed files
+  compile clean. `check-latexfix.mjs` finds every line on the page.
+- Measured: -18.0 LUFS integrated, LRA 5.5 LU, true peak -4.4 dBFS, no silence over 3 s at -45 dB.
+- Shorter than the other long LaTeX videos (108.7 s against 150 to 160 s) because it has three causes; the builder warns
+  below 2 minutes.

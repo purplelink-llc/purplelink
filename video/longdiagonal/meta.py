@@ -117,11 +117,12 @@ def post_instagram(c: dict, video: Path, caption: str, dry: bool, fetch=call, sl
     cid = r["id"]
     up = fetch("POST", f"{IG_RUPLOAD}/{cid}", c["token"], body=data,
                headers={"offset": "0", "file_size": str(len(data))}, timeout=300)
-    if "error" in up or up.get("success") is False:
-        return FAIL, f"upload failed {up}"
+    up_bad = "error" in up or up.get("success") is False
+    # rupload can answer 400 ProcessingFailedError while the container still finishes (a 48 s LWYL Reel,
+    # 2026-12-20): trust the container status below, not the upload reply.
     err = _wait_ig(c, cid, fetch, sleep)
     if err:
-        return FAIL, f"processing failed {err}"
+        return FAIL, (f"upload failed {up}; " if up_bad else "") + f"processing failed {err}"
     pub = fetch("POST", f"{GRAPH}/{c['ig_user_id']}/media_publish", c["token"], data={"creation_id": cid})
     if "id" not in pub:
         return FAIL, f"publish failed {pub}"
