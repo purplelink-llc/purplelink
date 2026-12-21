@@ -36,7 +36,7 @@ test("cc is the upper-case two-letter country and nothing else from geo or the I
   await post({ t: "pageview", p: "/", h: "purplelink.llc" }, ctx("DE"));
   const [r] = records();
   assert.equal(r.cc, "DE");
-  assert.deepEqual(Object.keys(r).sort(), ["cc", "host", "meta", "path", "refHost", "ts", "type", "utm", "vid"]);
+  assert.deepEqual(Object.keys(r).sort(), ["cc", "cs", "host", "meta", "path", "refHost", "ts", "type", "utm", "vid"]);
   const text = JSON.stringify(r);
   assert.equal(/Springfield|IL|198\.51\.100/.test(text), false);
 });

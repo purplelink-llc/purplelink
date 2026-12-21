@@ -6087,3 +6087,40 @@ dialog, [role="dialog"], [aria-modal="true"], .sales-scroll { overscroll-behavio
 .credits-table { width: 100%; min-width: 640px; font-size: 0.88rem; }
 .credits-table caption { caption-side: top; padding: 0 0 10px; }
 .credits-table td { color: var(--ink-dim); overflow-wrap: anywhere; }
+
+/* Cookie choice (site/analytics.js): a quiet bar at the foot of the page, shown only where consent is asked for, and the
+   footer's "Cookie choices" button. Colors come from the theme tokens, so dark (the default) and light both follow. No motion. */
+.consent-bar {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 120;
+  max-width: 44rem;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px color-mix(in oklch, var(--ink) 18%, transparent);
+}
+.consent-text { flex: 1 1 18rem; margin: 0; font-size: 0.9rem; line-height: 1.5; }
+.consent-text a { color: var(--purple); text-decoration: underline; }
+.consent-actions { display: flex; gap: 10px; }
+.consent-link {
+  font: inherit;
+  font-size: 0.85rem;
+  color: oklch(84% 0.03 300);
+  background: none;
+  border: 1px solid oklch(44% 0.04 300);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.consent-link:hover { color: #fff; border-color: var(--purple); }
+.consent-link:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }

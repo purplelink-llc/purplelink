@@ -115,3 +115,27 @@ test("stats counts both kinds per app and by the day the event happened, and rep
   assert.equal(out.appEventTelemetry.legacy, 1);
   assert.equal(out.appEventTelemetry.instrumentedShare, 0.667);
 });
+
+// Trial id (tid) and app_active_day (PR B).
+test("a valid tid is kept on the record, lower case; a bad one is a 400", async () => {
+  const TID = "7A2B8C1E-5A47-4D09-9B6E-0C1D2E3F4A5B";
+  assert.equal((await post(ev({ tid: TID }))).status, 204);
+  assert.equal(ev2()[0][1].tid, TID.toLowerCase());
+  for (const bad of ["x", 5, "7a2b8c1e-5a47-1d09-9b6e-0c1d2e3f4a5b", "a".repeat(500)]) {
+    assert.equal((await post(ev({ id: "8f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", tid: bad }))).status, 400, String(bad));
+  }
+  assert.equal(ev2().length, 1);
+});
+
+test("app_active_day is accepted, stored once per id, and counted per app and day", async () => {
+  const tid = "9f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b";
+  await post(ev({ t: "app_active_day", id: "af2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", tid }));
+  await post(ev({ t: "app_active_day", id: "af2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b", tid }));
+  const out = await read();
+  assert.equal(out.appEvents["modernpaper:app_active_day"], 1);
+});
+
+test("a tid on an old build's request (no id) is ignored and never stored", async () => {
+  await post({ t: "app_first_launch", m: "modernpaper:1.2.0", h: "app", tid: "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b" });
+  assert.equal(ev1()[0][1].tid, undefined);
+});

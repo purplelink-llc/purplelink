@@ -21,7 +21,32 @@ name (for example `ModernPaper`), body exactly:
 | `app_trial_end` | the first time the app finds the trial over (no key) | once per install |
 | `app_locked` | a feature that needs a key is tried, after the trial, without a key | at most once per UTC day |
 | `app_buy_click` | Buy (or a link to the buy page) is pressed in the app | at most once per UTC day |
+| `app_active_day` | builds with ids only: the trial copy is opened | at most once per LOCAL calendar day |
 | `app_trial_screen` | ModernTex only: the expired-trial screen is open | at most once per UTC day |
+
+### Trial id and active days (schema version 2, with `tid`)
+
+A trial build adds `tid` to every count it sends, and one new event:
+
+```json
+{"t": "app_active_day", "m": "<slug>:<version>", "h": "app", "id": "<uuid v4>", "at": 1766300000, "tid": "<uuid v4>"}
+```
+
+- `tid`: a random UUID v4 made when the trial starts (never derived from the Mac, a name, an email or a license), saved with
+  the trial's start time. Sent as `tid` on every count while the trial runs. Deleted from the app 45 days after the trial
+  starts, or the moment a license key is entered. A bad `tid` is a 400, like a bad `id`.
+- `app_active_day`: at most once per LOCAL calendar day the trial copy is opened; persist the last date sent and record it only
+  after a 204. It is the "trial active on a later day" stage in docs/funnel-definition.md.
+- Buy link: open `https://purplelink.llc/<app>/buy/?tid=<uuid>` (ModernTex's page is `/moderntex/buy/`). The page
+  (`site/tid-strip.js`, `site/analytics.js`) removes `tid` from the address bar at once and sends it only with the checkout
+  request, which writes it to the Stripe session and payment metadata; the webhook stores it on the order record
+  (`orders/order/<session id>`). Buy pages answer `Referrer-Policy: same-origin` (netlify.toml; add a block for an app's own
+  buy page when it has one).
+- Server retention: `tid` is removed from stored records after 180 days (`netlify/functions/id-retention.mjs`). The Stripe
+  order keeps it for as long as the order is kept. The privacy paragraph `/privacy/#app-trial-counts` says all of this and
+  **must be live before a build that sends `tid` is published**.
+- Old builds (before schema version 2) send neither `id`, `at` nor `tid`; they are stored with `legacy: true` and cannot be
+  joined to a purchase.
 
 ### Schema version 2: ids, event time, honest answers (2026-12-21)
 
@@ -54,7 +79,7 @@ Rules for the app side (`TrialPing`, modelled on ModernTex PR 288, `Sources/Mode
 
 - Send only from the installed direct-download build (its real bundle id). Test copies with a throwaway bundle id, the
   Setapp edition and App Store builds never send. Unit tests never hit the network.
-- Nothing else in the body: no machine id, license, user, file, file name, document content or trial day.
+- Nothing else in the body: no machine id, license, user, file, file name or document content. Builds with ids add the event id, the event time and the random trial id described below, and nothing else.
 - Fire and forget, off the main thread, 15 s timeout. A failed `app_first_launch` stays pending and is retried on later
   launches only within the trial's days; daily events record the UTC day only after a 2xx answer.
 - Once a license key is entered, send no trial event (`app_trial_end`, `app_locked`). `app_buy_click` may still be

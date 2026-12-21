@@ -30,7 +30,7 @@
       "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-10",
-      "dateModified": "2026-12-15",
+      "dateModified": "2026-12-21",
       "image": "https://purplelink.llc/assets/og/brand.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/keyboard-sounds-on-mac/"
     },
@@ -149,7 +149,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">How to get keyboard sounds on a Mac (built in, and with an app)</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-10">November 10, 2026</time> · Updated <time datetime="2026-12-15">December 15, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-10">November 10, 2026</time> · Updated <time datetime="2026-12-21">December 21, 2026</time></p>
         <p class="post-lede">macOS has one built-in key click, and it is tucked inside an accessibility setting that also slows every key down. This guide shows where it is, why most people use an app instead, and what to check before you give one permission to see your keys.</p>
       </div>
 
@@ -196,10 +196,18 @@
         <p><strong>A setting that silences it on purpose.</strong> Check for mute, quiet hours, silence in chosen apps, and silence while the microphone or a camera is in use. Keyfeel has each of these, and so do some others. If Slow Keys is on, that is a separate macOS setting with its own sounds, covered above.</p>
         <p>If the sound is there but late, that is Bluetooth, not a fault. See the AirPods question below.</p>
 
+        <h2 id="not-working">If the sounds stop</h2>
+        <p>When a keyboard sound app goes quiet, the cause is usually one of the four below. Check them in this order.</p>
+        <p><strong>The permission.</strong> Open System Settings, Privacy &amp; Security, Input Monitoring, and check that the app is in the list and switched on. After a macOS update, check that it is still on. The <a href="/guides/mac-privacy-permissions-explained/">Mac privacy permissions guide</a> explains what the permission allows.</p>
+        <p><strong>A password field.</strong> While a password field has focus, macOS stops sending key presses to apps like these, so silence there is expected. It is not a fault, and it ends when focus leaves the field.</p>
+        <p><strong>After sleep, or a new output device.</strong> Connecting AirPods or moving to a display with speakers changes where the sound goes, and some apps do not follow. I can only speak for the one I make. Since version 1.11.0 (December 9, 2026), Keyfeel restarts its sound engine by itself after a failed start, sleep or an output change, and its menu shows one line while it recovers or if it has stopped. If that line stays, quit Keyfeel and open it again. I have not tested how other apps behave here, so with any other app the plain fix is to quit it and open it again.</p>
+        <p><strong>A setting that silences it on purpose.</strong> Check for mute, quiet hours, silence in chosen apps, and silence while the microphone or a camera is in use. Keyfeel has each of these, and so do some others. If Slow Keys is on, that is a separate macOS setting with its own sounds, covered above.</p>
+        <p>If the sound is there but late, that is Bluetooth, not a fault. See the AirPods question below.</p>
+
         <h2 id="mouse">Sounds for mouse clicks and the trackpad</h2>
         <p>I found no setting in Apple's documentation that adds a sound to a mouse or trackpad click. The Mac User Guide pages for <a href="https://support.apple.com/guide/mac-help/change-mouse-settings-mchlp1138/mac" rel="noopener">mouse and trackpad speed</a> and <a href="https://support.apple.com/guide/mac-help/change-trackpad-settings-mchlp1226/mac" rel="noopener">Trackpad settings</a> list no such option. The one sound setting on the Trackpad page runs the other way: Quiet Click, under Point &amp; Click, turns off the sound your trackpad makes when you click.</p>
         <p>An app fills the gap the same way a keyboard sound app does. It needs Input Monitoring so macOS will tell it a button was pressed, then plays a sound for the press and often a second one for the release. A Bluetooth mouse can add a little lag between your click and the sound, and Bluetooth headphones add their own delay on top, as described above.</p>
-        <p>Keyfeel, which I make, plays mouse press and release sounds and scroll ticks, and costs $9.99 once after a 7-day trial (the <a href="/keyfeel/">Keyfeel page</a> has the details). Klack, $4.99 on the Mac App Store, added mouse click sounds in version 1.7 and scroll sounds in 2.2, according to its <a href="https://tryklack.com/changelog" rel="noopener">changelog</a>. Kachunk is listed as free and added mouse and trackpad click, release and scroll sounds in 2.0. Mouse Click Sound ($2.99) covers left click, right click and scroll wheel clicks, and its listing says it works with trackpad clicks. GlitchTone ($2.99) adds mouse click and scroll wheel sounds, and its listing says it requires Input Monitoring.</p>
+        <p>Keyfeel, which I make, plays mouse press and release sounds and scroll ticks, and costs $9.99 once after a 7-day trial (the <a href="/keyfeel/">Keyfeel page</a> has the details). Klack added mouse click sounds in version 1.7 and scroll sounds in 2.2, according to its <a href="https://tryklack.com/changelog" rel="noopener">changelog</a>. That is its site build, now 2.2.1. The Mac App Store listing shows version 2.1.5 at $4.99 (December 3, 2026) and does not mention scroll sounds. Kachunk is listed as free and added mouse and trackpad click, release and scroll sounds in 2.0. Mouse Click Sound ($2.99) covers left click, right click and scroll wheel clicks, and its listing says it works with trackpad clicks. GlitchTone ($2.99) adds mouse click and scroll wheel sounds, and its listing says it requires Input Monitoring.</p>
 
         <h2 id="typewriter">If you want a typewriter sound</h2>
         <p>Several apps include one. Keyfeel's Typewriter sound, with a bell on Return, is made by the app rather than recorded from a real machine. For recordings of real typewriters, the comparison guide lists apps that use them, such as Kachunk.</p>

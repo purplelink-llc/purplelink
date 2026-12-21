@@ -45,7 +45,7 @@ finished one.
 | Date | Change | Series that move |
 |---|---|---|
 | 2026-12-22 | App events: ids, event time, 400 / 503 answers; counted by event day; download counts become one key per download | `stats.appFirstLaunches`, `stats.appEvents`, `downloads_daily.*` (the per-event count is at least the old count, so expect a small step up) |
-| later (PR B) | Visitor cookie `pl_vid` with consent; trial id `tid`; `app_active_day` | visitors by consent state; trial to purchase joins |
+| 2026-12-22 (PR B) | Visitor cookie `pl_vid` (consent first in the EEA, UK, Switzerland and unknown country; not under DNT or GPC); every page event records `cs`; trial id `tid` and `app_active_day`; order records carry `tid` and `vid`; the owner's browser is excluded | visitors by consent state (`cs`), consented visitors by `cid`; trial to purchase joins from builds that send `tid` |
 
 ## What this cannot tell you
 
@@ -53,3 +53,20 @@ finished one.
 - Visitors who decline consent or send Do Not Track or Global Privacy Control: they are in the daily-hash count only, and
   that count cannot link one day to the next.
 - A launch from a copy that never reached the network.
+
+## Daily reconciliation (the collector job, with these Netlify pieces)
+
+- Order ledger: `GET /.netlify/functions/order-ledger?since=YYYY-MM-DD` (owner token) lists the order records and the count of
+  logged write failures for those days. The job lists Stripe's paid Checkout Sessions itself, compares by session id,
+  and posts the missing ids to `POST order-ledger` `{ "sessions": [...] }`, which fetches each from Stripe and writes the
+  record once (`event: "backfill"`). Any missing id or non-zero write-failure count is an alert. Ratios (checkout started to
+  completed, trial to purchase) are read over rolling 7 and 28 days with a minimum count, not from a single day.
+- Synthetic probe: `POST /track` with `x-pl-synthetic: <PL_SYNTHETIC_SECRET>` and an app event body stores a record marked
+  `synthetic: true` that `stats` never counts. `GET` and `DELETE /track?app=&day=&id=` with the same header read it back and
+  delete it, and refuse any record that is not synthetic. With the env var unset none of this exists.
+- Dead man's switch: after every good run the collector POSTs `/.netlify/functions/heartbeat` (owner token).
+  `heartbeat-watch` (every 6 hours) emails the operator when the last heartbeat is 36 hours old, at most once a day, and stays
+  silent until the first heartbeat has arrived.
+- Retention: `id-retention` (daily) removes `cid`, `tid` and the download cookie id from raw records at 180 days, and logs the count.
+- Environment variables to set on the site (none are in the repo): `PL_OWNER_TOKEN` (16+ characters; open
+  `/.netlify/functions/owner-mark?t=<token>` once in the owner's browser), `PL_SYNTHETIC_SECRET` (16+ characters).
