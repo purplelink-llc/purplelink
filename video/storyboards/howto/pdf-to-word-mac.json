@@ -1,0 +1,124 @@
+{
+ "id": "howto-pdf-to-word-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Convert a PDF to an editable Word document on Mac (Preview cannot export Word)",
+ "short_title": "Preview cannot turn a PDF into Word",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/program-to-covert-pdf-to-word.709620/",
+  "https://forums.macrumors.com/threads/recommend-a-pdf-to-word-converter.1579771/",
+  "https://learn.microsoft.com/en-us/answers/questions/8171e2d5-80b2-47e4-8956-908b97789188/pdf-conversion-to-word-for-mac?forum=msoffice-all"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "plutil -convert json -o - /System/Applications/Preview.app/Contents/Info.plist | grep -c -i wordprocessingml",
+    "output": "0"
+   },
+   {
+    "cmd": "osascript -l JavaScript -e 'ObjC.import(\"PDFKit\"); $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(\"'\"$HOWTO_REPO\"'/video/howto/fixtures/modernpaper/pdf-to-word-mac/garden plan.pdf\")).pageAtIndex(0).string.js' | sed -n 3,4p",
+    "output": "This plan sets out what the garden group will plant, build and\nshare between March and June. It was agreed at the winter"
+   },
+   {
+    "cmd": "textutil -convert txt -stdout \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-to-word-mac/garden plan.docx\" | head -3",
+    "output": "Elm Row Community Garden: Spring Plan\nThis plan sets out what the garden group will plant, build and share between March and June. It was agreed at the winter meeting and replaces the draft from last autumn.\nBeds and planting"
+   },
+   {
+    "cmd": "unzip -p \"$HOWTO_REPO/video/howto/fixtures/modernpaper/pdf-to-word-mac/garden plan.docx\" word/document.xml | grep -o Heading2 | grep -c .",
+    "output": "4"
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-09 on the Mac mini under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. Run 1 reads Preview 11.0's own Info.plist: no document type in it names the Word format (org.openxmlformats.wordprocessingml.document), so Preview neither opens nor exports .docx; its Export formats are image formats and PDF. The video says Preview cannot export Word, not that the Mac cannot. Run 2 reads the invented one-page fixture garden plan.pdf (an invented garden plan written as HTML and drawn to a single PDF page with AppKit's NSTextView dataWithPDFInsideRect via osascript; no author field, checked with strings): each printed line ends with a hard break, which is what copy and paste from a PDF carries into Word. Runs 3 and 4 read garden plan.docx, which ModernPaper 1.2.0 wrote from that PDF through the call File > Export as Word makes (RectoDocument.wordExport). It was run by the app's own --lock-check launch option on a throwaway llc.purplelink.modernpaper.howtocap.handtest copy of the 1.2.0 release app from /Volumes/Extreme SSD/Recto/releases/ModernPaper-1.2.0.dmg (CFBundleShortVersionString 1.2.0; Word export since 1.1.0) prepared by scripts/howto_mp_capture.sh; that check first turns page 1 a quarter turn in memory (to have an unsaved change to refuse) and then exports from the open document, so the export read the fixture's text with page 1 rotated on screen; the .docx page setup is still portrait Letter (w:pgSz 12240 x 15840) and its text matches the fixture. Its log said 'word_after_key true reads_back true' and 'word_share 100 of 93'. (The same log's excel and markdown table lines fail because the fixture has no table; they are unrelated to this video.) The .docx has a Title paragraph, four Heading 2 paragraphs and whole paragraphs with the line breaks removed; its only metadata is dc:title and dc:creator ModernPaper. All pictures are background window captures (screencapture -l) of that copy with its own window frame set to 900x506 points, nothing clicked: before.jpg is garden plan.pdf; after.jpg (two-page layout, --layout twoPage, so the whole page fits) and after-close.jpg are garden plan.docx opened again in the same copy, which converts a Word file to a PDF for display and says so in its bar ('Converted from a Word document on this Mac'). The app scene claims only what https://purplelink.llc/modernpaper/ states on 2026-12-09: export as an editable Word document, runs on your Mac with no account, seven-day trial. Neither the page nor the release notes name the menu path, so the steps scene uses the page's wording. Sources: the topic bank's Apple Community thread now redirects to support.apple.com (checked 2026-12-09), so two MacRumors threads asking for a PDF to Word converter on a Mac and a Microsoft Q&A thread on Word for Mac's limited PDF opening replace it."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF to Word",
+   "title": "Preview cannot export Word",
+   "sub": "You need to edit the text.",
+   "narration": "Someone sends you a PDF and asks for changes. You need it as a Word document, and Preview cannot export one.",
+   "img": "video/assets/howto/modernpaper/pdf-to-word-mac/before.jpg"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ plutil -convert json -o - Preview.app/Contents/Info.plist | grep -c -i wordprocessingml",
+    "0"
+   ],
+   "narration": "Search Preview's own list of file types for the Word format. There is no match. Preview can save a PDF or a picture, not a Word document."
+  },
+  {
+   "type": "cause",
+   "text": "A PDF stores lines on a page, not paragraphs. Copy and paste keeps every line break.",
+   "narration": "The usual workaround is copy and paste. But a PDF stores each line where it sits on the page, so the pasted text breaks at the end of every line, and the headings come across as plain text."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "Export as an editable Word document",
+    "Open the .docx in Word or Pages"
+   ],
+   "ui": "The Word file keeps the title, headings and paragraphs.",
+   "narration": "Open the PDF in ModernPaper and export it as an editable Word document. The title, the four headings and the paragraphs come back whole, ready to edit."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Export a PDF as an editable Word document. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/pdf-to-word-mac/after.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. Here is the Word file it wrote, opened again. It exports a PDF as an editable Word document, and it runs on your Mac with no account."
+  },
+  {
+   "type": "check",
+   "short": false,
+   "label": "Terminal: ModernPaper's Word file",
+   "ok": "Editable",
+   "lines": [
+    "$ textutil -convert txt -stdout 'garden plan.docx' | head -3",
+    "Elm Row Community Garden: Spring Plan",
+    "Beds and planting",
+    "$ unzip -p 'garden plan.docx' word/document.xml | grep -o Heading2 | grep -c .",
+    "4"
+   ],
+   "narration": "Ask the Mac to read the Word file, and the text is there with its four headings styled as headings. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "PDF to Word?",
+   "before": "0",
+   "after": "Beds and planting"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "PDF to Word\nin Preview?",
+   "lines": [
+    "$ plutil -convert json -o - Preview.app/Contents/Info.plist | grep -c -i wordprocessingml",
+    "0"
+   ],
+   "hl": "0"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Turn a PDF into a Word document",
+   "img": "video/assets/howto/modernpaper/pdf-to-word-mac/after-close.jpg",
+   "zoom": 1.3,
+   "pos": "20% 70%"
+  }
+ }
+}

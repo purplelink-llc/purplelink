@@ -1,4 +1,4 @@
-# NOTE: runs against the key in STRIPE_SECRET_KEY; after the Stripe account cutover, re-run it with the new account's key exported as STRIPE_SECRET_KEY.
+# NOTE: runs against the account checkout uses (Modal secret stripe-secret-new, STRIPE_SECRET_KEY_NEW).
 # One-off setup: the Stripe coupon behind Buddy's 20% codes (docs/designs/buddy-coupon.md). Runs inside Modal so the
 # Stripe key stays in the Modal environment and is never printed; prints only the non-secret coupon id and counts.
 #
@@ -11,7 +11,7 @@
 import modal
 
 app = modal.App("purplelink-buddy-coupon-setup")
-stripe_secret = modal.Secret.from_name("stripe-secret")
+stripe_secret = modal.Secret.from_name("stripe-secret-new")
 COUPON_ID = "buddy-20"
 
 
@@ -20,7 +20,7 @@ def setup(deactivate: bool = False):
     import os
     import httpx
 
-    key = os.environ["STRIPE_SECRET_KEY"]
+    key = os.environ["STRIPE_SECRET_KEY_NEW"]
     if deactivate:
         n, starting_after = 0, None
         while True:

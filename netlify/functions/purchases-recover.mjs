@@ -27,6 +27,8 @@ import { addonPartsOf, entitledParts, isBundleProduct, partsSentence, bundlePart
 import { addonsFromSession } from "../lib/addons.mjs";
 import { revocationFor, paymentIntentOf } from "../lib/refunds.mjs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
+import { readJson } from "../lib/body.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const RESEND_API_URL = "https://api.resend.com/emails";
@@ -90,7 +92,7 @@ export async function purchasesForEmail(email, secretKey) {
         if (typeof s?.id !== "string") continue;
         // Live sheets start on a free trial, so their session is complete but unpaid.
         const live = LIVE_PRODUCTS.has(product) && s.status === "complete";
-        if (!live && (s.payment_status !== "paid" || !BLOB_DELIVERED_PRODUCTS.has(product))) continue;
+        if (!live && (!orderSettled(s) || !BLOB_DELIVERED_PRODUCTS.has(product))) continue;
         found.set(s.id, { sessionId: s.id, product, created: s.created || 0, seats: parseInt(s?.metadata?.seats || "0", 10) || 0, apps: s?.metadata?.apps || "", addons: addonsFromSession(s).join(","), paymentIntent: paymentIntentOf(s) });
       }
       if (!res.data?.has_more || rows.length === 0) break;
@@ -146,6 +148,13 @@ export function recoveryEmail(purchases, license, keyfeelLicense = null, keysByS
     lines.push("");
   }
   for (const p of purchases.filter((q) => q.product !== "moderntex")) {
+    if (p.product === "vitae") {
+      // One-time Vitae: the page below signs the lifetime key on request (vitae-license.mjs), so no key is stored or emailed here.
+      const vlink = `${SITE_ORIGIN}${BLOB_DELIVERED_PRODUCTS.get("vitae").successPath}?session_id=${encodeURIComponent(p.sessionId)}`;
+      lines.push("Vitae", `Page with your license key: ${vlink}`, "");
+      html.push(`<h3>Vitae</h3><p><a href="${escapeHtml(vlink)}">Open the page with your license key</a></p>`);
+      continue;
+    }
     const suite = p.product === "app-suite";
     const bundle = isBundleProduct(p.product);
     const parts = entitledParts(p.product, { apps: p.apps || "", addons: p.addons || "" });
@@ -188,7 +197,7 @@ export function recoveryEmail(purchases, license, keyfeelLicense = null, keysByS
       // A custom bundle: the page lists only the chosen parts; the ModernTex key, if chosen, is only ever emailed.
       const chosen = bundlePartsOf({ product: p.product, apps: p.apps || "" });
       const line = `Your bundle: ${partsSentence(chosen)}. That page has the downloads for the apps you chose` +
-        (chosen.includes("vitae-plus") ? " and your lifetime Vitae Plus key." : ".");
+        (chosen.includes("vitae-plus") ? " and your lifetime Vitae key." : ".");
       lines.splice(lines.length - 1, 0, line);
       html.push(`<p>${escapeHtml(line)}</p>`);
       if (license && parts.has("moderntex")) {
@@ -198,9 +207,9 @@ export function recoveryEmail(purchases, license, keyfeelLicense = null, keysByS
       }
     }
     if (suite) {
-      // The page holds the downloads and the Vitae Plus key; the ModernTex key is only ever emailed.
-      lines.splice(lines.length - 1, 0, "That page has the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads and your lifetime Vitae Plus key.");
-      html.push("<p>That page has the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads and your lifetime Vitae Plus key.</p>");
+      // The page holds the downloads and the Vitae key; the ModernTex key is only ever emailed.
+      lines.splice(lines.length - 1, 0, "That page has the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads and your lifetime Vitae key.");
+      html.push("<p>That page has the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses and ModernPaper downloads and your lifetime Vitae key.</p>");
       if (license) {
         lines.splice(lines.length - 1, 0, `ModernTex license key (in ModernTex, choose Enter license key and paste it): ${license}`);
         html.push(`<p>ModernTex license key (in ModernTex, choose Enter license key and paste it):</p>` +
@@ -304,7 +313,7 @@ async function recover(email, secretKey) {
 
 export default async function handler(request, context) {
   if (request.method !== "POST") return json(405, { error: "method_not_allowed" });
-  const body = await request.json().catch(() => null);
+  const body = await readJson(request);
   const email = typeof body?.email === "string" ? body.email.trim() : "";
   if (!EMAIL_PATTERN.test(email)) {
     return json(400, { error: "bad_email", detail: "Enter the email address you used at checkout." });

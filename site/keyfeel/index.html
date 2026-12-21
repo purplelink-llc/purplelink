@@ -47,7 +47,7 @@
           "name": "Keyfeel",
           "applicationCategory": "UtilitiesApplication",
           "applicationSubCategory": "Typing sounds",
-          "softwareVersion": "1.10.0",
+          "softwareVersion": "1.11.0",
           "operatingSystem": "macOS 13+",
           "url": "https://purplelink.llc/keyfeel/",
           "image": "https://purplelink.llc/assets/og/keyfeel.png",
@@ -80,11 +80,11 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/keyfeel/",
             "category": "One-time purchase, updates included",
-            "seller": { "@id": "https://purplelink.llc/#organization" },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 14, "returnFees": "https://schema.org/FreeReturn", "refundType": "https://schema.org/FullRefund" }
           },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
-          "creator":   { "@id": "https://purplelink.llc/about/#person" }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator":   { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -92,7 +92,7 @@
             {
               "@type": "Question",
               "name": "What does Keyfeel need to run?",
-              "acceptedAnswer": { "@type": "Answer", "text": "macOS 13 (Ventura) or later, on Apple silicon or Intel, and the macOS Input Monitoring permission. I tested version 1.5.3 on macOS 27.2 on October 16, 2026. Key, mouse-click and scroll sounds played." }
+              "acceptedAnswer": { "@type": "Answer", "text": "macOS 13 (Ventura) or later, on Apple silicon or Intel, and the macOS Input Monitoring permission. The last test I have recorded was version 1.5.3 on macOS 27.2 on October 16, 2026: key, mouse-click and scroll sounds played. The current version is 1.11.0." }
             },
             {
               "@type": "Question",
@@ -188,10 +188,11 @@
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="keyfeel" data-kf-gated data-kf-live-text="Buy Keyfeel">Buy Keyfeel</button>
         </div>
         <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars.</p>
-        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 25% on both, or any third for 40% off all three. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=keyfeel#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- bundle-nudge:start --><p class="buy-bundle">Add any second Mac Suite app and save 20% on both, or any third for 30% off all three; four or more get 30% off, capped at the Suite price. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=keyfeel#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with Panely and Summonly in the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=keyfeel-desk" data-track="home_cta" data-track-meta="pairs-keyfeel-desk">Mac desk set</a>, 30% off all three.</p><!-- pairs-well:end -->
         <p class="kf-hear">
           <button type="button" class="btn btn-ghost" id="kf-hear">Hear it</button>
-          <span class="kf-hear-note" id="kf-hear-status" role="status">Plays three keystrokes from the Tactile set. <a href="/tools/mac-keyboard-tester/">Try the keyboard tester</a>.</span>
+          <span class="kf-hear-note" id="kf-hear-status" role="status">Plays three keystrokes from the Tactile set. <a href="/tools/mac-keyboard-tester/">Try the keyboard tester</a> or <a href="/tools/keyboard-sound-test/">hear four synthesized sounds in your browser</a>.</span>
         </p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <form class="trial-remind" data-reminder-signup data-reminder-api="/.netlify/functions/keyfeel-reminder" data-reminder-link="keyfeel-download" hidden novalidate>
@@ -204,9 +205,12 @@
           </div>
           <p class="trial-remind-note" data-reminder-status aria-live="polite">Optional. Two emails, then nothing, each with an unsubscribe link. Your address is deleted once the second is sent.</p>
         </form>
-        <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $9.99 payment, for life, with every update included. You get a license key by email and on the page after you pay. Paste it into the same app and it stays unlocked, with no second download. One key works on two of your Macs. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). <span data-kf-facts>Version 1.10.0, released November 25, 2026. 7 MB disk image.</span> Needs macOS 13 or later, Apple silicon and Intel, and the Input Monitoring permission.</p>
-        <p class="waitlist-fine-print">Comparing options? See <a href="/guides/best-keyboard-sound-apps-for-mac/">the keyboard sound apps for Mac compared</a>. Have Mechvibes packs? See <a href="/guides/mechvibes-sound-packs-on-mac/">how to use them on a Mac</a>.</p>
-        <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=keyfeel-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae Plus for life, $99.99 once.</p>
+        <details class="hero-fine">
+          <summary>Trial, license, refunds and requirements</summary>
+          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $9.99 payment, for life, with every update included. You get a license key by email and on the page after you pay. Paste it into the same app and it stays unlocked, with no second download. One key works on two of your Macs. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). <span data-kf-facts>Version 1.11.0, released December 9, 2026. 7 MB disk image.</span> Needs macOS 13 or later, Apple silicon and Intel, and the Input Monitoring permission.</p>
+          <p class="waitlist-fine-print">Comparing options? See <a href="/guides/keyboard-sounds-on-mac/">how to add keyboard sounds on a Mac</a>. Have Mechvibes packs? See <a href="/guides/mechvibes-sound-packs-on-mac/">how to use them on a Mac</a>.</p>
+          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=keyfeel-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
+        </details>
       </div>
       <figure class="app-hero-window kf-hero-window">
         <div class="frame-soft">
@@ -241,7 +245,7 @@
         </div>
         <div class="feature-item">
           <h3>It stays out of the way</h3>
-          <p>Keyfeel lives in the menu bar. You can silence it in the apps you choose, and it goes quiet by itself while the microphone is in use.</p>
+          <p>Keyfeel lives in the menu bar. You can silence it in the apps you choose, and it goes quiet by itself on the speakers while the microphone or a camera is in use.</p>
         </div>
       </div>
     </section>
@@ -307,7 +311,7 @@
               <li data-step>
                 <div class="flair-step-text">
                   <h3>Quiet when it should be</h3>
-                  <p>Choose apps where Keyfeel stays silent. It also goes quiet by itself while the microphone is in use, so key sounds are not played into a call or a recording.</p>
+                  <p>Choose apps where Keyfeel stays silent. It also goes quiet by itself on the speakers while the microphone or a camera is in use, so key sounds are not played into a call or a recording.</p>
                 </div>
                 <figure class="flair-step-shot">
                   <img src="/keyfeel/img/silent-calls.webp" alt="An illustration of a speaker with a sound wave next to a microphone with a line through it" width="516" height="344" loading="lazy" decoding="async">
@@ -326,7 +330,7 @@
       <div class="features-grid">
         <div class="feature-item">
           <h3>Works offline</h3>
-          <p>Keyfeel makes its sounds and haptics on your Mac and needs no network connection. There are no accounts. Apart from its check for a new version, which carries the app's name and version and nothing you type, Keyfeel uses the network only if you choose to import a sound pack from a link, which downloads the file at the address you confirm.</p>
+          <p>Keyfeel makes its sounds and haptics on your Mac and needs no network connection. There are no accounts. Apart from its check for a new version, which carries the app's name and version and nothing you type, and the <a href="/privacy/#app-trial-counts">anonymous trial counts</a>, Keyfeel uses the network only if you choose to import a sound pack from a link, which downloads the file at the address you confirm.</p>
         </div>
         <div class="feature-item">
           <h3>Key codes, never characters</h3>
@@ -342,7 +346,7 @@
 
     <section class="specs-section" aria-labelledby="perm-h">
       <h2 id="perm-h">The Input Monitoring permission</h2>
-      <p class="specs-more">The first time you open Keyfeel, macOS asks you to allow it under System Settings, Privacy &amp; Security, Input Monitoring. That is the permission an app needs to be told about key presses made in other apps. Without it Keyfeel cannot hear your keyboard and stays silent. You can switch it off again in the same place at any time. Two optional features ask for the Accessibility permission as well: stopping scroll sounds at the end of a page, which reads how far the page under the pointer is scrolled, and sounds for Mission Control, Application windows and Show Desktop, which listen for the Dock announcing them. They read nothing else, and Keyfeel works without them. <a href="/guides/mac-privacy-permissions-explained/">What each permission allows, and how to review them</a>.</p>
+      <p class="specs-more">The first time you open Keyfeel, macOS asks you to allow it under System Settings, Privacy &amp; Security, Input Monitoring. That is the permission an app needs to be told about key presses made in other apps. Without it Keyfeel cannot hear your keyboard and stays silent. You can switch it off again in the same place at any time. Two optional features ask for the Accessibility permission as well: stopping scroll sounds at the end of a page, which reads how far the page under the pointer is scrolled, and sounds for Mission Control, Application windows and Show Desktop, which listen for the Dock announcing them. They read nothing else, and Keyfeel works without them.</p>
     </section>
 
     <section class="specs-section" aria-labelledby="not-h">
@@ -377,7 +381,7 @@
           </table>
         </div>
       <p class="specs-more">Klack price from its <a href="https://apps.apple.com/app/klack/id6446206067" rel="noopener">Mac App Store listing</a>, Thock from <a href="https://github.com/kamillobinski/thock" rel="noopener">its repository</a> and Mechvibes from <a href="https://mechvibes.com/" rel="noopener">mechvibes.com</a>, checked on October 13, 2026. I read Thock's 1.24.0 release notes and README again on December 1, 2026. The Klack macOS version and sounds, the per-app rows and the Mechvibes 3 note are from our guide, updated December 1, 2026. "Not stated" means the pages read did not say.</p>
-      <p class="specs-more"><strong>Pick Mechvibes or Thock</strong> if you want it free. <strong>Pick Klack</strong> if you want a simple app at a lower price, and a Mac that runs macOS 15. <strong>Pick Keyfeel</strong> if you want scroll ticks and trackpad haptics alongside key and click sounds, quiet rules by app and by hour, and Mechvibes packs, for one payment. The full comparison, with more apps, is in <a href="/guides/best-keyboard-sound-apps-for-mac/">the keyboard sound apps for Mac compared</a>.</p>
+      <p class="specs-more"><strong>Pick Mechvibes or Thock</strong> if you want it free. <strong>Pick Klack</strong> if you want a simple app at a lower price, and a Mac that runs macOS 15. <strong>Pick Keyfeel</strong> if you want scroll ticks and trackpad haptics alongside key and click sounds, quiet rules by app and by hour, and Mechvibes packs, for one payment.</p>
     </section>
 
 <section class="faq-section" id="faq" aria-labelledby="faq-heading">
@@ -385,7 +389,7 @@
       <div class="faq-list" data-motion="stagger">
         <details class="faq-item">
           <summary>What does Keyfeel need to run?</summary>
-          <div class="faq-body">macOS 13 (Ventura) or later, on Apple silicon or Intel, and the macOS Input Monitoring permission. I tested version 1.5.3 on macOS 27.2 on October 16, 2026. Key, mouse-click and scroll sounds played.</div>
+          <div class="faq-body">macOS 13 (Ventura) or later, on Apple silicon or Intel, and the macOS Input Monitoring permission. The last test I have recorded was version 1.5.3 on macOS 27.2 on October 16, 2026: key, mouse-click and scroll sounds played. The current version is 1.11.0.</div>
         </details>
         <details class="faq-item">
           <summary>Does Keyfeel read what I type?</summary>
@@ -528,6 +532,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

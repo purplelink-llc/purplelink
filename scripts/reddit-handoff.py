@@ -37,9 +37,11 @@ URL_ID = re.compile(r"/comments/([a-z0-9]+)", re.I)
 # Older runs wrote "- Status: **HANDED TO BEN 2026-10-02**".
 STATUS = re.compile(r"^[-\s]*status:\s*\**(.+?)\**\s*$", re.M | re.I)
 FENCE = re.compile(r"^```[^\n]*\n(.*?)^```", re.M | re.S)
-# Link-shaped tokens in a reply, with or without a scheme ("getmuscleonglp.com/learn/x/").
+# Link-shaped tokens in a reply, with or without a scheme ("liftwhileyoulose.com/learn/x/").
 LINK_TOKEN = re.compile(r"(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#][^\s)\]]*)?", re.I)
-SITE_HOST = "getmuscleonglp.com"
+SITE_HOST = "liftwhileyoulose.com"
+# The old domain still serves the site; drafts written before the 2026-12-05 rename link it.
+SITE_HOSTS = (SITE_HOST, "getmuscleonglp.com")
 
 
 # ---------------------------------------------------------------- parse ----
@@ -47,13 +49,13 @@ SITE_HOST = "getmuscleonglp.com"
 def links_to_site(reply: str) -> bool:
     """True when the reply links the site, judged by each link's hostname.
 
-    A substring test would also match "getmuscleonglp.com.example.net" or a
+    A substring test would also match "liftwhileyoulose.com.example.net" or a
     path that merely contains the name, which mislabels the link badge.
     """
     for token in LINK_TOKEN.findall(reply):
         url = token if "://" in token else "https://" + token
         host = (urlsplit(url).hostname or "").lower()
-        if host == SITE_HOST or host.endswith("." + SITE_HOST):
+        if any(host == h or host.endswith("." + h) for h in SITE_HOSTS):
             return True
     return False
 

@@ -30,13 +30,6 @@
       "max_hours": 36
     },
     {
-      "key": "yt:aita",
-      "kind": "youtube",
-      "channel_id": "UCC9eXFnO7paaR-hnvVnHevQ",
-      "label": "YouTube AITA Story Reads (weekly)",
-      "max_hours": 216
-    },
-    {
       "key": "yt:pixelhearth",
       "kind": "youtube",
       "channel_id": "UC2epO3ZuPku8fabf9XO4wmw",

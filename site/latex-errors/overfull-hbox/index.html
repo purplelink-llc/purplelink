@@ -30,9 +30,7 @@
       "url": "https://purplelink.llc/latex-errors/overfull-hbox/",
       "mainEntityOfPage": "https://purplelink.llc/latex-errors/overfull-hbox/",
       "inLanguage": "en",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": {
         "@type": "Organization",
         "name": "Purplelink LLC",
@@ -177,14 +175,21 @@ for anyone who wants to rerun the analysis.
         <pre><code>\begin{tabular}{lll}
 Baseline &amp; Wikipedia and newswire articles collected before 2020 &amp; Reported by the original authors on the public test split \\</code></pre>
         <p><strong>After</strong></p>
-        <pre><code>\begin{tabular}{lp{4.5cm}p{5cm}}
+        <pre><code>\begin{tabular}{lp{4cm}p{4.5cm}}
 Baseline &amp; Wikipedia and newswire articles collected before 2020 &amp; Reported by the original authors on the public test split \\</code></pre>
+        <p>Add up the widths: the fixed columns, the first column and the space TeX puts around every column must fit inside the text block. With <code>p{4.5cm}</code> and <code>p{5cm}</code> the same table was still 12pt too wide.</p>
         <h3>3. A figure wider than the text block</h3>
-        <p><code>\includegraphics</code> uses the natural size of the image unless told otherwise. Scale it to the line width.</p>
+        <p><code>\includegraphics</code> uses the natural size of the image unless told otherwise. Scale it to the line width, and put it in a <code>figure</code> environment: loose in a paragraph, the first line is indented 15pt and a full-width image is still 15pt too wide.</p>
         <p><strong>Before</strong></p>
-        <pre><code>\includegraphics{wide-chart.pdf}</code></pre>
+        <pre><code>\begin{figure}
+\centering
+\includegraphics{wide-chart.pdf}
+\end{figure}</code></pre>
         <p><strong>After</strong></p>
-        <pre><code>\includegraphics[width=\linewidth]{wide-chart.pdf}</code></pre>
+        <pre><code>\begin{figure}
+\centering
+\includegraphics[width=\linewidth]{wide-chart.pdf}
+\end{figure}</code></pre>
         <h3>4. A word TeX cannot hyphenate</h3>
         <p>Code identifiers, words in <code>\texttt</code> and anything inside <code>\mbox</code> cannot be split. If such a word lands at the end of a line, TeX has to choose between a very loose line and an overfull one, and by default it picks overfull. Setting <code>\emergencystretch</code> lets it choose the loose line. Rewording the sentence so the word falls elsewhere works too.</p>
         <p><strong>Before</strong></p>
@@ -280,6 +285,7 @@ Baseline &amp; Wikipedia and newswire articles collected before 2020 &amp; Repor
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

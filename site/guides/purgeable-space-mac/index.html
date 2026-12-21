@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Purgeable space on a Mac: what it is and whether you can delete it</title>
+    <meta name="description" content="What purgeable space means on a Mac, where to see it, why you cannot remove it by hand, and why a nearly full disk should not count on it. Checked against Apple&#x27;s pages on December 14, 2026.">
+    <link rel="canonical" href="https://purplelink.llc/guides/purgeable-space-mac/">
+    <meta property="og:title" content="Purgeable space on a Mac: what it is and whether you can delete it">
+    <meta property="og:description" content="Purgeable space is storage macOS removes when it needs room. What Apple says, where to see it and what to do instead.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/purgeable-space-mac/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-purgeable-space-mac.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Purgeable space on a Mac: what it is and whether you can delete it">
+    <meta name="twitter:description" content="Purgeable space is storage macOS removes when it needs room. What Apple says, where to see it and what to do instead.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-purgeable-space-mac.jpg">
+    <meta name="twitter:image:alt" content="Purgeable space on a Mac: what it is and whether you can delete it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Purgeable space on a Mac: what it is and whether you can delete it",
+      "description": "What purgeable space means on a Mac, where to see it, why you cannot remove it by hand, and why a nearly full disk should not count on it. Checked against Apple's pages on December 14, 2026.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+      "datePublished": "2026-12-14",
+      "dateModified": "2026-12-14",
+      "image": "https://purplelink.llc/assets/og/cards/guides-purgeable-space-mac.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/purgeable-space-mac/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Purgeable space on a Mac",
+          "item": "https://purplelink.llc/guides/purgeable-space-mac/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is purgeable space free space?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Not quite. Apple's Disk Utility help says the available figure can include purgeable space, which macOS can free up when needed. Howard Oakley tested a nearly full disk and advises not to count on it, because macOS must first identify the space and then free it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I clear purgeable space myself?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Apple says no. Its Disk Utility help says you cannot manually remove files designated purgeable, but macOS removes them as space is required. I found no Apple instruction for forcing it."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why did my Mac run low on space when it showed purgeable space?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Purgeable space is a potential, not a guarantee. In Howard Oakley's test on a nearly full disk, Disk Utility reported only 22.3 MB purgeable against about 14.7 GB needed. His advice is to keep ample free space instead."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does Legroom clear purgeable space?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Legroom's page lists what it cleans: the folders and caches you choose, leftovers of apps you remove, large, old and duplicate files you select, and temporary files. Purgeable space is not on that list. It does show the space macOS says it can clear next to the free figure."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">How-to</p>
+        <h1 class="post-title">Purgeable space on a Mac: what it is and whether you can delete it</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-14">December 14, 2026</time></p>
+        <p class="post-lede">Purgeable space is storage macOS can reclaim when it needs room. It shows up in some free-space figures and not in others, and you cannot clear it yourself. Here is what Apple says and what to do when the disk is nearly full.</p>
+      </div>
+
+      <article class="post-body">
+        <p>I read the Apple pages and the test below on December 14, 2026. Where a page did not say something, I say so.</p>
+
+        <h2>The short answer</h2>
+        <p>Purgeable space is storage that macOS has marked as safe to remove when it needs room. Apple's Disk Utility help says you cannot manually remove files designated purgeable, and that macOS removes them as space is required. So you do not delete purgeable space. The useful question is whether you can rely on it, and one test on a nearly full disk advises against it.</p>
+
+        <h2>What counts as purgeable</h2>
+        <p>Apple describes it as "space that macOS can free up when needed by removing files from your computer." Its Mac help page on storage says that when space is needed, macOS also clears caches and logs that are safe to delete. A separate setting, Optimize Storage, can remove Apple TV movies and shows you have already watched and keep only recent email attachments on the Mac, again when storage space is needed. The Apple pages I read give no full list of what ends up in the purgeable figure, and I do not guess at one.</p>
+
+        <h2>Where to see it</h2>
+        <ol>
+          <li><strong>Disk Utility.</strong> Select the startup volume in the sidebar. Apple says the panel shows the total capacity and the available space, which can include purgeable space.</li>
+          <li><strong>Finder.</strong> Finder's available figure counts purgeable space as available, and some other tools do not. That is the usual reason two numbers for the same disk disagree. The guide on <a href="/guides/show-free-disk-space-mac-menu-bar/">showing free disk space in the menu bar</a> compares the views.</li>
+        </ol>
+
+        <h2>Can you delete it?</h2>
+        <p>No. Apple's wording is that you cannot manually remove the files that are designated purgeable, and that macOS removes them as space is required. I found no Apple instruction for forcing it, so I do not offer one. Apple's page on freeing up storage does describe one related step: starting your Mac in safe mode clears certain system caches, which are created again as needed. Apple presents that as a temporary way to free space, not as clearing the purgeable figure.</p>
+
+        <h2>Why not to count on it</h2>
+        <p>Howard Oakley tested what happens when a Mac's boot volume runs out of space, on macOS Tahoe 26.6.2 in a 100 GB virtual machine, and published it on September 7, 2026. The process that frees purgeable space, <code>deleted</code>, has to identify the space and then free it. In his test Disk Utility reported only 22.3 MB purgeable against about 14.7 GB needed. His advice is plain: "Even if there appears to be more substantial purgeable space available, don’t count on it." He recommends keeping ample free space in the container of your boot volume group.</p>
+        <p>That was one test in a virtual machine, so treat it as a warning and not a measurement of your Mac. It matches how Apple's page reads, though: purgeable space is something macOS can free, and it frees it when it decides it needs to.</p>
+
+        <h2>What to do when the disk is nearly full</h2>
+        <ol>
+          <li><strong>Count free space without the purgeable figure.</strong> That is the amount you can count on.</li>
+          <li><strong>Find the large items.</strong> Storage settings, a disk map or a list of the largest files will show where the space went. The guide on <a href="/guides/mac-storage-full-after-deleting-files/">storage that stays full after deleting files</a> has a read-only check for each common cause, including the Trash and local snapshots.</li>
+          <li><strong>Empty the Trash and move or remove what you no longer need.</strong> Leave system folders alone.</li>
+        </ol>
+
+        <h2>Where Legroom fits</h2>
+        <p>Legroom is a menu-bar app that shows free space on the startup disk and cleans the folders you choose. It is $9.99 once after a free 7-day trial, and I make it. Three things on its page bear on this question.</p>
+        <ul>
+          <li><strong>The menu-bar window.</strong> It shows the space available now and the space macOS says it can clear, beside the free figure on the startup disk. That second figure is the nearest match to Apple's purgeable space, so you can see how much of your headroom is something macOS may or may not reclaim.</li>
+          <li><strong>Space Map and Find Files.</strong> The Space Map draws where space went on the disk, and Find Files lists large, old and duplicate files. Both move things to the Trash only, and only what you select.</li>
+          <li><strong>The free space check.</strong> Since version 1.15.0, after you move items to the Trash from the Space Map, Legroom checks whether the free space came back and, if it did not, names likely reasons. Purgeable space is one of the four.</li>
+        </ul>
+        <p>Legroom does not clear purgeable space. Its page lists what it cleans, and that figure is not on the list. It also does not make your Mac faster, and it runs a command only for developer tools, after you confirm. Legroom's page has <a href="/legroom/">the details</a>.</p>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>December 14, 2026. Apple's pages show no revision dates, so treat the wording as of that day.</p>
+        <ul>
+          <li>Apple: <a href="https://support.apple.com/guide/disk-utility/get-detailed-information-about-a-disk-dskutl1005/mac" rel="noopener">Disk Utility, get detailed information about a disk</a>, <a href="https://support.apple.com/guide/mac-help/free-up-storage-space-sysp4ee93ca4/mac" rel="noopener">Optimize storage space on your Mac</a> and <a href="https://support.apple.com/en-us/102624" rel="noopener">Free up storage space on Mac</a> (published October 16, 2026).</li>
+          <li>Howard Oakley, <a href="https://eclecticlight.co/2026/09/07/what-happens-when-a-macs-boot-volumes-run-out-of-space/" rel="noopener">What happens when a Mac's boot volumes run out of space?</a>, September 7, 2026.</li>
+          <li>Legroom: <a href="/legroom/">its product page</a>.</li>
+        </ul>
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Is purgeable space free space?</summary><div class="faq-body">Not quite. Apple&#x27;s Disk Utility help says the available figure can include purgeable space, which macOS can free up when needed. Howard Oakley tested a nearly full disk and advises not to count on it, because macOS must first identify the space and then free it.</div></details>
+        <details><summary>Can I clear purgeable space myself?</summary><div class="faq-body">Apple says no. Its Disk Utility help says you cannot manually remove files designated purgeable, but macOS removes them as space is required. I found no Apple instruction for forcing it.</div></details>
+        <details><summary>Why did my Mac run low on space when it showed purgeable space?</summary><div class="faq-body">Purgeable space is a potential, not a guarantee. In Howard Oakley&#x27;s test on a nearly full disk, Disk Utility reported only 22.3 MB purgeable against about 14.7 GB needed. His advice is to keep ample free space instead.</div></details>
+        <details><summary>Does Legroom clear purgeable space?</summary><div class="faq-body">No. Legroom&#x27;s page lists what it cleans: the folders and caches you choose, leftovers of apps you remove, large, old and duplicate files you select, and temporary files. Purgeable space is not on that list. It does show the space macOS says it can clear next to the free figure.</div></details>
+      </section>
+
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of this guide</p>
+        <h2>Free space in your menu bar, and a check when it does not come back</h2>
+        <p>Legroom shows how much free space your Mac has, warns you before the disk fills, and tells you why space did not return after a delete. It is $9.99 once after a free 7-day trial.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/legroom/" data-track="guide_sub_click" data-track-meta="guides:purgeable-space-mac:end-page">See Legroom</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. <a href="/privacy/">Privacy Policy</a></p>
+      </section>
+
+      <nav class="tool-related" aria-label="Related tools and guides">
+        <h2>Related tools and guides</h2>
+        <ul>
+          <li><a href="/guides/mac-storage-full-after-deleting-files/">Mac storage still full after deleting files</a></li>
+          <li><a href="/guides/show-free-disk-space-mac-menu-bar/">Show free disk space in the Mac menu bar</a></li>
+          <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac?</a></li>
+          <li><a href="/legroom/">Legroom, free space in the menu bar and cleaning you approve</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

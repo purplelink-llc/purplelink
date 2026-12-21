@@ -61,6 +61,93 @@
     return stats.total >= 6 && stats.dark >= MIN_DARK_FRACTION && stats.light <= MAX_LIGHT_FRACTION;
   }
 
+  /* A word drawn on the page leaves ink: pixels that differ from the colour around them. A word under a box of any
+     colour, or drawn in the page colour, leaves none. Colour is compared in RGB, because yellow or blue ink on white
+     has nearly the same luma as the paper. Returns the share of pixels that differ from the area's dominant colour. */
+  var INK_DISTANCE = 60;
+  var MAX_INK_FRACTION = 0.01;
+  var MIN_INK_PIXELS = 30;
+  function inkStats(data, width, height, rect) {
+    var x0 = Math.max(0, Math.floor(rect.x0)), y0 = Math.max(0, Math.floor(rect.y0));
+    var x1 = Math.min(width, Math.ceil(rect.x1)), y1 = Math.min(height, Math.ceil(rect.y1));
+    var bins = {}, best = null, bestN = 0, total = 0, x, y, i, k;
+    for (y = y0; y < y1; y++) {
+      for (x = x0; x < x1; x++) {
+        i = (y * width + x) * 4;
+        k = (data[i] >> 3) * 1024 + (data[i + 1] >> 3) * 32 + (data[i + 2] >> 3);
+        var b = bins[k] || (bins[k] = { n: 0, r: 0, g: 0, b: 0 });
+        b.n++; b.r += data[i]; b.g += data[i + 1]; b.b += data[i + 2];
+        if (b.n > bestN) { bestN = b.n; best = b; }
+        total++;
+      }
+    }
+    if (!total) return { total: 0, ink: 0 };
+    var r = best.r / best.n, g = best.g / best.n, bl = best.b / best.n, ink = 0, lim = INK_DISTANCE * INK_DISTANCE;
+    for (y = y0; y < y1; y++) {
+      for (x = x0; x < x1; x++) {
+        i = (y * width + x) * 4;
+        var dr = data[i] - r, dg = data[i + 1] - g, db = data[i + 2] - bl;
+        if (dr * dr + dg * dg + db * db > lim) ink++;
+      }
+    }
+    return { total: total, ink: ink / total };
+  }
+
+  /* A word with no ink where it sits cannot be seen, though it can still be selected and copied. Only words with three
+     or more letters or digits count: punctuation and one- or two-letter words can sit outside the sampled band. */
+  function isUnseen(stats, text) {
+    var letters = (String(text).match(/[\p{L}\p{N}]/gu) || []).length;
+    return stats.total >= MIN_INK_PIXELS && letters >= 3 && stats.ink <= MAX_INK_FRACTION;
+  }
+
+  /* When most words on a page show no ink, the page probably did not draw (a font pdf.js could not load), so its
+     findings are not trusted. */
+  function pageUnverified(words, unseen) {
+    return words >= 10 && unseen / words > 0.5;
+  }
+
+  /* A word whose box lies mostly outside the drawn page cannot be seen, but it is still in the file. This is how a
+     page cropped to hide part of it (the CropBox) leaks: the cropped-off text can be selected, copied and searched.
+     Text placed past the page edge is the same case. rect is in canvas pixels. */
+  function isOffPage(rect, width, height) {
+    var w = rect.x1 - rect.x0, h = rect.y1 - rect.y0;
+    if (!(w > 0) || !(h > 0)) return false;
+    var iw = Math.max(0, Math.min(width, rect.x1) - Math.max(0, rect.x0));
+    var ih = Math.max(0, Math.min(height, rect.y1) - Math.max(0, rect.y0));
+    return (iw * ih) / (w * h) < 0.5;
+  }
+
+  /* The text a page draws outside its visible area. pdf.js leaves such text out of getTextContent, but the operator
+     list still draws it (clipped), so a run of drawn text whose letters never appear in the page's visible text was
+     drawn off the page: cropped off, or placed past the edge. Letters only, lower case and NFKC, so spacing,
+     ligatures and line breaks do not matter. Runs of fewer than 6 letters are left out. runs: strings from the
+     operator list; visible: the getTextContent strings. Returns the runs, trimmed. */
+  function letterKey(s) {
+    return String(s).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  }
+  /* A place made of fewer than 6 letters and digits is left out: journals and PDF tools put tiny markers such as
+     "10B" on their pages, and an SSN or a name is longer. */
+  function longEnough(text) {
+    return letterKey(text).length >= 6;
+  }
+  function outsideRuns(runs, visible) {
+    var seen = letterKey(visible.join(""));
+    var out = [];
+    runs.forEach(function (r) {
+      var k = letterKey(r);
+      if (k.length >= 6 && seen.indexOf(k) === -1) out.push(String(r).replace(/\s+/g, " ").trim());
+    });
+    return out;
+  }
+
+  /* Text under 2 points (about 0.7 mm) cannot be read on the page or in print but copies like any other text. Words
+     of three or more letters or digits only, as in isUnseen. sizePt is the font size in PDF points. */
+  var TINY_PT = 2;
+  function isTiny(sizePt, text) {
+    var letters = (String(text).match(/[\p{L}\p{N}]/gu) || []).length;
+    return sizePt > 0 && sizePt < TINY_PT && letters >= 3;
+  }
+
   /* words: in reading order, each { text, hidden, y, size }. Joins neighbouring hidden words on one line. */
   function groupPlaces(words) {
     var places = [];
@@ -98,8 +185,15 @@
     maskSnippet: maskSnippet,
     regionStats: regionStats,
     isCovered: isCovered,
+    inkStats: inkStats,
+    isUnseen: isUnseen,
+    pageUnverified: pageUnverified,
     groupPlaces: groupPlaces,
     rectsOverlap: rectsOverlap,
+    isOffPage: isOffPage,
+    isTiny: isTiny,
+    outsideRuns: outsideRuns,
+    longEnough: longEnough,
     classifyPage: classifyPage
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

@@ -1,0 +1,69 @@
+/* arXiv LaTeX Cleaner. External file so the strict CSP permits it. Colors come from the shared tokens. */
+.ac-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.ac-app [hidden] { display: none; }
+.btn.ac-small { padding: 8px 16px; font-size: 0.9rem; min-height: 40px; }
+
+.ac-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; gap: 10px; min-width: 0; margin: 0; }
+.ac-box > label, .ac-field label, .ac-opts legend { font-weight: 600; font-size: 0.95rem; }
+.ac-opts legend { padding: 0 6px; }
+.ac-input, .ac-field input {
+  width: 100%; box-sizing: border-box; font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace); font-size: 0.88rem; line-height: 1.5;
+  padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 10px; background: var(--bg); color: var(--ink);
+}
+.ac-input { min-height: 10rem; resize: vertical; }
+.ac-input:focus-visible, .ac-field input:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
+.ac-field { display: grid; gap: 6px; }
+.ac-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.95rem; }
+.ac-check input { margin-top: 0.3em; accent-color: var(--purple); }
+.ac-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ac-hint, .ac-note { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.ac-summary { margin: 0; font-weight: 600; }
+.ac-status { margin: 0; min-height: 1.4em; font-weight: 600; }
+.ac-status.is-busy::after {
+  content: ""; display: inline-block; width: 0.9em; height: 0.9em; margin-left: 0.5em; vertical-align: -0.1em;
+  border: 2px solid var(--line); border-top-color: var(--purple); border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) { .ac-status.is-busy::after { animation: ac-spin 0.8s linear infinite; } }
+@keyframes ac-spin { to { transform: rotate(360deg); } }
+
+.ac-drop {
+  border: 2px dashed var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; background: var(--panel);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center;
+}
+.ac-drop:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ac-drop.is-over { border-color: var(--purple); background: var(--purple-xlight); }
+.ac-drop-label { font-size: 1.1rem; cursor: pointer; }
+.ac-drop input[type="file"] { font: inherit; max-width: 100%; min-width: 0; }
+
+.ac-results { display: grid; gap: 12px; min-width: 0; }
+.ac-results:focus { outline: none; }
+.ac-results h2, .ac-box h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
+.ac-notes { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 0.92rem; }
+.ac-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.ac-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.ac-table th, .ac-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ac-table tbody tr:last-child td { border-bottom: 0; }
+.ac-table th { font-weight: 600; color: var(--muted); background: var(--panel); }
+.ac-table input { accent-color: var(--purple); width: 1.1em; height: 1.1em; }
+.ac-path { font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace); overflow-wrap: anywhere; }
+.ac-size { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+.ac-table tr.is-removed .ac-path label { text-decoration: line-through; color: var(--muted); }
+
+.ac-sources { max-width: 820px; margin: 32px auto; padding: 0 24px; }
+.ac-sources h2 { font-family: var(--font-display); margin-bottom: 8px; }
+.ac-list-plain { padding-left: 1.2em; display: grid; gap: 10px; margin: 0; }
+.ac-list-plain li { overflow-wrap: anywhere; }
+.ac-src { display: block; color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+.tool-howto a, .tool-faq a, .ac-sources a { color: var(--purple); }
+
+/* Narrow screens: one file per block, path on the first line, size and reason under it. */
+@media (max-width: 640px) {
+  .ac-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ac-table, .ac-table tbody { display: block; }
+  .ac-table tr { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .ac-table tbody tr:last-child { border-bottom: 0; }
+  .ac-table td { padding: 0; border: 0; }
+  .ac-table td:first-child { grid-row: span 3; padding-top: 2px; }
+  .ac-size, .ac-why { grid-column: 2; font-size: 0.85rem; }
+  .ac-why { color: var(--muted); }
+}

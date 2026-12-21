@@ -1,0 +1,99 @@
+{
+ "id": "howto-bates-numbering-mac",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Add Bates numbers to a PDF on Mac (Preview has no Bates tool)",
+ "short_title": "Preview cannot add Bates numbers to a PDF",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://forums.macrumors.com/threads/pdf-expert-for-mac-any-good.1956732/"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -c -i bates | sed 's/^/Bates strings: /'",
+    "output": "Bates strings: 0"
+   },
+   {
+    "cmd": "plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -o '\"[^\"]*Page Number[^\"]*\"' | sort -u",
+    "output": "\"Go to Page Number\""
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-17 on the Mac mini (macOS 27.2.1) under /bin/zsh with PATH /usr/bin:/bin:/usr/sbin, re-run the same way by scripts/howto_gate.py. Run 1 reads Preview 11.0's own English strings (Localizable.loctable): no string contains 'Bates'; none of Preview's 55 .loctable files has one either (searched 2026-12-17). Run 2: the only Preview string with 'Page Number' in it is 'Go to Page Number', a navigation command. The video says Preview has no Bates or page-number tool, not that the Mac cannot do it. Sources: the topic bank's Apple Community thread (discussions-jp-prz.apple.com/thread/255460252) answered 502 and the discussions.apple.com threads redirect to support.apple.com for automated fetches (checked 2026-12-17), so a MacRumors thread where a Mac user says the non-Acrobat PDF app they tried lacks Bates stamping, which they need in their workflow, replaces it; it answered 200 on 2026-12-17. ModernPaper: the live page https://purplelink.llc/modernpaper/ (read 2026-12-17) says it can 'add page numbers, Bates numbers and watermarks'; the 1.1.0 release notes say 'Add page numbers, including Bates numbering'. The page does not name the menu path; the steps scene names it from ModernPaper's source (Sources/Recto/AppDelegate.swift, the Pages menu item 'Add Page Numbers…'; Sources/RectoPDF/PageNumbers.swift, the style list ends with 'Bates (ABC000001)'). Pictures: the screen was locked at run time (CGSSessionScreenIsLocked true, loginwindow frontmost), so no new background window captures were possible. before.jpg is the real background window capture (screencapture -l) of a throwaway llc.purplelink.modernpaper.howtocap.handtest copy of ModernPaper 1.1.0 showing the invented roof proposal.pdf before numbering, taken for howto-add-page-numbers-pdf-mac on 2026-12-08; pages.jpg is the real ModernPaper 1.1.0 window capture of the invented sample paper on the live page (site/assets/modernpaper-screens/pages-1920.webp), cropped to 1800x1012 from the top. No Bates-numbered result is shown, because none of ModernPaper's launch options writes a Bates-numbered file (its --qpdf-check numbers pages in the 'Page N of M' style only); the app scene states only the page's claim. No fixtures were needed: both runs read files macOS ships."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Bates numbers",
+   "title": "Preview has no Bates tool",
+   "sub": "Not for page numbers either.",
+   "narration": "You need Bates numbers on a set of PDFs before they go out. Preview has no tool for that.",
+   "img": "video/assets/howto/modernpaper/bates-numbering-mac/before.jpg"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ plutil -extract en json -o - Localizable.loctable | grep -c -i bates",
+    "Bates strings: 0"
+   ],
+   "narration": "Search Preview's own menu words for Bates. There are none. No menu, no button, no setting."
+  },
+  {
+   "type": "cause",
+   "text": "A Bates number is a prefix and a zero-padded number on every page. Preview can only add a text box by hand.",
+   "narration": "A Bates number is a prefix, such as a case code, then a number padded with zeros, on every page. In Preview that means a text box on each page, typed by hand, and one typo breaks the sequence."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "Choose Pages > Add Page Numbers",
+    "Pick Bates, then save"
+   ],
+   "ui": "Set the prefix and the number of digits.",
+   "narration": "Open the PDF in ModernPaper, open the Pages menu and choose Add Page Numbers. Pick the Bates style, set your prefix and the number of digits, and save."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Add page numbers, Bates numbers and watermarks. Runs on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/bates-numbering-mac/pages.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. It adds Bates numbers, page numbers and watermarks, and it runs on your Mac with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No Bates?",
+   "before": "Bates strings: 0",
+   "after": "Pick Bates, then save"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Bates numbers\nin Preview?",
+   "lines": [
+    "Bates strings: 0"
+   ],
+   "hl": "Bates strings: 0"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Add Bates numbers to a PDF",
+   "img": "video/assets/howto/modernpaper/bates-numbering-mac/pages.jpg",
+   "zoom": 1.3,
+   "pos": "50% 20%"
+  }
+ }
+}

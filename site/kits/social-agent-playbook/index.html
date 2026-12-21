@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#19141d">
+    <meta name="robots" content="noindex, follow">
+    <title>The Agent Posting Playbook: agent-run social posting with a human in charge</title>
+    <meta name="description" content="A playbook and starter files for running social posting with an AI agent while a human stays in charge: approval queue, guards, link tags, an experiment ledger. $39 one time.">
+    <link rel="canonical" href="https://purplelink.llc/kits/social-agent-playbook/">
+    <meta property="og:title" content="The Agent Posting Playbook">
+    <meta property="og:description" content="A playbook and starter files for running social posting with an AI agent while a human stays in charge: approval queue, guards, link tags, an experiment ledger. $39 one time.">
+    <meta property="og:type" content="product">
+    <meta property="og:url" content="https://purplelink.llc/kits/social-agent-playbook/">
+    <meta property="og:image" content="https://purplelink.llc/kits/assets/social-cover.png">
+    <meta property="og:image:width" content="1240">
+    <meta property="og:image:height" content="1754">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="The Agent Posting Playbook">
+    <meta name="twitter:description" content="A playbook and starter files for running social posting with an AI agent while a human stays in charge: approval queue, guards, link tags, an experiment ledger. $39 one time.">
+    <meta name="twitter:image" content="https://purplelink.llc/kits/assets/social-cover.png">
+    <meta name="twitter:image:alt" content="The Agent Posting Playbook, cover page">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org", "@type": "Product",
+      "name": "The Agent Posting Playbook",
+      "image": "https://purplelink.llc/kits/assets/social-cover.png",
+      "description": "An 8-page playbook and starter files (Python, standard library) for running social posting with an AI agent while a human stays in charge: approval queue, guards, link tags and an experiment ledger.",
+      "brand": { "@type": "Brand", "name": "Purplelink LLC" },
+      "offers": { "@type": "Offer", "price": "39", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://purplelink.llc/kits/social-agent-playbook/",
+        "shippingDetails": { "@type": "OfferShippingDetails", "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "USD" }, "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "US" }, "deliveryTime": { "@type": "ShippingDeliveryTime", "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "d" }, "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "d" } } },
+        "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 14, "returnFees": "https://schema.org/FreeReturn", "refundType": "https://schema.org/FullRefund" } }
+    }
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/buddy-chat/loader.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/" aria-current="page">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/kits/">&larr; All kits</a>
+
+      <div class="kit-product">
+        <aside class="kit-cover-lg">
+          <img src="/kits/assets/social-cover.png" alt="The Agent Posting Playbook, cover page" width="420" height="594">
+          <div class="kit-product-buy" id="buy">
+            <span class="kit-price">$39</span>
+            <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="kit-social">Get the playbook for $39</button>
+            <p class="kit-buy-meta">One-time. An 8-page PDF plus starter files. Instant download. Secure checkout via Stripe. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase and it is refunded.</p>
+            <p class="tool-status" id="checkout-status" aria-live="polite"></p>
+          </div>
+        </aside>
+
+        <div class="kit-detail">
+          <p class="eyebrow">Agent posting kit</p>
+          <h1>The Agent Posting Playbook</h1>
+          <p class="kit-lede">Since 2026-10-18 an AI agent has run the daily posting for Purplelink's company accounts, with one rule: nothing goes out without a rule I set or a yes from me. This is the playbook for that setup, plus the starter files for the part that keeps it safe.</p>
+
+          <p>Schedulers such as Buffer and Publer already schedule posts, and Postiz is free to self-host. This is not another scheduler. It covers the control layer around an agent: who approved a post, which accounts it may touch, what happens when a publish half-fails, and how you tell one post's clicks from another's.</p>
+
+          <div class="kit-note"><strong>What it is not:</strong> it will not grow your audience. In the 55 days from 2026-10-18 to 2026-12-14, the four networks I tracked sent 1,773 clicks to my site in total. The setup is built for safety and routine, not reach. The starter files contain no posting code for any network and make no network calls.</div>
+
+          <h2>What the playbook covers</h2>
+          <h3>An approval queue that cannot be faked</h3>
+          <p>An approval is a hash of what would go out. Edit the post afterwards and the approval is gone. Only one command writes it, so a draft marked approved by hand never posts.</p>
+          <h3>Standing approvals, with limits</h3>
+          <p>How to say yes once to one narrow class of post, with a daily cap, a list of allowed link hosts and a list of things that always need you. In the last 60 days of my own log, 136 approvals were under a written rule and 173 were my own yes.</p>
+          <h3>Guards</h3>
+          <p>Check which account is signed in before posting and refuse on a mismatch. Never retry a publish that might have gone through. One file pauses everything.</p>
+          <h3>Tags and tests</h3>
+          <p>One unique tracking tag per post per network, refused if reused, and an experiment ledger that will not take a test without a scale rule, a kill rule and a review date.</p>
+          <h3>Mistakes I made</h3>
+          <p>A customer email that went out twice, a crawler that counted ten fake downloads, a test that touched real data, a token that lapses, and a delete that ran with an empty variable. What each cost and what stops it now.</p>
+
+          <h2>What is in the box</h2>
+          <ul>
+            <li>The playbook, an 8-page typeset PDF.</li>
+            <li>Starter files in Python (standard library only): the queue, guards, link tags, ledger and a dry-run adapter, about 520 lines, with 16 tests that run in temporary folders.</li>
+            <li>A policy template and a standing-rule example you fill in.</li>
+            <li>Three skill files for Claude Code: draft in your voice, vet before queueing, weekly review.</li>
+          </ul>
+
+          <h2>How you use it</h2>
+          <ol class="kit-steps">
+            <li>Run the tests to confirm the files work on your machine.</li>
+            <li>Fill in the policy: who may approve, one standing approval (or none), what always needs you.</li>
+            <li>Draft, tag, lint and approve one post yourself, then read the item file.</li>
+            <li>Write one adapter for one network, starting from the dry-run class, and run it in dry run.</li>
+            <li>Post once to a test account, then create the pause file and confirm the next run refuses.</li>
+            <li>Add a ledger row before you scale anything.</li>
+          </ol>
+          <p>Plan on an afternoon. You connect your own networks: the kit does not include posting code, tokens or anyone's queue.</p>
+
+          <h2>Who it is not for</h2>
+          <p>If you want a dashboard you never maintain, buy a scheduler. If you want more reach, this will not provide it. Networks change their rules and tokens expire, so check each network's current automation policy before you connect it. The kit is delivered as is and is not legal advice.</p>
+
+          <div class="kit-cta-row"><a class="btn btn-primary" href="#buy">Get the playbook for $39</a><a class="btn" href="/kits/">Compare all kits</a></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/tools/paper-review/paid-tool-landing.js" defer></script>
+    <script src="/analytics.js" defer></script>
+  </body>
+</html>

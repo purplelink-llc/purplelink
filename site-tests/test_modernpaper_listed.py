@@ -42,14 +42,15 @@ class ModernPaperListed(unittest.TestCase):
 
     def test_software_version_matches_page(self):
         html, g = self._graph()
-        self.assertEqual(g["SoftwareApplication"]["softwareVersion"], "1.1.0")
+        self.assertEqual(g["SoftwareApplication"]["softwareVersion"], "1.3.0")
         self.assertIn("ModernPaper 1.1.0", html)
 
     def test_faq_json_ld_mirrors_visible_faq(self):
         html, g = self._graph()
         questions = g["FAQPage"]["mainEntity"]
         self.assertGreaterEqual(len(questions), 6)
-        visible = re.findall(r"<summary>(.*?)</summary>", html)
+        faq = html.split('id="faq"', 1)[1].split("</section>", 1)[0]
+        visible = re.findall(r"<summary>(.*?)</summary>", faq)
         self.assertEqual([q["name"] for q in questions], visible)
         for q in questions:
             self.assertIn(q["acceptedAnswer"]["text"].replace("&", "&amp;"), html)
@@ -57,7 +58,7 @@ class ModernPaperListed(unittest.TestCase):
     def test_llms_status_line(self):
         txt = (SITE / "llms.txt").read_text(encoding="utf-8")
         section = txt.split("### ModernPaper (macOS)")[1].split("###")[0]
-        self.assertIn("**Status:** Shipping, version 1.1.0", section)
+        self.assertIn("**Status:** Shipping, version 1.3.0", section)
 
 
 if __name__ == "__main__":

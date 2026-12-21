@@ -213,18 +213,20 @@ _READY_NAMES = {
     "citation-gap": "Citation Gap report",
     "anonymity-check": "Anonymity Check",
     "journal-check": "Journal check",
-    "cover-letter": "cover letter draft",
+    "cover-letter": "cover letter checklist",
     "revision-review": "Revision Review",
     "response-review": "Response to Reviewers check",
     "response-draft": "response letter draft",
     "resume-review": "Resume Review",
+    "prose-review": "Wording Review",
+    "prose-review-long": "Wording Review",
 }
 _LINK = 'style="color: #6d28d9;"'
 _READY_NEXT = {
     "paper-review": (
         f'Next, if you need it: <a href="https://purplelink.llc/tools/citation-gap/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Citation Gap Analysis</a> '
         f'($3) lists prior work a reviewer may expect you to cite, and <a href="https://purplelink.llc/tools/cover-letter/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Cover Letter</a> '
-        '($2) drafts the letter from your abstract. When the reviews come back, '
+        '($2) gives a checklist and outline for the letter you write. When the reviews come back, '
         f'<a href="https://purplelink.llc/tools/paper-review/revision/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Revision Review</a> '
         f'($5) and <a href="https://purplelink.llc/tools/response-review/?utm_source=email&amp;utm_campaign=ready" {_LINK}>Response Review</a> '
         '($12) are the next two steps of the '
@@ -298,8 +300,8 @@ def build_report_attachment(
 
 
 _READY_DELETION = (
-    "The manuscript and the online copy are deleted 30 minutes after you "
-    "first open the result, or after 24 hours."
+    "The manuscript and the online copy are deleted within about a day after "
+    "you first open the result, or within 48 hours if you never do."
 )
 
 
@@ -323,8 +325,8 @@ def html_review_ready(
     else:
         retention = (
             "Open it within 24 hours and save a copy when the page loads. The result "
-            "is deleted from our server 30 minutes after you first open it, or after "
-            "24 hours if you never do."
+            "is deleted from our server within about a day after you first open it, or "
+            "within 48 hours if you never do."
         )
     name = _READY_NAMES.get(product, "result")
     refund_amount = f"${amount_cents / 100:.2f}".rstrip("0").rstrip(".")
@@ -705,7 +707,7 @@ def html_lifecycle_mtx_before_submit(*, unsubscribe_url: str, **_ignored) -> str
     review ($14) adds AI reviewers on methods, statistics and data integrity,
     a table pairing your central claims with the evidence offered for them,
     and quotes of the passages it questions. Results in minutes; the
-    manuscript is deleted 30 minutes after you first open the result.</li>
+    manuscript is deleted within about a day after you first open the result.</li>
   </ol>
   <p>
     <a href="https://purplelink.llc/tools/paper-review/?utm_source=email&amp;utm_campaign=mtx-d21"
@@ -763,12 +765,25 @@ def html_lifecycle_decision_reminder(*, manuscript_title: str = "", unsubscribe_
 _DEADLINE_REASON = "because you asked for one reminder before a deadline on purplelink.llc. This is the only one."
 
 
+def _deadline_heading(days_left) -> tuple[str, str]:
+    """Heading and timing phrase for a deadline reminder. A deadline closer than a week at sign-up is
+    sent on the next sweep, so the email must not say a week is left (2026-12-09 audit)."""
+    if days_left is None or days_left >= 7:
+        return "A week to go", "a week ahead"
+    if days_left <= 0:
+        return "Deadline today", "before the deadline"
+    if days_left == 1:
+        return "One day to go", "before the deadline"
+    return "%d days to go" % days_left, "before the deadline"
+
+
 def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: str = "submission",
-                                 unsubscribe_url: str, **_ignored) -> str:
+                                 unsubscribe_url: str, days_left: int | None = None, **_ignored) -> str:
     """Sent a week before a deadline someone entered on the submission checklist,
     a template page, or (kind="resubmission") the response letter template."""
     if kind == "resubmission":
-        return _html_resubmission_week(venue=venue, deadline=deadline, unsubscribe_url=unsubscribe_url)
+        return _html_resubmission_week(venue=venue, deadline=deadline, unsubscribe_url=unsubscribe_url,
+                                       days_left=days_left)
     where = _html.escape((venue or "").strip()[:80])
     when = _html.escape((deadline or "").strip()[:40])
     if where and when:
@@ -777,11 +792,12 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
         lead = "Your submission is due on %s." % when
     else:
         lead = "Your submission deadline is about a week away."
+    heading, ahead = _deadline_heading(days_left)
     utm = "utm_source=email&amp;utm_campaign=deadline"
     return f"""
 <div style="{_EMAIL_BASE_CSS}">
-  <h2 style="color: #6d28d9;">A week to go</h2>
-  <p>{lead} You asked for one email a week ahead, while there is still time
+  <h2 style="color: #6d28d9;">{heading}</h2>
+  <p>{lead} You asked for one email {ahead}, while there is still time
   to fix what a reviewer would catch.</p>
   <ol style="padding-left: 20px;">
     <li><strong>Go through the checklist.</strong> The
@@ -793,7 +809,7 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
     <li><strong>Get a read before a reviewer does.</strong> Paper Review ($14)
     has seven AI reviewers read the manuscript for methods, statistics and
     claims the data do not support, and checks every reference against
-    CrossRef. It takes a few minutes, which leaves the week for fixing.</li>
+    CrossRef. It takes a few minutes, which leaves the time for fixing.</li>
   </ol>
   <p>
     <a href="https://purplelink.llc/tools/paper-review/?{utm}"
@@ -811,7 +827,7 @@ def html_lifecycle_deadline_week(*, venue: str = "", deadline: str = "", kind: s
 """
 
 
-def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str) -> str:
+def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str, days_left: int | None = None) -> str:
     where = _html.escape((venue or "").strip()[:80])
     when = _html.escape((deadline or "").strip()[:40])
     if where and when:
@@ -820,11 +836,12 @@ def _html_resubmission_week(*, venue: str, deadline: str, unsubscribe_url: str) 
         lead = "Your revision is due on %s." % when
     else:
         lead = "Your resubmission deadline is about a week away."
+    heading, ahead = _deadline_heading(days_left)
     utm = "utm_source=email&amp;utm_campaign=resubmit"
     return f"""
 <div style="{_EMAIL_BASE_CSS}">
-  <h2 style="color: #6d28d9;">A week to go</h2>
-  <p>{lead} You asked for one email a week ahead, while there is still time
+  <h2 style="color: #6d28d9;">{heading}</h2>
+  <p>{lead} You asked for one email {ahead}, while there is still time
   to make sure every comment has an answer.</p>
   <ol style="padding-left: 20px;">
     <li><strong>Every comment, answered.</strong> The free

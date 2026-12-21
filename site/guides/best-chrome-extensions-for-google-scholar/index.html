@@ -27,10 +27,10 @@
           "@type": "Article",
           "headline": "Best Chrome extensions for Google Scholar (2026)",
           "description": "An honest comparison of the Chrome extensions researchers use with Google Scholar, including what each one cannot do.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-04",
-          "dateModified": "2026-10-16",
+          "dateModified": "2026-12-16",
           "image": "https://purplelink.llc/assets/og/scholar-utility-belt.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/best-chrome-extensions-for-google-scholar/"
         },
@@ -118,7 +118,6 @@
     <link rel="stylesheet" href="/motion.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
   <body>
@@ -152,7 +151,7 @@
 
         <h2>What you want an extension to do</h2>
         <p>Google Scholar is good at finding papers and thin on everything around them. A result shows a title, authors, a venue string, a citation count and maybe a PDF link. It does not say whether the venue is any good, whether the paper was retracted, whether you can read it through your library, or what later papers said about it. Extensions fill six gaps. <strong>Venue context</strong> is a badge or quartile beside each result. <strong>Citation and author metrics</strong> and <strong>full text</strong> (a legal copy or a library link) come next. <strong>Saving and exporting</strong> sends references to a reference manager. <strong>Trust signals</strong> cover retractions, how later papers cite it and public comments. <strong>Finding more</strong> means related papers and alerts.</p>
-        <p>Scholar already does some of this. Its help page describes email alerts from any search (the envelope icon, no Google account needed) and a private library with your own labels. It also describes Cite export to BibTeX, EndNote, RefMan and RefWorks. Try those first, then add extensions for what is still missing.</p>
+        <p>Scholar already does some of this. Its help page describes email alerts from any search (the envelope icon, no Google account needed) and a private library with your own labels. It also describes Cite export to BibTeX, EndNote, RefMan and RefWorks. Try those first, then add extensions for what is still missing. If you only need one journal's rank, <a href="/guides/journal-rankings-in-google-scholar/">the guide to journal rankings in Google Scholar</a> shows how to look it up on each list by hand.</p>
 
         <h2>The shortlist</h2>
         <ol>
@@ -207,7 +206,7 @@
         <p><strong>Cost:</strong> The connector and the Zotero software are free. Zotero's storage page lists 300 MB of free file storage, then plans from $20 a year for 2 GB. <strong>Platform:</strong> Chrome, Firefox, Edge and Safari, plus the Zotero desktop app. <strong>Store listing:</strong> version 5.0.217, updated October 1, 2026, about 8,000,000 users, 4.0 from 2.5K ratings.</p>
         <p>It detects a paper on the page and saves the reference to your library in one click, with the PDF if one is available. Zotero's documentation lists Google Scholar among supported sites and describes a two-step route for several papers: star them in Scholar, then select and export them from My Library. The store label says the developer will not collect or use your data.</p>
         <p>Zotero also checks for retractions. Under a 2019 partnership with Retraction Watch it flags retracted items in your library and warns when you cite one. At that announcement it covered items with a DOI or PubMed ID, about three quarters of the database. Crossref made the database open in September 2023.</p>
-        <p><strong>What it's good at:</strong> capture for a mature, free reference manager that also writes your citations. <strong>What it lacks:</strong> it adds nothing to the Scholar page and needs the desktop app. <strong>Pick it if</strong> you want a reference manager and have none. For BibTeX, see <a href="/guides/convert-references-bibtex-ris-endnote/">converting between BibTeX, RIS and EndNote</a>.</p>
+        <p><strong>What it's good at:</strong> capture for a mature, free reference manager that also writes your citations. <strong>What it lacks:</strong> it adds nothing to the Scholar page and needs the desktop app. <strong>Pick it if</strong> you want a reference manager and have none. For BibTeX, see <a href="/tools/reference-converter/">converting between BibTeX, RIS and EndNote</a>.</p>
 
         <h2>Paperpile extension</h2>
         <p><strong>Cost:</strong> The extension is free but needs a Paperpile account. Paperpile's pricing page lists annual billing only, a 30-day trial and a 50% academic discount. I could not reconcile the figures I read there, so check the price yourself. <strong>Platform:</strong> Chrome. <strong>Store listing:</strong> version 1.5.1188, updated September 28, 2026, about 300,000 users, 4.6 from 194 ratings.</p>
@@ -281,7 +280,7 @@
           <li><strong>A venue is not a verdict on the paper.</strong> Top-ranked journals publish weak papers and obscure venues publish strong ones. Rankings help you decide what to read first.</li>
           <li><strong>Lists disagree.</strong> ABDC, ABS, FT50, CORE and SJR rank by different rules and cover different fields, so a paper can be A* on one and unlisted on another. Pick a list your field uses.</li>
           <li><strong>Retraction data is incomplete.</strong> Tools built on the Retraction Watch database share its gaps, and a very recent retraction may not be in a bundled copy. Check the publisher's page before you cite anything important.</li>
-          <li><strong>Extensions read the pages they run on.</strong> One limited to Scholar sees less than one that runs on every site. My extension's manifest limits it to Google Scholar pages, the public lookup services and extensionpay.com. Open each listing's privacy tab and compare.</li>
+          <li><strong>Extensions read the pages they run on.</strong> One limited to Scholar sees less than one that runs on every site. By default my extension's manifest limits it to Google Scholar pages, the public lookup services and extensionpay.com. An optional all-sites permission, which you grant yourself, lets it fetch publisher pages for hover summaries and Copy BibTeX. Open each listing's privacy tab and compare.</li>
           <li><strong>Several extensions can crowd one page.</strong> I have not tested combinations. Start with two or three and remove what you do not use.</li>
         </ul>
 
@@ -329,6 +328,7 @@
         <ul>
           <li><a href="/guides/best-academic-record-tracking-software/">Best software for tracking your research record</a>, for keeping publications, citations and submissions in one place.</li>
           <li><a href="/guides/track-academic-cv-tenure-case/">How to track your academic CV and tenure case</a>.</li>
+          <li><a href="/guides/track-paper-views-downloads-citations/">How to track your paper's views, downloads and citations</a>, outside Google Scholar too.</li>
           <li><a href="/guides/catch-ai-hallucinated-citations/">Catch AI-hallucinated citations</a> before you submit.</li>
           <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editor for Mac</a>, for writing the paper once you have found the sources.</li>
           <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a> and <a href="/guides/">all guides</a>.</li>
@@ -384,6 +384,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

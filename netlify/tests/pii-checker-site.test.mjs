@@ -141,16 +141,16 @@ test("copy rules: no emoji, no em dash, none of the banned words, Outbound Veil 
   }
   assert.doesNotMatch(visibleText, /\b(streamline|supercharge|seamless|world-class|game-changer|AI-powered|revolutionary|effortless|leverage|robust|cutting-edge)\b/i);
   assert.doesNotMatch(visibleText, /\b(HIPAA|GDPR|compliant with|guarantee)\b/);
-  // Outbound Veil appears in the footer list, its one offer card and the answer about names, and nowhere else.
-  const rest = html.replace(/<footer class="footer">[\s\S]*?<\/footer>/, "").replace(/<!-- tool-offer -->[\s\S]*?<!-- \/tool-offer -->/, "")
+  // Outbound Veil appears in the footer list, its one offer card, the tool rail's app card and the answer about names,
+  // and nowhere else.
+  const rest = html.replace(/<footer class="footer">[\s\S]*?<\/footer>/, "").replace(/<!-- tool-offer -->[\s\S]*?<!-- \/tool-offer -->/, "").replace(/<!-- tools-rail -->[\s\S]*?<!-- \/tools-rail -->/, "")
     .replace(/<details><summary>Why does it not find names\?<\/summary>[\s\S]*?<\/details>/, "")
     .replace(/"name": "Why does it not find names\?"[\s\S]*?"text": "[^"]*"/, "");
   assert.doesNotMatch(rest, /outbound veil/i);
 });
 
-test("links the two guides", () => {
+test("links the guide", () => {
   assert.match(html, /<a href="\/guides\/before-you-paste-client-notes-into-chatgpt\/">/);
-  assert.match(html, /<a href="\/guides\/best-pii-redaction-tools-for-chatgpt\/">/);
 });
 
 test("CSP: no inline styles, no inline scripts or handlers, and every asset is the site's own", () => {

@@ -1,0 +1,328 @@
+{
+  "page": "site/guides/3d-printing-robot-parts/index.html",
+  "about": "Facts the 3D printing for home robots guide shows, and how the weekly check re-reads each one (python3 scripts/robotics_guide_check.py --manifest scripts/data/print_robotics_guide_sources.json). 'shown' must appear verbatim in the page's Last checked table (site-tests enforce it). Kinds: pypi, github_release, github_tag, page_contains (the source must still contain 'expect'), manual (re-read by hand; the script only checks the link).",
+  "items": [
+    {
+      "id": "so101-material",
+      "label": "SO-101 print material",
+      "shown": "PLA+, 15% infill",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md",
+      "expect": "PLA+",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "so101-gauges",
+      "label": "SO-ARM100 gauges",
+      "shown": "Servo and Lego gauges",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md",
+      "expect": "Gauge_tight_1.STL",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "sts3215-stall",
+      "label": "STS3215 7.4 V stall torque",
+      "shown": "16.5 kg·cm at 6 V",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md",
+      "expect": "16.5kg.cm",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "sts3215-temp",
+      "label": "STS3215 operating range",
+      "shown": "Up to 60 °C",
+      "kind": "manual",
+      "url": "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "compliant-gripper",
+      "label": "SO-101 compliant gripper",
+      "shown": "TPU 95A",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/Optional/Compliant_Gripper/README.md",
+      "expect": "95A",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "lekiwi-print-time",
+      "label": "LeKiwi print time",
+      "shown": "About 34 hours",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/SIGRobotics-UIUC/LeKiwi/main/3DPrinting.md",
+      "expect": "34 hours",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "lekiwi-bom",
+      "label": "LeKiwi parts",
+      "shown": "$482 and $499",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/SIGRobotics-UIUC/LeKiwi/main/BOM.md",
+      "expect": "482",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "xlerobot-cost",
+      "label": "XLeRobot parts",
+      "shown": "About $660",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/Vector-Wangel/XLeRobot/main/README.md",
+      "expect": "660",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "so101-bom",
+      "label": "SO-101 parts, pair",
+      "shown": "$229.88",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md",
+      "expect": "229.88",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "bhl-cost",
+      "label": "Berkeley Humanoid Lite",
+      "shown": "Under $5,000",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/HybridRobotics/berkeley-humanoid-lite/main/README.md",
+      "expect": "sub-$5,000",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "bhl-licence",
+      "label": "Berkeley Humanoid Lite assets",
+      "shown": "CC BY-SA 4.0",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/HybridRobotics/berkeley-humanoid-lite/main/README.md",
+      "expect": "Attribution-ShareAlike 4.0",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "toddlerbot-licence",
+      "label": "ToddlerBot design licence",
+      "shown": "CC BY-NC-SA",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/hshi74/toddlerbot/main/README.md",
+      "expect": "CC%20BY--NC--SA",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "openarm-price",
+      "label": "OpenArm, bimanual",
+      "shown": "$6,500",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/enactic/openarm/main/README.md",
+      "expect": "6,500",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "openarm-hw-licence",
+      "label": "OpenArm hardware licence",
+      "shown": "CERN-OHL-S-2.0",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/enactic/openarm_hardware/main/README.md",
+      "expect": "Strongly Reciprocal",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "asimov-kit",
+      "label": "Asimov 1 kit",
+      "shown": "$20,000",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/asimovinc/asimov-1/main/README.md",
+      "expect": "20,000",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "reachy-mini",
+      "label": "Reachy Mini kits",
+      "shown": "$399 and $499",
+      "kind": "page_contains",
+      "url": "https://www.pollen-robotics.com/reachy-mini/",
+      "expect": "399",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "p2s-spec",
+      "label": "Bambu Lab P2S nozzle",
+      "shown": "Hardened steel, 0.4 mm",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/s7/default/2d1a01cd2dca425eb071ccc28c26c9fa/spec.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "p2s-volume",
+      "label": "Bambu Lab P2S volume",
+      "shown": "256 mm cube",
+      "kind": "manual",
+      "url": "https://us.store.bambulab.com/products/p2s",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "tds-pla",
+      "label": "PLA Basic HDT",
+      "shown": "57 °C",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "tds-petg",
+      "label": "PETG Basic HDT",
+      "shown": "71 °C",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "tds-petg-cf",
+      "label": "PETG-CF HDT",
+      "shown": "74 °C",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/626e4f424bf345ae965ad0ddfcaf2459.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "tds-abs",
+      "label": "ABS HDT",
+      "shown": "87 °C",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/s7/default/23b4cf2b83d5470bb96d19970b5f3ae8/Bambu_ABS_Technical_Data_Sheet_V3.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "tds-asa",
+      "label": "ASA HDT",
+      "shown": "100 °C",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/ad7b08230c164e72856cffbe06bb7dc9.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "tds-paht-cf",
+      "label": "PAHT-CF HDT",
+      "shown": "194 °C",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/7166b20bc68f4c87b32c972b856eeb4b.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "tds-tpu",
+      "label": "TPU 95A HF tensile",
+      "shown": "27 / 22 MPa",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/58df32731eab4c90a7dac9b12e13ba88.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "pla-heat",
+      "label": "Bambu PLA heat note",
+      "shown": "Not above about 50 °C",
+      "kind": "page_contains",
+      "url": "https://wiki.bambulab.com/en/general/filament-guide-material-table",
+      "expect": "about 50",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "insert-temp",
+      "label": "Heat-set insert iron",
+      "shown": "10 to 15 °C over print temp",
+      "kind": "manual",
+      "url": "https://www.ruthex.de/en/products/ruthex-m2-m3-m4-m5-gewindeeinsatze-sortimentskasten-lotspitzen-set-70-100-50-50-stuck-gewindebuchsen-aus-messing",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "tds-pla-modulus",
+      "label": "PLA Basic bending modulus",
+      "shown": "2,750 MPa",
+      "kind": "manual",
+      "url": "https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "prusa-insert",
+      "label": "Prusa insert iron",
+      "shown": "10 to 20 °C over print temp",
+      "kind": "manual",
+      "url": "https://www.prusa3d.com/en/product/heat-set-inserts-m3-standard-100-pcs/",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "odri-ratio",
+      "label": "ODRI actuator reduction",
+      "shown": "9:1",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/open-dynamic-robot-initiative/open_robot_actuator_hardware/master/mechanics/actuator_module_v1/README.md",
+      "expect": "9:1",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "leap-licence",
+      "label": "LEAP Hand LICENSE file",
+      "shown": "CC BY-NC 4.0",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/leap-hand/LEAP_Hand_API/main/LICENSE",
+      "expect": "NonCommercial 4.0",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "onshape-to-robot",
+      "label": "onshape-to-robot",
+      "shown": "1.11.0",
+      "kind": "pypi",
+      "package": "onshape-to-robot",
+      "url": "https://pypi.org/project/onshape-to-robot/",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "robotcad",
+      "label": "RobotCAD",
+      "shown": "12.11.1",
+      "kind": "github_release",
+      "repo": "drfenixion/freecad.robotcad",
+      "url": "https://github.com/drfenixion/freecad.robotcad/releases",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "phobos",
+      "label": "Phobos",
+      "shown": "2.0.2",
+      "kind": "github_release",
+      "repo": "dfki-ric/phobos",
+      "url": "https://github.com/dfki-ric/phobos/releases",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "sw2urdf",
+      "label": "SolidWorks URDF exporter",
+      "shown": "1.6.1",
+      "kind": "github_release",
+      "repo": "ros/solidworks_urdf_exporter",
+      "url": "https://github.com/ros/solidworks_urdf_exporter/releases",
+      "checked": "2026-12-18"
+    },
+    {
+      "id": "onshape-free",
+      "label": "Onshape free plan",
+      "shown": "Public documents only",
+      "kind": "manual",
+      "url": "https://www.onshape.com/en/pricing",
+      "checked": "2026-12-18"
+    }
+  ],
+  "watch": {
+    "repos": [
+      "TheRobotStudio/SO-ARM100",
+      "Vector-Wangel/XLeRobot",
+      "HybridRobotics/berkeley-humanoid-lite",
+      "hshi74/toddlerbot",
+      "Rhoban/onshape-to-robot",
+      "drfenixion/freecad.robotcad",
+      "enactic/openarm",
+      "asimovinc/asimov-1"
+    ]
+  }
+}

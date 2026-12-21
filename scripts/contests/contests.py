@@ -30,6 +30,7 @@ never in the repo; template: scripts/contests/answers.example.json), pages/<id>.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import datetime as dt
 import difflib
@@ -557,6 +558,25 @@ BLOCK_MARKERS = re.compile(r"(just a moment|checking your browser|enable javascr
 ACTION_URL = re.compile(r"(unsubscribe|confirm|verify|token=|login|signin|sign-in|/account|checkout|/cart)", re.I)
 
 
+# A page with less text than this after tags are stripped is usually built by scripts; Jina Reader renders it.
+JS_SHELL_CHARS = 400
+
+
+def reader_text(url: str) -> str:
+    """The page as text through Jina Reader (scripts/free_ai), or "" when unavailable. Used only for pages built by
+    scripts and for PDFs, never to get past a 401/403/429 or a bot check: a site that blocks us stays blocked."""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "free_ai"))
+        import free_ai
+        text = free_ai.read(url, purpose="contest rules page", public=True) or ""
+    except Exception:  # noqa: BLE001 - the reader is optional; the scan carries on without it
+        return ""
+    finally:
+        with contextlib.suppress(ValueError):
+            sys.path.remove(str(Path(__file__).resolve().parents[1] / "free_ai"))
+    return html_to_text(text) if "<" in text[:200] else text.strip()
+
+
 def fetch(url: str, timeout: int = 20, opener=None) -> dict:
     """{status: ok|blocked|error|skipped, text, code, why}. https only, no cross-site redirects, one request per host
     per second, one retry. URLs that act (unsubscribe, confirm, sign-in, checkout) are never fetched."""
@@ -578,12 +598,19 @@ def fetch(url: str, timeout: int = 20, opener=None) -> dict:
                 ctype = r.headers.get("Content-Type", "")
                 body = r.read(MAX_BYTES + 1)
                 if "pdf" in ctype:
+                    text = reader_text(url)
+                    if text:
+                        return {"status": "ok", "text": text, "code": r.status, "why": "pdf read by Jina Reader"}
                     return {"status": "error", "text": "", "code": r.status, "why": "pdf (not read; open it by hand)"}
                 if len(body) > MAX_BYTES:
                     return {"status": "error", "text": "", "code": r.status, "why": "page too large"}
                 text = html_to_text(body.decode("utf-8", errors="replace"))
                 if len(text) < 1500 and BLOCK_MARKERS.search(text):
                     return {"status": "blocked", "text": "", "code": r.status, "why": "bot check"}
+                if len(text) < JS_SHELL_CHARS:
+                    rendered = reader_text(url)
+                    if rendered and len(rendered) > len(text):
+                        return {"status": "ok", "text": rendered, "code": r.status, "why": "script-built page read by Jina Reader"}
                 return {"status": "ok", "text": text, "code": r.status}
         except urllib.error.HTTPError as e:
             if e.code in (401, 403, 429, 503):
@@ -1168,7 +1195,11 @@ def lint_draft(p: dict, rec: dict) -> list:
         if n > cap:
             problems.append(f"an answer is {n} words, over {cap}: {block.strip().splitlines()[0][:40]}")
     ans = load_answers(p, rec.get("product", ""))
-    known = " ".join([" ".join(map(str, ans.values())), " ".join(str(v) for v in rec.values() if isinstance(v, (str, int, float)))])
+    # File paths (entry_dir and the like) are not facts: their digits, often from a random temp name, must not vouch for a
+    # number in the draft.
+    facts = [v for k, v in rec.items() if isinstance(v, (str, int, float))
+             and not k.endswith(("_dir", "_path", "_file")) and not (isinstance(v, str) and v.startswith(("/", "~")))]
+    known = " ".join([" ".join(map(str, ans.values())), " ".join(str(v) for v in facts)])
     known_nums = set(re.findall(r"\d+(?:[.,]\d+)?", known))
     body = re.sub(r"Voice pass:.*", "", text)
     for num in sorted(set(re.findall(r"\d+(?:[.,]\d+)?", body)) - known_nums):
