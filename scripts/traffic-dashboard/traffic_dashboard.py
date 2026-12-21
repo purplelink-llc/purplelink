@@ -561,6 +561,97 @@ def fetch_vitae_downloads_blobs() -> dict | None:
         return None
 
 
+# Vitae download bursts (2026-12-20, Ben: "merge bursts"). The counter adds one per GET, so one visitor's download
+# that repeats (3 or 4 GETs 15 to 18 s apart, under rotating addresses as iCloud Private Relay gives) or a re-download
+# counted 3 to 6 times: Dec 18 and 19 read 16 for about 4 or 5 people. The per-request events (ev:<day>:<ts>-<id>,
+# kept since 2026-10-25) are merged into downloads: a counted GET within VITAE_BURST_S of the previous counted GET, or
+# from the same daily visitor hash within VITAE_SAME_VISITOR_S of that visitor's last one, is the same download.
+VITAE_BURST_S = 60
+VITAE_SAME_VISITOR_S = 3600
+VITAE_EVENTS_CACHE = OUT_DIR / "vitae-events-cache.json"   # events never change once written, so each is read once
+
+
+def vitae_downloads_merged(events: list[dict]) -> tuple[dict[str, int], dict[str, int]]:
+    """({UTC day: downloads after merging}, {UTC day: counted GETs}) from vitae-download events. Only counted
+    events (non-crawler, not our own address) take part; a merged download is dated by its first GET."""
+    out: dict[str, int] = {}
+    raw: dict[str, int] = {}
+    last_ts = None
+    last_by_vid: dict[str, int] = {}
+    for e in sorted((e for e in events if e.get("counted") and isinstance(e.get("ts"), (int, float))), key=lambda e: e["ts"]):
+        ts, vid = int(e["ts"]), e.get("vid") or ""
+        day = dt.datetime.fromtimestamp(ts / 1000, dt.timezone.utc).date().isoformat()
+        raw[day] = raw.get(day, 0) + 1
+        burst = last_ts is not None and ts - last_ts <= VITAE_BURST_S * 1000
+        again = bool(vid) and vid in last_by_vid and ts - last_by_vid[vid] <= VITAE_SAME_VISITOR_S * 1000
+        if not (burst or again):
+            out[day] = out.get(day, 0) + 1
+        last_ts = ts
+        if vid:
+            last_by_vid[vid] = ts
+    return out, raw
+
+
+def fetch_vitae_events() -> list[dict] | None:
+    """Every ev: event in the vitae-stats store, read through a local cache (an event is written once and never
+    changed). None when the store cannot be listed."""
+    try:
+        token = _netlify_token()
+        if not token:
+            raise OSError("no Netlify CLI token")
+        base = f"https://api.netlify.com/api/v1/blobs/{PURPLELINK_SITE_ID}/site:vitae-stats"
+        hdr = {"Authorization": f"Bearer {token}", "User-Agent": "purplelink-traffic-dashboard"}
+
+        def get(url: str) -> bytes:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=TIMEOUT,
+                                        context=_ssl_context()) as r:
+                return r.read()
+        keys, cursor = [], None
+        while True:
+            q = f"{base}?prefix=ev:" + (f"&cursor={urllib.parse.quote(cursor)}" if cursor else "")
+            listing = json.loads(get(q).decode("utf-8"))
+            keys += [b["key"] for b in listing.get("blobs", [])]
+            cursor = listing.get("next_cursor")
+            if not cursor:
+                break
+        try:
+            cache = json.loads(VITAE_EVENTS_CACHE.read_text())
+        except (OSError, ValueError):
+            cache = {}
+        for k in keys:
+            if k not in cache:
+                cache[k] = json.loads(get(f"{base}/{urllib.parse.quote(k, safe=':')}").decode("utf-8"))
+        cache = {k: v for k, v in cache.items() if k in set(keys)}
+        try:
+            VITAE_EVENTS_CACHE.write_text(json.dumps(cache, separators=(",", ":")))
+        except OSError:
+            pass
+        return list(cache.values())
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        print(f"  ! Vitae download events unavailable, raw counts kept: {str(exc)[:80]}", file=sys.stderr)
+        return None
+
+
+def vitae_merge_into(by_day: dict[str, int], events: list[dict] | None) -> tuple[dict[str, int], int]:
+    """(by_day with merged counts from the first full day of events on, GETs merged away there). Days before the
+    events start keep the counter's raw figure."""
+    if not events:
+        return dict(by_day), 0
+    merged, raw = vitae_downloads_merged(events)
+    first = min((dt.datetime.fromtimestamp(int(e["ts"]) / 1000, dt.timezone.utc).date() for e in events
+                 if isinstance(e.get("ts"), (int, float))), default=None)
+    if first is None:
+        return dict(by_day), 0
+    start = (first + dt.timedelta(days=1)).isoformat()
+    out = {d: n for d, n in by_day.items() if d < start}
+    removed = 0
+    for d in sorted(set(by_day) | set(raw)):
+        if d >= start:
+            out[d] = merged.get(d, 0)
+            removed += raw.get(d, 0) - merged.get(d, 0)
+    return out, removed
+
+
 def fetch_wallpaper_downloads_blobs() -> dict | None:
     """{"downloads": {file: lifetime}, "byDay": {date: n}} from the wallpaper-stats store, which
     netlify/functions/wallpaper-download.mjs fills (non-crawler GETs only), or None on failure."""
@@ -1128,7 +1219,7 @@ def _asc_sales_day(token: str, cfg: dict[str, str], day: str) -> dict | None:
     })
     status, body = _asc_get(token, f"/v1/salesReports?{q}", accept="application/a-gzip")
     out = {"downloads": 0, "desktopDownloads": 0, "redownloads": 0, "updates": 0, "proUnits": 0,
-           "proPromo": 0, "proRefunds": 0, "proceeds": {}, "countries": {}, "empty": False}
+           "proPromo": 0, "proRefunds": 0, "proceeds": {}, "countries": {}, "empty": False, "otherApps": {}}
     if status == 404:
         out["empty"] = True
         return out
@@ -1138,8 +1229,11 @@ def _asc_sales_day(token: str, cfg: dict[str, str], day: str) -> dict | None:
     app_id, sku = cfg["ASC_APP_ID"], cfg.get("ASC_APP_SKU", "com.globepin.app")
     for row in csv.DictReader(io.StringIO(gzip.decompress(body).decode("utf-8")), delimiter="\t"):
         # App rows carry the app's own identifier; a Pro purchase row carries
-        # the app's SKU as Parent Identifier instead. Keep both, drop the rest.
+        # the app's SKU as Parent Identifier instead. Keep both for GlobePin;
+        # every other app on the account goes to otherApps (2026-12-21: a
+        # RubbleFront sale on 12-19 was dropped here and never reached revenue).
         if row.get("Apple Identifier", "") != app_id and row.get("Parent Identifier", "") != sku:
+            _asc_other_app_row(out["otherApps"], row)
             continue
         ptype = row.get("Product Type Identifier", "")
         units = int(float(row.get("Units") or 0))
@@ -1179,6 +1273,57 @@ def _asc_sales_day(token: str, cfg: dict[str, str], day: str) -> dict | None:
             out["proceeds"][cur] = round(out["proceeds"].get(cur, 0.0)
                                          + float(row.get("Developer Proceeds") or 0) * units, 2)
     return out
+
+
+def _asc_kind(ptype: str) -> str:
+    """Apple's product type identifier as download / redownload / update / iap. iOS types are 1, 1F, 1T, 1E..
+    (download), 3.. (redownload), 7.. (update); Mac App Store types put an F first (F1, F3, F7); in-app purchases
+    are IA* on iOS and FI* on the Mac."""
+    if ptype.startswith("IA") or ptype.startswith("FI"):
+        return "iap"
+    return {"1": "download", "3": "redownload", "7": "update"}.get(ptype.lstrip("F")[:1], "other")
+
+
+def _asc_other_app_row(apps: dict, row: dict) -> None:
+    """Add one sales-report row for an app other than GlobePin to apps, keyed by the app's SKU (an in-app purchase
+    row names its app only by Parent Identifier, which is that SKU). Paid downloads and in-app purchases carry
+    Developer Proceeds; free rows carry 0. A refund is negative units with negative proceeds."""
+    kind = _asc_kind(row.get("Product Type Identifier", ""))
+    parent = (row.get("Parent Identifier") or "").strip()
+    key = parent if kind == "iap" and parent else (row.get("SKU") or row.get("Apple Identifier") or "?").strip()
+    a = apps.setdefault(key, {"title": "", "appleId": "", "downloads": 0, "redownloads": 0, "updates": 0,
+                              "paidUnits": 0, "iapUnits": 0, "promo": 0, "refunds": 0, "proceeds": {}})
+    if kind != "iap":
+        a["title"] = a["title"] or (row.get("Title") or "").strip()
+        a["appleId"] = a["appleId"] or (row.get("Apple Identifier") or "").strip()
+    units = int(float(row.get("Units") or 0))
+    per_unit = float(row.get("Developer Proceeds") or 0)
+    if kind in ("download", "redownload", "update"):
+        a[kind + "s"] += units
+    if per_unit == 0 and kind != "iap":
+        return
+    if (row.get("Promo Code") or "").strip():
+        a["promo"] += units
+        return
+    if units < 0:
+        a["refunds"] += -units
+    elif kind == "iap":
+        a["iapUnits"] += units
+    else:
+        a["paidUnits"] += units
+    cur = (row.get("Currency of Proceeds") or "").strip() or "?"
+    a["proceeds"][cur] = round(a["proceeds"].get(cur, 0.0) + per_unit * units, 2)
+
+
+def appstore_other_label(sku: str, rec: dict, appstore: dict | None) -> str:
+    """The name to show for another app: the title Apple gave on any day, else the SKU."""
+    return rec.get("title") or ((appstore or {}).get("otherTitles") or {}).get(sku) or sku
+
+
+def appstore_day_usd(v: dict) -> float:
+    """USD proceeds of one archived day, GlobePin Pro and every other app on the account together."""
+    return (v.get("proceeds") or {}).get("USD", 0.0) + sum(
+        (o.get("proceeds") or {}).get("USD", 0.0) for o in (v.get("otherApps") or {}).values())
 
 
 def _asc_analytics(token: str, cfg: dict[str, str], prior: dict) -> dict:
@@ -1273,14 +1418,14 @@ def fetch_appstore(cfg: dict[str, str], prior: dict | None) -> dict | None:
     launch = dt.date.fromisoformat(cfg.get("ASC_APP_LAUNCH", "2026-09-03"))
     # Days parsed before the 2026-10-01 fix lack desktopDownloads and are read
     # again once, so start from launch while any such day is on file.
-    stale = any("desktopDownloads" not in v for v in days.values())
+    stale = any("desktopDownloads" not in v or "otherApps" not in v for v in days.values())
     start = launch if stale else max(launch, today - dt.timedelta(days=FETCH_DAYS))
     relook = today - dt.timedelta(days=ASC_RELOOK_DAYS)
     fetched = 0
     d = start
     while d < today:                       # today's report does not exist until tomorrow
         key = d.isoformat()
-        if key not in days or d >= relook or "desktopDownloads" not in days[key]:
+        if key not in days or d >= relook or "desktopDownloads" not in days[key] or "otherApps" not in days[key]:
             try:
                 rec = _asc_sales_day(token, cfg, key)
             except RuntimeError as exc:
@@ -1295,9 +1440,15 @@ def fetch_appstore(cfg: dict[str, str], prior: dict | None) -> dict | None:
     except RuntimeError as exc:
         print(f"  ! {exc}", file=sys.stderr)
         analytics = prior.get("analytics", {"reports": {}, "headers": {}, "note": "unavailable this run"})
+    titles = dict(prior.get("otherTitles") or {})
+    for v in days.values():
+        for k, o in (v.get("otherApps") or {}).items():
+            if o.get("title"):
+                titles[k] = o["title"]
     return {
         "label": cfg.get("ASC_APP_LABEL", "App"),
         "appId": cfg["ASC_APP_ID"],
+        "otherTitles": titles,
         "launch": launch.isoformat(),
         "days": days,
         "analytics": analytics,
@@ -3459,7 +3610,7 @@ PRODUCT_LABELS = {
     "sheet-jobmarket": "Job market tracker (sheet)",
     "sheet-grantpipeline": "Grant pipeline tracker (sheet)", "sheet-reviewmatrix": "Screening matrix (sheet)",
     "sheet-bundle": "Researcher sheet bundle", "sheet-other": "Spreadsheet (unmatched listing)",
-    "photo-print": "Photo print (Etsy)", "live-scholar": "Live Citation Dashboard",
+    "photo-print": "Photo print (Etsy)", "shower-hanger": "Glass shower head holder (Etsy)", "live-scholar": "Live Citation Dashboard",
     "live-funding": "Live Funding Feed", "tracker-sheet": "GLP-1 tracker (sheet)",
 }
 
@@ -3679,10 +3830,29 @@ def appstore_summary(app: dict | None) -> dict | None:
         dl7 = window(7)["downloads"]
         funnel = {"days": len(recent), "impressions": imps, "pageViews": views, "downloads": dl7,
                   "conversion": (dl7 / views * 100) if views else None, "dims": agg}
-    return {"label": app.get("label", "App"), "w7": window(7), "w30": window(30), "allTime": all_time,
+    others = appstore_others_summary(app)
+    return {"label": app.get("label", "App"), "w7": window(7), "w30": window(30), "allTime": all_time, "others": others,
             "proceeds": proceeds, "spark": spark, "funnel": funnel, "analyticsNote": an.get("note", ""),
             "countries": dict(sorted(countries.items(), key=lambda kv: -kv[1])[:5]),
             "latestDay": max(days) if days else None, "launch": app.get("launch")}
+
+
+def appstore_others_summary(app: dict | None) -> list[dict]:
+    """Every App Store app on the account other than GlobePin: downloads in the last 30 days, and paid downloads,
+    in-app purchases and USD proceeds since the archive starts. Biggest earner first."""
+    days = (app or {}).get("days", {})
+    lo = (dt.date.today() - dt.timedelta(days=30)).isoformat()
+    acc: dict[str, dict] = {}
+    for d, v in days.items():
+        for sku, o in (v.get("otherApps") or {}).items():
+            a = acc.setdefault(sku, {"title": appstore_other_label(sku, o, app), "downloads30": 0, "paidUnits": 0,
+                                     "iapUnits": 0, "refunds": 0, "usd": 0.0})
+            if d >= lo:
+                a["downloads30"] += o.get("downloads", 0)
+            for k in ("paidUnits", "iapUnits", "refunds"):
+                a[k] += o.get(k, 0)
+            a["usd"] = round(a["usd"] + (o.get("proceeds") or {}).get("USD", 0.0), 2)
+    return sorted(acc.values(), key=lambda a: (-a["usd"], -a["downloads30"], a["title"]))
 
 
 def appstore_block(app: dict | None) -> str:
@@ -3731,6 +3901,11 @@ def appstore_block(app: dict | None) -> str:
   {sparkline(sm['spark'], 'downloads')}
   {("<div class='sales-split'>" + "".join(f"<span class='sales-chip'><b>{html.escape(c)}</b> <span>{n} download{'' if n == 1 else 's'}</span></span>" for c, n in sm['countries'].items()) + "</div>") if sm['countries'] else ''}
   {funnel_html}
+  {("<h3>Other apps on the account</h3><div class='sales-split'>" + "".join(
+      f"<span class='sales-chip'><b>{html.escape(o['title'])}</b> <span>{o['downloads30']:,} download{'' if o['downloads30'] == 1 else 's'} in 30d"
+      + (f" · {o['paidUnits']} paid" if o['paidUnits'] else '') + (f" · {o['iapUnits']} in-app" if o['iapUnits'] else '')
+      + (f" · {o['refunds']} refunded" if o['refunds'] else '') + (f" · ${o['usd']:,.2f} proceeds" if o['usd'] else '')
+      + "</span></span>" for o in sm['others']) + "</div>") if sm.get('others') else ''}
   <p class="sales-foot">Sales &amp; Trends lag one day (latest: {html.escape(sm['latestDay'] or '—')}); a day with no report is shown as 0. Proceeds are after Apple's commission.</p>
 </section>"""
 
@@ -4072,15 +4247,26 @@ PRODUCT_GROUPS = [
     ("Spreadsheets", "oklch(70% 0.12 280)"),
     ("Subscriptions", "oklch(76% 0.13 165)"),
     ("Photo prints (Etsy)", "oklch(74% 0.10 20)"),
+    ("Shower head holder (Etsy)", "oklch(72% 0.09 200)"),
     ("MuscleOnGLP", "oklch(72% 0.15 35)"),
     ("GlobePin Pro", "var(--good)"),
+    ("RubbleFront", "oklch(68% 0.16 55)"),
+    ("Other App Store apps", "oklch(70% 0.08 250)"),
 ]
+
+
+def appstore_group(title: str) -> str:
+    """The product group (PRODUCT_GROUPS, PROFIT_LINES) for an App Store app other than GlobePin."""
+    names = {g for g, _c in PRODUCT_GROUPS}
+    return title if title in names and title != "GlobePin Pro" else "Other App Store apps"
 
 
 def product_group(row: dict) -> str:
     product, site = row.get("product", ""), row.get("site", "")
     if product == "photo-print":
         return "Photo prints (Etsy)"
+    if product == "shower-hanger":
+        return "Shower head holder (Etsy)"
     if site == "muscleonglp":
         return "MuscleOnGLP"
     if product == "moderntex":
@@ -4219,6 +4405,9 @@ def marketplace_product(market: str, title: str) -> tuple[str, str]:
     for kw, product, site in SHEET_KEYWORDS:
         if kw in t:
             return product, site
+    # The shop also sells the glass shower head holder; it is not a photo print (dashboard review 2026-12-21)
+    if market == "etsy" and "shower head" in t:
+        return "shower-hanger", "purplelink"
     if market == "etsy":
         return "photo-print", "purplelink"
     return "sheet-other", "purplelink"
@@ -4821,6 +5010,17 @@ def appstore_events(before: dict, after: dict) -> list[dict]:
                 events.append({"kind": kind, "count": n, "day": day,
                                "proceeds": (v.get("proceeds") or {}).get("USD", 0.0)
                                - (old.get("proceeds") or {}).get("USD", 0.0)})
+        # Other apps. A day read for the first time (the one-off backfill) is not news, so only days that were
+        # already on file with otherApps, or are new, can raise an event.
+        if old and "otherApps" not in old:
+            continue
+        for sku, o in sorted((v.get("otherApps") or {}).items()):
+            was = (old.get("otherApps") or {}).get(sku, {})
+            n = (o.get("paidUnits", 0) + o.get("iapUnits", 0)) - (was.get("paidUnits", 0) + was.get("iapUnits", 0))
+            if n > 0:
+                events.append({"kind": "appstore-sale", "count": n, "day": day, "app": o.get("title") or sku,
+                               "proceeds": (o.get("proceeds") or {}).get("USD", 0.0)
+                               - (was.get("proceeds") or {}).get("USD", 0.0)})
     return events
 
 
@@ -4852,6 +5052,8 @@ def _event_text(e: dict) -> str:
         return f"GlobePin Pro promo code redeemed ×{e['count']} ({e['day']})"
     if e["kind"] == "globepin-refund":
         return f"GlobePin Pro refunded ×{e['count']} ({e['day']})"
+    if e["kind"] == "appstore-sale":
+        return f"{e['app']} sold ×{e['count']} on the App Store ({e['day']}, ${e['proceeds']:,.2f} proceeds)"
     if e["kind"] == "subs":
         if e["field"] == "mrr":
             return f"MRR {money(e['from'])} → {money(e['to'])}"
@@ -4876,7 +5078,7 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
 
     def app_sum(field: str, a: str, b: str = "9999") -> float:
         if field == "proceeds":
-            return sum((v.get("proceeds") or {}).get("USD", 0.0) for d, v in app_days.items() if a <= d < b)
+            return sum(appstore_day_usd(v) for d, v in app_days.items() if a <= d < b)
         return sum(v.get(field, 0) for d, v in app_days.items() if a <= d < b)
 
     # --- overview: last 28 days vs the 28 before -------------------------------
@@ -4917,6 +5119,9 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
         wk = (dd - dt.timedelta(days=dd.weekday())).isoformat()
         if wk in weekly:
             weekly[wk]["GlobePin Pro"] += (v.get("proceeds") or {}).get("USD", 0.0)
+            for sku, o in (v.get("otherApps") or {}).items():
+                g = appstore_group(appstore_other_label(sku, o, history.get("appstore")))
+                weekly[wk][g] += (o.get("proceeds") or {}).get("USD", 0.0)
 
     # --- conversion ------------------------------------------------------------
     site_hist = history.get("sites", {}).get("purplelink", {})
@@ -5362,8 +5567,8 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Subscriptions", "MuscleOnGLP",
-                "GlobePin", "Company"]
+PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
+                "GlobePin", "RubbleFront", "Other App Store apps", "Company"]
 
 
 def load_costs() -> list[dict]:
@@ -5394,6 +5599,13 @@ def profit_view(history: dict, manual_ads: dict, days: int = PROFIT_DAYS) -> dic
     gp = lines["GlobePin"]
     gp["revenue"] += sum((v.get("proceeds") or {}).get("USD", 0.0) for d, v in app_days.items() if d >= lo)
     gp["orders"] += int(sum(v.get("proUnits", 0) for d, v in app_days.items() if d >= lo))
+    for d, v in app_days.items():
+        if d < lo:
+            continue
+        for sku, o in (v.get("otherApps") or {}).items():
+            line = lines[appstore_group(appstore_other_label(sku, o, history.get("appstore")))]
+            line["revenue"] += (o.get("proceeds") or {}).get("USD", 0.0)
+            line["orders"] += int(o.get("paidUnits", 0) + o.get("iapUnits", 0))
     admob = (history.get("admob") or {}).get("globepin") or {}
     if admob.get("earnings") is not None and not admob.get("error"):
         gp["revenue"] += admob["earnings"] * days / (admob.get("days") or days)
@@ -5855,7 +6067,7 @@ def appstore_revenue_by_month(appstore: dict | None, months: list[str]) -> dict[
         total = 0.0
         for d, v in days.items():
             if lo <= d <= hi:
-                total += (v.get("proceeds") or {}).get("USD", 0.0)
+                total += appstore_day_usd(v)
         out[month] = total
     return out
 
@@ -6017,6 +6229,20 @@ def tiktok_api_daily(path: Path | None = None) -> dict[str, dict[str, float]]:
         for r in rows:
             k = (r.get("pipeline") or "", r.get("snapshot_at") or "")
             newest[k] = max(newest.get(k, ""), r["day"])
+        # 2026-12-20 (Dot): the 2026-12-19 21:47 run read all 60 days as 0.00 (a failed read) and, as the newest snapshot,
+        # wiped every real day. A snapshot with no nonzero day is dropped when another snapshot of that pipeline has one.
+        def _nz(r):
+            try:
+                return float(r.get("est_income") or 0) != 0
+            except ValueError:
+                return False
+        snap_nz = {k: False for k in newest}
+        for r in rows:
+            if _nz(r):
+                snap_nz[(r.get("pipeline") or "", r.get("snapshot_at") or "")] = True
+        pipe_nz = {p for (p, _s), v in snap_nz.items() if v}
+        rows = [r for r in rows if snap_nz[(r.get("pipeline") or "", r.get("snapshot_at") or "")]
+                or (r.get("pipeline") or "") not in pipe_nz]
         for r in rows:
             try:
                 val = float(r.get("est_income") or 0)
@@ -6456,6 +6682,15 @@ def all_sales_rows(ledger_rows: list[dict], appstore: dict | None, admob: dict |
         if usd:
             rows.append({"date": d, "source": "App Store", "detail": "GlobePin",
                          "item": f"Pro ({v.get('proUnits', 0)} unit(s))", "gross": None, "net": _cents(usd)})
+        for sku, o in sorted((v.get("otherApps") or {}).items()):
+            ousd = (o.get("proceeds") or {}).get("USD", 0.0)
+            if not ousd:
+                continue
+            bits = ([f"{o['paidUnits']} paid download(s)"] if o.get("paidUnits") else []) + \
+                   ([f"{o['iapUnits']} in-app purchase(s)"] if o.get("iapUnits") else []) + \
+                   ([f"{o['refunds']} refund(s)"] if o.get("refunds") else [])
+            rows.append({"date": d, "source": "App Store", "detail": appstore_other_label(sku, o, appstore),
+                         "item": ", ".join(bits) or "proceeds", "gross": None, "net": _cents(ousd)})
     photo = photo_sale_rows()
     rows += photo
     rows += photo_balance_rows(photo, rows)
@@ -7672,11 +7907,12 @@ def main() -> int:
                     vd = fetch_vitae_downloads(vt) if vt else fetch_vitae_downloads_blobs()
                     if vd is not None:
                         payload.setdefault("byDay", {})
-                        for day, n in vd["byDay"].items():
+                        merged_days, merged_away = vitae_merge_into(vd["byDay"], fetch_vitae_events())
+                        for day, n in merged_days.items():
                             payload["byDay"].setdefault(day, {})["vitaeDownloads"] = n
                         ours = sum(e["count"] for (sk, m, _d), e in SYNTHETIC_EVENTS.items()
                                    if sk == "purplelink" and m == "vitaeDownloads")
-                        lifetime = max(0, sum(vd["downloads"].values()) - ours)
+                        lifetime = max(0, sum(vd["downloads"].values()) - ours - merged_away)
                         forms_note += f", {lifetime} Vitae download(s) lifetime"
                     wd = fetch_wallpaper_downloads_blobs()
                     if wd is not None:

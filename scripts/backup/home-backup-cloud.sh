@@ -24,7 +24,9 @@
 # like *.env, *token*, *secret*, *private-key*, *.pem, *.key, and Binnacle's plain SQLite copies. Keys and tokens go
 # off-site through the encrypted copy in docs/growth-briefs/q8-backup-and-restore-runbook-DRAFT.md, not through this job.
 #
-# Mac disk guard (2026-12-06): every archive is copied only if the Mac keeps HB_MIN_FREE_GB (default 15) free after
+# Mac disk guard (2026-12-06): every archive is copied only if the Mac keeps HB_MIN_FREE_GB (default 10, was 15 until
+# 2026-12-21: with the Mac at 95-96% full and 17-18 GiB free the 15 GB floor left about 3 GiB, so even 1 GiB parts were
+# skipped on 12-18 and 12-19 and only two bulk parts got through on 12-20; HB_MIN_FREE_GB=15 puts the old floor back) free after
 # the copy; a skipped key archive means nothing is pruned in that destination. Into iCloud, each archive is then
 # waited on until iCloud reports it uploaded (up to HB_UPLOAD_WAIT_MIN, default 120) and evicted before the next is
 # copied, so the 31 GB Sunday full never sits on the Mac's disk at once. That Sunday it did: the disk ran out
@@ -142,7 +144,7 @@ fi
 free_kb() { if [ -n "${HB_DISK_FREE_KB:-}" ]; then echo "$HB_DISK_FREE_KB"; else df -k /System/Volumes/Data | awk 'NR==2{print $4}'; fi; }
 set_of() { local n; n=$(basename "$1"); echo "${n%.p[a-z][a-z][a-z]}"; }   # NAME.tar.gz.paaa -> NAME.tar.gz
 archive_date() { local n; n=$(set_of "$1"); basename "$n" .tar.gz | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}$'; }
-MIN_FREE_KB=$(( ${HB_MIN_FREE_GB:-15} * 1048576 ))
+MIN_FREE_KB=$(( ${HB_MIN_FREE_GB:-10} * 1048576 ))
 UPLOAD_WAIT_S=$(( ${HB_UPLOAD_WAIT_MIN:-120} * 60 ))
 ICLOUD_ROOT="$HOME/Library/Mobile Documents/com~apple~CloudDocs"
 icloud_uploaded() {   # $1 = file: 0 when iCloud reports it uploaded
