@@ -29,7 +29,7 @@
    "lines": ["Open System Settings", "Click Desktop & Dock", "Go to Windows", "Find Drag windows to screen edges to tile", "Switch it from On to Off"],
    "ui": "On macOS 27 it reads Drag windows to left or right edge of screen to tile.",
    "narration": "Open System Settings and click Desktop and Dock. Go to the Windows section, find Drag windows to screen edges to tile, and switch it off. Now a window you drag to the side stays the size it was."},
-  {"type": "steps", "short": true, "label": "Tile only when you want",
+  {"type": "steps", "short": false, "label": "Tile only when you want",
    "lines": ["Leave Hold Option key while dragging windows to tile on", "Hold Option as you drag to tile"],
    "ui": "Dragging to the menu bar to fill the screen is a separate switch.",
    "narration": "If you still want to tile now and then, leave Hold Option key while dragging windows to tile switched on. Then a window only tiles when you hold Option as you drag it."},

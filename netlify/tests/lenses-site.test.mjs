@@ -59,8 +59,8 @@ test("the page is indexed, canonical and posts product lenses to checkout", () =
 test("the page carries the required claims", () => {
   const text = visibleText(read("lenses/index.html"));
   assert.ok(text.includes("Tested on RayNeo Air."));
-  assert.match(text, /collects nothing/);
-  assert.match(text, /only network request it makes is the update check/);
+  assert.match(text, /collects nothing apart from the trial counts/);
+  assert.match(text, /only other network request it makes is the update check/);
   assert.match(text, /\$4\.99/);
   assert.match(text, /XREAL and VITURE/);
   assert.ok(text.includes('Use this display as my glasses'));

@@ -30,9 +30,7 @@
       "url": "https://purplelink.llc/latex-errors/",
       "mainEntityOfPage": "https://purplelink.llc/latex-errors/",
       "inLanguage": "en",
-      "author": {
-        "@id": "https://purplelink.llc/about/#person"
-      },
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": {
         "@type": "Organization",
         "name": "Purplelink LLC",
@@ -148,6 +146,54 @@
         {
           "@type": "ListItem",
           "position": 17,
+          "name": "Missing number, treated as zero",
+          "url": "https://purplelink.llc/latex-errors/missing-number/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 18,
+          "name": "Unicode character not set up",
+          "url": "https://purplelink.llc/latex-errors/unicode-character/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 19,
+          "name": "Missing { inserted",
+          "url": "https://purplelink.llc/latex-errors/missing-brace-inserted/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 20,
+          "name": "Missing \\endcsname inserted",
+          "url": "https://purplelink.llc/latex-errors/missing-endcsname/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 21,
+          "name": "Not in outer par mode",
+          "url": "https://purplelink.llc/latex-errors/not-in-outer-par-mode/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 22,
+          "name": "Something's wrong--perhaps a missing \\item",
+          "url": "https://purplelink.llc/latex-errors/missing-item/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 23,
+          "name": "Dimension too large",
+          "url": "https://purplelink.llc/latex-errors/dimension-too-large/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 24,
+          "name": "Token not allowed in a PDF string",
+          "url": "https://purplelink.llc/latex-errors/hyperref-token-not-allowed/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 25,
           "name": "Option clash for package",
           "url": "https://purplelink.llc/latex-errors/option-clash/"
         }
@@ -284,6 +330,14 @@ and I'll forget about whatever was undefined.</code></pre>
           <li><a href="/latex-errors/citation-undefined/">Citation `x' undefined</a>: LaTeX found a \cite key with no bibliography entry to match on this run, so the PDF shows a question mark where the citation should be.</li>
           <li><a href="/latex-errors/overfull-hbox/">Overfull \hbox</a>: TeX could not break a paragraph without letting one line stick out past the right margin. The number in the message says by how much.</li>
           <li><a href="/latex-errors/underfull-hbox/">Underfull \hbox</a>: TeX had to stretch the spaces in a line further than it likes, so the line looks loose. The number in the message, the badness, says how far.</li>
+          <li><a href="/latex-errors/missing-number/">Missing number, treated as zero</a>: TeX needed a number or a length and found something else. It puts in a zero and keeps going, so the first error is often followed by a second one.</li>
+          <li><a href="/latex-errors/unicode-character/">Unicode character not set up</a>: pdfLaTeX read a character it has no definition for. The message names the character and its code, so you can find it and replace it.</li>
+          <li><a href="/latex-errors/missing-brace-inserted/">Missing { inserted</a>: TeX needed an opening brace and found something else, so it put one in. It then has to close that brace, so a second error follows.</li>
+          <li><a href="/latex-errors/missing-endcsname/">Missing \endcsname inserted</a>: A command turned up inside a name that LaTeX builds from your text, such as the key in a \ref. The error often arrives with more errors, and TeX sometimes gives up.</li>
+          <li><a href="/latex-errors/not-in-outer-par-mode/">Not in outer par mode</a>: A figure or table was started inside a box, a table cell or another float, where LaTeX cannot place it. The float is dropped and two more errors often follow.</li>
+          <li><a href="/latex-errors/missing-item/">Something's wrong--perhaps a missing \item</a>: A list holds text that no \item began, or nothing at all. It is one error, and the line it names is often the end of the list.</li>
+          <li><a href="/latex-errors/dimension-too-large/">Dimension too large</a>: A length, a scale or a coordinate went past the largest size TeX can hold, about 5.76 metres. TeX uses the largest size it can and carries on.</li>
+          <li><a href="/latex-errors/hyperref-token-not-allowed/">Token not allowed in a PDF string</a>: A heading or title holds math, a citation or a footnote that cannot go into a PDF bookmark, so hyperref leaves it out. It is a warning, and the PDF is still written.</li>
           <li><a href="/latex-errors/option-clash/">Option clash for package</a>: TeX loaded a package a second time with options the first load did not have, and could not apply them. The message points at \begin{document}, not at the line that caused it.</li>
         </ul>
 

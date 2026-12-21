@@ -1,0 +1,219 @@
+"""Tests for metrics.py (the offline accounting report) and the fresh-session experiment in office.py."""
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import metrics  # noqa: E402
+import test_office as T  # noqa: E402
+
+NOW = 1_800_000_000.0
+
+
+def ev(ev_, role, dt=0, **kw):
+    return dict(ev=ev_, role=role, t=NOW - 100 + dt, **kw)
+
+
+class ClassifyTests(unittest.TestCase):
+    def test_kinds(self):
+        c = metrics.classify
+        self.assertEqual(c("WAITING: the CSV has not arrived"), "waiting")
+        self.assertEqual(c("Checked. Still waiting on Mabel."), "waiting")
+        self.assertEqual(c("done\nNEEDS BEN: which colour?"), "needs_ben")
+        self.assertEqual(c("boom", ok=False), "failed")
+        self.assertEqual(c("NOTHING TO DO today"), "nothing")
+        self.assertEqual(c("The build is running; I'll report when it ends."), "status")
+        self.assertEqual(c("It is running.\nBRANCH: office/x/y\nWORKTREE: /w"), "delivered")
+        self.assertEqual(c("I am blocked on the token."), "blocked")
+        self.assertEqual(c("Added the page and the test."), "delivered")
+        self.assertEqual(c(None), "delivered")
+        self.assertEqual(c("WAITING: x\nNEEDS BEN: y"), "waiting")     # waiting beats the question
+        self.assertEqual(c("NEEDS BEN: y", ok=False), "needs_ben")
+
+
+class ReportTests(unittest.TestCase):
+    def build(self, events, roles=("rook", "idle"), hours=72):
+        return metrics.build(events, roles, hours, now=NOW)
+
+    def test_every_role_appears_even_with_no_activity(self):
+        rows = self.build([])
+        self.assertEqual(set(rows), {"rook", "idle"})
+        self.assertEqual(rows["idle"]["starts_top"], 0)
+        self.assertIsNone(rows["idle"]["median_run_s"])
+        self.assertIsNone(rows["idle"]["median_run_in"])
+
+    def test_swarm_members_do_not_inflate_the_lead(self):
+        events = []
+        for i in range(68):
+            events += [ev("start", "rook", i, top=True), ev("result", "rook", i + .1, ok=True, top=True, ms=2000, run_in=100)]
+            events += [ev("done", "rook", i + .2, id=f"d{i}", top=True, kind="delivered", ok=True)]
+        for i in range(5):       # swarm members: their starts, results and done lines are counted apart
+            events += [ev("start", "rook", 100 + i, top=False), ev("result", "rook", 100 + i + .1, ok=True, top=False, ms=500),
+                       ev("done", "rook", 100 + i + .2, id=f"s{i}", top=False, kind="delivered", ok=True)]
+        r = self.build(events)["rook"]
+        self.assertEqual((r["starts_top"], r["starts_swarm"], r["results_swarm"], r["ok"]), (68, 5, 5, 68))
+        self.assertEqual(r["kinds"]["delivered"], 68)
+
+    def test_legacy_lines_without_top_are_paired_by_their_swarm_field(self):
+        events = [ev("start", "rook", 0, origin="ben"), ev("result", "rook", 1, ok=True, swarm="abc", ms=900, run_out=0),
+                  ev("done", "rook", 1, id="x", ok=True, line="changed a.txt"),
+                  ev("start", "rook", 5, origin="ben"), ev("result", "rook", 6, ok=True, swarm=None, ms=3000)]
+        r = self.build(events)["rook"]
+        self.assertEqual((r["starts_top"], r["starts_swarm"], r["results_swarm"], r["ok"]), (1, 1, 1, 1))
+        self.assertEqual(sum(r["kinds"].values()), 0)           # the swarm member's done line is not the lead's
+
+    def test_duplicates_count_once(self):
+        d = ev("done", "rook", 1, id="same", top=True, kind="needs_ben", ok=True)
+        s = ev("result", "rook", 1, top=True, ok=False, ms=10, session="s1")
+        r = self.build([d, dict(d), s, dict(s)])["rook"]
+        self.assertEqual((r["needs_ben"], r["failed"], r["results_top"]), (1, 1, 1))
+
+    def test_missing_fields_stay_unknown_and_instant_failures_need_zero_output(self):
+        events = [ev("result", "rook", 1, ok=False, top=True, ms=300, run_out=0),
+                  ev("result", "rook", 2, ok=False, top=True, ms=300, run_out=50),
+                  ev("result", "rook", 3, ok=True, top=True)]                   # no ms, no tokens at all
+        r = self.build(events)["rook"]
+        self.assertEqual((r["instant_fail"], r["failed"], r["ok"]), (1, 2, 1))
+        self.assertEqual(r["median_run_s"], 0.3)
+        self.assertIsNone(r["median_run_in"])
+
+    def test_medians_waiting_unchanged_pushes_and_window(self):
+        events = [ev("result", "rook", i, top=True, ok=True, ms=ms, run_in=n)
+                  for i, (ms, n) in enumerate([(1000, 10), (3000, 30), (9000, 20)])]
+        events += [ev("done", "rook", 4, id="w", top=True, kind="waiting", ok=True), ev("wait-unchanged", "rook", 5),
+                   ev("push", "rook", 6, ok=True), ev("push", "rook", 7, ok=True),
+                   dict(ev("result", "rook", 0, top=True, ok=True, ms=99000), t=NOW - 80 * 3600)]   # outside 72 h
+        r = self.build(events)["rook"]
+        self.assertEqual((r["median_run_s"], r["median_run_in"]), (3.0, 20))
+        self.assertEqual((r["waiting"], r["unchanged"], r["pushes"]), (1, 1, 2))
+        self.assertEqual(r["results_top"], 3)
+
+    def test_cli_reads_a_log_and_role_files(self):
+        d = Path(tempfile.mkdtemp(prefix="metrics-"))
+        (d / "roles").mkdir()
+        (d / "roles" / "a.md").write_text("---\nid: alpha\nname: A\n---\nBrief\n")
+        (d / "roles" / "b.md").write_text("---\nname: B\n---\nBrief\n")     # no id: the file name
+        (d / "log.jsonl").write_text("not json\n" + json.dumps(ev("push", "alpha", 0, ok=True) | {"t": __import__("time").time()}) + "\n")
+        self.assertEqual(metrics.role_ids([d / "roles"]), ["alpha", "b"])
+        import io
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(metrics.main(["--hours", "72", "--log", str(d / "log.jsonl"), "--roles", str(d / "roles"), "--json"]), 0)
+        rows = json.loads(buf.getvalue())
+        self.assertEqual((rows["alpha"]["pushes"], rows["b"]["pushes"]), (1, 0))
+        self.assertIn("alpha", metrics.render(rows, 72))
+        self.assertEqual(metrics.read_log(d / "missing.jsonl"), [])
+
+
+class LogFieldTests(T.Base):
+    def log(self):
+        return [json.loads(x) for x in (self.o.home / "log.jsonl").read_text().splitlines()]
+
+    def run_task(self, text, rid="alpha"):
+        w = self.o.workers[rid]
+        n = w.runs
+        self.o.assign(rid, text)
+        self.assertTrue(T.wait(lambda: w.runs > n and w.last_result and not w.running and not w.inbox))
+        return w
+
+    def test_start_result_and_done_lines_carry_top_kind_and_fresh(self):
+        w = self.run_task("plain work")
+        log = self.log()
+        st = next(e for e in log if e["ev"] == "start")
+        self.assertEqual((st["top"], st["fresh"]), (True, False))
+        rs = next(e for e in log if e["ev"] == "result")
+        self.assertEqual((rs["top"], rs["kind"]), (True, "delivered"))
+        dn = next(e for e in log if e["ev"] == "done")
+        self.assertEqual((dn["top"], dn["kind"]), (True, "delivered"))
+        self.run_task("QUESTIONME please")
+        self.assertEqual([e["kind"] for e in self.log() if e["ev"] == "done"][-1], "needs_ben")
+        self.assertEqual(w.last_kind, "needs_ben")
+
+    def test_failed_and_waiting_kinds(self):
+        self.run_task("SAY[WAITING: the CSV]SAY")
+        self.assertEqual([e["kind"] for e in self.log() if e["ev"] == "done"][-1], "waiting")
+
+
+class FreshSessionTests(T.Base):
+    def setUp(self):
+        super().setUp()
+        self.o.cfg["fresh_session_roles"] = ["alpha"]
+
+    def run_task(self, text, **kw):
+        w = self.o.workers["alpha"]
+        n = w.runs
+        self.o.assign("alpha", text, **kw)
+        self.assertTrue(T.wait(lambda: w.runs > n and w.last_result and not w.running and not w.inbox))
+        return w
+
+    def starts(self):
+        return [json.loads(x) for x in (self.o.home / "log.jsonl").read_text().splitlines()
+                if json.loads(x)["ev"] == "start"]
+
+    def test_default_is_off(self):
+        self.o.cfg["fresh_session_roles"] = []
+        w = self.run_task("one")
+        sid = w.session_id
+        self.run_task("two")
+        self.assertEqual(w.session_id, sid)
+        self.assertFalse(any(s["fresh"] for s in self.starts()))
+
+    def test_a_new_independent_task_starts_fresh(self):
+        w = self.run_task("one")
+        sid = w.session_id
+        self.run_task("two, a new job")
+        self.assertNotEqual(w.session_id, sid)
+        self.assertEqual([s["fresh"] for s in self.starts()], [False, True])    # the first run had nothing to drop
+
+    def test_an_answer_to_its_own_ask_resumes(self):
+        w = self.run_task("QUESTIONME first")
+        self.assertTrue(w.waiting_ben)
+        sid = w.session_id
+        self.o.message("alpha", "blue")                       # Ben answers: the same session carries on
+        self.assertTrue(T.wait(lambda: w.last_result and w.last_result["text"] == "did it" and not w.running))
+        self.assertEqual(w.session_id, sid)
+        self.assertFalse(self.starts()[-1]["fresh"])
+
+    def test_permission_reruns_waits_followups_and_unfinished_runs_resume(self):
+        for text in ("Ben granted Bash(ls:*) for good. Carry on with the task it blocked: x",
+                     "The office allowed Edit. Carry on",
+                     "This backlog item waits on a condition: c. First check only. Task: t",
+                     'Follow-up from Ben on your task "x" (your result: "y"): do z',
+                     "Ben says done: he ran the commands"):
+            w = self.run_task("seed")
+            sid = w.session_id
+            w = self.run_task(text)
+            self.assertEqual(w.session_id, sid, text)
+        w = self.run_task("SAY[The build is running; I'll report.]SAY")
+        self.assertEqual(w.last_kind, "status")
+        sid = w.session_id
+        self.run_task("a different job")                        # unfinished: keeps the session
+        self.assertEqual(w.session_id, sid)
+        self.assertFalse(self.starts()[-1]["fresh"])
+
+    def test_ci_fix_and_cut_short_items_resume_new_items_do_not(self):
+        w = self.run_task("seed")
+        sid = w.session_id
+        fresh = lambda item: self.o._fresh_start(w, "plain task", item)
+        self.assertTrue(fresh({"id": "n1", "key": None}))
+        self.assertFalse(fresh({"id": "n2", "key": "ci:https://x/pr/1:abc"}))
+        self.assertFalse(fresh({"id": "n3", "key": "stall:t:5"}))
+        self.o._resume_items.add("n4")
+        self.assertFalse(fresh({"id": "n4"}))
+        self.assertEqual(w.session_id, sid)
+
+    def test_other_roles_and_swarm_members_are_not_touched(self):
+        w = self.o.workers["beta"]
+        self.o.assign("beta", "one")
+        self.assertTrue(T.wait(lambda: w.last_result and not w.running))
+        self.assertFalse(self.o._fresh_start(w, "next", None))
+        self.o.workers["alpha"].swarm = "s1"
+        self.assertFalse(self.o._fresh_start(self.o.workers["alpha"], "x", None))
+        self.o.workers["alpha"].swarm = None
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1604,5 +1604,387 @@
    "ok": true,
    "utm_content": "howto-html-webpage-to-pdf-mac-reel"
   }
+ },
+ {
+  "slug": "howto-whisper-cli-model-file-not-found",
+  "app": "tapefolio",
+  "date": "2026-12-13",
+  "title": "whisper-cli model file not found on Mac (download a model, pass -m)",
+  "long_id": "HhzwfbZfzjY",
+  "short_id": "mWBlwav-z44",
+  "link_arm": "A",
+  "link_utm_content": "howto-whisper-cli-model-file-not-found",
+  "short_utm_content": "howto-whisper-cli-model-file-not-found-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/ggml-org/whisper.cpp/issues/2211",
+   "https://github.com/ggml-org/whisper.cpp/issues/2922"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "HhzwfbZfzjY",
+    "caption_id": "AUieDab9oHiyJPbKmgIJ-AepF1PK0P7VeDgbYjWUUaiOdWqORGXwnUKn"
+   },
+   "short": {
+    "video_id": "mWBlwav-z44",
+    "caption_id": "AUieDaYBned4aX7tYVEKQ2ekGjDjwalZKnJinIRUnGdin04S1Cl2gNiI"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-whisper-cli-model-file-not-found-reel"
+  }
+ },
+ {
+  "slug": "howto-natbib-author-undefined-citet-plain-style",
+  "app": "moderntex",
+  "date": "2026-12-14",
+  "title": "Citation shows (author?) with natbib on Mac (switch plain to plainnat)",
+  "long_id": "Ew_OwBoB0c8",
+  "short_id": "D8BslrAM40Q",
+  "link_arm": "A",
+  "link_utm_content": "howto-natbib-author-undefined-citet-plain-style",
+  "short_utm_content": "howto-natbib-author-undefined-citet-plain-style-short",
+  "affiliate": null,
+  "sources": [
+   "https://tug.org/pipermail/texhax/2011-March/016971.html",
+   "https://tug.org/pipermail/tex-live/2009-October/023145.html",
+   "https://www.tug.org/pipermail/tex-live/2009-November/023694.html"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Ew_OwBoB0c8",
+    "caption_id": "AUieDabDGvXbQOr2RftFv7kWhsVzBSVyuYPdv2mtVMho8h0LRT0t2u4T"
+   },
+   "short": {
+    "video_id": "D8BslrAM40Q",
+    "caption_id": "AUieDaa-5bEEZy9EbwAuKNkHmCpky3_n0f1l7JL6OmG5dT5hHbEdeee4"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-natbib-author-undefined-citet-plain-style-reel"
+  }
+ },
+ {
+  "slug": "howto-held-key-shows-accent-menu-not-repeat",
+  "app": "keyfeel",
+  "date": "2026-12-17",
+  "title": "Held key shows accents, won't repeat on Mac (turn off press and hold)",
+  "long_id": "-EF6a4vbjHo",
+  "short_id": "BCBfCOmea1Y",
+  "link_arm": "A",
+  "link_utm_content": "howto-held-key-shows-accent-menu-not-repeat",
+  "short_utm_content": "howto-held-key-shows-accent-menu-not-repeat-short",
+  "affiliate": null,
+  "sources": [
+   "https://discussions.apple.com/thread/3646726",
+   "https://discussions.apple.com/thread/6677447"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "-EF6a4vbjHo",
+    "caption_id": "AUieDaZY-Aq283nBwfgTJh8JWtA3b4zA9rwOuDVDIZwjRhHE7LYDXO0U"
+   },
+   "short": {
+    "video_id": "BCBfCOmea1Y",
+    "caption_id": "AUieDab6acUwS0qjfQ6yylt6l5ZbEDkr1oYnF5fqIBGyjQji3kYumaHH"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-held-key-shows-accent-menu-not-repeat-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
+ },
+ {
+  "slug": "howto-bates-numbering-mac",
+  "app": "modernpaper",
+  "date": "2026-12-17",
+  "title": "Add Bates numbers to a PDF on Mac (Preview has no Bates tool)",
+  "long_id": "e7DynJ-RpqA",
+  "short_id": "pzgVFU86Bu8",
+  "link_arm": "A",
+  "link_utm_content": "howto-bates-numbering-mac",
+  "short_utm_content": "howto-bates-numbering-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/pdf-expert-for-mac-any-good.1956732/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "e7DynJ-RpqA",
+    "caption_id": "AUieDaYDkYrxtrKhOjANHHUMqm_9QyVPD6yuD1mGudnYkXeaVRYg51HS"
+   },
+   "short": {
+    "video_id": "pzgVFU86Bu8",
+    "caption_id": "AUieDaY9x2ajCRDPhQN-FtKbyD3IcyBSHID4NNMRRHNrAdfGEdlMOp3Z"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-bates-numbering-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
+ },
+ {
+  "slug": "howto-battery-time-remaining-not-showing",
+  "app": "batterymeter",
+  "date": "2026-12-18",
+  "title": "Battery time remaining not showing on Mac (see it in Activity Monitor)",
+  "long_id": "umVOzb65-MA",
+  "short_id": "yNrb9S0fAQo",
+  "link_arm": "A",
+  "link_utm_content": "howto-battery-time-remaining-not-showing",
+  "short_utm_content": "howto-battery-time-remaining-not-showing-short",
+  "affiliate": null,
+  "sources": [
+   "https://discussions.apple.com/thread/7781254",
+   "https://9to5mac.com/2016/12/13/how-to-check-macbook-battery-time-remaining-activity-monitor/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "umVOzb65-MA",
+    "caption_id": "AUieDaaRbJPhivZptI-Uvluj9_B6Ugwx68og5Nf25sksOh4Az47oSnsZ"
+   },
+   "short": {
+    "video_id": "yNrb9S0fAQo",
+    "caption_id": "AUieDaY2xkQoP9x93jSiRA7viqjnopzmKw_uYfvevuvaesrzzeELlb3S"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-battery-time-remaining-not-showing-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-19"
+ },
+ {
+  "slug": "howto-delete-blank-pages-pdf",
+  "app": "modernpaper",
+  "date": "2026-12-18",
+  "title": "Remove blank pages from a scanned PDF on Mac (Preview can't)",
+  "long_id": "jUJBhH0Olao",
+  "short_id": "nsfWRrWPd_U",
+  "link_arm": "A",
+  "link_utm_content": "howto-delete-blank-pages-pdf",
+  "short_utm_content": "howto-delete-blank-pages-pdf-short",
+  "affiliate": null,
+  "sources": [
+   "https://discourse.devontechnologies.com/t/automatically-delete-blank-pages/17040",
+   "https://forums.macrumors.com/threads/document-scanner-with-feeder.2244232/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "jUJBhH0Olao",
+    "caption_id": "AUieDaaht4bfFy4x_Cw6nXyoAEiYl_C0k_hZPSBzQ79TgfYGwLeNaF0r"
+   },
+   "short": {
+    "video_id": "nsfWRrWPd_U",
+    "caption_id": "AUieDaYWL_xIxXUVIHvpPxX2DchJDL38-O6idjBKG-CAz2rWL7rYcY3H"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-delete-blank-pages-pdf-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-18"
+ },
+ {
+  "slug": "howto-bibtex-repeated-entry-duplicate-key",
+  "app": "vitae",
+  "date": "2026-12-18",
+  "title": "BibTeX Repeated entry on Mac (find the duplicate key in your .bib)",
+  "long_id": "Z60jM_rjJGw",
+  "short_id": "tApjrvIYCXQ",
+  "link_arm": "A",
+  "link_utm_content": "howto-bibtex-repeated-entry-duplicate-key",
+  "short_utm_content": "howto-bibtex-repeated-entry-duplicate-key-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.zotero.org/discussion/comment/397161",
+   "https://forums.zotero.org/discussion/comment/308363"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Z60jM_rjJGw",
+    "caption_id": "AUieDaZaGo26P-SnYotzwDBePRNk2H--LVCWOClgJilw3KuLgxkDB4Gd"
+   },
+   "short": {
+    "video_id": "tApjrvIYCXQ",
+    "caption_id": "AUieDaapSse4CNmMkUWTYwnD9WcGoKK9VlelwpoT7Ckj8pcH6p3JG0oz"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-bibtex-repeated-entry-duplicate-key-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-19"
+ },
+ {
+  "slug": "howto-keyboard-sound-app-no-sound-input-monitoring",
+  "app": "keyfeel",
+  "date": "2026-12-19",
+  "title": "Keyboard sound app makes no sound on Mac (turn on Input Monitoring)",
+  "long_id": "0-F5ygDFhL4",
+  "short_id": "90wrL_WxIak",
+  "link_arm": "A",
+  "link_utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring",
+  "short_utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/kamillobinski/thock/issues/108",
+   "https://github.com/kamillobinski/thock/issues/50"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "0-F5ygDFhL4",
+    "caption_id": "AUieDaY6oPhPMD1dLaXt_Pn2-5RyzV2db03U_dmIB8BEyqUYH11de46d"
+   },
+   "short": {
+    "video_id": "90wrL_WxIak",
+    "caption_id": "AUieDaZJhTfd1I8msKOFQoI5nsGFD0Dy7KL3AeGHlSvCBsVaBHyPkYxY"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-keyboard-sound-app-no-sound-input-monitoring-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-19"
+ },
+ {
+  "slug": "howto-split-pdf-by-bookmarks",
+  "app": "modernpaper",
+  "date": "2026-12-19",
+  "title": "Split a PDF into chapters at its bookmarks on Mac (Preview can't)",
+  "long_id": "psB4o85S7gs",
+  "short_id": "wGSZ96GWOzE",
+  "link_arm": "A",
+  "link_utm_content": "howto-split-pdf-by-bookmarks",
+  "short_utm_content": "howto-split-pdf-by-bookmarks-short",
+  "affiliate": null,
+  "sources": [
+   "https://community.adobe.com/questions-9/how-can-i-split-a-large-book-pdf-in-to-separate-files-of-different-chapters-automatically-1651314",
+   "https://www.physicsforums.com/threads/splitting-a-352mb-pdf-calculus-textbook-by-chapters.1036901/",
+   "https://forums.macrumors.com/threads/split-pdf-file-into-multiple-pdf-files.1886574/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "psB4o85S7gs",
+    "caption_id": "AUieDabqg-cDVP1uBlxU1eWUOfl5ieQEVT-4iRY8m-39LDSWb_feECob"
+   },
+   "short": {
+    "video_id": "wGSZ96GWOzE",
+    "caption_id": "AUieDaZrTJNaKeOecFFG6cVj-VzTu8KoHUsjnnN6FuSyUmoo_DP1ST7y"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-split-pdf-by-bookmarks-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
+ },
+ {
+  "slug": "howto-ref-wrong-figure-number-label-before-caption",
+  "app": "moderntex",
+  "date": "2026-12-20",
+  "title": "LaTeX \\ref wrong figure number on Mac (put \\label after \\caption)",
+  "long_id": "bSXbTE-TcGQ",
+  "short_id": "QFYMHYA7ZUY",
+  "link_arm": "A",
+  "link_utm_content": "howto-ref-wrong-figure-number-label-before-caption",
+  "short_utm_content": "howto-ref-wrong-figure-number-label-before-caption-short",
+  "affiliate": null,
+  "sources": [
+   "https://tug.org/pipermail/macostex-archives/2022-February/058134.html",
+   "https://tug.org/pipermail/macostex-archives/2022-February/058135.html",
+   "https://tug.org/pipermail/texhax/2010-December/016317.html"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "bSXbTE-TcGQ",
+    "caption_id": "AUieDabehX86X9Z23ezag3Ek-ETMq6MEPhDSd_PLi1OXn4c3ofXSLRIE"
+   },
+   "short": {
+    "video_id": "QFYMHYA7ZUY",
+    "caption_id": "AUieDabQD1mDuTqMD-6IWMSJpWK1MMDsoGpm8A0U-QQHCQqNBiy_TLnK"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-ref-wrong-figure-number-label-before-caption-reel"
+  },
+  "upload": "api",
+  "abtest": "dropped 2026-12-20"
+ },
+ {
+  "slug": "howto-jpg-to-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-20",
+  "title": "Combine JPG photos into one PDF on Mac (not one PDF per photo)",
+  "long_id": "Nmcpo-1QUKk",
+  "short_id": "DAyFdsIKG7M",
+  "link_arm": "A",
+  "link_utm_content": "howto-jpg-to-pdf-mac",
+  "short_utm_content": "howto-jpg-to-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://forums.macrumors.com/threads/how-to-merge-jpg-files-in-one-pdf-file.1930526/",
+   "https://forums.macrumors.com/threads/what-is-the-easiest-way-to-make-a-pdf-from-photos.1435084/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Nmcpo-1QUKk",
+    "caption_id": "AUieDabMWNWQiBtoWLD_kpz2KPIlAhhckrXKiCqES2kMrSivOxKoWxk5"
+   },
+   "short": {
+    "video_id": "DAyFdsIKG7M",
+    "caption_id": "AUieDaaqV36IXYdhQC1Eorx1u53PXLPhvodTMvAi28J91onXyWT8IvHl"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-jpg-to-pdf-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
+ },
+ {
+  "slug": "howto-export-pdf-highlights-notes",
+  "app": "modernpaper",
+  "date": "2026-12-21",
+  "title": "Export PDF highlights and notes to Markdown on Mac (Preview can't)",
+  "long_id": "Ilr1-t-HnmQ",
+  "short_id": "P0BJ3aVgUdw",
+  "link_arm": "A",
+  "link_utm_content": "howto-export-pdf-highlights-notes",
+  "short_utm_content": "howto-export-pdf-highlights-notes-short",
+  "affiliate": null,
+  "sources": [
+   "https://talk.macpowerusers.com/t/annotation-markdown-workflow-help/26647",
+   "https://forum.obsidian.md/t/automatically-retrieve-highlights-in-pdf-and-link-it-with-obsidian-note-blocks/7947"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Ilr1-t-HnmQ",
+    "caption_id": "AUieDabLGnqjSdfXOgr_OR21aoh9cHj5YU0AnWlZJhHx1CSDSfpsbhOW"
+   },
+   "short": {
+    "video_id": "P0BJ3aVgUdw",
+    "caption_id": "AUieDaYdZ0a4gEis2MujPjG3vclVxwMx5QP8h7iTdJg9g9YnRRVSmGWA"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-export-pdf-highlights-notes-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
  }
 ]

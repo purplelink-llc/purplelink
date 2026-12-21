@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Something&#x27;s wrong--perhaps a missing \item: What It Means and How to Fix It | Purplelink</title>
+    <meta name="description" content="What the LaTeX error &quot;Something&#x27;s wrong--perhaps a missing \item&quot; means: a real log excerpt, three usual causes (text before the first \item, a list with no \item, an empty list) and the fixes.">
+    <link rel="canonical" href="https://purplelink.llc/latex-errors/missing-item/">
+    <meta property="og:title" content="Something&#x27;s wrong--perhaps a missing \item: what it means and how to fix it">
+    <meta property="og:description" content="What the LaTeX error &quot;Something&#x27;s wrong--perhaps a missing \item&quot; means: a real log excerpt, three usual causes (text before the first \item, a list with no \item, an empty list) and the fixes.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/latex-errors/missing-item/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Something&#x27;s wrong--perhaps a missing \item: what it means and how to fix it">
+    <meta name="twitter:description" content="What the LaTeX error &quot;Something&#x27;s wrong--perhaps a missing \item&quot; means: a real log excerpt, three usual causes (text before the first \item, a list with no \item, an empty list) and the fixes.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/latex-errors.png">
+    <meta name="twitter:image:alt" content="Something&#x27;s wrong--perhaps a missing \item: what it means and how to fix it">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "headline": "Something's wrong--perhaps a missing \\item: what it means and how to fix it",
+      "description": "What the LaTeX error \"Something's wrong--perhaps a missing \\item\" means: a real log excerpt, three usual causes (text before the first \\item, a list with no \\item, an empty list) and the fixes.",
+      "url": "https://purplelink.llc/latex-errors/missing-item/",
+      "mainEntityOfPage": "https://purplelink.llc/latex-errors/missing-item/",
+      "inLanguage": "en",
+      "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://purplelink.llc/assets/purplelink-logo.png"
+        }
+      },
+      "datePublished": "2026-12-16",
+      "dateModified": "2026-12-16",
+      "image": "https://purplelink.llc/assets/og/latex-errors.png"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Why does the error point at \\end{itemize} and not at the mistake?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In the runs for this page, a list with no \\item at all was reported at its \\end line. With text before the first \\item, TeX reported it at that \\item. Either way, read the lines between \\begin and the line named, not just the line named."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does a command before the first \\item cause it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not in the runs for this page. \\centering, \\setlength{\\itemsep}{0pt}, a \\label and a blank line before the first \\item all compiled with no error. Text that prints is what sets it off."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I still get a PDF?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. In every run for this page that gave the error, TeX wrote a PDF. The list may not look as you meant, so fix the error and compile again."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "LaTeX errors",
+          "item": "https://purplelink.llc/latex-errors/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Something's wrong--perhaps a missing \\item",
+          "item": "https://purplelink.llc/latex-errors/missing-item/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/latex-errors/">← All LaTeX errors</a>
+      <div class="post-hero">
+        <h1 class="post-title">Something&#x27;s wrong--perhaps a missing \item</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-16">December 16, 2026</time></p>
+        <p class="post-lede">A list environment holds something other than items, or nothing at all. It is one error, and the line it names is often the end of the list, not the mistake.</p>
+      </div>
+
+      <article class="post-body">
+        <h2>What it means</h2>
+        <p>In <code>itemize</code>, <code>enumerate</code>, <code>description</code> and other lists, every entry has to start with <code>\item</code>. TeX reports this error when a list holds printed text that no <code>\item</code> began, or ends without ever having one. It is a single error, not the start of a chain. In every run behind this page TeX went on and wrote a PDF.</p>
+
+        <h2>The log line</h2>
+        <p>This small file triggers it. A line of text sits before the first <code>\item</code>:</p>
+        <pre><code>\documentclass{article}
+\begin{document}
+\begin{itemize}
+First point.
+\item Second point.
+\end{itemize}
+\end{document}</code></pre>
+        <p>Compiled with pdfLaTeX (TeX Live 2026), the <code>.log</code> file reports:</p>
+        <pre><code>! LaTeX Error: Something&#x27;s wrong--perhaps a missing \item.
+
+See the LaTeX manual or LaTeX Companion for explanation.
+Type  H &lt;return&gt;  for immediate help.
+ ...
+
+l.5 \item S
+           econd point.
+Try typing  &lt;return&gt;  to proceed.
+If that doesn&#x27;t work, type  X &lt;return&gt;  to quit.</code></pre>
+        <p>The first line is the error. The <code>l.5</code> line is where TeX noticed: the first <code>\item</code>, on the line after the loose text. Run with <code>--file-line-error</code> and the first line starts with the file and line in place of the <code>!</code>. When a list has no <code>\item</code> at all, the <code>l.</code> line is instead the <code>\end</code> of the list, so the mistake is somewhere above it.</p>
+
+        <h2>Why it happens</h2>
+        <p>The causes below are in order of likelihood. Each was compiled and checked: the Before file gives the error, the After file does not.</p>
+        <h3>1. Text before the first \item</h3>
+        <p>A line, a sentence or a heading placed between <code>\begin{itemize}</code> and the first <code>\item</code> has no entry to belong to. This often comes from typing an intro sentence inside the list, or from deleting the first <code>\item</code> by accident. TeX named the first <code>\item</code>, on line 5, not the loose text on line 4. Add the missing <code>\item</code>, or move the text out of the list.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\begin{itemize}
+First point.
+\item Second point.
+\end{itemize}
+% Something&#x27;s wrong--perhaps a missing \item.   (at the first \item)</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\begin{itemize}
+\item First point.
+\item Second point.
+\end{itemize}</code></pre>
+        <h3>2. A list with text and no \item at all</h3>
+        <p>If every entry lost its <code>\item</code>, there is no <code>\item</code> for TeX to name, and it reports the error at <code>\end</code>. This happens when you paste plain lines into a list. A <code>description</code> list does the same. In the run for this page the error was on line 6, the <code>\end{enumerate}</code>.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>\begin{enumerate}
+First.
+Second.
+\end{enumerate}
+% Something&#x27;s wrong--perhaps a missing \item.   (at \end{enumerate})</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>\begin{enumerate}
+\item First.
+\item Second.
+\end{enumerate}</code></pre>
+        <h3>3. An empty list</h3>
+        <p>A list with nothing in it gives the error too. The usual way to get one is to comment out every <code>\item</code> and leave the <code>\begin</code> and <code>\end</code> behind. An empty list nested inside another list gave the same error. Comment out the whole list, or remove it.</p>
+        <p><strong>Before</strong></p>
+        <pre><code>Intro.
+\begin{itemize}
+% \item First point.
+% \item Second point.
+\end{itemize}
+% Something&#x27;s wrong--perhaps a missing \item.   (at \end{itemize})</code></pre>
+        <p><strong>After</strong></p>
+        <pre><code>Intro.
+% \begin{itemize}
+% \item First point.
+% \item Second point.
+% \end{itemize}</code></pre>
+        <p>The After file here is a text-only document, so the fix is to comment out the <code>\begin</code> and <code>\end</code> as well. Before the change only the items were commented out.</p>
+        <h3>What did not cause it</h3>
+        <p>These all compiled with no error in my tests, so they are not the cause: <code>\centering</code> before the first <code>\item</code>, <code>\setlength{\itemsep}{0pt}</code> before it, a <code>\label</code> before it, a blank line before it, braces around an <code>\item</code>, and a <code>\section</code> between items.</p>
+
+        <h2>How to find the line</h2>
+        <p>Read the <code>l.</code> line of the error. If it is an <code>\item</code>, look at the lines just above it back to the <code>\begin</code>. If it is an <code>\end</code>, look at every line of that list. Check for text that is not an item, for items that were commented out, and for a list that belongs in a comment block.</p>
+        <p>When you run <code>pdflatex</code> in a terminal without <code>-interaction=nonstopmode</code>, TeX stops at the error and prints a <code>?</code> prompt. Press Return to carry on past the error, type <code>x</code> to quit, or type <code>h</code> for TeX's own help text, which is the paragraph you see after the <code>l.</code> line in the log. Editors run TeX in non-stop mode, so you get the log and never see the prompt.</p>
+        <p>What each editor shows:</p>
+        <ul>
+          <li><strong>ModernTex</strong>: when a build fails, the Build button shows the error count and the last good PDF stays on screen. The Build Results panel lists each error, warning and note in plain language, <strong>Compile &rsaquo; Next Issue</strong> steps through them, and <strong>Raw Log</strong> shows the full LaTeX log. See <a href="/moderntex/">ModernTex</a>.</li>
+          <li><strong>Overleaf</strong>: the logs panel, opened with the button next to Recompile, lists each error and warning with its file and line, and the editor marks the line in the gutter. The unprocessed log is at the bottom of that panel.</li>
+          <li><strong>TeXShop</strong>: the console window shows the log as it is written and stops at the error. <strong>Goto Error</strong> moves the source window to the line. TeXShop's default pdfLaTeX command includes <code>--file-line-error</code>, so the same error starts with the file and line in place of the <code>!</code>.</li>
+        </ul>
+
+        <h2>Related errors</h2>
+        <ul>
+          <li><a href="/latex-errors/environment-undefined/">LaTeX Error: Environment x undefined</a>: when the name after <code>\begin</code> is not defined.</li>
+          <li><a href="/latex-errors/not-in-outer-par-mode/">Not in outer par mode</a>: when a figure or table sits inside a box or another float.</li>
+          <li><a href="/latex-errors/runaway-argument/">Runaway argument</a>: when a command's argument never closes.</li>
+        </ul>
+      </article>
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>Why does the error point at \end{itemize} and not at the mistake?</summary><div class="faq-body">In the runs for this page, a list with no \item at all was reported at its \end line. With text before the first \item, TeX reported it at that \item. Either way, read the lines between \begin and the line named, not just the line named.</div></details>
+        <details><summary>Does a command before the first \item cause it?</summary><div class="faq-body">Not in the runs for this page. \centering, \setlength{\itemsep}{0pt}, a \label and a blank line before the first \item all compiled with no error. Text that prints is what sets it off.</div></details>
+        <details><summary>Do I still get a PDF?</summary><div class="faq-body">Yes. In every run for this page that gave the error, TeX wrote a PDF. The list may not look as you meant, so fix the error and compile again.</div></details>
+      </section>
+
+      <!-- moderntex-cta -->
+      <section class="waitlist-section mt-cta">
+        <p class="eyebrow">From the maker of these tools</p>
+        <h2>Writing LaTeX on a Mac?</h2>
+        <p>ModernTex is a native macOS LaTeX studio. It has multi-file manuscript navigation, a PDF preview that stays in sync, BibTeX completion that searches by author or title, and compile errors in plain language. $19.99 once, all updates included, forever.</p>
+        <div class="waitlist-actions">
+          <a class="btn btn-primary" href="/.netlify/functions/moderntex-download?src=guide&amp;trial=1" data-track="guide_mtx_trial" data-track-meta="latex-errors:missing-item:end">Try ModernTex free for 7 days</a>
+          <a class="btn btn-ghost" href="/moderntex/?from=latex-errors" data-track="guide_mtx_click" data-track-meta="latex-errors:missing-item:end-page">See what it does</a>
+        </div>
+        <p class="waitlist-fine-print">Requires macOS 14 or later. No account, and the trial is the full app.</p>
+        <script src="/mtx-trial-door.js" defer></script>
+      </section>
+
+      <nav class="tool-related" aria-label="More on LaTeX errors">
+        <h2>More on LaTeX errors</h2>
+        <ul>
+          <li><a href="/latex-errors/">All LaTeX error messages</a></li>
+          <li><a href="/guides/latex/">LaTeX guides for academic writing</a></li>
+          <li><a href="/guides/best-mac-latex-editors/">Best LaTeX editors for Mac, compared</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

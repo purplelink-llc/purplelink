@@ -27,10 +27,10 @@
           "@type": "Article",
           "headline": "TeX Live Utility \"Listing Failed\" on Mac: causes and fixes",
           "description": "Why TeX Live Utility shows Listing Failed or says TeX Live is older than the repository, and the fix for each cause: new year, bad mirror, broken tlmgr.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-11-05",
-          "dateModified": "2026-11-05",
+          "dateModified": "2026-12-14",
           "image": "https://purplelink.llc/assets/og/cards/guides-tex-live-utility-listing-failed-mac.jpg",
           "mainEntityOfPage": "https://purplelink.llc/guides/tex-live-utility-listing-failed-mac/"
         },
@@ -114,7 +114,7 @@
       </div>
 
       <article class="post-body">
-        <p><strong>Disclosure:</strong> Purplelink makes ModernTex, a Mac LaTeX editor. It does not install or update TeX Live, and nothing below depends on it. The menu names and messages come from the <a href="https://github.com/amaxwell/tlutility" rel="noopener">TeX Live Utility source code</a> (version 1.58, released October 2, 2026), and the commands from the <a href="https://tug.org/texlive/doc/tlmgr.html" rel="noopener">tlmgr manual</a> and TUG's <a href="https://tug.org/texlive/upgrade.html" rel="noopener">upgrade page</a>. I read all three on November 5, 2026. I did not reproduce the errors on a test machine, so check the source if a detail does not match what you see.</p>
+        <p><strong>Disclosure:</strong> Purplelink makes ModernTex, a Mac LaTeX editor. It uses the MacTeX or TinyTeX you already have, and offers a one-click TinyTeX install if it finds neither. Nothing below depends on it. The menu names and messages come from the <a href="https://github.com/amaxwell/tlutility" rel="noopener">TeX Live Utility source code</a> (version 1.58, released October 2, 2026), and the commands from the <a href="https://tug.org/texlive/doc/tlmgr.html" rel="noopener">tlmgr manual</a> and TUG's <a href="https://tug.org/texlive/upgrade.html" rel="noopener">upgrade page</a>. I read all three on November 5, 2026. I did not reproduce the errors on a test machine, so check the source if a detail does not match what you see.</p>
 
         <h2>First, read the log</h2>
         <p>TeX Live Utility is a front end for <code>tlmgr</code>, TeX Live's package manager. When you open it or press Refresh, it asks tlmgr which packages have updates. "Listing Failed" means that request ended in an error, and the error text goes to the log.</p>

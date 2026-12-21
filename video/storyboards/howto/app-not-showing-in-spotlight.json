@@ -38,7 +38,7 @@
    "kicker": "Spotlight on a Mac",
    "title": "Spotlight cannot find an app you have installed",
    "sub": "It is in Applications. Spotlight shows nothing.",
-   "narration": "The app is right there in your Applications folder, but when you type its name into Spotlight, it does not show up. Here is why, and Apple's fix."
+   "narration": "The app is right there in your Applications folder, but when you type its name into Spotlight, it does not show up."
   },
   {
    "type": "cause",
@@ -62,7 +62,7 @@
   },
   {
    "type": "check",
-   "short": true,
+   "short": false,
    "label": "Terminal",
    "ok": "App indexed",
    "lines": [

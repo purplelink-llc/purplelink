@@ -7,21 +7,30 @@ import json
 import os
 import re
 import secrets
+import shlex
 import subprocess
 import time
 import urllib.request
 from pathlib import Path
+
+import routing
 
 HOMEDIR = Path.home()
 
 # ---------- config (private, outside the repo) ----------
 
 DEFAULTS = {
+    "routing_enforce": True,       # never lists (routing.py) reject routed tasks, proposals and handoffs; false = off
     "usage_limit_pct": 50,         # self-started work stops at this share of the weekly plan
+    "pace_enabled": True,          # spread what is left of the week evenly over the days to the reset
+    "pace_floor_pct": 1.0,         # the daily budget never drops under this, so there is always a little work
+    "swarm_usage_limit_pct": 80,   # no swarm (fan-out, best-of-N, squad) starts at or over this share
     "usage_max_age_s": 900,        # an older reading counts as unreadable
     "self_start": True,
+    "wait_structured": True,       # waits are read as time/ben/handoff/file/unknown and woken only by their own news
     "self_start_every_h": 6,       # per role
     "self_start_gap_min": 10,      # between any two self-starts
+    "fresh_session_roles": [],     # opt-in: these roles start every NEW independent task on a fresh session
     "next_max": 5,                 # NEXT: lines refill a role's own backlog up to this many items
     "daily_cap": 6,                # non-Ben tasks per role per day (backlog, trigger, self)
     "stall_grace_h": 3,
@@ -30,10 +39,13 @@ DEFAULTS = {
     "private_paths": ["Outreach/", "docs/growth-briefs/", "docs/organic-traffic/", "docs/photo-licensing/",
                       "site/search-index.json", "site/llms-full.txt", ".env", "credentials", ".claude/settings.local.json"],
     "digest_hour": 8,
+    "ask_autoresolve_min": 20,     # a routine ask with a RECOMMEND is answered "go with it" after this many minutes
+    "auto_perm": True,             # the office answers routine permission requests itself (Ben 2026-12-13)
     "worktree_dirs": ["/Volumes/Extreme SSD/_worktrees"],   # extra working dirs for every worker run (--add-dir)
     # Phone access through `tailscale serve` (tailnet only): {"host": "<machine>.<tailnet>.ts.net:8443",
     # "login": "<Ben's Tailscale-User-Login>"}. Both or nothing: without both, that host is refused.
     "tailnet": None,
+    "health_breaker": True,        # shared outage breaker + worker quarantine (health.py); false = off
 }
 
 
@@ -64,7 +76,7 @@ def main_checkout(path):
 # source and dedup key; Ben can edit the file by hand and lines without the comment still work.
 
 META = re.compile(r"\s*<!--\s*(.*?)\s*-->\s*$")
-EXTRA_META = ("depth", "thread", "frm")
+EXTRA_META = ("depth", "thread", "frm", "wait", "woke", "wn", "wpark", "wfp", "wseen", "root")   # wait: when a waiting item was last checked; wn/wpark/wfp/wseen: unchanged checks, parked text sig, file fingerprint, last wake event
 
 
 def new_id():
@@ -142,7 +154,10 @@ def parse_project(path):
     pid = fm.get("id") or path.stem
     if not members or not PROJECT_ID.match(pid):
         return None
-    return {"id": pid, "name": fm.get("name") or pid, "members": members, "path": str(path)}
+    pr = {"id": pid, "name": fm.get("name") or pid, "members": members, "path": str(path)}
+    if fm.get("owner"):
+        pr["owner"] = fm["owner"].strip()          # optional: the member who owns the project's deliverables
+    return pr
 
 
 def load_projects(folder):
@@ -312,9 +327,24 @@ def newest_task_registry(root=None):
     return best
 
 
-def stalled_tasks(registry, owner_of, now_ts, grace_h):
+def guard_save_failing(base=None):
+    """True while the task guard reports that the Claude app cannot save its task list (ENOTDIR on a symlinked account
+    folder). Then scheduled-tasks.json stops getting lastRunAt / lastScheduledFor, so every task looks like it never ran.
+    The guard writes ALERT.md with this sentence and removes it on the first clean check after the folder is repaired."""
+    base = Path(base or os.environ.get("OFFICE_TASK_GUARD") or HOMEDIR / ".purplelink" / "task-guard")
+    try:
+        return "failing to save its task list" in (base / "ALERT.md").read_text(errors="replace")
+    except OSError:
+        return False
+
+
+def stalled_tasks(registry, owner_of, now_ts, grace_h, save_failing=False):
     """Enabled cron tasks owned by a role whose last fire before (now - grace) never ran.
-    owner_of(display_name, task_id) -> role id or None. Returns [{key, role, id, name, cron, due, last}]."""
+    owner_of(display_name, task_id) -> role id or None. Returns [{key, role, id, name, cron, due, last}].
+    save_failing: the app cannot save its registry right now (guard_save_failing()); its run times are stale, so
+    nothing can be said about what ran and no stall is reported (2026-12-14: five hours of false alarms)."""
+    if save_failing:
+        return []
     try:
         tasks = json.loads(Path(registry).read_text()).get("scheduledTasks") or []
     except (OSError, ValueError, AttributeError):
@@ -546,10 +576,16 @@ def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
 ROUTE_MAX, TASK_MAX, WHY_MAX = 3, 1500, 200
 
 
-def parse_routing(text, roles):
+STATUSES = ("ok", "no_eligible_worker", "needs_input", "ben_only")
+
+
+def parse_routing(text, roles, registry=None):
     """The router's reply, validated. roles: {id: name}. Returns {"routes": [{role, task, why}], "none": str|None,
-    "dropped": [why]}. Unknown roles, repeats, empty tasks and anything past ROUTE_MAX are dropped (and said so);
-    tasks and reasons are cut to TASK_MAX / WHY_MAX. Raises ValueError when no JSON object can be read."""
+    "dropped": [why], "hire", "status", "question", "ben_steps", "rejected"}. Unknown roles, repeats, empty tasks and
+    anything past ROUTE_MAX are dropped (and said so); tasks and reasons are cut to TASK_MAX / WHY_MAX. With a
+    registry (routing.build_registry), an assignment whose task needs something on that worker's never list is also
+    dropped, with its reason in "rejected". status is ok | no_eligible_worker | needs_input | ben_only; an empty answer
+    with one of the last three is a valid reply, not an error. Raises ValueError when no JSON object can be read."""
     s = text or ""
     start, end = s.find("{"), s.rfind("}")
     if start < 0 or end <= start:
@@ -581,9 +617,25 @@ def parse_routing(text, roles):
         else:
             seen.add(rid)
             routes.append({"role": rid, "task": task[:TASK_MAX], "why": why[:WHY_MAX]})
+    rejected = []
+    if registry is not None and routes:
+        routes, rej = routing.validate_routes(registry, routes)
+        rejected = [{"role": r, "why": w} for r, w in rej]
+        dropped += [f"{r}: {w}" for r, w in rej]
     none = data.get("none")
     none = " ".join(str(none).split())[:300] if none and not routes else None
-    return {"routes": routes, "none": none, "dropped": dropped}
+    hire = data.get("hire") if isinstance(data.get("hire"), dict) else None
+    status = str(data.get("status") or "ok").strip().lower()
+    status = status if status in STATUSES else "ok"
+    question = " ".join(str(data.get("question") or "").split())[:300] or None
+    steps = data.get("ben_steps")
+    steps = [" ".join(str(x).split())[:300] for x in steps if str(x).strip()][:6] if isinstance(steps, list) else []
+    if routes and status != "ok":
+        status = "ok"                              # it did assign someone: that is the answer
+    if not routes and rejected and status == "ok":
+        status = "ben_only" if steps else "no_eligible_worker"
+    return {"routes": routes, "none": none, "dropped": dropped, "hire": hire, "status": status,
+            "question": question, "ben_steps": steps, "rejected": rejected}
 
 
 def text_problems(*texts):
@@ -652,7 +704,9 @@ NEVER = re.compile(r"approval_queue|push|social\.py|mail|smtp|upload|launchctl\s
                    r"gh\s+(api|release|repo|secret|workflow|gist|auth|issue\s+(create|comment|close|edit)|"
                    r"pr\s*(:|\)|$|\s+(create|merge|close|comment|edit|ready|review|reopen)))", re.I)
 WIDE_CMDS = {"git", "gh", "python", "python3", "bash", "sh", "zsh", "node", "npm", "npx", "uv", "pip", "pip3", "env",
-             "xargs", "find", "open", "ssh", "scp", "rsync", "make", "swift", "xcodebuild", "perl", "ruby"}
+             "xargs", "find", "open", "ssh", "scp", "rsync", "make", "swift", "xcodebuild", "perl", "ruby", "hdiutil"}
+GIT_SUBSUB = {"worktree", "stash", "remote", "submodule"}   # git commands whose next word changes what they do
+RAW_TOKEN = re.compile(r"""(?:[^\s"']+|"[^"]*"|'[^']*')+""")
 PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(\([^()\n]{1,240}\))?$")
 
 
@@ -695,6 +749,291 @@ def grant_check(pattern):
     return True, False, ""
 
 
+def _bash_prefix(p):
+    m = re.match(r"^Bash\((.*?)(?::\*)?\)$", (p or "").strip())
+    return m.group(1).strip() if m else None
+
+
+def _under(prefix, deny_prefix):
+    """True when `prefix` is the denied command or goes on from it at a word boundary ("git -C" covers
+    'git -C /x worktree add', "open" covers 'open -g -n App.app' but not 'openssl')."""
+    return bool(prefix) and bool(deny_prefix) and (prefix == deny_prefix or prefix.startswith(deny_prefix + " "))
+
+
+def deny_for_pattern(pattern, deny):
+    """The DENY entry that makes a grant of `pattern` pointless, or None. --disallowedTools wins over any grant, so a
+    pattern that is a denied command (or a narrower form of one) can never take effect. A wider grant such as
+    Bash(git:*) is not covered: it still works for every command the deny list does not name."""
+    p = _bash_prefix(pattern)
+    return next((d for d in deny if _under(p, _bash_prefix(d))), None)
+
+
+def deny_for_command(command, deny):
+    """The DENY entry a Bash command line runs into (any part of an && / ; / | chain), or None."""
+    for part in re.split(r"&&|\|\||;|\||\n", command or ""):
+        part = part.strip()
+        hit = next((d for d in deny if _under(part, _bash_prefix(d))), None)
+        if hit:
+            return hit
+    return None
+
+
+# ---------- autonomy (Ben 2026-12-13: "they ask for approval for way too much") ----------
+
+# Every worker gets these on top of its role's tools: local, read-only or repo test commands that kept raising hands.
+ROUTINE_TOOLS = ["Bash(ps:*)", "Bash(set:*)", "Bash(for:*)", "Bash(mkdir:*)", "EnterWorktree",
+                 *(f"Bash(git {s}:*)" for s in ("ls-tree", "cat-file", "rev-list", "describe", "shortlog", "reflog",
+                                                 "for-each-ref", "name-rev", "count-objects", "check-ignore")),
+                 *(f"Bash({pre}{s}:*)" for pre in ("", "./", "bash ", "sh ")
+                   for s in ("scripts/test.sh", "scripts/test-isolated.sh", "scripts/check-life-diff.sh"))]
+GIT_READ = {"ls-tree", "cat-file", "rev-list", "describe", "shortlog", "reflog", "for-each-ref", "name-rev",
+            "count-objects", "check-ignore", "status", "log", "show", "diff", "blame", "grep", "ls-files", "rev-parse",
+            "merge-base", "branch", "remote", "config"}
+# Words that make a request outward, destructive or about money or accounts: never decided by the office.
+OUTWARD = re.compile(r"\b(post|publish|send|upload|tweet|deploy|release|submit|webhook|stripe|checkout|pay|payment|"
+                     r"purchase|order|sign-?up|login|log-?in|oauth|token|secret|password|keychain|delete|drop|kill|"
+                     r"reset|clean|prune|remove|force|uninstall|install|detach|eject|erase|chmod|chown|defaults|crontab|ngrok|tailscale|"
+                     r"open|say|mail|sms|notify|ntfy|rm|rmdir|dd|truncate|shred|mkfs|diskutil|tmutil|pkill|killall|"
+                     r"scp|rsync|ssh|nc|ftp)\b|https?:|@|\|\s*(sh|bash|zsh|python3?)\b", re.I)
+DEV_BINARY = re.compile(r"^(/Applications/Godot[^/]*\.app/|.*/TinyTeX/bin/|/usr/bin/xcodebuild$|/usr/bin/xcrun$|"
+                        r"xcodebuild$|xcrun$|swift$|pytest$|godot\w*$|latexmk$|pdflatex$|xelatex$|lualatex$|kpsewhich$|"
+                        r"tlmgr$)")
+ENV = re.compile(r"^[A-Z_][A-Z0-9_]*=[^'\"\s]*$")
+
+
+def _inside(path, roots):
+    try:
+        p = Path(os.path.expanduser(path)).resolve()
+    except (OSError, RuntimeError):
+        return False
+    return any(str(p) == str(r) or str(p).startswith(str(r).rstrip("/") + "/") for r in roots)
+
+
+def auto_perm(pattern, command, roots, kit=(), repos=()):
+    """The office's own answer to a denied tool -> (decision, why, grant). decision: "always" (added to the role),
+    "once" (this run only), "deny" (never grantable) or "ask" (left for Ben's click on the page). grant is the pattern
+    to allow: for an env-prefixed command it names the command too, never the variable alone. roots: the folders a
+    command may touch by absolute path (the _worktrees root, the role's cwd, the scratch folder). repos: checkouts a
+    `git -C <repo>` may name. A wide request (Bash(git:*), Bash(hdiutil:*)) is decided on the narrowest grant that
+    covers the command the worker actually ran; the wide pattern itself is never granted here."""
+    p = (pattern or "").strip()
+    ok, _, why = grant_check(p)
+    if not ok:
+        return "deny", why, p
+    cmd = str(command or "")
+    if OUTWARD.search(p) or OUTWARD.search(cmd):
+        return "ask", "outward, destructive, money or account words: Ben decides", p
+    if p in ROUTINE_TOOLS or p in kit:
+        return "always", "in the office kit", p
+    m = re.match(r"^Bash\((.*)\)$", p)
+    if p == "Bash" or (m and m.group(1).strip() in ("*", ":*", "")) or (not m and "*" in p):
+        return "ask", "any command or a wildcard: Ben decides", p
+    if not m:
+        return "once", "a non-shell tool outside the kit", p
+    inner = m.group(1)[:-2] if m.group(1).endswith(":*") else m.group(1)
+    if "*" in inner:
+        return "ask", "a wildcard inside the command: Ben decides", p
+    try:
+        toks = shlex.split(cmd) if cmd else inner.split()
+    except ValueError:
+        return "ask", "a command the office cannot read", p
+    env = 0
+    while env < len(toks) and re.match(r"^[A-Z_][A-Z0-9_]*=", toks[env]):
+        env += 1
+    raw_env = cmd.split()[:env] if cmd else inner.split()[:env]
+    if any(not ENV.match(w) for w in raw_env):
+        return "ask", "an environment value with spaces or quotes", p
+    rest = toks[env:]
+    if not rest:
+        return "ask", "an environment prefix with no command", p
+    first = rest[0]
+    ro_mount = first == "hdiutil" and len(rest) > 1 and rest[1] == "attach" and "-readonly" in rest
+    for i, t in enumerate(rest):
+        if not t.startswith(("/", "~")) or DEV_BINARY.match(t) or _inside(t, roots):
+            continue
+        if first == "git" and i > 0 and rest[i - 1] == "-C":
+            continue                                   # checked against the known checkouts below
+        if ro_mount and t.endswith(".dmg") and not (i > 0 and rest[i - 1] == "-mountpoint"):
+            continue                                   # a read-only mount only reads the image
+        return "ask", f"touches {clip(t, 60)}, outside the worktrees and the role's folder", p
+    raw = RAW_TOKEN.findall(cmd) if cmd else inner.split()
+    if len(raw) != len(toks):
+        return "ask", "a command the office cannot read", p
+    raw_rest = raw[env:]
+    # how many command words the grant keeps: `git -C <repo>` is kept verbatim (only a known checkout or a folder
+    # inside the roots), then the subcommand, then a second word for worktree/stash/remote/submodule and hdiutil
+    k, args = 1, rest
+    if first == "git":
+        while k + 1 < len(rest) and rest[k] == "-C":
+            if not (_inside(rest[k + 1], roots) or _inside(rest[k + 1], [Path(r) for r in repos])):
+                return "ask", f"git in {clip(rest[k + 1], 60)}, not a known checkout: Ben decides", p
+            k += 2
+        args = [first] + rest[k:]
+    if first in WIDE_CMDS and (len(args) < 2 or args[1].startswith("-")) and first not in ("bash", "sh"):
+        return "ask", f"every {first} command: Ben decides", p
+    if first in ("bash", "sh") and len(rest) > 1:
+        k = 2
+    elif first in WIDE_CMDS and len(args) > 1:
+        k += 1
+        if (first == "hdiutil" or (first == "git" and args[1] in GIT_SUBSUB)) and len(args) > 2 \
+                and not args[2].startswith("-"):
+            k += 1
+    elif first not in WIDE_CMDS:
+        k = 1
+    sub = args[1] if len(args) > 1 else ""
+    grant = f"Bash({' '.join(raw_env + raw_rest[:k])}:*)"
+    if not grant_check(grant)[0]:
+        return "deny", grant_check(grant)[2], grant
+    if first == "git" and sub in GIT_READ:
+        return "always", f"read-only git ({sub})", grant
+    if first == "git" and sub == "worktree" and len(args) > 2 and args[2] in ("add", "list"):
+        return "always", f"git worktree {args[2]} (new worktrees go under _worktrees)", grant
+    if ro_mount:
+        return "once", "a read-only disk image mount", grant
+    script = rest[1] if first in ("bash", "sh") and len(rest) > 1 else first
+    if first in ("bash", "sh") and not script.startswith(("scripts/", "./")):
+        return "ask", f"{first} runs whatever it is given: Ben decides", p
+    if (script.startswith(("scripts/", "./scripts/", "./")) and ".." not in script) or \
+            (script.startswith("/") and _inside(script, roots) and "/scripts/" in script):
+        return "always", f"a repo script ({clip(script, 60)}) run in a worktree or the role's folder", grant
+    if DEV_BINARY.match(first):
+        return "always", f"a known dev tool ({clip(first.rsplit('/', 1)[-1], 40)})", grant
+    if first in ("ps", "mkdir", "set", "for", "ls", "cat", "pgrep", "lsof", "top", "uptime", "df", "sw_vers",
+                 "uname", "whoami", "id", "env", "printenv", "true", "false", "sleep", "seq", "printf", "tee", "xxd",
+                 "hexdump", "od", "plutil", "mdls", "sips", "ffprobe", "identify", "pdfinfo", "pdftotext"):
+        return "always", f"a local read-only or harmless command ({first})", grant
+    return "once", "local and narrow, but not a known routine command", grant
+
+
+def narrow_pattern(pattern, command):
+    """The narrowest Bash grant that still covers the command a worker ran, for Ben's one-tap "Always allow":
+    Bash(git:*) + `git -C "<repo>" worktree add ...` -> Bash(git -C "<repo>" worktree add:*). None when the command
+    is unknown, the result is no narrower, or it is still wide or never grantable."""
+    m = re.match(r"^Bash\((.*?)(?::\*)?\)$", (pattern or "").strip())
+    cmd = str(command or "").strip()
+    if not m or not cmd:
+        return None
+    try:
+        toks = shlex.split(cmd)
+    except ValueError:
+        return None
+    raw = RAW_TOKEN.findall(cmd)
+    if len(raw) != len(toks):
+        return None
+    env = 0
+    while env < len(toks) and re.match(r"^[A-Z_][A-Z0-9_]*=", toks[env]):
+        env += 1
+    rest, raw_rest = toks[env:], raw[env:]
+    if not rest:
+        return None
+    first, k = rest[0], 1
+    args = rest
+    if first == "git":
+        while k + 1 < len(rest) and rest[k] == "-C":
+            k += 2
+        args = [first] + rest[k:]
+    if first in ("bash", "sh") and len(rest) > 1:
+        k = 2
+    elif first in WIDE_CMDS and len(args) > 1 and not args[1].startswith("-"):
+        k += 1
+        if (first == "hdiutil" or (first == "git" and args[1] in GIT_SUBSUB)) and len(args) > 2 \
+                and not args[2].startswith("-"):
+            k += 1
+    elif first in WIDE_CMDS:
+        return None
+    grant = f"Bash({' '.join(raw[:env] + raw_rest[:k])}:*)"
+    if not grant.startswith(f"Bash({m.group(1)}") or grant == pattern.strip():
+        return None
+    ok, wide, _ = grant_check(grant)
+    return grant if ok and not wide else None
+
+
+ASK_SCREEN = re.compile(r"\b(money|payment|pay|paid|post|posting|publish|e-?mail|send|list|listing|account|password|"
+                        r"sign[- ]?in|sign[- ]?up|log[- ]?in|delete|price|pricing|legal|trademark|spend|buy|purchase|"
+                        r"refund|submit|invoice|contract|token|secret|api key|credential|rotate|netlify|browser|"
+                        r"osascript|permission|approve|allow|grant|install|yourself|can you|could you|would you|"
+                        r"may i|please run|by hand|physical|printer|print it|journal|direction|strategy|\$\d)", re.I)
+
+
+# ---------- out of plan usage (2026-12-13: Ben switches the worker CLI to another plan account when one runs out) ----
+# The CLI's own wording for a spent plan, and the API's 429 shapes. Read only from the head of a failed or one-turn
+# result, so a worker's normal reply that talks about rate limits never trips it.
+USAGE_LIMIT = re.compile(r"usage limit|limit reached|hit your (?:\w+ )?limit|out of (?:extra )?usage|rate_limit_error|"
+                         r"too many requests|\b429\b|weekly limit|limit (?:will )?resets?", re.I)
+
+
+def usage_limited(text, is_error=False, turns=None):
+    head = str(text or "")[:300]
+    return bool(USAGE_LIMIT.search(head)) and (bool(is_error) or (turns or 0) <= 1)
+
+
+def usage_reset(text):
+    """-> (epoch or None, text or None) from "...limit reached|1765000000" or "... resets 3pm (America/New_York)"."""
+    s = str(text or "")
+    m = re.search(r"\|(\d{10})\b", s)
+    if m:
+        return int(m.group(1)), None
+    m = re.search(r"resets?\s+(?:at\s+)?([^.\n]{1,60})", s, re.I)
+    txt = m.group(1).strip() if m else None
+    return clock_epoch(txt), txt
+
+
+def clock_epoch(txt, now_=None):
+    """"11pm (America/New_York)", "9:30am" -> the next time the clock shows it (the session limit's reset), as epoch
+    seconds; None when the text is not a bare time of day."""
+    m = re.match(r"(\d{1,2})(?::(\d{2}))?\s*([ap]m)\b\s*(?:\(([\w/+-]+)\))?", str(txt or ""), re.I)
+    if not m:
+        return None
+    h, mi = int(m.group(1)) % 12 + (12 if m.group(3).lower() == "pm" else 0), int(m.group(2) or 0)
+    try:
+        from zoneinfo import ZoneInfo
+        tz = ZoneInfo(m.group(4)) if m.group(4) else None
+    except Exception:
+        tz = None
+    cur = dt.datetime.fromtimestamp(now_ if now_ is not None else time.time(), tz)
+    at = cur.replace(hour=h, minute=mi, second=0, microsecond=0)
+    if at <= cur:
+        at += dt.timedelta(days=1)
+    return at.timestamp()
+
+
+def proposal_screen(title, text, from_role, role):
+    """Ben 2026-12-13 ("I get asked to approve hundreds of items every hour"): a worker's proposed task goes into its
+    own backlog without him when it stays inside that worker's role and touches nothing outward, no money,
+    accounts, deletion, pricing, legal or trademark. -> (ok, why)."""
+    if role != from_role:
+        return False, "proposed for another worker"
+    blob = f"{title or ''} {text or ''}"
+    m = ASK_SCREEN.search(blob) or OUTWARD.search(blob)
+    if m:
+        return False, f"mentions {m.group(0).strip()!r}"
+    return True, "inside the worker's own role, nothing outward"
+
+
+def ask_kind(text):
+    """ASK-KIND: routine|ben from a reply's ask block; None when absent."""
+    for raw in (text or "").splitlines()[::-1]:
+        s = _clean(raw)
+        if s.upper().startswith("ASK-KIND:"):
+            v = s.split(":", 1)[1].strip().lower().strip("*_ ")
+            return "routine" if v.startswith("routine") else "ben" if v.startswith("ben") else None
+    return None
+
+
+# Outward verbs ASK_SCREEN does not list: a timeout answer must never carry one of these out (notification broker).
+AUTO_OUTWARD = re.compile(r"\b(upload|deploy|tweet|release|webhook|stripe|checkout|force[- ]push|git push|merge|ship|announce)\b", re.I)
+
+
+def can_autoresolve(kind, question, rec):
+    """A routine ask with a recommendation and none of the screen words (money, posting, accounts, deleting...)."""
+    if kind != "routine" or not rec:
+        return False, "not marked routine" if kind != "routine" else "no recommendation"
+    hit = ASK_SCREEN.search(f"{question or ''} {rec}") or AUTO_OUTWARD.search(f"{question or ''} {rec}")
+    if hit:
+        return False, f"mentions {hit.group(0).lower()!r}"
+    return True, ""
+
+
 def set_tools_line(path, tools):
     """Rewrite the frontmatter tools: line of a role file in place (atomic)."""
     text = Path(path).read_text()
@@ -711,3 +1050,45 @@ def set_tools_line(path, tools):
     tmp = Path(path).with_name(f".{Path(path).name}.tmp")
     tmp.write_text(head + sep + "\n".join(lines) + sep2 + body)
     tmp.replace(path)
+
+
+# ---------- commands a worker asks Ben to run (2026-12-14) ----------
+# Ben thought he had run two cp commands and had not. The page shows each command with a Copy button, and a
+# "Done, check it" button starts a read-only check. The office never runs these commands itself.
+_CMD_START = re.compile(r"^\s*(?:\$\s*)?(?:sudo\s+)?(?:cp|mv|ln|chmod|chown|mkdir|brew|launchctl|defaults|xattr|codesign|"
+                        r"open|git|npm|pip3?|python3?|bash|sh|zsh|cat|tee|rsync|touch|install|plutil|security)\s+\S")
+
+
+def ben_commands(text, limit=8, fenced_only=False):
+    """Shell commands in a worker's reply for Ben to run: each fenced block is one command (its lines joined), and a
+    bare line that starts with a shell command outside a fence is one more. CHECK: lines are not commands."""
+    out, fence, block = [], None, []
+    for line in str(text or "").splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            if fence is None:
+                fence, block = s[3:].strip().lower(), []
+            else:
+                cmd = "\n".join(x for x in block if x.strip() and not x.strip().startswith("#")).strip()
+                if cmd and fence in ("", "bash", "sh", "zsh", "shell", "console", "command"):
+                    out.append(cmd.removeprefix("$ ")[:600])
+                fence = None
+            continue
+        if fence is not None:
+            block.append(line.rstrip())
+        elif not fenced_only and _CMD_START.match(s) and not s.upper().startswith("CHECK:"):
+            out.append(s.strip("`").removeprefix("$ ")[:600])
+    seen = []
+    for c in out:
+        if c not in seen:
+            seen.append(c)
+    return seen[:limit]
+
+
+def check_line(text):
+    """The read-only command a worker gives to confirm Ben ran its commands: the last 'CHECK: <command>' line."""
+    for raw in str(text or "").splitlines()[::-1]:
+        s = _clean(raw)
+        if s.upper().startswith("CHECK:"):
+            return s.split(":", 1)[1].strip().strip("`")[:400] or None
+    return None

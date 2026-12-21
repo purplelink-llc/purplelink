@@ -24,7 +24,7 @@
   "@graph": [
     {
       "@type": "WebApplication",
-      "dateModified": "2026-11-03",
+      "dateModified": "2026-12-18",
       "name": "Transcript Cleaner",
       "url": "https://purplelink.llc/tools/transcript-cleaner/",
       "description": "Turn a Zoom or Teams .vtt, an .srt or a labelled .txt into readable text, or keep timestamps in a layout NVivo and MAXQDA describe for import. Free.",
@@ -35,16 +35,14 @@
         "price": "0",
         "priceCurrency": "USD"
       },
-      "publisher": {
-        "@id": "https://purplelink.llc/#organization"
-      },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "featureList": [
         "Reads .vtt, .srt and .txt files",
         "Removes the WEBVTT header, cue numbers and timestamps",
         "Joins consecutive lines by the same speaker",
         "Keeps speaker names and a time per turn if you choose",
         "Can keep the timestamps in the layouts the NVivo and MAXQDA help pages describe for importing transcripts",
-        "Exports plain text and Markdown",
+        "Exports plain text, Markdown and Word (.docx)",
         "Runs in the browser; files are never uploaded"
       ]
     },
@@ -77,7 +75,7 @@
         {
           "@type": "HowToStep",
           "name": "Copy or download",
-          "text": "Copy the text, or download it as a .txt or .md file."
+          "text": "Copy the text, or download it as a .txt, .md or .docx file. The Word file has one paragraph per turn with the speaker name in bold, and your browser writes it, so the transcript is not uploaded."
         }
       ]
     },
@@ -90,6 +88,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "No. The page reads the file with your browser and cleans it in a background worker on your device. The meter on the page counts the requests the page makes while it works. The only one is an anonymous usage count that names the file type (vtt, srt or text), never the file name or any of its text."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I get the transcript as a Word file?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Choose Download .docx under a file in the readable text output. Your browser writes the Word file, and the transcript is not uploaded. Each turn is one paragraph with the speaker name in bold. Teams can also give you a .docx from the meeting's Recap. This tool gives a cleaner layout from the .vtt. The NVivo and MAXQDA outputs stay as .txt."
           }
         },
         {
@@ -205,6 +211,7 @@
     <link rel="stylesheet" href="/tools/transcript-cleaner/transcript-cleaner.css">
     <link rel="prefetch" as="script" data-tc-worker href="/tools/transcript-cleaner/transcript-cleaner-worker.js">
     <script src="/tools/transcript-cleaner/transcript-cleaner-core.js" defer></script>
+    <script src="/tools/transcript-cleaner/transcript-cleaner-docx.js" defer></script>
     <script src="/tools/transcript-cleaner/transcript-cleaner.js" defer></script>
     <script src="/buddy-chat/loader.js" defer></script>
     <script src="/tools/shell.js" defer></script>
@@ -334,13 +341,16 @@
           </ul>
         </div>
         <div class="tool-rail-group" data-group="util">
-          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">5</span></p>
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">8</span></p>
           <ul id="rail-g-util" aria-labelledby="rail-h-util">
             <li><a href="/tools/word-counter/">Word Counter</a></li>
             <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
             <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/keyboard-sound-test/">Keyboard Sound Test</a></li>
             <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/stock-keyword-checker/">Stock Keyword Checker</a></li>
             <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+            <li><a href="/tools/ar-glasses-text-test/">AR Glasses Text Test</a></li>
           </ul>
         </div>
       </div>
@@ -477,7 +487,7 @@ Alex Sample: Sure.</pre>
           <li><strong>Add the file.</strong> Drop it on the page or choose it. You can add several files at once.</li>
           <li><strong>Pick the options.</strong> Choose readable text, or keep the timestamps for NVivo or MAXQDA. Then keep speaker names, put a time before each turn, join each turn into one paragraph, and remove bracketed sound tags such as [inaudible]. Changing an option updates every file at once.</li>
           <li><strong>Check the preview.</strong> Read a few turns and compare them with your original file. The cleaner does not correct the words, so any error in the transcript is still there.</li>
-          <li><strong>Copy or download.</strong> Copy the text, or download it as a .txt or .md file.</li>
+          <li><strong>Copy or download.</strong> Copy the text, or download it as a .txt, .md or .docx file. The Word file has one paragraph per turn with the speaker name in bold, and your browser writes it, so the transcript is not uploaded.</li>
         </ol>
       </section>
 
@@ -485,6 +495,7 @@ Alex Sample: Sure.</pre>
         <h2>Questions</h2>
         <p>If you record meetings on a Mac, the comparison of <a href="/guides/best-mac-apps-transcription-text-to-speech-ocr/">Mac apps for transcription, text to speech and OCR</a> covers the apps that make the transcript in the first place.</p>
         <details><summary>Is my file uploaded?</summary><div class="faq-body">No. The page reads the file with your browser and cleans it in a background worker on your device. The meter on the page counts the requests the page makes while it works. The only one is an anonymous usage count that names the file type (vtt, srt or text), never the file name or any of its text.</div></details>
+        <details><summary>Can I get the transcript as a Word file?</summary><div class="faq-body">Yes. Choose Download .docx under a file in the readable text output. Your browser writes the Word file, and the transcript is not uploaded. Each turn is one paragraph with the speaker name in bold. Teams can also give you a .docx from the meeting's Recap. This tool gives a cleaner layout from the .vtt. The NVivo and MAXQDA outputs stay as .txt.</div></details>
         <details><summary>Does it change the words?</summary><div class="faq-body">No. It does not summarise, correct, translate or reword anything. Spelling, grammar, false starts and filler words stay as they are. The changes to the text itself are small: line breaks inside a cue become spaces, repeated spaces become one, the HTML codes for ampersand, less-than, greater-than and non-breaking space that VTT files use are turned back into characters, and caption tags such as italics are removed. If you tick the sound tag option, a fixed list of bracketed tags is removed too.</div></details>
         <details><summary>Which files and layouts can it read?</summary><div class="faq-body">It reads .vtt (WebVTT), .srt (SubRip) and .txt files. In a VTT or SRT file, speaker names are taken from voice tags such as &lt;v Jane Doe&gt; (the layout Microsoft Teams uses) or from a name and colon at the start of each cue, such as Jane Doe: (the layout Zoom uses). A .txt file can use Name: lines, or a line such as [Jane Doe] 00:00:05 above each turn. It was built and tested on sample files written from the published formats, not on real exports. If a real Zoom or Teams file comes out wrong, send the first few lines with the names changed to ben@purplelink.llc.</div></details>
         <details><summary>Can I import the result into NVivo or MAXQDA?</summary><div class="faq-body">That is what the two &quot;Keep timestamps&quot; outputs are for. Your file needs times. The layouts follow the NVivo 15 and MAXQDA help pages, read on 16 October 2026. They have not been tried in a copy of either program, so check a few rows after importing. If one does not import, send the first few lines with the names changed to ben@purplelink.llc. The steps for each program are under &quot;Import into NVivo or MAXQDA&quot; above.</div></details>

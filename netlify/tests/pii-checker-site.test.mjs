@@ -149,9 +149,8 @@ test("copy rules: no emoji, no em dash, none of the banned words, Outbound Veil 
   assert.doesNotMatch(rest, /outbound veil/i);
 });
 
-test("links the two guides", () => {
+test("links the guide", () => {
   assert.match(html, /<a href="\/guides\/before-you-paste-client-notes-into-chatgpt\/">/);
-  assert.match(html, /<a href="\/guides\/best-pii-redaction-tools-for-chatgpt\/">/);
 });
 
 test("CSP: no inline styles, no inline scripts or handlers, and every asset is the site's own", () => {

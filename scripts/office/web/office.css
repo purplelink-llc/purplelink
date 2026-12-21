@@ -244,6 +244,7 @@ input::placeholder, textarea::placeholder { color: oklch(48% 0.03 60); }
 .list { margin: 0; padding: 0 0 0 20px; }
 .list li { display: flex; align-items: center; gap: 4px; padding: 2px 0; border-bottom: 1px solid color-mix(in oklch, var(--line) 50%, transparent); }
 .list-text { flex: 1; min-width: 0; font-size: 14.5px; overflow-wrap: anywhere; }
+.wait-note { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 .list-acts { display: flex; flex: none; }
 .tags { list-style: none; margin: 0; padding: 0; max-height: 40dvh; overflow-y: auto; }
 .tags li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; border-bottom: 1px solid color-mix(in oklch, var(--line) 50%, transparent); }
@@ -463,3 +464,155 @@ svg .count { font: 800 13px "Plus Jakarta Sans", sans-serif; fill: white; }
 .idea-name { flex: 1; min-width: 0; display: grid; }
 .idea-name small { color: var(--muted); font-size: 13px; }
 .idea-plan > .acts .btn, .idea-box .btn { min-height: 44px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.auto-line { margin: 2px 0 6px; }
+
+.acct { margin: 4px 16px 12px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+/* permission queue: one card at a time, phone first */
+.chip-perms { border: 0; cursor: pointer; white-space: nowrap; flex: none; font: inherit; font-size: 14px; font-weight: 700; margin-left: 4px;
+  background: var(--warn); color: var(--warn-ink); }
+.chip-perms::before { background: var(--warn-ink); }
+.chip-perms:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pq-card { display: grid; gap: 12px; padding: 18px 16px; margin-top: 4px; border-radius: 18px; background: var(--raise);
+  border: 1.5px solid var(--edge); touch-action: pan-y; transform: translateX(var(--dx, 0));
+  min-height: min(62vh, 520px); align-content: start; }
+.pq-card.dragging { transition: none; }
+.pq-who { display: flex; align-items: center; gap: 12px; }
+.pq-pics { display: flex; }
+.pq-pics .portrait + .portrait { margin-left: -18px; }
+.pq-who h3 { margin: 0; font: 650 1.25rem "Fraunces", Georgia, serif; color: var(--ink); }
+.pq-pat { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; color: var(--ink); }
+.pq-cmd { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--panel); font-size: 13px;
+  white-space: pre-wrap; overflow-wrap: anywhere; max-height: 7.5em; overflow: hidden; }
+.pq-why { margin: 0; color: var(--muted); }
+.pq-acts { display: grid; gap: 10px; margin-top: auto; }
+.pq-primary { width: 100%; min-height: 60px; font-size: 18px; }
+.pq-small { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pq-small .btn:only-child { grid-column: 1 / -1; }
+.linkish { justify-self: center; background: none; border: 0; padding: 8px; color: var(--muted); font: inherit;
+  font-size: 14px; text-decoration: underline; cursor: pointer; min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pq-card { transition: transform 160ms cubic-bezier(0.25, 1, 0.5, 1); }
+  .pq-card.in-right { animation: pq-in-right 180ms cubic-bezier(0.25, 1, 0.5, 1); }
+  .pq-card.in-left { animation: pq-in-left 180ms cubic-bezier(0.25, 1, 0.5, 1); }
+}
+@keyframes pq-in-right { from { transform: translateX(28px); opacity: 0.4; } }
+@keyframes pq-in-left { from { transform: translateX(-28px); opacity: 0.4; } }
+
+/* the Log: hourly digests */
+.log-btn { position: relative; flex: none; }
+.log-btn .badge { position: absolute; top: -2px; right: -2px; }
+.log-day { margin: 0 0 10px; }
+.log-day > summary { cursor: pointer; padding: 10px 0; font-weight: 700; list-style-position: inside; min-height: 44px; }
+.hour { padding: 12px 14px; margin: 0 0 10px; border-radius: 14px; background: var(--raise); border: 1.5px solid var(--edge); }
+.hour h4 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+.hour-sec + .hour-sec { margin-top: 8px; }
+.hour-title { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.hour-lines { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.hour-lines .who { min-height: 0; padding: 0; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.hour-lines .who:hover, .hour-lines .who:focus-visible { text-decoration: underline; }
+.pr-link { color: var(--ink); font-weight: 650; }
+.seen-mark { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; color: var(--warn); font-size: 13px; font-weight: 700; }
+.seen-mark::before, .seen-mark::after { content: ""; flex: 1; height: 1.5px; background: currentColor; opacity: 0.5; }
+
+/* the idea box's hire card */
+.hire-kicker { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.hire-name { width: 100%; font: inherit; font-weight: 700; font-size: 17px; color: var(--ink); background: var(--bg);
+  border: 1.5px solid var(--edge); border-radius: 10px; padding: 6px 10px; min-height: 40px; }
+.hire-name:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.hire-brief { margin: 8px 0 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* inbox order and PR badges (2026-12-13) */
+.ihead { display: flex; align-items: center; gap: 8px; margin: 14px 2px 6px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.ihead:first-child { margin-top: 0; }
+.ihead .count { font-size: 12px; }
+.card-text .wait { color: var(--ink); font-weight: 600; }
+.prb { flex: none; align-self: center; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  white-space: nowrap; border: 1.5px solid currentColor; }
+.prb-waiting { color: oklch(84% 0.13 85); }
+.prb-passed { color: oklch(80% 0.15 150); }
+.prb-failed { color: oklch(72% 0.17 25); }
+.prb-merged { color: oklch(76% 0.13 300); }
+.prb-draft { color: var(--muted); }
+.pq-all { margin-top: 6px; }
+.help-plate { fill: oklch(55% 0.17 25); }
+.help-text { fill: oklch(98% 0.01 25); }
+
+/* swarm mode (2026-12-13) */
+.swarm-pick { display: grid; gap: 8px; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2, oklch(30% 0.03 280)); }
+.swarm-pick.on { outline: 1.5px solid oklch(72% 0.12 300); }
+.swarm-toggle { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; min-height: 32px; }
+.swarm-toggle input { width: 20px; height: 20px; accent-color: oklch(72% 0.12 300); }
+.swarm-hint { display: block; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn { min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--muted); background: transparent;
+  color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.chip-btn.on { background: oklch(72% 0.12 300); border-color: oklch(72% 0.12 300); color: oklch(20% 0.04 300); font-weight: 700; }
+.chip-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.swarm-size { display: inline-flex; align-items: center; gap: 8px; }
+.swarm-items { width: 88px; min-height: 36px; font: inherit; padding: 4px 8px; border-radius: 8px; }
+.swarm-est { margin: 0; font-weight: 600; }
+.swarm-over { margin: 0; color: oklch(78% 0.15 25); font-weight: 600; }
+.swarm-counter { margin: 6px 0 2px; }
+.swarm-members { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.swarm-members li { display: flex; align-items: center; gap: 10px; }
+.swarm-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.swarm-tasks li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--card-2, oklch(30% 0.03 280));
+  border-left: 4px solid var(--muted); overflow-wrap: anywhere; }
+.swarm-tasks .sw-state { font-size: 12px; font-weight: 700; color: var(--muted); }
+.swarm-tasks .sw-done { border-left-color: oklch(80% 0.15 150); }
+.swarm-tasks .sw-claimed { border-left-color: oklch(84% 0.13 85); }
+.swarm-tasks .sw-blocked { border-left-color: oklch(72% 0.17 25); }
+.swarm-tasks .sw-why { color: oklch(78% 0.15 25); }
+.swarm-link { display: block; width: 100%; text-align: left; font: inherit; font-weight: 700; cursor: pointer; color: var(--ink); }
+.swarm-card, .swarm-link { border-left: 5px solid var(--team, oklch(72% 0.12 300)); }
+.team-ring { fill: none; stroke-width: 4; stroke: var(--team); opacity: 0.95; }
+.team-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--team); flex: none; }
+.team-0, .team-edge-0 { --team: oklch(72% 0.14 300); }
+.team-1, .team-edge-1 { --team: oklch(78% 0.13 200); }
+.team-2, .team-edge-2 { --team: oklch(80% 0.14 130); }
+.team-3, .team-edge-3 { --team: oklch(82% 0.13 80); }
+.team-4, .team-edge-4 { --team: oklch(72% 0.16 20); }
+.team-5, .team-edge-5 { --team: oklch(76% 0.12 250); }
+.fan-pill { fill: oklch(30% 0.06 300); stroke: oklch(72% 0.14 300); stroke-width: 1.5; }
+.fan-text { fill: oklch(94% 0.03 300); font-size: 13px; font-weight: 700; }
+.chip-swarm { cursor: pointer; border: 0; font: inherit; white-space: nowrap; }
+
+/* commands a worker asks Ben to run (2026-12-14) */
+.cmds { display: grid; gap: 8px; margin: 8px 0; }
+.cmd { display: flex; gap: 8px; align-items: flex-start; }
+.cmd pre { flex: 1; min-width: 0; margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--raise); border: 1px solid var(--line);
+  font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmd-row { display: grid; gap: 6px; }
+.cmd-confirm { display: grid; gap: 8px; padding: 10px; border-radius: 10px; border: 1px solid var(--warn); background: var(--panel); }
+.cmd-confirm pre, .cmd-out pre, pre.cmd-out { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--raise);
+  font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 14em; overflow: auto; }
+.cmd-refuse { color: var(--warn); }
+
+/* Images attached to a message: small previews under the box */
+.thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.thumbs:empty { display: none; }
+.thumbs img { height: 64px; max-width: 120px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
+
+/* inbox decision workflow: outward drafts show everything they will do (office-delphi round 1) */
+.ihead-sub { display: flex; align-items: center; gap: 8px; margin: 10px 2px 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.ihead-sub .count { font-size: 12px; }
+.irow-draft { display: grid; gap: 8px; padding: 10px; }
+.draft-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.draft-head .chan { flex: none; padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1.5px solid currentColor; color: var(--muted); }
+.draft-meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; font-size: 13px; }
+.draft-meta dt { color: var(--muted); font-weight: 600; }
+.draft-meta dd { margin: 0; overflow-wrap: anywhere; }
+.draft-box { background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.draft-text { margin: 0; font: inherit; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+.draft-text:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.irow-draft > .irow-acts { padding: 0; flex-wrap: wrap; }
+
+/* phones (panel C, 2026-12-19): the top bar wrapped its status chips past the screen edge, so the whole page panned
+   sideways at 375px. The chips get their own row and scroll inside it. */
+@media (max-width: 599px) {
+  .top { flex-wrap: wrap; row-gap: 6px; }
+  .top .chips { flex-basis: 100%; margin-left: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .top .chips .chip { flex: none; }
+}

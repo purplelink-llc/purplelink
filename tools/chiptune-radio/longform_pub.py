@@ -340,7 +340,7 @@ def sound_metadata(theme_name: str, seconds: float, slug: str, pomodoro: bool, s
         lines += ["", "Chapters:"] + [f"{c['time']} {c['title']}" for c in chapters]
     return {
         "slug": slug, "title": title, "description": "\n".join(l for i, l in enumerate(lines) if l != "" or (i and lines[i - 1] != "")).strip(),
-        "optional_footer": "More free tools and apps: https://purplelink.llc/?utm_source=youtube&utm_medium=ambient&utm_campaign=" + slug,
+        "optional_footer": "Typing while you listen? Keyfeel, a Mac app I make, plays real keyboard-switch sounds as you type: https://purplelink.llc/keyfeel/?utm_source=youtube&utm_medium=ambient&utm_campaign=" + slug + "&utm_content=keyfeel-" + slug,
         "tags": tags, "chapters": chapters, "category": "Music", "made_for_kids": False, "altered_or_synthetic_content": DISCLOSURE, "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time", "video_file": slug + ".mp4", "thumbnail_file": slug + "-thumb.jpg",
         "render": {"theme": theme_name, "seed": seed, "seconds": seconds, "sound": sound, "dark_after_seconds": dark or None, "loudness_target_lufs": sp.lufs,
@@ -522,7 +522,7 @@ def holiday_metadata(theme_name: str, seconds: float, slug: str, music: bool, po
     tags = merge_tags(base, ranked, fixed, [t for t in cp["tags"] if "pomodoro" not in t], ["pixel art", "ambient sounds"])
     return {
         "slug": slug, "title": title, "description": "\n".join(l for i, l in enumerate(lines) if l != "" or (i and lines[i - 1] != "")).strip(),
-        "optional_footer": "More free tools and apps: https://purplelink.llc/?utm_source=youtube&utm_medium=ambient&utm_campaign=" + slug,
+        "optional_footer": "Typing while you listen? Keyfeel, a Mac app I make, plays real keyboard-switch sounds as you type: https://purplelink.llc/keyfeel/?utm_source=youtube&utm_medium=ambient&utm_campaign=" + slug + "&utm_content=keyfeel-" + slug,
         "tags": tags, "chapters": [], "category": "Music", "made_for_kids": False, "altered_or_synthetic_content": DISCLOSURE, "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time", "video_file": slug + ".mp4", "thumbnail_file": slug + "-thumb.jpg",
         "render": {"theme": theme_name, "seed": seed, "seconds": seconds, "sound": sound, "season": season or None, "view": view or None, "uhd": uhd,
@@ -577,7 +577,7 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
         "slug": slug,
         "title": title,
         "description": "\n".join(lines).strip(),
-        "optional_footer": "More free tools and apps: https://purplelink.llc/?utm_source=youtube&utm_medium=ambient&utm_campaign=" + slug,
+        "optional_footer": "Typing while you listen? Keyfeel, a Mac app I make, plays real keyboard-switch sounds as you type: https://purplelink.llc/keyfeel/?utm_source=youtube&utm_medium=ambient&utm_campaign=" + slug + "&utm_content=keyfeel-" + slug,
         "tags": tags,
         "chapters": chapters,
         "category": cp["category"] if music else cp["category_solo"],

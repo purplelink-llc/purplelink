@@ -31,6 +31,7 @@ HEADLINE = {
     "evergreen:guide": "From our guides: {title}",
     "evergreen:tool": "From our tools: {title}",
     "evergreen:blog": "From the blog: {title}",
+    "evergreen:app": "From the studio: {title}",
 }
 # The weekday series: a label in front of the title, on the same line (so a Mastodon line still names the page).
 SERIES = {
@@ -53,7 +54,10 @@ FILLER_PHRASES = (
 )
 
 # Wording the fact lines add (sentences built from the page's own headings and step count).
-FACT_TEMPLATES = ["It covers {a} and {b}.", "The page lays it out in {steps}."]
+FACT_TEMPLATES = ["It covers {a} and {b}.", "The page lays it out in {steps}.",
+                  "It has a free 7-day trial, then {price} once.", "It costs {price} once."]
+
+PRICE_TEMPLATES = FACT_TEMPLATES[2:]
 
 # Every word the templates themselves introduce. The vetting gate lets these through and requires everything else
 # that looks like a name or a number to appear in the page's own facts.
@@ -108,6 +112,10 @@ def fact_units(facts: dict, platform: str, fmt: str = "") -> list[str]:
     base = sentences(facts.get("description") or "") or sentences(facts.get("notes") or "")
     base = [s for s in base if not any(b in s.lower() for b in BOILERPLATE) and not DEPENDENT.match(s)][:6]
     units = base[:3]
+    # an app page: the price line comes right after what it is (left out when the description already states the price)
+    if facts.get("pricing") and facts.get("price") and not any(facts["price"] in u for u in units):
+        units.insert(min(1, len(units)), (FACT_TEMPLATES[2] if "trial" in facts["pricing"] else FACT_TEMPLATES[3])
+                     .format(price=facts["price"]))
     structure = []
     heads = content_headings(facts)
     if len(heads) >= 2:
@@ -169,6 +177,9 @@ def _options(units: list[str], fmt: str, platform: str = "") -> list[list[str]]:
         opts.append(units[:k])
         if cut and len(units[k - 1]) <= 220:
             opts.append(units[:k - 1] + [cut])
+    # An app page's price line is a short fact of its own: when the description leaves no room (Bluesky), it goes out
+    # alone rather than the post falling back to the bare title.
+    opts += [[u] for u in units if any(u.startswith(t.split("{")[0]) for t in PRICE_TEMPLATES)]
     seen, out = set(), []
     for o in opts:
         if o and tuple(o) not in seen:

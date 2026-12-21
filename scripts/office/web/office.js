@@ -45,6 +45,7 @@
     clock: { x: 484, y: 74 },
     board: { x: 448, y: 136 },
     sign: { x: 1033, y: 54 },
+    help: { x: 402, y: 648 },      // the help desk, in the aisle (visible on a phone): a failed run waits here until seen
     front: [],
   };
   // The department floors were painted from one plan, measured on office-room-video.png.
@@ -60,6 +61,7 @@
     clock: { x: 392, y: 78, r: 36 },
     board: { x: 326, y: 140 },
     sign: { x: 1000, y: 30 },
+    help: { x: 418, y: 648 },
     bedClip: [136, 48],
     twoLinePlate: true,
   };
@@ -73,6 +75,7 @@
   const layoutFor = (room) => ({ ...BASE, ...(LAYOUTS[room] || LAYOUTS[artOf(room)] || {}) });
   const CEO = { cx: 1033, top: 233 };
   let room = "hq";
+  let view = "overview";   // "overview" (the default tab) or "floor" (the illustrated floors)
   let lay = layoutFor("hq");
   const POSE_ICON = { reading: "Reading", typing: "Typing", running: "Running", browsing: "On the web",
     delegating: "Briefing", shift: "On shift" };
@@ -194,6 +197,10 @@
     el("rect", { x: lay.sign.x - sw / 2, y: lay.sign.y - 12, width: sw, height: 24, rx: 6, class: "plate" }, B);
     el("text", { x: lay.sign.x, y: lay.sign.y + 5, "text-anchor": "middle", class: "plate-text" }, B).textContent = label;
 
+    // the help desk (2026-12-13): shown while a failed worker on this floor waits to be seen
+    scene.help = el("g", { display: "none", class: "help-sign" }, svg);     // above the dogs and the furniture
+    el("rect", { x: lay.help.x - 46, y: lay.help.y + 2, width: 92, height: 22, rx: 6, class: "plate help-plate" }, scene.help);
+    el("text", { x: lay.help.x, y: lay.help.y + 17.5, "text-anchor": "middle", class: "plate-text help-text" }, scene.help).textContent = "Help desk";
     // desks: a live screen and a nameplate. A free desk is a "+" that opens Add for this floor.
     scene.desks = lay.desks.map((d) => {
       const s = d.scr;
@@ -238,6 +245,7 @@
   function makePerson(w) {
     const g = el("g", { class: "person", tabindex: 0, role: "button",
       "aria-label": w.id === "ben" ? `${w.name}, ${w.title}: give the office an idea` : `${w.name}, ${w.title}` }, L.people);
+    const ring = el("ellipse", { cx: 0, cy: 0, rx: 46, ry: 13, class: "team-ring", display: "none" }, g);   // a squad's color
     const flip = el("g", {}, g);
     const breed = breedOf(w);
     const poses = w.id === "ben" ? ["read", "sip", "wave"] : ["sit", "hand", "sleep", "walk"];
@@ -250,7 +258,8 @@
     const hit = el("rect", { x: -48, y: -140, width: 96, height: 146, class: "hit" }, g);
     const badge = el("g", {}, g);
     const say = el("g", {}, g);
-    const p = { g, flip, img, hit, badge, say, pos: null, target: null, poseKey: "", walkT: 0, walking: false, shown: null };
+    const fan = el("g", { class: "fan" }, g);      // "fanning out to N" under the feet of a fan-out run
+    const p = { g, flip, img, hit, badge, say, ring, fan, fanKey: "", pos: null, target: null, poseKey: "", walkT: 0, walking: false, shown: null };
     const open = () => (w.id === "ben" ? openIdea() : openDog(w.id));
     g.addEventListener("click", open);
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
@@ -309,6 +318,19 @@
     }
   }
 
+  // Swarm marks (2026-12-13): a ring in the squad's color under each member; one pill for a fan-out run.
+  function teamMark(p, w) {
+    p.ring.setAttribute("display", w.swarm ? "inline" : "none");
+    if (w.swarm) p.ring.setAttribute("class", `team-ring team-${w.swarm.color % 6}`);
+    const f = w.fanout, key = f ? String(f.used || f.n) : "";
+    if (key === p.fanKey) return;
+    p.fanKey = key;
+    p.fan.replaceChildren();
+    if (!f) return;
+    const text = `fanning out to ${key}`, wdt = text.length * 6.6 + 22;
+    el("rect", { x: -wdt / 2, y: 6, width: wdt, height: 22, rx: 11, class: "fan-pill" }, p.fan);
+    el("text", { x: 0, y: 21.5, "text-anchor": "middle", class: "fan-text" }, p.fan).textContent = text;
+  }
   function setSaying(rid) {
     const p = people[rid];
     if (!p) return;
@@ -371,16 +393,54 @@
     return w.last_result ? `Done ${ago(w.last_result.t)}` : "Ready";
   }
 
+  // ---------- overview tab (Overview, overview.js): the default view; the floors stay one click away ----------
+  const OVSEEN = "office.overviewSeen";
+  const ovHost = $("overview");
+  let ovSince = 0, ovSig = "";
+  function ovSeen(set) {
+    try { if (set) localStorage.setItem(OVSEEN, String(Date.now() / 1000)); return Number(localStorage.getItem(OVSEEN)) || 0; } catch (e) { return 0; }
+  }
+  function ovOpen(o) {
+    if (o && o.kind === "inbox") openInbox(o.key);
+    else if (o && o.kind === "dog" && workerOf(o.id)) openDog(o.id);
+  }
+  function renderOverview() {
+    const on = view === "overview";
+    document.body.classList.toggle("ov-on", on);
+    ovHost.hidden = !on;
+    if (!on) return;
+    const sig = JSON.stringify(Object.assign({}, state.overview || null, { t: 0 })) + ovSince + Math.floor(Date.now() / 60000);
+    if (sig === ovSig) return;
+    ovSig = sig;
+    Overview.render(ovHost, state.overview, { open: ovOpen, inbox: () => openInbox(), since: ovSince });
+  }
+  function goOverview() {
+    if (view === "overview") return;
+    view = "overview";
+    ovSince = ovSeen(); ovSig = "";
+    history.replaceState(null, "", "#overview");
+    render();
+    $("announce").textContent = "Overview";
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (view !== "overview") return;
+    if (document.hidden) ovSeen(true);          // leaving the page counts as looking
+    else { ovSince = ovSeen(); ovSig = ""; if (state) renderOverview(); }
+  });
+
   function render() {
     if (!state) return;
     if (state.rooms && !state.rooms.some((r) => r.id === room)) { room = "hq"; drawRoom(); }
     else if (!scene.named) drawRoom();   // the floor's sign needs its name from the first state
     renderChips();
+    renderOverview();
     const ceo = inboxItems().length;
+    document.title = ceo ? `(${ceo > 99 ? "99+" : ceo}) Office · Purplelink` : "Office · Purplelink";
     const badge = $("inbox-count");
     badge.textContent = ceo > 99 ? "99+" : String(ceo);
     badge.hidden = !ceo;
     $("btn-inbox").setAttribute("aria-label", ceo ? `Inbox, ${ceo} waiting` : "Inbox");
+    permBadge();
 
     renderFloors();
     if (room === "hq") {
@@ -399,14 +459,20 @@
       desk.plate.setAttribute("display", free ? "none" : "inline");
       desk.add.setAttribute("display", free && i === here.length ? "inline" : "none");   // one "+" per floor
     });
+    const help = new Set(Inbox.helpDesk(here, helpSeen()));
+    let hn = 0;
+    scene.help.setAttribute("display", help.size ? "inline" : "none");
     here.forEach((w, i) => {
       const p = people[w.id] || makePerson(w);
       const d = lay.desks[i % lay.desks.length];
       const atDesk = ["working", "needs_ben"].includes(w.status) || w.pose === "shift";
+      const atHelp = !atDesk && help.has(w.id);
       const b = lay.beds[bed % lay.beds.length];
-      if (!atDesk) bed++;
-      p.target = atDesk ? { x: d.cx, y: d.top + FEET } : { x: b.x, y: b.y };
-      if (!p.walking) setPose(p, atDesk ? (w.needs_ben ? "hand" : w.pose) : "idle");
+      if (!atDesk && !atHelp) bed++;
+      p.target = atDesk ? { x: d.cx, y: d.top + FEET } : atHelp ? { x: lay.help.x + (hn++ - (help.size - 1) / 2) * 64, y: lay.help.y }
+        : { x: b.x, y: b.y };
+      if (!p.walking) setPose(p, atDesk ? (w.needs_ben ? "hand" : w.pose) : atHelp ? "hand" : "idle");
+      teamMark(p, w);
       const desk = scene.desks[i % scene.desks.length];
       desk.name.textContent = w.name;
       const busy = w.status === "working" || w.pose === "shift";
@@ -439,17 +505,37 @@
     chip.hidden = !state.usage;
     if (state.usage) {
       const known = u.pct !== null && u.pct !== undefined;
-      chip.textContent = known ? `${Math.round(u.pct)}% plan` : "? plan";
+      const p = u.pace, day = p ? new Date(p.reset * 1000).toLocaleDateString([], { weekday: "short" }) : "";
+      const narrow = window.matchMedia("(max-width: 600px)").matches;   // the full line on a phone would crowd the bar
+      chip.textContent = !known ? "? plan" : !p ? `${Math.round(u.pct)}% plan`
+        : narrow ? `${Math.round(u.pct)}% · today ${p.budget.toFixed(1)}%`
+        : `${Math.round(u.pct)}% of week · resets ${day} · today's budget ${p.budget.toFixed(1)}%`;
       chip.className = "chip chip-usage " + (g.open ? "ok" : known ? "warn" : "bad");
       chip.title = (known ? `${Math.round(u.pct)}% of the weekly plan used. ` : "Plan usage unknown. ")
+        + (p ? `Today ${p.used.toFixed(1)}% used of a ${p.budget.toFixed(1)}% budget. ` : "")
         + (g.open ? `Backlogs and self-start run until ${u.limit}%.` : `Backlogs and self-start stopped: ${g.why}.`)
         + " Your own tasks always run.";
       chip.setAttribute("aria-label", chip.title);
     }
     $("chip-paused").hidden = !state.paused;
+    $("chip-update").hidden = !state.draining;
+    const live = (state.swarms || []).filter(Swarm.active);
+    const sb = $("btn-swarm");
+    sb.hidden = !live.length;
+    if (live.length) {
+      const s0 = live.find((x) => x.state === "plan_ready") || live[0];
+      sb.textContent = `${Swarm.LABEL[s0.shape]} ${Swarm.SHORT[s0.state]}` + (live.length > 1 ? ` +${live.length - 1}` : "");
+      sb.setAttribute("aria-label", `${Swarm.LABEL[s0.shape]}: ${Swarm.STATE[s0.state]}. Open it`);
+      sb.className = "chip chip-swarm" + (s0.state === "plan_ready" ? " chip-warn" : "");
+      sb.dataset.id = s0.id;
+    }
     // sign-in guard (2026-12-13): one red banner while the CLI has no claude.ai login; nothing starts until it is back
     const so = $("banner-signout");
-    if (so) { so.hidden = !state.signed_out; so.textContent = state.signed_out ? String(state.signed_out.text || "Office signed out") : ""; }
+    // out of plan usage (2026-12-13): the same red banner, with the account and when it resets
+    const ban = state.out_of_usage || state.signed_out;
+    if (so) { so.hidden = !ban; so.textContent = ban ? String(ban.text || "Office signed out") : ""; }
+    const ac = $("acct");
+    if (ac) { ac.hidden = !state.account; ac.textContent = state.account ? `Workers run as ${state.account}` : ""; }
   }
 
   function portrait(w, size) {
@@ -499,14 +585,20 @@
       });
       return { r, n: ws.length, busy, asks, linked };
     });
-    const sig = room + items.map((x) => `${x.r.id}${x.r.name}${x.busy}${x.asks}${x.linked}`).join();
+    const need = Overview.needCount(state.overview);
+    const sig = view + room + need + items.map((x) => `${x.r.id}${x.r.name}${x.busy}${x.asks}${x.linked}`).join();
     if (nav.dataset.sig === sig) return;
     nav.dataset.sig = sig;
-    nav.replaceChildren(...items.map(({ r, n, busy, asks, linked }) => {
+    const tab = h("div", { role: "listitem" }, h("button", {
+      type: "button", class: `floor floor-overview${view === "overview" ? " here" : ""}`, "aria-current": view === "overview" ? "page" : null,
+      "aria-label": need ? `Overview, ${need} waiting for you` : "Overview", on: { click: goOverview } },
+      h("span", { class: "floor-name" }, "Overview"),
+      need ? h("span", { class: "badge", "aria-hidden": "true" }, String(need)) : null));
+    nav.replaceChildren(tab, ...items.map(({ r, n, busy, asks, linked }) => {
       const label = [r.name, busy ? `${busy} at work` : n ? "" : "empty", asks ? `${asks} waiting for you` : ""].filter(Boolean).join(", ");
       return h("div", { role: "listitem" }, h("button", {
-        type: "button", class: `floor${r.id === room ? " here" : ""}${busy ? " lit" : ""}${linked ? " linked" : ""}`,
-        "aria-current": r.id === room ? "page" : null, "aria-label": label, on: { click: () => goFloor(r.id) } },
+        type: "button", class: `floor${view === "floor" && r.id === room ? " here" : ""}${busy ? " lit" : ""}${linked ? " linked" : ""}`,
+        "aria-current": view === "floor" && r.id === room ? "page" : null, "aria-label": label, on: { click: () => goFloor(r.id) } },
         h("span", { class: "floor-dot", "aria-hidden": "true" }),
         h("span", { class: "floor-name" }, SHORT[r.id] || r.name),
         asks ? h("span", { class: "badge", "aria-hidden": "true" }, String(asks)) : null));
@@ -516,9 +608,11 @@
   }
 
   function goFloor(id) {
-    if (id === room) return;
+    if (id === room && view === "floor") return;
+    if (view === "overview") ovSeen(true);       // leaving the overview counts as looking
+    view = "floor";
     room = id;
-    history.replaceState(null, "", id === "hq" ? location.pathname : `#${id}`);
+    history.replaceState(null, "", `#${id}`);
     drawRoom();
     $("roster").dataset.sig = "";
     $("stage").scrollLeft = 0;
@@ -629,7 +723,18 @@
   });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) closeSheet(); });   // the backdrop
 
+  const HELP = "office.helpSeen";
+  function helpSeen() {
+    try { return JSON.parse(localStorage.getItem(HELP) || "{}"); } catch (e) { return {}; }
+  }
   function openDog(rid) {
+    const w = workerOf(rid);
+    if (w && Inbox.failed(w)) {      // seen: the dog leaves the help desk
+      const s = helpSeen();
+      s[rid] = (w.last_result || {}).t || w.error;
+      try { localStorage.setItem(HELP, JSON.stringify(s)); } catch (e) { /* no memory */ }
+      render();                      // the dog walks back from the help desk now, not at the next update
+    }
     openSheet("dog", rid);
     const body = $("sheet-body");
     const first = body.querySelector(".card-ask .rec") || body.querySelector(".card-ask button, .card-ask textarea, .card-ask input")
@@ -642,9 +747,10 @@
     const t = $("sheet-body").querySelector("textarea");
     if (t) t.focus({ preventScroll: true });
   }
-  function openInbox() {
+  function openInbox(key) {
     openSheet("inbox", null, null);
-    const r = $("sheet-body").querySelector(".irow");
+    const body = $("sheet-body");
+    const r = (key && [...body.querySelectorAll(".irow")].find((x) => x.dataset.row === key)) || body.querySelector(".irow");
     if (r) r.focus({ preventScroll: true });
   }
   function openAdd(tab, floor) {
@@ -688,7 +794,8 @@
     const top = body.scrollTop;
     const logEl = body.querySelector(".log");
     const logBottom = !logEl || logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 30;
-    const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet()
+    const kids = sheet.kind === "dog" ? dogSheet() : sheet.kind === "inbox" ? inboxSheet() : sheet.kind === "perms" ? permsSheet()
+      : sheet.kind === "log" ? logSheet() : sheet.kind === "swarm" ? swarmSheet()
       : sheet.kind === "idea" ? ideaSheet() : addSheet();
     if (!kids) return;
     body.replaceChildren(...kids.flat().filter(Boolean));
@@ -716,6 +823,9 @@
     if (sheet.kind === "dog") { const w = workerOf(sheet.arg); return [w, (events[sheet.arg] || []).length]; }
     if (sheet.kind === "inbox") return [state.workers.map((w) => [w.needs_ben, w.recommend, w.ask_ctx, w.perm_request, w.queue]), state.done, state.proposals,
       state.jobs, state.unassigned_queue, state.digest && state.digest.t, state.gate];
+    if (sheet.kind === "perms") { permBadge(); return [permQueue().map((c) => c.key), [...gone].filter((k) => k.startsWith("pq:")), sheet.pq]; }
+    if (sheet.kind === "log") return [hoursList.length, hoursList[0] && hoursList[0].key, sheet.logSeen];
+    if (sheet.kind === "swarm") return [(state.swarms || []).find((x) => x.id === sheet.arg), state.workers.map((w) => w.status)];
     if (sheet.kind === "idea") return [state.ideas, state.router_busy, inboxItems().length, [...(sheet.removed || [])], sheet.routing];
     return [state.rooms];
   }
@@ -726,6 +836,38 @@
     const b = h("button", { class: `btn ${cls || ""}`, type: "button", ...(extra || {}) }, label);
     b.addEventListener("click", onClick);
     return b;
+  }
+  // Images pasted, dropped or picked into a message box: uploaded to the office, then named in the text, so the
+  // worker opens the file with Read. The thumbnails are drawn from the text, so they survive a redraw of the sheet.
+  const IMG_TYPES = /^image\/(png|jpeg|gif|webp)$/;
+  const IMG_REF = /\/uploads\/(\d{8}-\d{6}-[0-9a-f]{8}\.(?:png|jpg|gif|webp))\]/g;
+  function imageBox(ta, o) {
+    const strip = h("div", { class: "thumbs" });
+    const sync = () => strip.replaceChildren(...[...ta.value.matchAll(IMG_REF)].map((m) =>
+      h("img", { src: `/api/upload/${m[1]}?token=${encodeURIComponent(TOKEN)}`, alt: "Attached image", loading: "lazy" })));
+    const add = async (files) => {
+      for (const f of files) {
+        if (!IMG_TYPES.test(f.type)) { if (o) o.textContent = "Only PNG, JPEG, GIF or WebP images"; continue; }
+        if (o) o.textContent = "Attaching image…";
+        try {
+          const r = await fetch("/api/upload", { method: "POST", headers: { "X-Office-Token": TOKEN, "Content-Type": f.type }, body: f });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || r.statusText);
+          ta.value = `${ta.value.replace(/\s+$/, "")}\n[Image attached, open it with Read: ${d.path}]`.replace(/^\n/, "");
+          sync();
+          if (o) o.textContent = "Image attached";
+        } catch (e) { if (o) o.textContent = `Image not attached: ${e.message}`; }
+      }
+    };
+    const imgs = (list) => [...(list || [])].filter((f) => f.type.startsWith("image/"));
+    ta.addEventListener("paste", (e) => { const f = imgs(e.clipboardData && e.clipboardData.files); if (f.length) { e.preventDefault(); add(f); } });
+    ta.addEventListener("dragover", (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+    ta.addEventListener("drop", (e) => { const f = imgs(e.dataTransfer && e.dataTransfer.files); if (f.length) { e.preventDefault(); add(f); } });
+    ta.addEventListener("input", sync);
+    ta.addEventListener("restored", sync);
+    const file = h("input", { type: "file", accept: "image/png,image/jpeg,image/gif,image/webp", multiple: "", hidden: "" });
+    file.addEventListener("change", () => { add([...file.files]); file.value = ""; });
+    return { strip, file, pick: btn("Add image", "", () => file.click()) };
   }
   // Runs a call with the button disabled; errors land in the out line.
   function act(b, o, fn) {
@@ -749,6 +891,10 @@
     head(portrait(w, 56), w.name, [w.title, " ", chip(w)]);
     const o = out();
     const kids = [w.perm_request || w.needs_ben ? null : h("p", { class: "now" }, clip(w.status === "working" && w.task ? w.task : doingLine(w), 160))];
+    const ap0 = (w.auto_perms || [])[0];
+    if (ap0 && Date.now() / 1000 - ap0.t < 86400)     // what the office allowed by itself, newest first
+      kids.push(h("p", { class: "muted small auto-line" }, `Auto-approved ${ap0.pattern} ${ap0.scope === "always" ? "for good" : "for one task"}`
+        + ((w.auto_perms || []).length > 1 ? ` · ${w.auto_perms.length - 1} more` : ""), h("span", { class: "sr-only" }, `. ${ap0.why}`)));
     if (w.perm_request) kids.push(permCard(w));
     else if (w.needs_ben) {
       const ta = h("textarea", { rows: 2, "data-keep": `reply-${w.id}`, "aria-label": `Answer ${w.name}` });
@@ -760,16 +906,25 @@
         return { status: d.delivered === "now" ? "Sent" : "Queued as the next task" };
       });
       send.addEventListener("click", go);
+      const im = imageBox(ta, o);
       kids.push(h("div", { class: "card card-ask" }, h("p", {}, w.needs_ben), askContext(w, ta), suggestBox(ta, w.recommend || "", go),
-        h("div", { class: "acts" }, send)));
+        im.strip, h("div", { class: "acts" }, send, im.pick), im.file));
     }
     for (const q of w.queue) kids.push(queueCard(q));
 
     const msg = h("textarea", { "data-keep": `msg-${w.id}`, rows: 3, "aria-label": `Message ${w.name}`,
       placeholder: w.status === "working" ? "Steer now" : "Next task" });
-    const send = btn(w.status === "working" ? "Send now" : "Send", "btn-primary", () => {});
+    const pick = w.status === "working" || w.swarm ? null : swarmPicker(`dog-${w.id}`);
+    const sv = pick && pick.get();
+    const send = btn(sv ? `Start ${Swarm.LABEL[sv.shape].toLowerCase()}` : w.status === "working" ? "Send now" : "Send", "btn-primary", () => {});
     send.addEventListener("click", act(send, o, async () => {
       if (!msg.value.trim()) return null;
+      const v = pick && pick.get();     // read now: the item count may have changed since this was drawn
+      if (v) {
+        await startSwarm(`dog-${w.id}`, w.id, msg.value, v);
+        msg.value = ""; sheet.compose = false;
+        return { status: "Swarm started" };
+      }
       const d = await api("POST", "/api/message", { role: w.id, text: msg.value });
       msg.value = ""; sheet.compose = false; sheet.sig = "";
       setTimeout(renderSheet);
@@ -782,7 +937,11 @@
         if (window.confirm(`Stop ${w.name} now?`)) api("POST", "/api/stop", { role: w.id }).catch((e) => (o.textContent = e.message));
       }) : null,
       btn(`Permissions`, "btn-big", () => { const d = $("sheet-body").querySelector('[data-keep="perm"]'); if (d) { d.open = true; d.scrollIntoView({ block: "start", behavior: REDUCED ? "auto" : "smooth" }); } })));
-    kids.push(h("div", { class: "composer", hidden: sheet.compose ? null : "" }, msg, h("div", { class: "acts" }, send)), o);
+    const im = imageBox(msg, o);
+    kids.push(h("div", { class: "composer", hidden: sheet.compose ? null : "" }, msg, im.strip, pick ? pick.node : null,
+      h("div", { class: "acts" }, send, im.pick), im.file), o);
+    if (w.swarm) kids.splice(1, 0, h("button", { class: `card swarm-link team-edge-${w.swarm.color % 6}`, type: "button",
+      on: { click: () => openSwarm(w.swarm.id) } }, w.swarm.lead ? "Leading a swarm" : "In a swarm", h("small", {}, " · open")));
 
     const evs = (events[w.id] || []).slice(-60);
     kids.push(
@@ -833,9 +992,12 @@
       input.value = "";
       return null;
     }));
-    return section("backlog", "Backlog", items.length,
+    const cool = w.cooldown_until ? h("p", { class: "muted" }, `Cooling down until ${new Date(w.cooldown_until * 1000)
+      .toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}: its last run ended at once or was blocked. Your messages still run.`) : null;
+    return section("backlog", "Backlog", items.length, cool,
       items.length ? h("ol", { class: "list" }, ...items.map((it, i) => h("li", {},
-        h("span", { class: "list-text" }, clip(it.text, 140)),
+        h("span", { class: "list-text" }, clip(it.text, 140),
+          it.waits && !it.ready ? h("span", { class: "wait-note" }, `Waiting for: ${clip(it.waits, 90)}`) : null),
         h("span", { class: "list-acts" },
           h("button", { class: "icon-btn", type: "button", "aria-label": `Move up: ${clip(it.text, 40)}`, disabled: i === 0 ? "" : null,
             on: { click: () => call("/api/backlog/move", { role: w.id, id: it.id, to: "up" }) } }, svgIcon("M6 15l6-6 6 6")),
@@ -859,10 +1021,13 @@
     const req = w.perm_request, o = out(), rec = (req.suggest || {}).patterns || {};
     return h("div", { class: "card card-ask" },
       h("p", {}, h("strong", {}, "Needs permission")),
-      ...req.patterns.map((pat) => h("div", { class: "perm-ask" }, h("code", {}, pat),
-        h("div", { class: "acts" },
-          markRec(btn("Allow once", "", () => permCall("once", w, pat, o)), rec[pat] === "once"),
-          markRec(btn("Always allow", "", () => permCall("always", w, pat, o)), rec[pat] === "always")))),
+      ...req.patterns.map((pat) => {
+        const blocked = ((req.cards || []).find((c) => c.pattern === pat) || {}).blocked ? (req.cards.find((c) => c.pattern === pat).why) : null;
+        return h("div", { class: "perm-ask" }, h("code", {}, pat), blocked ? h("p", { class: "muted small" }, blocked) : null,
+          blocked ? null : h("div", { class: "acts" },
+            markRec(btn("Allow once", "", () => permCall("once", w, pat, o)), rec[pat] === "once"),
+            markRec(btn("Always allow", "", () => permCall("always", w, pat, o)), rec[pat] === "always")));
+      }),
       h("div", { class: "acts" }, markRec(btn("Deny", "btn-danger", () => permCall("deny", w, null, o)), (req.suggest || {}).action === "deny")),
       req.refused && req.refused.length ? h("p", { class: "muted small" }, `Never grantable: ${req.refused.join(", ")}`) : null, o);
   }
@@ -941,6 +1106,56 @@
   }
   // The context behind a question, compact: one "why" line, the worker's options as tap-to-fill choices with what
   // each one does, and up to three things it found. The full report stays one tap away.
+  // Commands a worker asks Ben to run: one block each with Copy, and "Done, check it" (the worker then checks,
+  // read-only). The office never runs them itself.
+  // Run from the page (Ben 2026-12-14): each Run tap opens a confirm sheet with the command verbatim, who asked and
+  // what it writes; only Confirm runs it, one command at a time, and the server checks everything again.
+  function cmdRunBlocks(v, doneId, who) {
+    const copy = (c) => navigator.clipboard.writeText(c).then(() => toast("Copied", null)).catch(() => toast("Copy failed: select the text", null));
+    const rows = v.items.map((it, i) => {
+      const box = h("div", { class: "cmd-box" });
+      const res = it.run ? h("div", { class: "cmd-out" }, h("p", { class: "small" }, it.run.rc === 0 ? "Ran: exit 0" : `Ran: exit ${it.run.rc}`),
+        it.run.out ? h("pre", {}, it.run.out) : null) : null;
+      const confirmSheet = () => {
+        box.replaceChildren(h("div", { class: "cmd-confirm", role: "group", "aria-label": "Confirm the command" },
+          h("p", { class: "small" }, `${who || "A worker"} asks you to run this on the Mac, as you, in your home folder:`),
+          h("pre", {}, h("code", {}, it.cmd)),
+          it.writes.length ? h("p", { class: "small" }, "Writes: ", ...it.writes.flatMap((p, k) => [k ? ", " : "", h("code", {}, p)])) : h("p", { class: "small" }, "Writes: nothing that a plain reading shows."),
+          h("div", { class: "acts" },
+            btn("Confirm and run", "btn-primary", (e) => { e.target.disabled = true; e.target.textContent = "Running";
+              api("POST", "/api/cmd/run", { ask_id: doneId, idx: i, sha: it.sha, confirm: true })
+                .then((r) => toast(r.rc === 0 ? "Ran: exit 0" : `Exit ${r.rc}`, null)).catch((er) => { toast(er.message, null); box.replaceChildren(); }); }),
+            btn("Cancel", "", () => box.replaceChildren()))));
+      };
+      return h("div", { class: "cmd-row" },
+        h("div", { class: "cmd" }, h("pre", {}, h("code", {}, it.cmd)), btn("Copy", "", () => copy(it.cmd)),
+          it.refuse ? null : btn(it.run && it.run.rc === 0 ? "Run again" : "Run", "", confirmSheet)),
+        it.refuse ? h("p", { class: "small cmd-refuse" }, /no \.bak copy/.test(it.refuse) && v.items.some((x, k) => k < i && !x.refuse && !(x.run && x.run.rc === 0))
+          ? "Run the .bak step above first." : `Run this in Terminal yourself: ${it.refuse}.`) : null, res, box);
+    });
+    const cr = v.check_run;
+    return h("div", { class: "cmds" },
+      h("p", { class: "muted small" }, v.items.length > 1 ? `${v.items.length} commands, in order. Each runs only after you confirm it.` : "Runs only after you confirm it."),
+      ...rows,
+      v.check ? h("p", { class: "muted small" }, "Check: ", h("code", {}, v.check), cr ? ` · exit ${cr.rc}` : "") : null,
+      cr && cr.out ? h("pre", { class: "cmd-out" }, cr.out) : null,
+      h("div", { class: "acts" }, btn("I ran them in Terminal, check it", "", (e) => api("POST", "/api/done/ran", { id: doneId })
+        .then(() => { toast("Sent: it will check and report back", null); e.target.disabled = true; }).catch((er) => toast(er.message, null)))));
+  }
+
+  function cmdBlocks(cmds, check, doneId, view, who) {
+    if (!cmds || !cmds.length) return null;
+    if (view && view.items) return cmdRunBlocks(view, doneId, who);
+    const copy = (c) => navigator.clipboard.writeText(c).then(() => toast("Copied", null)).catch(() => toast("Copy failed: select the text", null));
+    const done = btn("Done, check it", "btn-primary", () => api("POST", "/api/done/ran", { id: doneId })
+      .then(() => { toast("Sent: it will check and report back", null); done.disabled = true; }).catch((e) => toast(e.message, null)));
+    return h("div", { class: "cmds" },
+      h("p", { class: "muted small" }, cmds.length > 1 ? `Run these ${cmds.length} commands in Terminal, in order:` : "Run this in Terminal:"),
+      ...cmds.map((c) => h("div", { class: "cmd" }, h("pre", {}, h("code", {}, c)), btn("Copy", "", () => copy(c)))),
+      check ? h("p", { class: "muted small" }, "It will check with: ", h("code", {}, check)) : null,
+      h("div", { class: "acts" }, done));
+  }
+
   function askContext(w, field) {
     const c = w.ask_ctx;
     if (!c || !(c.why || (c.options || []).length || (c.found || []).length)) return null;
@@ -959,6 +1174,7 @@
       h("div", { class: "text" }, plain(w.last_result.text, 3000))));
     if (more.length) kids.push(h("details", { class: "ctx-more", "data-keep": `ctx-more-${w.id}`, open: !(c.options || []).length ? "" : null },
       h("summary", {}, "What it found"), ...more));
+    if (w.ask_cmds) kids.unshift(cmdBlocks(w.ask_cmds.commands, w.ask_cmds.check, w.ask_cmds.done, w.ask_cmds, w.name));
     return h("div", { class: "ctx" }, ...kids);
   }
 
@@ -994,10 +1210,12 @@
         rec: s.action, reason: s.reason && s.reason !== "not-now" ? s.reason : "not now",
         group: s.batch ? `q:${q.job}` : null, groupName: q.job });
     }
-    for (const d of (state.done || []).filter((x) => x.status === "new")) {
+    const asking = new Map(state.workers.filter((w) => w.needs_ben).map((w) => [w.id, w.needs_ben]));
+    for (const d of (state.done || []).filter((x) => x.status === "new" && !(x.needs_ben && asking.get(x.role) === x.needs_ben))) {
       const s = d.suggest || {};
       it.push({ key: `d-${d.id}`, type: "done", d, w: workerOf(d.role), line: taskTitle(d.task), t: d.t,
-        meta: `${nameOf(d.role)} · done${d.ok ? "" : " · error"}`, rec: s.action, reason: s.reason || "",
+        meta: `${nameOf(d.role)} · ${d.decided ? `decided for you: ${clip(d.decided.reply, 60)}` : "done"}${d.ok ? "" : " · error"}`,
+        rec: s.action, reason: s.reason || "",
         group: s.action === "approve" && d.ok && !d.needs_ben ? `d:${d.role}` : null, groupName: `${nameOf(d.role)}, finished` });
     }
     for (const p of state.proposals || []) {
@@ -1007,16 +1225,18 @@
     }
     const live = it.filter((x) => !gone.has(x.key));
     const size = {};
+    for (const x of live) if (Inbox.isOutward(x)) x.group = null;
     for (const x of live) if (x.group) size[x.group] = (size[x.group] || 0) + 1;
     for (const x of live) if (x.group && size[x.group] < 2) x.group = null;     // a group of one is just a row
+    for (const x of live) if (Inbox.isOutward(x)) x.group = null;               // an outward draft is only ever approved alone
     return live;
   }
 
   function serverCall(item, action, reason) {
-    if (item.type === "queue") return api("POST", `/api/queue/${action}`, { id: item.q.id, reason })
+    if (item.type === "queue") return api("POST", `/api/queue/${action}`, { id: item.q.id, reason, rev: item.q.rev })   // rev: the version Ben saw; the server refuses a changed draft
       .then((d) => { if (!d.ok) throw new Error(clip(d.output, 160) || "Refused"); });
     if (item.type === "done") return api("POST", `/api/done/${action}`, { id: item.d.id, text: reason });
-    if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.runBy || item.p.role });
+    if (item.type === "idea") return api("POST", `/api/proposals/${action}`, { id: item.p.id, role: item.runBy || null });
     return Promise.reject(new Error("not a decision"));
   }
 
@@ -1024,6 +1244,7 @@
   function decide(list, action, reason) {
     list = list.filter((i) => ["queue", "done", "idea"].includes(i.type));
     if (!list.length) return;
+    if (action === "approve" && !Inbox.bulkAllowed(list)) { toast("Outward drafts are approved one at a time", null); return; }
     flushUndo();
     const rows = [...$("sheet-body").querySelectorAll(".irow")].map((r) => r.dataset.row);
     const after = rows.slice(rows.indexOf(list[list.length - 1].key) + 1).find((k) => !list.some((i) => i.key === k))
@@ -1085,6 +1306,7 @@
 
   // What Enter does on a row: the suggested action.
   function takeRec(item) {
+    if (!Inbox.enterAccepts(item)) { expand(item); return; }       // never an outward draft, never a queue item
     if (item.type === "ask") { openReply(item); return; }
     if (item.type === "perm") { if (item.one && item.rec) permRow(item, item.rec); else openDog(item.w.id); return; }
     if (item.rec === "approve") decide([item], "approve");
@@ -1119,13 +1341,76 @@
     else await permCall(action, item.w, item.one, { set textContent(v) { if (v) toast(v, null); } });
   }
 
+  function prBadgeEl(pr) {
+    const b = Inbox.prBadge(pr);
+    return b ? h("span", { class: `prb prb-${b.cls}` }, b.label) : null;
+  }
+  function rejectBlock(item) {
+    if (sheet.reject !== item.key) return null;
+    const f = h("input", { type: "text", "data-keep": `why-${item.key}`, "aria-label": "Reason (optional)",
+      autocomplete: "off", maxlength: 200 });
+    const go = () => decide([item], "reject", f.value.trim());
+    f.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sheet.reject = null; focusKey = item.key; sheet.sig = ""; renderSheet(); } });
+    return h("div", { class: "inline why" }, suggestBox(f, item.reason || "", go, true), btn("Reject", "btn-danger", go));
+  }
+
+  // Outward drafts: the whole text, the account and the destination on one card, and buttons named for what they do.
+  // Approve never sends from here for a paste-by-hand item; it only tells the queue Ben will paste it himself.
+  const seen = Inbox.seenTracker(), keys = Inbox.keyGuard(), tops = new Set();
+  let seenIO = null;
+  const seenKey = (item) => `${item.key}@${String(item.q.rev || "").slice(0, 12)}`;     // an edited draft starts its wait again
+  function watchDraft(box, k) {
+    if (typeof IntersectionObserver === "undefined") return;
+    seenIO = seenIO || new IntersectionObserver((es) => {
+      for (const e of es) {
+        const key = e.target.dataset.seen, r = e.boundingClientRect, vh = (e.rootBounds || { height: innerHeight }).height;
+        if (e.intersectionRect.top <= r.top + 1 && e.isIntersecting) tops.add(key);
+        const whole = r.height <= vh ? e.intersectionRect.height >= r.height - 1
+          : tops.has(key) && e.intersectionRect.bottom >= r.bottom - 1;
+        if (e.isIntersecting && whole && document.visibilityState === "visible") seen.show(key, e.time);
+        else { seen.hide(key); tops.delete(key); }
+      }
+    }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
+    box.dataset.seen = k;
+    seenIO.observe(box);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") { seen.clear(); tops.clear(); } });
+  dlg.addEventListener("keyup", (e) => keys.up(e.key));
+  function draftRow(item) {
+    const q = item.q, v = Inbox.draftView(q);
+    const box = h("div", { class: "draft-box" }, h("pre", { class: "draft-text", tabindex: "0", "aria-label": "Draft text" }, v.content));
+    watchDraft(box, seenKey(item));
+    const meta = h("dl", { class: "draft-meta" },
+      v.account ? [h("dt", {}, "Account"), h("dd", {}, v.account)] : null,
+      v.destination ? [h("dt", {}, v.email ? "To" : "Where"), h("dd", {}, v.destination)] : null);
+    const acts = [];
+    if (v.copyLabel) acts.push(btn(v.copyLabel, "", () => {
+      const t = v.content;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject(new Error("no clipboard")))
+        .then(() => toast("Comment copied", null)).catch(() => toast("Could not copy; select the text above", null));
+    }));
+    if (v.openLabel) acts.push(h("a", { class: "btn", href: v.url, target: "_blank", rel: "noopener noreferrer" }, v.openLabel));
+    acts.push(v.clipped ? h("span", { class: "muted small" }, "Too long to check here: open it in the queue")
+      : btn(v.approveLabel, "btn-good", () => decide([item], "approve")), btn("Reject", "btn-danger", () => askReason(item)));
+    const kids = [
+      h("div", { class: "draft-head" }, h("span", { class: "chan" }, v.channel), h("span", { class: "card-text" },
+        h("span", { class: "clamp1" }, q.target || q.id), h("small", {}, [q.job, q.expires ? `expires ${q.expires}` : "", q.id].filter(Boolean).join(" · ")))),
+      meta, box, h("div", { class: "acts irow-acts" }, ...acts)];
+    const why = rejectBlock(item);
+    if (why) kids.push(why);
+    return h("div", { class: "irow card irow-draft", "data-row": item.key, tabindex: "-1", role: "group",
+      "aria-label": `${v.channel} draft: ${clip(q.target || q.id, 80)}` }, ...kids);
+  }
   function row(item) {
+    if (Inbox.isOutward(item)) return draftRow(item);
     const open = sheet.open.has(item.key);
     const kids = [];
     const line = h("button", { class: "irow-line", type: "button", "aria-expanded": String(open), on: { click: () => expand(item) } },
       item.w ? portrait(item.w, 32) : h("span", { class: "dot-ben", "aria-hidden": "true" }),
       h("span", { class: "card-text" }, h("span", { class: open ? "" : "clamp1" }, item.line),
-        h("small", {}, [item.meta || (item.w ? item.w.name : ""), item.t ? ago(item.t) : ""].filter(Boolean).join(" · "))));
+        h("small", { class: "wait" }, Inbox.waitFor(item)),
+        h("small", {}, [item.meta || (item.w ? item.w.name : ""), item.t ? ago(item.t) : ""].filter(Boolean).join(" · "))),
+      prBadgeEl(item.d && (item.d.pr || (item.d.branch ? {} : null))));
     kids.push(line);
     const acts = [];
     if (item.type === "ask") {
@@ -1137,18 +1422,15 @@
           markRec(btn("Deny", "btn-danger", () => permRow(item, "deny")), item.rec === "deny"));
       } else acts.push(btn("Review", "", () => openDog(item.w.id)));
     } else {
+      if (item.d && item.d.pr && item.d.pr.url)
+        acts.push(h("a", { class: "btn", href: item.d.pr.url, target: "_blank", rel: "noopener noreferrer" }, "Open PR"));
       acts.push(markRec(btn("Approve", "btn-good", () => decide([item], "approve")), item.rec === "approve"),
         markRec(btn("Reject", "btn-danger", () => askReason(item)), item.rec === "reject"));
     }
     kids.push(h("div", { class: "acts irow-acts" }, ...acts));
     if (open) kids.push(h("div", { class: "card-more" }, ...detail(item)));
-    if (sheet.reject === item.key) {
-      const f = h("input", { type: "text", "data-keep": `why-${item.key}`, "aria-label": "Reason (optional)",
-        autocomplete: "off", maxlength: 200 });
-      const go = () => decide([item], "reject", f.value.trim());
-      f.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); sheet.reject = null; focusKey = item.key; sheet.sig = ""; renderSheet(); } });
-      kids.push(h("div", { class: "inline why" }, suggestBox(f, item.reason || "", go, true), btn("Reject", "btn-danger", go)));
-    }
+    const why = rejectBlock(item);
+    if (why) kids.push(why);
     const r = h("div", { class: "irow card", "data-row": item.key, tabindex: "-1", role: "group", "aria-label": clip(item.line, 80), "data-rec": item.rec === "approve" || item.rec === "always" || item.rec === "once" || item.rec === "send" ? "right" : item.rec === "reject" || item.rec === "deny" ? "left" : null }, ...kids);
     swipe(r, item);
     return r;
@@ -1157,13 +1439,17 @@
     if (item.type === "ask") {
       const ta = h("textarea", { rows: 2, "data-keep": `reply-${item.w.id}`, "aria-label": `Reply to ${item.w.name}` });
       const send = () => { const v = ta.value.trim(); if (v) { ta.value = ""; sendReply(item, v); } };
-      return [askContext(item.w, ta), suggestBox(ta, item.say || "", send), h("div", { class: "acts" }, btn("Send", "btn-primary", send), btn("Open", "", () => openDog(item.w.id)))];
+      const im = imageBox(ta, null);
+      return [askContext(item.w, ta), suggestBox(ta, item.say || "", send), im.strip,
+        h("div", { class: "acts" }, btn("Send", "btn-primary", send), im.pick, btn("Open", "", () => openDog(item.w.id))), im.file];
     }
     if (item.type === "perm") return [h("p", { class: "muted small" }, (item.w.perm_request.task || "").slice(0, 300)),
       h("div", { class: "acts" }, btn("Open", "", () => openDog(item.w.id)))];
     if (item.type === "queue") { const q = item.q; return [h("p", { class: "muted small" }, [q.id, q.job, q.expires ? `expires ${q.expires}` : ""].filter(Boolean).join(" · "))]; }
     if (item.type === "done") {
       const d = item.d, more = [h("div", { class: "text" }, plain(d.text, 2000))];
+      if (d.cmd_view) more.unshift(cmdBlocks(d.commands, d.check, d.id, d.cmd_view, nameOf(d.role)));
+      if (d.status === "ran") more.unshift(h("p", { class: "muted small" }, "You ran its commands; it is checking."));
       if (d.pr) more.push(h("p", {}, h("a", { href: d.pr.url, target: "_blank", rel: "noopener noreferrer" }, `PR #${d.pr.number || ""}`), ` · ${d.pr.state}`));
       if (d.branch) more.push(h("p", { class: "muted small" }, d.branch));
       const ta = h("textarea", { rows: 2, "data-keep": `fu-${d.id}`, "aria-label": "Follow-up question" });
@@ -1173,13 +1459,15 @@
     }
     const sel = h("select", { "aria-label": "Run by", "data-keep": `runby-${item.p.id}`,
       on: { change: () => { item.runBy = sel.value; runBy[item.p.id] = sel.value; } } },
-      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === (runBy[item.p.id] || item.p.role) ? "" : null }, w.name)));
-    return [h("div", { class: "text" }, clip(item.p.text, 2000)), h("label", { class: "field" }, h("span", {}, "Run by"), sel)];
+      ...(item.p.owner ? [] : [h("option", { value: "", selected: runBy[item.p.id] ? null : "" }, "Pick an owner")]),
+      ...state.workers.map((w) => h("option", { value: w.id, selected: w.id === (runBy[item.p.id] || item.p.owner) ? "" : null }, w.name)));
+    sel.addEventListener("change", () => { item.runBy = sel.value || null; });
+    return [h("div", { class: "text" }, clip(item.p.text, 2000)), item.p.owner_why ? h("p", { class: "muted small" }, `Owner: ${item.p.owner ? nameOf(item.p.owner) + ", " : ""}${item.p.owner_why}`) : null, h("label", { class: "field" }, h("span", {}, "Run by"), sel)];
   }
 
   // Phone: swipe right approves, left rejects (with the suggested reason). The suggested side is hinted.
   function swipe(r, item) {
-    if (!["queue", "done", "idea"].includes(item.type)) return;
+    if (!["queue", "done", "idea"].includes(item.type) || Inbox.isOutward(item)) return;   // a swipe never approves a draft
     let x0 = null, y0 = 0, dx = 0, id = null;
     r.addEventListener("pointerdown", (e) => {
       if (e.pointerType === "mouse" || e.target.closest(".irow-acts, .card-more, .why, a, input, textarea, select")) return;
@@ -1256,6 +1544,110 @@
       x.t_sent || x.t, x.status === "sent" ? x.sent.map((s) => h("p", { class: "small" }, h("strong", {}, `${nameOf(s.role)}: `), s.task)) : null))));
     return blocks;
   }
+  // ---------- swarm mode (2026-12-13) ----------
+  // The Swarm toggle is off by default and per box. Shape and size chips; the estimate shows before anything starts.
+  const swarmSel = {};
+  function swarmPicker(key, hint) {
+    const sel = swarmSel[key] || (swarmSel[key] = { on: false, shape: hint ? hint.name : "fanout", size: hint ? hint.size : 10 });
+    const redo = () => { sheet.sig = ""; renderSheet(); };
+    const tog = h("label", { class: "swarm-toggle" }, h("input", { type: "checkbox", checked: sel.on ? "" : null,
+      on: { change: (e) => { sel.on = e.target.checked; redo(); } } }), "Swarm");
+    const tip = hint ? h("small", { class: "muted swarm-hint" }, `Suggested: ${Swarm.LABEL[hint.name]}. ${hint.why}`) : null;
+    if (!sel.on) return { node: h("div", { class: "swarm-pick" }, tog, tip), get: () => null };
+    const pill = (label, on, click) => h("button", { class: `chip-btn${on ? " on" : ""}`, type: "button", "aria-pressed": String(on),
+      on: { click } }, label);
+    const shapes = ["fanout", "best", "squad"].map((s) => pill(Swarm.LABEL[s], sel.shape === s, () => {
+      sel.shape = s; sel.size = Swarm.SIZES[s][0]; redo(); }));
+    const est = h("p", { class: "swarm-est" });
+    const showEst = () => { est.textContent = Swarm.estimate(sel.shape, sel.size, state.swarm_calib).text; };
+    let sizes;
+    if (sel.shape === "fanout") {
+      const n = h("input", { type: "number", min: 10, max: 200, value: sel.size, class: "swarm-items", "aria-label": "Number of items" });
+      n.addEventListener("input", () => { sel.size = Math.max(10, Math.min(200, Math.round(+n.value || 10))); showEst(); });
+      sizes = h("label", { class: "swarm-size" }, n, " items");
+    } else {
+      sizes = h("div", { class: "chip-row", role: "group", "aria-label": "Size" }, ...Swarm.SIZES[sel.shape].map((n) =>
+        pill(Swarm.SIZE_LABEL[sel.shape](n), sel.size === n, () => { sel.size = n; redo(); })));
+    }
+    showEst();
+    const u = state.usage || {};
+    const over = u.pct === null || u.pct === undefined || u.pct >= state.swarm_limit;
+    return {
+      node: h("div", { class: "swarm-pick on" }, tog, tip,
+        h("div", { class: "chip-row", role: "group", "aria-label": "Shape" }, ...shapes), sizes, est,
+        h("p", { class: "muted small" }, Swarm.HINT[sel.shape]),
+        over ? h("p", { class: "swarm-over" }, u.pct === null || u.pct === undefined ? "Plan usage cannot be read now, so a swarm will not start."
+          : `Plan usage is ${Math.round(u.pct)}%, at or over the swarm limit of ${state.swarm_limit}%. A swarm will not start.`) : null),
+      get: () => ({ shape: sel.shape, size: sel.size }),
+    };
+  }
+  async function startSwarm(key, role, task, v) {
+    const d = await api("POST", "/api/swarm/start", { role, task, shape: v.shape, size: v.size });
+    swarmSel[key].on = false;
+    say(`${Swarm.LABEL[v.shape]} started. ${Swarm.STATE[d.state] || ""}`);
+    setTimeout(() => openSwarm(d.id), 300);
+    return d;
+  }
+  function openSwarm(id) { if (id) openSheet("swarm", id); }
+  function swarmSheet() {
+    const s = (state.swarms || []).find((x) => x.id === sheet.arg);
+    if (!s) { closeSheet(); return null; }
+    const lead = workerOf(s.lead) || { id: s.lead, name: s.lead };
+    head(portrait(lead, 56), `${Swarm.LABEL[s.shape]}${s.shape === "best" ? ` of ${s.size}` : ""}`,
+      [Swarm.STATE[s.state] || s.state, s.why && ["waiting", "stopped", "done"].includes(s.state) ? ` · ${s.why}` : ""]);
+    const o = out();
+    const end = s.t_end || Date.now() / 1000;
+    const mins = s.t_launch ? Math.max(0, Math.round((end - s.t_launch) / 60)) : 0;
+    const counter = h("p", { class: "swarm-counter", "aria-live": "off" },
+      h("strong", {}, `${s.runs} run${s.runs === 1 ? "" : "s"}`),
+      ` · ${mins} min${s.shape === "fanout" ? "" : " of 60"}`,
+      s.agents ? ` · ${s.agents} subagent${s.agents === 1 ? "" : "s"}` : "",
+      s.running && s.running.length ? ` · ${s.running.length} working now` : "");
+    const kids = [h("div", { class: `card swarm-card team-edge-${s.color % 6}` },
+      h("p", {}, clip(s.task, 500)), counter, h("p", { class: "muted small" }, s.est.text))];
+    kids.push(h("h3", { class: "ihead" }, s.shape === "fanout" ? "Worker" : "Members"),
+      h("ul", { class: "swarm-members" }, ...s.members.map((rid) => {
+        const w = workerOf(rid) || { id: rid, name: rid };
+        return h("li", {}, h("span", { class: `team-dot team-${s.color % 6}`, "aria-hidden": "true" }), portrait(w, 32),
+          h("span", {}, w.name, rid === s.lead && s.shape === "squad" ? " (lead)" : ""),
+          h("small", { class: "muted" }, (s.running || []).includes(rid) ? "working" : Swarm.active(s) ? "between tasks" : ""));
+      })));
+    if (s.tasks && s.tasks.length) {
+      kids.push(h("h3", { class: "ihead" }, s.state === "plan_ready" ? "The lead's plan" : "Task list",
+        h("span", { class: "count" }, String(s.tasks.length))), h("ul", { class: "swarm-tasks" }, ...s.tasks.map((t) =>
+        h("li", { class: `sw-${t.state}` }, h("span", { class: "sw-state" }, t.state === "claimed" ? `${nameOf(t.by)} on it` :
+          t.state === "done" ? `Done · ${nameOf(t.by)}` : t.state === "blocked" ? "Blocked" : "Open"),
+          h("span", {}, t.text), h("small", { class: "muted" }, t.files.join(", ")),
+          t.why ? h("small", { class: "sw-why" }, t.why) : null))));
+    }
+    if (s.shape === "best" && (s.tries || []).length) {
+      kids.push(h("h3", { class: "ihead" }, "Tries"), h("ul", { class: "swarm-tasks" }, ...s.tries.map((t) =>
+        h("li", { class: `sw-${t.state}` }, h("span", { class: "sw-state" }, `Try ${t.k} · ${nameOf(t.rid)}`),
+          h("span", {}, t.state === "done" ? clip(t.text, 200) : `Blocked: ${t.why}`)))));
+    }
+    if (s.judge) kids.push(h("div", { class: "card" }, h("p", {}, h("strong", {}, s.judge.winner ? `Judge picked try ${s.judge.winner}` : "No winner")),
+      h("p", { class: "small" }, s.judge.why)));
+    if ((s.jobs || []).length) kids.push(h("p", { class: "small" }, `Sent to the manager's review: ${s.jobs.map((j) => `${j.branch} (${nameOf(j.rid)})`).join(", ")}`));
+    if ((s.kept || []).length) kids.push(h("p", { class: "muted small" }, `Kept for you to look at: ${s.kept.join(", ")}`));
+    const acts = [];
+    if (s.state === "plan_ready") {
+      const ok = btn("Approve the plan", "btn-good btn-big span2", () => {});
+      ok.addEventListener("click", act(ok, o, async () => { await api("POST", "/api/swarm/approve", { id: s.id }); return { status: "Started" }; }));
+      acts.push(ok);
+    }
+    if (Swarm.active(s)) {
+      const stop = btn("Stop the whole swarm", "btn-danger btn-big span2", () => {});
+      stop.addEventListener("click", act(stop, o, async () => {
+        if (!window.confirm(`Stop every member of this ${Swarm.LABEL[s.shape].toLowerCase()} now?`)) return null;
+        await api("POST", "/api/swarm/stop", { id: s.id });
+        return { status: "Stopped" };
+      }));
+      acts.push(stop);
+    }
+    if (acts.length) kids.push(h("div", { class: "grid" }, ...acts));
+    kids.push(o);
+    return kids;
+  }
   function ideaPlan(idea) {
     const keep = idea.routes.filter((r) => !sheet.removed.has(`${idea.id}:${r.role}`));
     const o = out();
@@ -1269,11 +1661,19 @@
         h("div", { class: "idea-who" }, portrait(w, 40), h("div", { class: "idea-name" }, h("strong", {}, w.name),
           r.why ? h("small", {}, r.why) : null), x), t);
     });
+    const pick = keep.length ? swarmPicker(`idea-${idea.id}`, idea.shape) : null;
+    const sv = pick && pick.get();
     const send = h("button", { class: "btn btn-primary", type: "button", disabled: keep.length ? null : "" },
-      keep.length > 1 ? `Send all ${keep.length}` : "Send");
+      sv ? `Start ${Swarm.LABEL[sv.shape].toLowerCase()} with ${nameOf(keep[0].role)}` : keep.length > 1 ? `Send all ${keep.length}` : "Send");
     send.addEventListener("click", act(send, o, async () => {
       const body = $("sheet-body");
       const routes = keep.map((r) => ({ role: r.role, task: (body.querySelector(`[data-keep="it-${idea.id}-${r.role}"]`) || {}).value || r.task }));
+      const v = pick && pick.get();
+      if (v) {         // the router only suggested it; Ben starts it here, led by the first worker
+        await startSwarm(`idea-${idea.id}`, routes[0].role, routes[0].task, v);
+        await api("POST", "/api/idea/drop", { id: idea.id });
+        return { output: "" };
+      }
       const d = await api("POST", "/api/idea/send", { id: idea.id, routes });
       say(`Sent to ${d.sent.map((s) => nameOf(s.role)).join(", ")}`);
       return { output: "" };
@@ -1283,35 +1683,281 @@
     return h("div", { class: "idea-plan" },
       h("p", { class: "muted small" }, clip(idea.text, 160)),
       ...cards,
-      idea.none ? h("div", { class: "card idea-card" }, h("p", {}, `No worker fits. ${idea.none}`)) : null,
-      !keep.length && !idea.none ? h("p", { class: "muted small" }, "Everyone removed.") : null,
-      h("div", { class: "acts" }, keep.length ? send : null, drop), o);
+      idea.none ? h("div", { class: "card idea-card" }, h("p", {}, idea.answer === "no_eligible_worker" || !idea.answer ? `No worker fits. ${idea.none}` : idea.none)) : null,
+      idea.ben_steps && idea.ben_steps.length ? h("div", { class: "card idea-card" }, h("p", { class: "muted small" }, "Your steps"), ...idea.ben_steps.map((t) => h("p", {}, t))) : null,
+      !keep.length && !idea.none && !idea.hire ? h("p", { class: "muted small" }, "Everyone removed.") : null,
+      pick ? pick.node : null,
+      keep.length ? h("div", { class: "acts" }, send) : null,
+      idea.hire ? hireCard(idea) : null,
+      h("div", { class: "acts" }, drop), o);
+  }
+  // Ben 2026-12-13: when nobody fits, the router proposes a new worker; one tap hires it and sends the idea.
+  function hireCard(idea) {
+    const hr = idea.hire, o = out();
+    const name = h("input", { type: "text", maxlength: 24, "data-keep": `hire-${idea.id}`, "aria-label": "New worker's name",
+      class: "hire-name", autocomplete: "off" });
+    name.value = hr.name;
+    const lines = hr.brief.split("\n").map((x) => x.replace(/^[-*#\s]+/, "").trim()).filter((x) => x && !/^Hard limits/.test(x));
+    const go = h("button", { class: "btn btn-primary", type: "button" }, "Hire and send");
+    go.addEventListener("click", act(go, o, async () => {
+      const v = (($("sheet-body").querySelector(`[data-keep="hire-${idea.id}"]`) || {}).value || hr.name).trim();
+      const d = await api("POST", "/api/idea/hire", { id: idea.id, name: v });
+      say(`Hired ${v}. The idea is their first task.`);
+      setTimeout(() => openDog(d.id), 600);
+      return { output: "" };
+    }));
+    return h("div", { class: "card idea-card hire-card" },
+      h("p", { class: "hire-kicker" }, idea.routes.length ? "Or hire someone new" : "Nobody fits well. Hire someone new"),
+      h("div", { class: "idea-who" }, portrait({ id: "new", breed: hr.breed }, 56),
+        h("div", { class: "idea-name" }, name, h("small", {}, `${hr.title} · ${hr.floor ? `new floor: ${hr.room_name}` : hr.room_name}`))),
+      h("p", { class: "hire-brief small" }, lines.slice(0, 2).join(" ")),
+      hr.why ? h("p", { class: "muted small" }, hr.why) : null,
+      h("div", { class: "acts" }, go), o);
   }
 
+  // What the office approved by itself in the last 48 h; one tap takes it back.
+  function autoCard(a) {
+    const kind = { perm: "Permission", ask: "Answered for you", proposal: "Started a proposal" }[a.kind] || a.kind;
+    const acts = a.undone ? [] : [btn("Take back", "", (e) => api("POST", "/api/auto/undo", { id: a.id })
+      .then((d) => { say(d.result); toast(clip(d.result, 60), null); }).catch((ex) => toast(ex.message, null)))];
+    return card(`auto-${a.id}`, workerOf(a.role), `${kind}: ${a.text}`,
+      `${nameOf(a.role)}${a.undone ? " · taken back" : ""}`, a.t, null, acts, null);
+  }
   function inboxSheet() {
-    const items = inboxItems();
+    const lay = Inbox.layout(inboxItems()), items = Inbox.flat(lay);   // the display order: J/K follow it
     rowItems = new Map(items.map((i) => [i.key, i]));
-    const older = (state.done || []).filter((d) => d.status !== "new").slice(0, 10), jobs = state.jobs || [];
+    const older = (state.done || []).filter((d) => d.status !== "new").slice(0, 20), jobs = state.jobs || [];
+    const working = state.workers.filter((w) => w.status === "working");
+    const np = permQueue().length;
     head(portrait({ id: "ben" }, 56), "Inbox", items.length ? `${items.length} waiting` : null);
-    const blocks = [], seen = new Set();
-    for (const it of items) {
-      if (!it.group) { blocks.push(row(it)); continue; }
-      if (seen.has(it.group)) continue;
-      seen.add(it.group);
-      blocks.push(groupBlock(it.group, items.filter((x) => x.group === it.group)));
-    }
-    const list = items.length ? h("div", { class: "ilist" }, ...blocks)
+    const blocksOf = (list0) => {
+      const blocks = [], seen = new Set();
+      for (const it of list0) {
+        if (!it.group) { blocks.push(row(it)); continue; }
+        if (seen.has(it.group)) continue;
+        seen.add(it.group);
+        blocks.push(groupBlock(it.group, list0.filter((x) => x.group === it.group)));
+      }
+      return blocks;
+    };
+    const head2 = (t, n) => h("h3", { class: "ihead" }, t, h("span", { class: "count" }, String(n)));
+    const nDrafts = lay.drafts.reduce((n, g) => n + g.items.length, 0);
+    const list = items.length ? h("div", { class: "ilist" },
+      ...(lay.decisions.length ? [head2("Decisions", lay.decisions.length), ...blocksOf(lay.decisions)] : []),
+      ...(lay.missing.length ? [head2("Missing inputs", lay.missing.length), ...lay.missing.map(row)] : []),
+      ...(nDrafts ? [head2("Outward drafts", nDrafts), ...lay.drafts.flatMap((g) =>
+        [h("h4", { class: "ihead-sub" }, g.channel, h("span", { class: "count" }, String(g.items.length))), ...g.items.map(row)])] : []))
       : h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"));
+    const workingList = working.length ? h("div", { class: "ilist" }, head2("Working", working.length),
+      ...working.map((w) => card(`wk-${w.id}`, w, taskTitle(w.task || ""), `Waiting for the run to finish · ${w.label || "working"}`,
+        w.started, () => openDog(w.id), [], null))) : null;
+    const auto = state.auto_recent || [];
     const g = state.gate || {};
-    return [list,
-      h("p", { class: "keys muted small" }, "J K move · A approve · R reject · Enter suggested · E open"),
-      older.length ? section("earlier", "Earlier", older.length, ...older.map(doneCard)) : null,
-      jobs.length ? section("prs", "Office PRs", jobs.length, ...jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
-        `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
-        j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : []))) : null,
-      section("digest", "Digest", null,
-        h("p", { class: "muted" }, g.open ? `Self-start on until ${(state.usage || {}).limit}% of the plan.` : `Self-start stopped: ${g.why}.`),
-        state.digest ? h("div", { class: "text digest" }, state.digest.text) : h("p", { class: "empty" }, "The first digest is written at 08:00."))];
+    return [np > 1 ? h("div", { class: "acts" }, btn(`Allow ${np} one by one`, "btn-primary", () => openPerms())) : null, list,
+      h("p", { class: "keys muted small" }, "J K move · A approve (a draft only after it has been in view a moment, one at a time) · R reject · Enter takes the suggestion on a decision · E open"),
+      workingList,
+      section("history", "History", older.length + auto.length + jobs.length,
+        older.length ? section("recent", "Done, accepted by the office", older.length, ...older.map(doneCard)) : null,
+        auto.length ? section("auto", "Recently auto-approved", auto.length, ...auto.map(autoCard)) : null,
+        jobs.length ? section("prs", "Office PRs", jobs.length, ...jobs.map((j) => card(`j-${j.id}`, workerOf(j.role), j.branch,
+          `${nameOf(j.role)} · ${j.state.replace("_", " ")}`, null, j.why ? h("p", {}, j.why) : null,
+          j.pr_url ? [h("a", { class: "btn", href: j.pr_url, target: "_blank", rel: "noopener noreferrer" }, "Open PR")] : []))) : null,
+        section("digest", "Digest", null,
+          h("p", { class: "muted" }, g.open ? `Self-start on until ${(state.usage || {}).limit}% of the plan.` : `Self-start stopped: ${g.why}.`),
+          state.digest ? h("div", { class: "text digest" }, state.digest.text) : h("p", { class: "empty" }, "The first digest is written at 08:00.")))];
+  }
+
+  // ---------- the permission queue (Ben 2026-12-13: "one tap, a list of all of them that automatically go to the
+  // next one"). One card per pattern, the same pattern from several workers is one card; a tap decides at once and
+  // slides to the next; the calls go out when the 5-second undo window closes. The server checks every grant again.
+  function permQueue() {
+    return state ? PermQ.queue(state.workers, gone, (sheet.pq && sheet.pq.skipped) || []) : [];
+  }
+  function permBadge() {           // one "Needs you" count in the top bar (Ben 2026-12-13); a tap lowers it at once
+    const n = inboxItems().length, pb = $("btn-perms");
+    pb.hidden = !n;
+    pb.textContent = `${n > 99 ? "99+" : n} need you`;
+    pb.setAttribute("aria-label", `${n} ${n === 1 ? "item needs" : "items need"} you. Open the inbox.`);
+  }
+  function openPerms() {
+    sheet.pq = { done: 0, skipped: [], dir: 0, cleared: false };
+    openSheet("perms", null, null);
+    const b = $("sheet-body").querySelector(".pq-primary");
+    if (b) b.focus({ preventScroll: true });
+  }
+  const permChoices = (g) => PermQ.choices(g);
+  function permDecide(g, choice) {
+    if (!g || !choice) return;
+    const [label, action, pattern, confirm] = choice;
+    flushUndo();
+    const keys = g.who.map((x) => `pq:${x.w.id}|${g.pattern}`);
+    keys.forEach((k) => gone.add(k));
+    sheet.pq.done += 1; sheet.pq.dir = action === "deny" ? -1 : 1;
+    sheet.pq.skipped = sheet.pq.skipped.filter((k) => k !== g.key);
+    const run = async () => {
+      const res = await Promise.allSettled(g.who.map((x) => api("POST", `/api/perm/${action}`,
+        { role: x.w.id, pattern: action === "deny" ? undefined : pattern, source: g.pattern, confirm: !!confirm })));
+      const bad = res.filter((r) => r.status === "rejected");
+      if (bad.length) {
+        keys.forEach((k, n) => { if (res[n].status === "rejected") gone.delete(k); });
+        const why = bad[0].reason.message;
+        say(`Not done: ${why}`); toast(`Not done: ${clip(why, 60)}`, null);
+      }
+      sheet.sig = ""; renderSheet();
+    };
+    const names = g.who.map((x) => x.w.name).join(", ");
+    const text = `${label === "Deny" ? "Denied" : action === "once" ? "Allowed once" : "Always allowed"}: ${clip(pattern || g.pattern, 40)}`;
+    undo = { keys, run, timer: setTimeout(flushUndo, 5000), pq: g.key };
+    toast(text, () => { sheet.pq.done = Math.max(0, sheet.pq.done - 1); sheet.pq.dir = 0; undoNow(); });
+    say(`${text} for ${names}`);
+    sheet.sig = ""; renderSheet();
+    const b = $("sheet-body").querySelector(".pq-primary");
+    if (b) b.focus({ preventScroll: true });
+  }
+  function permBatch(groups) {      // "Allow all N": every card of one family, always, with one undo
+    flushUndo();
+    const calls = groups.flatMap((g) => { const ch = permChoices(g); return g.who.map((x) => ({ g, x, ch })); });
+    const keys = calls.map(({ g, x }) => `pq:${x.w.id}|${g.pattern}`);
+    keys.forEach((k) => gone.add(k));
+    sheet.pq.done += groups.length; sheet.pq.dir = 1;
+    const run = async () => {
+      const res = await Promise.allSettled(calls.map(({ g, x, ch }) => api("POST", "/api/perm/always",
+        { role: x.w.id, pattern: ch.primary[2], source: g.pattern, confirm: !!ch.primary[3] })));
+      res.forEach((r, n) => { if (r.status === "rejected") gone.delete(keys[n]); });
+      const bad = res.filter((r) => r.status === "rejected");
+      if (bad.length) { say(`Not done: ${bad[0].reason.message}`); toast(`Not done: ${clip(bad[0].reason.message, 60)}`, null); }
+      sheet.sig = ""; renderSheet();
+    };
+    undo = { keys, run, timer: setTimeout(flushUndo, 5000) };
+    toast(`Always allowed ${groups.length}`, () => { sheet.pq.done = Math.max(0, sheet.pq.done - groups.length); sheet.pq.dir = 0; undoNow(); });
+    say(`Always allowed ${groups.length} permissions`);
+    sheet.sig = ""; renderSheet();
+  }
+  function permSkip(g) {             // to the back of the queue; it comes round again
+    if (!g || permQueue().length < 2) return;
+    sheet.pq.dir = -1;
+    sheet.pq.skipped = [...sheet.pq.skipped.filter((k) => k !== g.key), g.key];
+    sheet.sig = ""; renderSheet();
+    say(`Skipped ${g.pattern}`);
+  }
+  function permsSheet() {
+    const q = permQueue(), pq = sheet.pq || (sheet.pq = { done: 0, skipped: [], dir: 0 });
+    head(portrait({ id: "ben" }, 56), "Permissions", q.length ? `${pq.done + 1} of ${pq.done + q.length}` : null);
+    if (!q.length) {
+      if (!pq.cleared) { pq.cleared = true; setTimeout(() => { if (sheet.kind === "perms" && !permQueue().length) closeSheet(); }, 1400); }
+      return [h("div", { class: "clear" }, svgIcon("M5 12.5l4.5 4.5L19 7.5"), h("p", {}, "All clear"))];
+    }
+    pq.cleared = false;
+    const g = q[0], c = permChoices(g), x = g.who[0], fam = PermQ.batch(q, g);
+    const card = h("article", { class: `pq-card${pq.dir > 0 ? " in-right" : pq.dir < 0 ? " in-left" : ""}`, "aria-labelledby": "pq-who" },
+      h("div", { class: "pq-who" }, h("div", { class: "pq-pics" }, ...g.who.slice(0, 3).map((y) => portrait(y.w, 64))),
+        h("h3", { id: "pq-who" }, g.who.map((y) => y.w.name).join(", "))),
+      h("code", { class: "pq-pat" }, c.primary[2] && c.primary[2] !== g.pattern ? c.primary[2] : g.pattern),
+      c.primary[2] && c.primary[2] !== g.pattern ? h("p", { class: "muted small" }, `Asked for ${g.pattern}`) : null,
+      x.cmd ? h("pre", { class: "pq-cmd" }, clip(x.cmd, 220)) : null,
+      h("p", { class: "pq-why" }, g.blocked ? g.why : !g.ok ? `Never grantable: ${g.why}` : `For: ${clip((x.task || "").split("\n")[0], 110)}`),
+      h("div", { class: "pq-acts" },
+        btn(c.primary[0], `btn-big pq-primary ${c.primary[1] === "deny" ? "btn-danger" : "btn-good"}`, () => permDecide(g, c.primary)),
+        c.small.length ? h("div", { class: "pq-small" }, ...c.small.map((s) => btn(s[0], s[1] === "deny" ? "btn-danger" : "", () => permDecide(g, s)))) : null,
+        c.wide ? h("button", { class: "linkish", type: "button", on: { click: () => permDecide(g, c.wide) } }, c.wide[0]) : null,
+        fam.length > 1 ? btn(`Allow all ${fam.length}`, "btn-good pq-all", () => permBatch(fam)) : null),
+      fam.length > 1 ? h("p", { class: "muted small" }, `Same command for ${fam.length} cards: ${fam.map((x) => clip(PermQ.choices(x).primary[2] || x.pattern, 48)).join(", ")}`) : null);
+    pq.dir = 0;
+    permSwipe(card, g, c);
+    return [card, h("p", { class: "keys muted small" }, "A always · O once · D deny · arrows skip · Esc close")];
+  }
+  function permSwipe(el0, g, c) {
+    let x0 = null, y0 = 0, dx = 0, id = null;
+    el0.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" || e.target.closest("button")) return;
+      x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId;
+    });
+    el0.addEventListener("pointermove", (e) => {
+      if (x0 === null || e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      if (Math.abs(e.clientY - y0) > 24 && Math.abs(dx) < 24) { x0 = null; el0.style.removeProperty("--dx"); return; }
+      if (Math.abs(dx) > 8) { try { el0.setPointerCapture(id); } catch (err) { /* gone */ } el0.classList.add("dragging"); el0.style.setProperty("--dx", `${dx}px`); }
+    });
+    const reset = () => { x0 = null; el0.classList.remove("dragging"); el0.style.removeProperty("--dx"); };
+    el0.addEventListener("pointerup", () => {
+      if (x0 === null) return;
+      const d = dx; reset();
+      if (d > 96 && c.primary[1] !== "deny") permDecide(g, c.primary);   // right: always (or the narrowed always)
+      else if (d < -96) permSkip(g);             // left: skip to the next card
+    });
+    el0.addEventListener("pointercancel", reset);
+  }
+  dlg.addEventListener("keydown", (e) => {
+    if (sheet.kind !== "perms" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select")) return;
+    const g = permQueue()[0];
+    if (!g) return;
+    const c = permChoices(g), k = e.key.toLowerCase();
+    const pick = (a) => [c.primary, ...c.small].find((x) => x[1] === a);
+    if (k === "a" && pick("always")) { e.preventDefault(); permDecide(g, pick("always")); }
+    else if (k === "o" && pick("once")) { e.preventDefault(); permDecide(g, pick("once")); }
+    else if (k === "d" && pick("deny")) { e.preventDefault(); permDecide(g, pick("deny")); }
+    else if (["arrowright", "arrowleft", "arrowdown", "arrowup"].includes(k) && !e.target.closest(".pq-small")) { e.preventDefault(); permSkip(g); }
+  });
+
+  // ---------- the Log (Ben 2026-12-13): an hourly digest, stored and never pushed. Newest first; today open, older
+  // days folded; a marker where Ben last looked; an unread count on the clock in the top bar.
+  let hoursList = [];
+  const SEEN = "office.logSeen";
+  function logBadge() {
+    let seen = null;
+    try { seen = localStorage.getItem(SEEN); } catch (e) { /* private mode: no memory, no badge */ }
+    const n = Hours.unread(hoursList, seen), b = $("log-count");
+    b.textContent = n > 99 ? "99+" : String(n);
+    b.hidden = !n;
+    $("btn-log").setAttribute("aria-label", n ? `Log, ${n} new ${n === 1 ? "hour" : "hours"}` : "Log: what happened each hour");
+  }
+  function loadHours() {
+    return api("GET", "/api/digest/hours?limit=720").then((d) => {
+      hoursList = d.hours || [];
+      logBadge();
+      if (sheet.kind === "log") { sheet.sig = ""; renderSheet(); }
+    }).catch(() => {});
+  }
+  function openLog() {
+    let seen = null;
+    try { seen = localStorage.getItem(SEEN); } catch (e) { /* no memory */ }
+    sheet.logSeen = seen;
+    openSheet("log", null, null);
+    loadHours().then(() => {
+      try { if (hoursList[0]) localStorage.setItem(SEEN, hoursList[0].key); } catch (e) { /* no memory */ }
+      logBadge();
+    });
+  }
+  function logLine(ln) {
+    const who = ln.role ? workerOf(ln.role) : null;
+    return h("li", {},
+      who ? h("button", { class: "linkish who", type: "button", on: { click: () => openDog(who.id) } }, who.name) : null,
+      who ? " " : null, ln.text,
+      typeof ln.url === "string" && /^https:\/\//.test(ln.url) ? h("a", { class: "pr-link", href: ln.url, target: "_blank", rel: "noopener noreferrer" }, ` PR ${ln.url.split("/").pop()}`) : null);
+  }
+  function hourCard(hr) {
+    return h("article", { class: "hour" },
+      h("h4", {}, `${String(hr.hour).padStart(2, "0")}:00`, h("span", { class: "muted small" }, ` · ${hr.runs} ${hr.runs === 1 ? "run" : "runs"}`)),
+      ...hr.sections.map((s) => h("div", { class: "hour-sec" }, h("p", { class: "hour-title" }, s.title),
+        h("ul", { class: "hour-lines" }, ...s.lines.slice(0, 12).map(logLine),
+          s.lines.length > 12 ? h("li", { class: "muted" }, `and ${s.lines.length - 12} more`) : null))));
+  }
+  function logSheet() {
+    head(h("span", { class: "head-ico" }, svgIcon("M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3.5 2")), "Log",
+      hoursList.length ? `${hoursList.length} hours stored, 30 days kept` : null);
+    if (!hoursList.length) return [h("p", { class: "empty" }, "Nothing yet. Each hour with activity is written here a minute after it ends.")];
+    const today = new Date().toLocaleDateString("en-CA"), seen = sheet.logSeen;
+    let marked = !seen;
+    return Hours.days(hoursList).map((d) => {
+      const kids = [];
+      for (const hr of d.hours) {
+        if (!marked && hr.key <= seen) { marked = true; kids.push(h("p", { class: "seen-mark" }, "Since you last looked")); }
+        kids.push(hourCard(hr));
+      }
+      const label = d.date === today ? "Today" : new Date(d.date + "T12:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      return h("details", { class: "log-day", "data-keep": `log-${d.date}`, ...(d.date === today ? { open: "" } : {}) },
+        h("summary", {}, label, h("span", { class: "muted small" }, ` · ${d.hours.length} ${d.hours.length === 1 ? "hour" : "hours"}`)), ...kids);
+    });
   }
 
   // Keys in the inbox: J/K move, A approves, R rejects, Enter takes the suggestion, E opens. Never while typing.
@@ -1326,7 +1972,17 @@
     if (k === "j" || (k === "arrowdown" && cur === e.target)) { e.preventDefault(); rows[Math.min(i + 1, rows.length - 1)].focus(); }
     else if (k === "k" || (k === "arrowup" && cur === e.target)) { e.preventDefault(); rows[Math.max(i - 1, 0)].focus(); }
     else if (!item) return;
-    else if (k === "a") { e.preventDefault(); if (item.type === "perm") takeRec(item); else decide([item], "approve"); }
+    else if (k === "a") {
+      e.preventDefault();
+      if (item.type === "perm") { takeRec(item); return; }
+      if (e.repeat) return;                                   // a held key approves nothing
+      if (Inbox.isOutward(item)) {
+        const g = Inbox.approveGate(item, { now: performance.now(), seenSince: seen.since(seenKey(item)), repeat: e.repeat, armed: keys.armed() });
+        if (!g.ok) { toast(`Not approved: ${g.why}`, null); return; }
+        keys.spent();                                         // the next outward approve needs this key released first
+      }
+      decide([item], "approve");
+    }
     else if (k === "r") { e.preventDefault(); if (item.type === "perm") permRow(item, "deny"); else if (item.type !== "ask") askReason(item); }
     else if (k === "e") { e.preventDefault(); expand(item); }
     else if (k === "enter" && e.target === cur) { e.preventDefault(); takeRec(item); }
@@ -1334,8 +1990,12 @@
 
   function doneCard(d) {
     const w = workerOf(d.role);
-    const meta = `${nameOf(d.role)}${d.ok ? "" : " · error"}${d.status !== "new" ? ` · ${d.status}` : ""}`;
-    return card(`d-${d.id}`, w, d.task, meta, d.t, [h("div", { class: "text" }, plain(d.text, 2000))], [], null);
+    const st = { auto: "accepted", answered: "answered", approved: "approved", rejected: "rejected", "followed-up": "followed up" }[d.status] || d.status;
+    const meta = `${nameOf(d.role)}${d.decided ? ` · decided for you: ${clip(d.decided.reply, 60)}` : ""}${d.ok ? "" : " · error"}${d.status !== "new" ? ` · ${st}` : ""}`;
+    // Recent is read-only except for what can still change something: reject (closes an open PR) and follow up.
+    const acts = d.status === "rejected" ? [] : [btn("Reject", "", () => api("POST", "/api/done/reject", { id: d.id })
+      .then(() => toast("Rejected", null)).catch((e) => toast(e.message, null)))];
+    return card(`d-${d.id}`, w, d.task, meta, d.t, detail({ type: "done", d }), acts, null);
   }
 
   // ---------- Add: a worker, a floor, or skills on a worker (page only, like Approve) ----------
@@ -1480,29 +2140,36 @@
   // Deep links from phone pushes: #dog=<role> opens that worker's floor and card, #inbox opens the inbox.
   // Applied once the state has arrived, then replaced by the plain floor address so a reload does not reopen it.
   let route = null;
+  const homeAddr = () => (view === "overview" ? "#overview" : `#${room}`);
   function takeRoute() {
     const hsh = decodeURIComponent((location.hash || "").slice(1));
-    if (/^dog=[\w-]+$/.test(hsh) || hsh === "inbox") route = hsh;
+    if (/^(dog|swarm)=[\w-]+$/.test(hsh) || hsh === "inbox" || hsh === "perms") route = hsh;
   }
   function followRoute() {
     if (!route || !state) return;
     const r = route; route = null;
-    if (r === "inbox") {
-      history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
-      openInbox();
+    if (r === "inbox" || r === "perms") {
+      history.replaceState(null, "", homeAddr());
+      if (r === "inbox") openInbox(); else openPerms();
+      return;
+    }
+    if (r.startsWith("swarm=")) {
+      history.replaceState(null, "", homeAddr());
+      openSwarm(r.slice(6));
       return;
     }
     const w = state.workers.find((x) => x.id === r.slice(4));
-    if (!w) { history.replaceState(null, "", location.pathname); return; }
-    if (roomOf(w) !== room) goFloor(roomOf(w));
-    history.replaceState(null, "", room === "hq" ? location.pathname : `#${room}`);
+    if (!w) { history.replaceState(null, "", homeAddr()); return; }
+    if (view === "floor" && roomOf(w) !== room) goFloor(roomOf(w));
+    history.replaceState(null, "", homeAddr());
     openDog(w.id);
   }
   window.addEventListener("hashchange", () => {
     takeRoute();
     if (route) { followRoute(); return; }
     const id = (location.hash || "").slice(1);
-    if (state && state.rooms && state.rooms.some((x) => x.id === id)) goFloor(id);
+    if (id === "overview" || !id) goOverview();
+    else if (state && state.rooms && state.rooms.some((x) => x.id === id)) goFloor(id);
   });
 
   function connect() {
@@ -1522,15 +2189,23 @@
   }
 
   $("btn-inbox").addEventListener("click", () => openInbox());
+  $("btn-perms").addEventListener("click", () => openInbox());
+  $("btn-log").addEventListener("click", () => openLog());
+  $("btn-swarm").addEventListener("click", (e) => openSwarm(e.currentTarget.dataset.id));
   $("btn-add").addEventListener("click", () => openAdd("worker", room));
 
   fetch(ARTDIR + "manifest.json").then((r) => r.json()).catch(() => ({})).then((m) => {
     ART = m;
     takeRoute();
-    room = route ? "hq" : (location.hash || "").slice(1) || "hq";
+    const hsh0 = (location.hash || "").slice(1);
+    view = route || !hsh0 || hsh0 === "overview" ? "overview" : "floor";
+    room = view === "overview" ? "hq" : hsh0;
+    if (view === "overview") ovSince = ovSeen();
     drawRoom();
     setInterval(tickClock, 20000);
     connect();
+    loadHours();
+    setInterval(loadHours, 5 * 60 * 1000);
     requestAnimationFrame(step);
   });
 })();

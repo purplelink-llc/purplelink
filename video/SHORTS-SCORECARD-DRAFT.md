@@ -22,3 +22,14 @@ anything about captions style, music bed or voice, so those checklist items are 
 - The weakest is the Spotlight Short (hook filler, six step lines, a 62 s estimate, and a check that proves nothing about the viewer's app).
 - Not scored, and needs a render or the pipeline: real durations (from `build-howto.mjs`), caption contrast, whether the music bed is on, and the longest-line wrap on `combine-files-into-one-pdf`'s symptom command.
 - All five are already published, so these fixes only matter for a re-render or as a template for new storyboards. The checklist is a draft and its length band is not tested against retention.
+
+## Addendum 2026-12-13: the two how-tos published that day
+Same rubric and word-count estimate (words / 2.4 per second + 4.7 s). Both are in the ledger as published 2026-12-13.
+
+| Storyboard | Hook | Length (est.) | Load | Total | One fix |
+|---|---|---|---|---|---|
+| `html-webpage-to-pdf-mac` | 2 | 2 (38 s) | 2 | 6/6 | Nothing needed for length. The hook says "the print converter has no filter for it", which is the symptom scene's job; end the hook at "Preview will not open an HTML file. How do you save a web page as a PDF?" |
+| `whisper-cli-model-file-not-found` | 2 | 1 (52 s) | 2 | 5/6 | Cut the hook to "You installed whisper dot c p p with Homebrew, ran it on a recording, and got model file not found." (30 to about 19 words; "Here is what is missing" repeats what the steps scene says). Takes the Short to about 47 s. |
+
+- Both use only hook, symptom, steps (plus a check in the whisper one) in the Short, which is the pattern the earlier five that scored well also follow.
+- The whisper Short spells out "whisper dot c p p" and "dash m" for the voice. Keep that; it is the right call for narration.
