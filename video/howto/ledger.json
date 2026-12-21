@@ -1986,5 +1986,37 @@
   },
   "upload": "api",
   "abtest": "queued"
+ },
+ {
+  "slug": "howto-export-pdf-highlights-notes",
+  "app": "modernpaper",
+  "date": "2026-12-21",
+  "title": "Export PDF highlights and notes to Markdown on Mac (Preview can't)",
+  "long_id": "Ilr1-t-HnmQ",
+  "short_id": "P0BJ3aVgUdw",
+  "link_arm": "A",
+  "link_utm_content": "howto-export-pdf-highlights-notes",
+  "short_utm_content": "howto-export-pdf-highlights-notes-short",
+  "affiliate": null,
+  "sources": [
+   "https://talk.macpowerusers.com/t/annotation-markdown-workflow-help/26647",
+   "https://forum.obsidian.md/t/automatically-retrieve-highlights-in-pdf-and-link-it-with-obsidian-note-blocks/7947"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Ilr1-t-HnmQ",
+    "caption_id": "AUieDabLGnqjSdfXOgr_OR21aoh9cHj5YU0AnWlZJhHx1CSDSfpsbhOW"
+   },
+   "short": {
+    "video_id": "P0BJ3aVgUdw",
+    "caption_id": "AUieDaYdZ0a4gEis2MujPjG3vclVxwMx5QP8h7iTdJg9g9YnRRVSmGWA"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-export-pdf-highlights-notes-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
  }
 ]

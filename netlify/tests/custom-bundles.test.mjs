@@ -115,7 +115,8 @@ test("bundleCents table: every pair, trio and 4 to 10 set: at least the priciest
     assert.ok(c >= top, `${set.join("+")} is below its priciest app`);
     assert.ok(c <= sum, `${set.join("+")} costs more than the parts separately`);
     if (set.length >= 4) assert.ok(c <= 9999, `${set.join("+")} costs more than the Suite`);
-    assert.equal(c, Math.max(tier, top), `${set.join("+")}: the tier's discount math, unless the floor is higher`);
+    const expected = lib.isResearchSuite(set) ? Math.max(Math.min(tier, lib.RESEARCH_SUITE_CENTS), top) : Math.max(tier, top);
+    assert.equal(c, expected, `${set.join("+")}: the tier's discount math (the Research Suite's fixed price for its trio), unless the floor is higher`);
     assert.equal(c, lib.bundleCents([...set].reverse()), "order does not matter");
     const k = Math.min(set.length, 4);
     counts[k]++;

@@ -39,6 +39,7 @@ import { createHash } from "node:crypto";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { readSignals, recentWeeks, isoWeek } from "../lib/signals.mjs";
 import { TOOL_SLUGS, COUNT_FIELDS, emptyCounts, readToolCounts } from "../lib/tool-counts.mjs";
+import { APP_SLUGS_ALL, readEventsV2, LATE_ARRIVAL_DAYS } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, readBehaviour, GRID_COLS, GRID_ROWS, TTFC_BUCKETS } from "../lib/behaviour.mjs";
 
 function json(status, body) {
@@ -48,6 +49,10 @@ function json(status, body) {
   });
 }
 function bump(obj, key, n = 1) { if (key) obj[key] = (obj[key] || 0) + n; }
+// Games review (2026-12-21): which game a page belongs to (/games/chess/analysis/ counts as chess), and which site
+// section a house-promo event came from (/games/, /guides/, / for the home page).
+const GAME_PATH_RE = /^\/games\/([a-z0-9-]+)\//;
+const sectionOf = (path) => { const m = /^\/([a-z0-9-]+)\//.exec(String(path || "")); return m ? `/${m[1]}/` : "/"; };
 
 // LinkedIn arrives under several names: any linkedin.com host, lnkd.in, the Android app referrer
 // (android-app://com.linkedin.android, or com.linkedin.android as a bare host) and utm_source=linkedin in any
@@ -132,7 +137,7 @@ export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
 export const APP_EVENT_FIELDS = { app_first_launch: "appFirstLaunches", app_trial_screen: "appTrialScreen" };
 // Every app count, per app and event ("<app>:<event>", e.g. "modernpaper:app_first_launch"), in the appEvents count map
 // and per UTC day in appEventsByDay. appFirstLaunches and appTrialScreen above stay ModernTex-only, as they were.
-export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click"];
+export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click", "app_active_day"];
 export const APP_COUNT_META_RE = /^([a-z-]{1,24}):[A-Za-z0-9.-]{1,24}$/;
 export const APP_SELFTEST_META = "moderntex:0.0.0";
 export const APP_LANDING_RE = /^\/moderntex\/(?:buy\/)?$/;
@@ -344,6 +349,7 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   };
   const uniques = new Set();
   const visits = new Map();
+  const gameVisitors = new Set();
   const scanner = youtubeScannerVids(records);
   for (const rec of records) {
     if (!rec) continue;
@@ -377,6 +383,13 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
     p.totals.events++;
     if (rec.vid) uniques.add(rec.vid);
     if (rec.host) bump(p.byHost, rec.host);
+    // Distinct visitors per game per day (games review 2026-12-21): tells many players apart from a few heavy ones.
+    // Summed over a window it is visitor-days, not unique people.
+    if (rec.type === "pageview" && rec.vid && !String(rec.meta || "").startsWith("__")) {
+      const gm = GAME_PATH_RE.exec(rec.path || "");
+      const gk = gm && `${gm[1]}|${rec.vid}`;
+      if (gk && !gameVisitors.has(gk)) { gameVisitors.add(gk); bump(p.otherEventDetail, `game_visitor: ${gm[1]}`); }
+    }
     // Funnel by first-touch channel (analytics.js sends ft on pageviews, send-to-Mac requests, trial downloads and buy
     // clicks only).
     // Product-page views are the denominator for a channel's trial and buy rates; the path is kept for pageviews
@@ -532,6 +545,8 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       // new event shows up here without another change to this file.
       bump(p.otherEvents, rec.type);
       if (rec.meta) bump(p.otherEventDetail, `${rec.type}: ${String(rec.meta).slice(0, 80)}`);
+      // House promo by the section it was shown on, so the games pages' share of clicks can be read on its own.
+      if (rec.type === "promo_click" || rec.type === "promo_seen") bump(p.otherEventDetail, `${rec.type}_from: ${sectionOf(rec.path)}`);
     }
   }
   p.row.uniques = uniques.size;
@@ -604,6 +619,7 @@ export const FINGERPRINT_PARTS = () => [
   foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids,
   JSON.stringify({ SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
   ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
+  GAME_PATH_RE.source, sectionOf,
 ].map(String).join("\n");
 let fingerprint = "";
 export function aggregationFingerprint() {
@@ -646,7 +662,7 @@ async function readDay(store, cache, day, hostFilter, cacheable, errs) {
 
 // Event details kept in full in eventDetail (otherEventDetail is cut to the overall top 60, so small pages and buttons
 // drop out): Buddy chat, house promo, and the site click events the dashboard breaks down by button, game, app or target.
-export const EVENT_DETAIL_RE = /^(chat_|promo_|home_cta:|sticky_cta:|ball_lab_|game_start:|game_end:|bio_link:|trial_email_offer:|mac_only_note:)/;
+export const EVENT_DETAIL_RE = /^(chat_|promo_|home_cta:|sticky_cta:|ball_lab_|game_start:|game_end:|game_visitor:|bio_link:|trial_email_offer:|mac_only_note:)/;
 
 export default async function handler(request) {
   const url = new URL(request.url);
@@ -745,6 +761,34 @@ export default async function handler(request) {
   if (errs.days || errs.records) console.error(`stats: could not read ${errs.days} day(s) and ${errs.records} record(s)`);
   for (const p of partials) if (p) mergePartial(s, p, hostFilter);
 
+  // App events from builds that send an id (schema version 2, lib/app-events.mjs) live under ev2/<app>/<event day>/<id>.
+  // They are added to the same per-app counts, by the day the event HAPPENED. This is read fresh on every request, not
+  // through the day cache, so an event that arrives up to LATE_ARRIVAL_DAYS late still lands on its own day.
+  // legacy = events from builds with no id (read above); instrumented = events from builds with an id.
+  let appEventShare = null;
+  if (!hostFilter) {
+    const legacy = Object.values(s.appEvents).reduce((a, n) => a + n, 0);
+    const recs = await readEventsV2(store, APP_SLUGS_ALL, new Set(dayKeys), errs);
+    let instrumented = 0;
+    for (const rec of recs) {
+      const day = new Date(rec.at || rec.ts).toISOString().slice(0, 10);
+      if (!APP_COUNT_EVENTS.includes(rec.type) || rec.synthetic || /:0\.0\.0$/.test(String(rec.meta || ""))) continue;
+      const am = APP_COUNT_META_RE.exec(String(rec.meta || ""));
+      if (!am || !dayKeys.includes(day)) continue;
+      instrumented++;
+      const k = `${am[1]}:${rec.type}`;
+      s.appEvents[k] = (s.appEvents[k] || 0) + 1;
+      const byDay = s.appEventsByDay[day] || (s.appEventsByDay[day] = {});
+      byDay[k] = (byDay[k] || 0) + 1;
+      const f = APP_EVENT_FIELDS[rec.type];
+      if (f && am[1] === "moderntex") {
+        s.totals[f]++;
+        if (s.byDay[day]) s.byDay[day][f]++;
+      }
+    }
+    appEventShare = { legacy, instrumented, instrumentedShare: legacy + instrumented ? Math.round((instrumented / (legacy + instrumented)) * 1000) / 1000 : null, lateArrivalDays: LATE_ARRIVAL_DAYS };
+  }
+
   return json(200, {
     ...(through ? { through } : {}),
     generatedAt: new Date().toISOString(),
@@ -782,6 +826,7 @@ export default async function handler(request) {
     // App counts per "<app>:<event>" (all of them, never cut) and per UTC day; see APP_COUNT_EVENTS.
     appEvents: Object.fromEntries(Object.entries(s.appEvents).sort()),
     appEventsByDay: Object.fromEntries(Object.entries(s.appEventsByDay).sort()),
+    ...(appEventShare ? { appEventTelemetry: appEventShare } : {}),
     otherEvents: topN(s.otherEvents, 50),
     otherEventDetail: topN(s.otherEventDetail, 60),
     // Buddy chat and house promo events by meta, not cut to the overall top 60 (the dashboard's Buddy funnel and promo

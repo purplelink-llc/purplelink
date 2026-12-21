@@ -43,8 +43,10 @@
  */
 
 import { readAttrCookie, touchFromCookie } from "../lib/attr-cookie.mjs";
+import { readCookie, VID_COOKIE, CONSENT_COOKIE, VID_RE, gpcRequested } from "../lib/visitor-cookie.mjs";
+import { UUID_V4_RE } from "../lib/app-events.mjs";
 import { MAX_SEATS, parseSeats, seatUnitCents } from "../lib/seats.mjs";
-import { BUNDLES, bundleCents, parseBundleParts, partsSentence } from "../lib/bundles.mjs";
+import { BUNDLES, bundleCents, parseBundleParts, partsSentence, isResearchSuite } from "../lib/bundles.mjs";
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { managedPaymentsOn, applyManagedPayments } from "../lib/managed-payments.mjs";
@@ -53,6 +55,7 @@ import { appProductId } from "../lib/app-products.mjs";
 import { recoveryParams, isRecoveryParamError } from "../lib/checkout-recovery.mjs";
 import { CHECKOUT_NOTICE } from "../lib/newsletter.mjs";
 import { checkCode, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
+import { UPGRADE_CENTS, STORE as UPGRADE_STORE, SESSION_SECONDS as UPGRADE_SESSION_SECONDS, verifyModernTexKey, keyHash, upgradeState, reserveUpgrade } from "../lib/suite-upgrade.mjs";
 import { REF_RE, FRIEND_COUPON, FRIEND_PERCENT, friendEligible, checkRef, ensureFriendCoupon } from "../lib/referrals.mjs";
 import { checkoutSecretKey, priceEnvName, newAccountActive } from "../lib/stripe-account.mjs";
 import { readJson } from "../lib/body.mjs";
@@ -436,6 +439,14 @@ export default async function handler(request) {
   const redditAd = isMtx && (bodyRdt || cookieRdt);
   const bodyClick = bodyRdt && typeof body.rdt.c === "string" && /^[\w.\-:=]{1,128}$/.test(body.rdt.c) ? body.rdt.c : "";
   const redditClick = redditAd ? (bodyClick || (cookieAttr ? cookieAttr.rdt : "")) : "";
+  // Funnel ids (2026-12-21): the trial id the Mac app put on the Buy link (?tid=, read by the page and sent here as body.tid)
+  // and the visitor cookie pl_vid. Each is validated to its exact format, or dropped; neither can block a sale, and neither
+  // is sent under Do Not Track, Global Privacy Control or a declined choice. They go into the session metadata (and the
+  // payment's), where the webhook copies them to the order record.
+  const noIds = request.headers.get("dnt") === "1" || gpcRequested(request) || readCookie(request, CONSENT_COOKIE) === "0";
+  const funnelTid = !noIds && typeof body?.tid === "string" && UUID_V4_RE.test(body.tid) ? body.tid.toLowerCase() : "";
+  const cookieVid = readCookie(request, VID_COOKIE);
+  const funnelVid = !noIds && VID_RE.test(cookieVid) ? cookieVid : "";
   // Photograph licenses need the photo; anything else ignores it.
   const photo = entry.photo && typeof body?.photo === "string" && PHOTO_RE.test(body.photo) ? body.photo : "";
   if (entry.photo && !photo) {
@@ -474,7 +485,23 @@ export default async function handler(request) {
   // The amount in cents this session charges per unit: a bundle's is computed from the chosen parts, every other
   // entry's is fixed in the catalog. Buyer codes and the friend discount never apply to bundles (both refuse them),
   // so a bundle is charged exactly this amount; a Stripe promotion code the buyer types is applied by Stripe on top.
-  const unitAmount = entry.bundle ? bundleCents(bundleParts) : entry.amount;
+  // ModernTex owners upgrade to the Suite at the Suite price less $30 (netlify/lib/suite-upgrade.mjs). The key is checked
+  // offline against the public key here; whether it is used or already in an open checkout is checked below, once the
+  // request's idempotency key exists. It never stacks with any discount.
+  let upgradeHash = null;
+  if (product === "app-suite" && typeof body.upgrade_key === "string" && body.upgrade_key.trim()) {
+    if (typeof body.code === "string" && body.code.trim()) {
+      return jsonResponse(400, { error: "upgrade_no_code", detail: "The upgrade price cannot be combined with a code." });
+    }
+    // A throwaway public key (MODERNTEX_LICENSE_PUBLIC_KEY) is honoured only with a Stripe TEST key, never in live mode.
+    const testPub = String(checkoutSecretKey() || "").startsWith("sk_test_") ? Netlify.env.get("MODERNTEX_LICENSE_PUBLIC_KEY") : "";
+    if (!verifyModernTexKey(body.upgrade_key, { publicB64: testPub || undefined })) {
+      return jsonResponse(400, { error: "upgrade_key_not_valid", detail: "That is not a ModernTex licence key. Paste the key from your purchase email; it starts with MTX1-." });
+    }
+    upgradeHash = keyHash(body.upgrade_key);
+  }
+
+  const unitAmount = upgradeHash ? UPGRADE_CENTS : entry.bundle ? bundleCents(bundleParts) : entry.amount;
 
   // A buyer's cross-sell code (netlify/lib/buyer-codes.mjs): 30% off one other product, once. A code that does not
   // apply is refused with a plain reason (the page shows it, and site.js forgets the code so the next press goes
@@ -495,7 +522,7 @@ export default async function handler(request) {
   // A friend's referral link (netlify/lib/referrals.mjs): 20% off when the code belongs to a real buyer and the
   // product qualifies. Never with a buyer code. Any failure to check means the full price, never a blocked sale.
   let friend = false;
-  if (!buyerCode && REF_RE.test(referralCode) && friendEligible(product, entry)) {
+  if (!buyerCode && !upgradeHash && REF_RE.test(referralCode) && friendEligible(product, entry)) {
     friend = await checkRef(getStore(BUYER_CODE_STORE), referralCode, { secret: Netlify.env.get("BACKEND_WEBHOOK_SECRET") });
   }
 
@@ -537,17 +564,29 @@ export default async function handler(request) {
   // idempotency key below, so a retry that finds different rows gets a fresh session instead of a Stripe key clash.
   let addonRows = [];
   try {
-    addonRows = await pickAddons({ product, entry, managed, discounted: !!(buyerCode || friend), secretKey });
+    addonRows = await pickAddons({ product, entry, managed, discounted: !!(buyerCode || friend || upgradeHash), secretKey });
   } catch (_) { addonRows = []; }
   // A single Mac app with an inline price names its fixed Stripe product (netlify/lib/app-products.mjs), so a
   // promotion code limited to the Mac apps (BLACKFRIDAY26) can apply. null keeps the inline product exactly as before.
   let fixedProduct = null;
-  if (inlinePrice && !photo && !entry.bundle && !entry.seats && !entry.interval) {
+  if (inlinePrice && !photo && !entry.bundle && !entry.seats && !entry.interval && !upgradeHash) {
     fixedProduct = await appProductId(secretKey, product, unitAmount);
   }
   const idempotencyKey = createHash("sha256")
-    .update(`v7:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}`)
+    .update(`v7:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}${upgradeHash ? ":up" + upgradeHash : ""}${funnelTid ? ":ft" + funnelTid : ""}${funnelVid ? ":fv" + funnelVid : ""}`)
     .digest("hex");
+
+  if (upgradeHash) {
+    let state;
+    try {
+      state = await upgradeState(getStore(UPGRADE_STORE), upgradeHash, idempotencyKey);
+    } catch (err) {
+      console.error("checkout: upgrade check failed:", err?.message);
+      return jsonResponse(503, { error: "upgrade_check_failed", detail: "Could not check your key just now. Try again in a minute." });
+    }
+    if (state === "used") return jsonResponse(400, { error: "upgrade_used", detail: "This ModernTex key has already been used for a Suite upgrade." });
+    if (state === "open") return jsonResponse(409, { error: "upgrade_open", detail: "An upgrade checkout for this key was opened in the last half hour. Finish it there, or try again once it expires." });
+  }
 
   // Attach the product key as Stripe metadata so the webhook can route
   // correctly without re-deriving from price_id.
@@ -568,7 +607,7 @@ export default async function handler(request) {
           "line_items[0][price_data][unit_amount]": String(entry.seats ? seatUnit : unitAmount),
           ...(fixedProduct
             ? { "line_items[0][price_data][product]": fixedProduct }
-            : { "line_items[0][price_data][product_data][name]": photo ? `${entry.name}: ${photo}` : entry.bundle ? `${entry.name}: ${partsSentence(bundleParts)}` : entry.name }),
+            : { "line_items[0][price_data][product_data][name]": photo ? `${entry.name}: ${photo}` : entry.bundle ? (isResearchSuite(bundleParts) ? `Purplelink Research Suite: ${partsSentence(bundleParts)}` : `${entry.name}: ${partsSentence(bundleParts)}`) : upgradeHash ? `${entry.name} (upgrade for ModernTex owners)` : entry.name }),
           ...(entry.interval ? { "line_items[0][price_data][recurring][interval]": entry.interval } : {}),
         }
       : { "line_items[0][price]": priceId }),
@@ -630,6 +669,16 @@ export default async function handler(request) {
     params["metadata[reddit_ad]"] = "1";
     if (redditClick) params["metadata[reddit_click_id]"] = redditClick;
   }
+  const funnelKeys = [];
+  for (const [k, v] of [["tid", funnelTid], ["vid", funnelVid]]) {
+    if (!v) continue;
+    params[`metadata[${k}]`] = v;
+    funnelKeys.push(`metadata[${k}]`);
+    // The same ids on the payment (or subscription) object, so a refund or dispute can be traced to the trial.
+    const second = mode === "subscription" ? `subscription_data[metadata][${k}]` : `payment_intent_data[metadata][${k}]`;
+    params[second] = v;
+    funnelKeys.push(second);
+  }
   if (mode === "subscription") {
     // Copy the product key onto the Subscription too, so customer.subscription.*
     // events and the dashboard can tell a Vitae Plus subscription from a digest one.
@@ -659,6 +708,15 @@ export default async function handler(request) {
     setOptionalItems(params, addonRows);
     // Only says which rows were OFFERED (the webhook reads the paid line items for what was bought).
     params["metadata[addon_offered]"] = addonRows.map((r) => r[0]).join(",");
+  }
+
+  // The upgrade price is the whole discount: no promotion-code box, and the webhook records the key hash as used.
+  if (upgradeHash) {
+    delete params.allow_promotion_codes;
+    params["metadata[upgrade_from]"] = "moderntex";
+    params["metadata[upgrade_key_hash]"] = upgradeHash;
+    // The session lives as long as the key's reservation, so two upgrade checkouts for one key are never open at once.
+    params.expires_at = String(Math.floor(Date.now() / 1000) + UPGRADE_SESSION_SECONDS);
   }
 
   // Stripe takes either a fixed discount or the promotion-code box, not both, so a code replaces the box.
@@ -710,6 +768,18 @@ export default async function handler(request) {
   } catch (err) {
     console.error("checkout: stripe request failed:", err?.name, err?.message);
     return jsonResponse(502, { error: "stripe_unreachable", detail: "Could not reach the payment processor. Try again in a minute." });
+  }
+
+  // The funnel ids are for measurement: if Stripe refuses them, the session is made again without them.
+  if (!resp.ok && funnelKeys.length && /metadata/i.test(`${data?.error?.param || ""} ${data?.error?.message || ""}`)) {
+    console.error("checkout: funnel metadata rejected, retrying without it:", data?.error?.param || data?.error?.code);
+    for (const k of funnelKeys) delete params[k];
+    try {
+      ({ resp, data } = await post({ ...params, ...recovery }, `${idempotencyKey}:nofunnel`));
+    } catch (err) {
+      console.error("checkout: stripe request failed:", err?.name, err?.message);
+      return jsonResponse(502, { error: "stripe_unreachable", detail: "Could not reach the payment processor. Try again in a minute." });
+    }
   }
 
   // If Stripe refuses the optional rows, the session is created again without them, so the upsell can never block a sale.
@@ -767,5 +837,13 @@ export default async function handler(request) {
     return jsonResponse(502, { error: "no_redirect_url" });
   }
 
+  if (upgradeHash) {
+    try {
+      await reserveUpgrade(getStore(UPGRADE_STORE), upgradeHash, idempotencyKey, data.id);
+    } catch (err) {
+      // The session exists; without the reservation a parallel checkout is possible, and the webhook reports a double use.
+      console.error("checkout: upgrade reserve failed:", err?.message);
+    }
+  }
   return jsonResponse(200, { url: data.url, id: data.id, product });
 }
