@@ -195,10 +195,11 @@ class TestThreads:
         stored = {}
         from socialpost import sysutil
         monkeypatch.setattr(sysutil, "keychain_set", lambda p, f, v: stored.update({(p, f): v}))
-        http = FakeHttp([("POST", "refresh_access_token", jresp({"access_token": "new-token-123"}))])
+        http = FakeHttp([("GET", "refresh_access_token", jresp({"access_token": "new-token-123"}))])
         self.mk(http).refresh()
         assert stored[("threads", "access_token")] == "new-token-123"
-        assert "tok-abcdefg" not in http.calls[0]["url"]
+        # Meta only accepts the token as a query parameter on this call (POST body and header both answer 400)
+        assert http.calls[0]["method"] == "GET" and "access_token=tok-abcdefg" in http.calls[0]["url"]
 
 
 class FakeHttpHead(FakeHttp):

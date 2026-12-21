@@ -10,7 +10,7 @@ import os
 import signal
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from latextools import core, texflatten
@@ -26,6 +26,9 @@ class CompileResult:
     errors: list[dict]
     log: str
     timed_out: bool = False
+    # Plain-language notes on what the compiler changed to produce the PDF (a substituted font, figures drawn as
+    # boxes). Sent with the PDF in the X-Compile-Notes header and shown above the preview.
+    notes: list[str] = field(default_factory=list)
 
 
 _BUILD_FILES = ("pdf", "log", "aux", "fdb_latexmk", "fls", "out", "toc", "bbl", "blg", "xdv", "synctex.gz")
@@ -44,25 +47,50 @@ def run_compile(
     With *figure_placeholders* (single .tex uploads only: there is no folder the figures could be in), a run that
     stops only on missing figures is compiled once more with each figure drawn as a labelled box. If that second
     run does not give a clean PDF, the first run's errors are returned unchanged.
+
+    A run that stops because fontspec cannot find a Windows or macOS font (Times New Roman, Arial, Calibri...)
+    is compiled once more with an installed font of the same metrics (core.SYSTEM_FONT_SUBSTITUTES), under
+    the same rule: the first run's errors come back unless the repaired run gives a clean PDF.
     """
     started = time.monotonic()
     first = _compile_once(workdir, tex_source, engine, timeout)
-    if first.ok or first.timed_out or not figure_placeholders or not core.only_missing_images(first.log):
-        return first
-    tex = (Path(workdir) / "main.tex").read_text(encoding="utf-8", errors="replace")
-    patched = core.inject_figure_placeholders(tex)
-    remaining = int(timeout - (time.monotonic() - started))
-    if patched is None or remaining < _MIN_RETRY_SECONDS:
-        return first
-    for ext in _BUILD_FILES:
-        (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
-    second = _compile_once(workdir, patched, engine, remaining)
-    if second.ok:
-        logger.info("compile ok with %d figure placeholder(s)", len(core.missing_files(first.log)))
-        return second
+    res = first
+    # Up to two repairs, in the order TeX meets the problems: a font fontspec cannot find (it stops in the
+    # preamble), then missing figures. Each runs only if the previous run failed on exactly that.
+    notes: list[str] = []
+    for step in ("fonts", "figures"):
+        if res.ok or res.timed_out:
+            break
+        main = Path(workdir) / "main.tex"
+        tex = main.read_text(encoding="utf-8", errors="replace")
+        if step == "fonts":
+            fonts = core.missing_system_fonts(res.log)
+            patched = core.substitute_system_fonts(tex, fonts)
+            step_notes = [core.font_substitution_note(f) for f in fonts] if patched is not None else []
+        elif figure_placeholders and core.only_missing_images(res.log):
+            patched = core.inject_figure_placeholders(tex)
+            step_notes = [core.figure_placeholder_note(core.missing_files(res.log))]
+        else:
+            patched = None
+        remaining = int(timeout - (time.monotonic() - started))
+        if patched is None or remaining < _MIN_RETRY_SECONDS:
+            continue
+        for ext in _BUILD_FILES:
+            (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
+        res = _compile_once(workdir, patched, engine, remaining)
+        notes += step_notes
+        if res.ok:
+            logger.info("compile ok after the %s repair", step)
+    if res.ok:
+        res.notes = notes
+        return res
     return first
 
 
+# TeX and latexdiff write bytes, and pdflatex wraps its console output at 79 columns, so an error line about a non-ASCII
+# character can end in the middle of a UTF-8 sequence. A strict text-mode read raised UnicodeDecodeError out of
+# communicate() and the request ended as an HTTP 500 instead of the compile error (reproduced 2026-12-11 on the live
+# image with a document containing a character pdflatex cannot typeset). Every read here replaces bad bytes.
 def _compile_once(
     workdir: Path, tex_source: str | None, engine: str, timeout: int
 ) -> CompileResult:
@@ -73,7 +101,7 @@ def _compile_once(
 
     proc = subprocess.Popen(
         cmd, cwd=workdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        text=True, start_new_session=True, env=minimal_env(workdir),
+        encoding="utf-8", errors="replace", start_new_session=True, env=minimal_env(workdir),
     )
     try:
         stdout, _ = proc.communicate(timeout=timeout)
@@ -92,7 +120,33 @@ def _compile_once(
     # apart from unresolved citations. Return it when TeX itself recorded no error (2026-10-23).
     if pdf_path.exists() and not core.log_has_tex_error(log):
         return CompileResult(True, pdf_path.read_bytes(), [], log)
-    return CompileResult(False, None, core.parse_latex_log(log), log)
+    # A failed run always carries a message: an empty list reached the page as a blank error (2026-12-11).
+    errors = core.parse_latex_log(log) or [{"file": "main.tex", "line": 0, "message": core.NO_ERROR_LINE_MESSAGE}]
+    return CompileResult(False, None, errors, log)
+
+
+def inline_project_includes(workdir: Path, old_dir: Path) -> bool:
+    """Rewrite workdir/old.tex and workdir/new.tex with their included .tex files inlined, the old version's from
+    *old_dir* and the new version's from *workdir*. Both or neither: if either side is too large, both stay as
+    uploaded. Returns whether they were rewritten.
+
+    Never raises: any failure (a main or included file that is not UTF-8, an unreadable file, a parser bug) leaves
+    both files as uploaded, which is how /diff worked before inlining existed."""
+    workdir, old_dir = Path(workdir), Path(old_dir)
+    old_path, new_path = workdir / "old.tex", workdir / "new.tex"
+    try:
+        old = texflatten.inline_for_diff(old_dir, old_path.read_text(encoding="utf-8"), old_dir / "main.tex")
+        new = texflatten.inline_for_diff(workdir, new_path.read_text(encoding="utf-8"), workdir / "main.tex")
+        if old is None or new is None:
+            return False
+        old_bytes, new_bytes = old.encode("utf-8"), new.encode("utf-8")
+    except Exception as exc:  # noqa: BLE001 - fall back to the unflattened diff, never a 500
+        logger.warning("diff include inlining skipped: %s", type(exc).__name__)
+        return False
+    # Encode both before writing either, so a failure cannot leave one side flattened and the other not.
+    old_path.write_bytes(old_bytes)
+    new_path.write_bytes(new_bytes)
+    return True
 
 
 def run_diff(
@@ -118,31 +172,57 @@ def run_diff(
         (Path(workdir) / "old.tex").write_text(old_source, encoding="utf-8")
     if new_source is not None:
         (Path(workdir) / "new.tex").write_text(new_source, encoding="utf-8")
-    diff_cmd = core.build_latexdiff_command("old.tex", "new.tex")
+    started = time.monotonic()
     diff_timeout = max(10, timeout // 4)
 
-    proc = subprocess.Popen(
-        diff_cmd, cwd=workdir, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        text=True, start_new_session=True, env=minimal_env(workdir),
-    )
-    try:
-        diff_out, diff_err = proc.communicate(timeout=diff_timeout)
-    except subprocess.TimeoutExpired:
-        os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-        proc.communicate()
-        return CompileResult(False, None, [], "", timed_out=True)
-
-    if proc.returncode != 0:
-        return CompileResult(
-            False, None,
-            [{"file": "latexdiff", "line": 0, "message": diff_err.strip()[:500]}],
-            diff_err,
+    def _latexdiff(markup: str):
+        """(diff text, None) on success, (None, CompileResult) when latexdiff failed or timed out."""
+        proc = subprocess.Popen(
+            core.build_latexdiff_command("old.tex", "new.tex", markup), cwd=workdir, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, encoding="utf-8", errors="replace", start_new_session=True,
+            env=minimal_env(workdir),
         )
+        try:
+            diff_out, diff_err = proc.communicate(timeout=diff_timeout)
+        except subprocess.TimeoutExpired:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            proc.communicate()
+            return None, CompileResult(False, None, [], "", timed_out=True)
+        if proc.returncode != 0:
+            return None, CompileResult(
+                False, None,
+                [{"file": "latexdiff", "line": 0, "message": diff_err.strip()[:500]}],
+                diff_err,
+            )
+        return diff_out, None
 
-    diff_tex = diff_out
+    diff_tex, failed = _latexdiff("UNDERLINE")
+    if failed is not None:
+        return failed
     if add_legend:
         diff_tex = core.inject_diff_legend(diff_tex)
-    return run_compile(workdir, diff_tex, engine, timeout - diff_timeout, figure_placeholders)
+    res = run_compile(workdir, diff_tex, engine, timeout - diff_timeout, figure_placeholders)
+    if not res.ok and not res.timed_out and core.ulem_failure(res.log):
+        # ulem (the underline markup) stopped the compile, not the document. Mark the changes with colour instead;
+        # if that run does not give a PDF either, the first run's errors are returned unchanged.
+        remaining = int(timeout - (time.monotonic() - started))
+        if remaining >= _MIN_RETRY_SECONDS:
+            alt_tex, alt_failed = _latexdiff("CFONT")
+            if alt_failed is None:
+                for ext in _BUILD_FILES:
+                    (Path(workdir) / f"main.{ext}").unlink(missing_ok=True)
+                alt = run_compile(workdir, alt_tex, engine, remaining, figure_placeholders)
+                if alt.ok:
+                    logger.info("diff ok after the CFONT fallback")
+                    alt.notes = list(alt.notes) + [core.CFONT_NOTE]
+                    return alt
+    if not res.ok:
+        # The compile runs on latexdiff's marked-up file, whose lines do not match either upload ("line 44" for a
+        # five-line main.tex). Line 0 tells the page to show the message without a line number.
+        for err in res.errors:
+            if isinstance(err, dict) and err.get("file", "").lstrip("./") == "main.tex":
+                err["line"] = 0
+    return res
 
 
 @dataclass
@@ -210,7 +290,7 @@ def convert_to_manuscript(
         try:
             proc = subprocess.run(
                 cmd,
-                cwd=workdir, capture_output=True, text=True, timeout=60,
+                cwd=workdir, capture_output=True, encoding="utf-8", errors="replace", timeout=60,
                 env=minimal_env(workdir),
             )
         except subprocess.TimeoutExpired:

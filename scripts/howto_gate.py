@@ -15,6 +15,8 @@ upload. Checks:
   sources     at least one https demand source; every documentation link answers 200; images exist
   thumbnails  (storyboards not yet in the ledger) A is the "diff" design: a short hook plus the real before and after
               strings, each copied verbatim from the storyboard's on-screen lines; a face variant needs a real image
+  title       (storyboards not yet in the ledger) a title over 70 characters gets a warning, not a failure: YouTube cuts
+              long titles in results. Lead with the task or the exact error, aim for about 65
 
 Rendered-video step (run after the full build, before publishing; build-howto.mjs leaves <slug>-<format>.qa.json
 next to each mp4 with the measured text boxes):
@@ -320,6 +322,22 @@ def check_video(video: Path, sheet: Path | None = None) -> list[str]:
     return errs
 
 
+TITLE_WARN_OVER = 70
+
+
+def title_warnings(sb_path: Path) -> list[str]:
+    """Advice only, never a failure. Published titles (in the ledger) are left alone."""
+    sb = json.loads(sb_path.read_text())
+    ledger = json.loads(LEDGER.read_text()) if LEDGER.exists() else []
+    if any(x.get("slug") == sb.get("id") for x in ledger):
+        return []
+    title = sb.get("title", "")
+    if len(title) > TITLE_WARN_OVER:
+        return [f"title is {len(title)} characters (over {TITLE_WARN_OVER}); lead with the task or the exact error "
+                f"and aim for about 65: {title!r}"]
+    return []
+
+
 def main() -> int:
     argv = sys.argv[1:]
     videos = [argv[i + 1] for i, a in enumerate(argv) if a == "--video" and i + 1 < len(argv)]
@@ -343,6 +361,8 @@ def main() -> int:
         for e in errs:
             print(f"  - {e}")
         return 1
+    for w in title_warnings(Path(args[0]).resolve()):
+        print(f"warning: {w}")
     print("gate passed")
     return 0
 

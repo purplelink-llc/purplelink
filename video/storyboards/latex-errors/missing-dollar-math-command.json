@@ -1,0 +1,47 @@
+{
+ "id": "missing-dollar-math-command",
+ "series": "latex-errors-long",
+ "title": "Fix Missing $ inserted, cause 2: a math command outside math mode",
+ "source": "https://purplelink.llc/latex-errors/missing-dollar-inserted/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "scenes": [
+  {
+   "narration": "Cause two: a math command in ordinary text.",
+   "tag": "Cause 2 of 5",
+   "caption": "A math command outside math mode."
+  },
+  {
+   "narration": "The log breaks line three right after backslash beta. Greek letters and symbols only exist in math mode.",
+   "tag": "The log",
+   "caption": "The break is right after \\beta."
+  },
+  {
+   "narration": "Wrap the command in dollar signs, so it is set in math mode.",
+   "tag": "The fix",
+   "caption": "Wrap it in $...$"
+  },
+  {
+   "narration": "Now it compiles.",
+   "tag": "Result",
+   "caption": "Now it compiles."
+  },
+  {
+   "narration": ""
+  }
+ ],
+ "end": {
+  "lines": [
+   "The full explanation: purplelink.llc/latex-errors",
+   "ModernTex flags this as you type. purplelink.llc/moderntex"
+  ]
+ },
+ "bumper": {
+  "open": 2.2,
+  "close": 2.5,
+  "xf": 0.4,
+  "intro": "assets/sting-intro.wav",
+  "outro": "assets/sting-outro.wav",
+  "note": "Purplelink LLC brand bumper at start and end; narration never overlaps the bumpers."
+ }
+}

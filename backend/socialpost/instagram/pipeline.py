@@ -411,6 +411,8 @@ def pending(cfg: dict, when: dt.datetime, state: dict, s: dict) -> list[tuple[st
         t = linkedin_posted(li)
         if t is None or str(li.meta.get("source", "")).startswith("instagram") or "instagram" in li.platforms:
             continue
+        if str(li.meta.get("campaign", "")).startswith("one-dollar"):
+            continue  # Ben 2026-12-16: One Dollar posts reach Instagram only as the daily Reel, never as a companion image
         if str(li.id) in state["companions"] or (when - t).days >= s["companion_days"]:
             continue
         work.append(("companion", li))

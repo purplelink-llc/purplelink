@@ -1,27 +1,23 @@
 """Email Ben a review copy after the weekly roundup auto-publishes, and
-(separately) broadcast the roundup to the MuscleOnGLP subscriber list.
+(separately) queue the roundup for the Lift While You Lose subscriber list.
 
-The review email uses Resend (same verified sender as the MuscleOnGLP
-webhook: purplelink.llc) — this is the 'auto-publish, then flag to review'
+The review email uses Resend (same verified sender as the site's purchase
+emails: purplelink.llc). This is the 'auto-publish, then flag to review'
 path: the post is already live; this message lets Ben spot-check and pull
 or fix anything that reads wrong.
 
-The subscriber broadcast goes through Buttondown instead — see
-docs/superpowers/specs/2026-09-18-muscleonglp-subscriber-lifecycle-design.md
-for why: sending via the API is free on the current plan (only Buttondown's
-own automatic triggers, like RSS-to-email, are a paid add-on), and
-Buttondown already owns unsubscribe/suppression handling for this list, so
-there is no reason to reinvent that on top of Resend. `notify_subscribers`
-schedules the send ~24h out (`status: "scheduled"` + a future
-`publish_date`) rather than sending immediately, so the review window this
-function's sibling exists for has actually elapsed before the public list
-sees it.
+The subscriber email goes through the site's own list (Netlify Blobs + Resend,
+muscleonglp-site netlify/functions/lib/list.mjs) since Buttondown disabled the
+account on 2026-12-05. `notify_subscribers` queues it with the site's
+list-broadcast endpoint and a 24 h delay; the site's hourly sender sends it
+once that passes, so the review window has elapsed before the list sees it.
+The review email says how to cancel the queued send.
 """
 from __future__ import annotations
 
 import html
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from .models import WeeklyDigest
 from .renderer import post_url
@@ -30,11 +26,15 @@ from .reddit import build_body, build_title
 logger = logging.getLogger(__name__)
 
 RESEND_API_URL = "https://api.resend.com/emails"
-FROM_ADDRESS = "MuscleOnGLP <guides@purplelink.llc>"
+FROM_ADDRESS = "Lift While You Lose <guides@purplelink.llc>"
 REVIEW_TO = "ben@purplelink.llc"
 
-BUTTONDOWN_API_URL = "https://api.buttondown.email/v1/emails"
+LIST_BROADCAST_URL = "https://liftwhileyoulose.com/.netlify/functions/list-broadcast"
 SUBSCRIBER_SEND_DELAY = timedelta(hours=24)
+
+
+def broadcast_id(digest: WeeklyDigest) -> str:
+    return f"roundup-{digest.slug}"
 
 
 async def notify_review(client, digest: WeeklyDigest, resend_key: str,
@@ -86,6 +86,7 @@ async def notify_review(client, digest: WeeklyDigest, resend_key: str,
   {evergreen_block}
   {reddit_block}
   <p style="font-size:13px;color:#8a9993;margin-top:24px">To pull a post, delete <code>research/{e(digest.slug)}/</code> from the repo (Netlify redeploys). Each summary is drawn from the abstract only.</p>
+  <p style="font-size:13px;color:#8a9993">The subscriber email for this roundup goes out about 24 hours after this message. To stop it, cancel broadcast <code>{e(broadcast_id(digest))}</code>: POST <code>{{"action":"cancel","id":"{e(broadcast_id(digest))}"}}</code> to the site's list-broadcast function with the LWYL_BROADCAST_SECRET bearer token.</p>
 </div>"""
 
     text = (f"Weekly research roundup live: {digest.week_label} ({digest.count} papers).\n"
@@ -93,13 +94,14 @@ async def notify_review(client, digest: WeeklyDigest, resend_key: str,
             "\n".join(f"- {it.paper.title} ({it.paper.venue}) {it.paper.url}" for it in digest.items)
             + "\n\nEvergreen articles updated:\n"
             + ("\n".join(f"- {u}#newer-research" for u in updated_articles) or "- none this week")
-            + f"\n\n--- paste-ready post for r/GLP_Research ---\n\n{r_title}\n\n{r_body}\n")
+            + f"\n\n--- paste-ready post for r/GLP_Research ---\n\n{r_title}\n\n{r_body}\n"
+            + f"\nThe subscriber email goes out about 24 hours after this. To stop it, cancel broadcast {broadcast_id(digest)}.\n")
     try:
         resp = await client.post(
             RESEND_API_URL,
             headers={"Authorization": f"Bearer {resend_key}", "Content-Type": "application/json"},
             json={"from": FROM_ADDRESS, "to": [REVIEW_TO], "reply_to": REVIEW_TO,
-                  "subject": f"[MuscleOnGLP] Roundup live: {digest.week_label} — please review",
+                  "subject": f"[Lift While You Lose] Roundup live: {digest.week_label}, please review",
                   "html": body, "text": text},
             timeout=30.0,
         )
@@ -131,43 +133,55 @@ def subscriber_email_html(digest: WeeklyDigest) -> str:
         for it in digest.items
     )
     return f"""<div style="font-family:-apple-system,sans-serif;max-width:560px;margin:0 auto;color:#1b2420">
-  <h2 style="color:#2f6f5e">GLP-1 &amp; Muscle Research Roundup — {e(digest.week_label)}</h2>
+  <h2 style="color:#2f6f5e">GLP-1 &amp; Muscle Research Roundup: {e(digest.week_label)}</h2>
   <p>{e(digest.intro)}</p>
   <ol style="padding-left:18px">{items}</ol>
   <p style="margin:28px 0"><a href="{url}" style="background:#2f6f5e;color:#fff;padding:12px 24px;border-radius:100px;text-decoration:none;font-weight:600">Read this week's roundup &rarr;</a></p>
-  <p style="font-size:13px;color:#8a9993;margin-top:24px">Every summary is drawn from the paper's abstract. This is research literacy, not medical advice — talk to your prescriber about anything here.</p>
+  <p style="font-size:13px;color:#8a9993;margin-top:24px">Every summary is drawn from the paper's abstract. This is research literacy, not medical advice. Talk to your prescriber about anything here.</p>
 </div>"""
 
 
-async def notify_subscribers(client, digest: WeeklyDigest, buttondown_key: str) -> bool:
-    """Broadcast the roundup to the whole Buttondown list, scheduled ~24h out
-    so Ben's review window (notify_review, above) has actually elapsed
-    before the public send goes out. Never raises: a Buttondown outage or a
-    misconfigured key must not fail the run — the site is already published
-    and Ben's review copy already went out by the time this is called."""
-    if not buttondown_key:
-        logger.info("mailer: no BUTTONDOWN_API_KEY; skipping subscriber broadcast")
+def subscriber_email_text(digest: WeeklyDigest) -> str:
+    """Plain-text part of the subscriber email (the site adds the unsubscribe
+    link and postal line to both parts)."""
+    lines = [f"GLP-1 & Muscle Research Roundup: {digest.week_label}", "", digest.intro, ""]
+    for n, it in enumerate(digest.items, 1):
+        pre = ", preprint" if it.paper.is_preprint else ""
+        lines += [f"{n}. {it.paper.title} ({it.paper.venue}{pre})", f"   {it.paper.url}",
+                  f"   {it.summary}", f"   {it.why_it_matters}", ""]
+    lines += [f"Read this week's roundup: {post_url(digest.slug)}", "",
+              "Every summary is drawn from the paper's abstract. This is research literacy, "
+              "not medical advice. Talk to your prescriber about anything here."]
+    return "\n".join(lines)
+
+
+async def notify_subscribers(client, digest: WeeklyDigest, broadcast_secret: str) -> bool:
+    """Queue the roundup on the site's email list, to send SUBSCRIBER_SEND_DELAY
+    from now so Ben's review window (notify_review, above) has elapsed first.
+    Never raises: an outage or a missing secret must not fail the run; the site
+    is already published and Ben's review copy already went out."""
+    if not broadcast_secret:
+        logger.info("mailer: no LWYL_BROADCAST_SECRET; skipping subscriber email")
         return False
-    publish_date = (datetime.now(timezone.utc) + SUBSCRIBER_SEND_DELAY).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
         resp = await client.post(
-            BUTTONDOWN_API_URL,
-            headers={"Authorization": f"Token {buttondown_key}", "Content-Type": "application/json"},
+            LIST_BROADCAST_URL,
+            headers={"Authorization": f"Bearer {broadcast_secret}", "Content-Type": "application/json"},
             json={
-                "subject": f"{digest.week_label} — GLP-1 & Muscle Research Roundup",
-                "body": subscriber_email_html(digest),
-                "status": "scheduled",
-                "publish_date": publish_date,
-                # No "filters" key: Buttondown's default is the empty filter
-                # group, which matches every subscriber — exactly a broadcast.
+                "action": "queue",
+                "id": broadcast_id(digest),
+                "subject": f"GLP-1 & Muscle Research Roundup: {digest.week_label}",
+                "html": subscriber_email_html(digest),
+                "text": subscriber_email_text(digest),
+                "delayHours": SUBSCRIBER_SEND_DELAY.total_seconds() / 3600,
             },
             timeout=30.0,
         )
-        if resp.status_code != 201:
-            logger.warning("mailer: buttondown http %s: %s", resp.status_code, resp.text[:200])
+        if resp.status_code != 200:
+            logger.warning("mailer: list-broadcast http %s: %s", resp.status_code, resp.text[:200])
             return False
-        logger.info("mailer: subscriber broadcast scheduled for %s", publish_date)
+        logger.info("mailer: subscriber email queued as %s", broadcast_id(digest))
         return True
     except Exception as exc:
-        logger.warning("mailer: buttondown send failed: %s", exc)
+        logger.warning("mailer: list-broadcast failed: %s", exc)
         return False

@@ -60,6 +60,14 @@ def test_a_retraction_wins_over_a_concern():
 
 def test_publisher_title_flag_counts_when_crossref_lists_no_update():
     assert papercheck.crossref_retraction({"title": ["RETRACTED: Some result"]})["types"] == ["title_flag"]
+
+
+def test_retracted_article_title_prefix_counts():
+    # Springer Nature, Taylor & Francis and Thieme write "RETRACTED ARTICLE:"; 21 of 144 sampled such records had no
+    # retraction in updated-by (2026-12-09), e.g. 10.1055/a-2595-1472.
+    assert papercheck.crossref_retraction({"title": ["RETRACTED ARTICLE: Stimulus-triggered fate conversion"]})["types"] == ["title_flag"]
+    assert papercheck.crossref_retraction({"title": ["Retracted Article: Die Thoraxdrainage"]})["kind"] == "retracted"
+    assert papercheck.crossref_retraction({"title": ["Retracted articles in medicine: a review"]}) is None
     assert papercheck.crossref_retraction({"title": ["Withdrawn - Some result"]})["kind"] == "retracted"
 
 

@@ -1,4 +1,4 @@
-"""How-to narration (2026-11-12, Ben): VibeVoice with the stored narrator voice for every how-to, never another voice.
+"""How-to narration: ElevenLabs Charlotte on eleven_v4 by default since 2026-12-06 (Ben); VibeVoice (2026-11-12) only when asked.
 A take under the transcript bar is retried (up to VV_TAKES) and the best kept; a scene with no audio stops the build. No model runs here: the runner's alignment is pure Python
 and the batch call is replaced by a fake."""
 import importlib.util
@@ -39,18 +39,31 @@ class Switch(unittest.TestCase):
             out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True)
             return json.loads(out.stdout)
 
-    def test_on_by_default(self):
-        self.assertEqual(self.engine({}), ["vibevoice", "vibevoice"])
+    def test_elevenlabs_by_default(self):
+        # 2026-12-06 (Ben): how-tos use narrate.py's default engine (ElevenLabs, Charlotte on eleven_v4)
+        self.assertEqual(self.engine({}), ["default", None])
+        self.assertEqual(self.engine({}, "on"), ["default", None])
+        self.assertEqual(self.engine({}, "kokoro\n"), ["default", None])
+
+    def test_vibevoice_only_when_asked(self):
+        self.assertEqual(self.engine({"HOWTO_TTS_ENGINE": "vibevoice"}), ["vibevoice", "vibevoice"])
         self.assertEqual(self.engine({}, "vibevoice\n"), ["vibevoice", "vibevoice"])
 
-    def test_kokoro_only_when_asked(self):
-        self.assertEqual(self.engine({"HOWTO_TTS_ENGINE": "kokoro"}, "vibevoice"), ["default", None])
-        self.assertEqual(self.engine({}, "kokoro\n"), ["default", None])
-        self.assertEqual(self.engine({"HOWTO_TTS_ENGINE": "vibevoice"}, "kokoro"), ["vibevoice", "vibevoice"])
+    def test_off_clears_a_stray_vibevoice_env(self):
+        self.assertEqual(self.engine({"TTS_ENGINE": "vibevoice"}), ["default", None])
 
-    def test_unknown_values_stay_on(self):
-        self.assertEqual(self.engine({}, "on"), ["vibevoice", "vibevoice"])
-        self.assertEqual(self.engine({"TTS_ENGINE": "edge"}), ["vibevoice", "vibevoice"])
+
+class FemaleVoice(unittest.TestCase):
+    def test_every_female_voice_is_charlotte_on_v4(self):
+        for v in ("en-GB-SoniaNeural", "en-US-AriaNeural", "en-AU-NatashaNeural"):
+            self.assertEqual(nar.ELEVEN_VOICES[v], nar.CHARLOTTE)
+            with mock.patch.object(nar, "ELEVEN_VOICE_FILE", Path("/nonexistent")):
+                self.assertEqual(nar.eleven_model(v), "eleven_v4")
+
+    def test_male_voices_keep_the_default_model(self):
+        with mock.patch.object(nar, "ELEVEN_VOICE_FILE", Path("/nonexistent")):
+            self.assertEqual(nar.eleven_model("en-US-AndrewNeural"), nar.ELEVEN_MODEL)
+            self.assertNotEqual(nar.eleven_voice("en-US-AndrewNeural"), nar.CHARLOTTE)
 
 
 class EngineGate(unittest.TestCase):

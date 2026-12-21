@@ -8,6 +8,28 @@
   var G = window.PLGames, R = window.PLRating, CB = window.PLChessBoard, NAME = "chess-puzzles";
   if (!G || !R || !CB) return;
   var $ = function (id) { return document.getElementById(id); };
+
+  // Games review 2026-12-21. Visitors from The Long Diagonal's videos (utm_campaign=longdiagonal) get a one-line
+  // welcome above the rating, and no app promo card for the rest of the visit: they came for chess.
+  (function () {
+    if (!/[?&]utm_campaign=longdiagonal(&|$)/.test(location.search)) return;
+    var note = $("ld-note");
+    if (note) note.hidden = false;
+    var card = document.querySelector(".house-promo");
+    if (card) card.remove();
+    try { sessionStorage.setItem("pl-promo-hidden", "1"); } catch (e) { /* storage blocked */ }
+  })();
+
+  // N opens the next puzzle once a rated puzzle is over (the Next puzzle link also takes focus then).
+  document.addEventListener("keydown", function (e) {
+    if ((e.key !== "n" && e.key !== "N") || e.altKey || e.ctrlKey || e.metaKey) return;
+    var res = $("cr-result"), next = $("cr-next");
+    if (!res || res.hidden || !next) return;
+    var el = e.target, tag = el && el.tagName;
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || (el && el.isContentEditable)) return;
+    e.preventDefault();
+    location.href = next.href;
+  });
   var NAMES = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
   var THEME_LABEL = { mateIn1: "Mate in 1", mateIn2: "Mate in 2", mateIn3: "Mate in 3", mateIn4: "Mate in 4", fork: "Fork", pin: "Pin", skewer: "Skewer", discoveredAttack: "Discovered attack",
     hangingPiece: "Hanging piece", trappedPiece: "Trapped piece", backRankMate: "Back-rank mate", smotheredMate: "Smothered mate", deflection: "Deflection", attraction: "Attraction",

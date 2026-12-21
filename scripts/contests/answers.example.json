@@ -1,0 +1,16 @@
+{
+ "_doc": "Template for the private answers file. Copy it to ~/.purplelink/contests/answers.json (PURPLELINK_CONTEST_ANSWERS), fill in real values, and keep it out of the repo. One object per product, keyed by the registry's `product`. The finder copies these values into an entry folder and never invents one: a missing field is listed as 'Ben fills'. key_count is a number you commit to offering.",
+ "rubblefront": {
+  "one_line_pitch": "",
+  "trailer_url": "",
+  "press_kit_url": "",
+  "steam_url": "",
+  "build_url": "",
+  "key_count": null,
+  "key_count_if_selected": null,
+  "team": "",
+  "stage": "",
+  "differentiator": "",
+  "ai_art_disclosure": ""
+ }
+}

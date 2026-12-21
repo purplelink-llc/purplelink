@@ -27,10 +27,10 @@
           "@type": "Article",
           "headline": "How to Get Feedback on a Paper Before Submitting: Options Compared",
           "description": "Colleagues, reading groups, writing centers, editing services, AI chat assistants, preprints and AI paper review tools compared on cost, turnaround, what each catches and what it misses.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-09-24",
-          "dateModified": "2026-09-24",
+          "dateModified": "2026-12-16",
           "mainEntityOfPage": "https://purplelink.llc/guides/get-feedback-on-a-paper-before-submitting/"
         },
         {
@@ -224,7 +224,7 @@
               <th scope="row">Purplelink Paper Review</th>
               <td data-label="Cost">$14 Standard, $24 with Journal Pack, $39 Deep Review</td>
               <td data-label="Turnaround">Usually 4 to 8 minutes (Standard), 10 to 15 minutes (Deep)</td>
-              <td data-label="What it catches well">Methods and statistics red flags, claims the data do not support, references that do not resolve in CrossRef, citation support at the abstract level, figure presentation issues, a bundled anonymity scan, and compliance with 25 supported journals and conferences (Journal Pack)</td>
+              <td data-label="What it catches well">Methods and statistics red flags, claims the data do not support, references that do not resolve in CrossRef, citation support at the abstract level, figure presentation issues, a bundled anonymity scan, and compliance with the submission rules of 27 supported journals and conferences (Journal Pack)</td>
               <td data-label="What it misses">Not a domain expert. Can be wrong. Reads the manuscript as written and cannot inspect your data or code. Citation support is judged from abstracts, not full texts</td>
               <td data-label="Confidentiality notes">Sent to Anthropic's Claude API, which retains inputs for up to 30 days for abuse monitoring and does not train on them. Purplelink deletes the manuscript and review within about a day after you first open the result, or within 48 hours.</td>
             </tr>
@@ -235,7 +235,7 @@
 
         <h2>Where Paper Review fits and where it does not</h2>
 
-        <p>Paper Review is built for the systematic part of the checklist, which is tedious for a person and easy to skip under deadline. You upload a PDF (up to 20 MB) and pick one of five domain profiles. A vision pass looks at every page for figure problems such as broken axes or missing error bars. Every reference is checked against CrossRef. For the claims that carry the most weight, the cited source's abstract is fetched and compared to what you wrote. Seven personas (Methodology Critic, Statistical Skeptic, Data Integrity Officer, Editor-in-Chief, Equation Analyst, Literature Auditor and Numerical Realist) read the paper in parallel, and findings raised independently by more than one of them are listed first. You get a Markdown report with an A/B/C rectification checklist, plus an annotated PDF with comments placed on the pages they refer to.</p>
+        <p>Paper Review is built for the systematic part of the checklist, which is tedious for a person and easy to skip under deadline. You upload a PDF (up to 20 MB) and pick one of five domain profiles. A vision pass reads the first 30 pages as images and checks figures against what the text claims, such as broken axes or missing error bars. Every reference is checked against CrossRef. For the claims that carry the most weight, the cited source's abstract is fetched and compared to what you wrote. Seven personas (Methodology Critic, Statistical Skeptic, Data Integrity Officer, Editor-in-Chief, Equation Analyst, Literature Auditor and Numerical Realist) read the paper in parallel, and findings raised independently by more than one of them are listed first. You get a Markdown report with an A/B/C rectification checklist, plus an annotated PDF with comments placed on the pages they refer to.</p>
 
         <p>What it does not do matters as much. It will not tell you, the way a senior colleague can, that your framing misreads where the field is heading. It reads methods as written, so if the description is accurate and the analysis is wrong in code, it will not see that. Its citation check works at the abstract level. A claim supported only in a paper's full text is marked "not supported by abstract" rather than wrong, and you have to check it yourself. Some findings will be mistaken. Each one quotes the passage it is about, so you can confirm or dismiss it quickly. The review is advisory, and every decision stays with you. If a review reads as low quality, email within 14 days of purchase and the price is refunded.</p>
 
@@ -248,7 +248,7 @@
           <li><strong>Once the draft is close to final: a systematic check.</strong> Run <a href="/tools/paper-review/">Paper Review</a>, with the Journal Pack if your target journal is supported, and work through the A items first. The <a href="/guides/use-paper-review-before-submitting/">walkthrough guide</a> explains how to read each section of the report. If you only want a reference existence check, the free <a href="/tools/bib-validator/">BibTeX Validator</a> covers that part.</li>
           <li><strong>If reviewers in your area are quick to say "you missed prior work":</strong> run <a href="/tools/citation-gap/">Citation Gap Analysis</a> ($3), which suggests papers an expert reviewer would expect you to cite. Verify each suggestion before you add it, because AI recall can be wrong.</li>
           <li><strong>For double-blind venues, on the exact file you will upload:</strong> run <a href="/tools/anonymity-check/">Anonymity Check</a> ($2). Paper Review includes an anonymity scan. However, edits made after the review can reintroduce a name or a grant number, so check the final version. Inspect figures, supplementary files and PDF metadata by hand. The <a href="/guides/anonymity-check-double-blind-manuscript/">double-blind guide</a> lists what to strip.</li>
-          <li><strong>Last: the cover letter.</strong> Write it yourself or start from a draft with <a href="/tools/cover-letter/">Cover Letter</a> ($2), which works from your abstract and the journal name and never receives the full manuscript. See <a href="/guides/generate-journal-cover-letter/">the cover letter guide</a>.</li>
+          <li><strong>Last: the cover letter.</strong> Write it yourself, in your own words: the contribution in a few sentences, why this journal, and the originality statement. Keep it under a page and do not paste the manuscript into any tool for it.</li>
         </ol>
 
         <p>When reviews come back, the same logic applies in reverse. <a href="/guides/how-to-respond-to-reviewer-2/">How to respond to Reviewer 2</a> covers the reply. <a href="/tools/response-review/">Response to Reviewers</a> ($12) checks whether your response letter addresses every comment and whether the revised manuscript contains the fixes you claim.</p>
@@ -284,7 +284,6 @@
       <nav class="tool-related" aria-label="Related pages">
         <h2>Related</h2>
         <ul>
-          <li><a href="/guides/ai-paper-review-tools-compared/">AI paper review tools compared: what each one actually checks</a></li>
         </ul>
       </nav>
     </main>
@@ -325,6 +324,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Weekly Test & Compare check (launchd llc.purplelink.ytabtest, Sundays 03:30, through run-when-online.sh).
 # Runs local copies in ~/.purplelink/yt-abtest (the shared main checkout can lag) and keeps its own log there;
-# notifies once when a test reaches a result. Install: copy yt-abtest.py, yt-thumbnail.py, yt-upload.py, cdp_tab.py
+# notifies once when a test reaches a result. Install: copy yt-abtest.py, yt_abtest_lib.py, yt-thumbnail.py, yt-upload.py, cdp_tab.py
 # and this file into ~/.purplelink/yt-abtest, seed ab-tests.json from video/thumbs/ab-tests.json, load the plist.
 set -u
 D="$HOME/.purplelink/yt-abtest"

@@ -27,10 +27,10 @@
           "@type": "Article",
           "headline": "How to Run a Pre-Submission Checklist Before You Submit a Paper",
           "description": "A walkthrough of the twelve checks to run on a manuscript before submission, in the order that avoids rework, with the free and paid tool for each one.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-10-22",
-          "dateModified": "2026-10-22",
+          "dateModified": "2026-12-14",
           "image": "https://purplelink.llc/assets/og/purplelink-card.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/pre-submission-checklist-before-submitting/"
         },
@@ -50,7 +50,7 @@
               "name": "Do I need to pay to use this checklist?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "No. Compiling, validating the bibliography, counting words and converting references are free; Paper Review ($14 to $39), Citation Gap Analysis ($3) and Cover Letter ($2) are not."
+                "text": "No. Compiling, validating the bibliography, counting words and converting references are free; Paper Review ($14 to $39), Citation Gap Analysis ($3), Anonymity Check ($2, included with Paper Review) and Cover Letter ($2) are not."
               }
             },
             {
@@ -113,26 +113,26 @@
 
       <article class="post-body">
         <h2 id="steps">The checklist</h2>
-        <p>Work through these in order on the <a href="/tools/submission-checklist/">submission checklist</a>; progress saves only in that browser tab.</p>
+        <p>Work through these in order on the <a href="/tools/submission-checklist/">submission checklist</a>; your progress is saved in this browser only, with no account.</p>
         <ol>
           <li><strong>Compile from a clean build.</strong> Fix every error and overfull box first; line numbers and the page count depend on it.</li>
           <li><strong>Validate the bibliography.</strong> Run <a href="/tools/bib-validator/">BibTeX Validator</a> for syntax errors, missing fields, duplicate keys and a CrossRef check for a <a href="/guides/catch-ai-hallucinated-citations/">hallucinated citation</a>.</li>
-          <li><strong>Check the word and page limit.</strong> Run <a href="/tools/word-counter/">Word Counter</a> on the manuscript and, for the abstract, see <a href="/guides/check-abstract-word-limit-before-submitting/">how to check your abstract against a journal's word limit</a>, counted as the venue counts them.</li>
+          <li><strong>Check the word and page limit.</strong> Run <a href="/tools/word-counter/">Word Counter</a> on the manuscript for the word count, read the page count from your compiled PDF and, for the abstract, see <a href="/guides/check-abstract-word-limit-before-submitting/">how to check your abstract against a journal's word limit</a>, counted as the venue counts them.</li>
           <li><strong>Match the venue's template and reference style.</strong> Pull the right template and convert references with Reference Converter.</li>
           <li><strong>Check the figures by eye.</strong> Readable axes, no truncated scales, a colour-blind-safe palette, embedded fonts. See <a href="/guides/methodology-problems-peer-reviewers-flag/">what reviewers flag in figures</a>.</li>
           <li><strong>Check methods against claims.</strong> Run Paper Review for claims the data cannot carry or an unjustified sample size.</li>
           <li><strong>Scan for missing related work.</strong> Run Citation Gap Analysis for prior work a reviewer will expect cited.</li>
           <li><strong>Anonymize for double-blind review.</strong> Run Anonymity Check for names, institutions, funding and IRB numbers, per <a href="https://publicationethics.org/" rel="noopener">COPE's blinding guidance</a>.</li>
-          <li><strong>Write the cover letter.</strong> Run Cover Letter for a one-page statement of contribution and fit, from the abstract and journal name.</li>
-          <li><strong>Prepare and record the submission.</strong> Gather the final PDF, source files, supplementary material and data statement; log the venue, date and ID in <a href="/vitae/">Vitae</a>.</li>
+          <li><strong>Write the cover letter.</strong> Run Cover Letter Checklist for an outline of what to say about contribution and fit, from the abstract and journal name, then write the one-page letter yourself.</li>
+          <li><strong>Prepare and record the submission.</strong> Gather the final PDF, source files, supplementary material and data statement; log the venue and the dates in <a href="/vitae/">Vitae</a>.</li>
         </ol>
 
         <h2 id="under-the-hood">What's happening under the hood</h2>
-        <p>The checklist page is static: ticking a box writes to your browser's local storage, and nothing leaves that page on its own. BibTeX Validator checks text against CrossRef without storing the file. Paper Review, Citation Gap Analysis, Anonymity Check and Cover Letter send the manuscript to an AI model, to judge a claim, not match a pattern; Paper Review's copy goes to Anthropic's API, deleted within about a day.</p>
+        <p>The checklist page is static: ticking a box writes to your browser's local storage, and nothing leaves that page on its own. BibTeX Validator checks text against CrossRef without storing the file. Paper Review, Citation Gap Analysis and Anonymity Check send the manuscript to an AI model, to judge a claim, not match a pattern. Cover Letter sends only the abstract and journal name. Paper Review's copy goes to Anthropic's API, deleted within about a day.</p>
 
         <section class="tool-faq">
           <h2>Questions</h2>
-          <details><summary>Do I need to pay to use this checklist?</summary><div class="faq-body">No. Compiling, validating the bibliography, counting words and converting references are free; Paper Review ($14 to $39), Citation Gap Analysis ($3) and Cover Letter ($2) are not.</div></details>
+          <details><summary>Do I need to pay to use this checklist?</summary><div class="faq-body">No. Compiling, validating the bibliography, counting words and converting references are free; Paper Review ($14 to $39), Citation Gap Analysis ($3), Anonymity Check ($2, included with Paper Review) and Cover Letter ($2) are not.</div></details>
           <details><summary>What order should I run these checks in?</summary><div class="faq-body">Compile first, since every later line number and page count depends on it. After that, the order avoids rework, like catching a missing reference before counting words.</div></details>
           <details><summary>Does the checklist store my manuscript?</summary><div class="faq-body">No. It stores only your checkbox state in this browser, with no account. Each linked tool handles text on its own terms, stated on that tool's page.</div></details>
         </section>
@@ -195,6 +195,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

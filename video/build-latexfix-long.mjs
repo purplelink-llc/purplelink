@@ -1,4 +1,13 @@
-// node build-latexfix-long.mjs [--stills t1,t2,...] [--skip-narrate] [--concurrency N]
+// node build-latexfix-long.mjs [--series file-not-found|missing-dollar|tex-capacity|overfull-hbox|unicode-character] [--stills t1,t2,...] [--skip-narrate] [--concurrency N]
+// --series picks the tutorial (default file-not-found). missing-dollar is the "Missing $ inserted" tutorial: a title card,
+// the five causes on /latex-errors/missing-dollar-inserted/ (storyboards/latex-errors/missing-dollar-*.json) and a
+// ModernTex card; it has no ModernTex footage clips. Outputs go to video/out/latex-errors/missing-dollar-long/.
+// tex-capacity is the same shape for /latex-errors/tex-capacity-exceeded/ (storyboards/latex-errors/tex-capacity-*.json),
+// output video/out/latex-errors/tex-capacity-long/; its A/B/C thumbnails are thumbs/ab/tex-capacity-long.json.
+// overfull-hbox: four causes on /latex-errors/overfull-hbox/ (storyboards/latex-errors/overfull-hbox-*.json), output
+// video/out/latex-errors/overfull-hbox-long/, thumbnails thumbs/ab/overfull-hbox-long.json.
+// unicode-character: three causes on /latex-errors/unicode-character/ (storyboards/latex-errors/unicode-character-*.json), output
+// video/out/latex-errors/unicode-character-long/, thumbnails thumbs/ab/unicode-character-long.json.
 // The long "LaTeX Error: File not found" tutorial (src/LatexLong.jsx): a title card, the five causes on
 // /latex-errors/file-not-found/ (storyboards/latex-errors/file-not-found-*.json, content in src/latexfix/data.js),
 // and a ModernTex card with the product's own editor screenshot. One render, one pair of Purplelink bumpers.
@@ -20,7 +29,9 @@ const PY = fs.existsSync("/Library/Frameworks/Python.framework/Versions/3.12/bin
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : d; };
 const flag = (n) => args.includes(`--${n}`);
-const NAME = "file-not-found-long";
+const SERIES = opt("series", "file-not-found");
+const NAME = { "file-not-found": "file-not-found-long", "missing-dollar": "missing-dollar-long", "tex-capacity": "tex-capacity-long", "overfull-hbox": "overfull-hbox-long", "unicode-character": "unicode-character-long" }[SERIES];
+if (!NAME) throw new Error(`unknown --series ${SERIES} (file-not-found, missing-dollar, tex-capacity, overfull-hbox or unicode-character)`);
 const OUT = path.join(ROOT, "out", "latex-errors", NAME);
 fs.mkdirSync(OUT, { recursive: true });
 const log = [];
@@ -33,7 +44,8 @@ say(`# ${NAME} render, ${new Date().toISOString()}`);
 
 const brand = JSON.parse(fs.readFileSync(path.join(ROOT, "brand.json"), "utf8"));
 // part order = video order
-const PLAN = [
+const PLANS = {
+"file-not-found": [
   { kind: "title", id: "fnf-long-title", sb: "storyboards/latex-errors-long/title.json" },
   { kind: "cut", id: "file-not-found-package", sb: "storyboards/latex-errors/file-not-found-package.json" },
   { kind: "clip", id: "fnf-long-clip-package", sb: "storyboards/latex-errors-long/clip-package.json", footage: "assets/footage/mt-package.mp4" },
@@ -44,7 +56,42 @@ const PLAN = [
   { kind: "cut", id: "file-not-found-input", sb: "storyboards/latex-errors/file-not-found-input.json" },
   { kind: "clip", id: "fnf-long-clip-input", sb: "storyboards/latex-errors-long/clip-input.json", footage: "assets/footage/mt-input.mp4" },
   { kind: "moderntex", id: "fnf-long-moderntex", sb: "storyboards/latex-errors-long/moderntex.json" },
-];
+],
+"missing-dollar": [
+  { kind: "title", id: "md-long-title", sb: "storyboards/latex-errors-long/title-missing-dollar.json" },
+  { kind: "cut", id: "missing-dollar-underscore", sb: "storyboards/latex-errors/missing-dollar-underscore.json" },
+  { kind: "cut", id: "missing-dollar-math-command", sb: "storyboards/latex-errors/missing-dollar-math-command.json" },
+  { kind: "cut", id: "missing-dollar-caret", sb: "storyboards/latex-errors/missing-dollar-caret.json" },
+  { kind: "cut", id: "missing-dollar-currency", sb: "storyboards/latex-errors/missing-dollar-currency.json" },
+  { kind: "cut", id: "missing-dollar-blank-line", sb: "storyboards/latex-errors/missing-dollar-blank-line.json" },
+  { kind: "moderntex", id: "md-long-moderntex", sb: "storyboards/latex-errors-long/moderntex-missing-dollar.json" },
+],
+"tex-capacity": [
+  { kind: "title", id: "tc-long-title", sb: "storyboards/latex-errors-long/title-tex-capacity.json" },
+  { kind: "cut", id: "tex-capacity-self-redefinition", sb: "storyboards/latex-errors/tex-capacity-self-redefinition.json" },
+  { kind: "cut", id: "tex-capacity-group-levels", sb: "storyboards/latex-errors/tex-capacity-group-levels.json" },
+  { kind: "cut", id: "tex-capacity-loop", sb: "storyboards/latex-errors/tex-capacity-loop.json" },
+  { kind: "cut", id: "tex-capacity-growing-macro", sb: "storyboards/latex-errors/tex-capacity-growing-macro.json" },
+  { kind: "cut", id: "tex-capacity-big-plot", sb: "storyboards/latex-errors/tex-capacity-big-plot.json" },
+  { kind: "moderntex", id: "tc-long-moderntex", sb: "storyboards/latex-errors-long/moderntex-tex-capacity.json" },
+],
+"overfull-hbox": [
+  { kind: "title", id: "oh-long-title", sb: "storyboards/latex-errors-long/title-overfull-hbox.json" },
+  { kind: "cut", id: "overfull-hbox-url", sb: "storyboards/latex-errors/overfull-hbox-url.json" },
+  { kind: "cut", id: "overfull-hbox-table", sb: "storyboards/latex-errors/overfull-hbox-table.json" },
+  { kind: "cut", id: "overfull-hbox-figure", sb: "storyboards/latex-errors/overfull-hbox-figure.json" },
+  { kind: "cut", id: "overfull-hbox-word", sb: "storyboards/latex-errors/overfull-hbox-word.json" },
+  { kind: "moderntex", id: "oh-long-moderntex", sb: "storyboards/latex-errors-long/moderntex-overfull-hbox.json" },
+],
+"unicode-character": [
+  { kind: "title", id: "uc-long-title", sb: "storyboards/latex-errors-long/title-unicode-character.json" },
+  { kind: "cut", id: "unicode-character-symbol", sb: "storyboards/latex-errors/unicode-character-symbol.json" },
+  { kind: "cut", id: "unicode-character-minus", sb: "storyboards/latex-errors/unicode-character-minus.json" },
+  { kind: "cut", id: "unicode-character-narrow-space", sb: "storyboards/latex-errors/unicode-character-narrow-space.json" },
+  { kind: "moderntex", id: "uc-long-moderntex", sb: "storyboards/latex-errors-long/moderntex-unicode-character.json" },
+],
+};
+const PLAN = PLANS[SERIES];
 const parts = [];
 for (const p of PLAN) {
   const sbPath = path.join(ROOT, p.sb);
@@ -82,7 +129,7 @@ fs.copyFileSync(path.join(ROOT, "..", "site", "assets", "moderntex-screens", "01
 let t = Date.now();
 const serveUrl = await bundle({ entryPoint: path.join(ROOT, "src", "index.jsx"), publicDir: pub });
 say(`bundle: ${secs(t)}s`);
-const inputProps = { parts, bumper: BUMPER };
+const inputProps = { parts, bumper: BUMPER, variant: SERIES };
 const comp = await selectComposition({ serveUrl, id: "LatexLong", inputProps });
 const stills = opt("stills", "");
 if (stills) {

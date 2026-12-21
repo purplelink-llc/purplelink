@@ -116,11 +116,12 @@ test("no add-on bought is the old checkout: a single app offers up to two option
   assert.equal(p.get("mode"), "payment");
 });
 
-test("ModernTex offers one row: Tapefolio, 25% off", async () => {
+test("ModernTex offers two rows: ModernPaper, then Tapefolio, 25% off (2026-12-21)", async () => {
   await post({ product: "moderntex" });
   const p = params();
-  assert.equal(p.get("optional_items[0][price]"), "price_tapefolio");
-  assert.equal(p.get("optional_items[1][price]"), null);
+  assert.equal(p.get("optional_items[0][price]"), "price_modernpaper");
+  assert.equal(p.get("optional_items[1][price]"), "price_tapefolio");
+  assert.equal(p.get("optional_items[2][price]"), null);
   assert.equal(addons.addonCents("tapefolio"), 2249, "75% of $29.99, to the cent");
 });
 

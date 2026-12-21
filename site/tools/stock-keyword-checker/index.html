@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Stock Photo Title and Keyword Checker for Adobe Stock and Shutterstock | Purplelink</title>
+    <meta name="description" content="Check a stock photo title and keyword list against Adobe Stock and Shutterstock: keyword count, title length, repeats, plurals, word order and odd characters. Runs in your browser.">
+    <link rel="canonical" href="https://purplelink.llc/tools/stock-keyword-checker/">
+    <meta property="og:title" content="Stock Keyword Checker">
+    <meta property="og:description" content="Paste a title and keywords and see what Adobe Stock or Shutterstock would object to: count, title length, repeats, plurals, order and symbols. Free, in your browser.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://purplelink.llc/tools/stock-keyword-checker/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/tools-stock-keyword-checker.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Stock Keyword Checker">
+    <meta name="twitter:description" content="Paste a title and keywords and see what Adobe Stock or Shutterstock would object to: count, title length, repeats, plurals, order and symbols. Free, in your browser.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/tools-stock-keyword-checker.jpg">
+    <meta name="twitter:image:alt" content="Stock Keyword Checker">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "dateModified": "2026-12-17",
+          "name": "Stock Keyword Checker",
+          "url": "https://purplelink.llc/tools/stock-keyword-checker/",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "Any (web-based)",
+          "browserRequirements": "Requires JavaScript",
+          "description": "A free checker for stock photo titles and keywords. It checks the keyword count and title length against Adobe Stock and Shutterstock, finds repeated keywords, plurals and word-order repeats, flags emoji and symbols, and copies a cleaned comma list. Runs in the browser.",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "featureList": [
+            "Keyword count against Adobe Stock (49) and Shutterstock (7 to 50)",
+            "Title length against each agency's help page",
+            "Repeated keywords, plurals and word-order repeats",
+            "Adobe Stock first-10 order check against the title",
+            "Emoji and symbol check, and a cleaned comma list to copy",
+            "Nothing you paste is uploaded"
+          ],
+          "provider": {
+            "@type": "Organization",
+            "name": "Purplelink LLC",
+            "url": "https://purplelink.llc/"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Is my title or keyword list uploaded?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. The checks run as JavaScript in this page, and nothing you paste is sent anywhere or stored. The page sends only an anonymous count that the tool was used."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Where do the limits come from?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "From each agency's own help page, read on 17 December 2026 and linked above. Adobe Stock allows up to 49 keywords and suggests titles under 70 characters. Shutterstock needs 7 to 50 keywords and allows titles up to 2048 characters."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does Adobe Stock reject titles over 70 characters?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Adobe's page says titles should ideally be under 70 characters. It does not state a hard limit, so this page warns above 70 and does not call it an error."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Why does it flag a plural as a repeat?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "It does not count as an agency rule. Adobe Stock says to use each keyword once, and a plural carries almost the same meaning as the singular, so one of the two is usually enough. Warnings of this kind are heuristics, and you can keep both."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How is this different from the Stock Photo Keyword Cleaner?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The cleaner lowercases a list and fits it to the limits of five agencies. This checker takes a title as well, explains each problem against Adobe Stock or Shutterstock, and compares the title with your first keywords."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does it check trademarks?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Both agencies reject brand names in titles and keywords, but a trustworthy check needs a current trademark database, which this page does not have. Read your list for brand names before you upload."
+              }
+            }
+          ]
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://purplelink.llc/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Tools",
+              "item": "https://purplelink.llc/tools/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Stock Keyword Checker",
+              "item": "https://purplelink.llc/tools/stock-keyword-checker/"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/tools/shell.css">
+    <link rel="stylesheet" href="/motion.css">
+    <link rel="stylesheet" href="/tools/stock-keyword-checker/stock-keyword-checker.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+    <script src="/tools/shell.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/" aria-current="page">Tools</a>
+        <a href="/guides/">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+    <!-- tools-rail -->
+    <nav class="tool-rail" id="tool-rail" aria-label="Tools" data-tool-rail>
+      <div class="tool-rail-head">
+        <a class="tool-rail-title" href="/tools/">All tools</a>
+      </div>
+      <div class="tool-rail-groups">
+        <div class="tool-rail-group" data-group="latex">
+          <p class="tool-rail-group-head" id="rail-h-latex"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5l1-3.5 7.5-7.5 2.5 2.5-7.5 7.5z"/><path d="M11.5 6l2.5 2.5"/></svg><span class="tool-rail-group-name">Write in LaTeX</span><span class="tool-rail-count">4</span></p>
+          <ul id="rail-g-latex" aria-labelledby="rail-h-latex">
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/equation-renderer/">Equation Renderer</a></li>
+            <li><a href="/tools/latex-table-generator/">LaTeX Table Generator</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="convert">
+          <p class="tool-rail-group-head" id="rail-h-convert"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h11M12 4.5l3 3-3 3"/><path d="M16 12.5H5M8 9.5l-3 3 3 3"/></svg><span class="tool-rail-group-name">Convert between formats</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-convert" aria-labelledby="rail-h-convert">
+            <li><a href="/tools/latex-to-word/">LaTeX to Word</a></li>
+            <li><a href="/tools/word-to-latex/">Word to LaTeX</a></li>
+            <li><a href="/tools/markdown-to-pdf/">Markdown to PDF or Word</a></li>
+            <li><a href="/tools/file-to-markdown/">File to Markdown</a></li>
+            <li><a href="/tools/pdf-structure/">PDF to Structured Data</a></li>
+            <li><a href="/tools/lecture-video-to-slides/">Lecture Video to Slides PDF</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="cites">
+          <p class="tool-rail-group-head" id="rail-h-cites"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h8v13l-4-3-4 3z"/></svg><span class="tool-rail-group-name">Citations and references</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-cites" aria-labelledby="rail-h-cites">
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/retraction-check/">Retraction Checker</a></li>
+            <li><a href="/tools/bib-builder/">BibTeX Builder</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/pdf-citation-generator/">PDF Citation Generator</a></li>
+            <li><a href="/tools/reference-converter/">Reference Converter</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="submit">
+          <p class="tool-rail-group-head" id="rail-h-submit"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="M7.2 10.2l2 2 3.8-4"/></svg><span class="tool-rail-group-name">Before you submit</span><span class="tool-rail-count">7</span></p>
+          <ul id="rail-g-submit" aria-labelledby="rail-h-submit">
+            <li><a href="/tools/submission-checklist/">Submission Checklist</a></li>
+            <li><a href="/tools/abstract-checker/">Abstract Checker</a></li>
+            <li><a href="/tools/thesis-format-checker/">Thesis Format Checker</a></li>
+            <li><a href="/tools/camera-ready-checker/">Camera-Ready PDF Checker</a></li>
+            <li><a href="/tools/reproducibility-checker/">Replication Package Checker</a></li>
+            <li><a href="/tools/arxiv-latex-cleaner/">arXiv LaTeX Cleaner</a></li>
+            <li><a href="/tools/response-letter-template/">Response Letter Template</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="review">
+          <p class="tool-rail-group-head" id="rail-h-review"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5h6l3 3v10h-9z"/><path d="M8 10h4.5M8 13h3"/></svg><span class="tool-rail-group-name">AI manuscript review</span><span class="tool-rail-count">6</span></p>
+          <ul id="rail-g-review" aria-labelledby="rail-h-review">
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/tools/wording-review/">Wording Review</a></li>
+            <li><a href="/tools/response-review/">Response to Reviewers</a></li>
+            <li><a href="/tools/citation-gap/">Citation Gap Analysis</a></li>
+            <li><a href="/tools/anonymity-check/">Anonymity Check</a></li>
+            <li><a href="/tools/resume-review/">Resume Review</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="files">
+          <p class="tool-rail-group-head" id="rail-h-files"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M4 14l4-4 3 3 2-2 3 3"/></svg><span class="tool-rail-group-name">Convert files</span><span class="tool-rail-count">22</span></p>
+          <ul id="rail-g-files" aria-labelledby="rail-h-files">
+            <li><a href="/tools/heic-to-jpg/">HEIC to JPG</a></li>
+            <li><a href="/tools/webp-to-png/">WebP to PNG</a></li>
+            <li><a href="/tools/png-to-jpg/">PNG to JPG</a></li>
+            <li><a href="/tools/avif-to-jpg/">AVIF to JPG</a></li>
+            <li><a href="/tools/tiff-to-jpg/">TIFF to JPG</a></li>
+            <li><a href="/tools/svg-to-png/">SVG to PNG</a></li>
+            <li><a href="/tools/png-to-icns/">PNG to ICNS</a></li>
+            <li><a href="/tools/icns-to-png/">ICNS to PNG</a></li>
+            <li><a href="/tools/png-to-ico/">PNG to ICO</a></li>
+            <li><a href="/tools/ico-to-png/">ICO to PNG</a></li>
+            <li><a href="/tools/image-to-base64/">Image to Base64</a></li>
+            <li><a href="/tools/jpg-to-pdf/">JPG to PDF</a></li>
+            <li><a href="/tools/pdf-to-jpg/">PDF to JPG</a></li>
+            <li><a href="/tools/pdf-to-text/">PDF to Text</a></li>
+            <li><a href="/tools/csv-to-xlsx/">CSV to XLSX</a></li>
+            <li><a href="/tools/xlsx-to-csv/">XLSX to CSV</a></li>
+            <li><a href="/tools/xlsx-to-json/">XLSX to JSON</a></li>
+            <li><a href="/tools/xlsx-to-latex/">Excel to LaTeX</a></li>
+            <li><a href="/tools/csv-to-json/">CSV to JSON</a></li>
+            <li><a href="/tools/json-to-csv/">JSON to CSV</a></li>
+            <li><a href="/tools/vtt-to-srt/">VTT to SRT</a></li>
+            <li><a href="/tools/srt-to-vtt/">SRT to VTT</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="design">
+          <p class="tool-rail-group-head" id="rail-h-design"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4"/><rect x="9.5" y="9.5" width="7" height="7" rx="1"/></svg><span class="tool-rail-group-name">Make a logo</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-design" aria-labelledby="rail-h-design">
+            <li><a href="/tools/photo-to-logo/">Photo to Logo</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="social">
+          <p class="tool-rail-group-head" id="rail-h-social"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="13" height="11" rx="1.5"/><path d="M8.5 7.8l3.5 2.2-3.5 2.2z"/></svg><span class="tool-rail-group-name">Video and social</span><span class="tool-rail-count">1</span></p>
+          <ul id="rail-g-social" aria-labelledby="rail-h-social">
+            <li><a href="/tools/caption-safe-zone-checker/">Caption Safe-Zone Checker</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="privacy">
+          <p class="tool-rail-group-head" id="rail-h-privacy"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5l5.5 2v4.5c0 3.5-2.5 5.5-5.5 6.5-3-1-5.5-3-5.5-6.5V5.5z"/></svg><span class="tool-rail-group-name">Files and privacy</span><span class="tool-rail-count">5</span></p>
+          <ul id="rail-g-privacy" aria-labelledby="rail-h-privacy">
+            <li><a href="/tools/pdf-tools/">PDF Tools</a></li>
+            <li><a href="/tools/metadata-cleaner/">Metadata Cleaner</a></li>
+            <li><a href="/tools/pdf-redaction-checker/">PDF Redaction Checker</a></li>
+            <li><a href="/tools/pii-checker/">PII Checker</a></li>
+            <li><a href="/tools/transcript-cleaner/">Transcript Cleaner</a></li>
+          </ul>
+        </div>
+        <div class="tool-rail-group" data-group="util" data-current>
+          <p class="tool-rail-group-head" id="rail-h-util"><svg class="tool-rail-icon" aria-hidden="true" focusable="false" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="5" height="5" rx="1"/><rect x="11" y="4" width="5" height="5" rx="1"/><rect x="4" y="11" width="5" height="5" rx="1"/><rect x="11" y="11" width="5" height="5" rx="1"/></svg><span class="tool-rail-group-name">Everyday utilities</span><span class="tool-rail-count">8</span></p>
+          <ul id="rail-g-util" aria-labelledby="rail-h-util">
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/tools/academic-email-signature/">Academic Email Signature</a></li>
+            <li><a href="/tools/mac-keyboard-tester/">Mac Keyboard Tester</a></li>
+            <li><a href="/tools/keyboard-sound-test/">Keyboard Sound Test</a></li>
+            <li><a href="/tools/stock-keyword-cleaner/">Stock Keyword Cleaner</a></li>
+            <li><a href="/tools/stock-keyword-checker/" aria-current="page">Stock Keyword Checker</a></li>
+            <li><a href="/tools/alt-text-generator/">Alt Text Generator</a></li>
+            <li><a href="/tools/ar-glasses-text-test/">AR Glasses Text Test</a></li>
+          </ul>
+        </div>
+      </div>
+      <aside class="tool-rail-app" aria-label="Lenscrib, from the same studio">
+        <p class="tool-rail-app-by">From the same studio</p>
+        <a class="tool-rail-app-link" href="/lenscrib/?utm_source=tool-stock-keyword-checker&amp;utm_medium=tool&amp;utm_campaign=lenscrib&amp;utm_content=rail" data-track="offer_click" data-track-meta="rail:lenscrib">
+          <img src="/assets/lenscrib-icon-128.webp" alt="" width="36" height="36" loading="lazy" decoding="async">
+          <span class="tool-rail-app-name">Lenscrib</span>
+        </a>
+        <p class="tool-rail-app-line">Drafts a title, description and keywords for each stock photo, and writes them into your files.</p>
+        <p class="tool-rail-app-meta">$19.99 once, after a free 7-day trial.</p>
+      </aside>
+    </nav>
+    <!-- /tools-rail -->
+
+    <main id="main-content">
+      <a class="back-link" href="/tools/">&larr; All tools</a>
+      <div class="tools-hero">
+        <h1>Stock photo title and keyword checker</h1>
+        <p>Paste a title and your keywords, pick Adobe Stock or Shutterstock, and see what the agency states and what this page only suspects. Each finding says which it is. The checking happens in your browser, and nothing you paste is sent anywhere.</p>
+        <p class="page-updated">Updated <time datetime="2026-12-17">December 17, 2026</time></p>
+      </div>
+
+      <div class="tool-app kc-app">
+        <section class="kc-box" aria-labelledby="kc-in-h">
+          <h2 id="kc-in-h">Your title and keywords</h2>
+          <fieldset class="kc-agencies">
+            <legend>Check against</legend>
+            <label><input type="radio" name="kc-agency" value="adobe" checked> Adobe Stock</label>
+            <label><input type="radio" name="kc-agency" value="shutterstock"> Shutterstock</label>
+          </fieldset>
+          <div>
+            <label for="kc-title">Title</label>
+            <input id="kc-title" class="kc-in" type="text" autocomplete="off" spellcheck="false" placeholder="Rowing boats on the Serpentine lake in Hyde Park at autumn sunrise">
+          </div>
+          <div>
+            <label for="kc-words">Keywords, separated by commas or line breaks</label>
+            <textarea id="kc-words" class="kc-in" spellcheck="false" placeholder="rowing boat, serpentine, hyde park, london, lake, autumn"></textarea>
+          </div>
+          <div class="kc-row">
+            <button type="button" class="btn btn-ghost" id="kc-sample">Try a sample</button>
+            <button type="button" class="btn btn-ghost" id="kc-clear">Clear</button>
+          </div>
+        </section>
+
+        <section class="kc-box" id="kc-results" aria-labelledby="kc-res-h" hidden>
+          <h2 id="kc-res-h">What the check found</h2>
+          <div class="kc-stats" aria-live="polite">
+            <p class="kc-stat" id="kc-count"></p>
+            <p class="kc-stat" id="kc-title-count"></p>
+          </div>
+          <ul class="kc-findings" id="kc-findings"></ul>
+          <p class="kc-small">Fix and Check are two levels of urgency. Agency rule and Agency guidance come from the help page linked below. This tool's check is a heuristic of mine, so overrule it when it is wrong.</p>
+          <h3>Keyword order</h3>
+          <p class="kc-small" id="kc-order-note"></p>
+          <ol class="kc-order" id="kc-order"></ol>
+          <h3>Cleaned list</h3>
+          <label class="kc-check"><input type="checkbox" id="kc-strict"> Also drop plural and word-order repeats</label>
+          <label class="visually-hidden" for="kc-cleaned">Cleaned keywords, comma separated</label>
+          <textarea id="kc-cleaned" class="kc-in" readonly></textarea>
+          <p class="kc-small" id="kc-clean-note"></p>
+          <div class="kc-row">
+            <button type="button" class="btn btn-secondary" id="kc-copy">Copy cleaned keywords</button>
+            <span id="kc-copy-status" role="status" aria-live="polite"></span>
+          </div>
+        </section>
+
+        <p class="tool-privacy">The title and keywords are checked by JavaScript in this page. Nothing you paste is uploaded or stored. The only thing the page sends is an anonymous count that the tool was used.</p>
+      </div>
+
+      <section class="tool-howto">
+        <h2>How to check a stock photo title and keywords</h2>
+        <ol>
+          <li><strong>Pick the agency.</strong> Adobe Stock and Shutterstock count keywords and judge titles differently, so the checks change with your choice.</li>
+          <li><strong>Paste the title and keywords.</strong> Commas, semicolons and line breaks all work as separators.</li>
+          <li><strong>Read each finding.</strong> The label tells you whether the agency states it, the agency only suggests it, or this page suspects it.</li>
+          <li><strong>Copy the cleaned list.</strong> Repeats and stray symbols come out, your order is kept, and the list is cut to the agency limit.</li>
+        </ol>
+      </section>
+
+      <section class="kc-sources" aria-labelledby="kc-src-h">
+        <h2 id="kc-src-h">What each agency says</h2>
+        <ul class="kc-src-list">
+          <li><strong>Adobe Stock.</strong> Up to 49 keywords. The first 10 have the greatest influence on search ranking. Use each keyword once, and keep trademarks, brand names and personal information out. Titles are ideally under 70 characters, and the page gives no hard limit. <span class="kc-small">Source: <a href="https://helpx.adobe.com/stock/contributor/content-policies-guidelines/metadata/tips-effective-titles-keywords.html" rel="noopener">Adobe, Titles and keywords for Adobe Stock</a>. Read 17 December 2026.</span></li>
+          <li><strong>Shutterstock.</strong> A title or description can be up to 2048 characters. Keywords: at least 7 and at most 50, described as individual or compound words. Titles and keywords should be free of spelling errors, grammatical errors, emojis and spam, and must not contain case numbers. <span class="kc-small">Source: <a href="https://submit.shutterstock.com/help/en/articles/10617427-content-publishing-standards-contextual-metadata" rel="noopener">Shutterstock, Content publishing standards: contextual metadata</a>. Read 17 December 2026.</span></li>
+          <li><strong>What neither page says.</strong> Neither page describes plurals, word-order repeats, symbols other than emoji, or phrase length. Those checks are mine, and they are labeled as such. Agencies change their rules, so check the upload form if a number looks wrong.</li>
+        </ul>
+      </section>
+
+      <section class="tool-faq">
+        <h2>About this tool</h2>
+        <details><summary>Is my title or keyword list uploaded?</summary><div class="faq-body">No. The checks run as JavaScript in this page, and nothing you paste is sent anywhere or stored. The page sends only an anonymous count that the tool was used.</div></details>
+        <details><summary>Where do the limits come from?</summary><div class="faq-body">From each agency's own help page, read on 17 December 2026 and linked above. Adobe Stock allows up to 49 keywords and suggests titles under 70 characters. Shutterstock needs 7 to 50 keywords and allows titles up to 2048 characters.</div></details>
+        <details><summary>Does Adobe Stock reject titles over 70 characters?</summary><div class="faq-body">Adobe's page says titles should ideally be under 70 characters. It does not state a hard limit, so this page warns above 70 and does not call it an error.</div></details>
+        <details><summary>Why does it flag a plural as a repeat?</summary><div class="faq-body">It does not count as an agency rule. Adobe Stock says to use each keyword once, and a plural carries almost the same meaning as the singular, so one of the two is usually enough. Warnings of this kind are heuristics, and you can keep both.</div></details>
+        <details><summary>How is this different from the Stock Photo Keyword Cleaner?</summary><div class="faq-body">The <a href="/tools/stock-keyword-cleaner/">cleaner</a> lowercases a list and fits it to the limits of five agencies. This checker takes a title as well, explains each problem against Adobe Stock or Shutterstock, and compares the title with your first keywords.</div></details>
+        <details><summary>Does it check trademarks?</summary><div class="faq-body">No. Both agencies reject brand names in titles and keywords, but a trustworthy check needs a current trademark database, which this page does not have. Read your list for brand names before you upload.</div></details>
+      </section>
+
+      <!-- tool-offer -->
+      <aside class="tool-offer" aria-label="About Lenscrib" data-offer="lenscrib">
+        <p class="tool-offer-hook">This checks a title and keywords you have already written. It does not look at the picture.</p>
+        <p>Lenscrib drafts a title, a description and keywords for each photo on your Mac, for stock photo sites, and your photos stay on your Mac until you upload them to an agency.</p>
+        <p class="tool-offer-meta">Free for 7 days, then $19.99 once. Needs macOS 14 or later on a Mac with Apple silicon.</p>
+        <a class="tool-offer-link" href="/lenscrib/?utm_source=tool-stock-keyword-checker&amp;utm_medium=tool&amp;utm_campaign=lenscrib" data-track="offer_click" data-track-meta="lenscrib">See Lenscrib</a>
+      </aside>
+      <!-- /tool-offer -->
+
+      <nav class="tool-related" aria-label="Related">
+        <h2>Related</h2>
+        <ul>
+          <li><a href="/tools/stock-keyword-cleaner/">Stock Photo Keyword Cleaner</a></li>
+          <li><a href="/lenscrib/">Lenscrib</a></li>
+          <li><a href="/guides/ai-keywording-stock-photos-mac/">AI keywording for stock photos on a Mac</a></li>
+          <li><a href="/tools/">All free tools</a></li>
+        </ul>
+      </nav>
+
+      <p class="tool-support">If this saves you time, you can <a href="https://buymeacoffee.com/bampel" target="_blank" rel="noopener">leave a tip</a>. It helps keep these tools free and online.</p>
+
+      <script src="/tools/stock-keyword-checker/stock-keyword-checker-core.js" defer></script>
+      <script src="/tools/stock-keyword-checker/stock-keyword-checker.js" defer></script>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

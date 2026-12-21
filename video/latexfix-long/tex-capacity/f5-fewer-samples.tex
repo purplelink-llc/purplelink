@@ -1,0 +1,10 @@
+\documentclass{article}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\begin{document}
+\begin{tikzpicture}
+\begin{axis}
+\addplot[samples=2000, domain=0:100] {sin(deg(x))};
+\end{axis}
+\end{tikzpicture}
+\end{document}

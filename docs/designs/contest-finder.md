@@ -28,6 +28,10 @@ accounts, accept terms, pay fees or solve CAPTCHAs. So the finder does everythin
 **Success measure.** After 12 weekly runs (2027-01-25): Ben has entered at least 4 contests from the digest, no entry
 went in with an unflagged all-entries or perpetual licence, and each entry has a result recorded. Stop rule: if Ben
 enters none of the picks in those 12 weeks, the weekly job is turned off and the code stays for manual use.
+Restarted 2026-12-04 (Ben) when lanes and the fee lane landed: the clock now runs 12 weeks from `stop_rule.clock_start` in
+`profile.json` (ends 2027-02-26), and the digest's "Stop rule" section counts entries and minutes logged with
+`contests.py minutes ID N` or `mark ... --minutes N`. When the clock ends with fewer than `min_entries` entered, the digest
+says to turn the job off; it never does so itself.
 
 **Boundaries.** Nothing outward. The finder fetches public pages with plain GET requests and writes private files and
 local queue items. It never signs in, submits, pays, accepts terms, uploads or contacts an organiser. It never
@@ -393,6 +397,74 @@ no-licence fixtures, the score formula and pick rule, status transitions, photo 
 the free-only fee cap and bar, the AI-denoise photo rule, an end-to-end `weekly` with a fake fetcher (originals byte-identical afterwards, no second queue item on a re-run),
 the product entry and its tag, the hub source and the queue lint. First real run, 2026-11-02: 27 registry entries,
 24 pages read (3 refused), one pick, two prefilled entries, two pending queue items, three hub placements.
+
+### Lanes and the fee lane (2026-12-04)
+
+Each registry entry has a `lane`: `prefill` (default; free picks are prefilled and queued as before), `brief`
+or `watch`. Decisions by Ben on 2026-12-04: paid entries up to `max_fee_brief_usd` ($100) are allowed as briefs; Webby stays out
+(lane watch, fee far above the cap); casting is watch only.
+
+- **Brief.** At most `briefs_per_week` (2) a week enter the queue, soonest verified deadline first, only with a verified
+  deadline, a known fee at or under the cap, no rights gate and US eligibility not ruled out. The finder writes `brief.md` (fit, cost,
+  flags, what Ben would have to write) and one `kind: submission` item with `needs_ben: true`. Nothing is drafted until he says go.
+  The rest wait in the digest's briefs section with the reason.
+- **Spend.** A fee is a separate `kind: spend` item (`contest: <id>`, `needs_ben: true`, `n_conversions: 0`, `amount_usd`),
+  filed after the brief. The auto-approve task never approves spend or `needs_ben`; Ben pays himself.
+- **needs_ben.** Set on briefs and on any item with a fee or a flag for a release, filming, travel or an identity form
+  (casting counts as filming). `cmd_approve` then needs `--by-ben`.
+- **Watch.** Digest only. `queue()` refuses a watch item.
+- **New term flags.** `equity`, `first_refusal`, `premiere`, `open_source_required`, `code_licence`, `ai_art` (cost or
+  rights terms) and `release`, `filming`, `travel`, `identity_form` (steps only Ben can take). Checklists name them.
+
+### Game prefill and drafted answers (2026-12-04)
+
+A `game-festival` entry is prefilled from one private answers file, `~/.purplelink/contests/answers.json`
+(`PURPLELINK_CONTEST_ANSWERS`; template `scripts/contests/answers.example.json`, no real values). The finder refuses a path inside
+the repo. Per product it holds the trailer link, press kit, Steam page, build link, key counts, pitch, team, stage, what makes it
+different and the AI-art disclosure. `entry.md` copies them; a missing field reads "Ben fills", and the pitch alone may fall back to
+the public `site/llms.txt` line, labelled as such. A number is never invented.
+
+Essay fields: `contests.py draft ID` writes a drafting brief (facts, questions, rules) for a model session, which writes
+`draft.md` in the entry folder and runs the `benampel` skill. `contests.py lint-draft ID` then checks it with the queue's copy
+rules (em dash, emoji, banned phrases), a per-answer word cap (150), that every number appears in the answers file or the registry
+entry, and a `Voice pass: benampel, <date>` line. The finder calls no model and submits nothing; Ben edits and enters by hand.
+
+### Feeds and leads (2026-12-04)
+
+`feeds` in `sources.json` lists the machine sources, read once a week by `scripts/contests/feeds.py` (`contests.py feeds` runs
+them alone; `weekly` runs them after the scan; `--offline` reads none). Each writes `proposals/feed-<id>.json`, the same
+holding area the research pass uses, and nothing else: a lead is never picked, queued or prefilled until a person reads the
+rules and adds a registry entry. Leads already in the registry, and anything the Georgia State filter drops, are left out.
+
+| Feed | Adapter | Status on 2026-12-04 |
+|---|---|---|
+| NSF funding RSS | `nsf` | reads; keyword filter on the grants list. 0 leads on 2026-12-04 is genuine: the feed lists 15 programs, none about software, security or small business |
+| WikiCFP RSS | `wikicfp` | reads, with specific topic keywords and an `exclude` list (special issues, MDPI, unrelated engineering workshops); HTTP only, so it is the one named HTTP exception (`http_hosts`), one request a week |
+| howtomarketagame.com/festivals | `festival_list` | reads the event cards (name, deadline, price, organiser page); a community lead list, confirmed on the organiser's page |
+| Grants.gov search API | `grants_gov` | the old RSS address serves HTML, so since 2026-12-04 it reads the public search API (no key, no sign-in): four keyword queries, posted opportunities open to small businesses, close date today or later |
+| Apple Developer news RSS | `rss` | surfaces the call for the Apple Design Awards or App Store Awards when Apple posts it; winners and the student challenge are dropped |
+| Simpler.Grants API | skipped | needs Ben's API key (Login.gov account) |
+
+Titles and descriptions are outside data: control characters removed, length cut, a link outside the feed's own sites dropped,
+a feed with a DOCTYPE or ENTITY declaration refused, only the organiser's page kept (never an apply form). A feed that fails
+keeps its previous file and the digest's "Feeds" section says why. Devpost, Product Hunt, F6S and GrantWatch are never read.
+
+### Monthly research pass and deadline reads (2026-12-04)
+
+The digest has a "Needs a deadline read" section: open registry items (not watch) whose deadline has been unknown or only
+expected for two weekly digests running. A brief is never queued and a pick is never made without a verified date, so this list is
+how they get unstuck: verify the date on the organiser's page and update the registry entry.
+
+The monthly pass is defined, not scheduled. `scripts/contests/research-pass.md` is the Sonnet task's brief (four read-only
+searches: games, apps and pitch, research funding, casting). `contests.py research-due` exits 0 only on the first Monday of a
+month when the pass has not run, `research-brief` prints the prompt with today's deadline-read list, and `research-check`
+validates the files the pass wrote to `proposals/research-<YYYY-MM>-<brief>.json` (https URL, known group, ISO dates, a verified
+date needs a date, no Devpost-class hosts, no Georgia State) and records the run. The pass never edits the registry, the ledger or
+the queue.
+
+**Switching it on (Ben).** Create one scheduled task, model Sonnet, cron `0 7 * * 1`, in the Purplelink repo, with the prompt
+"Follow scripts/contests/research-pass.md". Its first step is the `research-due` guard, so a stray Monday does nothing. It costs
+Sonnet tokens once a month. Until then the digest says "Research pass: never run".
 
 ### Free contests only (2026-11-02)
 

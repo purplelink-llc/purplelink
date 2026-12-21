@@ -200,6 +200,11 @@ def mask(text: str) -> str:
     return EMAIL_RE.sub("[email]", text or "").strip()
 
 
+# Lift While You Lose (liftwhileyoulose.com) links get utm tags from make_utm, sharing the same utm_content ledger
+# so a tag is never used twice across brands. They are not purplelink.llc pages, so site_path() stays strict.
+TAG_ONLY_HOST = re.compile(r"https?://(?:www\.)?liftwhileyoulose\.com(?:[/?#]|$)", re.I)
+
+
 def site_path(url: str) -> str | None:
     m = re.match(r"https?://(?:www\.)?purplelink\.llc(/[^?#]*)?", url or "")
     if not m:
@@ -367,6 +372,7 @@ def from_queue(p: dict) -> list:
                 "approval": fm.get("id", ""), "contact_ref": "", "notes": mask(result)[:300],
                 "_text": " ".join([target, section(body, "Ask"), draft]),
                 "_assets": [a.strip() for a in str(fm.get("assets") or "").split(",") if a.strip()],
+                "_ledger": str(fm.get("ledger") or ""),
                 "_contents": contents,
             })
     return out
@@ -891,9 +897,20 @@ def placement_results(pls: list, links: dict, assets: dict, funnel: dict, orders
     return rows
 
 
+def rf_followups_off() -> bool:
+    """True when RubbleFront outreach drafts no follow-ups: its settings.json has an empty followup_note (the
+    rf_outreach tool's own switch, scripts/rf_outreach/config.py). A missing or unreadable file also counts as off."""
+    home = Path(os.environ.get("RF_OUTREACH_HOME") or Path.home() / ".purplelink" / "rubblefront-outreach")
+    try:
+        return not str(json.loads((home / "settings.json").read_text()).get("followup_note") or "").strip()
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
 def follow_up(pl: dict, today: dt.date) -> tuple:
     """(status, follow_up_due) for one-to-one outreach: one follow-up from day 4 to day 14, no-response after day 28.
-    Past day 14 the follow-up window has closed, so nothing is listed as due."""
+    Past day 14 the follow-up window has closed, so nothing is listed as due. RubbleFront outreach is never listed as
+    due while its own follow-up switch is off (Ben 2026-12-19: skip those follow-ups); it is still marked no-response."""
     if (pl["channel"] not in OUTREACH_CHANNELS or pl["status"] != "live" or not pl.get("date")
             or "photo-licensing" in pl.get("_assets", [])):
         return pl["status"], ""
@@ -903,8 +920,12 @@ def follow_up(pl: dict, today: dt.date) -> tuple:
         return pl["status"], ""
     if re.search(r"follow-?up sent|followed up|replied|reply", (pl.get("notes") or "").lower()):
         return pl["status"], ""
+    if (pl.get("notes") or "").lower().startswith("superseded"):
+        return pl["status"], ""  # the item was replaced by another send path; nothing went out under this id
     if age > NO_RESPONSE_DAY:
         return "no-response", ""
+    if pl.get("_ledger") == "rubblefront-outreach" and rf_followups_off():
+        return pl["status"], ""
     if age > FOLLOW_UP_LAST:
         return pl["status"], ""
     return pl["status"], (dt.date.fromisoformat(pl["date"]) + dt.timedelta(days=FOLLOW_UP_DAY)).isoformat()
@@ -1084,8 +1105,8 @@ def make_utm(p: dict, url: str, asset: str, channel: str, source: str = "", camp
     """The link with utm_source, utm_medium, utm_campaign and a utm_content no other placement uses:
     <asset>-<channel>-<yymmdd> (or `content` when the caller has a naming scheme, such as the how-to link test's
     <slug> and <slug>-short), with -2, -3 ... when that is taken."""
-    if not site_path(url):
-        raise SystemExit("only links to purplelink.llc are tagged")
+    if not (site_path(url) or TAG_ONLY_HOST.match(url or "")):
+        raise SystemExit("only links to purplelink.llc and liftwhileyoulose.com are tagged")
     today = today or dt.date.today()
     base = slug(content, 80) if content else f"{slug(asset.split(':')[-1], 28)}-{slug(channel, 16)}-{today.strftime('%y%m%d')}"
     taken = used_contents(p)
