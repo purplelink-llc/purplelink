@@ -1006,6 +1006,7 @@ async function emailVitaePurchase(to, sessionId, apiKey, { buyerCode = null, ref
     `Your license key is on this page, and the page gives you the key whenever you open it:\n${link}\n\n` +
     `In Vitae, open Settings, then License, paste the key and click Activate. ` +
     `It unlocks Vitae for good, with all future updates. No account, and it works offline.\n\n` +
+    `Don't have the app yet? Download it here: ${SITE_ORIGIN}/vitae/download\n\n` +
     `Lost the key later, or moving to a new Mac? Ask for it again at ${recover}\n\n` +
     `Questions: reply to this email.\n\n` +
     xsOffer.text +
@@ -1017,6 +1018,7 @@ async function emailVitaePurchase(to, sessionId, apiKey, { buyerCode = null, ref
     `<p><a href="${link}">Open the page with your license key</a>. It gives you the key whenever you open it.</p>` +
     `<p>In Vitae, open Settings, then License, paste the key and click Activate. ` +
     `It unlocks Vitae for good, with all future updates. No account, and it works offline.</p>` +
+    `<p>Don't have the app yet? <a href="${SITE_ORIGIN}/vitae/download">Download it here</a>.</p>` +
     `<p>Lost the key later, or moving to a new Mac? <a href="${recover}">Ask for it again</a>.</p>` +
     `<p>Questions: reply to this email.</p>` +
     xsOffer.html +

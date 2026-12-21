@@ -46,6 +46,15 @@
     buy(btn);
   });
 
+  // Back from Stripe: the browser can restore this page as it was left, with the button still disabled.
+  window.addEventListener("pageshow", function (ev) {
+    if (!ev.persisted) return;
+    // License tiers stay disabled until a photograph is chosen.
+    var chosenPhoto = document.body.getAttribute("data-photo");
+    document.querySelectorAll(".pl-buy").forEach(function (b) { b.disabled = b.hasAttribute("data-tier") && !chosenPhoto; });
+    document.querySelectorAll("[data-buy-status]").forEach(function (s) { s.textContent = ""; });
+  });
+
   // ---- photograph picker (license page only) ----
   var picker = document.getElementById("lic-picker");
   if (!picker) return;

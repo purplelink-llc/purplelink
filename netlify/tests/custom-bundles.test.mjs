@@ -425,7 +425,7 @@ function runPicker(picked) {
       getElementById: (id) => ({ "bundle-form": form, "bundle-summary": summary, "bundle-buy": buy, "bundle-status": statusEl })[id] || null,
       createElement: (tag) => fakeEl(tag), createTextNode: textNode,
     },
-    window: { location: { search: "", assign: (u) => sent.push(["assign", u]) } },
+    window: { addEventListener() {}, location: { search: "", assign: (u) => sent.push(["assign", u]) } },
     URLSearchParams, Array, Math, Boolean, Promise, JSON, Number, String, Object,
     fetch: (url, opts) => { sent.push([url, JSON.parse(opts.body)]); return Promise.resolve({ ok: true, json: () => Promise.resolve({ url: "https://checkout.stripe.com/x" }) }); },
   };

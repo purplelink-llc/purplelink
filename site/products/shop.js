@@ -8,6 +8,12 @@
   var BUNDLE_PERCENT = {"2":20,"3":30,"4":30};
   var SUITE_NEAR_CENTS = 1500; // the Suite is promoted only when it is under $15 more
   var SUITE_CENTS = 9999;
+  // The Research Suite: exactly these three at a fixed price (netlify/lib/bundles.mjs, panel 2026-12-21).
+  var RESEARCH_SUITE_PARTS = ["moderntex","modernpaper","vitae-plus"];
+  var RESEARCH_SUITE_CENTS = 5999;
+  function isResearchSuite(slugs) {
+    return slugs.length === RESEARCH_SUITE_PARTS.length && RESEARCH_SUITE_PARTS.every(function (p) { return slugs.indexOf(p) !== -1; });
+  }
   // What each part costs on its own today (Vitae is its one-time price).
   var PART_PRICE = {"moderntex":1999,"outbound-veil":2999,"legroom":999,"keyfeel":999,"tapefolio":2999,"panely":999,"summonly":999,"nee":1499,"lenses":499,"modernpaper":4900,"vitae-plus":2499};
   var PART_NAME = {"moderntex":"ModernTex","outbound-veil":"Outbound Veil","legroom":"Legroom","keyfeel":"Keyfeel","tapefolio":"Tapefolio","panely":"Panely","summonly":"Summonly","nee":"Née","lenses":"Lenses","modernpaper":"ModernPaper","vitae-plus":"Vitae"};
@@ -101,10 +107,14 @@
     var top = Math.max.apply(null, slugs.map(function (slug) { return PART_PRICE[slug]; }));
     var price = Math.round(sum * (100 - tierPercent(slugs.length)) / 100);
     if (slugs.length >= 4) price = Math.min(price, SUITE_CENTS);
+    if (isResearchSuite(slugs)) price = Math.min(price, RESEARCH_SUITE_CENTS);
     return Math.max(price, top);
   }
   // The piece of the summary with the separate total struck through: [text, {s: "$49.98"}, text, ...].
-  function priceLine(n, separate, price) {
+  function priceLine(n, separate, price, chosen) {
+    if (chosen && isResearchSuite(chosen) && price === RESEARCH_SUITE_CENTS) {
+      return ["The Research Suite (ModernTex, ModernPaper and Vitae): ", { s: money(separate) }, " " + money(price) + ", you save " + money(separate - price) + "."];
+    }
     var pct = tierPercent(n);
     var floored = price > Math.round(separate * (100 - pct) / 100);
     return [n + " apps: ", { s: money(separate) }, " " + money(price) + (floored ? ", the priciest app's price, " : ", " + pct + "% off, ") + "you save " + money(separate - price) + "."];
@@ -140,7 +150,7 @@
       return { parts: [n + " apps come to " + money(separate) + " at list. At the Suite's " + money(SUITE_CENTS) + " you get all eleven" + (separate > SUITE_CENTS ? ", saving " + money(separate - SUITE_CENTS) : "") + "."],
                product: "app-suite", label: "Buy the Suite, " + money(SUITE_CENTS) };
     }
-    var parts = priceLine(n, separate, price);
+    var parts = priceLine(n, separate, price, sel);
     var more = nextAppLine(sel, price);
     if (more) parts.push(more);
     return { parts: parts, product: "bundle-" + (n >= 4 ? 4 : n), label: "Buy these " + n + ", " + money(price), apps: sel.slice() };

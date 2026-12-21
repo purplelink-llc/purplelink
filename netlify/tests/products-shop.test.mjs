@@ -5,6 +5,7 @@
 
 import { readFileSync, existsSync } from "node:fs";
 import { test, mock } from "node:test";
+import vm from "node:vm";
 import assert from "node:assert/strict";
 
 const blobsModule = { getStore: () => ({ get: async () => null, set: async () => {}, list: async () => ({ blobs: [] }) }) };
@@ -108,4 +109,28 @@ test("the ModernTex success page offers ModernPaper + Tapefolio as bundle-2 at t
   assert.match(page, /src="\/moderntex\/success-offer\.js(\?v=\w+)?"/);
   assert.match(page, /id="pair-buy" data-track="home_cta"/);
   assert.doesNotMatch(page, /<[^>]+ style=/);
+});
+
+test("every bundle's displayed price, in the /products/ tray and the /suite/ picker, is what checkout charges", () => {
+  // shop.js once lacked the Research Suite's fixed price and showed $65.79 for a $59.99 order.
+  const suiteJs = readFileSync(new URL("suite/bundle.js", root), "utf8");
+  const slugs = lib.BUNDLE_SLUGS;
+  for (const [name, src] of [["products/shop.js", shopJs], ["suite/bundle.js", suiteJs]]) {
+    const part = (from, to) => src.slice(src.indexOf(from), src.indexOf(to, src.indexOf(from)));
+    const code = part("var BUNDLE_PERCENT", "var PART_NAME") + part("function tierPercent", "// The piece of the summary");
+    const shown = vm.runInNewContext(`${code}; bundleCents`);
+    let checked = 0;
+    for (let mask = 1; mask < 2 ** slugs.length; mask++) {
+      const parts = slugs.filter((_, i) => mask & (1 << i));
+      if (parts.length < 2 || parts.length === slugs.length) continue;
+      assert.equal(shown(parts), lib.bundleCents(parts), `${name}: ${parts.join(" + ")}`);
+      checked++;
+    }
+    assert.equal(checked, 2 ** slugs.length - slugs.length - 2);
+  }
+});
+
+test("the ModernPaper page loads site.js, which carries a buyer's code or referral into checkout", () => {
+  // upsell.mjs sends ModernTex buyers to /modernpaper/?code=...; without site.js the code was dropped.
+  assert.match(readFileSync(new URL("modernpaper/index.html", root), "utf8"), /<script src="\/site\.js(\?v=[^"]*)?" defer>/);
 });
