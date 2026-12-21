@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow, max-image-preview:large">
-    <title>Chess Analysis Board: free Stockfish analysis, opening explorer and game review</title>
+    <title>Chess Analysis Board: free Stockfish analysis | The Long Diagonal</title>
     <meta name="description" content="A free chess analysis board with Stockfish 19 in your browser. See the best lines, explore named openings, paste a PGN and have every move graded for inaccuracies, mistakes and blunders.">
     <link rel="canonical" href="https://purplelink.llc/games/chess/analysis/">
-    <meta property="og:title" content="Chess Analysis Board: free Stockfish analysis, opening explorer and game review">
+    <meta property="og:title" content="Chess Analysis Board: free Stockfish analysis | The Long Diagonal">
     <meta property="og:description" content="A free chess analysis board with Stockfish 19 in your browser. See the best lines, explore named openings, paste a PGN and have every move graded for inaccuracies, mistakes and blunders.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/games/chess/analysis/">
@@ -16,12 +16,12 @@
     <meta property="og:image" content="https://purplelink.llc/assets/og/games-chess-analysis.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="The Purplelink chess analysis board">
+    <meta property="og:image:alt" content="The chess analysis board from The Long Diagonal on Purplelink">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Chess Analysis Board: free Stockfish analysis, opening explorer and game review">
+    <meta name="twitter:title" content="Chess Analysis Board: free Stockfish analysis | The Long Diagonal">
     <meta name="twitter:description" content="A free chess analysis board with Stockfish 19 in your browser. See the best lines, explore named openings, paste a PGN and have every move graded for inaccuracies, mistakes and blunders.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/games-chess-analysis.png">
-    <meta name="twitter:image:alt" content="The Purplelink chess analysis board">
+    <meta name="twitter:image:alt" content="The chess analysis board from The Long Diagonal on Purplelink">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -37,10 +37,23 @@
           ]
         },
         {
+          "@type": "Organization",
+          "@id": "https://purplelink.llc/#long-diagonal",
+          "name": "The Long Diagonal",
+          "url": "https://www.youtube.com/@LongDiagonalChess",
+          "description": "The Long Diagonal is Purplelink's chess YouTube channel: a daily puzzle Short hosted by Ines, with every move checked by Stockfish and puzzles from the Lichess database.",
+          "sameAs": [
+            "https://www.youtube.com/@LongDiagonalChess"
+          ],
+          "parentOrganization": {
+            "@id": "https://purplelink.llc/#organization"
+          }
+        },
+        {
           "@type": "WebPage",
           "@id": "https://purplelink.llc/games/chess/analysis/#webpage",
           "url": "https://purplelink.llc/games/chess/analysis/",
-          "name": "Chess Analysis Board: free Stockfish analysis, opening explorer and game review",
+          "name": "Chess Analysis Board: free Stockfish analysis | The Long Diagonal",
           "description": "A free chess analysis board with Stockfish 19 in your browser. See the best lines, explore named openings, paste a PGN and have every move graded for inaccuracies, mistakes and blunders.",
           "inLanguage": "en",
           "isPartOf": {
@@ -107,6 +120,12 @@
           },
           "author": {
             "@id": "https://purplelink.llc/#organization"
+          },
+          "brand": {
+            "@id": "https://purplelink.llc/#long-diagonal"
+          },
+          "creator": {
+            "@id": "https://purplelink.llc/#long-diagonal"
           }
         },
         {
@@ -210,12 +229,18 @@
             {
               "@type": "ListItem",
               "position": 3,
+              "name": "The Long Diagonal",
+              "item": "https://purplelink.llc/games/chess-puzzles/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 4,
               "name": "Play Chess",
               "item": "https://purplelink.llc/games/chess/"
             },
             {
               "@type": "ListItem",
-              "position": 4,
+              "position": 5,
               "name": "Chess Analysis Board",
               "item": "https://purplelink.llc/games/chess/analysis/"
             }
@@ -272,11 +297,19 @@
       </div>
     </nav>
       <div class="games-wrap cx-wrap">
+        <div class="ld-brand">
+          <div class="ld-id">
+            <p class="ld-mark">The Long Diagonal</p>
+            <p class="ld-tag">Purplelink's chess channel. A daily puzzle Short with Ines, every move checked with Stockfish.</p>
+          </div>
+          <nav class="ld-links" aria-label="The Long Diagonal chess pages">
+            <a href="/games/chess-puzzles/">Puzzles</a><a href="/games/chess/">Play</a><a href="/games/chess/analysis/" aria-current="page">Analysis</a><a class="ld-yt" href="https://www.youtube.com/@LongDiagonalChess" rel="noopener">YouTube</a>
+          </nav>
+        </div>
         <div class="game-head">
           <h1>Chess Analysis Board</h1>
         </div>
         <p class="game-lede">Move pieces for either side and Stockfish shows the evaluation and its three best lines as you go. Paste a game to have every move graded, or look up an opening by name and step through its moves.</p>
-        <p class="mode-switch" role="group" aria-label="Chess"><a class="mode-opt" href="/games/chess/">Play</a><a class="mode-opt" href="/games/chess/analysis/" aria-current="page">Analysis board</a><a class="mode-opt" href="/games/chess-puzzles/">Puzzles</a></p>
         <div class="cx-game" id="cx-game">
           <p class="ch-msg" id="cx-status" role="status" aria-live="polite"></p>
           <p class="visually-hidden" id="cx-sr" aria-live="polite"></p>

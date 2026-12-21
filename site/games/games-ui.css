@@ -665,7 +665,7 @@
 
 @media (max-width: 600px) {
   .games[data-g="chess-puzzles"] .game-dock .dock-list { display: none; }
-  .games[data-g="chess-puzzles"] .game-head { margin: 2px 0 6px; }
+  .games[data-g="chess-puzzles"] .game-head { margin: 0 0 4px; }
   .games[data-g="chess-puzzles"] .game-head h1 { font-size: 1.5rem; }
   .games[data-g="chess-puzzles"] .game-lede { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 0 0 10px; font-size: 0.9rem; }
   .games[data-g="chess-puzzles"] .mode-switch { margin: 0 0 10px; }
@@ -726,3 +726,26 @@
 
 /* Peaklink: one more game after today's answer */
 .game-more { margin: 12px 0 0; font-weight: 600; }
+
+/* ---- The Long Diagonal: the chess pages' shared identity row (2026-12-21) ---- */
+.ld-brand { display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); border-left: 4px solid var(--gc, var(--purple)); background: var(--panel); }
+.ld-id { min-width: 0; }
+.ld-mark { margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; line-height: 1.15; letter-spacing: 0.005em; }
+.ld-tag { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
+.ld-links { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.ld-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; color: var(--ink); text-decoration: none; }
+.ld-links a:hover { background: color-mix(in oklch, var(--ink) 8%, transparent); }
+.ld-links a[aria-current="page"] { background: color-mix(in oklch, var(--gc, var(--purple)) 22%, var(--panel)); box-shadow: inset 0 -2px 0 var(--gc, var(--purple)); }
+.ld-links a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ld-links .ld-yt { color: var(--gc-text, var(--purple)); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) {
+  .ld-brand { margin: 0 0 2px; padding: 0 4px 0 10px; flex-wrap: nowrap; gap: 4px; min-height: 0; border-radius: 10px; }
+  .ld-tag { display: none; }
+  .ld-id { flex: none; }
+  .ld-mark { font-size: 0.82rem; letter-spacing: 0; white-space: nowrap; }
+  .ld-links { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .ld-links::-webkit-scrollbar { display: none; }
+  .ld-links a { min-height: 28px; padding: 0 4px; font-size: 0.76rem; white-space: nowrap; }
+  .ld-mark { line-height: 1; }
+}
+.tile-group { color: var(--gc-text, var(--purple)); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }

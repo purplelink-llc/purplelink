@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow, max-image-preview:large">
-    <title>Play Chess against Stockfish or a friend, free and in your browser</title>
+    <title>Play Chess against Stockfish or a friend, free | The Long Diagonal</title>
     <meta name="description" content="Play chess against Stockfish at eight levels from beginner to full strength, or against a friend on one device. Clocks, hints, takebacks, PGN download and a move-by-move review. No sign-up.">
     <link rel="canonical" href="https://purplelink.llc/games/chess/">
-    <meta property="og:title" content="Play Chess against Stockfish or a friend, free and in your browser">
+    <meta property="og:title" content="Play Chess against Stockfish or a friend, free | The Long Diagonal">
     <meta property="og:description" content="Play chess against Stockfish at eight levels from beginner to full strength, or against a friend on one device. Clocks, hints, takebacks, PGN download and a move-by-move review. No sign-up.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/games/chess/">
@@ -16,12 +16,12 @@
     <meta property="og:image" content="https://purplelink.llc/assets/og/games-chess.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Play Chess on Purplelink">
+    <meta property="og:image:alt" content="Play Chess against Stockfish, from The Long Diagonal on Purplelink">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Play Chess against Stockfish or a friend, free and in your browser">
+    <meta name="twitter:title" content="Play Chess against Stockfish or a friend, free | The Long Diagonal">
     <meta name="twitter:description" content="Play chess against Stockfish at eight levels from beginner to full strength, or against a friend on one device. Clocks, hints, takebacks, PGN download and a move-by-move review. No sign-up.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/games-chess.png">
-    <meta name="twitter:image:alt" content="Play Chess on Purplelink">
+    <meta name="twitter:image:alt" content="Play Chess against Stockfish, from The Long Diagonal on Purplelink">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -37,10 +37,23 @@
           ]
         },
         {
+          "@type": "Organization",
+          "@id": "https://purplelink.llc/#long-diagonal",
+          "name": "The Long Diagonal",
+          "url": "https://www.youtube.com/@LongDiagonalChess",
+          "description": "The Long Diagonal is Purplelink's chess YouTube channel: a daily puzzle Short hosted by Ines, with every move checked by Stockfish and puzzles from the Lichess database.",
+          "sameAs": [
+            "https://www.youtube.com/@LongDiagonalChess"
+          ],
+          "parentOrganization": {
+            "@id": "https://purplelink.llc/#organization"
+          }
+        },
+        {
           "@type": "WebPage",
           "@id": "https://purplelink.llc/games/chess/#webpage",
           "url": "https://purplelink.llc/games/chess/",
-          "name": "Play Chess against Stockfish or a friend, free and in your browser",
+          "name": "Play Chess against Stockfish or a friend, free | The Long Diagonal",
           "description": "Play chess against Stockfish at eight levels from beginner to full strength, or against a friend on one device. Clocks, hints, takebacks, PGN download and a move-by-move review. No sign-up.",
           "inLanguage": "en",
           "isPartOf": {
@@ -108,6 +121,12 @@
           },
           "author": {
             "@id": "https://purplelink.llc/#organization"
+          },
+          "brand": {
+            "@id": "https://purplelink.llc/#long-diagonal"
+          },
+          "creator": {
+            "@id": "https://purplelink.llc/#long-diagonal"
           }
         },
         {
@@ -211,6 +230,12 @@
             {
               "@type": "ListItem",
               "position": 3,
+              "name": "The Long Diagonal",
+              "item": "https://purplelink.llc/games/chess-puzzles/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 4,
               "name": "Play Chess",
               "item": "https://purplelink.llc/games/chess/"
             }
@@ -267,11 +292,19 @@
       </div>
     </nav>
       <div class="games-wrap cx-wrap">
+        <div class="ld-brand">
+          <div class="ld-id">
+            <p class="ld-mark">The Long Diagonal</p>
+            <p class="ld-tag">Purplelink's chess channel. A daily puzzle Short with Ines, every move checked with Stockfish.</p>
+          </div>
+          <nav class="ld-links" aria-label="The Long Diagonal chess pages">
+            <a href="/games/chess-puzzles/">Puzzles</a><a href="/games/chess/" aria-current="page">Play</a><a href="/games/chess/analysis/">Analysis</a><a class="ld-yt" href="https://www.youtube.com/@LongDiagonalChess" rel="noopener">YouTube</a>
+          </nav>
+        </div>
         <div class="game-head">
           <h1>Play Chess</h1>
         </div>
         <p class="game-lede">Play a full game against the computer at the strength you choose, or pass the device to a friend. Every game can be reviewed move by move afterwards on the analysis board.</p>
-        <p class="mode-switch" role="group" aria-label="Chess"><a class="mode-opt" href="/games/chess/" aria-current="page">Play</a><a class="mode-opt" href="/games/chess/analysis/">Analysis board</a><a class="mode-opt" href="/games/chess-puzzles/">Puzzles</a></p>
         <section class="cx-setup" id="cx-setup" aria-labelledby="cx-setup-h">
           <h2 id="cx-setup-h">New game</h2>
           <form id="cx-setup-form" class="cx-setup-form">

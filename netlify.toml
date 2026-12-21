@@ -231,6 +231,18 @@
   to = "/tools/paper-review/"
   status = 301
 
+# The Long Diagonal (chess YouTube channel, @LongDiagonalChess): /chess is shown on screen at the end of every Short.
+# 302 so the landing page can change later; tagged so analytics.js records the visit as channel "youtube".
+[[redirects]]
+  from = "/chess"
+  to = "/games/chess-puzzles/?utm_source=youtube&utm_medium=video&utm_campaign=longdiagonal&utm_content=ld-onscreen"
+  status = 302
+
+[[redirects]]
+  from = "/chess/"
+  to = "/games/chess-puzzles/?utm_source=youtube&utm_medium=video&utm_campaign=longdiagonal&utm_content=ld-onscreen"
+  status = 302
+
 # LinkedIn short links: a post can carry purplelink.llc/li/<slug>, which is easy to type on a Mac after reading on a
 # phone, and still lands tagged so analytics.js records the visit as channel "linkedin". 302, not 301, so a
 # destination can change later. One exact rule per page and no /li/* wildcard: a wildcard would redirect any
