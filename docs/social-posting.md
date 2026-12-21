@@ -39,7 +39,15 @@ pre-approval. Code: `backend/socialpost/daily/`. Run by hand with `social.py dai
    posts and tools (first added to `origin/main` within 7 days, present in the live sitemap), Purplelink YouTube videos
    (`video/howto/ledger.json`, title confirmed by YouTube's public oEmbed). An evergreen backlog fills the list: the
    most visited guides, tools and blog posts over 90 days (stats function `?days=90` `topPaths`, owner token sent as the
-   header `x-stats-token`, never in a URL), or the sitemap when the stats are down.
+   header `x-stats-token`, never in a URL), or the sitemap when the stats are down. **App pages** (since 2026-12-17)
+   join that backlog as `evergreen:app:<slug>`: every paid Mac app in the live `llms.txt` (a `### Name (macOS)` section
+   whose Pricing line gives a one-time dollar price, with a root-level page; free apps, the Suite and planned products
+   are skipped) that is also in the live sitemap. They sit outside the traffic top-N and take a fixed weight
+   (`evergreen_app_weight`, default 0.85 on the 0.5 to 1.0 evergreen scale), so they beat any page under 70% of the
+   top page's visits and lose only to the very top ones; with the 21-day repeat rule each app comes round about every
+   2 to 3 weeks. Template `From the studio: {title}`; the facts are the page's description plus one price line from
+   `llms.txt` ("It has a free 7-day trial, then $9.99 once." or "It costs $9.99 once."), which goes out alone when the
+   description does not fit (Bluesky).
 2. **Score** = importance by kind (release 1.0, guide 0.8, video 0.65, blog 0.6, tool 0.5, evergreen 0.3) x freshness
    (halves every 3 days) x learned kind and format multipliers (start at 1.0) minus 0.15 per same-kind post in the last
    7 days. The same item is not posted again on a platform within 21 days; the same kind is not picked more than 3 days in a row. The repeat rule sees every post the accounts made, not only the pipeline's: rows of `Outreach/OUTREACH-LOG.md` with status "posted", every posted queue result, and a small private `~/.purplelink/social/history-extra.json` for a post nobody logged (`[{"date": "2026-10-18", "platforms": ["linkedin"], "text": "vitae 1.4.0 launch"}]`). A release matches by product and version, a page by its URL path, a video by its id. A platform an item is blocked on is served by the next-best candidate, so each network still gets one post a day (at most 2 items a day).
@@ -78,7 +86,7 @@ approval voids it like any approval. Reddit stays manual.
 
 **Mastodon is posted as Ben.** mastodon.social bans accounts that post only AI-generated content; the profile bio
 discloses AI help, and Ben decided on 2026-10-18 to pre-approve Mastodon text written in his own voice. There is one
-template per kind (release, guide, blog, tool, video, evergreen) in first person, plain declaratives, and the gate
+template per kind (release, guide, blog, tool, video, evergreen, including app pages) in first person, plain declaratives, and the gate
 rejects Mastodon text that breaks the rules of his `benampel` writing skill: "Moreover", "Furthermore", "Notably" and
 the other AI words in that skill, "not just/not only", copula avoidance ("serves as"), participial tails
 (", highlighting ..."), rhetorical questions, semicolons and any sentence over 30 words. The remaining risk is the

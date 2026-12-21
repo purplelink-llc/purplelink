@@ -45,6 +45,7 @@ import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { bundleHasPart } from "../lib/bundles.mjs";
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
 import { stripeFetchAny } from "../lib/stripe-account.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const FILE_STORE = "lenses-files";
@@ -97,7 +98,7 @@ async function loadSession(sessionId) {
   if (!resp.ok) return { error: json(403, { error: "session_not_found", detail: "That download link is not valid for this store." }) };
   // A second app added at checkout is read from the paid line items (netlify/lib/addons.mjs), so its download unlocks too.
   const session = withAddons(await resp.json());
-  if (session.payment_status !== "paid") return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
+  if (!orderSettled(session)) return { error: json(403, { error: "not_paid", detail: "This order has not been paid." }) };
   // A fully refunded or disputed order no longer gets the file (netlify/lib/refunds.mjs).
   if (await revocationFor(session)) return { error: json(403, { error: "refunded", detail: REVOKED_DETAIL }) };
   // Lenses itself, the whole Mac Suite, or a custom bundle that names Lenses.

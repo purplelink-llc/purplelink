@@ -25,7 +25,7 @@ file is still skipped.
 Run by launchd com.benampel.claude-account-sync (WatchPaths on the folders + every 60 s).
 Usage: account_sync.py [--dry-run] [--root DIR --tasks-dir DIR]  (root/tasks-dir for tests)
 """
-import json, os, shutil, sys, tempfile
+import fcntl, json, os, shutil, sys, tempfile
 from datetime import datetime
 
 HOME = os.path.expanduser("~")
@@ -36,9 +36,10 @@ FOLDERS = [
     "b416d96d-ef9b-49ff-9688-0a06ec03cd06/05fc186f-febd-4b7a-9175-a7ad02a7be1a",
 ]
 TASKS_DIR = os.path.join(HOME, ".claude", "scheduled-tasks")
-LOG = os.path.join(HOME, ".purplelink", "task-guard", "account-sync.log")
+LOG = os.environ.get("ACCOUNT_SYNC_LOG") or os.path.join(HOME, ".purplelink", "task-guard", "account-sync.log")
 SKIP_SUFFIX = (".tmp", ".swp")
-TRASH = os.path.join(HOME, ".purplelink", "task-guard", "sync-trash")
+LOCK = os.environ.get("ACCOUNT_SYNC_LOCK") or os.path.join(HOME, ".purplelink", "task-guard", "account-sync.lock")
+TRASH = os.environ.get("ACCOUNT_SYNC_TRASH") or os.path.join(HOME, ".purplelink", "task-guard", "sync-trash")
 
 
 _last = None
@@ -71,38 +72,58 @@ def files_under(d):
     return out
 
 
-def valid_json(path):
-    if not path.endswith((".json", ".idx")):
+def valid_bytes(rel, data):
+    """Only well-formed files spread. A task list must also have the right shape: a list of objects,
+    each with a unique string id (2026-12-18: {"scheduledTasks":[{}]} used to overwrite every copy)."""
+    if not rel.endswith((".json", ".idx")):
         return True
     try:
-        with open(path) as f:
-            json.load(f)
-        return True
+        obj = json.loads(data)
     except Exception:
         return False
+    if os.path.basename(rel) == "scheduled-tasks.json":
+        return ids_of(obj) is not None
+    return True
+
+
+def ids_of(obj):
+    if not isinstance(obj, dict):
+        return None
+    tasks = obj.get("scheduledTasks", [])
+    if not isinstance(tasks, list):
+        return None
+    ids = [t.get("id") if isinstance(t, dict) else None for t in tasks]
+    if any(not isinstance(i, str) or not i for i in ids) or len(set(ids)) != len(ids):
+        return None
+    return set(ids)
 
 
 def task_ids(path):
     try:
-        return {t["id"] for t in json.load(open(path)).get("scheduledTasks", [])}
+        return ids_of(json.load(open(path)))
     except Exception:
         return None
 
 
-def lost_tasks(newer, older, tasks_dir):
-    a, b = task_ids(newer), task_ids(older)
+def lost_tasks(newer, older, tasks_dir, newer_ids=None):
+    a, b = (newer_ids if newer_ids is not None else task_ids(newer)), task_ids(older)
     if a is None or b is None:
         return set()
     return {t for t in b - a if os.path.exists(os.path.join(tasks_dir, t, "SKILL.md"))}
 
 
-def copy_atomic(src, dst):
+def copy_atomic(src, dst, data=None, st=None):
+    """Write `data` (the bytes that were validated) to dst atomically, with src's mtime."""
     os.makedirs(os.path.dirname(dst), mode=0o700, exist_ok=True)
-    st = os.stat(src)
+    st = st or os.stat(src)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(dst), prefix=".sync-", suffix=".tmp")
-    os.close(fd)
     try:
-        shutil.copyfile(src, tmp)
+        if data is None:
+            os.close(fd)
+            shutil.copyfile(src, tmp)
+        else:
+            with os.fdopen(fd, "wb") as f:
+                f.write(data)
         os.chmod(tmp, 0o600)
         os.utime(tmp, ns=(st.st_atime_ns, st.st_mtime_ns))
         os.replace(tmp, dst)
@@ -140,6 +161,12 @@ def repair_symlink(path, root, dry=False):
 def run(root, tasks_dir, dry=False):
     dirs = [os.path.join(root, f) for f in FOLDERS]
     for d in dirs:
+        # A repair that stopped between unlinking the symlink and renaming the copy into place.
+        tmp = d + ".repair-tmp"
+        if not dry and not os.path.lexists(d) and os.path.isdir(tmp) and not os.path.islink(tmp):
+            os.rename(tmp, d)
+            log(f"finished an interrupted repair of {os.path.relpath(d, root)}")
+    for d in dirs:
         for p in (os.path.dirname(d), d):
             if os.path.islink(p):
                 try:
@@ -170,22 +197,42 @@ def run(root, tasks_dir, dry=False):
             continue
         best = max(range(len(dirs)), key=lambda i: listing[i].get(rel, -1))
         src = os.path.join(dirs[best], rel)
-        if not valid_json(src):
+        try:
+            st = os.stat(src)
+            with open(src, "rb") as f:
+                data = f.read()
+        except OSError:
             continue
+        if st.st_mtime_ns != listing[best][rel]:
+            continue        # changed since the scan: next run
+        if not valid_bytes(rel, data):
+            if rel.endswith("scheduled-tasks.json"):
+                blocked += 1
+                log(f"BLOCKED spreading {FOLDERS[best][:8]} task list: it is malformed")
+            continue
+        src_ids = None
+        if rel.endswith("scheduled-tasks.json"):
+            src_ids = ids_of(json.loads(data))
         for i, d in enumerate(dirs):
             if i == best or listing[i].get(rel, -1) >= listing[best][rel]:
                 continue
             dst = os.path.join(d, rel)
             if rel == "scheduled-tasks.json" and os.path.exists(dst):
-                lost = lost_tasks(src, dst, tasks_dir)
+                lost = lost_tasks(src, dst, tasks_dir, newer_ids=src_ids)
                 if lost:
                     blocked += 1
                     log(f"BLOCKED spreading {FOLDERS[best][:8]} task list to {FOLDERS[i][:8]}: it lacks {sorted(lost)}")
                     continue
+            try:
+                now_ns = os.stat(dst).st_mtime_ns
+            except FileNotFoundError:
+                now_ns = -1
+            if now_ns != listing[i].get(rel, -1):
+                continue    # the app wrote this copy since the scan: never overwrite it with an older file
             if dry:
                 print(f"would copy {rel}: {FOLDERS[best][:8]} -> {FOLDERS[i][:8]}")
             else:
-                copy_atomic(src, dst)
+                copy_atomic(src, dst, data=data, st=st)
             copied += 1
     if copied:
         log(f"synced {copied} file copies, blocked {blocked}{' (dry run)' if dry else ''}")
@@ -196,4 +243,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     root = a[a.index("--root") + 1] if "--root" in a else ROOT
     tdir = a[a.index("--tasks-dir") + 1] if "--tasks-dir" in a else TASKS_DIR
-    sys.exit(run(root, tdir, dry="--dry-run" in a))
+    # One run at a time: launchd and claude-switch.sh both run this.
+    os.makedirs(os.path.dirname(LOCK), exist_ok=True)
+    with open(LOCK, "a") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        sys.exit(run(root, tdir, dry="--dry-run" in a))

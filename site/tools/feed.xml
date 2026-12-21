@@ -5,8 +5,29 @@
   <link href="https://purplelink.llc/tools/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/tools/"/>
   <id>https://purplelink.llc/tools/</id>
-  <updated>2026-12-12T12:00:00Z</updated>
+  <updated>2026-12-17T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>AR Glasses Text Test</title>
+    <link href="https://purplelink.llc/tools/ar-glasses-text-test/"/>
+    <id>https://purplelink.llc/tools/ar-glasses-text-test/</id>
+    <updated>2026-12-17T12:00:00Z</updated>
+    <summary>A full-screen test page for judging text clarity on XREAL, VITURE or RayNeo glasses used as a Mac display: text sizes and weights, contrast steps, one-pixel lines and edge markers, on black or other backgrounds. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Stock Keyword Checker</title>
+    <link href="https://purplelink.llc/tools/stock-keyword-checker/"/>
+    <id>https://purplelink.llc/tools/stock-keyword-checker/</id>
+    <updated>2026-12-17T12:00:00Z</updated>
+    <summary>Paste a stock photo title and keywords and see what Adobe Stock or Shutterstock states and what this page only suspects: count, title length, repeats, plurals, order and symbols. Nothing is uploaded.</summary>
+  </entry>
+  <entry>
+    <title>Keyboard Sound Test</title>
+    <link href="https://purplelink.llc/tools/keyboard-sound-test/"/>
+    <id>https://purplelink.llc/tools/keyboard-sound-test/</id>
+    <updated>2026-12-17T12:00:00Z</updated>
+    <summary>Type in a box and hear four keyboard sounds (clicky, tactile, linear, soft) made in your browser. Sound is off until you turn it on, and nothing you type is stored.</summary>
+  </entry>
   <entry>
     <title>Wording Review</title>
     <link href="https://purplelink.llc/tools/wording-review/"/>

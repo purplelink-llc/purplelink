@@ -96,9 +96,7 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/ja/moderntex/",
             "category": "買い切り、今後のアップデートはすべて込み",
-            "seller": {
-              "@id": "https://purplelink.llc/#organization"
-            },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": {
               "@type": "MerchantReturnPolicy",
               "applicableCountry": "US",
@@ -108,12 +106,8 @@
               "refundType": "https://schema.org/FullRefund"
             }
           },
-          "publisher": {
-            "@id": "https://purplelink.llc/#organization"
-          },
-          "creator": {
-            "@id": "https://purplelink.llc/about/#person"
-          }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -284,7 +278,7 @@
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">ModernTex を購入（19.99ドル）</button>
         </div>
         <p class="buy-assurance">購入から14日以内にメールをいただければ返金します。アップデートはずっと無料です。決済画面には、お住まいの地域の通貨で価格が表示されます。</p>
-        <p class="buy-suite"><a href="/suite/">Mac Suite</a>（英語のページ）もあります。ModernTex、Outbound Veil、Legroom、Keyfeel、Tapefolio、Panely、Summonly、Née、Lenses、ModernPaper と Vitae Plus（買い切り）がセットで 99.99ドル。</p>
+        <p class="buy-suite"><a href="/suite/">Mac Suite</a>（英語のページ）もあります。ModernTex、Outbound Veil、Legroom、Keyfeel、Tapefolio、Panely、Summonly、Née、Lenses、ModernPaper と Vitae（買い切り）がセットで 99.99ドル。</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <details class="hero-fine">
           <summary>体験版、ライセンス、返金、動作環境</summary>
@@ -435,7 +429,7 @@ l.42 As shown by <span class="fix-bad">\citeauthr</span>
         </div>
         <div class="feature-item">
           <h3>画面は日本語でも表示、データは Mac の中</h3>
-          <p>アプリの画面は日本語で表示できます（ベータ版）。原稿は Mac 上で編集とコンパイルを行い、クラウド同期はなく、原稿がアップロードされることもありません。試用版は匿名のカウントを 2 種類だけ送信します（<a href="/privacy/#moderntex-trial-counts">プライバシーポリシー</a>を参照）。任意の AI 機能は、Apple シリコンの Mac（macOS 26 以降）上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動き、同意を確認してから使います。</p>
+          <p>アプリの画面は日本語で表示できます（ベータ版）。原稿は Mac 上で編集とコンパイルを行い、クラウド同期はなく、原稿がアップロードされることもありません。試用版は匿名のカウントをいくつか送信します（<a href="/privacy/#app-trial-counts">プライバシーポリシー</a>を参照）。任意の AI 機能は、Apple シリコンの Mac（macOS 26 以降）上の Apple Intelligence か、ご自身の Claude または OpenAI のアカウントで動き、同意を確認してから使います。</p>
         </div>
       </div>
     </section>

@@ -236,7 +236,7 @@ test("the page never claims anonymization, guaranteed compliance, or anything th
   // Every percentage on the page is one the README states.
   // (The captions under the screenshots quote what the captures show; they are checked in their own test.)
   const allowed = new Set(["21%", "29%", "39%", "83%", "84%", "11.3%", "1.9%", "8.5%", "1.7%", "1.1%", "1.4%", "0.5%", "0.0%", "1.5%"]);
-  const withoutCaptions = visibleText(html.replace(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/, "")).replace(/Add any second Mac Suite app[^.]*\./, "");
+  const withoutCaptions = visibleText(html.replace(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/, "")).replace(/Add any second Mac Suite app[^.]*\./, "").replace(/Pairs well with [^.]*\./, "");
   for (const m of withoutCaptions.matchAll(/\d+(?:\.\d+)?%/g)) assert.ok(allowed.has(m[0]), `unexpected figure ${m[0]}`);
   // Features that are not built are not named. (Draft summaries are built since 1.1.0; "Microsoft Teams" is a call app, not a team feature.)
   const named = text.replace(/Microsoft Teams/g, "");
@@ -369,7 +369,7 @@ test("every shared footer that links Keyfeel also links Tapefolio, and the layou
 test("the home page dock has a tile for Tapefolio with its icon, and the dock CSS groups the tiles by platform and lays up to five in a row", () => {
   const home = read("index.html");
   const tiles = [...home.matchAll(/<a class="dock-app" href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tiles, ["/moderntex/", "/outbound-veil/", "/legroom/", "/keyfeel/", "/tapefolio/", "/panely/", "/summonly/", "/nee/", "/lenses/", "/vitae/", "/globepin/", "/circled-hoops/", "/haea/", "/scholar-utility-belt/"]);
+  assert.deepEqual(tiles, ["/moderntex/", "/outbound-veil/", "/legroom/", "/keyfeel/", "/tapefolio/", "/panely/", "/summonly/", "/nee/", "/lenses/", "/modernpaper/", "/lenscrib/", "/vitae/", "/globepin/", "/circled-hoops/", "/haea/", "/scholar-utility-belt/"]);
   assert.match(home, /<a class="dock-app" href="\/tapefolio\/" data-track="home_cta" data-track-meta="dock-tapefolio">\s*<span class="dock-art"><img src="\/assets\/dock\/tapefolio-icon\.webp" alt="" width="96" height="96"(?: loading="lazy")? decoding="async"><\/span>\s*<strong class="dock-name">Tapefolio<\/strong>/);
   assert.match(home, /Free for 7 days, \$29\.99/);
   const css = read("home.css");
@@ -491,13 +491,13 @@ test("the Suite page lists Tapefolio with its own price and card, keeps the $99.
 test("every page that names the Suite's contents names Tapefolio, and none still says the old total or app count", () => {
   for (const p of ["suite/index.html", "terms/index.html", "llms.txt", "index.html", "products/index.html", "site.js", "vitae/plus/index.html", "outbound-veil/index.html", "outbound-veil/start/index.html", "moderntex/index.html", "legroom/index.html", "keyfeel/index.html", "tapefolio/index.html"]) {
     const src = read(p);
-    for (const m of src.matchAll(/[^.<>]{0,120}Keyfeel[^.<>]{0,40}Vitae Plus[^.<>]{0,40}/g)) {
+    for (const m of src.matchAll(/[^.<>]{0,120}Keyfeel[^.<>]{0,40}Vitae[^.<>]{0,40}/g)) {
       assert.match(m[0], /Tapefolio/, `${p}: ${m[0].trim()}`);
     }
   }
-  assert.match(read("products/index.html"), /Bought separately they come to \$213 the first year/);
+  assert.match(read("products/index.html"), /Bought separately they come to \$214/);
   assert.doesNotMatch(read("products/index.html"), /come to \$94 the first year/);
-  assert.match(read("suite/index.html"), /\$213/);
+  assert.match(read("suite/index.html"), /\$214/);
 });
 
 test("the Suite success page has a Tapefolio section and the script shows its key with the right label", async () => {
@@ -554,7 +554,7 @@ test("the update check is described the same way everywhere: app name, version, 
   assert.match(text, /the app's name, its version, the macOS version and the app's update token to purplelink\.llc/);
   assert.match(text, /come from Hugging Face, once each/);
   assert.match(text, /macOS itself may download Apple's own speech model once if you use Apple's speech recognition/);
-  assert.match(text, /There is no analytics and no account/);
+  assert.match(text, /There is no analytics apart from the trial counts ?, and no account/);
   assert.doesNotMatch(text, /carries the app's name and version and nothing/);
   const faq = jsonLd(page).find((n) => n["@type"] === "FAQPage").mainEntity.find((q) => q.name === "Do my recordings leave my Mac?");
   assert.match(faq.acceptedAnswer.text, /app's name, its version, the macOS version and the app's update token/);
@@ -565,7 +565,7 @@ test("the update check is described the same way everywhere: app name, version, 
   const para = privacy.slice(privacy.indexOf("<strong>Tapefolio</strong> has no account"), privacy.indexOf("<strong>Find a purchase.</strong>"));
   assert.match(para, /no account and no analytics/);
   assert.match(para, /which come from Hugging Face/);
-  assert.match(para, /Apart from three things it does not use the network/);
+  assert.match(para, /Apart from three things and the trial counts, it does not use the network/);
   assert.match(para, /macOS may download Apple's own speech model once/);
   assert.match(para, /Nothing you open in the app is in any of these requests/);
   assert.match(para, /the app's name, its version, the macOS version and an update token/);

@@ -154,8 +154,9 @@
     Cache-Control = "public, max-age=31536000, immutable"
 
 # /games/ scripts and styles carry ?v=<hash> stamps like the tools above. The puzzle data
-# files are not stamped (a new horoscope week replaces stars.json in place), so they get a
-# short cache.
+# files are not stamped. They are written far ahead (word games about two years, the chess pool
+# and the daily chess file whole), so a day's cache is safe; stale-while-revalidate covers the
+# week after (games review 2026-12-21; was max-age=300, must-revalidate).
 [[headers]]
   for = "/games/*.css"
   [headers.values]
@@ -169,7 +170,20 @@
 [[headers]]
   for = "/games/data/*"
   [headers.values]
-    Cache-Control = "public, max-age=300, must-revalidate"
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+# Buy pages (ModernTex is the only one with its own; add each app's here when it gets one): the Mac app opens /<app>/buy/?tid=<trial id>. The page removes the id from the address bar at once
+# (site/tid-strip.js); same-origin also keeps the page's address out of any outbound Referer. This block follows the /* one,
+# and the last matching block wins for a header key, so it must stay below it.
+[[headers]]
+  for = "/moderntex/buy/*"
+  [headers.values]
+    Referrer-Policy = "same-origin"
+
+[[headers]]
+  for = "/moderntex/buy"
+  [headers.values]
+    Referrer-Policy = "same-origin"
 
 [[headers]]
   for = "/sitemap.xml"
@@ -229,6 +243,18 @@
   from = "/grant-review/*"
   to = "/tools/paper-review/"
   status = 301
+
+# The Long Diagonal (chess YouTube channel, @LongDiagonalChess): /chess is shown on screen at the end of every Short.
+# 302 so the landing page can change later; tagged so analytics.js records the visit as channel "youtube".
+[[redirects]]
+  from = "/chess"
+  to = "/games/chess-puzzles/?utm_source=youtube&utm_medium=video&utm_campaign=longdiagonal&utm_content=ld-onscreen"
+  status = 302
+
+[[redirects]]
+  from = "/chess/"
+  to = "/games/chess-puzzles/?utm_source=youtube&utm_medium=video&utm_campaign=longdiagonal&utm_content=ld-onscreen"
+  status = 302
 
 # LinkedIn short links: a post can carry purplelink.llc/li/<slug>, which is easy to type on a Mac after reading on a
 # phone, and still lands tagged so analytics.js records the visit as channel "linkedin". 302, not 301, so a
@@ -984,6 +1010,16 @@
 
 [[redirects]]
   from = "/games/riverlink"
+  to = "/games/"
+  status = 301
+
+[[redirects]]
+  from = "/games/crossword/*"
+  to = "/games/"
+  status = 301
+
+[[redirects]]
+  from = "/games/crossword"
   to = "/games/"
   status = 301
 

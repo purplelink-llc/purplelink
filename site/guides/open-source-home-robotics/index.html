@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>Open-source home robotics: a step-by-step guide (2026)</title>
+    <meta name="description" content="Start home robotics with open parts: SO-101 arm ($229.88 in parts), LeRobot, training ACT and SmolVLA, open VLA models, Mac support, Home Assistant and safety. Checked weekly.">
+    <link rel="canonical" href="https://purplelink.llc/guides/open-source-home-robotics/">
+    <meta property="og:title" content="Open-source home robotics: a step-by-step guide (2026)">
+    <meta property="og:description" content="Start home robotics with open parts: SO-101 arm ($229.88 in parts), LeRobot, training ACT and SmolVLA, open VLA models, Mac support, Home Assistant and safety. Checked weekly.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/open-source-home-robotics/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-open-source-home-robotics.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Open-source home robotics: a step-by-step guide (2026)">
+    <meta name="twitter:description" content="Start home robotics with open parts: SO-101 arm ($229.88 in parts), LeRobot, training ACT and SmolVLA, open VLA models, Mac support, Home Assistant and safety. Checked weekly.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-open-source-home-robotics.jpg">
+    <meta name="twitter:image:alt" content="Open-source home robotics, a step-by-step guide">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "Open-source home robotics: a step-by-step guide (2026)",
+      "description": "A living, step-by-step guide to home robotics with open-source parts and software: where to start by budget, safety, arm kits and printed parts, Mac support, LeRobot training, open VLA models, datasets, off-the-shelf robots, Home Assistant and a glossary. Every source dated and re-checked weekly.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "image": "https://purplelink.llc/assets/og/cards/guides-open-source-home-robotics.jpg",
+      "mainEntityOfPage": "https://purplelink.llc/guides/open-source-home-robotics/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Open-source home robotics",
+          "item": "https://purplelink.llc/guides/open-source-home-robotics/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#19141d">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the cheapest way to start home robotics?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Simulation costs nothing: MuJoCo has native Apple silicon builds, and MuJoCo Playground includes an SO-101 task. For real hardware, the SO-101 repository's parts list comes to $229.88 for a leader and follower arm pair (read December 18, 2026). Add two USB cameras and filament if you print the parts yourself."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I train a robot policy on a Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, for small policies such as ACT. LeRobot's install page says MPS acceleration on Apple silicon needs macOS 15 or later. Its hardware guide estimates about 6 to 14 hours to train ACT for 5 epochs on about 50 episodes on an M1 to M3 Max. The documented recipes for SmolVLA and larger models use NVIDIA GPUs, which you can rent by the hour."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do SO-101 parts fit on a Bambu Lab P2S?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. The P2S build volume is 256 by 256 by 256 mm, and the SO-101 repository lays out its print files for 220 by 220 mm and 205 by 250 mm beds. The repository recommends PLA+, 0.2 mm layers and 15% infill. Servos, servo boards, power supplies and screws must be bought."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How many demonstrations do I need to train a robot arm?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "LeRobot's guide recommends at least 50 episodes, with 10 episodes for each position of the object. Its SmolVLA page says 25 episodes were not enough in its own test. Keep the cameras fixed and record smooth, consistent motions."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which open vision-language-action models can I fine-tune at home?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "SmolVLA (450 million parameters, Apache-2.0) peaks at about 10 to 16 GB of GPU memory in training according to LeRobot's hardware guide. pi0 and pi0.5 need over 22.5 GB for LoRA fine-tuning according to openpi. GR00T N1.7 asks for 40 GB. Start with ACT, then compare a VLA on the same task."
+      }
+    }
+  ]
+}
+</script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6407975157274256" crossorigin="anonymous"></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">Living guide</p>
+        <h1 class="post-title">Open-source home robotics: a step-by-step guide</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-18">December 18, 2026</time> · Checked every week</p>
+        <p class="post-lede">Start with one SO-101 arm pair. The parts list in its repository comes to $229.88 for a leader and a follower, and every printed part fits a 256 mm printer bed. Then use LeRobot to calibrate it, drive it by hand, record about 50 demonstrations and train a small policy. Bigger open models, mobile bases and Home Assistant come after that first arm works.</p>
+      </div>
+
+      <article class="post-body">
+        <p>This guide collects the open-source parts, software, models and data you need to build a robot at home, in the order you need them. Facts come from each project's own repository, documentation or store page where one exists. Retailer prices are named as retailer prices, and each figure carries the date I read it. Every week a script re-reads the tracked sources and checks every link, and I review what it finds before the page changes. The log below records each change. I have not built these robots myself, so the page reports what the sources say.</p>
+
+        <section class="guide-changelog" id="what-changed" aria-labelledby="what-changed-h">
+          <h2 id="what-changed-h">What changed</h2>
+          <!-- changelog:start -->
+          <ul>
+            <li><strong>December 18, 2026, folding.</strong> Added a worked example on towel folding with two SO-101 arms, with success rates for seven policies computed from the ArmnetBench dataset.</li>
+            <li><strong>December 18, 2026, links.</strong> The printing section now links to a new guide on 3D printing parts for home robots.</li>
+            <li><strong>December 18, 2026, update.</strong> The Unitree Go2 row now says which models allow your own code: Unitree's comparison table shows none for the AIR and PRO and full support for the EDU. Added photos of the SO-101, LeKiwi and a wrist camera mount from their repositories, two drawn diagrams, and plainer wording throughout.</li>
+          <li><strong>December 18, 2026.</strong> First version. Since mid-2026, ROS 2 Kilted Kaiju reached end of life (November 30), Hello Robot replaced Stretch 3 with Stretch 4, NVIDIA's developer FAQ raised the Jetson Orin Nano Super kit to $399, and LeRobot reached version 0.7.1 (December 10).</li>
+          </ul>
+          <!-- changelog:end -->
+        </section>
+
+        <nav class="page-toc" aria-labelledby="toc-heading">
+          <h2 id="toc-heading">On this page</h2>
+          <ol>
+            <li><a href="#start">Where to start, by budget and goal</a></li>
+            <li><a href="#safety">Safety before you buy anything</a></li>
+            <li><a href="#hardware">Hardware: arms, bases, cameras and compute</a></li>
+            <li><a href="#printing">What prints on a Bambu P2S and what you buy</a></li>
+            <li><a href="#mac">What works on a Mac</a></li>
+            <li><a href="#software">Software stack</a></li>
+            <li><a href="#train">How to train your first policy, step by step</a></li>
+            <li><a href="#models">Open models, from ACT to vision-language-action</a></li>
+            <li><a href="#data">Datasets and sim-to-real</a></li>
+            <li><a href="#folding">Worked example: a towel-folding robot</a></li>
+            <li><a href="#off-the-shelf">Robots you can buy that are open or hackable</a></li>
+            <li><a href="#integrations">Home Assistant, voice and LLM control</a></li>
+            <li><a href="#troubleshooting">Common problems</a></li>
+            <li><a href="#glossary">Glossary</a></li>
+            <li><a href="#last-checked">Last checked</a></li>
+          </ol>
+        </nav>
+
+        <h2 id="start">Where to start, by budget and goal</h2>
+        <p>Pick one path and finish its first milestone before you buy for the next. For the arm path, the milestone is an arm clamped to a table that picks up a light 2 to 3 cm block from marked starting spots and drops it in a marked bin within 30 seconds. Write down how many of 20 tries succeed. Every path below runs on open software, and the costs are parts prices read on December 18, 2026, before tax and shipping.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Four starting paths, prices read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Path</th><th class="u-th" scope="col">Parts cost</th><th class="u-th" scope="col">First milestone</th><th class="u-th" scope="col">Best for</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong>Simulation only</strong></td><td class="u-cell">$0</td><td class="u-cell">Train a policy in MuJoCo or a LeRobot sim task</td><td class="u-cell">Learning before buying</td></tr>
+              <tr><td class="u-cell"><strong>One arm pair (SO-101)</strong></td><td class="u-cell">$229.88 in repo parts, plus cameras and filament</td><td class="u-cell">Pick and place one object</td><td class="u-cell">Most people; the path this guide follows</td></tr>
+              <tr><td class="u-cell"><strong>Arm on wheels (LeKiwi, XLeRobot)</strong></td><td class="u-cell">About $482 to $660 in repo parts</td><td class="u-cell">Drive to an object and pick it up within the arm's reach</td><td class="u-cell">After the arm works</td></tr>
+              <tr><td class="u-cell"><strong>Bought robot</strong></td><td class="u-cell">$399 (Reachy Mini Lite) to $29,950 (Stretch 4)</td><td class="u-cell">Run the vendor's examples, then your own code</td><td class="u-cell">No printer, or a specific form</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The SO-101 path suits a reader with a Bambu Lab P2S and a Mac. The printer makes every structural part, and the Mac runs LeRobot and can train ACT, the usual first policy. The larger models' documented recipes use NVIDIA GPUs (CUDA), which you can rent by the hour. The rest of this guide follows that path and notes where the others differ.</p>
+        <p>You can also skip learning at first. LeRobot records and replays motions, and its Python API sends position commands to the arm. A scripted pick at a fixed spot teaches calibration, joint limits and camera placement, which every later step depends on.</p>
+
+        <h2 id="safety">Safety before you buy anything</h2>
+        <p>A hobby arm is small, but its servos do not know where your fingers are. Read the safety notes before you order parts, again before first power-up, and again before you let a trained policy move the arm on its own.</p>
+        <figure class="post-figure">
+          <img src="/assets/guides/robotics/safe-desk-setup.webp" width="1672" height="840" loading="lazy" alt="Top-down diagram of a desk. A robot arm is clamped to the left edge, a dashed work area in front of it holds a block on a marked X and a bin, an overhead camera on a stand looks down on the area, and a power strip with a switch sits outside the work area at the front right of the desk.">
+          <figcaption>A desk laid out for a first arm: the arm clamped down, its work area marked, and the power switch outside the arm's reach but within yours. Illustration made with ChatGPT image generation.</figcaption>
+        </figure>
+        <ul>
+          <li><strong>Match the power supply to the motors.</strong> The SO-101 repository's parts list uses 7.4 V STS3215 servos with a 5 V supply. It says the optional 12 V follower servos need a 12 V supply of at least 5 A instead. Never connect a 12 V supply to the 7.4 V servos, and check the label on every servo and supply before you plug anything in.</li>
+          <li><strong>Configure motors one at a time.</strong> LeRobot's SO-101 page has you connect each motor to the board on its own, before the motors are chained, while it writes that motor's ID. Unplug the power supply before you change cables.</li>
+          <li><strong>Limit how far a command can move a joint.</strong> The SO-101 follower's LeRobot configuration has <code>max_relative_target</code>, which caps how far a motor may move toward a new target in one step. It is off by default (<code>None</code>). It limits the size of each commanded jump. However, it does not limit the force or speed of a collision, so treat it as one layer of protection. With LeRobot's default settings the five arm joints are measured in degrees and the gripper in percent of its range, so <code>--robot.max_relative_target=5.0</code> lets each joint move at most 5 degrees per step (150 degrees a second at 30 steps a second). Every command in the training steps below that moves the follower sets it. Lower it if first moves look fast.</li>
+          <li><strong>Keep a hand on the off switch, and know what it does.</strong> Put the servo power supply on a switched strip within reach and test it before each session. Cutting power makes the arm go limp, so it drops whatever it holds and can fall, which is why you start with light objects and the arm close to the table. Hello Robot's own safety guide says its runstop button is not an industrial emergency stop, and a power strip is not one either.</li>
+          <li><strong>Clamp the arm and clear the space.</strong> Pollen Robotics asks for 1 m of clear space around Reachy 2. A smaller arm needs less room. Keep anything you do not want hit out of its reach.</li>
+          <li><strong>Keep children and pets out of reach.</strong> Hello Robot says people and animals near its robot must be closely supervised at all times. Unitree says its robots are not toys and not for anyone under 18. A dog can jump on the table faster than you can reach the switch, so keep pets and children out of the room during replay and rollout (the robot running recorded or learned motions on its own).</li>
+          <li><strong>Charge batteries where a fire cannot spread.</strong> Mobile bases run on lithium batteries. The Scottish Fire and Rescue Service advises against charging overnight or while you are out, and says to stop using a battery that is swollen, hot or smells.</li>
+          <li><strong>Treat cameras and microphones as household data.</strong> <code>lerobot-record</code> uploads datasets to the Hugging Face Hub by default. Pass <code>--dataset.push_to_hub=false</code> or make the dataset private when your home is in the frame.</li>
+        </ul>
+        <p>The ISO standards for robots (ISO 10218-1 and -2 from 2025 for industrial robots, ISO/TS 15066 for collaborative robots and ISO 13482 for personal care robots) are design references for companies. A hobby robot built with this checklist is not compliant with any of them.</p>
+
+        <h2 id="hardware">Hardware: arms, bases, cameras and compute</h2>
+        <h3>Open arm kits</h3>
+        <p>A leader-follower pair is the standard hobby setup. You move the leader arm by hand, the follower copies it, and LeRobot records both arms and the cameras as one demonstration (an episode). The policy you train later replaces your hand on the leader.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Open arm kits, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Arm</th><th class="u-th" scope="col">Parts cost</th><th class="u-th" scope="col">Motors</th><th class="u-th" scope="col">Licence</th><th class="u-th" scope="col">In LeRobot</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-101</a></strong></td><td class="u-cell">$229.88 pair, $121.94 follower (repo list)</td><td class="u-cell">Feetech STS3215</td><td class="u-cell">Apache-2.0</td><td class="u-cell">Yes, the flagship arm</td></tr>
+              <tr><td class="u-cell"><strong>SO-100</strong></td><td class="u-cell">Same repository</td><td class="u-cell">Feetech STS3215</td><td class="u-cell">Apache-2.0</td><td class="u-cell">Yes, superseded by SO-101</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/jess-moss/koch-v1-1" rel="noopener">Koch v1.1</a></strong></td><td class="u-cell">$199 leader, $278 follower (repo)</td><td class="u-cell">Dynamixel XL330 and XL430</td><td class="u-cell">Apache-2.0</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://huggingface.co/docs/lerobot/omx" rel="noopener">ROBOTIS OMX</a></strong></td><td class="u-cell">Not read</td><td class="u-cell">Dynamixel</td><td class="u-cell">Not read</td><td class="u-cell">Yes, ships preconfigured</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/enactic/openarm" rel="noopener">OpenArm</a></strong></td><td class="u-cell">Not read</td><td class="u-cell">Not read</td><td class="u-cell">Apache-2.0</td><td class="u-cell">Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The SO-101 is the one to start with. LeRobot's documentation calls it its flagship low-cost arm, and it improves on the SO-100 with easier assembly and better wiring. Its follower uses six STS3215 servos geared 1:345. The leader mixes three gear ratios (1:191, 1:345 and 1:147) so it moves freely by hand. The repository's parts list totals $229.88 for the pair. Seeed Studio, one of the vendors the repository lists, showed kit variants from $189 (motors and boards only, you print the rest) to $299 (assembled, with a camera), and its headline price on the same page read $249.90.</p>
+        <figure class="post-figure">
+          <img src="/assets/guides/robotics/so101_pair.webp" width="1600" height="600" loading="lazy" alt="Two assembled SO-101 arms on a white table. Left, the leader arm with a pistol-grip handle and trigger. Right, the follower arm with a two-finger gripper.">
+          <figcaption>The SO-101 leader (left, with the handle you hold) and follower (right). Photos: TheRobotStudio, <a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100 repository</a>, Apache-2.0.</figcaption>
+        </figure>
+        <p>Do not order twelve identical servos, because the leader needs the mixed gears.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>SO-101 leader and follower parts list, from the SO-ARM100 README, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Part</th><th class="u-th" scope="col">Quantity</th><th class="u-th" scope="col">Unit cost</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell">STS3215 servo 7.4 V, 1:345 (C001)</td><td class="u-cell">7</td><td class="u-cell">$13.89</td></tr>
+              <tr><td class="u-cell">STS3215 servo 7.4 V, 1:191 (C044)</td><td class="u-cell">2</td><td class="u-cell">$13.89</td></tr>
+              <tr><td class="u-cell">STS3215 servo 7.4 V, 1:147 (C046)</td><td class="u-cell">3</td><td class="u-cell">$13.89</td></tr>
+              <tr><td class="u-cell">Motor control board</td><td class="u-cell">2</td><td class="u-cell">$10.60</td></tr>
+              <tr><td class="u-cell">USB-C cables, 2-pack</td><td class="u-cell">1</td><td class="u-cell">$7</td></tr>
+              <tr><td class="u-cell">Power supply</td><td class="u-cell">2</td><td class="u-cell">$10</td></tr>
+              <tr><td class="u-cell">Table clamps, 4-pack</td><td class="u-cell">1</td><td class="u-cell">$9</td></tr>
+              <tr><td class="u-cell">Screwdriver set</td><td class="u-cell">1</td><td class="u-cell">$6</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The follower takes six of the 1:345 servos. The leader takes one 1:345, two 1:191 and three 1:147, and the README links a six-servo leader bundle. LeRobot's SO-101 page maps them: shoulder pan 1:191, shoulder lift 1:345, elbow 1:191, and wrist flex, wrist roll and gripper 1:147. Label each leader servo with its joint before motor setup. The two power supplies in the list are 5 V adapters with a 5.5 × 2.1 mm barrel plug (the README links the exact one). Seeed's servo kit ships 5 V 3 A and 12 V 2 A supplies. The list has no screws, but the assembly steps use M2×6 mm and M3×6 mm screws, so check what came with your servos before you start. The list has no cameras and no filament. Two USB webcams at the $12.98 the LeKiwi list uses bring the pair to about $256 before filament, tax and shipping.</p>
+        <p>Koch v1.1 costs more and uses Dynamixel servos, which some builders prefer for their software tools. It was the community arm before the SO-100 and is still supported.</p>
+
+        <h3>Mobile bases and humanoid kits</h3>
+        <ul>
+          <li><strong><a href="https://github.com/SIGRobotics-UIUC/LeKiwi" rel="noopener">LeKiwi</a>.</strong> LeKiwi is a three-wheel base on omni wheels (wheels with side rollers, so the base can drive sideways) that carries an SO-101 follower, a Raspberry Pi 5 and two USB cameras. Its parts list totals $482 for the 12 V version and $499 for the 5 V version, excluding printing, and includes a leader and follower arm. The list prices the Pi 5 4GB at $60, and Raspberry Pi now lists it at $110 (see compute below), so expect about $50 more than the totals. Its licence is Apache-2.0.</li>
+          <li><strong><a href="https://github.com/Vector-Wangel/XLeRobot" rel="noopener">XLeRobot</a>.</strong> XLeRobot puts two SO-101 follower arms on an IKEA RASKOG cart with a power station. The README gives about $660 for the basic build, excluding printing. Its licence is Apache-2.0.</li>
+          <li><strong><a href="https://github.com/TheRobotStudio/HOPEJr" rel="noopener">HopeJR</a>.</strong> HopeJR is an open humanoid arm and hand with an exoskeleton for teleoperation (controlling the robot by moving your own body). LeRobot's page calls its recording and training support experimental. I found no cost or licence on the README.</li>
+          <li><strong><a href="https://www.pollen-robotics.com/reachy-mini/" rel="noopener">Reachy Mini</a>.</strong> Reachy Mini is a desktop head with expressive motion and no arm. The Lite costs $399 and runs from your computer over USB, and the Wireless costs $499 with a Raspberry Pi CM4 and battery inside. Its code is Apache-2.0, and its README puts the hardware design files under a Creative Commons non-commercial share-alike licence. Pollen Robotics puts assembly at about 2.5 hours.</li>
+          <li><strong><a href="https://github.com/HybridRobotics/Berkeley-Humanoid-Lite" rel="noopener">Berkeley Humanoid Lite</a> and <a href="https://github.com/hshi74/toddlerbot" rel="noopener">ToddlerBot</a>.</strong> Both are humanoids with published designs and 3D-printed parts, aimed at experienced builders. Berkeley Humanoid Lite describes itself as under $5,000. ToddlerBot's hardware files are CC BY-NC-SA 4.0, which rules out commercial use. Strictly, that makes them source-available hardware.</li>
+        </ul>
+        <figure class="post-figure">
+          <img src="/assets/guides/robotics/lekiwi.webp" width="1200" height="900" loading="lazy" alt="LeKiwi on a desk: a round three-wheel base on omni wheels carrying a black SO-101 follower arm and its electronics.">
+          <figcaption>LeKiwi with an SO-101 follower on its base. Photo: SIGRobotics-UIUC, <a href="https://github.com/SIGRobotics-UIUC/LeKiwi" rel="noopener">LeKiwi repository</a>, Apache-2.0.</figcaption>
+        </figure>
+        <p>K-Scale Labs, which sold an open humanoid, reportedly shut down in November 2025. That report is secondary, and its GitHub repositories are still public. Do not plan a build around buying from it. <a href="https://github.com/asimovinc/asimov-1" rel="noopener">Asimov 1</a> is a newer open humanoid (CERN-OHL-S-2.0, first published April 2026) with a page in LeRobot's robot list. </p>
+
+        <h3>Cameras and compute</h3>
+        <p>Two cheap USB webcams are enough to start. A wrist camera needs a mount, and the SO-ARM100 repository's optional folder has printable wrist mounts for a 32 × 32 mm UVC module, a RealSense D405 or D435, and one webcam model, plus an overhead mount. Route the wrist cable with slack and move every joint through its range by hand before powering on, to check that the cable does not snag. LeRobot's camera page says 640×480 at 30 frames per second is enough for most tasks, with even light and rigid mounts. Most builds use one fixed overhead camera and one on the wrist. An iPhone can act as a Mac camera through Continuity Camera, but fixed USB cameras give steadier data. <code>lerobot-find-cameras opencv</code> lists the cameras LeRobot sees and their index numbers.</p>
+        <figure class="post-figure post-figure-portrait">
+          <img src="/assets/guides/robotics/wristcam.webp" width="1200" height="1711" loading="lazy" alt="A beige 3D-printed SO-101 gripper seen from above, with a small square UVC camera module mounted on a printed bracket at the wrist, pointing between the gripper fingers.">
+          <figcaption>A printed wrist mount holding a 32 × 32 mm UVC camera module on an SO-101 gripper. Photo: <a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100 repository</a>, Apache-2.0.</figcaption>
+        </figure>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Cameras and compute, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Device</th><th class="u-th" scope="col">Price</th><th class="u-th" scope="col">Role</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell">USB webcam</td><td class="u-cell">$12.98 in the LeKiwi parts list</td><td class="u-cell">Overhead and wrist views</td></tr>
+              <tr><td class="u-cell"><a href="https://www.realsenseai.com/products/real-sense-depth-camera-d405/" rel="noopener">RealSense D405</a></td><td class="u-cell">$325</td><td class="u-cell">Close-range depth (7 to 50 cm)</td></tr>
+              <tr><td class="u-cell"><a href="https://shop.luxonis.com/products/oak-d" rel="noopener">Luxonis OAK-D</a></td><td class="u-cell">$329</td><td class="u-cell">Depth with onboard AI, superseded by OAK-D-S2</td></tr>
+              <tr><td class="u-cell"><a href="https://www.raspberrypi.com/products/raspberry-pi-5/" rel="noopener">Raspberry Pi 5</a></td><td class="u-cell">$110 (4GB), $175 (8GB)</td><td class="u-cell">Onboard computer for LeKiwi</td></tr>
+              <tr><td class="u-cell"><a href="https://www.nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/nano-super-developer-kit/" rel="noopener">Jetson Orin Nano Super</a></td><td class="u-cell">$399</td><td class="u-cell">Onboard inference, 8 GB, 67 TOPS</td></tr>
+              <tr><td class="u-cell">Apple silicon Mac</td><td class="u-cell">You may own one</td><td class="u-cell">Control, recording, small training runs</td></tr>
+              <tr><td class="u-cell">NVIDIA desktop GPU or rental</td><td class="u-cell">RTX 4090 listed from $0.89 an hour (RunPod)</td><td class="u-cell">Training</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Separate the jobs before you buy compute. The arm needs a computer to talk to its servo boards over USB (your Mac). Recording needs the same computer plus the cameras. Training ACT runs on an Apple silicon Mac, slowly. The documented recipes for SmolVLA and the larger models use NVIDIA GPUs, and renting one by the hour costs less than buying for a first project. Onboard compute (a Pi or a Jetson) matters only once the robot moves away from your desk. Prices moved in 2026: Raspberry Pi's November 2026 product brief lists the 16GB Pi 5 at $385, and NVIDIA's FAQ lists the Orin Nano Super kit at $399, up from its $249 launch price.</p>
+
+        <h2 id="printing">What prints on a Bambu P2S and what you buy</h2>
+        <p>The P2S build volume is 256 × 256 × 256 mm, according to Bambu Lab's store page. The SO-101 repository lays out its print files for 220 × 220 mm and 205 × 250 mm beds, so the parts fit. Open the files in Bambu Studio with the P2S profile and check the sliced plate before you print. LeKiwi's printing notes were written on a Bambu Lab P1S and XLeRobot's on a Bambu Lab A1.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Printed and bought parts, from each repository</caption>
+            <thead><tr><th class="u-th" scope="col">Build</th><th class="u-th" scope="col">You print</th><th class="u-th" scope="col">You buy</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong>SO-101</strong></td><td class="u-cell">Base, motor holders, upper and lower arm, wrist, gripper jaw, leader handle and trigger</td><td class="u-cell">12 STS3215 servos, 2 servo boards, power supplies, USB cables, clamps, M2 and M3 screws</td></tr>
+              <tr><td class="u-cell"><strong>LeKiwi</strong></td><td class="u-cell">Base plates, motor mounts, wheel hubs, battery and Pi mounts, camera mounts</td><td class="u-cell">3 omni wheels, 3 base servos, Pi 5, 2 cameras, battery or power bank, screws</td></tr>
+              <tr><td class="u-cell"><strong>XLeRobot</strong></td><td class="u-cell">Two follower arms, arm bases, head and camera mounts, optional TPU fingers</td><td class="u-cell">17 servos, IKEA cart, power station, omni wheels, boards, cameras</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>The SO-101 repository's settings are PLA+, a 0.4 mm nozzle at 0.2 mm layers and 15% infill. For supports, it says to support everywhere but ignore slopes greater than 45 degrees to the horizontal, and to leave supports out of screw holes with horizontal axes. On a P2S, use the 220 × 220 mm files (<code>STL/SO101/Follower/Ender_Follower_SO101.stl</code> and <code>STL/SO101/Leader/Ender_Leader_SO101.stl</code>). They come already oriented to minimize supports, so import them into Bambu Studio without rotating them, pick the P2S printer, 0.4 mm nozzle and PLA+ profiles, and print at 100% scale. Because they are plain STL files, they bring no slicer settings of their own. Print one motor holder first and check that a servo seats in it before you print the rest. If the fit is off, confirm you have the right file and servo first, then look at the slicer, and it costs one part to find out instead of a whole arm. XLeRobot suggests PETG or a tougher PLA for stronger arms, and drying filament first in humid rooms.</p>
+        <p>To change printed parts or design your own (materials for loads and heat, inserts, grippers, and exporting CAD to a robot model), see <a href="/guides/3d-printing-robot-parts/">3D printing parts for home robots</a>.</p>
+
+        <h2 id="mac">What works on a Mac</h2>
+        <p>An Apple silicon Mac covers the first path from assembly through training ACT. It does not run CUDA, so the large models and NVIDIA's simulators need a machine with a supported NVIDIA GPU, local or rented. Each tool lists its own supported operating systems.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Apple silicon support, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Task</th><th class="u-th" scope="col">On a Mac</th><th class="u-th" scope="col">Source</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell">Install LeRobot</td><td class="u-cell">Yes, macOS 14 or later</td><td class="u-cell"><a href="https://huggingface.co/docs/lerobot/installation" rel="noopener">LeRobot install</a></td></tr>
+              <tr><td class="u-cell">GPU training (MPS)</td><td class="u-cell">macOS 15 or later, CPU on 14</td><td class="u-cell">LeRobot install</td></tr>
+              <tr><td class="u-cell">Servo boards over USB</td><td class="u-cell">Yes, at the path lerobot-find-port reports</td><td class="u-cell"><a href="https://huggingface.co/docs/lerobot/so101" rel="noopener">SO-101 page</a></td></tr>
+              <tr><td class="u-cell">USB webcams, iPhone</td><td class="u-cell">Yes</td><td class="u-cell"><a href="https://huggingface.co/docs/lerobot/cameras" rel="noopener">Cameras page</a></td></tr>
+              <tr><td class="u-cell">RealSense cameras</td><td class="u-cell">Called unstable</td><td class="u-cell">Cameras page</td></tr>
+              <tr><td class="u-cell">Train ACT</td><td class="u-cell">About 6 to 14 hours on an M1 to M3 Max</td><td class="u-cell"><a href="https://huggingface.co/docs/lerobot/hardware_guide" rel="noopener">Hardware guide</a></td></tr>
+              <tr><td class="u-cell">Train SmolVLA or pi0</td><td class="u-cell">Rent an NVIDIA GPU</td><td class="u-cell">Hardware guide</td></tr>
+              <tr><td class="u-cell">MuJoCo</td><td class="u-cell">Yes, native arm64</td><td class="u-cell"><a href="https://github.com/google-deepmind/mujoco" rel="noopener">MuJoCo</a></td></tr>
+              <tr><td class="u-cell">Genesis</td><td class="u-cell">Yes, Metal backend</td><td class="u-cell"><a href="https://github.com/Genesis-Embodied-AI/Genesis" rel="noopener">Genesis</a></td></tr>
+              <tr><td class="u-cell">MuJoCo Playground</td><td class="u-cell">CPU only</td><td class="u-cell"><a href="https://github.com/google-deepmind/mujoco_playground" rel="noopener">Playground</a></td></tr>
+              <tr><td class="u-cell">Gazebo</td><td class="u-cell">Best effort</td><td class="u-cell"><a href="https://gazebosim.org/docs/latest/releases/" rel="noopener">Gazebo releases</a></td></tr>
+              <tr><td class="u-cell">ROS 2</td><td class="u-cell">Tier 3, build from source</td><td class="u-cell"><a href="https://discourse.openrobotics.org/t/ros-2-lyrical-luth-released/55021" rel="noopener">Lyrical release</a></td></tr>
+              <tr><td class="u-cell">Isaac Sim, Isaac Lab</td><td class="u-cell">No</td><td class="u-cell"><a href="https://github.com/isaac-sim/IsaacSim" rel="noopener">Isaac Sim</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Three Mac details save time. First, a working MPS device does not mean every policy trains on it, so start with ACT. The hardware guide times only Max chips, so expect other chips to vary with their generation and memory. Second, the recording keys work from the focused Terminal window even without Accessibility permission, but keyboard teleoperation (driving the robot with keys) needs Accessibility or Input Monitoring permission. Third, two cameras on one USB hub can share its bandwidth and drop frames, so spread cameras across ports and watch the frame-rate warnings. The servos draw power from their own supplies.</p>
+
+        <h2 id="software">Software stack</h2>
+        <p>Start with LeRobot and add the rest only when a project needs it. LeRobot alone takes you from calibration to a trained policy on an SO-101. ROS 2 and MoveIt matter once you want navigation, motion planning around obstacles or drivers for commercial hardware.</p>
+        <ul>
+          <li><strong><a href="https://github.com/huggingface/lerobot" rel="noopener">LeRobot</a> (Hugging Face).</strong> LeRobot is a PyTorch library for robot learning that covers hardware drivers, teleoperation, dataset recording, training and evaluation. Version 0.7.1 (December 10, 2026), Apache-2.0, Python 3.12 or later. Its datasets use the LeRobotDataset v3.0 format (Parquet tables plus MP4 video). It supports ACT, Diffusion Policy, pi0, pi0.5, SmolVLA, GR00T N1.7 and X-VLA, and robots from the SO-101 to the Unitree G1.</li>
+          <li><strong><a href="https://docs.ros.org/en/rolling/Releases.html" rel="noopener">ROS 2</a> (Robot Operating System).</strong> ROS 2 is middleware (software that passes messages between robot programs) used across research and industry robots. The newest long-term release is Lyrical Luth (May 22, 2026, supported to May 2031) on Ubuntu 26.04. Jazzy runs to May 2029 and Humble to May 2027. Kilted Kaiju reached end of life on November 30, 2026, so do not start a new project on it.</li>
+          <li><strong><a href="https://github.com/moveit/moveit2" rel="noopener">MoveIt 2</a>.</strong> MoveIt 2 does motion planning for ROS 2 arms (inverse kinematics, collision checking, trajectories). Version 2.15.3, BSD-3-Clause. MoveIt Pro is the commercial edition from PickNik. You need a robot description (a URDF file) and a configuration package first. The SO-101 repository's simulation folder includes URDF files.</li>
+          <li><strong>Simulation.</strong> <a href="https://github.com/google-deepmind/mujoco" rel="noopener">MuJoCo</a> 4.2.0 (Apache-2.0) ships native Apple silicon builds. <a href="https://github.com/google-deepmind/mujoco_playground" rel="noopener">MuJoCo Playground</a> includes an SO-101 pick-cube task its README says was trained in simulation and deployed to the real arm. <a href="https://gazebosim.org/docs/latest/releases/" rel="noopener">Gazebo</a> Jetty is the current long-term release for ROS work. <a href="https://github.com/isaac-sim/IsaacSim" rel="noopener">Isaac Sim</a> 6.3.0 has Apache-2.0 source with NVIDIA-licensed components and needs at least an RTX 4080 on Windows or Ubuntu. <a href="https://github.com/Genesis-Embodied-AI/Genesis" rel="noopener">Genesis</a> 1.6.0 (Apache-2.0) runs on Apple silicon.</li>
+          <li><strong><a href="https://github.com/rerun-io/rerun" rel="noopener">Rerun</a>.</strong> Rerun is the viewer LeRobot opens with <code>--display_data=true</code> to show camera feeds and joint positions live. Apache-2.0 or MIT.</li>
+          <li><strong><a href="https://github.com/google-deepmind/mujoco_menagerie" rel="noopener">MuJoCo Menagerie</a>.</strong> Menagerie is Google DeepMind's collection of ready-made MuJoCo models of commercial robots. Each model folder carries its own licence, so check the one you use.</li>
+          <li><strong>Mobile robots.</strong> <a href="https://github.com/ros-navigation/navigation2" rel="noopener">Nav2</a> is the ROS 2 navigation stack (mapping, localization, path planning and obstacle avoidance) that TurtleBot 4 uses. <a href="https://github.com/koide3/glim" rel="noopener">GLIM</a> (MIT) builds 3D maps and localizes from a 3D lidar or depth camera when a flat 2D map is not enough.</li>
+        </ul>
+
+        <h2 id="train">How to train your first policy, step by step</h2>
+        <p>These steps follow LeRobot's <a href="https://huggingface.co/docs/lerobot/so101" rel="noopener">SO-101 page</a> and its <a href="https://huggingface.co/docs/lerobot/il_robots" rel="noopener">imitation-learning page</a> as of version 0.7.1. Command names changed in 2025 from <code>python -m lerobot.scripts...</code> to <code>lerobot-*</code> commands, so older tutorials will not match. The ports below are placeholders. Use the paths <code>lerobot-find-port</code> reports on your Mac.</p>
+        <figure class="post-figure">
+          <img src="/assets/guides/robotics/training-workflow.webp" width="1672" height="620" loading="lazy" alt="Four-step diagram. 1 Teleoperate: a hand moves a leader arm while a follower arm copies it. 2 Record: an overhead camera and a wrist camera record the follower dropping a block into a bin. 3 Train: a laptop shows a falling loss curve and a progress bar. 4 Run: the follower picks up the block on its own.">
+          <figcaption>The four stages of the walkthrough below. Illustration made with ChatGPT image generation.</figcaption>
+        </figure>
+        <ol>
+          <li><strong>Install LeRobot in its own Python environment.</strong> LeRobot needs Python 3.12 or later. Its install page uses conda (Miniforge) or uv, and asks for ffmpeg. A new Mac has none of these, so install <a href="https://brew.sh" rel="noopener">Homebrew</a> first, then Miniforge and ffmpeg through it. Pin the version this guide was checked against, then run <code>lerobot-info</code> to confirm the install.
+            <pre><code>brew install miniforge ffmpeg
+conda init zsh   # then open a new Terminal window
+conda create -y -n lerobot python=3.12
+conda activate lerobot
+pip install 'lerobot[core_scripts,training,feetech]==0.7.1'
+lerobot-info</code></pre></li>
+          <li><strong>Set up each motor before you assemble the arm.</strong> <code>lerobot-find-port</code> asks you to unplug a board and reports its port. <code>lerobot-setup-motors</code> then asks for one motor at a time, starting with the gripper. Connect only that motor to the board and press Enter to write its ID. Label each motor as you go.
+            <pre><code>lerobot-find-port
+lerobot-setup-motors --robot.type=so101_follower --robot.port=/dev/tty.usbmodemFOLLOWER
+lerobot-setup-motors --teleop.type=so101_leader --teleop.port=/dev/tty.usbmodemLEADER</code></pre></li>
+          <li><strong>Assemble both arms.</strong> Follow the step-by-step assembly on the <a href="https://huggingface.co/docs/lerobot/so101" rel="noopener">SO-101 page</a>, which has a video and photo for each joint, and use the parts for the arm revision you printed. Clamp each arm to the table before you power it.</li>
+          <li><strong>Calibrate both arms.</strong> Move every joint to the middle of its range, press Enter, then move each joint through its range, gently, stopping where you feel resistance. The <code>id</code> names the calibration file, so reuse the same <code>id</code> in every later command.
+            <pre><code>lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/tty.usbmodemFOLLOWER --robot.id=my_follower
+lerobot-calibrate --teleop.type=so101_leader --teleop.port=/dev/tty.usbmodemLEADER --teleop.id=my_leader</code></pre></li>
+          <li><strong>Teleoperate, first without cameras.</strong> Before you start, put the leader in the same pose as the follower, because the follower moves toward the leader's pose as soon as the command runs. Move one joint at a time, slowly, and watch the follower copy it. Then find your cameras with <code>lerobot-find-cameras opencv</code> and add them. The indexes 0 and 1 below are placeholders. Indexes can change when you replug a camera, and an iPhone or the built-in camera can take one, so check in the <code>--display_data</code> window that <code>wrist</code> shows the wrist view at the start of every session. Practise the task here until your motion is smooth, because the policy copies your demonstrations, hesitations included.
+            <pre><code>lerobot-teleoperate --robot.type=so101_follower --robot.port=/dev/tty.usbmodemFOLLOWER --robot.id=my_follower --robot.max_relative_target=5.0 --teleop.type=so101_leader --teleop.port=/dev/tty.usbmodemLEADER --teleop.id=my_leader
+lerobot-teleoperate --robot.type=so101_follower --robot.port=/dev/tty.usbmodemFOLLOWER --robot.id=my_follower --robot.max_relative_target=5.0 --robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 30}, top: {type: opencv, index_or_path: 1, width: 640, height: 480, fps: 30}}" --teleop.type=so101_leader --teleop.port=/dev/tty.usbmodemLEADER --teleop.id=my_leader --display_data=true</code></pre></li>
+          <li><strong>Record a short test, then about 50 episodes.</strong> LeRobot's guide recommends at least 50 episodes, with 10 for each position of the object. <code>lerobot-record</code> defaults to 60-second episodes and 60-second resets, and it uploads the dataset to the Hugging Face Hub unless you pass <code>--dataset.push_to_hub=false</code>, which keeps it in <code>~/.cache/huggingface/lerobot/</code>. Record 3 episodes first and check them. The <code>--dataset.root</code> folder keeps the data outside the cache, so clearing caches does not delete it, and you should back it up with the <code>~/.cache/huggingface/lerobot/calibration</code> folder, where your calibration files live. During recording, the right arrow (or <code>n</code>) ends an episode, the left arrow (or <code>r</code>) re-records it, and Escape (or <code>q</code>) stops. Ending an episode does not stop the arm. During the reset period, the follower keeps copying the leader. Set the leader down in its rest pose before you reach in to move the block, and make the reset time long enough to do that without rushing. Keep the cameras fixed, and check that you could do the task yourself from the camera images alone.
+            <pre><code>lerobot-record --robot.type=so101_follower --robot.port=/dev/tty.usbmodemFOLLOWER --robot.id=my_follower --robot.max_relative_target=5.0 --robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 30}, top: {type: opencv, index_or_path: 1, width: 640, height: 480, fps: 30}}" --teleop.type=so101_leader --teleop.port=/dev/tty.usbmodemLEADER --teleop.id=my_leader --dataset.repo_id=local/block_to_bin --dataset.root="$HOME/robot-data/block_to_bin" --dataset.no_stamp=true --dataset.single_task="Put the block in the bin" --dataset.num_episodes=3 --dataset.episode_time_s=30 --dataset.reset_time_s=15 --dataset.push_to_hub=false</code></pre></li>
+          <li><strong>Check what you recorded.</strong> Open an episode with <code>lerobot-dataset-viz</code>, which plays both camera feeds and the joint actions on one timeline without uploading anything. Check that both views show what you expect, that the arm's motion lines up with the video, and that the task finished. Then replay one episode on the arm. Put the arm near the episode's starting pose first and clear the table, because the arm moves straight to the recorded start. Remove bad episodes with <code>lerobot-edit-dataset</code>, never by deleting files in the dataset folder, because episodes share files and metadata. To add episodes, rerun the record command with <code>--resume=true</code>. With resume, <code>--dataset.num_episodes</code> counts only the new episodes, so after 3 good test episodes, 47 more makes 50. The <code>info</code> operation prints the episode and frame counts.
+            <pre><code>lerobot-dataset-viz --repo-id local/block_to_bin --root "$HOME/robot-data/block_to_bin" --mode local --episode-index 0
+lerobot-replay --robot.type=so101_follower --robot.port=/dev/tty.usbmodemFOLLOWER --robot.id=my_follower --robot.max_relative_target=5.0 --dataset.repo_id=local/block_to_bin --dataset.root="$HOME/robot-data/block_to_bin" --dataset.episode=0
+lerobot-edit-dataset --repo_id local/block_to_bin --root "$HOME/robot-data/block_to_bin" --operation.type delete_episodes --operation.episode_indices "[1]"
+lerobot-edit-dataset --repo_id local/block_to_bin --root "$HOME/robot-data/block_to_bin" --operation.type info</code></pre></li>
+          <li><strong>Train ACT.</strong> Use <code>--policy.device=mps</code> on a Mac with macOS 15 or later, <code>cpu</code> on macOS 14 (slow) and <code>cuda</code> on an NVIDIA GPU, and <code>--policy.push_to_hub=false</code> to keep the model local. Set the step count from your data. Steps are about total frames times epochs divided by batch size, and the <code>info</code> operation above prints the total frames. 50 episodes of 20 seconds at 30 frames per second are 30,000 frames, so at a batch size of 8 one epoch (one pass over the data) is 3,750 steps, and the 5 epochs the docs suggest are about 19,000 steps. The default of 100,000 steps would be about 27 epochs.
+            <pre><code>lerobot-train --dataset.repo_id=local/block_to_bin --dataset.root="$HOME/robot-data/block_to_bin" --policy.type=act --policy.device=mps --batch_size=8 --steps=19000 --output_dir=outputs/train/act_block --job_name=act_block --policy.push_to_hub=false</code></pre></li>
+          <li><strong>Run the policy on the arm.</strong> Before the first run, check four things: the same <code>--robot.id</code>, the camera names showing the same views as in recording, <code>max_relative_target</code> set, and a clear table with you at the power switch. Start the arm near its usual starting pose. Make the first run 5 seconds, then 10, before a full 30-second trial. The policy keeps acting until the time runs out, even after the block is in the bin.
+            <pre><code>lerobot-rollout --strategy.type=base --policy.path=outputs/train/act_block/checkpoints/last/pretrained_model --robot.type=so101_follower --robot.port=/dev/tty.usbmodemFOLLOWER --robot.id=my_follower --robot.max_relative_target=5.0 --robot.cameras="{ wrist: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 30}, top: {type: opencv, index_or_path: 1, width: 640, height: 480, fps: 30}}" --task="Put the block in the bin" --duration=5</code></pre></li>
+          <li><strong>Then try a pretrained model.</strong> Fine-tune SmolVLA on the same dataset and compare it with ACT on the same positions. ACT does not read the task text, while SmolVLA and the other VLAs use it as an instruction. The next section covers which models need what hardware.</li>
+        </ol>
+        <p>Report every result with its range. With 8 successes in 10 tries, the 95% Wilson interval (a standard range for a success rate) runs from 49% to 94%. With 17 in 20 it is 64% to 95%, and with 40 in 50 it is 67% to 89%. Treat 20 tries as a rough first look. To compare two policies, run both on the same marked positions and alternate which goes first. Log one row per paired attempt (position, repeat, which went first, and both results), then count the attempts where one succeeds and the other fails. Report positions you recorded and positions you did not record separately. The recorded ones measure repetition, and the new ones measure generalization (success on positions the policy never saw).</p>
+        <p>Training time depends mostly on the GPU. LeRobot's <a href="https://huggingface.co/docs/lerobot/hardware_guide" rel="noopener">hardware guide</a> gives indicative times for 5 epochs on about 50 episodes, plus or minus 50%: 30 to 60 minutes for ACT on an RTX 4090 or 3090, and 6 to 14 hours on an Apple M1 to M3 Max. It says not to train on a CPU. A rented RTX 4090, listed at $0.89 an hour on RunPod's pricing page, cuts the Mac's overnight run to about an hour of training plus setup and upload time. Hugging Face Jobs runs the same command on Hugging Face's GPUs with <code>--job.target</code> (set <code>--policy.device=cuda</code> there). Its docs say a local-only dataset is first pushed to a private Hub repository so the job can read it, and the trained model is pushed to a model repository at the end. Your recordings leave your Mac on that path, so check what the cameras saw. For SmolVLA, the docs quote about 4 hours on one A100 for 20,000 steps, which is about $10 at the $2.50 an hour Hugging Face Jobs lists for an A100.</p>
+
+        <h2 id="models">Open models, from ACT to vision-language-action</h2>
+        <p>This guide compares two starting approaches. Task policies (ACT and Diffusion Policy) train a new policy for one task on your 50 episodes. LeRobot's ACT starts its image encoder from ImageNet weights, which it downloads on first run, and learns the rest from your data. Vision-language-action models (VLAs, models that take camera images and a text instruction and output motor actions) start from training on many robots and are fine-tuned on yours. Start with ACT, then see whether a VLA beats it on the same task.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Open policies, read December 18, 2026. GPU memory as each source states it (openpi, NVIDIA and the authors' READMEs, or LeRobot's hardware guide for ACT, Diffusion, SmolVLA and X-VLA). Precision, batch size and method differ between sources, so treat the figures as rough.</caption>
+            <thead><tr><th class="u-th" scope="col">Model</th><th class="u-th" scope="col">Size</th><th class="u-th" scope="col">Pretrained weights</th><th class="u-th" scope="col">To run</th><th class="u-th" scope="col">To train or fine-tune</th><th class="u-th" scope="col">LeRobot</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><strong><a href="https://huggingface.co/docs/lerobot/act" rel="noopener">ACT</a></strong></td><td class="u-cell">About 80M</td><td class="u-cell">None, you train it</td><td class="u-cell">Light</td><td class="u-cell">2 to 6 GB</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/real-stanford/diffusion_policy" rel="noopener">Diffusion Policy</a></strong></td><td class="u-cell">Not stated</td><td class="u-cell">None, you train it</td><td class="u-cell">Light</td><td class="u-cell">8 to 14 GB</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://huggingface.co/lerobot/smolvla_base" rel="noopener">SmolVLA</a></strong></td><td class="u-cell">450M</td><td class="u-cell">Apache-2.0</td><td class="u-cell">About 2 GB</td><td class="u-cell">10 to 16 GB</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/Physical-Intelligence/openpi" rel="noopener">pi0, pi0.5</a></strong></td><td class="u-cell">About 3B</td><td class="u-cell">Apache-2.0 per openpi, Gemma tag on LeRobot copies</td><td class="u-cell">Over 8 GB</td><td class="u-cell">Over 22.5 GB (LoRA)</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://huggingface.co/nvidia/GR00T-N1.7-3B" rel="noopener">GR00T N1.7</a></strong></td><td class="u-cell">3B</td><td class="u-cell">NVIDIA Open Model License</td><td class="u-cell">16 GB</td><td class="u-cell">40 GB</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/2toinf/X-VLA" rel="noopener">X-VLA</a></strong></td><td class="u-cell">0.9B</td><td class="u-cell">Apache-2.0</td><td class="u-cell">Not stated</td><td class="u-cell">24 to 40 GB</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/allenai/molmoact2" rel="noopener">MolmoAct2</a></strong></td><td class="u-cell">Not stated</td><td class="u-cell">Apache-2.0</td><td class="u-cell">Under 16 GB in bf16</td><td class="u-cell">Not stated</td><td class="u-cell">Yes</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/openvla/openvla" rel="noopener">OpenVLA</a></strong></td><td class="u-cell">7B</td><td class="u-cell">MIT, Llama 2 base under Llama 2 licence</td><td class="u-cell">Not stated</td><td class="u-cell">About 27 GB (LoRA, small batch)</td><td class="u-cell">No</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/moojink/openvla-oft" rel="noopener">OpenVLA-OFT</a></strong></td><td class="u-cell">7B</td><td class="u-cell">Not stated separately</td><td class="u-cell">16 to 18 GB</td><td class="u-cell">27 to 80 GB a GPU</td><td class="u-cell">No</td></tr>
+              <tr><td class="u-cell"><strong><a href="https://github.com/octo-models/octo" rel="noopener">Octo</a></strong></td><td class="u-cell">27M, 93M</td><td class="u-cell">MIT</td><td class="u-cell">Not stated</td><td class="u-cell">Not stated</td><td class="u-cell">No</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Read the table in three ways. First, memory decides what you can do at home. LeRobot's hardware guide puts SmolVLA's peak at about 10 to 16 GB at a batch size of 8, so a 24 GB card has room for it, and it calls 24 GB tight for the larger VLAs at a batch size of 1. Second, licences differ between the code and the weights. openpi's maintainers say Apache-2.0 for everything, while LeRobot's copies of the pi0 weights carry Google's Gemma tag, and OpenVLA's model card says MIT while noting that its Llama 2 base falls under the Llama 2 Community License. Check both before any commercial use. Third, NVIDIA's earlier GR00T N1, N1.5 and N1.6 weights are non-commercial, and LeRobot now supports only N1.7.</p>
+        <p>Some well-known models are not open. Google DeepMind's Gemini Robotics On-Device is available to trusted testers only. Physical Intelligence published pi*0.6 as a paper in November 2025, and openpi still lists only pi0, pi0-FAST and pi0.5.</p>
+
+        <h2 id="data">Datasets and sim-to-real</h2>
+        <ul>
+          <li><strong>Your own data comes first.</strong> A policy for your arm, your cameras and your table learns most from demonstrations recorded in that setup. Public data helps most as the pretraining behind a VLA.</li>
+          <li><strong><a href="https://huggingface.co/datasets?other=LeRobot" rel="noopener">LeRobot datasets on the Hugging Face Hub</a>.</strong> The Hub listed 90,710 datasets tagged LeRobot on December 18, 2026. <code>lerobot/svla_so101_pickplace</code> had the most downloads among SO-101 sets that day. Training on it is a good way to test your training setup before you record your own, but its cameras and table are not yours, so do not run a policy trained only on it on your arm.</li>
+          <li><strong><a href="https://robotics-transformer-x.github.io/" rel="noopener">Open X-Embodiment</a>.</strong> Open X-Embodiment pools over 1 million real robot trajectories from 22 robot types, drawn from 60 datasets. The repository licenses its materials CC BY 4.0, and the source datasets may carry their own terms.</li>
+          <li><strong><a href="https://droid-dataset.github.io/" rel="noopener">DROID</a>.</strong> DROID holds 76,000 trajectories (about 350 hours) on Franka arms in 564 scenes, 1.7 TB in its RLDS format (the TensorFlow dataset format many robot datasets use). A LeRobot-format copy is on the Hub as <code>lerobot/droid_1.0.1</code>. I did not find a licence on the project pages.</li>
+        </ul>
+        <p>Sim-to-real means training in simulation and running the result on the real robot. MuJoCo Playground's SO-101 pick-cube task is a beginner example on the same arm, because its README reports a policy trained in simulation and deployed to the physical arm. LeRobot's HIL-SERL tutorial (human-in-the-loop reinforcement learning) is an advanced step for after imitation learning works. The robot practises a short task on its own while you take over with a keyboard or gamepad when it goes wrong, and your corrections become training data. It needs an NVIDIA GPU, a URDF file for the arm, a way to mark success (by key press or a trained reward classifier) and a reset between tries, and LeRobot suggests tasks that finish within 5 to 10 seconds.</p>
+
+        <h2 id="folding">Worked example: a towel-folding robot</h2>
+        <p>A home robot can learn to fold one towel laid on a table. Folding a basket of mixed laundry is still a research problem. Cloth is a deformable object (it changes shape every time it is touched), so the robot cannot rely on fixed grasp points, and a fold needs two arms working together. The clearest public evidence at hobby scale is <a href="https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_bimanual_so101" rel="noopener">ArmnetBench v0.1</a> (Apache-2.0), which ran seven policies on two SO-101 arms folding the same brown tea towel and labelled every attempt.</p>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Tea-towel folding on two SO-101 arms, from ArmnetBench's per-attempt labels, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Policy</th><th class="u-th" scope="col">Successes</th><th class="u-th" scope="col">Rate</th><th class="u-th" scope="col">95% range</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell">pi0.5</td><td class="u-cell">21 of 30</td><td class="u-cell">70%</td><td class="u-cell">52% to 83%</td></tr>
+              <tr><td class="u-cell">pi0</td><td class="u-cell">15 of 30</td><td class="u-cell">50%</td><td class="u-cell">33% to 67%</td></tr>
+              <tr><td class="u-cell">Diffusion Policy</td><td class="u-cell">15 of 30</td><td class="u-cell">50%</td><td class="u-cell">33% to 67%</td></tr>
+              <tr><td class="u-cell">GR00T N1.7</td><td class="u-cell">4 of 30</td><td class="u-cell">13%</td><td class="u-cell">5% to 30%</td></tr>
+              <tr><td class="u-cell">MolmoAct 2</td><td class="u-cell">6 of 60</td><td class="u-cell">10%</td><td class="u-cell">5% to 20%</td></tr>
+              <tr><td class="u-cell">SmolVLA</td><td class="u-cell">5 of 60</td><td class="u-cell">8%</td><td class="u-cell">4% to 18%</td></tr>
+              <tr><td class="u-cell">ACT</td><td class="u-cell">3 of 60</td><td class="u-cell">5%</td><td class="u-cell">2% to 14%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Every policy was trained or fine-tuned on the same 50 teleoperated demonstrations, and folds the benchmark labelled suboptimal count as failures here. I computed the rates and the Wilson ranges from the dataset's episode table. The table supports three observations. First, ACT, the first policy this guide recommends for the block task, succeeded in 3 of 60 tries, so 50 demonstrations are not enough for cloth with a policy trained from scratch. Second, the pretrained pi0.5 and pi0 models did best. However, openpi lists more than 22.5 GB of GPU memory to fine-tune pi0 with LoRA, so that step needs a rented GPU. Third, the ranges overlap at 30 tries, so pi0.5 leads Diffusion Policy and pi0 by a margin the data cannot pin down. Taken together, the results suggest that a two-arm towel fold is a realistic second project once the block task works.</p>
+        <p>The hardware is two SO-101 pairs, about $460 in parts from the repository's list, plus three cameras. ArmnetBench used a camera on each wrist and one overhead. LeRobot 0.7.1 drives two arms as one robot with the <code>bi_so_follower</code> and <code>bi_so_leader</code> types, and each arm takes its own port and motion limit.</p>
+        <pre><code>lerobot-teleoperate --robot.type=bi_so_follower --robot.id=bimanual_follower --robot.left_arm_config.port=/dev/tty.usbmodemLEFT --robot.right_arm_config.port=/dev/tty.usbmodemRIGHT --robot.left_arm_config.max_relative_target=5.0 --robot.right_arm_config.max_relative_target=5.0 --teleop.type=bi_so_leader --teleop.id=bimanual_leader --teleop.left_arm_config.port=/dev/tty.usbmodemLEFTLEADER --teleop.right_arm_config.port=/dev/tty.usbmodemRIGHTLEADER --display_data=true</code></pre>
+        <ol>
+          <li><strong>Fix the task.</strong> Use one towel of one size, start it flat on a marked spot, and fold it the same way every time (for example, in half twice). ArmnetBench's 50 reference demonstrations average about 34 seconds each (33,650 frames at 20 frames per second).</li>
+          <li><strong>Test your training setup on public data first.</strong> ArmnetBench's reference set, <a href="https://huggingface.co/datasets/villekuosmanen/armnetbench_fold_tea_towel" rel="noopener">villekuosmanen/armnetbench_fold_tea_towel</a> (Apache-2.0, 50 episodes), trains on the same arm type. Its cameras and table are not yours, so record your own demonstrations before you run a policy on your arms.</li>
+          <li><strong>Record at least 50 demonstrations, then train two policies.</strong> Train Diffusion Policy and fine-tune pi0.5, the two that did best here, on a rented GPU. Keep the motion limits from the safety section on both arms.</li>
+          <li><strong>Grade it like the block task.</strong> Run 20 or more tries with the towel shifted and rotated a little each time, and report the successes with their 95% range.</li>
+        </ol>
+        <p>Larger folding projects show how much data varied clothing takes. <a href="https://huggingface.co/datasets/lerobot/high_quality_folding" rel="noopener">lerobot/high_quality_folding</a> (Apache-2.0) holds 1,200 folding episodes, about 30 hours at 30 frames per second, recorded on two OpenArm arms. openpi's pi0-ALOHA-towel checkpoint folds varied towels on ALOHA robots, which are a different arm from the SO-101. Physical Intelligence's <a href="https://arxiv.org/abs/2410.24164" rel="noopener">pi0 paper</a> describes a laundry policy that takes clothes from a dryer, carries them to a table and folds each item, after fine-tuning on high-quality data from its own robots. That full chain (picking from a pile, flattening and recognizing each garment) is beyond a home build today.</p>
+
+        <h2 id="off-the-shelf">Robots you can buy that are open or hackable</h2>
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <caption>Bought robots with open software, read December 18, 2026</caption>
+            <thead><tr><th class="u-th" scope="col">Robot</th><th class="u-th" scope="col">Price</th><th class="u-th" scope="col">What is open</th><th class="u-th" scope="col">Catch</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell"><a href="https://www.pollen-robotics.com/reachy-mini/" rel="noopener">Reachy Mini</a></td><td class="u-cell">$399 to $499</td><td class="u-cell">Code Apache-2.0, hardware CC BY-NC-SA</td><td class="u-cell">Expressive head, no arm</td></tr>
+              <tr><td class="u-cell"><a href="https://www.robotshop.com/products/clearpath-robotics-turtlebot-4-lite-mobile-robot" rel="noopener">TurtleBot 4 Lite</a></td><td class="u-cell">$1,754 (RobotShop)</td><td class="u-cell">ROS 2 stack</td><td class="u-cell">Mobile base, no arm</td></tr>
+              <tr><td class="u-cell"><a href="https://www.unitree.com/go2" rel="noopener">Unitree Go2</a></td><td class="u-cell">From $1,600 (AIR)</td><td class="u-cell">unitree_sdk2, BSD-3-Clause</td><td class="u-cell">AIR and PRO allow no own code</td></tr>
+              <tr><td class="u-cell"><a href="https://www.unitree.com/g1" rel="noopener">Unitree G1</a></td><td class="u-cell">From $13.5K</td><td class="u-cell">unitree_sdk2, LeRobot support</td><td class="u-cell">Base model has no secondary development</td></tr>
+              <tr><td class="u-cell"><a href="https://www.hello-robot.com/purchase" rel="noopener">Hello Robot Stretch 4</a></td><td class="u-cell">$29,950</td><td class="u-cell">ROS 2 and Python SDK</td><td class="u-cell">Research price</td></tr>
+              <tr><td class="u-cell"><a href="https://valetudo.cloud/pages/general/supported-robots/" rel="noopener">Valetudo</a> on a vacuum</td><td class="u-cell">Price of a supported vacuum</td><td class="u-cell">Apache-2.0 local-control software</td><td class="u-cell">Only listed models, rooting required</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>Valetudo gives an existing vacuum open, local control. It runs on supported, rooted vacuums in place of the maker's cloud connection and adds a local web interface and MQTT for Home Assistant, while the maker's own robot software still runs underneath. Its supported-robots page listed about 50 models from Dreame, Roborock, Xiaomi and other makers on December 18, 2026, and it says robots not on the list are not supported, so check the exact model before you buy. Check which Unitree model allows secondary development (your own code on the robot) before you buy. On the Go2, Unitree's comparison table shows none for the AIR and PRO, partial support for the X and full support for the EDU. The G1's base model has none either.</p>
+
+        <h2 id="integrations">Home Assistant, voice and LLM control</h2>
+        <p>These are three separate jobs: (1) Home Assistant connects a robot to the rest of the house, (2) a voice pipeline turns speech into commands, and (3) an LLM (large language model) connection lets a chat model call the robot's functions. Add them one at a time.</p>
+        <ul>
+          <li><strong><a href="https://www.home-assistant.io/integrations/mqtt/" rel="noopener">MQTT</a>.</strong> MQTT (a lightweight publish-and-subscribe messaging protocol) is the simplest route from a robot to <a href="https://github.com/home-assistant/core" rel="noopener">Home Assistant</a> (2026.12, Apache-2.0). The robot publishes its state and listens for commands on a message broker (Mosquitto is the one Home Assistant recommends). Home Assistant turns those topics into entities through MQTT discovery messages or entities you define by hand. Valetudo sends discovery messages, so its vacuums appear on their own. Give the broker (the server that relays the messages) a username and password.</li>
+          <li><strong>Local voice.</strong> Home Assistant's <a href="https://www.home-assistant.io/integrations/wyoming/" rel="noopener">Wyoming protocol</a> connects Whisper (speech to text), Piper (text to speech) and openWakeWord, running on your own hardware. The <a href="https://www.home-assistant.io/voice-pe/" rel="noopener">Voice Preview Edition</a> speaker is $69 and has a switch that cuts power to its microphones.</li>
+          <li><strong>MCP (Model Context Protocol, a standard way for AI models to call tools).</strong> Home Assistant's <a href="https://www.home-assistant.io/integrations/mcp_server/" rel="noopener">MCP Server integration</a> lets an AI app control the entities you expose to Assist. It signs in with OAuth, and it has options to require an admin account and to allow reading only. For ROS robots, <a href="https://github.com/robotmcp/ros-mcp-server" rel="noopener">ros-mcp-server</a> (Apache-2.0) lets a model publish to topics and call services through rosbridge.</li>
+        </ul>
+        <p>Keep the LLM away from raw motor control. A language model can misread an instruction, and a named action can still hurt someone if it runs while a person is near the arm. Start with read-only access, so the model can report the robot's state but not move it. When you add actions, keep them few and named (go home, start the trained pick), make each one check its own conditions first, and require a fresh button press at the robot before any motion. Let that permission expire after a minute, reject commands older than a few seconds, never publish motion commands as retained MQTT messages, and come back disarmed after a reconnect or restart. Home Assistant's MCP Server signs clients in with OAuth. I found no authentication setup described in the rosbridge README, so keep rosbridge off any network you do not control. Keep the motion limits from the safety section in force underneath, and a stop switch that does not go through the model.</p>
+
+        <h2 id="troubleshooting">Common problems</h2>
+        <ul>
+          <li><strong>The port is not found or changes.</strong> Run <code>lerobot-find-port</code> again after every replug, plug each board into the same USB socket each time, and use a USB cable that carries data (some cables only charge).</li>
+          <li><strong>Motor setup fails.</strong> More than one motor is connected, or a cable is loose. Connect only the motor the script asks for.</li>
+          <li><strong>The follower does not match the leader.</strong> The calibration <code>id</code> in your command differs from the one you calibrated with, or a joint was not swept through its full range. Recalibrate with the same <code>id</code> you use everywhere else.</li>
+          <li><strong>Training on a Mac runs on the CPU.</strong> LeRobot's install page says MPS acceleration needs macOS 15 or later and that it falls back to the CPU on macOS 14.</li>
+          <li><strong>The arrow keys do nothing during recording.</strong> Without Accessibility permission, LeRobot reads the keys from the Terminal window, so keep that window focused. The letter keys <code>n</code>, <code>r</code> and <code>q</code> do the same jobs.</li>
+          <li><strong>The recorder warns about frame rate.</strong> The loop missed its 30 Hz target, so the dataset claims a rate it did not keep. Lower the camera resolution, use fewer cameras or put the cameras on separate USB ports.</li>
+          <li><strong>An old tutorial's commands fail.</strong> Tutorials from before mid-2025 use <code>python -m lerobot.scripts...</code>. Use the <code>lerobot-*</code> commands from the current docs.</li>
+        </ul>
+
+        <h2 id="glossary">Glossary</h2>
+        <dl class="guide-glossary">
+          <dt>ACT (Action Chunking with Transformers)</dt><dd>A small policy that predicts a short sequence of actions at once. The usual first policy on hobby arms.</dd>
+          <dt>Calibration</dt><dd>Recording each joint's middle and range so that commanded and measured positions agree.</dd>
+          <dt>Embodiment</dt><dd>A specific robot body (arm type, cameras, grippers). Data from one embodiment does not transfer for free to another.</dd>
+          <dt>Episode</dt><dd>One recorded demonstration of the task, from start to reset.</dd>
+          <dt>Fine-tuning</dt><dd>Continuing to train a pretrained model on your own data. LoRA (low-rank adaptation) fine-tunes a small add-on instead of the whole model, which needs less GPU memory.</dd>
+          <dt>Imitation learning</dt><dd>Training a policy to copy recorded demonstrations.</dd>
+          <dt>Leader and follower</dt><dd>Two matching arms. You move the leader and the follower copies it.</dd>
+          <dt>MPS (Metal Performance Shaders)</dt><dd>The way PyTorch uses an Apple silicon GPU.</dd>
+          <dt>Policy</dt><dd>The trained model that turns camera images and joint positions into motor commands.</dd>
+          <dt>ROS 2 (Robot Operating System 2)</dt><dd>Middleware that connects robot programs through topics, services and actions.</dd>
+          <dt>Servo</dt><dd>A motor with its own position sensor and controller. The STS3215 and Dynamixel motors in these arms are serial bus servos, chained on one cable.</dd>
+          <dt>Sim-to-real</dt><dd>Training in a simulator and running the result on the real robot.</dd>
+          <dt>Teleoperation</dt><dd>Controlling the robot directly, with a leader arm, gamepad, keyboard or phone.</dd>
+          <dt>URDF (Unified Robot Description Format)</dt><dd>A file describing a robot's links, joints and limits, used by simulators and planners.</dd>
+          <dt>VLA (vision-language-action model)</dt><dd>A model that takes images and a text instruction and outputs robot actions.</dd>
+        </dl>
+
+        <h2 id="last-checked">Last checked</h2>
+        <p>Every item below was read on the source shown, on the date shown. A weekly job re-reads each source, and the <a href="#what-changed">What changed</a> list records every edit it makes.</p>
+        <!-- sources:start -->
+        <div class="u-scroll-x">
+          <table class="u-table-wide">
+            <thead><tr><th class="u-th" scope="col">Item</th><th class="u-th" scope="col">Value</th><th class="u-th" scope="col">Source</th><th class="u-th" scope="col">Checked</th></tr></thead>
+            <tbody>
+              <tr><td class="u-cell">LeRobot version</td><td class="u-cell">0.7.1</td><td class="u-cell"><a href="https://pypi.org/project/lerobot/" rel="noopener">PyPI</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">SO-101 parts, pair</td><td class="u-cell">$229.88</td><td class="u-cell"><a href="https://github.com/TheRobotStudio/SO-ARM100" rel="noopener">SO-ARM100</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Koch v1.1 parts</td><td class="u-cell">$199 and $278</td><td class="u-cell"><a href="https://github.com/jess-moss/koch-v1-1" rel="noopener">koch-v1-1</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">LeKiwi parts</td><td class="u-cell">$482 and $499</td><td class="u-cell"><a href="https://github.com/SIGRobotics-UIUC/LeKiwi" rel="noopener">LeKiwi</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">XLeRobot parts</td><td class="u-cell">About $660</td><td class="u-cell"><a href="https://github.com/Vector-Wangel/XLeRobot" rel="noopener">XLeRobot</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Reachy Mini</td><td class="u-cell">$399 and $499</td><td class="u-cell"><a href="https://www.pollen-robotics.com/reachy-mini/" rel="noopener">Pollen Robotics</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Bambu Lab P2S volume</td><td class="u-cell">256 mm cube</td><td class="u-cell"><a href="https://us.store.bambulab.com/products/p2s" rel="noopener">Bambu Lab store</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Raspberry Pi 5 4GB</td><td class="u-cell">$110</td><td class="u-cell"><a href="https://pip-assets.raspberrypi.com/categories/892-raspberry-pi-5/documents/RP-008348-DS-10-raspberry-pi-5-product-brief.pdf" rel="noopener">Pi 5 product brief</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Jetson Orin Nano Super</td><td class="u-cell">$399</td><td class="u-cell"><a href="https://developer.nvidia.com/embedded/faq" rel="noopener">NVIDIA FAQ</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">RealSense D405</td><td class="u-cell">$325</td><td class="u-cell"><a href="https://www.realsenseai.com/products/real-sense-depth-camera-d405/" rel="noopener">RealSense</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Luxonis OAK-D</td><td class="u-cell">$329</td><td class="u-cell"><a href="https://shop.luxonis.com/products/oak-d" rel="noopener">Luxonis</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">ROS 2 Lyrical Luth</td><td class="u-cell">LTS to May 2031</td><td class="u-cell"><a href="https://docs.ros.org/en/rolling/Releases.html" rel="noopener">ROS 2 releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">MoveIt 2</td><td class="u-cell">2.15.3</td><td class="u-cell"><a href="https://github.com/moveit/moveit2/tags" rel="noopener">MoveIt tags</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">MuJoCo</td><td class="u-cell">4.2.0</td><td class="u-cell"><a href="https://github.com/google-deepmind/mujoco/releases" rel="noopener">MuJoCo releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Isaac Sim</td><td class="u-cell">6.3.0</td><td class="u-cell"><a href="https://github.com/isaac-sim/IsaacSim/releases" rel="noopener">Isaac Sim releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Genesis</td><td class="u-cell">1.6.0</td><td class="u-cell"><a href="https://github.com/Genesis-Embodied-AI/Genesis/releases" rel="noopener">Genesis releases</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">openpi GPU memory</td><td class="u-cell">8, 22.5 and 70 GB</td><td class="u-cell"><a href="https://github.com/Physical-Intelligence/openpi" rel="noopener">openpi</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">GR00T N1.7 licence</td><td class="u-cell">NVIDIA Open Model License</td><td class="u-cell"><a href="https://huggingface.co/nvidia/GR00T-N1.7-3B" rel="noopener">Model card</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">LeRobot datasets on the Hub</td><td class="u-cell">90,710</td><td class="u-cell"><a href="https://huggingface.co/datasets?other=LeRobot" rel="noopener">Hugging Face</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">RTX 4090 rental</td><td class="u-cell">$0.89 an hour</td><td class="u-cell"><a href="https://www.runpod.io/pricing" rel="noopener">RunPod</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">TurtleBot 4 Lite</td><td class="u-cell">$1,754</td><td class="u-cell"><a href="https://www.robotshop.com/products/clearpath-robotics-turtlebot-4-lite-mobile-robot" rel="noopener">RobotShop</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">ArmnetBench towel fold, pi0.5</td><td class="u-cell">21 of 30</td><td class="u-cell"><a href="https://huggingface.co/datasets/armnet/armnetbench_v01_lerobot_bimanual_so101" rel="noopener">Hugging Face</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Unitree Go2 AIR</td><td class="u-cell">$1,600</td><td class="u-cell"><a href="https://www.unitree.com/go2" rel="noopener">Unitree</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Unitree G1</td><td class="u-cell">$13.5K</td><td class="u-cell"><a href="https://www.unitree.com/g1" rel="noopener">Unitree</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Stretch 4</td><td class="u-cell">$29,950</td><td class="u-cell"><a href="https://www.hello-robot.com/purchase" rel="noopener">Hello Robot</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Valetudo release</td><td class="u-cell">2026.12.0</td><td class="u-cell"><a href="https://valetudo.cloud/pages/general/supported-robots/" rel="noopener">Valetudo</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Home Assistant</td><td class="u-cell">2026.12</td><td class="u-cell"><a href="https://www.home-assistant.io/blog/categories/release-notes/" rel="noopener">Release notes</a></td><td class="u-cell">2026-12-18</td></tr>
+              <tr><td class="u-cell">Voice Preview Edition</td><td class="u-cell">$69</td><td class="u-cell"><a href="https://www.home-assistant.io/voice-pe/" rel="noopener">Home Assistant</a></td><td class="u-cell">2026-12-18</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- sources:end -->
+        <p>If something here is out of date or wrong, write to <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and I will fix it.</p>
+      </article>
+
+      <section class="tool-faq">
+        <h2>Frequently asked questions</h2>
+        <details><summary>What is the cheapest way to start home robotics?</summary><div class="faq-body">Simulation costs nothing: MuJoCo has native Apple silicon builds, and MuJoCo Playground includes an SO-101 task. For real hardware, the SO-101 repository's parts list comes to $229.88 for a leader and follower arm pair (read December 18, 2026). Add two USB cameras and filament if you print the parts yourself.</div></details>
+        <details><summary>Can I train a robot policy on a Mac?</summary><div class="faq-body">Yes, for small policies such as ACT. LeRobot's install page says MPS acceleration on Apple silicon needs macOS 15 or later. Its hardware guide estimates about 6 to 14 hours to train ACT for 5 epochs on about 50 episodes on an M1 to M3 Max. The documented recipes for SmolVLA and larger models use NVIDIA GPUs, which you can rent by the hour.</div></details>
+        <details><summary>Do SO-101 parts fit on a Bambu Lab P2S?</summary><div class="faq-body">Yes. The P2S build volume is 256 by 256 by 256 mm, and the SO-101 repository lays out its print files for 220 by 220 mm and 205 by 250 mm beds. The repository recommends PLA+, 0.2 mm layers and 15% infill. Servos, servo boards, power supplies and screws must be bought.</div></details>
+        <details><summary>How many demonstrations do I need to train a robot arm?</summary><div class="faq-body">LeRobot's guide recommends at least 50 episodes, with 10 episodes for each position of the object. Its SmolVLA page says 25 episodes were not enough in its own test. Keep the cameras fixed and record smooth, consistent motions.</div></details>
+        <details><summary>Which open vision-language-action models can I fine-tune at home?</summary><div class="faq-body">SmolVLA (450 million parameters, Apache-2.0) peaks at about 10 to 16 GB of GPU memory in training according to LeRobot's hardware guide. pi0 and pi0.5 need over 22.5 GB for LoRA fine-tuning according to openpi. GR00T N1.7 asks for 40 GB. Start with ACT, then compare a VLA on the same task.</div></details>
+      </section>
+
+      <nav class="tool-related" aria-label="Related guides">
+        <h2>Related guides</h2>
+        <ul>
+          <li><a href="/guides/3d-printing-robot-parts/">3D printing parts for home robots</a></li>
+          <li><a href="/guides/">All guides</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="footer-brand" href="/">
+            <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+            <span>Purplelink LLC</span>
+          </a>
+          <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+          <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+          <form class="footer-news" data-news-signup method="post" novalidate>
+            <label class="footer-head" for="footer-news-email">Newsletter</label>
+            <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+            <div class="footer-news-row">
+              <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+              <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <button type="submit" class="footer-news-btn">Sign up</button>
+            </div>
+            <p class="footer-news-note" data-news-status aria-live="polite"></p>
+            <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+          </form>
+          <script src="/newsletter.js" defer></script>
+          <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+        </div>
+        <nav class="footer-col" aria-label="Products">
+          <p class="footer-head">Products</p>
+          <ul>
+            <li><a href="/moderntex/">ModernTex</a></li>
+            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/vitae/">Vitae</a></li>
+            <li><a href="/legroom/">Legroom</a></li>
+            <li><a href="/keyfeel/">Keyfeel</a></li>
+            <li><a href="/tapefolio/">Tapefolio</a></li>
+            <li><a href="/panely/">Panely</a></li>
+            <li><a href="/summonly/">Summonly</a></li>
+            <li><a href="/nee/">Née</a></li>
+            <li><a href="/lenses/">Lenses</a></li>
+            <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
+            <li><a href="/batterymeter/">BatteryMeter</a></li>
+            <li><a href="/publication-suite/">Publication suite</a></li>
+            <li><a href="/tools/paper-review/">Paper Review</a></li>
+            <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+            <li><a href="/suite/">Mac Suite</a></li>
+            <li><a href="/products/">All products</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Free tools">
+          <p class="footer-head">Free tools</p>
+          <ul>
+            <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+            <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+            <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+            <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+            <li><a href="/tools/word-counter/">Word Counter</a></li>
+            <li><a href="/games/">Daily games</a></li>
+            <li><a href="/tools/">All tools</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Learn">
+          <p class="footer-head">Learn</p>
+          <ul>
+            <li><a href="/guides/">Guides</a></li>
+            <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+            <li><a href="/templates/">LaTeX templates</a></li>
+            <li><a href="/latex-errors/">LaTeX errors</a></li>
+            <li><a href="/format/">Reference formats</a></li>
+            <li><a href="/blog/">Blog</a></li>
+            <li><a href="/changelog/">Changelog</a></li>
+            <li><a href="/search/">Search</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-label="Company">
+          <p class="footer-head">Company</p>
+          <ul>
+            <li><a href="/about/">About</a></li>
+            <li><a href="/pricing/">Pricing</a></li>
+            <li><a href="/press/">Press</a></li>
+            <li><a href="/photography/">Photography</a></li>
+            <li><a href="/support/">Support</a></li>
+            <li><a href="mailto:ben@purplelink.llc">Contact</a></li>
+            <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+            <li><a href="/privacy/">Privacy</a></li>
+            <li><a href="/terms/">Terms</a></li>
+            <li><a href="/recover/">Find a purchase</a></li>
+            <li><a href="/labs/">For labs</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 Purplelink LLC</span>
+        <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+        <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+      </div>
+    </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>

@@ -656,3 +656,96 @@
 .game-logo { width: 44px; height: 44px; flex: none; border-radius: 11px; vertical-align: -0.3em; margin-right: 10px; }
 
 .wg-key, .sd-cell, .cw-cell, .gbtn, .lb-tab, .dock-chip, .btn { touch-action: manipulation; }
+
+/* ---- Games review, 2026-12-21: layout for the visitors the pages actually get ----
+   Chess Puzzles players arrive from ChatGPT on desktops and, from the Long Diagonal videos, on phones.
+   Phones: the board comes before the extras. Desktops: a bigger board with the puzzle's text beside it. */
+.ld-note { margin: 0 0 10px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in oklch, var(--gc, var(--purple)) 12%, var(--panel)); font-size: 0.92rem; font-weight: 600; }
+.ld-note[hidden] { display: none; }
+
+@media (max-width: 600px) {
+  .games[data-g="chess-puzzles"] .game-dock .dock-list { display: none; }
+  .games[data-g="chess-puzzles"] .game-head { margin: 0 0 4px; }
+  .games[data-g="chess-puzzles"] .game-head h1 { font-size: 1.5rem; }
+  .games[data-g="chess-puzzles"] .game-lede { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 0 0 10px; font-size: 0.9rem; }
+  .games[data-g="chess-puzzles"] .mode-switch { margin: 0 0 10px; }
+  .games[data-g="chess-puzzles"] .rate-hud { gap: 6px 18px; margin: 0 0 8px; padding: 8px 14px; border-radius: 16px; }
+  .games[data-g="chess-puzzles"] .rate-hud .rate-n { font-size: 1.6rem; }
+  .games[data-g="chess-puzzles"] .rate-hud .rate-n--sm { font-size: 1.25rem; }
+  .games[data-g="chess-puzzles"] .ch-turn { margin: 0 0 4px; }
+  .games[data-g="chess-puzzles"] .cb-wrap { margin: 6px auto 10px; }
+}
+
+/* the next puzzle stays in reach on a phone after a solve */
+@media (max-width: 720px) {
+  .games[data-g="chess-puzzles"] #cr-result .game-actions { position: sticky; bottom: 0; z-index: 2; margin: 10px -16px 0; padding: 10px 16px; background: var(--bg); box-shadow: 0 -1px 0 var(--line); }
+  .games[data-g="chess-puzzles"] #cr-next { flex: 1 1 100%; justify-content: center; min-height: 48px; }
+}
+
+@media (min-width: 1000px) {
+  .games[data-g="chess-puzzles"] .games-wrap { max-width: 1180px; }
+  .games[data-g="chess-puzzles"] #ch-game:not([hidden]) { display: grid; grid-template-columns: max-content minmax(300px, 1fr); column-gap: 32px; align-items: start; }
+  .games[data-g="chess-puzzles"] #ch-game > * { grid-column: 2; }
+  .games[data-g="chess-puzzles"] #ch-game > .cb-wrap { grid-column: 1; grid-row: 1 / span 12; margin: 0; }
+  .games[data-g="chess-puzzles"] .cb-wrap, .games[data-g="chess-puzzles"] .cb-board { --sq: clamp(56px, calc((100vh - 300px) / 8), 80px); }
+  .games[data-g="chess-puzzles"] #ch-game > .ch-turn { margin-top: 0; font-size: 1.15rem; }
+  .games[data-g="chess-puzzles"] #ch-game .game-actions { justify-content: flex-start; }
+  .games[data-g="chess-puzzles"] #ch-game > .ch-themes { margin: 4px 0 14px; }
+}
+
+/* the focused square shows on every board colour: a light ring with a dark ring inside it */
+.cb-sq:focus-visible { outline: 3px solid oklch(98% 0 0); outline-offset: -3px; box-shadow: inset 0 0 0 6px oklch(15% 0 0); }
+/* rank and file letters on the default board: dark on light squares, light on dark squares in the dark theme */
+:is(.cb-board[data-bt="purple"], .cb-board:not([data-bt])) .cb-sq[data-rank]::before,
+:is(.cb-board[data-bt="purple"], .cb-board:not([data-bt])) .cb-sq[data-file]::after { color: oklch(20% 0.04 310); opacity: 1; font-size: 0.7rem; }
+:where(:root:not([data-theme="light"])) :is(.cb-board[data-bt="purple"], .cb-board:not([data-bt])) .cb-sq[data-shade="dark"][data-rank]::before,
+:where(:root:not([data-theme="light"])) :is(.cb-board[data-bt="purple"], .cb-board:not([data-bt])) .cb-sq[data-shade="dark"][data-file]::after { color: oklch(97% 0.01 310); }
+@media (pointer: coarse) {
+  .ch-theme { min-height: 44px; padding: 0 14px; }
+  .ch-theme-list { gap: 8px; }
+}
+.game-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* the hub leads with Chess Puzzles (about 63% of games views); the daily run becomes one slim row */
+.tiles--lead { grid-template-columns: 1fr; margin: 18px 0 4px; }
+.tile--lead .tile-body h2 { font-size: 1.8rem; }
+.tile--lead .tile-body p { font-size: 1rem; }
+@media (min-width: 720px) {
+  .tile--lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tile--lead .tile-art { aspect-ratio: auto; min-height: 220px; }
+  .tile--lead .tile-body { align-content: center; padding: 22px 26px; }
+}
+.run { margin: 18px 0 22px; padding: 16px 20px; gap: 12px 22px; }
+.run-ring { width: 96px; height: 96px; }
+.run-count { font-size: 1.9rem; }
+.run-count small { font-size: 0.95rem; }
+.run-label { font-size: 0.72rem; margin-top: 2px; }
+.run-side { gap: 10px; }
+.run-side h2 { font-size: 1.25rem; }
+.run-tier { padding: 6px 10px; }
+
+/* Peaklink: one more game after today's answer */
+.game-more { margin: 12px 0 0; font-weight: 600; }
+
+/* ---- The Long Diagonal: the chess pages' shared identity row (2026-12-21) ---- */
+.ld-brand { display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; flex-wrap: wrap; margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); border-left: 4px solid var(--gc, var(--purple)); background: var(--panel); }
+.ld-id { min-width: 0; }
+.ld-mark { margin: 0; font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; line-height: 1.15; letter-spacing: 0.005em; }
+.ld-tag { margin: 2px 0 0; color: var(--muted); font-size: 0.86rem; line-height: 1.35; }
+.ld-links { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.ld-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; color: var(--ink); text-decoration: none; }
+.ld-links a:hover { background: color-mix(in oklch, var(--ink) 8%, transparent); }
+.ld-links a[aria-current="page"] { background: color-mix(in oklch, var(--gc, var(--purple)) 22%, var(--panel)); box-shadow: inset 0 -2px 0 var(--gc, var(--purple)); }
+.ld-links a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.ld-links .ld-yt { color: var(--gc-text, var(--purple)); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 600px) {
+  .ld-brand { margin: 0 0 2px; padding: 0 4px 0 10px; flex-wrap: nowrap; gap: 4px; min-height: 0; border-radius: 10px; }
+  .ld-tag { display: none; }
+  .ld-id { flex: none; }
+  .ld-mark { font-size: 0.82rem; letter-spacing: 0; white-space: nowrap; }
+  .ld-links { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .ld-links::-webkit-scrollbar { display: none; }
+  .ld-links a { min-height: 28px; padding: 0 4px; font-size: 0.76rem; white-space: nowrap; }
+  .ld-mark { line-height: 1; }
+}
+.tile-group { color: var(--gc-text, var(--purple)); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }

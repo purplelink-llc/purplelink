@@ -114,7 +114,9 @@ if (!reuse) {
   }
   const bodySeconds = at;
   const lowKey = plan.quiet; // quiet, status and baseline days run 15-18 s: the tail is trimmed or padded to land there
-  const tail = lowKey ? Math.max(0.9, 15.6 - bodySeconds) : 3.2;
+  // busier days end on a 3.2 s hold, shortened (to 0.9 s at least) so a long narration still lands inside 40 s: on
+  // 2026-12-17 a 37.1 s body plus the full hold came to 40.3 s and the day never posted
+  const tail = lowKey ? Math.max(0.9, 15.6 - bodySeconds) : Math.min(3.2, Math.max(0.9, 39.9 - bodySeconds));
   parts.push(new Int16Array(Math.round(tail * SR)));
   const all = new Int16Array(parts.reduce((n, p) => n + p.length, 0)); { let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } }
   const seconds = all.length / SR, frames = Math.round(seconds * FPS);

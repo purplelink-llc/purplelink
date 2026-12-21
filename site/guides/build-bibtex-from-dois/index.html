@@ -27,10 +27,10 @@
           "@type": "Article",
           "headline": "How to Build a BibTeX File from DOIs and arXiv IDs",
           "description": "Researchers collecting references for a LaTeX paper use BibTeX Builder to convert a list of DOIs and arXiv IDs into a ready-to-use .bib file in under a minute.",
-          "author": { "@id": "https://purplelink.llc/about/#person" },
-          "publisher": { "@id": "https://purplelink.llc/#organization" },
+          "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-08-20",
-          "dateModified": "2026-08-20",
+          "dateModified": "2026-12-18",
           "mainEntityOfPage": "https://purplelink.llc/guides/build-bibtex-from-dois/"
         },
         {
@@ -115,10 +115,29 @@
 
         <p>Citation keys are generated from the first author's surname and the publication year. You can rename them in the .bib file; just update your <code>\cite{}</code> commands to match. Nothing is uploaded to Purplelink's servers after the response is sent.</p>
 
+        <h2>When Google Scholar's BibTeX link fails</h2>
+
+        <p>Some people click Cite, then BibTeX, in Google Scholar and get a 403 error instead of an entry. Google does not publish the cause. Zotero's support page on site access limits covers the same failure when many citations are fetched at once (<a href="https://www.zotero.org/support/kb/site_access_limits">Zotero: site access limits</a>). Three things work.</p>
+
+        <ol>
+          <li>
+            <p><strong>Wait, then try again.</strong> Scholar does not state a limit, so give it some time before the next click. Do not keep retrying, and do not try to get around a block.</p>
+          </li>
+          <li>
+            <p><strong>Use My Library for several papers.</strong> Click Save under each result, open My library, and export the saved items as one BibTeX file from there. This is the route Zotero recommends when you need more than a few items.</p>
+          </li>
+          <li>
+            <p><strong>Look up the DOIs instead.</strong> Copy each paper's DOI and paste the list into <a href="https://purplelink.llc/tools/bib-builder/">BibTeX Builder</a>, which asks CrossRef for each entry and does not use Scholar.</p>
+          </li>
+        </ol>
+
         <h2>Q&amp;A</h2>
 
         <h3>A DOI I know exists is showing up in the failed list.</h3>
         <p>Paste the DOI directly into your browser with the doi.org prefix (e.g. doi.org/10.1234/example) to confirm it resolves. If CrossRef redirects to the paper, the DOI is valid and the issue may be a trailing space or punctuation character in your list.</p>
+
+        <h3>Why does Google Scholar's BibTeX link give a 403 error?</h3>
+        <p>Google does not say. People report it after fetching many citations in a short time, so Scholar may be limiting requests from one computer. Saving the papers to My Library and exporting them together, or building the file from DOIs, avoids the single-paper link.</p>
 
         <h3>Can I use this with Overleaf?</h3>
         <p>Yes. Download the .bib file and upload it to your Overleaf project using the file upload button in the left panel, then reference it with <code>\addbibresource{filename.bib}</code> in your preamble.</p>
