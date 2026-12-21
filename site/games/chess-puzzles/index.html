@@ -65,7 +65,7 @@
             "height": 630
           },
           "datePublished": "2026-10-04",
-          "dateModified": "2026-10-06",
+          "dateModified": "2026-12-21",
           "speakable": {
             "@type": "SpeakableSpecification",
             "cssSelector": [
@@ -95,13 +95,13 @@
           "featureList": [
             "Unlimited puzzles, picked near your rating",
             "Rush: three minutes, as many as you can",
-            "An Elo-style puzzle rating",
+            "A Glicko-2 puzzle rating, separate from Lichess",
             "Optional leaderboard for signed-in players",
             "Puzzles from the Lichess database (CC0)"
           ],
           "image": "https://purplelink.llc/assets/og/games-chess-puzzles.png",
           "datePublished": "2026-10-04",
-          "dateModified": "2026-10-06",
+          "dateModified": "2026-12-21",
           "publisher": {
             "@id": "https://purplelink.llc/#organization"
           },
@@ -229,7 +229,7 @@
               "name": "Are there ads?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes. This page shows Google ads, which is how the unlimited puzzles stay free. The daily games have none."
+                "text": "No. This page has no ads, and neither do the daily games."
               }
             }
           ]
@@ -298,7 +298,6 @@
         <li><a class="dock-link dock-all" href="/games/" title="All games"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#grid"/></svg><span class="dock-name">All games</span></a></li>
         <li><a class="dock-link" data-g="linkle" href="/games/linkle/"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#linkle"/></svg><span class="dock-name">Linkle</span><span class="dock-state" aria-hidden="true"></span><span class="visually-hidden dock-sr"></span></a></li>
         <li><a class="dock-link" data-g="quadlink" href="/games/quadlink/"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#quadlink"/></svg><span class="dock-name">Quadlink</span><span class="dock-state" aria-hidden="true"></span><span class="visually-hidden dock-sr"></span></a></li>
-        <li><a class="dock-link" data-g="crossword" href="/games/crossword/"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#crossword"/></svg><span class="dock-name">Daily Crossword</span><span class="dock-state" aria-hidden="true"></span><span class="visually-hidden dock-sr"></span></a></li>
         <li><a class="dock-link" data-g="peaklink" href="/games/peaklink/"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#peaklink"/></svg><span class="dock-name">Peaklink</span><span class="dock-state" aria-hidden="true"></span><span class="visually-hidden dock-sr"></span></a></li>
         <li class="dock-more"><a class="dock-link" data-g="chess-puzzles" data-x href="/games/chess-puzzles/" aria-current="page" title="Chess Puzzles"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#chess-puzzles"/></svg><span class="dock-name">Chess Puzzles</span></a></li>
         <li class="dock-more"><a class="dock-link" data-g="leaderboard" data-x href="/games/leaderboard/" title="Leaderboards"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#leaderboard"/></svg><span class="dock-name">Leaderboards</span></a></li>
@@ -461,7 +460,6 @@
             <textarea class="wg-share-text" id="cr-share-text" hidden readonly aria-label="Result text"></textarea>
           </section>
         </div>
-        <p class="ad-note">This page shows Google ads. They are how the unlimited puzzles stay free.</p>
         <div class="games-prose">
         <h2>How it works</h2>
         <p>Each puzzle starts right after your opponent moves. Find the best move for the side at the bottom of the board and keep going until the puzzle ends. A solve raises your rating and a miss lowers it. The next puzzle is picked near your rating, so the level follows you.</p>
@@ -495,7 +493,7 @@
         <h3>Where do the puzzles come from?</h3>
         <p>From the Lichess puzzle database, released under the CC0 licence. Move rules are handled by chess.js, used under its BSD licence.</p>
         <h3>Are there ads?</h3>
-        <p>Yes. This page shows Google ads, which is how the unlimited puzzles stay free. The daily games have none.</p>
+        <p>No. This page has no ads, and neither do the daily games.</p>
         <p class="quiz-credit">Puzzles come from the <a href="https://database.lichess.org/#puzzles" rel="noopener">Lichess puzzle database</a>, released under CC0. Chess rules are handled by <a href="https://github.com/jhlywa/chess.js" rel="noopener">chess.js</a>, used under its BSD licence. The Classic, Chessnut and Fantasy piece sets are by Colin M. L. Burnett (BSD), Alexis Luengas (Apache 2.0) and Maurizio Monge (MIT); the Purplelink and High visibility sets are our own.</p>
         </div>
         <div class="games-prose">

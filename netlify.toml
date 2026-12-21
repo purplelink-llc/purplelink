@@ -988,6 +988,16 @@
   status = 301
 
 [[redirects]]
+  from = "/games/crossword/*"
+  to = "/games/"
+  status = 301
+
+[[redirects]]
+  from = "/games/crossword"
+  to = "/games/"
+  status = 301
+
+[[redirects]]
   from = "/games/sudoku/*"
   to = "/games/"
   status = 301
