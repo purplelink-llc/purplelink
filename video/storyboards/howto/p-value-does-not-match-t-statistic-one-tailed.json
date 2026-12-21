@@ -1,0 +1,117 @@
+{
+ "id": "howto-p-value-does-not-match-t-statistic-one-tailed",
+ "app": "paper-review",
+ "title": "Reported p-value doesn't match the t value on Mac (recompute it in R)",
+ "short_title": "p-value doesn't match t? Recompute it in R",
+ "url": "purplelink.llc/tools/paper-review",
+ "page": "https://purplelink.llc/tools/paper-review/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7540394/",
+  "https://arxiv.org/abs/1610.01010"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf '%s\\n' 'Group A scored higher than group B, t(28) = 1.80, p = .04.' > results.txt && grep -o 't([0-9]*) = [0-9.]*, p = [.0-9]*' results.txt",
+    "output": "t(28) = 1.80, p = .04"
+   },
+   {
+    "cmd": "/opt/homebrew/bin/Rscript -e 'round(2 * pt(-1.80, df = 28), 3)'",
+    "output": "[1] 0.083"
+   },
+   {
+    "cmd": "/opt/homebrew/bin/Rscript -e 'round(2 * pt(-abs(c(2.10, 1.80, 3.25)), df = 28), 3)'",
+    "output": "[1] 0.045 0.083 0.003"
+   },
+   {
+    "cmd": "/opt/homebrew/bin/Rscript -e 'round(pt(-1.80, df = 28), 3)'",
+    "output": "[1] 0.041"
+   },
+   {
+    "cmd": "/opt/homebrew/bin/Rscript -e 'round(pt(-abs(c(2.10, 1.80, 3.25)), df = 28), 3)'",
+    "output": "[1] 0.022 0.041 0.001"
+   }
+  ],
+  "docs": [
+   "https://cran.r-project.org/doc/manuals/r-release/R-intro.html",
+   "https://cran.r-project.org/web/packages/statcheck/statcheck.pdf",
+   "https://cran.r-project.org/bin/macosx/"
+  ],
+  "notes": "Run 2026-12-21 on the Mac mini under /bin/zsh with R from Homebrew (/opt/homebrew/bin/Rscript; the runs use the full path because the gate's PATH has no Homebrew, and the screen shows Rscript as a viewer would type it once R is installed from CRAN or Homebrew). The results sentence is an invented example written to a temp file. pt(-|t|, df) is the lower tail of Student's t distribution (pt, listed in An Introduction to R, Probability distributions), so 2 * pt(-1.80, df = 28) is the two-tailed p for t(28) = 1.80: 0.083, and pt(-|t|, df) without the factor 2 is the one-tailed p (0.022, 0.041, 0.001 for the three t values): 0.041 rounds to the reported .04. statcheck (CRAN manual) does the same recomputation and treats a result as consistent with a one-tailed test only when the paper says one-tailed, one-sided or directional. Demand: Nuijten and Polanin (PMC7540394) cite a review in which one in eight studies in eight psychology journals had a grossly inconsistent p-value; Schmidt (arXiv 1610.01010) describes correct one-tailed results being flagged when the text did not say one-tailed. The Paper Review page states that p-values are recomputed from t, F, chi-square, r and z (statcheck) and that this runs for every paper; the app scene claims only that."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Before you submit",
+   "title": "Your p-value doesn't match t",
+   "sub": "Recompute it from t and the degrees of freedom.",
+   "narration": "Your results say p equals point zero four. Recompute it from the t value and the degrees of freedom, and you get something else. Here is how to check, and what usually causes it."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ grep -o 't([0-9]*) = [0-9.]*, p = [.0-9]*' results.txt",
+    "t(28) = 1.80, p = .04",
+    "$ Rscript -e 'round(2 * pt(-1.80, df = 28), 3)'",
+    "[1] 0.083"
+   ],
+   "narration": "This results sentence reports t of 28 equals 1.8, with p equals point zero four. Ask R for the two-tailed p-value of that t, and it says point zero eight three. Not significant at point zero five."
+  },
+  {
+   "type": "cause",
+   "text": ".04 is the one-tailed p-value. A two-tailed test on the same t gives .083.",
+   "narration": "The usual cause is a one-tailed p-value reported without saying so. One tail is half of two tails, so the number looks better than the test the reader assumes."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Terminal, with R installed",
+   "lines": [
+    "$ Rscript -e 'round(2 * pt(-abs(c(2.10, 1.80, 3.25)), df = 28), 3)'",
+    "[1] 0.045 0.083 0.003",
+    "$ Rscript -e 'round(pt(-abs(c(2.10, 1.80, 3.25)), df = 28), 3)'",
+    "[1] 0.022 0.041 0.001"
+   ],
+   "ui": "Report p = .083, or say in the methods that the test was one-tailed.",
+   "narration": "Put every t value from the paper into one line of R, with its degrees of freedom. The first line gives two-tailed p-values. The second gives one tail only, and point zero four one rounds to the point zero four in the paper. So report the two-tailed value, or say in the methods that the test was one-tailed, and why."
+  },
+  {
+   "type": "app",
+   "name": "Paper Review",
+   "line": "Every review recomputes reported p-values from t, F, chi-square, r and z.",
+   "url": "purplelink.llc/tools/paper-review",
+   "img": "site/assets/tool-shots/paper-review-sample.webp",
+   "narration": "Paper Review recomputes the p-values in your manuscript from the reported t, F, chi-square, r and z statistics, in every review, before you submit."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "Is your p off?",
+   "before": "t(28) = 1.80, p = .04",
+   "after": "[1] 0.083"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "p = .04?\nRecompute it",
+   "lines": [
+    "t(28) = 1.80, p = .04",
+    "[1] 0.083"
+   ],
+   "hl": "0.083"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Paper Review",
+   "line": "Recompute your p-values before you submit",
+   "img": "site/assets/tool-shots/paper-review-sample.webp",
+   "zoom": 1.2,
+   "pos": "30% 40%"
+  }
+ }
+}
