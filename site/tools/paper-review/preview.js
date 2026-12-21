@@ -66,6 +66,24 @@
     return parts.length ? "Not shown here: " + parts.join(", ") + "." : "";
   }
 
+  // The pitch under a result starts from this paper's own numbers, then says
+  // what the check did not read. Refund terms match the FAQ and /terms/.
+  function pitchLine(counts) {
+    var found = counts.references_found || 0;
+    var open = (counts.not_found || 0) + (counts.doi_mismatches || 0) + (counts.weak_matches || 0);
+    var lead;
+    if (found && open) {
+      lead = open + " of your " + found + " references could not be fully confirmed, and this check read only the reference list. ";
+    } else if (found) {
+      lead = "No reference problems turned up in your " + found + " references, but this check read only the reference list. ";
+    } else {
+      lead = "This check read only the reference list. ";
+    }
+    return lead +
+      "The full review reads the whole manuscript: seven reviewers on methods, statistics, data and claims, and whether its key claims match the abstracts of the papers they cite. " +
+      "It takes 4 to 8 minutes, and you upload the file again after paying. Not useful? Email within 14 days for a refund.";
+  }
+
   function startReviewLabel() {
     var checkout = document.getElementById("checkout-btn");
     return (checkout && checkout.textContent.trim()) || "Start a review";
@@ -148,9 +166,7 @@
 
     var upsell = el("div", "pr-preview-upsell");
     if (more) upsell.appendChild(el("p", "pr-preview-lead", more));
-    upsell.appendChild(el("p", "pr-preview-pitch",
-      "The full review reads the whole manuscript, not only the reference list: seven reviewers on methods, statistics, data and claims. " +
-      "It takes 4 to 8 minutes, and you upload the file again after paying."));
+    upsell.appendChild(el("p", "pr-preview-pitch", pitchLine(counts)));
     upsell.appendChild(startButton("pr-preview-start"));
     upsell.appendChild(sampleLink());
     results.appendChild(upsell);

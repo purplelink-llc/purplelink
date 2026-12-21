@@ -53,6 +53,61 @@ class OutputWatch(unittest.TestCase):
         rows = ow.run_checks({"checks": [YT]}, NOW, fetch=boom)
         self.assertEqual(rows[0]["status"], "unchecked")
 
+    def test_http_get_retries_a_503_then_succeeds(self):
+        import urllib.error
+        calls, waits = [], []
+
+        class Resp:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self): return b"ok"
+
+        def opener(req, timeout):
+            calls.append(req.full_url)
+            if len(calls) < 3:
+                raise urllib.error.HTTPError(req.full_url, 503, "Service Unavailable", {}, None)
+            return Resp()
+        real = ow.urllib.request.urlopen
+        ow.urllib.request.urlopen = opener
+        try:
+            self.assertEqual(ow.http_get("https://example.invalid/x", sleep=waits.append), b"ok")
+        finally:
+            ow.urllib.request.urlopen = real
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(waits, list(ow.RETRY_DELAYS))
+
+    def test_http_get_does_not_retry_a_404(self):
+        import urllib.error
+        calls = []
+
+        def opener(req, timeout):
+            calls.append(1)
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+        real = ow.urllib.request.urlopen
+        ow.urllib.request.urlopen = opener
+        try:
+            with self.assertRaises(urllib.error.HTTPError):
+                ow.http_get("https://example.invalid/x", sleep=lambda s: self.fail("slept on a 404"))
+        finally:
+            ow.urllib.request.urlopen = real
+        self.assertEqual(len(calls), 1)
+
+    def test_youtube_falls_back_to_the_uploads_playlist(self):
+        import urllib.error
+
+        def fetch(u):
+            if "channel_id=" in u:
+                raise urllib.error.HTTPError(u, 503, "Service Unavailable", {}, None)
+            self.assertIn("playlist_id=UUUv28P5SUzT4RLQOmi3EK8w", u)
+            return rss("2026-11-30")
+        rows = ow.run_checks({"checks": [YT]}, NOW, fetch=fetch)
+        self.assertEqual(rows[0]["status"], "ok")
+
+    def test_registry_does_not_track_aita(self):
+        # AITA was killed (2026-12-17); the live registry dropped it, so the repo copy must not bring it back.
+        reg = (ROOT / "scripts" / "output-watch-registry.json").read_text().lower()
+        self.assertNotIn("aita", reg)
+
     def test_bluesky_ignores_reposts(self):
         feed = {"feed": [
             {"post": {"record": {"createdAt": "2026-12-01T10:00:00Z"}}, "reason": {"$type": "repost"}},

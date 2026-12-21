@@ -1,8 +1,11 @@
 /**
- * Netlify Function — Vitae Plus subscription license keys.
+ * Netlify Function — Vitae license keys.
  *
- * Vitae Plus is a subscription (vitae-plus-monthly, vitae-plus-annual in
- * checkout.mjs). The app holds a short-lived signed key, verifies it offline
+ * Since 2026-12-19 Vitae is a 7-day free trial, then $24.99 once ("vitae" in checkout.mjs, a one-time payment).
+ * A paid "vitae" session gets a lifetime key, exactly like the Mac Suite's (see below). The old Vitae Plus
+ * subscription (vitae-plus-monthly, vitae-plus-annual in checkout.mjs) is retired and no longer sold, but
+ * everything that serves an existing subscription (issue, refresh, recover, manage, portal) still works.
+ * For a subscription the app holds a short-lived signed key, verifies it offline
  * against the matching Ed25519 public key, and refreshes it about once a month.
  * Four modes: issue and refresh are GET, recover and manage are POST:
  *
@@ -43,8 +46,10 @@
  *     or plan changes), created once and kept in Blobs (or STRIPE_PORTAL_CONFIG_VITAE_PLUS).
  *     Any failure redirects to /vitae/plus/manage/.
 
- * Mac Suite (metadata.product "app-suite", a one-time payment): ?session_id=cs_… issues a key with
- *   plan "lifetime" and exp 100 years out; recover includes those keys; nothing refreshes them.
+ * One-time purchases that carry a lifetime key: metadata.product "vitae" (Vitae alone), "app-suite" (the Mac Suite) and
+ *   a custom bundle that names the "vitae-plus" part. ?session_id=cs_… issues a key with plan "lifetime" and exp
+ *   100 years out (402 until paid, 403 once refunded or disputed); recover includes those keys; nothing refreshes them.
+ *   The payload product stays "vitae-plus" (what the shipped app verifies), whatever the buyer paid for.
  *
  * Key format v2 (must match the app's verifier byte for byte):
  *   payload = UTF-8 JSON.stringify({ exp, iat, id, p: "vitae-plus", plan, v: 2 })
@@ -70,18 +75,20 @@ import { bundleHasPart } from "../lib/bundles.mjs";
 import { configEnvName, isNewKey, keysWith } from "../lib/stripe-account.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { readJson } from "../lib/body.mjs";
+import { orderSettled } from "../lib/order-settled.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const PAYLOAD_PRODUCT = "vitae-plus";
 const PRODUCT_PREFIX = "vitae-plus-";
 const MAPPING_STORE = "vitae-plus";
-// The Mac Suite bundle ($99.99: ModernTex, Outbound Veil, Legroom, Keyfeel, Vitae Plus for life) carries a Vitae Plus
-// entitlement with no subscription behind it. Its key is the same v2 format with plan "lifetime"
+// Vitae bought alone ($24.99, "vitae") and the Mac Suite bundle ($99.99: ModernTex, Outbound Veil, Legroom, Keyfeel, Vitae
+// and the rest) carry a Vitae entitlement with no subscription behind it. Its key is the same v2 format with plan "lifetime"
 // and an expiry 100 years out, so the shipped app verifies it as is and never asks to refresh it
 // (it refreshes only inside the last 10 days). The id comes from the Checkout session id.
 const SUITE_PRODUCT = "app-suite";
-// A custom bundle that names Vitae Plus carries the same lifetime entitlement (netlify/lib/bundles.mjs).
-const grantsLifetime = (metadata) => metadata?.product === SUITE_PRODUCT || bundleHasPart(metadata?.product || "", metadata, "vitae-plus");
+const VITAE_PRODUCT = "vitae";
+// A custom bundle that names Vitae carries the same lifetime entitlement (netlify/lib/bundles.mjs; the part's slug is "vitae-plus").
+const grantsLifetime = (metadata) => metadata?.product === VITAE_PRODUCT || metadata?.product === SUITE_PRODUCT || bundleHasPart(metadata?.product || "", metadata, "vitae-plus");
 const LIFETIME_SECONDS = 100 * 365 * 24 * 60 * 60;
 const GRACE_SECONDS = 7 * 24 * 60 * 60;
 const LICENSE_DAILY_LIMIT = 60;
@@ -242,10 +249,10 @@ async function issue(sessionId, secretKey, pem) {
 
   const product = session?.metadata?.product || "";
   if (grantsLifetime(session?.metadata) && session.mode === "payment") {
-    if (session.status !== "complete" || session.payment_status !== "paid") {
+    if (session.status !== "complete" || !orderSettled(session)) {
       return json(402, { error: "not_paid", detail: "The payment has not cleared yet." });
     }
-    // A refunded or disputed Suite or bundle order no longer gets its lifetime Vitae Plus key (netlify/lib/refunds.mjs).
+    // A refunded or disputed Vitae, Suite or bundle order no longer gets its lifetime Vitae key (netlify/lib/refunds.mjs).
     if (await revocationFor(session)) return json(403, { error: "refunded", detail: REVOKED_DETAIL });
     const now = Math.floor(Date.now() / 1000);
     let key;
@@ -257,7 +264,7 @@ async function issue(sessionId, secretKey, pem) {
     return json(200, { key, plan: "lifetime", email: session.customer_details?.email || null });
   }
   if (!product.startsWith(PRODUCT_PREFIX) || session.mode !== "subscription") {
-    return json(404, { error: "not_found", detail: "No Vitae Plus order matches this link." });
+    return json(404, { error: "not_found", detail: "No Vitae order matches this link." });
   }
   const sub = session.subscription;
   if (session.status !== "complete" || !sub || typeof sub !== "object" || sub.status === "incomplete") {
@@ -443,14 +450,14 @@ async function collectKeys(email, secretKey, privateKey, now, seen, keys) {
       }
     }
   }
-  // Mac Suite purchases are one-time payments, so Stripe may have made no Customer for them:
+  // Vitae and Mac Suite purchases are one-time payments, so Stripe may have made no Customer for them:
   // look the Checkout sessions up by the email on the session instead.
   for (const address of [...new Set([email, email.toLowerCase()])]) {
     const sessions = await stripeGet(
       `/checkout/sessions?customer_details%5Bemail%5D=${encodeURIComponent(address)}&limit=100`, secretKey, { only: true });
     if (sessions.error) return sessions.error;
     for (const s of sessions.data?.data ?? []) {
-      if (!grantsLifetime(s?.metadata) || s.payment_status !== "paid" || typeof s.id !== "string") continue;
+      if (!grantsLifetime(s?.metadata) || s.status !== "complete" || !orderSettled(s) || typeof s.id !== "string") continue;
       if (seen.has(s.id)) continue;
       seen.add(s.id);
       if (await revocationFor(s)) continue;
@@ -460,7 +467,7 @@ async function collectKeys(email, secretKey, privateKey, now, seen, keys) {
   return null;
 }
 
-const PLAN_LABEL = { annual: "Annual plan", monthly: "Monthly plan", lifetime: "Lifetime (Mac Suite)" };
+const PLAN_LABEL = { annual: "Annual plan", monthly: "Monthly plan", lifetime: "Vitae license key" };
 
 async function sendRecoveryEmail(to, keys) {
   const apiKey = Netlify.env.get("RESEND_API_KEY");
@@ -470,14 +477,14 @@ async function sendRecoveryEmail(to, keys) {
   const htmlList = keys
     .map((k) => `<p>${PLAN_LABEL[k.plan] || "Plan"}:<br><code>${k.key}</code></p>`)
     .join("");
-  const steps = "In Vitae, open Settings, then Vitae Plus, paste the key and click Activate.";
+  const steps = "In Vitae, open Settings, then License, paste the key and click Activate.";
   const text =
-    `Here ${plural ? "are your current Vitae Plus keys" : "is your current Vitae Plus key"}, as requested.\n\n${list}\n\n` +
+    `Here ${plural ? "are your current Vitae keys" : "is your current Vitae key"}, as requested.\n\n${list}\n\n` +
     `${steps}${keys.some((k) => k.plan !== "lifetime") ? " Vitae renews the key by itself while the subscription is active." : " A lifetime key does not expire."}\n\n` +
     `If you did not ask for this, you can ignore it; nothing has changed.\n\n` +
     `Purplelink LLC, Atlanta, Georgia`;
   const html =
-    `<p>Here ${plural ? "are your current Vitae Plus keys" : "is your current Vitae Plus key"}, as requested.</p>${htmlList}` +
+    `<p>Here ${plural ? "are your current Vitae keys" : "is your current Vitae key"}, as requested.</p>${htmlList}` +
     `<p>${steps}${keys.some((k) => k.plan !== "lifetime") ? " Vitae renews the key by itself while the subscription is active." : " A lifetime key does not expire."}</p>` +
     `<p>If you did not ask for this, you can ignore it; nothing has changed.</p>` +
     `<p>Purplelink LLC, Atlanta, Georgia</p>`;
@@ -489,7 +496,7 @@ async function sendRecoveryEmail(to, keys) {
         from: ORDER_FROM_ADDRESS,
         reply_to: ORDER_REPLY_TO,
         to: [to],
-        subject: plural ? "Your Vitae Plus keys" : "Your Vitae Plus key",
+        subject: plural ? "Your Vitae keys" : "Your Vitae key",
         text,
         html,
       }),

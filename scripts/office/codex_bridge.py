@@ -14,6 +14,11 @@ Safety, all enforced here and not left to the model:
   over MAX_PCT, so the plan lasts to its reset and is never run past.
 - No paid credits. The account also holds prepaid credits, which Codex may draw on once the plan is used up. If the
   credit balance ever drops across a turn, the bridge writes STOP_FILE and refuses every later turn until Ben deletes it.
+  Each balance is tagged with the sign-in and plan it was read under (auth.json's modification time + rate_limits
+  plan_type; the file's contents are never read); readings under different tags are never compared, and a reading
+  older than the last sign-in is not usable. A switch of account or workspace therefore starts a new baseline
+  instead of reading as a drain (2026-12-16: a move
+  from the "go" plan with $246.40 of credits to a "team" workspace with none read as $246.40 spent).
 - Sandbox. workspace-write in the worker's own office folder (its cwd): reads anywhere, writes only there and in /tmp,
   no network from the shell. No MCP servers. Codex's own tools (web search, image generation) stay on. A maker role
   (--write-dir) may also write in the office worktrees and their repos' .git, so it can commit on a branch; with no
@@ -29,6 +34,7 @@ import re
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 DEFAULT_CODEX = "/Volumes/Extreme SSD/ChatGPT.app/Contents/Resources/codex"
@@ -53,10 +59,25 @@ def clean(text):
 
 def latest_limits(home=CODEX_HOME):
     """The newest rate_limits block Codex wrote in a session file, or None."""
+    return latest_reading(home)[0]
+
+
+def _when(e, fallback):
+    ts = e.get("timestamp") if isinstance(e, dict) else None
+    if isinstance(ts, str):
+        try:
+            return datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp()
+        except ValueError:
+            pass
+    return fallback
+
+
+def latest_reading(home=CODEX_HOME):
+    """-> (rate_limits, epoch seconds it was written) for the newest block in a session file, or (None, None)."""
     files = sorted((home / "sessions").glob("*/*/*/*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
     for p in files[:5]:
         try:
-            text = p.read_text(errors="replace")
+            text, mtime = p.read_text(errors="replace"), p.stat().st_mtime
         except OSError:
             continue
         for line in reversed(text.splitlines()):
@@ -68,8 +89,24 @@ def latest_limits(home=CODEX_HOME):
                 continue
             rl = find_key(e, "rate_limits")
             if isinstance(rl, dict):
-                return rl
-    return None
+                return rl, _when(e, mtime)
+    return None, None
+
+
+def sign_in(home=CODEX_HOME):
+    """-> (label, epoch) of the current Codex sign-in, from auth.json's modification time; (None, None) when missing.
+    A switch of account or workspace always rewrites auth.json, so a new label means "maybe another account". The
+    file's contents (tokens, account id) are never read."""
+    try:
+        t = (home / "auth.json").stat().st_mtime
+    except OSError:
+        return None, None
+    return str(int(t)), t
+
+
+def tag(rl, acct):
+    """The sign-in and plan a balance belongs to. Balances under different tags are never compared."""
+    return "%s:%s" % (acct or "?", (rl or {}).get("plan_type") or "?")
 
 
 def find_key(o, key):
@@ -172,14 +209,23 @@ class Bridge:
              "apiKeySource": "none" if self.on_plan else "api-key", "permissionMode": "codex-workspace-write",
              "tools": ["codex"], "mcp_servers": [{"name": "render", "status": "connected"}] if self.a.render_root else []})
 
-    def seen_balance(self):
+    def seen(self):
+        """-> (balance, tag) last saved by any turn; (None, None) when missing or saved before balances were tagged."""
         try:
-            return float(json.loads(self.seen_file.read_text())["balance"])
+            d = json.loads(self.seen_file.read_text())
+            return float(d["balance"]), str(d["tag"])
         except (OSError, ValueError, KeyError, TypeError):
-            return None
+            return None, None
 
-    def stop(self, b0, b1, when):
-        self.stop_file.write_text(f"{time.ctime()}: credit balance fell from {b0} to {b1} {when}.\n")
+    def save_seen(self, b, t):
+        try:
+            self.seen_file.write_text(json.dumps({"balance": b, "tag": t, "t": int(time.time())}))
+        except OSError:
+            pass
+
+    def stop(self, b0, b1, when, t):
+        self.stop_file.write_text(f"{time.ctime()}: credit balance fell from {b0} to {b1} {when}, "
+                                  f"same account and plan ({t.split(':')[-1]}).\n")
 
     def fail(self, text, t0):
         out({"type": "result", "subtype": "error_during_execution", "is_error": True, "result": clean(text),
@@ -196,10 +242,20 @@ class Bridge:
             self.fail(f"Codex is stopped: {self.stop_file} exists (a turn drew on paid credits). Ben deletes it to "
                       "allow Codex again.", t0)
             return
-        before = latest_limits()
-        b_seen = self.seen_balance()
-        if b_seen is not None and balance(before) is not None and balance(before) < b_seen - 1e-9:
-            self.stop(b_seen, balance(before), "between turns")
+        acct, signed_at = sign_in()
+        before, before_at = latest_reading()
+        # A reading written before the last sign-in may belong to another account: pace by it, never compare it.
+        b_seen, t_seen = self.seen()
+        same_acct = t_seen is None or t_seen.split(":")[0] == (acct or "?")
+        usable = before if (before is not None and same_acct
+                             and (signed_at is None or (before_at or 0) >= signed_at)) else None
+        t_before = tag(usable, acct)
+        if usable is not None and balance(usable) is not None:
+            if b_seen is not None and t_seen == t_before and balance(usable) < b_seen - 1e-9:
+                self.stop(b_seen, balance(usable), "between turns", t_before)
+            elif t_seen != t_before:
+                self.save_seen(balance(usable), t_before)        # new account or plan: a new baseline, not a drain
+                b_seen, t_seen = balance(usable), t_before
         if self.stop_file.exists():
             self.init(self.thread)
             self.fail(f"Codex is stopped: {self.stop_file} exists (paid credits were drawn). Ben deletes it to "
@@ -253,18 +309,21 @@ class Bridge:
                 err = err or json.dumps(e)[:300]
         p.wait()
         self.init(self.thread)
-        after = latest_limits()
-        # The balance before the turn, or the last one seen by any turn when no session file had one yet.
-        b0, b1 = balance(before) if balance(before) is not None else b_seen, balance(after)
+        acct1, _ = sign_in()
+        after, after_at = latest_reading()
+        # Fresh means this turn wrote it: newer than the pre-turn reading and the sign-in, and the account unchanged.
+        fresh = (after is not None and after_at is not None and after_at >= t0 - 1 and acct1 == acct
+                 and (before_at is None or after_at > before_at) and (signed_at is None or after_at >= signed_at))
+        # Compare only a reading this turn wrote with the last balance under the same account and plan.
+        b1, t1 = (balance(after), tag(after, acct1)) if fresh else (None, None)
+        b0 = balance(usable) if (usable is not None and balance(usable) is not None and t_before == t1) else (
+            b_seen if t_seen == t1 else None)
         if b0 is not None and b1 is not None and b1 < b0 - 1e-9:
-            self.stop(b0, b1, "during a turn")
+            self.stop(b0, b1, "during a turn", t1)
             last = (last + f"\n\nCODEX STOPPED: the prepaid credit balance fell from {b0:.2f} to {b1:.2f} during this "
                     "turn, so Codex is stopped until Ben deletes " + str(self.stop_file) + ".")
         if b1 is not None:
-            try:
-                self.seen_file.write_text(json.dumps({"balance": b1, "t": int(time.time())}))
-            except OSError:
-                pass
+            self.save_seen(b1, t1)
         if not done:
             self.fail(err or f"codex exited (code {p.returncode}) without finishing the turn", t0)
             return

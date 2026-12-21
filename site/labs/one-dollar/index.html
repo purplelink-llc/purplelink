@@ -3,15 +3,18 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex, follow">
-    <title>The One Dollar Experiment</title>
-    <meta name="description" content="Will strangers give one dollar for nothing? Every visit, dollar and fee is counted on this page.">
+    <title>The One Dollar Experiment: give $1, get nothing</title>
+    <meta name="description" content="An internet experiment with no product and no reward. Give $1 and watch the public count of gifts, dollars and fees.">
     <link rel="canonical" href="https://purplelink.llc/labs/one-dollar/">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="The One Dollar Experiment">
-    <meta property="og:description" content="Will strangers give one dollar for nothing? Every visit, dollar and fee is counted in public.">
+    <meta property="og:title" content="Give $1. Get nothing. Watch what happens.">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/labs-one-dollar.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:description" content="Give $1, get nothing, and watch what happens. Every number is published, including a zero.">
     <meta property="og:url" content="https://purplelink.llc/labs/one-dollar/">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/labs-one-dollar.jpg">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
     <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,6 +27,28 @@
     <script src="/motion.js" defer></script>
     <script src="/labs/one-dollar/one-dollar.js" defer></script>
     <script src="/buddy-chat/loader.js" defer></script>
+      <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": "https://purplelink.llc/labs/one-dollar/#webpage",
+          "url": "https://purplelink.llc/labs/one-dollar/",
+          "name": "The One Dollar Experiment",
+          "publisher": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://purplelink.llc/" },
+            { "@type": "ListItem", "position": 2, "name": "About", "item": "https://purplelink.llc/about/" },
+            { "@type": "ListItem", "position": 3, "name": "The One Dollar Experiment", "item": "https://purplelink.llc/labs/one-dollar/" }
+          ]
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
@@ -36,114 +61,137 @@
     </header>
 
     <main id="main-content" class="od">
-      <p class="od-banner" id="od-mode" hidden></p>
-
       <section class="od-hero" aria-labelledby="od-title">
-        <p class="od-kicker">An experiment by Purplelink LLC</p>
-        <h1 id="od-title">The One Dollar Experiment</h1>
-        <p class="od-lead">Give one dollar and get nothing back. This page asks one question: how many strangers will give a dollar for no reason? Every visit, dollar and fee is counted below.</p>
+        <p class="od-kicker">An experiment by <a href="/about/">Ben Ampel</a> at Purplelink LLC</p>
+        <h1 id="od-title">Give $1. Get nothing. Watch what happens.</h1>
+        <p class="od-lead">This is an internet experiment with no product and no reward. Visits and gifts are counted below.</p>
 
-        <div class="od-counter" aria-live="polite">
-          <p class="od-raised"><span id="od-raised">$0</span> <span class="od-of">of $1,000,000</span></p>
-          <progress id="od-progress" max="1000000" value="0" aria-label="Share of the $1,000,000 goal raised">0%</progress>
-          <p class="od-sub"><span id="od-contributors">0</span> people have given a dollar.</p>
+        <div class="od-counter" id="od-counter" aria-busy="true">
+          <p class="od-count-label" id="od-count-label">Gifts received</p>
+          <p class="od-count" id="od-count" role="status" aria-atomic="true">&ndash;</p>
+          <p class="od-raised" id="od-raised-line" hidden><span id="od-raised">&ndash;</span> received in total</p>
+          <p class="od-since">Counting from 16 December 2026. Updated <span id="od-updated">&ndash;</span>.</p>
+          <noscript><p class="od-nojs">The live counts need JavaScript. The full numbers are in the <a href="/.netlify/functions/one-dollar?stats">JSON file</a>. Giving also works without JavaScript: <a href="https://buymeacoffee.com/bampel" rel="noopener">open Buy Me a Coffee</a>, type 1 and leave monthly off.</p></noscript>
         </div>
 
-        <button type="button" class="btn btn-primary od-give" id="od-give">Give $1</button>
-        <p class="od-error" id="od-error" role="alert" hidden></p>
-        <p class="od-fine">The button opens Ben Ampel's page on Buy Me a Coffee. Type 1 in the amount box and press Support (card, Apple Pay or Google Pay, no account needed). Leave "Make this monthly" off. The dollar is a gift to Purplelink LLC. It is not a charity donation, it is not tax deductible and it buys nothing.</p>
-      </section>
-
-      <section class="od-section" aria-labelledby="od-where">
-        <h2 id="od-where">Where your dollar goes</h2>
-        <p>About 38 cents of each dollar goes in fees: 5 cents to Buy Me a Coffee, 33 cents to Stripe for the card payment (2.9% plus 30 cents, more for cards from other countries), and 0.5% for the payout. The other 62 cents goes to Purplelink LLC, which reports it as income. The dashboard shows both figures as they change.</p>
-        <p>Changed your mind? Write to <a href="/support/">support</a> within 30 days and you get the dollar back. Refunded dollars leave the totals.</p>
-      </section>
-
-      <section class="od-section" aria-labelledby="od-dash">
-        <h2 id="od-dash">Live dashboard</h2>
-        <h3 class="od-h3">Money</h3>
-        <dl class="od-grid">
-          <div><dt>Gifts</dt><dd id="d-contributors">0</dd></div>
-          <div><dt>Raised</dt><dd id="d-gross">$0.00</dd></div>
-          <div><dt>Stripe fees (estimate)</dt><dd id="d-fees">$0.00</dd></div>
-          <div><dt>Kept (estimate)</dt><dd id="d-net">$0.00</dd></div>
-          <div><dt>Kept per unique browser</dt><dd id="d-npv">n/a</dd></div>
-          <div><dt>Refunded</dt><dd id="d-refunds">0</dd></div>
-        </dl>
-        <h3 class="od-h3">Behaviour</h3>
-        <dl class="od-grid">
-          <div><dt>Unique browsers</dt><dd id="d-visitors">0</dd></div>
-          <div><dt>Conversion</dt><dd id="d-conversion">0%</dd></div>
-          <div><dt>Opened checkout</dt><dd id="d-starts">0</dd></div>
-          <div><dt>Left checkout without paying (provisional)</dt><dd id="d-abandon">n/a</dd></div>
-          <div><dt>Came by a shared link</dt><dd id="d-refvisitors">0</dd></div>
-          <div><dt>Gave after a shared link</dt><dd id="d-refcontrib">0</dd></div>
-          <div><dt>New browsers per gift (viral coefficient)</dt><dd id="d-viral">n/a</dd></div>
-          <div><dt>Test payments (not money)</dt><dd id="d-test">0</dd></div>
-        </dl>
-        <h3 class="od-h3">Spend</h3>
-        <dl class="od-grid">
-          <div><dt>Spent on distribution</dt><dd id="d-spend">$0.00</dd></div>
-          <div><dt>Left of the $100 budget</dt><dd id="d-remaining">$100.00</dd></div>
-          <div><dt>Cost per unique browser</dt><dd id="d-cpv">n/a</dd></div>
-          <div><dt>Cost per gift</dt><dd id="d-cpg">n/a</dd></div>
-          <div><dt>Kept minus spend</dt><dd id="d-result">$0.00</dd></div>
-        </dl>
-        <div class="od-tables">
-          <table class="od-table">
-            <caption>By channel (<span id="d-chmode">gifts</span>)</caption>
-            <thead><tr><th scope="col">Channel</th><th scope="col">Browsers</th><th scope="col">Gifts</th><th scope="col">Conversion</th></tr></thead>
-            <tbody id="d-channels"><tr><td colspan="4">No data yet</td></tr></tbody>
-          </table>
-          <table class="od-table">
-            <caption>By country</caption>
-            <thead><tr><th scope="col">Country</th><th scope="col">Browsers</th></tr></thead>
-            <tbody id="d-countries"><tr><td colspan="2">No data yet</td></tr></tbody>
-          </table>
+        <div class="od-act">
+          <p class="od-banner" id="od-mode" role="status"></p>
+          <p class="od-pre" id="od-pre">The button opens Buy Me a Coffee in a new tab. Type 1 in the amount box and leave monthly off.</p>
+          <div class="od-wallet" id="od-wallet" hidden></div>
+          <button type="button" class="btn btn-primary od-give" id="od-give" aria-describedby="od-pre">Give $1</button>
+          <p class="od-fee" id="od-fee">Of each $1, about 38 cents goes to payment fees and about 62 cents reaches Purplelink.</p>
+          <p class="od-fine">This is a gift to Purplelink LLC. It is not a charity donation and it is not tax deductible. If you change your mind, ask for a refund through <a href="/support/">support</a> within 30 days.</p>
+          <p class="od-error" id="od-error" role="alert"></p>
+          <p class="od-ok" id="od-opened" role="status"></p>
         </div>
-        <p class="od-updated">Updated <span id="d-updated">just now</span>. Counts refresh every 30 seconds. <a href="/.netlify/functions/one-dollar?stats" download="one-dollar-stats.json">Download these numbers (JSON)</a></p>
       </section>
 
-      <section class="od-section" aria-labelledby="od-method">
-        <h2 id="od-method">Method</h2>
-        <p>The question is how many people who see this page will give a dollar for nothing. The page runs in three stages: 100 browsers to check that checkout and the counts work, 1,000 to see which channels bring people who give, and 10,000 to report the result, including a null one.</p>
-        <ul>
-          <li><strong>Unique browser:</strong> a browser that loaded this page at least once. One person on two devices counts twice, and a cleared browser counts again, so this is not a count of people.</li>
-          <li><strong>Gift:</strong> a $1 payment that Stripe confirmed as paid, minus refunds. Each gift keeps its contributor number for good, even when an earlier gift is refunded.</li>
-          <li><strong>Conversion:</strong> gifts divided by unique browsers.</li>
-          <li><strong>Left checkout without paying:</strong> 1 minus gifts divided by browsers that opened checkout. Recent checkouts may still be paying, so this figure runs high for the last hour.</li>
-          <li><strong>Viral coefficient:</strong> browsers that arrived through a shared link, divided by gifts. Above 1 means each gift brings more than one new browser.</li>
-          <li><strong>Channel:</strong> the utm_source on the link a browser arrived from, or "direct". Channels with fewer than 5 browsers are grouped as "other".</li>
-          <li><strong>Fees:</strong> Buy Me a Coffee's 5%, Stripe's 2.9% plus 30 cents for a US card, and a 0.5% payout fee. Cards from other countries cost more, and the fees are kept when a gift is refunded.</li>
-          <li><strong>Shared page:</strong> the Buy Me a Coffee page also takes the occasional tip from Purplelink's free tools, and those count as gifts too. Before this experiment the page had one supporter in total, so the overlap is small.</li>
-          <li><strong>Gifts by channel:</strong> Buy Me a Coffee does not pass our link codes through its checkout, so gifts are counted in total but not by channel or shared link. Browsers are still counted by both.</li>
-        </ul>
-        <p>Test payments cost nothing and are counted apart from real gifts. They show that the counts work. They cannot show whether anyone will give a real dollar, so no figure from a test payment is a result.</p>
-        <p>The counts have three limits. First, bot filtering only catches crawlers that name themselves. Second, a shared link is credited only when the visitor opens it in the same browser where they later pay. Third, the $100 budget is a research budget: at a 0.01% conversion rate, 10,000 browsers bring about one gift.</p>
+      <section class="od-section od-notes" id="od-notes" aria-labelledby="od-notes-h" hidden>
+        <h2 id="od-notes-h">Notes from givers</h2>
+        <p class="od-notes-lead">Shown only because the giver ticked the box.</p>
+        <ul class="od-notelist" id="od-notelist"></ul>
+      </section>
+
+      <section class="od-section" aria-labelledby="od-why">
+        <h2 id="od-why">Why I am doing this</h2>
+        <p>I build apps as Purplelink LLC and teach information systems. I want to find out how many strangers will give a dollar for nothing, and I will publish the answer even if it is zero. Someone tried this in 2017 (Vice covered it as "How Many People Paid A Dollar To See How Many People Paid A Dollar?") and never published the total, so this page publishes all of it.</p>
       </section>
 
       <section class="od-section" aria-labelledby="od-share">
-        <h2 id="od-share">Share your link</h2>
-        <p>Visitors who arrive through your link are counted under your code. Nobody can see who you are.</p>
+        <h2 id="od-share">Sharing the link also counts</h2>
+        <p>Anyone who arrives through your link is counted under your code. The code is the first 8 characters of a random ID kept in your browser, so your code does not reveal your name.</p>
         <div class="od-sharebox">
           <label for="od-link" class="od-label">Your link</label>
           <input id="od-link" type="text" readonly value="https://purplelink.llc/labs/one-dollar/">
           <button type="button" class="btn btn-secondary" id="od-copy">Copy link</button>
+          <button type="button" class="btn btn-secondary" id="od-share-btn" hidden>Share</button>
           <span class="od-copied" id="od-copied" role="status"></span>
         </div>
       </section>
 
-      <section class="od-section" aria-labelledby="od-privacy">
-        <h2 id="od-privacy">What is counted</h2>
-        <ul>
-          <li><strong>Visits:</strong> a random ID kept in your browser, so a return visit counts once, plus the link's utm_source and your country (from Netlify's network, not your exact location). No name, email or IP address goes into the counts, and a country with fewer than 5 browsers is shown only as "Other".</li>
-          <li><strong>Payments:</strong> Buy Me a Coffee and Stripe handle the payment and hold what you type there, under their own privacy policies. This site stores only that a gift arrived, when, and how much.</li>
-          <li><strong>Rate limit:</strong> to stop stolen-card testing, each IP address may open checkout 5 times a day. Only a one-way hash of the address is kept, and only for that day.</li>
-          <li><strong>Bots:</strong> known crawlers and our own testing are left out of the counts.</li>
-          <li><strong>How long:</strong> the counts are kept while the experiment runs and deleted when it ends, except the totals published in the final report.</li>
-        </ul>
-        <p>Details are in the <a href="/privacy/">privacy policy</a>.</p>
+      <section class="od-section" id="od-dash" aria-labelledby="od-nums">
+        <h2 id="od-nums">The numbers</h2>
+        <dl class="od-grid od-tiles">
+          <div><dt>Unique browsers</dt><dd id="d-visitors">&ndash;</dd></div>
+          <div><dt>Gifts</dt><dd id="d-contributors">&ndash;</dd></div>
+          <div><dt>Received</dt><dd id="d-gross">&ndash;</dd></div>
+          <div><dt>Kept after fees</dt><dd id="d-net">&ndash;</dd></div>
+        </dl>
+        <p class="od-source" id="od-source">Gifts come from Buy Me a Coffee's signed payment notices and this site's own counter. The same page also takes occasional tips from my free tools, so the count includes those.</p>
+
+        <details class="od-details">
+          <summary>All the numbers</summary>
+          <h3 class="od-h3">Money</h3>
+          <dl class="od-grid">
+            <div><dt>Fees</dt><dd id="d-fees">&ndash;</dd></div>
+            <div><dt>Kept per unique browser</dt><dd id="d-npv">n/a</dd></div>
+            <div><dt>Refunded</dt><dd id="d-refunds">&ndash;</dd></div>
+            <div id="d-test-tile" hidden><dt>Test payments (not money)</dt><dd id="d-test">0</dd></div>
+          </dl>
+          <h3 class="od-h3">Behavior</h3>
+          <dl class="od-grid">
+            <div><dt>Gifts per unique browser</dt><dd id="d-conversion">n/a</dd></div>
+            <div><dt>Opened checkout</dt><dd id="d-starts">&ndash;</dd></div>
+            <div><dt>Left checkout without giving (provisional)</dt><dd id="d-abandon">n/a</dd></div>
+            <div><dt>Came by a shared link</dt><dd id="d-refvisitors">&ndash;</dd></div>
+            <div><dt>Gave after a shared link</dt><dd id="d-refcontrib">n/a</dd></div>
+            <div><dt>New browsers per gift</dt><dd id="d-viral">n/a</dd></div>
+          </dl>
+          <div class="od-group" id="d-spend-group" hidden>
+            <h3 class="od-h3">Spend</h3>
+            <dl class="od-grid">
+              <div><dt>Spent on distribution</dt><dd id="d-spend">$0.00</dd></div>
+              <div><dt>Left of the $100 budget</dt><dd id="d-remaining">$100.00</dd></div>
+              <div><dt>Cost per unique browser</dt><dd id="d-cpv">n/a</dd></div>
+              <div><dt>Cost per gift</dt><dd id="d-cpg">n/a</dd></div>
+              <div><dt>Kept minus spend</dt><dd id="d-result">$0.00</dd></div>
+            </dl>
+          </div>
+          <div class="od-tables">
+            <table class="od-table">
+              <caption>By channel (<span id="d-chmode">gifts</span>)</caption>
+              <thead><tr><th scope="col">Channel</th><th scope="col">Browsers</th><th scope="col">Gifts</th><th scope="col">Rate</th></tr></thead>
+              <tbody id="d-channels"><tr><td colspan="4">No data yet</td></tr></tbody>
+            </table>
+            <table class="od-table">
+              <caption>By country</caption>
+              <thead><tr><th scope="col">Country</th><th scope="col">Browsers</th></tr></thead>
+              <tbody id="d-countries"><tr><td colspan="2">No data yet</td></tr></tbody>
+            </table>
+          </div>
+          <p class="od-updated">Counts refresh every 30 seconds. <a href="/.netlify/functions/one-dollar?stats" download="one-dollar-stats.json">Download these numbers (JSON)</a></p>
+        </details>
+      </section>
+
+      <section class="od-section" aria-labelledby="od-method">
+        <h2 id="od-method">How it's counted</h2>
+        <details class="od-details">
+          <summary>The method</summary>
+          <p>The experiment runs in three stages: 100 unique browsers to check that the counts work, 1,000 to see how many visits turn into gifts, and 10,000 to report the result, including a null one.</p>
+          <ul>
+            <li><strong>Unique browser:</strong> a browser that loaded this page at least once. One person on two devices counts twice, and a cleared browser counts again, so this is not a count of people.</li>
+            <li><strong>Gift:</strong> a payment that Buy Me a Coffee reports through its signed payment notice, minus refunds. While giving runs through the shared page, this includes the occasional tip from my free tools. The dollar total uses the amount actually paid, so a gift of more than $1 adds more.</li>
+            <li><strong>Gifts per unique browser:</strong> gifts divided by unique browsers. It shows n/a until a browser has been counted.</li>
+            <li><strong>Left checkout without giving:</strong> 1 minus gifts divided by browsers that pressed the button. Recent clicks may still be giving, so this runs high for the last hour. Tips on the shared page also count as gifts here, so treat it as a rough figure.</li>
+            <li><strong>New browsers per gift:</strong> browsers that arrived through a shared link, divided by gifts.</li>
+            <li><strong>Fees:</strong> an estimate of 8.4% plus 30 cents per gift (Buy Me a Coffee's 5%, 2.9% plus 30 cents for the card, and a 0.5% payout fee). Cards from other countries cost more, and the fees stay when a gift is refunded.</li>
+            <li><strong>Channel:</strong> the utm_source on the link a browser arrived from, or "direct". Channels with fewer than 5 browsers are grouped as "other".</li>
+            <li><strong>Gifts by channel:</strong> Buy Me a Coffee does not pass link codes through its checkout, so gifts are counted in total but not by channel or shared link.</li>
+            <li><strong>Test payments:</strong> test events from Buy Me a Coffee are counted apart from real gifts. They show that the counts work and say nothing about whether anyone will give.</li>
+          </ul>
+          <p>The counts have three limits. First, the bot filter only catches crawlers that name themselves. Second, a shared link is credited only when the visitor opens it in the same browser where they later give. Third, a gift is counted when Buy Me a Coffee reports it, so a refund after the report lowers the count later.</p>
+        </details>
+        <details class="od-details">
+          <summary>What is kept about you</summary>
+          <ul>
+            <li><strong>Visits:</strong> a random ID kept in your browser, so a return visit counts once, plus the link's utm_source and your country (from Netlify's network, not your exact location). No name, email or IP address goes into the counts. A country with fewer than 5 browsers is shown only as "Other".</li>
+            <li><strong>Payments:</strong> Buy Me a Coffee and its card processor hold what you type there, under their own privacy policies. This site stores only that a gift arrived, when, and how much.</li>
+            <li><strong>Rate limit:</strong> to stop stolen-card testing, each IP address may press the button 5 times a day. Only a one-way hash of the address is kept, and only for that day.</li>
+            <li><strong>Bots and testing:</strong> crawlers that name themselves and my own test visits are left out.</li>
+            <li><strong>How long:</strong> the counts are kept while the experiment runs and deleted when it ends, except the totals in the final report.</li>
+          </ul>
+          <p>Details are in the <a href="/privacy/">privacy policy</a>.</p>
+        </details>
       </section>
     </main>
 

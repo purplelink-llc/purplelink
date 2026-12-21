@@ -27,3 +27,11 @@
   :root:not([data-theme="light"]):not([data-theme="light"]) .ac-under { color: oklch(78% 0.12 150); }
 :root[data-theme="dark"] .ac-over { color: oklch(75% 0.14 25); }
 :root[data-theme="dark"] .ac-under { color: oklch(78% 0.12 150); }
+.ac-highlights { margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+.ac-highlights .ac-textarea { min-height: 8rem; }
+.hl-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.92rem; }
+.hl-switch input { width: 20px; height: 20px; accent-color: var(--purple); }
+.hl-switch input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.hl-list { margin: 8px 0 0 1.3rem; padding: 0; display: grid; gap: 8px; }
+.hl-list li > span { display: block; }
+.hl-note { color: var(--muted); font-size: 0.88rem; }
