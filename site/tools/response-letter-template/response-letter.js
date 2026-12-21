@@ -17,7 +17,9 @@
 
   // Comments of one reviewer: [{text, num, group, summary}]. The reviewer's
   // own numbers are kept; bullets are numbered in order; letters split only
-  // when a section has no numbers (otherwise they are sub-points).
+  // when a section has no numbers (otherwise they are sub-points). Bullets
+  // right under a numbered comment are its sub-points too; bullets that start
+  // a group of their own ("Minor comments:" then a list) still split.
   function splitComments(lines) {
     const hasNum = lines.some((l) => NUMBERED.test(l));
     const hasBullet = lines.some((l) => BULLET.test(l));
@@ -47,7 +49,8 @@
       const g = l.match(GROUP);
       if (g) { push(); group = g[1].toLowerCase(); continue; }
       const m = marker(l);
-      if (m) { push(); cur = { lines: [m.rest], num: m.num, group }; }
+      if (m && !m.num && cur && cur.num && BULLET.test(l)) cur.lines.push(l);
+      else if (m) { push(); cur = { lines: [m.rest], num: m.num, group }; }
       else if (cur) cur.lines.push(l);
       else intro.push(l);
     }

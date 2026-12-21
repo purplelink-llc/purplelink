@@ -56,6 +56,21 @@
     if (document.body.classList.contains("has-sticky-cta")) btn.classList.add("bc-above-cta");
     document.body.appendChild(btn);
 
+    // Pages mark a tap-to-play area with data-buddy-avoid (Ball Lab's canvas). While a quarter of it is on screen the
+    // launcher steps aside, so taps meant for the toy do not open the chat (2026-12-08: half of all opens were there).
+    // Any error here leaves the launcher drawn as before.
+    try {
+      var avoid = document.querySelectorAll("[data-buddy-avoid]");
+      if (avoid.length && "IntersectionObserver" in window) {
+        var seen = new Set();
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { if (en.isIntersecting) seen.add(en.target); else seen.delete(en.target); });
+          btn.classList.toggle("bc-tucked", seen.size > 0);
+        }, { threshold: 0.25 });
+        avoid.forEach(function (n) { io.observe(n); });
+      }
+    } catch (e) {}
+
     var loading = false;
     btn.addEventListener("click", function () {
       if (window.BuddyChat) { window.BuddyChat.toggle(btn); return; }

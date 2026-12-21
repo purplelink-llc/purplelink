@@ -24,6 +24,12 @@
   function baseName(name) { var i = name.lastIndexOf("."); return i > 0 ? name.slice(0, i) : name; }
   function download(text, name, type) {
     var url = URL.createObjectURL(new Blob([text], { type: type + ";charset=utf-8" }));
+    save(url, name);
+  }
+  function downloadDocx(item, name) {
+    save(URL.createObjectURL(new Blob([window.TranscriptDocx.build(item.res.docx)], { type: window.TranscriptDocx.MIME })), name);
+  }
+  function save(url, name) {
     var a = el("a");
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
@@ -219,8 +225,14 @@
     var dmd = el("button", "btn btn-ghost tc-small", "Download .md");
     dmd.type = "button";
     dmd.addEventListener("click", function () { download(item.res.md, baseName(item.name) + "-clean.md", "text/markdown"); });
+    var ddocx = el("button", "btn btn-ghost tc-small", "Download .docx");
+    ddocx.type = "button";
+    ddocx.addEventListener("click", function () {
+      downloadDocx(item, baseName(item.name) + "-clean.docx");
+      statusEl.textContent = "Made a Word file of " + item.name + " in your browser.";
+    });
     act.appendChild(copy); act.appendChild(dtxt);
-    if (item.optsUsed.output === "text") act.appendChild(dmd);
+    if (item.optsUsed.output === "text") { act.appendChild(ddocx); act.appendChild(dmd); }
     li.appendChild(act);
     paintPreview(item);
   }

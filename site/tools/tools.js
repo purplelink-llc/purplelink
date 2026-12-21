@@ -99,9 +99,21 @@ function renderError(resultEl, status, payload) {
 function renderErrorText(resultEl, status, payload) {
   if (status === 429) { resultEl.innerHTML = '<div class="tool-error" role="alert">You\'ve reached the daily limit. Please try again tomorrow.</div>'; return; }
   if (payload && payload.error === "timeout") { resultEl.innerHTML = '<div class="tool-error" role="alert">Compilation reached the free tool\'s time limit (60 seconds for a .tex file, 120 for a .zip project or a diff). Your document may have an infinite loop or be too large for the free tool.</div>'; return; }
-  if (payload && payload.errors && payload.errors.length) {
-    const lines = payload.errors.map((e) => `Line ${e.line}: ${escapeHtml(e.message)}`).join("\n");
-    let html = `<div class="tool-error" role="alert">Compilation failed:\n${lines}</div>`;
+  // A compile failure. Each error may carry "hint" (what to change) and "learn_more" (a purplelink.llc guide) from the
+  // backend's compile_explain rules; line 0 means no line of the document (a package or latexdiff error). An empty
+  // error list still has a log, and "Something went wrong. Please try again." was wrong for it: a retry cannot help
+  // (replay of 38 documents, 2026-12-09).
+  if (payload && payload.error === "compile") {
+    const errs = Array.isArray(payload.errors) ? payload.errors : [];
+    const lines = errs.map(function (e) {
+      let s = (e.line > 0 ? `Line ${e.line}: ` : "") + escapeHtml(String(e.message || ""));
+      if (e.hint) s += `\n  What to change: ${escapeHtml(String(e.hint))}`;
+      if (typeof e.learn_more === "string" && e.learn_more.indexOf("https://purplelink.llc/") === 0) {
+        s += `\n  <a href="${escapeHtml(e.learn_more)}">More about this error</a>`;
+      }
+      return s;
+    }).join("\n");
+    let html = `<div class="tool-error" role="alert">Compilation failed:\n${lines || "LaTeX stopped without naming an error. The full log below shows the last thing it read."}</div>`;
     if (payload.log) {
       html += `<details class="compile-log"><summary>Full compile log</summary><pre tabindex="0">${escapeHtml(payload.log)}</pre></details>`;
     }
@@ -112,16 +124,33 @@ function renderErrorText(resultEl, status, payload) {
   resultEl.innerHTML = `<div class="tool-error" role="alert">${detail}</div>`;
 }
 
-function showPdf(resultEl, blob, downloadName) {
+/** The compiler's notes on a PDF it had to repair (a substituted font, figures drawn as boxes), from the
+    X-Compile-Notes header: a JSON list of strings. Anything else gives no notes. */
+function compileNotes(headerValue) {
+  if (!headerValue) return [];
+  try {
+    const v = JSON.parse(headerValue);
+    return Array.isArray(v) ? v.filter((n) => typeof n === "string" && n.trim()).slice(0, 10) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function showPdf(resultEl, blob, downloadName, notes) {
   const url = URL.createObjectURL(blob);
   resultEl.dataset.blobUrl = url;
+  const list = (notes || []).map((n) => `<li>${escapeHtml(n)}</li>`).join("");
   resultEl.innerHTML =
+    (list ? `<div class="tool-note" role="status"><p>The PDF was built with a change:</p><ul>${list}</ul></div>` : "") +
     `<a class="btn btn-primary" href="${url}" download="${escapeHtml(downloadName)}">Download ${escapeHtml(downloadName)}</a>` +
     `<div class="tool-preview"><iframe title="PDF preview" src="${url}"></iframe></div>`;
 }
 
 // POST a FormData; on a file response, offer a download link (no preview).
+// mime may be one type or a list; downloadName may be a function of the type that matched (word-to-latex answers with a
+// .zip when the document has images, and a .tex otherwise).
 async function postForDownload(path, formData, statusEl, resultEl, downloadName, mime) {
+  const accepted = Array.isArray(mime) ? mime : [mime];
   statusEl.innerHTML = '<span class="tool-spinner" aria-hidden="true"></span>Working… this can take up to a minute.';
   const prevUrl = resultEl.dataset.blobUrl;
   if (prevUrl) { URL.revokeObjectURL(prevUrl); delete resultEl.dataset.blobUrl; }
@@ -129,7 +158,9 @@ async function postForDownload(path, formData, statusEl, resultEl, downloadName,
   try {
     const resp = await fetch(API_BASE + path, { method: "POST", body: formData });
     const ctype = resp.headers.get("content-type") || "";
-    if (resp.ok && ctype.includes(mime)) {
+    const hit = accepted.find((m) => ctype.includes(m));
+    if (resp.ok && hit) {
+      if (typeof downloadName === "function") downloadName = downloadName(hit);
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       resultEl.dataset.blobUrl = url;
@@ -160,7 +191,7 @@ async function postForPdf(path, formData, statusEl, resultEl, downloadName) {
     if (resp.ok && ctype.includes("application/pdf")) {
       const blob = await resp.blob();
       statusEl.textContent = "Done.";
-      showPdf(resultEl, blob, downloadName);
+      showPdf(resultEl, blob, downloadName, compileNotes(resp.headers.get("X-Compile-Notes")));
     } else {
       let payload = null;
       try { payload = await resp.json(); } catch (_) {}
@@ -171,4 +202,24 @@ async function postForPdf(path, formData, statusEl, resultEl, downloadName) {
     statusEl.textContent = "";
     resultEl.innerHTML = '<div class="tool-error" role="alert">Network error. Please check your connection and try again.</div>';
   }
+}
+
+/** The files a .tex pulls in with \input, \include, \subfile or \import, outside comments, without the ones TeX
+    ships itself. Used to warn before a single-file upload that cannot compile alone. */
+function texIncludes(text) {
+  const builtIn = ["glyphtounicode", "glyphtounicode.tex"];
+  const found = [];
+  String(text).split("\n").forEach(function (line) {
+    const code = line.replace(/(^|[^\\])%.*$/, "$1");
+    const re = /\\(input|include|subfile|subimport|import)\s*(?:\{([^{}]*)\}\s*)?\{([^{}]+)\}/g;
+    let m;
+    while ((m = re.exec(code))) {
+      const dir = (m[1] === "import" || m[1] === "subimport") ? (m[2] || "") : "";
+      let name = (dir ? dir.replace(/\/?$/, "/") : "") + m[3].trim();
+      if (!name || builtIn.indexOf(name) !== -1) continue;
+      if (!/\.[a-z]{2,4}$/i.test(name)) name += ".tex";
+      if (found.indexOf(name) === -1) found.push(name);
+    }
+  });
+  return found;
 }

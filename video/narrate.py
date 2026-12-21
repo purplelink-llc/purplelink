@@ -429,7 +429,7 @@ def main() -> None:
     sb = json.loads(sb_path.read_text())
     voice = sb.get("voice") or DEFAULT_VOICE
     rate = sb.get("rate") or DEFAULT_RATE
-    out_dir = HERE / ".cache" / sb["id"]
+    out_dir = Path(os.environ.get("NARRATE_CACHE") or HERE / ".cache") / sb["id"]  # NARRATE_CACHE: jobs that run from the read-only worktree
     (out_dir / "audio").mkdir(parents=True, exist_ok=True)
     timing_path = out_dir / "timing.json"
     old = {}

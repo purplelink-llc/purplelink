@@ -43,11 +43,11 @@ test("the price with the code is 30% off, rounded to the cent", () => {
   assert.equal(money(discounted(600)), "$4.20");
 });
 
-test("ModernTex suggests a Standard review and the submission tracker", () => {
+test("ModernTex suggests ModernPaper and a Standard review (2026-12-21)", () => {
   const s = suggestionsFor({ source_product: "moderntex", family: "moderntex", owned_parts: [] });
   assert.deepEqual(s, [
+    { product: "modernpaper", name: "ModernPaper", path: "/modernpaper/", price: "$49.00", price_with_code: "$34.30" },
     { product: "paper-review-standard", name: "Paper Review (Standard)", path: "/tools/paper-review/", price: "$14.00", price_with_code: "$9.80" },
-    { product: "sheet-submission", name: "Journal Submission & R&R Tracker", path: "/sheets/submission-tracker/", price: "$12.00", price_with_code: "$8.40" },
   ]);
 });
 
@@ -88,4 +88,11 @@ test("the success page gets the suggestions with the code", async () => {
   assert.equal(body.code, "PL-ABCDEFGH");
   assert.deepEqual(body.suggestions.map((x) => [x.product, x.price, x.price_with_code]),
     [["legroom", "$9.99", "$6.99"], ["keyfeel", "$9.99", "$6.99"]]);
+});
+
+test("ModernPaper suggests ModernTex first, and an owner of ModernPaper is not offered it", () => {
+  const s = suggestionsFor({ source_product: "modernpaper", family: "modernpaper", owned_parts: [] });
+  assert.equal(s[0].product, "moderntex");
+  const t = suggestionsFor({ source_product: "moderntex", family: "moderntex", owned_parts: ["modernpaper"] });
+  assert.ok(!t.some((x) => x.product === "modernpaper"));
 });

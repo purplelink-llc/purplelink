@@ -33,7 +33,23 @@ jobs:
       - name: Stamp like the Netlify build
         # The tests below then see the HTML that ships. CI=true lets the script stamp this throwaway checkout.
         run: python3 scripts/fingerprint_assets.py && python3 scripts/fingerprint_assets.py --check
+      - name: Browser test dependencies
+        # The upload end-to-end test (site-tests/test_vision_tools_upload_e2e.py) drives headless Chromium and builds its
+        # media with ffmpeg. REQUIRE_BROWSER_TESTS=1 below makes it fail, not skip, when either is missing.
+        run: |
+          set -eu
+          python3 -m pip install playwright==1.64.0
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg; }
+      - name: Cache Playwright browser
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-1.64.0-${{ runner.os }}
+      - name: Install Chromium
+        run: python3 -m playwright install --with-deps chromium
       - name: Node tests (netlify functions)
         run: node --experimental-test-module-mocks --test netlify/tests/*.test.mjs
       - name: Site integrity tests
+        env:
+          REQUIRE_BROWSER_TESTS: "1"
         run: python3 -m unittest discover -s site-tests -t site-tests -v

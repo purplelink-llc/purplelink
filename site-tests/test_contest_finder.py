@@ -724,6 +724,18 @@ class GameEntries(E2EBase):
         draft.unlink()
         self.assertIn("no draft", cf.lint_draft(p, rec)[0])
 
+    def test_lint_ignores_digits_in_entry_dir(self):
+        # A random temp folder name can contain any digits; they must never make an invented number look sourced.
+        p = cf.paths()
+        cf.prefill(p, self.led, "big", None, TODAY)
+        rec = dict(self.led["contests"]["big"])
+        cf.draft_brief(p, rec, TODAY)
+        moved = Path(rec["entry_dir"]).parent / "entry-40"
+        Path(rec["entry_dir"]).rename(moved)
+        rec["entry_dir"] = str(moved)
+        (moved / "draft.md").write_text("## Pitch\nWe ship 40 levels.\n\nVoice pass: benampel, 2026-12-04\n")
+        self.assertIn("number 40", " | ".join(cf.lint_draft(p, rec)))
+
 
 RSS = """<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>
 <item><title>SBIR Phase I: privacy software for small business</title><link>https://www.nsf.gov/funding/opportunities/sbir-1</link>

@@ -66,6 +66,31 @@
     status.classList.toggle("is-busy", !!busy);
   };
 
+  // ---------- geometry (loaded by netlify/tests/thesis-format-checker.test.mjs) ----------
+  // A text run's box on the page, from its transform in page coordinates (y grows downward) and its advance width.
+  // Runs are not always horizontal: a sideways table, or a landscape page kept on a portrait sheet with /Rotate,
+  // turns the text by 90 degrees. The box follows the run's own direction, so a sideways line 9 in long is
+  // 9 in tall, not 9 in wide (2026-12-09: a sideways table inside 1 in margins measured "-6.89 in" on the right).
+  function textBox(tx, width) {
+    const size = Math.hypot(tx[2], tx[3]);
+    const adv = Math.hypot(tx[0], tx[1]) || 1;
+    const dx = tx[0] / adv, dy = tx[1] / adv; // reading direction
+    const ux = size ? tx[2] / size : 0, uy = size ? tx[3] / size : -1; // toward the top of the letters
+    const w = Math.abs(width);
+    const xs = [], ys = [];
+    for (const a of [0, w]) {
+      for (const b of [-0.22 * size, 0.78 * size]) {
+        xs.push(tx[4] + dx * a + ux * b);
+        ys.push(tx[5] + dy * a + uy * b);
+      }
+    }
+    return {
+      size, left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys), base: tx[5],
+      horizontal: dx > 0.99 && Math.abs(dy) < 0.02,
+    };
+  }
+  // ---------- end geometry ----------
+
   // ---------- analysis ----------
   async function analyze(file, opt) {
     setStatus("Loading the PDF reader.", true);
@@ -86,21 +111,18 @@
     for (let p = 1; p <= n; p++) {
       if (p % 5 === 1 || p === n) setStatus("Reading page " + p + " of " + n + ".", true);
       const page = await pdf.getPage(p);
-      const vp = page.getViewport({ scale: 1 });
+      // Measured on the sheet as it is printed (rotation 0). A landscape page kept on a portrait sheet with /Rotate
+      // keeps its page number and binding margin where the portrait pages have them.
+      const vp = page.getViewport({ scale: 1, rotation: 0 });
       const content = await page.getTextContent();
       const items = [];
       for (const it of content.items) {
         if (!it.str || !it.str.trim()) continue;
-        const tx = pdfjs.Util.transform(vp.transform, it.transform);
-        const size = Math.hypot(tx[2], tx[3]);
-        if (!(size > 0)) continue;
-        const left = tx[4];
-        const right = left + Math.abs(it.width) * vp.scale;
-        const base = tx[5];
-        items.push({
-          str: it.str, font: it.fontName, size, left, right,
-          top: base - size * 0.78, bottom: base + size * 0.22, base,
-        });
+        const box = textBox(pdfjs.Util.transform(vp.transform, it.transform), it.width * vp.scale);
+        if (!(box.size > 0)) continue;
+        box.str = it.str;
+        box.font = it.fontName;
+        items.push(box);
       }
       let fontInfo = null;
       if (p === 1 || p % sampleEvery === 0) {
@@ -175,7 +197,7 @@
       let num = null;
       for (const it of pg.items) {
         const s = it.str.trim();
-        if (!/^(\d{1,4}|[ivxlcdm]{1,7})$/i.test(s)) continue;
+        if (!it.horizontal || !/^(\d{1,4}|[ivxlcdm]{1,7})$/i.test(s)) continue;
         if (/^[ivxlcdm]+$/i.test(s) && !isRoman(s)) continue;
         const inBottom = it.top > bandBottom, inTop = it.bottom < bandTop;
         if (!inBottom && !inTop) continue;
@@ -275,7 +297,7 @@
     const ratios = [];
     pages.forEach((pg, i) => {
       const lines = new Map();
-      bodyByPage[i].filter((it) => Math.abs(it.size - body) < 0.6).forEach((it) => {
+      bodyByPage[i].filter((it) => it.horizontal && Math.abs(it.size - body) < 0.6).forEach((it) => {
         const k = Math.round(it.base * 2) / 2;
         lines.set(k, Math.min(lines.get(k) ?? Infinity, it.left));
       });
@@ -319,6 +341,7 @@
       for (let i = 0; i < limit; i++) {
         const lines = new Map();
         pages[i].items.forEach((it) => {
+          if (!it.horizontal) return;
           const k = Math.round(it.base);
           lines.set(k, (lines.get(k) || "") + (lines.get(k) ? " " : "") + it.str.trim());
         });

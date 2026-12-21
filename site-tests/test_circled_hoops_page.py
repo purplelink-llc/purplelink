@@ -6,6 +6,7 @@ from common import SITE, ORIGIN, EMOJI, page_of, canonical, jsonld_blocks, walk,
 
 URL = "/circled-hoops/"
 PLAY = "https://circledhoops.com/?ref=purplelink"
+APP_STORE = "https://apps.apple.com/us/app/circled-hoops/id6826945896"
 
 
 def text_of(s):
@@ -50,9 +51,17 @@ class CircledHoopsPage(unittest.TestCase):
         self.assertIn('href="https://circledhoops.com/terms"', self.text)
         body = text_of(self.text)
         self.assertIn("Not affiliated with the NBA or any team.", body)
-        self.assertIn("The iPhone app is in App Store review.", body)
         self.assertIn("$0.99 a month", body)
-        self.assertNotIn("apps.apple.com", self.text)
+        # Live on the App Store since 2026-12-09: the store link leads the hero, the cost section, the FAQ and the
+        # sticky bar, Safari shows its banner, and nothing still says the app is in review.
+        self.assertNotIn("App Store review", self.text)
+        self.assertGreaterEqual(self.text.count('href="%s"' % APP_STORE), 4)
+        self.assertIn('<meta name="apple-itunes-app" content="app-id=6826945896">', self.text)
+        self.assertIn("Free on the App Store for iPhone", body)
+        app = next(d for d in self.nodes if d.get("@type") == "SoftwareApplication")
+        self.assertEqual(app["installUrl"], APP_STORE)
+        self.assertNotIn("App Store review", read_site("llms.txt"))
+        self.assertIn(APP_STORE, read_site("llms.txt"))
 
     def test_images_exist(self):
         srcs = re.findall(r'(?:src|srcset)="(/assets/[^"\s,?]+)', self.text)

@@ -7,17 +7,18 @@
     <title>Changelog | Purplelink LLC</title>
     <meta name="description" content="A running log of what's shipping at Purplelink - app updates, company milestones, and build progress across ModernTex, haea, and GlobePin.">
     <link rel="canonical" href="https://purplelink.llc/changelog/">
+    <link rel="alternate" type="application/atom+xml" title="Purplelink changelog" href="https://purplelink.llc/changelog/feed.xml">
     <meta property="og:title" content="Changelog">
     <meta property="og:description" content="A running log of what&#x27;s shipping at Purplelink - app updates, company milestones, and build progress across ModernTex, haea, and GlobePin.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/changelog/">
-    <meta property="og:image" content="https://purplelink.llc/assets/og/purplelink-card.png">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/site-changelog.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Changelog">
     <meta name="twitter:description" content="A running log of what&#x27;s shipping at Purplelink - app updates, company milestones, and build progress across ModernTex, haea, and GlobePin.">
-    <meta name="twitter:image" content="https://purplelink.llc/assets/og/purplelink-card.png">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/site-changelog.jpg">
     <meta name="twitter:image:alt" content="Changelog">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
@@ -69,6 +70,105 @@
 
     <div class="changelog-layout">
     <div class="changelog-list">
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 19, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Legroom 1.17.0</h2>
+          <p>An AI agent such as Claude can now drive Legroom through its built-in MCP server. Connect it with <code>claude mcp add legroom -- /Applications/Legroom.app/Contents/MacOS/Legroom --mcp</code> and turn on Allow MCP connections in Settings; it is off until you do. An agent can read free space, list and preview rules, change a rule's age and triggers, add a rule from the presets and run an approved rule. Approving or removing a rule needs an explicit confirmation, any change that matters ends a rule's approval as it does in the editor, and runs an agent starts are logged and stop when you pause automatic cleaning. <a href="/legroom/">Legroom</a></p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 19, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Legroom 1.16.0</h2>
+          <p>Make room for... is new in the menu. When a macOS update or an installer says it needs more space, type the number of gigabytes it asked for. Legroom checks it against the space installers actually count, says how much you are short, and picks the safest items to move to the Trash to cover the gap. When the room is in places it can't clear, such as snapshots or purgeable space, it says so. A cleanup rule on a temporary folder that another app makes anew, such as Claude's scratch folder, no longer stops with "The folder was replaced." During the trial, Legroom now sends four anonymous counts (first launch, trial ended, locked, Buy pressed) with only the event, the app name and the version. <a href="/legroom/">Legroom</a></p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 16, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>ModernPaper 1.3.0</h2>
+          <p>Copy with Citation copies a selected passage as one line in quotes with its cite key and printed page, such as [@smith2024deep, p. 12], ready for a manuscript in Markdown or Word with Pandoc. It is in the Edit menu (Shift-Command-C) and the right-click menu, and it stays free after the trial. When the trial ends, the message now offers Buy ModernPaper, and the License window and the app menu have it too. Existing copies update from inside the app. <a href="/modernpaper/">ModernPaper</a></p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 16, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Vitae 1.15.0</h2>
+          <p>CV PDFs now carry a title and author, so PDF readers and application portals show them. A DOI that wraps onto a second line stays in one piece when text is copied out of the PDF. Check Plain Text names any heading, entry title or date missing from the text a portal will read. On the one-page CV, each year now sits right-aligned beside its entry and reads in order with it; the page count is unchanged. Help explains what the PDF export guarantees for text extraction.</p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 13, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Tapefolio 1.7.1</h2>
+          <p>A fix release. Quitting during a dictation now deletes its temporary audio file. The menu bar icon and the Insights tab no longer redraw ten times a second while the microphone is on. The draft summary checks its quotes without holding up the window on a long transcript. If the name-detection model cannot load, identifier removal waits a minute before trying again instead of retrying on every line. Compressing a recording keeps the original when the folder is read-only or the disk is full, and the player keeps its place when an open recording is compressed. Existing copies update from inside the app. <a href="/tapefolio/">Tapefolio</a></p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 9, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Buddy 0.13.2</h2>
+          <p>If the second try to open a chat fails, Continue stops and types nothing. A chat file counts as readable only when it ends properly, so a file cut off mid-write no longer passes as healthy. A chat title stored late in a chat file now shows instead of the folder name. When Continue sends nothing, the status line says why instead of "Continued 0 of N", and Copy Diagnostics includes the outcome of the last Continue.</p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 9, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Vitae 1.14.0</h2>
+          <p>Submissions that have waited past your follow-up threshold can now get one reminder each, off by default. They have their own Needs Follow-Up filter and a count in the stats strip. Draft Status Inquiry gives you an editable note to copy into your own email; Vitae never sends it. I Followed Up restarts the clock for that submission.</p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 9, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Keyfeel 1.11.0</h2>
+          <p>The sound engine restarts by itself after a failed start, after sleep or when the output device changes, and the menu shows one line while it recovers. A burst of output changes now rebuilds the engine once. Settings shows the output delay your sound device reports. Mechvibes import handles keypad keys, F13 to F20 and the extended navigation keys, and zero-padded release codes no longer collide with the press sound.</p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 9, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Outbound Veil 1.9.0</h2>
+          <p>A new Your words tab in Settings lets you add or paste your own words and phrases, such as a client name, a project code name or a case number. ID patterns work too: # stands for one digit and @ for one letter, so S####### finds S1234567. Your words are flagged in every checked app, replaced with a placeholder by Redact All, put back by Put Originals Back and counted in History. The list stays on your Mac. The History tally now also counts a warning that was still on screen when you quit.</p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 8, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-update">Update</span>
+          <h2>Lenscrib 1.0.1</h2>
+          <p>Fewer padded keywords. The Standard model sometimes repeated one word with a mood or colour after it, such as "icebergs calm", "icebergs blue" and "icebergs remote", which agencies read as keyword spam. Lenscrib now removes those and lists them under "repeats another keyword", where you can put any of them back. Real two-word keywords such as "glacial lake" and "blue ice" stay. <a href="/lenscrib/">Lenscrib</a></p>
+        </div>
+      </div>
+
+      <div class="changelog-entry">
+        <span class="changelog-date">December 8, 2026</span>
+        <div class="changelog-content">
+          <span class="changelog-tag tag-launch">Launch</span>
+          <h2>Lenscrib 1.0 is available</h2>
+          <p>Lenscrib is a Mac app for stock photo contributors. A vision model on your Mac drafts a title, a description and keywords for each photo, the photo's GPS and capture date name the place and date, and the keywords are cleaned and fitted to Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime. It writes the metadata into the files as IPTC and XMP and exports each agency's CSV. It also checks photos before you submit, uploads to agencies that take FTP or SFTP with your own login, works from Lightroom Classic and Finder, and keeps a portfolio of what sold. The model can be wrong, so you review every field. It is $19.99 once after a free 7-day trial, sold on its own and not part of the Mac Suite. <a href="/lenscrib/">Lenscrib</a></p>
+        </div>
+      </div>
 
       <div class="changelog-entry">
         <span class="changelog-date">December 7, 2026</span>
@@ -2203,6 +2303,7 @@
             <li><a href="/nee/">Née</a></li>
             <li><a href="/lenses/">Lenses</a></li>
             <li><a href="/modernpaper/">ModernPaper</a></li>
+            <li><a href="/lenscrib/">Lenscrib</a></li>
             <li><a href="/batterymeter/">BatteryMeter</a></li>
             <li><a href="/publication-suite/">Publication suite</a></li>
             <li><a href="/tools/paper-review/">Paper Review</a></li>

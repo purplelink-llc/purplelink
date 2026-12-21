@@ -931,3 +931,81 @@ test("pdfPageText: spaces from gaps, lines, paragraphs, hyphens, ligatures", () 
   assert.equal(C.pdfPageText(items, "paragraphs"), "Hello world example fine\n\nNew para");
   assert.equal(C.pdfPageText(items, "lines"), "Hello world\nexam-\nple fine\nNew para");
 });
+
+// ---------- HEIC colour (2026-12-09) ----------
+// Fixture: six 100 px bars (P3 red, green, blue, orange 255,128,0, magenta 200,30,150, teal 40,180,170) in a PNG
+// tagged Display P3, written as HEIC by macOS `sips -s format heic` (1,325 bytes; colr holds the Display P3 ICC).
+// The expected sRGB values are macOS's own conversion: `sips -m "sRGB Profile.icc"` to JPEG.
+test("heifColorSpace reads the colr box: Display P3 ICC, unspecified nclx, none", () => {
+  assert.equal(C.heifColorSpace(fixture("convert-600x400-p3-bars.heic")), "display-p3");
+  assert.equal(C.heifColorSpace(fixture("convert-64x48-red-blue.heic")), "", "nclx with primaries 2 (unspecified)");
+  assert.equal(C.heifColorSpace(new Uint8Array(40)), "");
+  assert.equal(C.heifColorSpace(fixture("convert-40x20-orient6.jpg")), "");
+});
+
+test("p3ToSrgb matches the CSS Color 4 conversion and clips out-of-gamut colours", () => {
+  const px = new Uint8Array([255, 255, 255, 255, 0, 0, 0, 128, 128, 128, 128, 7, 200, 30, 150, 255, 255, 0, 0, 255]);
+  C.p3ToSrgb(px);
+  assert.deepEqual([...px.slice(0, 12)], [255, 255, 255, 255, 0, 0, 0, 128, 128, 128, 128, 7], "neutrals and alpha unchanged");
+  assert.deepEqual([...px.slice(12, 16)], [218, 0, 154, 255]);
+  assert.deepEqual([...px.slice(16, 20)], [255, 0, 0, 255]);
+});
+
+test("a Display P3 HEIC decodes to the colours macOS gives in sRGB", async () => {
+  const dir = join(SITE, "assets/vendor/libheif-1.23.5");
+  const tmp = join(mkdtempSync(join(tmpdir(), "libheif-")), "libheif.cjs");
+  copyFileSync(join(dir, "libheif.js"), tmp);
+  const lib = await createRequire(import.meta.url)(tmp)({ wasmBinary: readFileSync(join(dir, "libheif.wasm")) });
+  const bytes = fixture("convert-600x400-p3-bars.heic");
+  const img = new lib.HeifDecoder().decode(bytes)[0];
+  const w = img.get_width(), h = img.get_height();
+  const out = await new Promise((resolve) => img.display({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }, resolve));
+  const data = new Uint8Array(out.data.buffer);
+  if (C.heifColorSpace(bytes) === "display-p3") C.p3ToSrgb(data);
+  const macos = [[254, 0, 0], [0, 255, 1], [0, 0, 254], [255, 117, 0], [217, 0, 153], [0, 182, 170]];
+  macos.forEach((want, i) => {
+    const at = (200 * w + i * 100 + 50) * 4, got = [...data.slice(at, at + 3)];
+    assert.ok(got.every((v, k) => Math.abs(v - want[k]) <= 3), `bar ${i}: ${got} vs macOS ${want}`);
+  });
+});
+
+// Excel to LaTeX writes numbers as Excel shows them (2026-12-09 audit): a formula's stored 0.43333333333333335 went
+// into the paper's table as is. CSV and JSON keep the stored value.
+test("displayedNumber matches Excel's display for the common formats", () => {
+  const cases = [
+    ["0.43333333333333335", "General", "0.433333333"], ["0.6666666666666666", "General", "0.666666667"],
+    ["123.456789012345", "General", "123.456789"], ["-0.43333333333333335", "General", "-0.43333333"],
+    ["12345678901234", "General", null], ["1.23456789e-7", "General", null],
+    ["0.43333333333333335", "0.00", "0.43"], ["1.005", "0.00", "1.01"], ["2.675", "0.00", "2.68"],
+    ["0.125", "0%", "13%"], ["0.125", "0.0%", "12.5%"], ["-0.125", "0.0%", "-12.5%"],
+    ["1234567.891", "#,##0.00", "1,234,567.89"], ["-1234.5", "#,##0.00;(#,##0.00)", "-1,234.50"], ["-0.4", "0", "0"],
+    ["1234.5", '"$"#,##0.00', "$1,234.50"], ["12.3", '0.0" kg"', "12.3 kg"], ["1500000", '#,##0,,"M"', "2M"],
+    ["1500000", '0.0,,"M"', "1.5M"], ["7", "[$€-x-euro2] #,##0.00", "€ 7.00"], ["0.5", ".00", ".50"],
+    ["1", "0.00_);(0.00)", "1.00"], ["0.0001234", "0.00E+00", null], ["3", "# ?/?", null], ["5", "@", null],
+    ["1500", '[>=1000]#,##0,"K";0', null],
+  ];
+  for (const [raw, code, want] of cases) assert.equal(C.displayedNumber(raw, code), want, raw + " " + code);
+});
+
+test("sheetRows applies number formats only when asked (Excel to LaTeX), not for CSV or JSON", () => {
+  const styles = C.parseStyles('<styleSheet><numFmts><numFmt numFmtId="164" formatCode="0.0%"/></numFmts>' +
+    '<cellXfs><xf numFmtId="0"/><xf numFmtId="2"/><xf numFmtId="164"/><xf numFmtId="14"/></cellXfs></styleSheet>');
+  const xml = '<worksheet><sheetData><row r="1"><c r="A1"><v>0.43333333333333335</v></c><c r="B1" s="1"><v>0.43333333333333335</v></c>' +
+    '<c r="C1" s="2"><v>0.125</v></c><c r="D1" s="3"><v>45658</v></c></row></sheetData></worksheet>';
+  assert.deepEqual([...C.sheetRows(xml, [], styles, false, 1e6, false, true, true).rows[0]], ["0.433333333", "0.43", "12.5%", "2025-01-01"]);
+  assert.deepEqual([...C.sheetRows(xml, [], styles, false, 1e6, false, true).rows[0]], ["0.43333333333333335", "0.43333333333333335", "0.125", "2025-01-01"]);
+});
+
+test("JSON to CSV keeps year-like keys in file order (JS lists index-like keys first)", () => {
+  const recs = C.jsonRecords('[{"country": "US", "2019": 1, "2020": 2}, {"country": "FR", "2020": 4, "note": {"7": "x", "b": 1}}]').records;
+  const f = C.flattenRecords(recs, "columns", false);
+  assert.deepEqual([...f.rows[0]], ["country", "2019", "2020", "note.7", "note.b"]);
+  assert.deepEqual([...f.rows[2]], ["FR", "", "4", "x", "1"]);
+  const asJson = C.flattenRecords(recs, "json", false);
+  assert.equal(asJson.rows[2][3], '{"7":"x","b":1}', "nested JSON text has no mark");
+  const top = C.jsonRecords('{"2024": [{"a": 1}], "rows": [{"a": 1}, {"a": 2}]}');
+  assert.equal(top.from, "rows");
+  assert.deepEqual([...top.others], ["2024"]);
+  assert.deepEqual([...C.flattenRecords([{ v: "2019" }], "columns", false).rows[1]], ["2019"], "values are never marked");
+  assert.equal(C.protectBigInts('{"2019" :1, "x": "2019", "007": 1}'), '{"\\u00012019" :1, "x": "2019", "007": 1}');
+});
