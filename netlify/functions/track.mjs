@@ -34,7 +34,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { toolSlugFromPath, countField, bumpToolCount } from "../lib/tool-counts.mjs";
 import { visitorId } from "../lib/visitor.mjs";
 import { decide, readCookie, withCookies, OWNER_COOKIE } from "../lib/visitor-cookie.mjs";
-import { eventV2, noteWriteFailure, APP_SLUGS_ALL } from "../lib/app-events.mjs";
+import { isSynthetic } from "../lib/synthetic.mjs";
+import { eventV2, noteWriteFailure, APP_SLUGS_ALL, UUID_V4_RE } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, MAX_BX_BYTES, PAGE_HOSTS, normalizePath, sanitizeBatch, recordBatch } from "../lib/behaviour.mjs";
 
 const BOT_RE = /bot|spider|crawl|slurp|bingpreview|headless|lighthouse|preview|facebookexternalhit|embedly/i;
@@ -148,7 +149,32 @@ async function behaviourBatch(b, request, context) {
   return new Response(null, { status: 204 });
 }
 
+/**
+ * GET or DELETE /track?app=<slug>&day=<YYYY-MM-DD>&id=<uuid> with the synthetic header: read back, or delete, the probe's own
+ * ev2 record. Only a record marked synthetic can be read or deleted this way, so a real count can never be removed.
+ */
+async function probeReadDelete(request) {
+  const q = new URL(request.url).searchParams;
+  const app = q.get("app") || "", day = q.get("day") || "", id = (q.get("id") || "").toLowerCase();
+  if (!APP_SLUGS_ALL.includes(app) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !UUID_V4_RE.test(id)) return new Response(null, { status: 400 });
+  const store = getStore("analytics");
+  const key = `ev2/${app}/${day}/${id}`;
+  try {
+    const rec = await store.get(key, { type: "json" });
+    if (!rec || !rec.synthetic) return new Response(null, { status: 404 });
+    if (request.method === "DELETE") { await store.delete(key); return new Response(null, { status: 204 }); }
+    return new Response(JSON.stringify(rec), { status: 200, headers: { "content-type": "application/json" } });
+  } catch (err) {
+    console.error("track: probe read failed:", String(err).slice(0, 200));
+    return new Response(null, { status: 503 });
+  }
+}
+
 export default async function handler(request, context) {
+  // The end-to-end probe (the daily reconciliation job) proves a count can be written, read back and deleted. It sends
+  // x-pl-synthetic: <PL_SYNTHETIC_SECRET>; with the env var unset nothing matches, so none of this is reachable.
+  const synthetic = isSynthetic(request);
+  if (synthetic && (request.method === "GET" || request.method === "DELETE")) return probeReadDelete(request);
   if (request.method !== "POST") {
     return new Response("", { status: 405 });
   }
@@ -179,6 +205,8 @@ export default async function handler(request, context) {
   if (b.t != null && (typeof b.t !== "string" || !TYPE_RE.test(b.t))) return new Response(null, { status: 204 });
 
   if (b.t === "bx") return behaviourBatch(b, request, context);
+  // A synthetic request is only for app events (stored with synthetic: true, never counted); any other kind is dropped.
+  if (synthetic && !(typeof b.t === "string" && b.t.startsWith("app_"))) return new Response(null, { status: 204 });
 
   // App counts: own record shape (see appRecord), same per-IP daily cap, never a visitor hash or country.
   // Answers (lib/app-events.mjs): a build that sends `id` gets 400 for a request that can never succeed (it must not retry)
@@ -194,6 +222,7 @@ export default async function handler(request, context) {
     let v2rec = null;
     if (v2) {
       v2rec = eventV2(b, appRec);
+      if (v2rec.ok && synthetic) v2rec.rec.synthetic = true;
       if (!v2rec.ok) return new Response(JSON.stringify({ error: v2rec.reason }), { status: 400, headers: { "content-type": "application/json" } });
     }
     const appIp = request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "unknown";
@@ -212,7 +241,7 @@ export default async function handler(request, context) {
         // Idempotent: the same id is the same key. An existing record is left alone so its receipt time stays the first one.
         if (!(await store.get(v2rec.key, { type: "json" }))) await store.setJSON(v2rec.key, v2rec.rec);
       } else {
-        await store.setJSON(`ev/${appDay}/${appRec.ts}-${randomUUID().slice(0, 8)}`, { ...appRec, legacy: true });
+        await store.setJSON(`ev/${appDay}/${appRec.ts}-${randomUUID().slice(0, 8)}`, { ...appRec, legacy: true, ...(synthetic ? { synthetic: true } : {}) });
       }
     } catch (err) {
       await noteWriteFailure(v2rec ? "app event (v2)" : "app event (legacy)", err);

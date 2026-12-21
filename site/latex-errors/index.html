@@ -194,6 +194,12 @@
         {
           "@type": "ListItem",
           "position": 25,
+          "name": "Unknown graphics extension",
+          "url": "https://purplelink.llc/latex-errors/unknown-graphics-extension/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 26,
           "name": "Option clash for package",
           "url": "https://purplelink.llc/latex-errors/option-clash/"
         }
@@ -338,6 +344,7 @@ and I'll forget about whatever was undefined.</code></pre>
           <li><a href="/latex-errors/missing-item/">Something's wrong--perhaps a missing \item</a>: A list holds text that no \item began, or nothing at all. It is one error, and the line it names is often the end of the list.</li>
           <li><a href="/latex-errors/dimension-too-large/">Dimension too large</a>: A length, a scale or a coordinate went past the largest size TeX can hold, about 5.76 metres. TeX uses the largest size it can and carries on.</li>
           <li><a href="/latex-errors/hyperref-token-not-allowed/">Token not allowed in a PDF string</a>: A heading or title holds math, a citation or a footnote that cannot go into a PDF bookmark, so hyperref leaves it out. It is a warning, and the PDF is still written.</li>
+          <li><a href="/latex-errors/unknown-graphics-extension/">Unknown graphics extension</a>: \includegraphics met a file name whose ending pdfLaTeX does not read. A wrong path can cause it too, which makes the message misleading.</li>
           <li><a href="/latex-errors/option-clash/">Option clash for package</a>: TeX loaded a package a second time with options the first load did not have, and could not apply them. The message points at \begin{document}, not at the line that caused it.</li>
         </ul>
 
