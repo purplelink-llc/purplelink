@@ -173,13 +173,17 @@ test("the Suite sentence sits in the ModernTex 'With other Purplelink apps' sect
   assert.ok(sentence[1].includes('href="/suite/?utm_source=purplelink'));
 });
 
-test("the ModernTex success page and buy page name the Suite at the catalog price", () => {
-  for (const p of ["site/moderntex/success/index.html", "site/moderntex/buy/index.html"]) {
-    const html = read(p);
-    assert.match(html, /Mac Suite<\/a>/, p);
-    assert.ok(html.includes(`${suitePrice} once`), `${p} says ${suitePrice}`);
-    assert.ok(!/\$(\d+\.\d\d) once/.test(html.replace(`${suitePrice} once`, "")), `${p} names no other once-price`);
-  }
+test("the ModernTex buy page names the Suite at the catalog price; the success page offers the owner upgrade at the Suite price less the upgrade discount", () => {
+  const buyHtml = read("site/moderntex/buy/index.html");
+  assert.match(buyHtml, /Mac Suite<\/a>/);
+  assert.ok(buyHtml.includes(`${suitePrice} once`), `buy page says ${suitePrice}`);
+  assert.ok(!/\$(\d+\.\d\d) once/.test(buyHtml.replace(`${suitePrice} once`, "")), "buy page names no other once-price");
+  const off = Number(read("netlify/lib/suite-upgrade.mjs").match(/UPGRADE_OFF_CENTS = (\d+);/)[1]);
+  const upgradePrice = `$${((suiteCents - off) / 100).toFixed(2)}`;
+  const ok = read("site/moderntex/success/index.html");
+  assert.match(ok, /Mac Suite<\/a>/);
+  assert.ok(ok.includes(`${upgradePrice} for you instead of ${suitePrice}`), `success page offers ${upgradePrice} against ${suitePrice}`);
+  assert.match(ok, /href="\/suite\/#upgrade"/);
 });
 
 // ---- Refund line --------------------------------------------------------------------------------------
