@@ -137,7 +137,7 @@ export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
 export const APP_EVENT_FIELDS = { app_first_launch: "appFirstLaunches", app_trial_screen: "appTrialScreen" };
 // Every app count, per app and event ("<app>:<event>", e.g. "modernpaper:app_first_launch"), in the appEvents count map
 // and per UTC day in appEventsByDay. appFirstLaunches and appTrialScreen above stay ModernTex-only, as they were.
-export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click"];
+export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click", "app_active_day"];
 export const APP_COUNT_META_RE = /^([a-z-]{1,24}):[A-Za-z0-9.-]{1,24}$/;
 export const APP_SELFTEST_META = "moderntex:0.0.0";
 export const APP_LANDING_RE = /^\/moderntex\/(?:buy\/)?$/;

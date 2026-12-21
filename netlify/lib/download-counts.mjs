@@ -66,8 +66,18 @@ const SAFE_PART = /[^A-Za-z0-9._-]/g;
 const safePart = (v) => String(v).replace(SAFE_PART, "_").slice(0, 120);
 
 /** Writes the one-key-per-download record. Throws on a store failure; the caller logs it apart from the legacy write. */
-export async function writeServedEvent(stats, storeName, kind, fileName, day = new Date().toISOString().slice(0, 10), now = Date.now()) {
-  await stats.set(`dl/${safePart(storeName)}/${day}/${kind}/${safePart(fileName)}/${now}-${randomUUID().slice(0, 8)}`, "1");
+export async function writeServedEvent(stats, storeName, kind, fileName, day = new Date().toISOString().slice(0, 10), now = Date.now(), cid = "") {
+  // The value is "1", or {"c": "<pl_vid>"} when the request carried the visitor cookie (consent was given or not needed),
+  // so a consented visitor's download joins their page view. The id is stripped after 180 days (functions/id-retention.mjs).
+  await stats.set(`dl/${safePart(storeName)}/${day}/${kind}/${safePart(fileName)}/${now}-${randomUUID().slice(0, 8)}`, cid ? JSON.stringify({ c: cid }) : "1");
+}
+
+/** The visitor cookie id on a download request, when present and well formed; "" otherwise (and always under GPC or DNT). */
+export function cookieIdOf(request) {
+  if (request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1") return "";
+  const m = /(?:^|;\s*)pl_vid=([0-9a-f]{32})(?:;|$)/.exec(request.headers.get("cookie") || "");
+  const consent = /(?:^|;\s*)pl_consent=0(?:;|$)/.test(request.headers.get("cookie") || "");
+  return m && !consent ? m[1] : "";
 }
 
 /** Marks one person-looking trial download for this address and day. Same key again = same person: no read-modify-write. */
@@ -126,7 +136,7 @@ export async function countServed(storeName, request, kind, fileName, label = st
     const ip = request.headers.get("x-nf-client-connection-ip") || request.headers.get("x-forwarded-for") || "";
     // Race-free record first, legacy counters second; each failure is logged on its own, neither blocks the download.
     try {
-      await writeServedEvent(stats, storeName, kind, fileName, day);
+      await writeServedEvent(stats, storeName, kind, fileName, day, Date.now(), cookieIdOf(request));
       if (person) await writePeopleMarker(stats, storeName, day, ip);
     } catch (err) {
       console.error(`${label}: ${kind} download event key failed:`, err?.name, err?.message);
