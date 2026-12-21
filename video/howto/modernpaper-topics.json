@@ -105,7 +105,7 @@
    "since": "1.0.0",
    "page_states_it": true,
    "status": "open",
-   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only."
+   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened). 2026-12-21: passed over again (page 1.3.0 still says highlights and notes save into the PDF, not that they are flattened)."
   },
   {
    "rank": 6,
@@ -222,8 +222,8 @@
    "modernpaper": "File > Create PDF from Files with the pictures",
    "since": "1.1.0",
    "page_states_it": true,
-   "status": "drafted",
-   "publish_note": "2026-12-15: built and passed the gate and the rendered-video check (storyboard video/storyboards/howto/jpg-to-pdf-mac.json, Charlotte narration, video in /Volumes/Archive HDD/Video/purplelink-out/howto-mp-2026-12-15). Nothing was uploaded: howto-publish.py stopped before the first upload with 'automation Chrome is not signed in to an account that manages the channel' (the channel's uploads list was checked read-only afterwards; the newest is from 2026-12-14). After signing the automation Chrome in to YouTube Studio, publish from the kept worktree: cd '/Volumes/Extreme SSD/_worktrees/Purplelink LLC/howto-mp-2026-12-15' && python3 scripts/howto-publish.py jpg-to-pdf-mac  (no upload happened, so a full publish is safe), then set status done and commit the ledger."
+   "status": "done",
+   "publish_note": "2026-12-15: built and passed the gate and the rendered-video check (storyboard video/storyboards/howto/jpg-to-pdf-mac.json, Charlotte narration, video in /Volumes/Archive HDD/Video/purplelink-out/howto-mp-2026-12-15). Nothing was uploaded: howto-publish.py stopped before the first upload with 'automation Chrome is not signed in to an account that manages the channel' (the channel's uploads list was checked read-only afterwards; the newest is from 2026-12-14). After signing the automation Chrome in to YouTube Studio, publish from the kept worktree: cd '/Volumes/Extreme SSD/_worktrees/Purplelink LLC/howto-mp-2026-12-15' && python3 scripts/howto-publish.py jpg-to-pdf-mac  (no upload happened, so a full publish is safe), then set status done and commit the ledger. 2026-12-20: published from the backlog (daily-modernpaper-video): https://youtu.be/Nmcpo-1QUKk and https://youtube.com/shorts/DAyFdsIKG7M."
   },
   {
    "rank": 12,
@@ -280,8 +280,8 @@
    "free_mac_fix": false,
    "modernpaper": "Pages > Delete Blank Pages (lists them first; Edit > Undo puts them back)",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 15,
@@ -291,7 +291,9 @@
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: paid single-purpose apps (PDF Bookmark Splitter, PDFSplitter Pro) exist; split by pages in Preview is well covered, by bookmarks is not.",
    "sources": [
-    "https://discussions.apple.com/thread/7574866"
+    "https://community.adobe.com/questions-9/how-can-i-split-a-large-book-pdf-in-to-separate-files-of-different-chapters-automatically-1651314",
+    "https://www.physicsforums.com/threads/splitting-a-352mb-pdf-calculus-textbook-by-chapters.1036901/",
+    "https://forums.macrumors.com/threads/split-pdf-file-into-multiple-pdf-files.1886574/"
    ],
    "manual_fix": "Preview: thumbnails, select a chapter's pages, drag out to Desktop (manual); no bookmark split",
    "fix_doc": null,
@@ -299,7 +301,7 @@
    "modernpaper": "File > Split into Files (every N pages or at each top-level bookmark)",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "done"
   },
   {
    "rank": 16,
@@ -317,7 +319,8 @@
    "modernpaper": "Pages > Add Bookmark (Command-D); rename or delete in the table of contents",
    "since": "1.1.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "open",
+   "skip_note": "2026-12-21: passed over; the live page mentions a bookmark per file in Create PDF from Files and splitting at bookmarks, not adding or renaming bookmarks."
   },
   {
    "rank": 17,
@@ -335,7 +338,7 @@
    "modernpaper": "File > Export Annotations (Markdown literature note with page numbers and cite key)",
    "since": "1.0.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "done"
   },
   {
    "rank": 18,

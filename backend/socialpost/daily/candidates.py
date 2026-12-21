@@ -204,7 +204,7 @@ APP_PRICE_RE = re.compile(r"\$(\d+(?:\.\d\d)?)")
 
 def llms_apps(text: str) -> list[dict]:
     """The paid Mac apps in llms.txt: a '### Name (macOS)' section whose Pricing line names a one-time price in dollars
-    and that has a root-level page ('Trial and purchase' or 'Purchase' line). Free apps (BatteryMeter, Buddy, Vitae),
+    and that has a root-level page ('Trial and purchase' or 'Purchase' line). Free apps (BatteryMeter, Buddy) and Vitae (no 'Trial and purchase' or 'Purchase' line),
     the Suite bundle and planned products (Binnacle) have no such price line and are skipped."""
     out: list[dict] = []
     name = pricing = url = slug = None

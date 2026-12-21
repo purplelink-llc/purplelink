@@ -209,7 +209,7 @@ test("the recovery URL is escaped in the HTML part", () => {
 const { readFileSync } = await import("node:fs");
 const repo = new URL("../../", import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, repo), "utf8");
-const EXTRA = { "bundle-2": { apps: "moderntex,legroom" }, "bundle-3": { apps: "moderntex,legroom,keyfeel" } };
+const EXTRA = { "bundle-2": { apps: "moderntex,legroom" }, "bundle-3": { apps: "moderntex,legroom,keyfeel" }, "bundle-4": { apps: "moderntex,legroom,keyfeel,panely" } };
 const extraFor = (product) => ({ ...(EXTRA[product] || {}), ...(product.startsWith("photo-license") ? { photo: "DSC_0001" } : {}) });
 
 // Products whose price lives in a Stripe Price (an env var), not in checkout.mjs: where the price is checked instead.
@@ -289,10 +289,10 @@ test("a bundle recovery email states the session's own amount, or the percent of
   const two = recoveryEmail({ to: "a@example.edu", product: "bundle-2", url, secret: "s", cents: 3749 });
   assert.match(two.text, /\(\$37\.49, once, with updates included\)/);
   const noAmount = recoveryEmail({ to: "a@example.edu", product: "bundle-2", url, secret: "s" });
-  assert.match(noAmount.text, /\(25% off the apps' own prices, once, with updates included\)/);
+  assert.match(noAmount.text, /\(20% off the apps' own prices, once, with updates included\)/);
   assert.doesNotMatch(noAmount.text, /34\.99/);
-  assert.match(recoveryEmail({ to: "a@example.edu", product: "bundle-3", url, secret: "s" }).text, /40% off/);
-  assert.match(recoveryEmail({ to: "a@example.edu", product: "bundle-3", url, secret: "s", cents: 0 }).text, /40% off/);
+  assert.match(recoveryEmail({ to: "a@example.edu", product: "bundle-3", url, secret: "s" }).text, /30% off/);
+  assert.match(recoveryEmail({ to: "a@example.edu", product: "bundle-3", url, secret: "s", cents: 0 }).text, /30% off/);
 });
 
 test("a bundle purchase counts as buying each app in it", async () => {

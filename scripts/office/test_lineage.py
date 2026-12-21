@@ -273,16 +273,25 @@ class ChainTests(Base):
         self.assertEqual(o.lin.get(root)["used"], used + 1)                 # it counts against the same chain
         self.assertEqual(self.starts(root)[-1]["origin"], "proposal")
 
-    def test_approving_a_proposal_of_a_used_up_chain_is_refused_not_reset(self):
+    def test_approving_a_proposal_of_a_used_up_chain_starts_a_new_chain(self):
         o = self.o
         root = o.lin.new_root("trigger", "alpha", "x", ran=True)
         o.lin.roots[root]["used"] = 3
+        o.proposals.append({"id": "p0", "from_role": "alpha", "role": "beta", "title": "T0", "text": "t", "t": 1,
+                            "status": "pending", "root": root})
+        o.proposal_action("approve", "p0")
+        self.assertEqual(o.proposals[-1]["status"], "approved")
+        self.assertTrue(wait(lambda: o.workers["beta"].last_result and not o.workers["beta"].running))
+        new = self.log("start")[-1]["root"]
+        self.assertNotEqual(new, root)                                      # Ben's click: a chain of its own
+        self.assertEqual(o.lin.get(new)["src"], "proposal")
+        self.assertEqual(o.lin.get(root)["used"], 3)                        # the old chain gains nothing
+
+    def test_an_approved_proposal_parks_when_its_chain_runs_out_before_it_starts(self):
+        o = self.o
+        root = o.lin.new_root("trigger", "alpha", "x", ran=True)
         o.proposals.append({"id": "p1", "from_role": "alpha", "role": "beta", "title": "T", "text": "t", "t": 1,
                             "status": "pending", "root": root})
-        with self.assertRaises(ValueError) as cm:
-            o.proposal_action("approve", "p1")
-        self.assertIn("budget", str(cm.exception))
-        self.assertEqual(o.proposals[-1]["status"], "pending")
         # an approved proposal that is already in the inbox when the chain runs out goes back to pending
         o.lin.roots[root]["used"] = 2
         o.workers["beta"].held = True
