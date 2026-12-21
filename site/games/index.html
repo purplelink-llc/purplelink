@@ -41,36 +41,48 @@
           "mainEntity": {
             "@type": "ItemList",
             "itemListElement": [
-              {
-                "@type": "ListItem",
-                "position": 1,
-                "name": "Linkle",
-                "url": "https://purplelink.llc/games/linkle/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 2,
-                "name": "Quadlink",
-                "url": "https://purplelink.llc/games/quadlink/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 3,
-                "name": "Chess Puzzles",
-                "url": "https://purplelink.llc/games/chess-puzzles/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 4,
-                "name": "Leaderboards",
-                "url": "https://purplelink.llc/games/leaderboard/"
-              },
-              {
-                "@type": "ListItem",
-                "position": 5,
-                "name": "Peaklink",
-                "url": "https://purplelink.llc/games/peaklink/"
-              }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Chess Puzzles",
+              "url": "https://purplelink.llc/games/chess-puzzles/"
+            },
+            {
+              "@type": "ListItem",
+              "name": "Play Chess",
+              "url": "https://purplelink.llc/games/chess/",
+              "position": 2
+            },
+            {
+              "@type": "ListItem",
+              "name": "Chess analysis board",
+              "url": "https://purplelink.llc/games/chess/analysis/",
+              "position": 3
+            },
+            {
+              "@type": "ListItem",
+              "position": 4,
+              "name": "Linkle",
+              "url": "https://purplelink.llc/games/linkle/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 5,
+              "name": "Quadlink",
+              "url": "https://purplelink.llc/games/quadlink/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 6,
+              "name": "Leaderboards",
+              "url": "https://purplelink.llc/games/leaderboard/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 7,
+              "name": "Peaklink",
+              "url": "https://purplelink.llc/games/peaklink/"
+            }
             ]
           }
         },
@@ -184,6 +196,13 @@
           </div>
         </header>
         <p class="game-lede">Purplelink&#x27;s daily games are a set of free puzzles that change every day at midnight: Linkle, Quadlink and Peaklink (guess the mountain). Lockerlink, which links two NBA players through their teammates, now lives on Circled Hoops. You can play without an account. The daily games have no third-party ads. Chess Puzzles adds unlimited rated puzzles and leaderboards, and shows Google ads.</p>
+        <div class="tiles tiles--lead">
+            <a class="tile tile--lead" data-game="chess-puzzles" data-g="chess-puzzles" href="/games/chess-puzzles/">
+              <span class="tile-art"><svg class="art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="a2" x="0" y="0" width="25" height="28" opacity=".45"/><rect class="a2" x="50" y="0" width="25" height="28" opacity=".45"/><rect class="a2" x="100" y="0" width="25" height="28" opacity=".45"/><rect class="a2" x="150" y="0" width="25" height="28" opacity=".45"/><rect class="a2" x="25" y="28" width="25" height="28" opacity=".45"/><rect class="a2" x="75" y="28" width="25" height="28" opacity=".45"/><rect class="a2" x="125" y="28" width="25" height="28" opacity=".45"/><rect class="a2" x="175" y="28" width="25" height="28" opacity=".45"/><rect class="a2" x="0" y="56" width="25" height="28" opacity=".45"/><rect class="a2" x="50" y="56" width="25" height="28" opacity=".45"/><rect class="a2" x="100" y="56" width="25" height="28" opacity=".45"/><rect class="a2" x="150" y="56" width="25" height="28" opacity=".45"/><rect class="a2" x="25" y="84" width="25" height="28" opacity=".45"/><rect class="a2" x="75" y="84" width="25" height="28" opacity=".45"/><rect class="a2" x="125" y="84" width="25" height="28" opacity=".45"/><rect class="a2" x="175" y="84" width="25" height="28" opacity=".45"/><rect class="a2" x="0" y="112" width="25" height="28" opacity=".45"/><rect class="a2" x="50" y="112" width="25" height="28" opacity=".45"/><rect class="a2" x="100" y="112" width="25" height="28" opacity=".45"/><rect class="a2" x="150" y="112" width="25" height="28" opacity=".45"/><g class="mv"><path class="a4" d="M52 118h46v-8H52zM56 108h38l-4-26H60zM50 82h50V66h-9v6h-8v-6H67v6h-8v-6h-9z"/></g><g class="mv2"><path class="a5 ar" d="M146 112V52M126 74l20-22 20 22" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="tile-badge"><svg class="gl gl-sm" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#bolt"/></svg>Spotlight</span><span class="tile-check" aria-hidden="true"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#check"/></svg></span></span>
+              <span class="tile-body"><h2>Chess Puzzles</h2><p>Unlimited rated tactics from the Lichess puzzle database, picked near your rating. Daily, Streak and a three-minute Rush. No account needed.</p>
+                <span class="tile-foot"><span class="tile-status" data-status>About 2 minutes</span><span class="tile-go" data-go>Play</span></span></span>
+            </a>
+        </div>
         <section class="run" aria-labelledby="run-h">
           <div class="run-ring" id="run-ring">
             <svg viewBox="0 0 168 168" aria-hidden="true" focusable="false" id="run-svg"></svg>
@@ -206,6 +225,11 @@
           <ul class="quests" id="quests" aria-label="Today's quests"></ul>
         </section>
         <div class="tiles">
+          <a class="tile" data-game="peaklink" data-g="peaklink" href="/games/peaklink/">
+            <span class="tile-art"><svg class="art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g class="mv2"><circle class="a5" cx="158" cy="30" r="13"/></g><path class="a2" d="M0 124L52 52l26 34 30-48 62 86z"/><g class="mv"><path class="a1" d="M40 124L96 36l60 88z"/><path class="a5" d="M96 36l-15 23 9-5 6 8 7-8 9 5z"/></g><path class="a4" opacity=".28" d="M96 36l60 88H96z"/></svg><span class="tile-badge"><svg class="gl gl-sm" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#bolt"/></svg>Spotlight</span><span class="tile-check" aria-hidden="true"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#check"/></svg></span></span>
+            <span class="tile-body"><h2>Peaklink</h2><p>Guess the mountain from height, place and volcano clues.</p>
+              <span class="tile-foot"><span class="tile-status" data-status>About 3 minutes</span><span class="tile-go" data-go>Play</span></span></span>
+          </a>
           <a class="tile" data-game="linkle" data-g="linkle" href="/games/linkle/">
             <span class="tile-art"><svg class="art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="a1" x="22" y="22" width="28" height="28" rx="6"/><rect class="a2" x="54" y="22" width="28" height="28" rx="6"/><rect class="a3" x="87.5" y="23.5" width="25" height="25" rx="6"/><rect class="a3" x="119.5" y="23.5" width="25" height="25" rx="6"/><rect class="a3" x="151.5" y="23.5" width="25" height="25" rx="6"/><rect class="a2" x="22" y="54" width="28" height="28" rx="6"/><rect class="a2" x="54" y="54" width="28" height="28" rx="6"/><rect class="a1" x="86" y="54" width="28" height="28" rx="6"/><rect class="a3" x="119.5" y="55.5" width="25" height="25" rx="6"/><rect class="a3" x="151.5" y="55.5" width="25" height="25" rx="6"/><rect class="a1" x="22" y="86" width="28" height="28" rx="6"/><rect class="a1" x="54" y="86" width="28" height="28" rx="6"/><rect class="a1" x="86" y="86" width="28" height="28" rx="6"/><rect class="a1" x="118" y="86" width="28" height="28" rx="6"/><rect class="a1" x="150" y="86" width="28" height="28" rx="6"/><g class="mv"><rect class="a5" x="22" y="118" width="28" height="8" rx="4"/><rect class="a5" x="56" y="118" width="12" height="8" rx="4" opacity=".6"/></g></svg><span class="tile-badge"><svg class="gl gl-sm" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#bolt"/></svg>Spotlight</span><span class="tile-check" aria-hidden="true"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#check"/></svg></span></span>
             <span class="tile-body"><h2>Linkle</h2><p>Five letters, six tries, and a new twist every weekday.</p>
@@ -215,11 +239,6 @@
             <span class="tile-art"><svg class="art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="a1" x="20" y="14" width="17" height="17" rx="3.5"/><rect class="a2" x="39" y="14" width="17" height="17" rx="3.5"/><rect class="a3" x="59" y="15" width="15" height="15" rx="3.5"/><rect class="a1" x="20" y="33" width="17" height="17" rx="3.5"/><rect class="a3" x="40" y="34" width="15" height="15" rx="3.5"/><rect class="a3" x="59" y="34" width="15" height="15" rx="3.5"/><rect class="a3" x="21" y="53" width="15" height="15" rx="3.5"/><rect class="a3" x="40" y="53" width="15" height="15" rx="3.5"/><rect class="a3" x="59" y="53" width="15" height="15" rx="3.5"/><rect class="a3" x="105" y="15" width="15" height="15" rx="3.5"/><rect class="a3" x="124" y="15" width="15" height="15" rx="3.5"/><rect class="a3" x="143" y="15" width="15" height="15" rx="3.5"/><rect class="a2" x="104" y="33" width="17" height="17" rx="3.5"/><rect class="a1" x="123" y="33" width="17" height="17" rx="3.5"/><rect class="a2" x="142" y="33" width="17" height="17" rx="3.5"/><rect class="a3" x="105" y="53" width="15" height="15" rx="3.5"/><rect class="a3" x="124" y="53" width="15" height="15" rx="3.5"/><rect class="a3" x="143" y="53" width="15" height="15" rx="3.5"/><rect class="a3" x="21" y="77" width="15" height="15" rx="3.5"/><rect class="a1" x="39" y="76" width="17" height="17" rx="3.5"/><rect class="a3" x="59" y="77" width="15" height="15" rx="3.5"/><rect class="a3" x="21" y="96" width="15" height="15" rx="3.5"/><rect class="a2" x="39" y="95" width="17" height="17" rx="3.5"/><rect class="a3" x="59" y="96" width="15" height="15" rx="3.5"/><rect class="a1" x="20" y="114" width="17" height="17" rx="3.5"/><rect class="a1" x="39" y="114" width="17" height="17" rx="3.5"/><rect class="a1" x="58" y="114" width="17" height="17" rx="3.5"/><rect class="a2" x="104" y="76" width="17" height="17" rx="3.5"/><rect class="a2" x="123" y="76" width="17" height="17" rx="3.5"/><rect class="a2" x="142" y="76" width="17" height="17" rx="3.5"/><rect class="a3" x="105" y="96" width="15" height="15" rx="3.5"/><rect class="a3" x="124" y="96" width="15" height="15" rx="3.5"/><rect class="a3" x="143" y="96" width="15" height="15" rx="3.5"/><rect class="a1" x="104" y="114" width="17" height="17" rx="3.5"/><rect class="a2" x="123" y="114" width="17" height="17" rx="3.5"/><rect class="a3" x="143" y="115" width="15" height="15" rx="3.5"/></svg><span class="tile-badge"><svg class="gl gl-sm" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#bolt"/></svg>Spotlight</span><span class="tile-check" aria-hidden="true"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#check"/></svg></span></span>
             <span class="tile-body"><h2>Quadlink</h2><p>Four hidden words at once, with a new twist every weekday.</p>
               <span class="tile-foot"><span class="tile-status" data-status>About 5 minutes</span><span class="tile-go" data-go>Play</span></span></span>
-          </a>
-          <a class="tile" data-game="peaklink" data-g="peaklink" href="/games/peaklink/">
-            <span class="tile-art"><svg class="art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g class="mv2"><circle class="a5" cx="158" cy="30" r="13"/></g><path class="a2" d="M0 124L52 52l26 34 30-48 62 86z"/><g class="mv"><path class="a1" d="M40 124L96 36l60 88z"/><path class="a5" d="M96 36l-15 23 9-5 6 8 7-8 9 5z"/></g><path class="a4" opacity=".28" d="M96 36l60 88H96z"/></svg><span class="tile-badge"><svg class="gl gl-sm" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#bolt"/></svg>Spotlight</span><span class="tile-check" aria-hidden="true"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#check"/></svg></span></span>
-            <span class="tile-body"><h2>Peaklink</h2><p>Guess the mountain from height, place and volcano clues.</p>
-              <span class="tile-foot"><span class="tile-status" data-status>About 3 minutes</span><span class="tile-go" data-go>Play</span></span></span>
           </a>
         </div>
         <p class="games-note">Lockerlink, the teammate-chain puzzle, now lives on <a href="https://circledhoops.com/games/lockerlink">Circled Hoops</a> as an NBA-only game.</p>
@@ -235,14 +254,9 @@
         </div>
       </section>
         <section class="more" aria-labelledby="more-h">
-          <h2 id="more-h">Unlimited and rated</h2>
-          <p class="week-sub">No daily limit. Chess Puzzles keeps a rating that moves as you solve, and signed-in players can join the leaderboards.</p>
+          <h2 id="more-h">Leaderboards</h2>
+          <p class="week-sub">Signed-in players can join the leaderboards for the daily games and Chess Puzzles ratings.</p>
           <div class="tiles">
-          <a class="tile" data-game="chess-puzzles" data-g="chess-puzzles" href="/games/chess-puzzles/">
-            <span class="tile-art"><svg class="art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="a2" x="0" y="0" width="25" height="28" opacity=".45"/><rect class="a2" x="50" y="0" width="25" height="28" opacity=".45"/><rect class="a2" x="100" y="0" width="25" height="28" opacity=".45"/><rect class="a2" x="150" y="0" width="25" height="28" opacity=".45"/><rect class="a2" x="25" y="28" width="25" height="28" opacity=".45"/><rect class="a2" x="75" y="28" width="25" height="28" opacity=".45"/><rect class="a2" x="125" y="28" width="25" height="28" opacity=".45"/><rect class="a2" x="175" y="28" width="25" height="28" opacity=".45"/><rect class="a2" x="0" y="56" width="25" height="28" opacity=".45"/><rect class="a2" x="50" y="56" width="25" height="28" opacity=".45"/><rect class="a2" x="100" y="56" width="25" height="28" opacity=".45"/><rect class="a2" x="150" y="56" width="25" height="28" opacity=".45"/><rect class="a2" x="25" y="84" width="25" height="28" opacity=".45"/><rect class="a2" x="75" y="84" width="25" height="28" opacity=".45"/><rect class="a2" x="125" y="84" width="25" height="28" opacity=".45"/><rect class="a2" x="175" y="84" width="25" height="28" opacity=".45"/><rect class="a2" x="0" y="112" width="25" height="28" opacity=".45"/><rect class="a2" x="50" y="112" width="25" height="28" opacity=".45"/><rect class="a2" x="100" y="112" width="25" height="28" opacity=".45"/><rect class="a2" x="150" y="112" width="25" height="28" opacity=".45"/><g class="mv"><path class="a4" d="M52 118h46v-8H52zM56 108h38l-4-26H60zM50 82h50V66h-9v6h-8v-6H67v6h-8v-6h-9z"/></g><g class="mv2"><path class="a5 ar" d="M146 112V52M126 74l20-22 20 22" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="tile-badge"><svg class="gl gl-sm" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#bolt"/></svg>Spotlight</span><span class="tile-check" aria-hidden="true"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#check"/></svg></span></span>
-            <span class="tile-body"><h2>Chess Puzzles</h2><p>Unlimited rated tactics, plus a three-minute Rush mode.</p>
-              <span class="tile-foot"><span class="tile-status" data-status>About 2 minutes</span><span class="tile-go" data-go>Play</span></span></span>
-          </a>
           <a class="tile" data-game="leaderboard" data-g="leaderboard" href="/games/leaderboard/">
             <span class="tile-art"><svg class="art" viewBox="0 0 200 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="a1" x="70" y="56" width="30" height="66" rx="5"/><rect class="a2" x="104" y="34" width="32" height="88" rx="5"/><rect class="a1" x="140" y="72" width="30" height="50" rx="5"/><text class="a4" x="85" y="80" text-anchor="middle" font-size="20">2</text><text class="a4" x="120" y="62" text-anchor="middle" font-size="20">1</text><text class="a4" x="155" y="94" text-anchor="middle" font-size="20">3</text><g class="mv"><path class="a5" d="M120 7L123.08 14.92L131 18L123.08 21.08L120 29L116.92 21.08L109 18L116.92 14.92Z"/></g><g class="mv2"><circle class="a5" cx="44" cy="48" r="4"/><circle class="a5" cx="172" cy="40" r="3"/><circle class="a2" cx="30" cy="96" r="3"/></g></svg><span class="tile-badge"><svg class="gl gl-sm" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#bolt"/></svg>Spotlight</span><span class="tile-check" aria-hidden="true"><svg class="gl" aria-hidden="true" focusable="false"><use href="/games/glyphs.svg#check"/></svg></span></span>
             <span class="tile-body"><h2>Leaderboards</h2><p>The top ratings in Chess Puzzles, and this week&#x27;s climbers.</p>
@@ -265,9 +279,9 @@
           <table class="games-table">
             <thead><tr><th scope="col">Game</th><th scope="col">What it is</th><th scope="col">Time</th></tr></thead>
             <tbody>
+              <tr><th scope="row"><a href="/games/chess-puzzles/">Chess Puzzles</a></th><td>Chess Puzzles is a free, unlimited, rated chess tactics trainer from the Lichess puzzle database. No account needed.</td><td>About 2 min</td></tr>
               <tr><th scope="row"><a href="/games/linkle/">Linkle</a></th><td>Linkle is a free daily word game.</td><td>About 3 min</td></tr>
               <tr><th scope="row"><a href="/games/quadlink/">Quadlink</a></th><td>Quadlink is a free daily word game where you solve four hidden five-letter words at once in nine guesses.</td><td>About 5 min</td></tr>
-              <tr><th scope="row"><a href="/games/chess-puzzles/">Chess Puzzles</a></th><td>Chess Puzzles is a free, unlimited chess tactics trainer.</td><td>About 2 min</td></tr>
               <tr><th scope="row"><a href="/games/leaderboard/">Leaderboards</a></th><td>The Purplelink leaderboards rank every daily game by wins, best streak and average percentile, and list the highest ratings in Chess Puzzles.</td><td>About 1 min</td></tr>
               <tr><th scope="row"><a href="/games/peaklink/">Peaklink</a></th><td>Peaklink is a free daily geography game about mountains.</td><td>About 3 min</td></tr>
             </tbody>
