@@ -33,8 +33,8 @@ beforeEach(() => {
   stores.clear(); emails = []; n = 0; stripeSession = null; env.PL_SYNTHETIC_SECRET = "probe-secret-0123456789";
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
-    if (u.includes("api.resend.com")) { emails.push(JSON.parse(init.body)); return new Response("{}", { status: 200 }); }
-    if (u.includes("api.stripe.com/v1/checkout/sessions/")) return stripeSession ? Response.json(stripeSession) : new Response("{}", { status: 404 });
+    if (u.startsWith("https://api.resend.com/")) { emails.push(JSON.parse(init.body)); return new Response("{}", { status: 200 }); }
+    if (u.startsWith("https://api.stripe.com/v1/checkout/sessions/")) return stripeSession ? Response.json(stripeSession) : new Response("{}", { status: 404 });
     throw new Error(`unexpected fetch ${u}`);
   };
 });
