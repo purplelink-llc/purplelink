@@ -352,7 +352,7 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   const gameVisitors = new Set();
   const scanner = youtubeScannerVids(records);
   for (const rec of records) {
-    if (!rec) continue;
+    if (!rec || rec.synthetic) continue;   // the end-to-end probe's own records (functions/track.mjs) are never counted
     if (rec.vid && scanner.has(rec.vid)) { bump(p.excludedScanner, rec.type); continue; }
     if (APP_COUNT_EVENTS.includes(rec.type)) {
       const meta = String(rec.meta || "");
