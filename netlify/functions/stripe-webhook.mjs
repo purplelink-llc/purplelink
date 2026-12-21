@@ -74,6 +74,7 @@ import { recordRevocation, clearDispute, paymentIntentOf, revocationFor } from "
 import { handleExpired, markBought, STORE as RECOVERY_STORE } from "../lib/checkout-recovery.mjs";
 import { sendRedditPurchase } from "../lib/reddit-capi.mjs";
 import { issueCode, markUsed, crossSellOffer, expiryText, STORE as BUYER_CODE_STORE } from "../lib/buyer-codes.mjs";
+import { markUpgradeUsed, STORE as UPGRADE_STORE } from "../lib/suite-upgrade.mjs";
 import { registerBuyer, saveReferral, referralText } from "../lib/referrals.mjs";
 import { readBodyText } from "../lib/body.mjs";
 import { currentSecretKey, runWithAccount, setRequestAccount, webhookSecrets } from "../lib/stripe-account.mjs";
@@ -1421,6 +1422,19 @@ async function handleStripeEvent(request, context, trace = {}) {
     session.status === "complete" && (session.amount_total || 0) === 0;
   if (session.payment_status !== "paid" && !freeOrder) {
     return jsonResponse(200, { status: "not_paid", payment_status: session.payment_status });
+  }
+
+  // A paid ModernTex-owner Suite upgrade uses up its key (netlify/lib/suite-upgrade.mjs), before any delivery step can
+  // return early. It never blocks delivery; a second paid use of one key, or a store failure, goes to the operator.
+  if (session.metadata && session.metadata.upgrade_key_hash) {
+    try {
+      const r = await markUpgradeUsed(getStore(UPGRADE_STORE), session);
+      if (r === "duplicate") {
+        await alertOperator("Suite upgrade key paid twice", `session_id=${session.id}\nkey_hash=${session.metadata.upgrade_key_hash}\nThe same ModernTex key already paid for an upgrade in another session. Refund this session if it was not intended.`);
+      }
+    } catch (err) {
+      await alertOperator("Suite upgrade key not recorded", `session_id=${session.id}\nkey_hash=${session.metadata.upgrade_key_hash}\nerror=${String(err?.message || err).slice(0, 160)}\nThe key could be used again; record it by hand in Blobs store suite-upgrades.`);
+    }
   }
 
   const sessionId = session.id;
