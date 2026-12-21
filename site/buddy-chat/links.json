@@ -219,6 +219,7 @@
 "/latex-errors/missing-item/",
 "/latex-errors/missing-number/",
 "/latex-errors/not-in-outer-par-mode/",
+"/latex-errors/option-clash/",
 "/latex-errors/overfull-hbox/",
 "/latex-errors/paragraph-ended-before-complete/",
 "/latex-errors/runaway-argument/",
