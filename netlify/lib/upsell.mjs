@@ -16,6 +16,7 @@ export const MAX_SUGGESTIONS = 2;
 // Product key -> its page. Only products listed here can be suggested.
 export const PAGES = Object.freeze({
   "moderntex": "/moderntex/",
+  "modernpaper": "/modernpaper/",
   "outbound-veil": "/outbound-veil/",
   "legroom": "/legroom/",
   "keyfeel": "/keyfeel/",
@@ -42,7 +43,10 @@ const MAC_UTILITIES = ["legroom", "keyfeel", "panely", "summonly"];
 
 // Source product (or family) -> candidates in order; the first MAX_SUGGESTIONS that pass the rules are shown.
 export const UPSELL = Object.freeze({
-  "moderntex": ["paper-review-standard", "sheet-submission", "tapefolio"],
+  // ModernTex and ModernPaper first for each other (business review 2026-12-21: ModernTex buyers saw one app add-on,
+  // Tapefolio, and never the PDF reader built for the same researchers)
+  "moderntex": ["modernpaper", "paper-review-standard", "sheet-submission", "tapefolio"],
+  "modernpaper": ["moderntex", "paper-review-standard", "tapefolio"],
   "paper-review": ["moderntex", "response-review", "sheet-submission"],
   "response-review": ["paper-review-standard", "moderntex"],
   "response-draft": ["paper-review-standard", "moderntex"],
