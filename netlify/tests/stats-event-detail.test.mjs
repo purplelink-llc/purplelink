@@ -46,3 +46,22 @@ test("the filter matches the click events by full name, not by a shared prefix",
     "mac_only_note: Vitae"]) assert.ok(EVENT_DETAIL_RE.test(k), k);
   for (const k of ["home_ctaX: x", "game_started: x", "checkout_click: x", "steam_click: x"]) assert.equal(EVENT_DETAIL_RE.test(k), false, k);
 });
+
+test("games review: distinct visitors per game per day, and promo events by the section they came from", async () => {
+  for (let i = 0; i < 5; i++) put({ type: "pageview", path: "/games/chess-puzzles/", meta: "desktop", vid: "a" });
+  put({ type: "pageview", path: "/games/chess-puzzles/", meta: "mobile", vid: "b" });
+  put({ type: "pageview", path: "/games/chess/analysis/", meta: "desktop", vid: "a" });
+  put({ type: "pageview", path: "/games/", meta: "desktop", vid: "c" });
+  put({ type: "promo_click", path: "/games/peaklink/", meta: "moderntex" });
+  put({ type: "promo_seen", path: "/guides/x/", meta: "vitae" });
+  put({ type: "promo_seen", path: "/", meta: "vitae" });
+  const body = await call();
+  const d = Object.fromEntries(body.eventDetail.map((e) => [e.key, e.count]));
+  assert.equal(d["game_visitor: chess-puzzles"], 2, "six views from two visitors count as two");
+  assert.equal(d["game_visitor: chess"], 1, "the analysis board counts under chess");
+  assert.equal(Object.keys(d).some((k) => k === "game_visitor: "), false, "the hub is not a game");
+  assert.equal(d["promo_click_from: /games/"], 1);
+  assert.equal(d["promo_click: moderntex"], 1, "the per-product key is unchanged");
+  assert.equal(d["promo_seen_from: /guides/"], 1);
+  assert.equal(d["promo_seen_from: /"], 1);
+});
