@@ -29,7 +29,7 @@ class BundleNudge(unittest.TestCase):
 
     def test_every_app_page_has_the_line_with_the_real_percents(self):
         tiers = nudge.percents()
-        self.assertEqual(tiers, {"2": 25, "3": 40})
+        self.assertEqual(tiers, {"2": 20, "3": 30, "4": 30})
         self.assertIn("lenses", nudge.PAGES)
         for slug in nudge.PAGES:
             m = LINE.search(self.page(slug))
@@ -37,6 +37,7 @@ class BundleNudge(unittest.TestCase):
             text = m.group(1)
             self.assertIn(f"save {tiers['2']}% on both", text, slug)
             self.assertIn(f"{tiers['3']}% off all three", text, slug)
+            self.assertIn(f"four or more get {tiers['4']}% off, capped at the Suite price", text, slug)
             self.assertNotRegex(text, r"\$\d", slug)
 
     def test_no_pressure_words(self):

@@ -190,12 +190,16 @@ class Dashboard(unittest.TestCase):
         for title, key in cases.items():
             self.assertEqual(td.marketplace_product("etsy", title)[0], key, title)
         self.assertEqual(td.marketplace_product("etsy", "Sunset Print")[0], "photo-print")
+        self.assertEqual(td.marketplace_product("etsy", "Glass Shower Head Holder, No Drill Hanger")[0], "shower-hanger")
         self.assertEqual(td.marketplace_product("payhip", "Something new")[0], "sheet-other")
         self.assertEqual(td.marketplace_product("etsy", "GLP-1 tracker")[1], "muscleonglp")
         row = lambda p, s: {"product": p, "site": s}  # noqa: E731
         self.assertEqual(td.product_group(row("sheet-tenure", "purplelink")), "Spreadsheets")
         self.assertEqual(td.product_group(row("tracker-sheet", "muscleonglp")), "MuscleOnGLP")
         self.assertEqual(td.product_group(row("photo-print", "purplelink")), "Photo prints (Etsy)")
+        self.assertEqual(td.product_group(row("shower-hanger", "purplelink")), "Shower head holder (Etsy)")
+        self.assertIn("Shower head holder (Etsy)", td.PROFIT_LINES)
+        self.assertIn("Shower head holder (Etsy)", [g for g, _c in td.PRODUCT_GROUPS])
         self.assertIn("Photo prints (Etsy)", td.PROFIT_LINES)
         self.assertIn("Photo prints (Etsy)", [g for g, _c in td.PRODUCT_GROUPS])
 

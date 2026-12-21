@@ -3,7 +3,7 @@
 // netlify/tests/products-shop.test.mjs keeps them equal to the server's.
 (function () {
   var APPS = ["modernpaper", "tapefolio"];
-  var PERCENT = 25;
+  var PERCENT = 20;
   var PART_PRICE = {"modernpaper":4900,"tapefolio":2999};
   var priceEl = document.getElementById("pair-price");
   var buy = document.getElementById("pair-buy");
@@ -17,7 +17,7 @@
   var price = Math.round(separate * (100 - PERCENT) / 100);
 
   priceEl.textContent = "ModernPaper " + money(PART_PRICE.modernpaper) + " and Tapefolio " + money(PART_PRICE.tapefolio) +
-    " come to " + money(separate) + ". As a pair they are " + money(price) + ", " + PERCENT + "% off.";
+    " come to " + money(separate) + ". As a pair they are " + money(price) + ", " + PERCENT + "% off, you save " + money(separate - price) + ".";
   priceEl.hidden = false;
   buy.textContent = "Buy both, " + money(price);
   buy.hidden = false;

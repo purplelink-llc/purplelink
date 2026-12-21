@@ -96,9 +96,7 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/pt-br/moderntex/",
             "category": "Compra única, todas as atualizações incluídas",
-            "seller": {
-              "@id": "https://purplelink.llc/#organization"
-            },
+            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
             "hasMerchantReturnPolicy": {
               "@type": "MerchantReturnPolicy",
               "applicableCountry": "US",
@@ -108,12 +106,8 @@
               "refundType": "https://schema.org/FullRefund"
             }
           },
-          "publisher": {
-            "@id": "https://purplelink.llc/#organization"
-          },
-          "creator": {
-            "@id": "https://purplelink.llc/about/#person"
-          }
+          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
+          "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
         },
         {
           "@type": "FAQPage",
@@ -308,7 +302,7 @@
           <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn" data-product="moderntex">Comprar o ModernTex, US$ 19,99</button>
         </div>
         <p class="buy-assurance">Reembolso se você escrever em até 14 dias depois da compra. Todas as atualizações estão incluídas, sem prazo. A página de pagamento mostra o preço na sua moeda local.</p>
-        <p class="buy-suite">Ou o <a href="/suite/">Mac Suite</a> (página em inglês): ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper e Vitae Plus para sempre, US$ 99,99 uma única vez.</p>
+        <p class="buy-suite">Ou o <a href="/suite/">Mac Suite</a> (página em inglês): ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper e Vitae para sempre, US$ 99,99 uma única vez.</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <details class="hero-fine">
           <summary>Teste, licença, reembolso e requisitos</summary>
