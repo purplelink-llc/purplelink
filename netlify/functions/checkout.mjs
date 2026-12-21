@@ -43,6 +43,8 @@
  */
 
 import { readAttrCookie, touchFromCookie } from "../lib/attr-cookie.mjs";
+import { readCookie, VID_COOKIE, CONSENT_COOKIE, VID_RE, gpcRequested } from "../lib/visitor-cookie.mjs";
+import { UUID_V4_RE } from "../lib/app-events.mjs";
 import { MAX_SEATS, parseSeats, seatUnitCents } from "../lib/seats.mjs";
 import { BUNDLES, bundleCents, parseBundleParts, partsSentence, isResearchSuite } from "../lib/bundles.mjs";
 import { createHash } from "node:crypto";
@@ -437,6 +439,14 @@ export default async function handler(request) {
   const redditAd = isMtx && (bodyRdt || cookieRdt);
   const bodyClick = bodyRdt && typeof body.rdt.c === "string" && /^[\w.\-:=]{1,128}$/.test(body.rdt.c) ? body.rdt.c : "";
   const redditClick = redditAd ? (bodyClick || (cookieAttr ? cookieAttr.rdt : "")) : "";
+  // Funnel ids (2026-12-21): the trial id the Mac app put on the Buy link (?tid=, read by the page and sent here as body.tid)
+  // and the visitor cookie pl_vid. Each is validated to its exact format, or dropped; neither can block a sale, and neither
+  // is sent under Do Not Track, Global Privacy Control or a declined choice. They go into the session metadata (and the
+  // payment's), where the webhook copies them to the order record.
+  const noIds = request.headers.get("dnt") === "1" || gpcRequested(request) || readCookie(request, CONSENT_COOKIE) === "0";
+  const funnelTid = !noIds && typeof body?.tid === "string" && UUID_V4_RE.test(body.tid) ? body.tid.toLowerCase() : "";
+  const cookieVid = readCookie(request, VID_COOKIE);
+  const funnelVid = !noIds && VID_RE.test(cookieVid) ? cookieVid : "";
   // Photograph licenses need the photo; anything else ignores it.
   const photo = entry.photo && typeof body?.photo === "string" && PHOTO_RE.test(body.photo) ? body.photo : "";
   if (entry.photo && !photo) {
@@ -563,7 +573,7 @@ export default async function handler(request) {
     fixedProduct = await appProductId(secretKey, product, unitAmount);
   }
   const idempotencyKey = createHash("sha256")
-    .update(`v7:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}${upgradeHash ? ":up" + upgradeHash : ""}`)
+    .update(`v7:${buyerCode ? "xs" + buyerCode.code + ":" : ""}${friend ? "fr:" : ""}${managed ? "mp:" : ""}${clientIp}:${product}:${timeBucket}:${attempt}:${referralCode}:${attrFirst}:${attrLast}:${trialDay}:${appSource}:${redditAd ? "r" + redditClick : ""}:${photo}:${seats}:${bundleParts.join("+")}:${prPreview ? "pv" : ""}${fixedProduct ? ":fp" + fixedProduct : ""}${addonRows.length ? ":ao" + addonRows.map((r) => r[0]).join("+") : ""}${upgradeHash ? ":up" + upgradeHash : ""}${funnelTid ? ":ft" + funnelTid : ""}${funnelVid ? ":fv" + funnelVid : ""}`)
     .digest("hex");
 
   if (upgradeHash) {
@@ -659,6 +669,16 @@ export default async function handler(request) {
     params["metadata[reddit_ad]"] = "1";
     if (redditClick) params["metadata[reddit_click_id]"] = redditClick;
   }
+  const funnelKeys = [];
+  for (const [k, v] of [["tid", funnelTid], ["vid", funnelVid]]) {
+    if (!v) continue;
+    params[`metadata[${k}]`] = v;
+    funnelKeys.push(`metadata[${k}]`);
+    // The same ids on the payment (or subscription) object, so a refund or dispute can be traced to the trial.
+    const second = mode === "subscription" ? `subscription_data[metadata][${k}]` : `payment_intent_data[metadata][${k}]`;
+    params[second] = v;
+    funnelKeys.push(second);
+  }
   if (mode === "subscription") {
     // Copy the product key onto the Subscription too, so customer.subscription.*
     // events and the dashboard can tell a Vitae Plus subscription from a digest one.
@@ -748,6 +768,18 @@ export default async function handler(request) {
   } catch (err) {
     console.error("checkout: stripe request failed:", err?.name, err?.message);
     return jsonResponse(502, { error: "stripe_unreachable", detail: "Could not reach the payment processor. Try again in a minute." });
+  }
+
+  // The funnel ids are for measurement: if Stripe refuses them, the session is made again without them.
+  if (!resp.ok && funnelKeys.length && /metadata/i.test(`${data?.error?.param || ""} ${data?.error?.message || ""}`)) {
+    console.error("checkout: funnel metadata rejected, retrying without it:", data?.error?.param || data?.error?.code);
+    for (const k of funnelKeys) delete params[k];
+    try {
+      ({ resp, data } = await post({ ...params, ...recovery }, `${idempotencyKey}:nofunnel`));
+    } catch (err) {
+      console.error("checkout: stripe request failed:", err?.name, err?.message);
+      return jsonResponse(502, { error: "stripe_unreachable", detail: "Could not reach the payment processor. Try again in a minute." });
+    }
   }
 
   // If Stripe refuses the optional rows, the session is created again without them, so the upsell can never block a sale.

@@ -45,7 +45,7 @@ finished one.
 | Date | Change | Series that move |
 |---|---|---|
 | 2026-12-22 | App events: ids, event time, 400 / 503 answers; counted by event day; download counts become one key per download | `stats.appFirstLaunches`, `stats.appEvents`, `downloads_daily.*` (the per-event count is at least the old count, so expect a small step up) |
-| later (PR B) | Visitor cookie `pl_vid` with consent; trial id `tid`; `app_active_day` | visitors by consent state; trial to purchase joins |
+| 2026-12-22 (PR B) | Visitor cookie `pl_vid` (consent first in the EEA, UK, Switzerland and unknown country; not under DNT or GPC); every page event records `cs`; trial id `tid` and `app_active_day`; order records carry `tid` and `vid`; the owner's browser is excluded | visitors by consent state (`cs`), consented visitors by `cid`; trial to purchase joins from builds that send `tid` |
 
 ## What this cannot tell you
 

@@ -172,6 +172,19 @@
   [headers.values]
     Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
+# Buy pages (ModernTex is the only one with its own; add each app's here when it gets one): the Mac app opens /<app>/buy/?tid=<trial id>. The page removes the id from the address bar at once
+# (site/tid-strip.js); same-origin also keeps the page's address out of any outbound Referer. This block follows the /* one,
+# and the last matching block wins for a header key, so it must stay below it.
+[[headers]]
+  for = "/moderntex/buy/*"
+  [headers.values]
+    Referrer-Policy = "same-origin"
+
+[[headers]]
+  for = "/moderntex/buy"
+  [headers.values]
+    Referrer-Policy = "same-origin"
+
 [[headers]]
   for = "/sitemap.xml"
   [headers.values]
