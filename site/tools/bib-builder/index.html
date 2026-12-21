@@ -25,7 +25,7 @@
       "@graph": [
         {
           "@type": "WebApplication",
-          "dateModified": "2026-05-28",
+          "dateModified": "2026-12-18",
           "name": "BibTeX Builder",
           "url": "https://purplelink.llc/tools/bib-builder/",
           "applicationCategory": "UtilitiesApplication",
@@ -37,6 +37,7 @@
           "featureList": [
             "Convert DOIs to BibTeX via CrossRef",
             "Convert arXiv IDs to @misc BibTeX entries via arXiv API",
+            "Load a CSV export and read its DOI column",
             "Download a combined .bib file",
             "Up to 50 entries per request"
           ],
@@ -54,6 +55,11 @@
               "@type": "Question",
               "name": "Where does the BibTeX data come from?",
               "acceptedAnswer": { "@type": "Answer", "text": "DOI entries are fetched from CrossRef using content negotiation. arXiv entries are fetched from the arXiv API and formatted as @misc entries with eprint, archivePrefix, and primaryClass fields." }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I turn a CSV export into BibTeX?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes, if the export has a DOI column. Load the file and the tool reads the DOIs in your browser, then looks each one up the same way as a pasted DOI. Rows without a DOI are listed by title so you can add them by hand." }
             }
           ]
         },
@@ -238,16 +244,20 @@
         <p class="eyebrow">Free web tool</p>
         <h1>BibTeX Builder</h1>
         <p>Paste a list of DOIs or arXiv IDs (one per line) and download a formatted <code>.bib</code> file. Entries are fetched directly from CrossRef and the arXiv API. <strong>Up to 50 entries per request.</strong></p>
-        <p class="page-updated">Updated <time datetime="2026-05-28">May 28, 2026</time></p>
+        <p class="page-updated">Updated <time datetime="2026-12-18">December 18, 2026</time></p>
       </div>
 
       <div class="tool-app">
         <label class="u-label-block" for="ids">DOIs and arXiv IDs</label>
         <textarea id="ids" class="bb-textarea" placeholder="10.1145/3544548.3581542&#10;2301.12345&#10;https://doi.org/10.1038/s41586-021-03819-2&#10;https://arxiv.org/abs/1706.03762"></textarea>
-        <p class="tool-privacy u-mt-035">DOIs and arXiv IDs are sent to CrossRef and the arXiv API to look up BibTeX data.</p>
+        <p class="tool-privacy u-mt-035">DOIs and arXiv IDs are sent to CrossRef and the arXiv API to look up BibTeX data. A CSV file is read in your browser and is not uploaded; only the DOIs from it are looked up.</p>
         <div class="tool-options u-mt-075">
           <button type="button" class="btn btn-primary" id="run">Build .bib</button>
+          <button type="button" class="btn btn-secondary" id="csv-load">Load a CSV</button>
+          <input type="file" id="csv-file" hidden accept=".csv,.tsv,text/csv,text/tab-separated-values">
+          <button type="button" class="btn btn-secondary" id="csv-next" hidden>Load next 50</button>
         </div>
+        <div class="bb-csv" id="csv-info" role="status" aria-live="polite" hidden></div>
         <p class="tool-status" id="status" role="status" aria-live="polite"></p>
         <div class="tool-result" id="result"></div>
         <p class="tool-next" data-tool-next="#result" hidden><a data-track="tool_next" data-track-meta="bib-builder" href="/moderntex/">ModernTex</a> for Mac completes <code>\cite</code> keys by searching this .bib by author or title as you write. 7-day free trial, then $19.99 once.</p>
@@ -260,6 +270,7 @@
           <li>Click <strong>Build .bib</strong>. Each ID is looked up in CrossRef (for DOIs) or the arXiv API (for arXiv IDs).</li>
           <li>Download the combined <code>.bib</code> file and drop it into your LaTeX project.</li>
         </ol>
+        <p>If you exported your search results from a database as a CSV, click <strong>Load a CSV</strong> instead of pasting. The tool finds the column with the DOIs, fills the box with them, and you build the .bib the same way. A CSV with a DOI column works. The lookup takes 50 entries at a time, so a longer list loads 50 at a time with <strong>Load next 50</strong>, and the download collects everything you have built so far. Rows with no DOI are listed by title, and you can look those up by hand.</p>
       </section>
 
       <section class="tool-faq">
@@ -268,6 +279,7 @@
         <p>This fetches BibTeX entries from CrossRef (for DOIs) and the arXiv API (for arXiv IDs) and combines them into a single <code>.bib</code> file. It pairs with the <a href="/tools/bib-validator/">BibTeX Validator</a>. Build your bibliography here, then validate it there.</p>
         <details><summary>What formats are accepted?</summary><div class="faq-body">DOIs (starting with 10., or as doi.org URLs), and arXiv IDs (e.g. 2301.12345, arXiv:2301.12345, or full arxiv.org URLs). One per line, up to 50.</div></details>
         <details><summary>Where does the BibTeX data come from?</summary><div class="faq-body">DOI entries use CrossRef content negotiation (the same source as most reference managers). arXiv entries are formatted as @misc with eprint, archivePrefix, primaryClass, and a URL field.</div></details>
+        <details><summary>Can I turn a CSV export into BibTeX?</summary><div class="faq-body">Yes, if the export has a DOI column. Load the file and the tool reads the DOIs in your browser, then looks each one up the same way as a pasted DOI. Rows without a DOI are listed by title so you can add them by hand.</div></details>
         <details><summary>What if an ID isn't found?</summary><div class="faq-body">The table marks that entry as "not found" and omits it from the downloaded .bib. Check the DOI or arXiv ID for typos.</div></details>
       </section>
 
@@ -295,6 +307,7 @@
       <p class="tool-support">If this saves you time, you can <a href="https://buymeacoffee.com/bampel" target="_blank" rel="noopener">leave a tip</a>. It helps keep these tools free and online.</p>
 
       <script src="/tools/tools.js"></script>
+      <script src="/tools/bib-builder/csv-doi.js"></script>
       <script>
       (function () {
         var statusEl = document.getElementById("status");
@@ -302,6 +315,83 @@
         var runBtn   = document.getElementById("run");
         var idsEl    = document.getElementById("ids");
         var combinedBib = null;
+        var BATCH = 50;
+        var csvQueue = [];     // DOIs from a CSV not yet loaded into the box
+        var csvBase = "";      // .bib text from earlier batches of the same CSV
+        var csvBaseOk = 0;
+        var csvActive = false;
+        var csvText = "";
+        var infoEl = document.getElementById("csv-info");
+        var nextBtn = document.getElementById("csv-next");
+        var fileEl = document.getElementById("csv-file");
+
+        function resetCsv() { csvQueue = []; csvBase = ""; csvBaseOk = 0; csvActive = false; nextBtn.hidden = true; }
+        idsEl.addEventListener("input", function () { if (csvActive) { resetCsv(); infoEl.hidden = true; } });
+
+        function loadBatch() {
+          var batch = csvQueue.splice(0, BATCH);
+          idsEl.value = batch.join("\n");
+          nextBtn.hidden = csvQueue.length === 0;
+          return batch.length;
+        }
+
+        function showCsv(res) {
+          var h = "";
+          if (res.doiCol < 0) {
+            h += '<p>No DOI column found. Pick the column that holds the DOIs:</p><label class="sr-only" for="csv-col">Column</label><select id="csv-col" class="bb-select">';
+            res.headers.forEach(function (c, i) { h += '<option value="' + i + '">' + escapeHtml(c || "Column " + (i + 1)) + "</option>"; });
+            h += '</select> <button type="button" class="btn btn-secondary" id="csv-pick">Use this column</button>';
+            infoEl.innerHTML = h; infoEl.hidden = false;
+            document.getElementById("csv-pick").addEventListener("click", function () {
+              applyCsv(csvText, parseInt(document.getElementById("csv-col").value, 10));
+            });
+            return;
+          }
+          var total = res.dois.length, first = Math.min(total, BATCH);
+          h += "<p>Read " + res.rows + (res.rows === 1 ? " row" : " rows") + " from the column " + escapeHtml(res.headers[res.doiCol] || "") + ". Found " + total + " unique " + (total === 1 ? "DOI" : "DOIs") + ".";
+          if (total > BATCH) h += " Loaded the first " + first + "; use Load next " + BATCH + " after each build.";
+          h += "</p>";
+          if (res.missing.length) {
+            h += "<p>" + res.missing.length + (res.missing.length === 1 ? " row has" : " rows have") + " no DOI, so " + (res.missing.length === 1 ? "it was" : "they were") + " skipped:</p><ul>";
+            res.missing.slice(0, 20).forEach(function (t) { h += "<li>" + escapeHtml(t) + "</li>"; });
+            if (res.missing.length > 20) h += "<li>and " + (res.missing.length - 20) + " more</li>";
+            h += "</ul>";
+          }
+          infoEl.innerHTML = h; infoEl.hidden = false;
+        }
+
+        function applyCsv(text, col) {
+          var res = BibCsv.extract(text, col);
+          resetCsv();
+          resultEl.innerHTML = ""; statusEl.textContent = "";
+          if (!res.headers.length) { infoEl.textContent = "That file looks empty."; infoEl.hidden = false; return; }
+          if (res.doiCol >= 0 && !res.dois.length) {
+            infoEl.textContent = "The DOI column has no DOIs in it. Pick another file or paste the DOIs."; infoEl.hidden = false; return;
+          }
+          csvQueue = res.dois.slice(); csvActive = true;
+          if (res.doiCol >= 0) loadBatch();
+          showCsv(res);
+        }
+
+        fileEl.addEventListener("change", function () {
+          var f = fileEl.files && fileEl.files[0];
+          if (!f) return;
+          if (f.size > 5 * 1024 * 1024) { infoEl.textContent = "That file is over 5 MB. Export fewer columns or split it."; infoEl.hidden = false; fileEl.value = ""; return; }
+          var fr = new FileReader();
+          fr.onload = function () { csvText = String(fr.result || ""); applyCsv(csvText); fileEl.value = ""; };
+          fr.readAsText(f);
+        });
+
+        document.getElementById("csv-load").addEventListener("click", function () { fileEl.click(); });
+
+        var shownOk = 0;
+        nextBtn.addEventListener("click", function () {
+          if (!combinedBib) { statusEl.textContent = "Build the current batch first."; return; }
+          csvBase = combinedBib; csvBaseOk = shownOk;
+          loadBatch();
+          resultEl.innerHTML = ""; statusEl.textContent = csvQueue.length + " DOIs left after this batch. Click Build .bib.";
+          combinedBib = null;
+        });
 
         runBtn.addEventListener("click", function () {
           var ids = idsEl.value.trim();
@@ -327,8 +417,9 @@
               var ok = data.entries.filter(function (e) { return e.status === "ok"; }).length;
               statusEl.textContent = "Done - " + ok + " of " + data.entries.length + (data.entries.length === 1 ? " entry" : " entries") + " found.";
               runBtn.disabled = false;
-              combinedBib = data.combined_bib;
-              renderBibResults(data.entries);
+              combinedBib = [csvBase, data.combined_bib].filter(Boolean).join("\n\n");
+              shownOk = csvBaseOk + ok;
+              renderBibResults(data.entries, shownOk);
             })
             .catch(function (err) {
               statusEl.textContent = "";
@@ -341,8 +432,9 @@
             });
         });
 
-        function renderBibResults(entries) {
+        function renderBibResults(entries, totalOk) {
           var ok = entries.filter(function (e) { return e.status === "ok"; }).length;
+          if (totalOk != null && totalOk > ok) ok = totalOk;
           var html = '';
 
           html += '<div class="bb-table-wrap"><table class="bb-table">';
