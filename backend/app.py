@@ -2530,6 +2530,7 @@ def web():
                         logger.warning("validate-bib: %d of %d network checks cut by the time budget",
                                        len(pending), len(tasks))
 
+        bibcheck.discard_poor_s2_hits(results)
         return JSONResponse({
             "entries": [r.to_dict() for r in results],
             "summary": bibcheck.summarize(results),
