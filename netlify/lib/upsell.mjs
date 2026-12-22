@@ -8,6 +8,7 @@
 // A suggestion is skipped when the code could not be used on it: the same product family as the order, an app the
 // order already includes (a bundle's parts), or a product codes never apply to (bundles, seats, subscriptions).
 
+import { ownedProducts } from "./bundles.mjs";
 import { RECOVERY_PRODUCTS } from "./checkout-recovery.mjs";
 import { EXCLUDED, PERCENT_OFF, familyOf } from "./buyer-codes.mjs";
 
@@ -92,7 +93,7 @@ export function suggestionsFor(rec) {
   if (!source) return [];
   const list = UPSELL[source] || UPSELL[familyOf(source)] || [];
   const family = (rec && rec.family) || familyOf(source);
-  const owned = new Set(Array.isArray(rec.owned_parts) ? rec.owned_parts : []);
+  const owned = new Set(ownedProducts(rec.owned_parts));
   const out = [];
   for (const product of list) {
     if (out.length >= MAX_SUGGESTIONS) break;

@@ -111,7 +111,7 @@ test("an owner's key opens a Suite checkout at $69.99, product still app-suite, 
   assert.equal(p.get("allow_promotion_codes"), null);
   assert.equal(p.get("discounts[0][coupon]"), null);
   const exp = Number(p.get("expires_at"));
-  assert.ok(exp - Math.floor(Date.now() / 1000) >= 30 * 60 && exp - Math.floor(Date.now() / 1000) <= 32 * 60, "the session expires with the reservation");
+  assert.ok(exp - Math.floor(Date.now() / 1000) >= 30 * 60 && exp - Math.floor(Date.now() / 1000) <= 36 * 60, "31 minutes from the end of the 5-minute window");
   assert.equal(JSON.parse(store.get(`suite-upgrades/key/${up.keyHash(k)}`)).paid, false, "the key is reserved");
   assert.ok(!String(sessionPosts()[0].opts.body).toUpperCase().includes(k.replace(/-/g, "").slice(4, 30)), "the key is not in the Stripe request");
 });
@@ -132,7 +132,7 @@ test("a bad key, a used key, a code alongside, and a key on another product", as
   assert.equal(params().get("metadata[upgrade_key_hash]"), null, "the key means nothing outside the Suite");
 });
 
-test("a second upgrade checkout for the same key is refused while the first is open; a retry of the same request is not", async () => {
+test("a second press for the same key gets the open checkout back, from any network; a new one opens once it has run out", async () => {
   const k = mtxKey(11);
   const body = JSON.stringify({ product: "app-suite", upgrade_key: k });
   const req = () => checkout(new Request("https://purplelink.llc/.netlify/functions/checkout", {
@@ -141,11 +141,12 @@ test("a second upgrade checkout for the same key is refused while the first is o
   assert.equal((await req()).status, 200, "the same request again (a double click) reuses its reservation");
   const other = await checkout(new Request("https://purplelink.llc/.netlify/functions/checkout", {
     method: "POST", headers: { "Content-Type": "application/json", "x-nf-client-connection-ip": "198.51.100.77" }, body }));
-  assert.equal(other.status, 409);
-  assert.equal((await other.json()).error, "upgrade_open");
+  assert.equal(other.status, 200);
+  assert.equal((await other.json()).url, "https://checkout.stripe.com/pay/cs_test_up");
+  assert.equal(sessionPosts().length, 1, "Stripe was asked for one session only");
   // once the reservation has run out, a new checkout is allowed
   const h = up.keyHash(k), rec = JSON.parse(store.get(`suite-upgrades/key/${h}`));
-  store.set(`suite-upgrades/key/${h}`, JSON.stringify({ ...rec, until: Date.now() - 1 }));
+  store.set(`suite-upgrades/key/${h}`, JSON.stringify({ ...rec, expires: Date.now() - 60001, until: Date.now() - 1 }));
   const later = await checkout(new Request("https://purplelink.llc/.netlify/functions/checkout", {
     method: "POST", headers: { "Content-Type": "application/json", "x-nf-client-connection-ip": "198.51.100.78" }, body }));
   assert.equal(later.status, 200);
@@ -180,7 +181,7 @@ test("markUpgradeUsed records a paid session once, says when the same key paid t
   assert.equal(await up.markUpgradeUsed(s, { id: "cs_u", payment_status: "paid", metadata: { upgrade_key_hash: h } }), "already");
   assert.equal(await up.markUpgradeUsed(s, { id: "cs_v", payment_status: "paid", metadata: { upgrade_key_hash: h } }), "duplicate");
   assert.equal(JSON.parse(store.get(`suite-upgrades/key/${h}`)).session, "cs_u");
-  assert.equal(await up.upgradeState(s, h, "any"), "used");
+  assert.equal((await up.upgradeState(s, h, "any")).state, "used");
 });
 
 test("a paid upgrade's webhook delivers the Suite and records the key, so it cannot upgrade again", async () => {

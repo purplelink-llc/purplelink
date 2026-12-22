@@ -17,6 +17,7 @@
  * Not here: subscriptions (Stripe offers no recovery URL for them) and ModernTex seats (the price depends on the
  * seat count, so one stated price would be wrong).
  */
+import { ownedProducts } from "./bundles.mjs";
 import { POSTAL_ADDRESS, FROM_ADDRESS, REPLY_TO, emailHash, unsubscribeUrl } from "./followup.mjs";
 
 /**
@@ -172,7 +173,7 @@ export async function markBought(store, product, email, also = []) {
   if (!email) return;
   const h = emailHash(email.trim());
   const at = new Date().toISOString();
-  for (const key of new Set([product, ...also])) {
+  for (const key of new Set([product, ...ownedProducts(also)])) {
     if (Object.hasOwn(RECOVERY_PRODUCTS, key)) await store.set(`bought:${key}:${h}`, at);
   }
 }

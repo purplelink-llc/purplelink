@@ -10,8 +10,8 @@
  * One key, one upgrade:
  * - The record is keyed by a hash of the DECODED key bytes, so spellings that decode to the same key (O for 0, I or L
  *   for 1, the unused low bit of the last character, case, dashes) all land on one record.
- * - Opening an upgrade checkout reserves the key for RESERVE_MS; the session itself expires then too, so two upgrade
- *   checkouts can never be open at once (a retry of the same request reuses its own reservation).
+ * - Opening an upgrade checkout reserves the key until just after that session expires, so two upgrade checkouts can
+ *   never be open at once. Pressing the button again while it is open gives the buyer the same checkout back.
  * - The paid session's webhook turns the reservation into a used record. A second paid session for the same key
  *   (which the reservation should prevent) is reported so the operator can refund it.
  *
@@ -26,9 +26,10 @@ import { crockfordDecode } from "./license.mjs";
 export const UPGRADE_OFF_CENTS = 3000;
 export const UPGRADE_CENTS = SUITE_CENTS - UPGRADE_OFF_CENTS;
 export const STORE = "suite-upgrades";
-/** Stripe's shortest session lifetime is 30 minutes; the reservation outlives the session by a minute. */
+/** Stripe's shortest session lifetime is 30 minutes. checkout.mjs counts this from the end of its idempotency window. */
 export const SESSION_SECONDS = 31 * 60;
-export const RESERVE_MS = (SESSION_SECONDS + 60) * 1000;
+/** The reservation outlives the session by a minute. */
+export const RESERVE_MARGIN_MS = 60 * 1000;
 /** The ModernTex public key (same bytes as stripe-webhook.mjs and the app's LicenseKey.swift). */
 export const MTX_PUBLIC_KEY_B64 = "2bJapUgUz0FhlnCVgEnPUGOdr6TE8swfvdqHkB/6cBM=";
 const DOMAIN = Buffer.from("ModernTexLicenseV1", "utf8");
@@ -70,21 +71,24 @@ async function readRec(store, hash) {
 }
 
 /**
- * Can this key open an upgrade checkout now? "ok", "used" (paid before) or "open" (another upgrade checkout for it
- * was opened in the last RESERVE_MS by a different request). Throws on a store error (checkout then asks to retry).
+ * Can this key open an upgrade checkout now? { state } is "ok", "used" (paid before), "resume" (its checkout is still
+ * open: { id, url } is that checkout) or "open" (reserved by another request with no usable link). Whoever holds the
+ * key may resume its checkout. Throws on a store error (checkout then asks to retry).
  */
 export async function upgradeState(store, hash, requestId, nowMs = Date.now()) {
-  if (!hash) return "used";
+  if (!hash) return { state: "used" };
   const rec = await readRec(store, hash);
-  if (!rec) return "ok";
-  if (rec.paid) return "used";
-  if (rec.until > nowMs && rec.request !== requestId) return "open";
-  return "ok";
+  if (!rec) return { state: "ok" };
+  if (rec.paid) return { state: "used" };
+  if (rec.url && rec.expires > nowMs) return { state: "resume", id: rec.session, url: rec.url };
+  if (rec.until > nowMs && rec.request !== requestId) return { state: "open" };
+  return { state: "ok" };
 }
 
-/** Reserves the key for a just-created upgrade session. Throws on a store error. */
-export async function reserveUpgrade(store, hash, requestId, sessionId, nowMs = Date.now()) {
-  await store.set(`key/${hash}`, JSON.stringify({ paid: false, request: requestId, session: sessionId || null, until: nowMs + RESERVE_MS }));
+/** Reserves the key for a just-created upgrade session { id, url, expiresAt (Unix seconds) }. Throws on a store error. */
+export async function reserveUpgrade(store, hash, requestId, { id, url, expiresAt }) {
+  const expires = expiresAt * 1000;
+  await store.set(`key/${hash}`, JSON.stringify({ paid: false, request: requestId, session: id || null, url: url || null, expires, until: expires + RESERVE_MARGIN_MS }));
 }
 
 /**

@@ -136,13 +136,18 @@ async function checkoutRateLimited(clientIp) {
   const day = new Date().toISOString().slice(0, 10); // YYYY-MM-DD (UTC)
   const digest = createHash("sha256").update(clientIp).digest("hex").slice(0, 16);
   const key = `rl:checkout:${day}:${digest}`;
-  const store = getStore("rate-limits");
-  const raw = await store.get(key);
-  const current = raw ? parseInt(raw, 10) || 0 : 0;
-  if (current >= CHECKOUT_DAILY_LIMIT) {
-    return true;
+  try {
+    const store = getStore("rate-limits");
+    const raw = await store.get(key);
+    const current = raw ? parseInt(raw, 10) || 0 : 0;
+    if (current >= CHECKOUT_DAILY_LIMIT) {
+      return true;
+    }
+    await store.set(key, String(current + 1));
+  } catch (err) {
+    // The counter only protects against abuse. When storage is down, let the buyer pay.
+    console.error("checkout: rate limit store failed, allowing the request:", err?.message);
   }
-  await store.set(key, String(current + 1));
   return false;
 }
 
@@ -561,15 +566,17 @@ export default async function handler(request) {
     .digest("hex");
 
   if (upgradeHash) {
-    let state;
+    let upgrade;
     try {
-      state = await upgradeState(getStore(UPGRADE_STORE), upgradeHash, idempotencyKey);
+      upgrade = await upgradeState(getStore(UPGRADE_STORE), upgradeHash, idempotencyKey);
     } catch (err) {
       console.error("checkout: upgrade check failed:", err?.message);
       return jsonResponse(503, { error: "upgrade_check_failed", detail: "Could not check your key just now. Try again in a minute." });
     }
-    if (state === "used") return jsonResponse(400, { error: "upgrade_used", detail: "This ModernTex key has already been used for a Suite upgrade." });
-    if (state === "open") return jsonResponse(409, { error: "upgrade_open", detail: "An upgrade checkout for this key was opened in the last half hour. Finish it there, or try again once it expires." });
+    if (upgrade.state === "used") return jsonResponse(400, { error: "upgrade_used", detail: "This ModernTex key has already been used for a Suite upgrade." });
+    // Its checkout is still open (Back, then the button again): give the same one back rather than a refusal.
+    if (upgrade.state === "resume") return jsonResponse(200, { url: upgrade.url, id: upgrade.id, product });
+    if (upgrade.state === "open") return jsonResponse(409, { error: "upgrade_open", detail: "An upgrade checkout for this key was opened in the last half hour. Finish it there, or try again once it expires." });
   }
 
   // Attach the product key as Stripe metadata so the webhook can route
@@ -684,8 +691,9 @@ export default async function handler(request) {
     delete params.allow_promotion_codes;
     params["metadata[upgrade_from]"] = "moderntex";
     params["metadata[upgrade_key_hash]"] = upgradeHash;
-    // The session lives as long as the key's reservation, so two upgrade checkouts for one key are never open at once.
-    params.expires_at = String(Math.floor(Date.now() / 1000) + UPGRADE_SESSION_SECONDS);
+    // The key's reservation outlives the session, so two upgrade checkouts for one key are never open at once.
+    // Counted from the end of the idempotency window, not from now: a repeated press must send Stripe the same value.
+    params.expires_at = String(((timeBucket + 1) * IDEMPOTENCY_WINDOW_MS) / 1000 + UPGRADE_SESSION_SECONDS);
   }
 
   // Stripe takes either a fixed discount or the promotion-code box, not both, so a code replaces the box.
@@ -808,7 +816,7 @@ export default async function handler(request) {
 
   if (upgradeHash) {
     try {
-      await reserveUpgrade(getStore(UPGRADE_STORE), upgradeHash, idempotencyKey, data.id);
+      await reserveUpgrade(getStore(UPGRADE_STORE), upgradeHash, idempotencyKey, { id: data.id, url: data.url, expiresAt: Number(data.expires_at || params.expires_at) });
     } catch (err) {
       // The session exists; without the reservation a parallel checkout is possible, and the webhook reports a double use.
       console.error("checkout: upgrade reserve failed:", err?.message);
