@@ -5463,7 +5463,7 @@ def web():
         actual = 0.0
         try:
             async with _hx.AsyncClient() as c:
-                reply, usage = await _buddy.ask_model(c, api_key, messages)
+                reply, usage = await _buddy.ask_model(c, api_key, messages, _buddy.page_name(body.get("page")))
             actual = _buddy.usage_cost(usage)
             # Prompt caching on the facts block: logged per call, so its savings at real traffic can be read.
             logger.info("buddy chat usage: in=%s cache_read=%s cache_write=%s out=%s cost=$%.5f",
