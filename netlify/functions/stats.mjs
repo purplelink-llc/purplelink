@@ -14,8 +14,8 @@
  * include them, and are read on their own with ?host=<host>, which returns only that host's records in the same shape
  * plus per-day counts of the event types in HOST_EVENT_FIELDS and the breakdowns byCountry, device, scrollDepth and
  * engagedTime (never in the default response). Without the filter the response says how many records
- * it left out, in `excludedHosts`. Events from the YouTube link scanner (see youtubeScannerVids) are left out of every
- * count and tallied by event type in `excludedScanner`.
+ * it left out, in `excludedHosts`. Events from the YouTube link scanner (see youtubeScannerVids) and the LinkedIn link
+ * checker (see linkedinCheckerVids) are left out of every count and tallied by event type in `excludedScanner`.
  *
  * GET ...stats?section=signals&weeks=8 returns only the count-only answers signal.mjs stores (why-not and
  * trial-download poll), per ISO week, newest first. No analytics records are read for it.
@@ -326,6 +326,38 @@ export function youtubeScannerVids(records) {
   }
   return out;
 }
+
+// The LinkedIn link checker (found 2026-12-21 in the 2026-11-24 to 12-21 events): 21 of 27 tagged company-page posts got
+// one visitor within ten minutes of going up (median 24 s), always on Windows, who never clicked anything; many then
+// loaded up to three more pages in the same second. The YouTube rule misses it (one visitor, several pages). Posting
+// times are not known here, so the rule uses the date in the link tag (utm_content holds "linkedin" and a YYMMDD). A
+// visitor is the checker when: it arrived on a tag dated this UTC day or the day before; it was the first visitor on that
+// tag this day, on any system; every page view it made is from Windows; and it sent only the events in
+// LINKEDIN_CHECKER_EVENTS. Visitor ids are a daily hash of the IP address, so an id with a second system is kept.
+// Someone who clicks, downloads or buys is never dropped. The known cost: if the checker skips a post, a Windows reader
+// who comes first and clicks nothing is dropped. Pass the whole UTC day, never part of it, or "first" is wrong.
+const LINKEDIN_CHECKER_EVENTS = ["pageview", "promo_view"];
+export function linkedinTagDay(fc) {
+  const parts = String(fc || "").toLowerCase().split("-");
+  const d = parts.includes("linkedin") && parts.find((x) => /^\d{6}$/.test(x));
+  return d ? `20${d.slice(0, 2)}-${d.slice(2, 4)}-${d.slice(4)}` : "";
+}
+export function linkedinCheckerVids(day, records) {
+  const dayBefore = new Date(Date.parse(`${day}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  const firstByTag = new Map();
+  const person = new Set();
+  for (const rec of records) {
+    if (!rec || !rec.vid || rec.synthetic) continue;
+    if (!LINKEDIN_CHECKER_EVENTS.includes(rec.type) || (rec.type === "pageview" && rec.os !== "windows")) person.add(rec.vid);
+    if (rec.type !== "pageview" || !isLinkedin(rec.ft)) continue;
+    const tagDay = linkedinTagDay(rec.fc);
+    if (tagDay !== day && tagDay !== dayBefore) continue;
+    const ts = Number(rec.ts) || 0;
+    const seen = firstByTag.get(rec.fc);
+    if (!seen || ts < seen.ts) firstByTag.set(rec.fc, { vid: rec.vid, ts });
+  }
+  return new Set([...firstByTag.values()].map((v) => v.vid).filter((vid) => !person.has(vid)));
+}
 const FUNNEL_MAPS = ["pageviewsByPath", "sendToMac", "trial", "trialSuspect", "freeDownload", "checkout", "os"];
 
 /**
@@ -351,9 +383,11 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   const visits = new Map();
   const gameVisitors = new Set();
   const scanner = youtubeScannerVids(records);
+  // Found once from the whole day and handed to the ET pieces below: in a piece, "first visitor" could be a reader.
+  const checker = opts.checker || linkedinCheckerVids(day, records);
   for (const rec of records) {
     if (!rec || rec.synthetic) continue;   // the end-to-end probe's own records (functions/track.mjs) are never counted
-    if (rec.vid && scanner.has(rec.vid)) { bump(p.excludedScanner, rec.type); continue; }
+    if (rec.vid && (scanner.has(rec.vid) || checker.has(rec.vid))) { bump(p.excludedScanner, rec.type); continue; }
     if (APP_COUNT_EVENTS.includes(rec.type)) {
       const meta = String(rec.meta || "");
       const am = APP_COUNT_META_RE.exec(meta);
@@ -566,7 +600,7 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   }
   p.et = {};
   for (const [d, recs] of byEt) {
-    const q = dayPartial(day, recs, hostFilter, { part: true });
+    const q = dayPartial(day, recs, hostFilter, { part: true, checker });
     p.et[d] = { row: q.row, vids: q.vids };
   }
   p.etNoTime = noTime;
@@ -616,8 +650,8 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 // top-level function or constant named in dayPartial's source is listed here.
 export const FINGERPRINT_PARTS = () => [
   dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
-  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids,
-  JSON.stringify({ SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids, linkedinTagDay, linkedinCheckerVids,
+  JSON.stringify({ SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, LINKEDIN_CHECKER_EVENTS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
   ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
   GAME_PATH_RE.source, sectionOf,
 ].map(String).join("\n");

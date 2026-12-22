@@ -8,7 +8,7 @@ flagged `--definition-change`), which draws a dotted rule on every dashboard cha
 
 | # | Stage | Counted where | Leaves out |
 |---|---|---|---|
-| 1 | Eligible unique visitor | `stats` `byDay.uniques` (daily-hash count, all visitors not under DNT). From PR B, visitors with consent and the `pl_vid` cookie are reported separately (`cs` on the event). | bots (`BOT_RE`), the YouTube link scanner, owner traffic (`pl_owner`, from PR B) |
+| 1 | Eligible unique visitor | `stats` `byDay.uniques` (daily-hash count, all visitors not under DNT). From PR B, visitors with consent and the `pl_vid` cookie are reported separately (`cs` on the event). | bots (`BOT_RE`), the YouTube link scanner, the LinkedIn link checker, owner traffic (`pl_owner`, from PR B) |
 | 2 | Download requested | the page click beacon (`*_trial_download`) | `suspect` clicks (under 1.5 s, no interaction; or a non-Mac) are counted apart |
 | 3 | File delivered | the download function, per file served: `byDayV2` from `<app>-download?stats=1` (one key per download; `public`, `buyer`, `people`) | HEAD, crawlers, Sparkle updates (`downloads:`), range continuations |
 | 4 | First launch (trial start) | `app_first_launch` from the app (`stats.appEvents`); from builds with ids, `tid` too (PR B) | test copies, the Setapp and App Store builds, version 0.0.0 |
