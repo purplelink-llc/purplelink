@@ -322,8 +322,8 @@ MAX_BODY_CHARS = 80_000
 # The paid review reads more than the other callers of extract_paper(): the sales page says every reference is
 # checked, so the 60-reference limit above does not apply to it, and it also reads the appendix (extract_paper(
 # full=True)). coverage_section() names in the report anything these limits leave out. The body limit is the same as
-# everyone's on purpose: 240k characters plus a 120k appendix added $1.16 to an 87-page paper and $2.13 to $2.86 to a
-# 155-page one (up to 72%, measured 2026-12-21).
+# everyone's on purpose: 240k characters plus a 120k appendix raised the model cost of a review by 29% on an
+# 87-page paper and by up to 72% on a 155-page one (measured 2026-12-21).
 REVIEW_MAX_REFERENCES = 500
 REVIEW_MAX_BODY_CHARS = MAX_BODY_CHARS
 REVIEW_MAX_APPENDIX_CHARS = 40_000     # text after the reference list (appendices, tables, author notes)
