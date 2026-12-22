@@ -5,14 +5,14 @@
   <link href="https://purplelink.llc/guides/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/guides/"/>
   <id>https://purplelink.llc/guides/</id>
-  <updated>2026-12-22T12:00:00Z</updated>
+  <updated>2026-12-09T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
     <title>How to track your paper's views, downloads and citations</title>
     <link href="https://purplelink.llc/guides/track-paper-views-downloads-citations/"/>
     <id>https://purplelink.llc/guides/track-paper-views-downloads-citations/</id>
     <published>2026-12-09T12:00:00Z</published>
-    <updated>2026-12-22T12:00:00Z</updated>
+    <updated>2026-12-09T12:00:00Z</updated>
     <summary>Where to see citations, reads and downloads for a published paper: Google Scholar alerts, OpenAlex and Crossref counts, publisher metrics and Altmetric.</summary>
   </entry>
   <entry>
@@ -20,7 +20,7 @@
     <link href="https://purplelink.llc/guides/permute-alternative-mac/"/>
     <id>https://purplelink.llc/guides/permute-alternative-mac/</id>
     <published>2026-12-09T12:00:00Z</published>
-    <updated>2026-12-22T12:00:00Z</updated>
+    <updated>2026-12-09T12:00:00Z</updated>
     <summary>A comparison of file converter apps for Mac users who cannot or do not want to run Permute 4: Née, Permute 3, Smart Converter, HandBrake and the Finder's Convert Image, on price, supported Macs and what each converts.</summary>
   </entry>
   <entry>
@@ -28,7 +28,7 @@
     <link href="https://purplelink.llc/guides/fix-latex-errors-with-ai/"/>
     <id>https://purplelink.llc/guides/fix-latex-errors-with-ai/</id>
     <published>2026-12-09T12:00:00Z</published>
-    <updated>2026-12-22T12:00:00Z</updated>
+    <updated>2026-12-09T12:00:00Z</updated>
     <summary>Get a useful AI answer for a LaTeX error: build so the log names the line, send the error, nearby lines and preamble, then check the fix compiles.</summary>
   </entry>
   <entry>
@@ -36,7 +36,7 @@
     <link href="https://purplelink.llc/guides/ai-keywording-stock-photos-mac/"/>
     <id>https://purplelink.llc/guides/ai-keywording-stock-photos-mac/</id>
     <published>2026-12-09T12:00:00Z</published>
-    <updated>2026-12-22T12:00:00Z</updated>
+    <updated>2026-12-09T12:00:00Z</updated>
     <summary>A comparison of five tools that draft stock photo titles, descriptions and keywords for Mac users: price, where the AI runs, whether metadata is written into the file, agency CSV formats, and who should pick which.</summary>
   </entry>
   <entry>
@@ -140,7 +140,7 @@
     <link href="https://purplelink.llc/guides/find-intel-apps-on-mac/"/>
     <id>https://purplelink.llc/guides/find-intel-apps-on-mac/</id>
     <published>2026-11-13T12:00:00Z</published>
-    <updated>2026-12-22T12:00:00Z</updated>
+    <updated>2026-11-13T12:00:00Z</updated>
     <summary>Rosetta stays available through macOS 27. Three ways to find the apps on your Mac that still need it, and what to do with each one.</summary>
   </entry>
   <entry>
@@ -684,7 +684,7 @@
     <link href="https://purplelink.llc/guides/best-mac-latex-editors/"/>
     <id>https://purplelink.llc/guides/best-mac-latex-editors/</id>
     <published>2026-05-31T12:00:00Z</published>
-    <updated>2026-12-22T12:00:00Z</updated>
+    <updated>2026-12-09T12:00:00Z</updated>
     <summary>A comparison of the LaTeX editors that work on a Mac in 2026: TeXShop, Texifier, Octree, VS Code with LaTeX Workshop, Overleaf, and ModernTex.</summary>
   </entry>
   <entry>
