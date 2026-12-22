@@ -353,6 +353,7 @@ PERSONA_MODEL = os.environ.get("PERSONA_MODEL", "claude-opus-5-6")
 # is just hygiene, not strictly necessary.
 from latextools import safety as _safety   # noqa: E402
 from latextools.core import _is_public_ip  # noqa: E402
+from latextools.bibcheck import THRESHOLD_OK, gives_own_subtitle, title_similarity, with_subtitle  # noqa: E402
 
 # Concurrency cap on the persona panel — 4 parallel calls is the v1 design.
 N_PERSONAS = 7
@@ -2650,7 +2651,7 @@ async def _crossref_lookup(client, ref: PaperReference) -> dict:
             params={
                 "query.bibliographic": ref.title[:200],
                 "rows": "1",
-                "select": "title,DOI,author,issued,updated-by",
+                "select": "title,subtitle,DOI,author,issued,updated-by",
                 "mailto": "ben@purplelink.llc",
             },
             headers={
@@ -2664,14 +2665,17 @@ async def _crossref_lookup(client, ref: PaperReference) -> dict:
         if not items:
             return {"raw": ref.raw, "status": "not_found", "method": "title"}
         item = items[0]
-        found_title = ((item.get("title") or [""])[0]).lower()
-        confidence = _string_overlap(ref.title.lower(), found_title)
+        confidence, found_title = _title_overlap(ref.title, item)
+        same_title = confidence >= 0.7
+        if same_title and _string_overlap(ref.title, _crossref_title(item)[0]) < 0.7:
+            # Only the joined subtitle carries the match; keep flagging it when none of the authors is named.
+            same_title = _names_an_author(ref.raw, item)
         out = {
             "raw": ref.raw,
-            "status": "matched" if confidence >= 0.7 or _names_this_work(ref.raw, item) else "weak_match",
+            "status": "matched" if same_title or _names_this_work(ref.raw, item) else "weak_match",
             "method": "title",
             "confidence": round(confidence, 2),
-            "found_title": (item.get("title") or [""])[0],
+            "found_title": found_title,
             "found_doi": item.get("DOI", ""),
         }
         if out["status"] == "matched":
@@ -2694,13 +2698,36 @@ def _plain_chars(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text).lower() if c.isalnum())
 
 
+def _crossref_title(item: dict) -> tuple[str, str]:
+    """A CrossRef record's title, alone and with its subtitle. CrossRef keeps many subtitles in their own field."""
+    title = (item.get("title") or [""])[0] or ""
+    return title, with_subtitle(title, (item.get("subtitle") or [""])[0] or "")
+
+
+def _title_overlap(cited: str, item: dict) -> tuple[float, str]:
+    """(overlap, the record's title as compared) for the better of the title alone and the title with its subtitle.
+
+    When *cited* gives a subtitle of its own, only the title with the record's subtitle counts."""
+    title, full = _crossref_title(item)
+    alone, joined = _string_overlap(cited, title), _string_overlap(cited, full)
+    return (joined, full) if joined > alone or gives_own_subtitle(cited, title) else (alone, title)
+
+
+def _names_an_author(raw: str, item: dict) -> bool:
+    names = f" {' '.join(re.findall(r'[a-z0-9]+', _fold(raw)))} "
+    return any(family and f" {family} " in names for family in (
+        " ".join(re.findall(r"[a-z0-9]+", _fold(str((a or {}).get("family") or ""))))
+        for a in item.get("author") or []))
+
+
 def _names_this_work(raw: str, item: dict) -> bool:
     """Whether a CrossRef search hit is the work the reference *raw* names.
 
     A search always returns something, so the hit counts only when its whole title stands in the reference as a unit
     (nothing but punctuation next to it, which rules out a venue or a longer title) and one of its authors is named
-    there. A title of one or two words needs the same year as well."""
-    title = (item.get("title") or [""])[0] or ""
+    there. A title of one or two words needs the same year as well. If the record has a separate subtitle and the
+    reference puts one after the title, the two must agree."""
+    title, full = _crossref_title(item)
     want = _plain_chars(title)
     if len(want) < 4:
         return False
@@ -2718,10 +2745,11 @@ def _names_this_work(raw: str, item: dict) -> bool:
         at = flat.find(want, at + 1)
     if at < 0:
         return False
-    names = f" {' '.join(re.findall(r'[a-z0-9]+', _fold(raw)))} "
-    if not any(family and f" {family} " in names for family in (
-            " ".join(re.findall(r"[a-z0-9]+", _fold(str((a or {}).get("family") or ""))))
-            for a in item.get("author") or [])):
+    if full != title and re.match(r"[^\w:]*:", after):
+        subtitle = _plain_chars(item["subtitle"][0])
+        if title_similarity(flat[at + len(want):][:len(subtitle)], subtitle) < THRESHOLD_OK:
+            return False
+    if not _names_an_author(raw, item):
         return False
     if len(title.split()) >= 3:
         return True
@@ -2750,7 +2778,7 @@ async def _lookup_whole_reference(client, ref: PaperReference) -> dict:
             params={
                 "query.bibliographic": query,
                 "rows": "3",
-                "select": "title,DOI,author,issued,updated-by",
+                "select": "title,subtitle,DOI,author,issued,updated-by",
                 "mailto": "ben@purplelink.llc",
             },
             headers={
@@ -2763,7 +2791,7 @@ async def _lookup_whole_reference(client, ref: PaperReference) -> dict:
         for item in items:
             if _names_this_work(ref.raw, item):
                 out = {"raw": ref.raw, "status": "matched", "method": "reference",
-                       "found_title": item["title"][0], "found_doi": item.get("DOI", "")}
+                       "found_title": _title_overlap(ref.raw, item)[1], "found_doi": item.get("DOI", "")}
                 retraction = crossref_retraction(item)
                 if retraction:
                     out["retraction"] = retraction
