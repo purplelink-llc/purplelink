@@ -28,7 +28,7 @@
  * lib/behaviour.mjs stores: clicks by element with a 3 x 3 position grid, a page click grid and a sampled cursor grid
  * (GRID_COLS x GRID_ROWS), scroll depth, rage and dead clicks, dwell on the price, buy button and trial link, time to
  * the first buy or trial click, and how often a mouse rested on them without a click. Since 2026-12-22 also every buy and
- * trial link on its own, the order of steps on the page, input and screen class, and how the mouse reached the button.
+ * trial link on its own, the order of steps on the page, and input and screen class.
  * &day=YYYY-MM-DD returns that one UTC day instead. No event records are read for it.
  *
  * GET ...stats?section=journeys&days=7[&through=YYYY-MM-DD] returns where browsers with a visitor cookie went, in order
