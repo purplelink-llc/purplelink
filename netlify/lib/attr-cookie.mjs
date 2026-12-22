@@ -3,11 +3,12 @@
 // campaign even if the browser has dropped its script-written storage (Safari does after 7 days). It holds four
 // things and nothing personal: the first-touch channel label, the Reddit ad click id, the tag of the link that brought
 // the visitor (utm_content, which names one ad or post, so a sale can be credited to that ad), and the day first seen.
-// Never set under Do Not Track, and set without the click id under Global Privacy Control. Read by checkout.mjs only when the page did not send the same data.
+// Never set under Do Not Track, Global Privacy Control or a declined choice, and only after Allow where consent is
+// required (visitor-cookie.mjs, mayKeepLabel); an existing one is expired in those cases. Read by checkout.mjs only when the page did not send the same data.
 
-import { gpcRequested } from "./visitor-cookie.mjs";
+import { ATTR_COOKIE, expireAttr, mayKeepLabel, readCookie } from "./visitor-cookie.mjs";
 
-export const COOKIE_NAME = "pl_attr";
+export const COOKIE_NAME = ATTR_COOKIE;
 export const COOKIE_MAX_AGE = 90 * 24 * 60 * 60;
 
 const CHANNEL_RE = /^[\w.\-:]{1,40}$/;
@@ -92,16 +93,16 @@ export function setCookieHeader(record) {
 }
 
 /**
- * What to add to a trial download response: the Set-Cookie line, or "" when no cookie should be set (Do Not Track,
- * nothing worth remembering, or a cookie already there: the first touch wins). Never throws.
+ * What to add to a trial download response: the Set-Cookie line, or "" when there is nothing to set (nothing worth
+ * remembering, or a cookie already there: the first touch wins). When the label may not be kept (Do Not Track, Global
+ * Privacy Control, declined, or no choice yet where consent is required; an unknown country counts as that), the line
+ * expires a cookie set earlier. Never throws.
  */
-export function trialCookieFor(request, url) {
+export function trialCookieFor(request, url, country) {
   try {
-    if (dntRequested(request)) return "";
+    if (!mayKeepLabel(request, country)) return readCookie(request, COOKIE_NAME) ? expireAttr() : "";
     if (readAttrCookie(request)) return "";
-    const params = new URLSearchParams(url.searchParams);
-    if (gpcRequested(request)) params.delete("arc"); // Global Privacy Control: never keep the ad click id
-    const rec = fromTrialParams(params);
+    const rec = fromTrialParams(url.searchParams);
     return rec ? setCookieHeader(rec) : "";
   } catch { return ""; }
 }

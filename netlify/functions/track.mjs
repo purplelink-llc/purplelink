@@ -33,7 +33,8 @@ import { getStore } from "@netlify/blobs";
 import { createHash, randomUUID } from "node:crypto";
 import { toolSlugFromPath, countField, bumpToolCount } from "../lib/tool-counts.mjs";
 import { visitorId } from "../lib/visitor.mjs";
-import { decide, readCookie, withCookies, OWNER_COOKIE } from "../lib/visitor-cookie.mjs";
+import { decide, readCookie, withCookies, OWNER_COOKIE, countryCode } from "../lib/visitor-cookie.mjs";
+export { countryCode };
 import { isSynthetic } from "../lib/synthetic.mjs";
 import { eventV2, noteWriteFailure, APP_SLUGS_ALL, UUID_V4_RE } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, MAX_BX_BYTES, PAGE_HOSTS, normalizePath, sanitizeBatch, recordBatch } from "../lib/behaviour.mjs";
@@ -84,12 +85,6 @@ function clip(v, n) {
   return String(v == null ? "" : v).slice(0, n);
 }
 
-/**
- * Two-letter country code of the request, from Netlify's own geolocation, or "" when it is not there or not exactly two
- * letters. Only the country is ever read: city, region, coordinates and the IP never reach the record. Netlify Functions
- * v2 passes it as context.geo.country.code (ISO 3166-1 alpha-2); the x-nf-geo header (base64 JSON, same shape) is the
- * fallback for a runtime that does not pass the context.
- */
 // Operating-system family only. iPadOS Safari reports itself as a Mac by default, so a few iPads count as "mac".
 export function osFamily(ua) {
   const u = String(ua || "");
@@ -100,18 +95,6 @@ export function osFamily(ua) {
   if (/Windows/.test(u)) return "windows";
   if (/Linux|X11/.test(u)) return "linux";
   return "other";
-}
-
-export function countryCode(request, context) {
-  let code = context && context.geo && context.geo.country && context.geo.country.code;
-  if (code == null) {
-    try {
-      const h = request.headers.get("x-nf-geo");
-      if (h) code = JSON.parse(Buffer.from(h, "base64").toString("utf8"))?.country?.code;
-    } catch (_) { /* malformed header: treat as absent */ }
-  }
-  code = typeof code === "string" ? code.trim() : "";
-  return /^[A-Za-z]{2}$/.test(code) ? code.toUpperCase() : "";
 }
 
 // Daily per-IP cap shared by every beacon type. The key holds a hash of the IP, never the IP. True when over the cap.
@@ -287,8 +270,11 @@ export default async function handler(request, context) {
   const reply = () => withCookies(hello
     ? new Response(JSON.stringify({ cs: dec.cs, prompt: dec.prompt }), { status: 200, headers: { "content-type": "application/json", "cache-control": "no-store" } })
     : new Response(null, { status: 204 }), dec.cookies);
-  if (ft) { rec.ft = ft; rec.os = osFamily(ua); }
-  if (fc) rec.fc = fc;
+  // No arrival label under Global Privacy Control or a declined choice, whatever the page sent (the first beacon of a
+  // page leaves before the page knows about a declined choice).
+  const labelled = ft && dec.cs !== "gpc" && dec.cs !== "declined";
+  if (labelled) { rec.ft = ft; rec.os = osFamily(ua); }
+  if (labelled && fc) rec.fc = fc;
   // Trial downloads carry how long the page had been open and whether the visitor interacted first (analytics.js).
   // Both are kept, and a quick click with no interaction is labelled suspect (a link checker, not a person). The event
   // is never dropped; stats.mjs counts suspect trials apart. Events without the fields (cached older pages) are plain trials.

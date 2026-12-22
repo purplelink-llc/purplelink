@@ -157,3 +157,27 @@ test("owner-mark: the right token sets the cookie, off clears it, a wrong or uns
   assert.equal((await mk("t=")).status, 404);
   env.PL_OWNER_TOKEN = "owner-token-0123456789abcdef";
 });
+
+test("the trial cookie pl_attr is expired where the label may not be kept, and left alone elsewhere", async () => {
+  const cookie = "pl_attr=v2~paid:reddit~~~2026-12-01";
+  const gone = async (opts) => setCookies(await post(pv(), opts)).some((c) => /^pl_attr=; .*Max-Age=0/.test(c));
+  assert.equal(await gone({ cookie, headers: { "sec-gpc": "1" } }), true);
+  assert.equal(await gone({ cookie, country: "DE" }), true);
+  assert.equal(await gone({ cookie, country: null }), true);
+  assert.equal(await gone({ cookie: "pl_consent=0; " + cookie }), true);
+  assert.equal(await gone({ cookie: "pl_consent=1; " + cookie, country: "DE" }), false);
+  assert.equal(await gone({ cookie }), false);
+});
+
+test("the channel label is recorded except under Global Privacy Control or a declined choice", async () => {
+  const labelled = async (opts) => { stores.clear(); await post({ ...pv(), ft: "newsletter", fc: "tag-1" }, opts); const [r] = events(); return [r.ft, r.fc]; };
+  assert.deepEqual(await labelled({}), ["newsletter", "tag-1"]);
+  assert.deepEqual(await labelled({ headers: { "sec-gpc": "1" } }), [undefined, undefined]);
+  assert.deepEqual(await labelled({ cookie: "pl_consent=0" }), [undefined, undefined]);
+});
+
+test("consent: Decline expires the trial cookie, and so does Global Privacy Control", async () => {
+  const ask = (choice, headers = {}) => consent(new Request("https://purplelink.llc/.netlify/functions/consent", {
+    method: "POST", headers: { origin: "https://purplelink.llc", "content-type": "application/json", cookie: "pl_attr=v2~paid:reddit~~~2026-12-01", ...headers }, body: JSON.stringify({ choice }) }), geo("DE"));
+  for (const res of [await ask("decline"), await ask("allow", { "sec-gpc": "1" })]) assert.ok(setCookies(res).some((c) => /^pl_attr=; .*Max-Age=0/.test(c)));
+});

@@ -4,6 +4,7 @@
 import { test, mock, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { hello } from "./hello-stub.mjs";
 import vm from "node:vm";
 
 const stores = new Map();
@@ -24,8 +25,9 @@ const checkout = (await import("../functions/checkout.mjs")).default;
 const lib = await import("../lib/attr-cookie.mjs");
 
 const TRIAL = "https://purplelink.llc/.netlify/functions/moderntex-download?trial=1";
+const US = { geo: { country: { code: "US" } } }; // no country at all counts as one where consent comes first
 const trial = (qs = "", headers = {}) =>
-  download(new Request(TRIAL + qs, { headers: { "x-nf-client-connection-ip": "198.51.100.9", ...headers } }), {});
+  download(new Request(TRIAL + qs, { headers: { "x-nf-client-connection-ip": "198.51.100.9", ...headers } }), US);
 const today = new Date().toISOString().slice(0, 10);
 
 beforeEach(() => {
@@ -115,12 +117,12 @@ function stubStripe() {
   };
 }
 let n = 0;
-const buy = (body, cookie) =>
+const buy = (body, cookie, headers = {}, context = US) =>
   checkout(new Request("https://purplelink.llc/.netlify/functions/checkout", {
     method: "POST",
-    headers: { "content-type": "application/json", origin: "https://purplelink.llc", "x-nf-client-connection-ip": `198.51.100.${(n++ % 200) + 1}`, ...(cookie ? { cookie } : {}) },
+    headers: { "content-type": "application/json", origin: "https://purplelink.llc", "x-nf-client-connection-ip": `198.51.100.${(n++ % 200) + 1}`, ...(cookie ? { cookie } : {}), ...headers },
     body: JSON.stringify(body),
-  }), {});
+  }), context);
 const COOKIE = "pl_attr=v1~paid:reddit~clickabc~2026-10-20";
 
 test("checkout falls back to pl_attr: first touch and Reddit metadata filled for ModernTex", async () => {
@@ -189,7 +191,7 @@ function page({ search = "", dnt = "", gpc, store = {}, href = "/.netlify/functi
   const listeners = [];
   const sb = {
     navigator: { sendBeacon: () => true, doNotTrack: dnt, globalPrivacyControl: gpc }, Blob: class {},
-    URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
+    ...hello(), URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
     document: { referrer: "", addEventListener: (t, f) => listeners.push([t, f]) },
     location: { search, pathname: "/moderntex/", host: "purplelink.llc", hostname: "purplelink.llc", href: "https://purplelink.llc/moderntex/", origin: "https://purplelink.llc" },
     localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } },
@@ -273,15 +275,41 @@ test("a guide's trial link gets the same arrival tags, and the function sets the
   const u = new URL(tagged, "https://purplelink.llc");
   assert.equal(u.searchParams.get("src"), "guide");
   assert.equal(u.searchParams.get("ach"), "newsletter");
-  const res = await download(new Request(u, { headers: { "x-nf-client-connection-ip": "198.51.100.9" } }), {});
+  const res = await download(new Request(u, { headers: { "x-nf-client-connection-ip": "198.51.100.9" } }), US);
   assert.match(res.headers.get("set-cookie"), /^pl_attr=v2~newsletter~/);
   assert.equal(page({ href }).clickTrial(), href, "a direct visitor's link is left alone");
 });
 
-test("Global Privacy Control: the click id is neither put on the link nor kept in the cookie; the channel is", async () => {
-  const u = new URL(page({ search: "?utm_source=reddit&utm_medium=paid&rdt_cid=abc123", gpc: true }).clickTrial(), "https://purplelink.llc");
-  assert.equal(u.searchParams.get("ach"), "paid:reddit");
-  assert.equal(u.searchParams.get("arc"), null);
-  const c = (await trial("&ach=paid:reddit&arc=abc123", { "sec-gpc": "1" })).headers.get("set-cookie");
-  assert.match(c, /^pl_attr=v2~paid:reddit~~~/);
+test("Global Privacy Control: no channel, tag or click id on the link, no cookie, and an earlier cookie is expired", async () => {
+  const href = page({ search: "?utm_source=reddit&utm_medium=paid&utm_content=t&rdt_cid=abc123", gpc: true }).clickTrial();
+  assert.equal(href, "/.netlify/functions/moderntex-download?trial=1");
+  assert.equal((await trial("&ach=paid:reddit&arc=abc123", { "sec-gpc": "1" })).headers.get("set-cookie"), null);
+  const old = await trial("&ach=paid:reddit", { "sec-gpc": "1", cookie: `pl_attr=v2~paid:reddit~~~${today}` });
+  assert.match(old.headers.get("set-cookie"), /^pl_attr=; .*Max-Age=0/);
+});
+
+test("the trial cookie waits for Allow where consent is required, and a declined choice expires it anywhere", async () => {
+  const dl = (country, cookie = "") => download(new Request(TRIAL + "&ach=paid:reddit", { headers: { "x-nf-client-connection-ip": "198.51.100.9", ...(cookie ? { cookie } : {}) } }),
+    country ? { geo: { country: { code: country } } } : {}).then((r) => { assert.equal(r.status, 200); return r.headers.get("set-cookie"); });
+  const old = `pl_attr=v2~paid:reddit~~~${today}`;
+  for (const c of ["DE", "GB", "CH", "NO", ""]) {
+    assert.equal(await dl(c), null, c);
+    assert.match(await dl(c, old), /^pl_attr=; .*Max-Age=0/, c);
+    assert.match(await dl(c, "pl_consent=1"), /^pl_attr=v2~paid:reddit~/, c);
+  }
+  assert.match(await dl("US"), /^pl_attr=v2~paid:reddit~/);
+  assert.equal(await dl("US", "pl_consent=0"), null);
+  assert.match(await dl("US", "pl_consent=0; " + old), /^pl_attr=; .*Max-Age=0/);
+});
+
+test("checkout stores no arrival label under Global Privacy Control or a declined choice, and ignores a cookie it may not read", async () => {
+  const attr = { first: { s: "bluesky", d: "2026-10-27" }, last: { s: "bluesky", d: "2026-10-27" } };
+  const order = async (body, cookie, headers, context) => { stubStripe(); const r = await buy({ product: "moderntex", ...body }, cookie, headers, context); assert.equal(r.status, 200); return sessions[0]; };
+  for (const p of [await order({ attr }, COOKIE, { "sec-gpc": "1" }), await order({ attr }, "pl_consent=0; " + COOKIE)]) {
+    for (const k of ["attr_first", "attr_last", "reddit_ad", "reddit_click_id"]) assert.equal(p[`metadata[${k}]`], undefined, k);
+  }
+  const DE = { geo: { country: { code: "DE" } } };
+  assert.equal((await order({}, COOKIE, {}, DE))["metadata[attr_first]"], undefined);
+  assert.equal(JSON.parse((await order({ attr }, "", {}, DE))["metadata[attr_first]"]).s, "bluesky");
+  assert.equal(JSON.parse((await order({}, "pl_consent=1; " + COOKIE, {}, DE))["metadata[attr_first]"]).s, "reddit");
 });

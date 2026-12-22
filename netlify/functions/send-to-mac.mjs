@@ -373,7 +373,7 @@ export default async function handler(request) {
     }
   }
   const attribution = cleanAttribution(body);
-  if (gpcRequested(request)) attribution.rdt = ""; // Global Privacy Control: the ad click id goes no further
+  if (gpcRequested(request)) Object.assign(attribution, { ft: "", fc: "", rdt: "" }); // Global Privacy Control: no arrival label, no ad click id
   const failure = await sendMail(buildEmail(product, email, attributionQuery(attribution), newsConfirmLink));
   if (failure) {
     console.error("send-to-mac: email failed", failure);

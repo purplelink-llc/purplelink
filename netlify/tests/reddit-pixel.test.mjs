@@ -2,6 +2,7 @@
 // Do Not Track, reports a trial download, a Buy click and a purchase, and the CSP lets exactly its hosts through.
 // Run with: node --test netlify/tests/reddit-pixel.test.mjs
 import { readFileSync } from "node:fs";
+import { hello } from "./hello-stub.mjs";
 import vm from "node:vm";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -25,7 +26,7 @@ function browser({ dnt = "", gpc } = {}) {
       const listeners = [];
       const sandbox = {
         navigator: { sendBeacon: () => true, doNotTrack: dnt, globalPrivacyControl: gpc }, Blob: class { constructor(p) { this.p = p; } },
-        URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
+        ...hello(), URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
         document: {
           referrer: "", addEventListener: (type, fn) => listeners.push([type, fn]),
           createElement: () => ({}), head: { appendChild: (el) => appended.push(el) },

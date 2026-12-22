@@ -41,6 +41,7 @@ import { bundleHasPart } from "../lib/bundles.mjs";
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { trialCookieFor } from "../lib/attr-cookie.mjs";
+import { countryCode } from "../lib/visitor-cookie.mjs";
 import { stripeFetchAny } from "../lib/stripe-account.mjs";
 import { orderSettled } from "../lib/order-settled.mjs";
 
@@ -173,7 +174,7 @@ async function serveFeed(store) {
   });
 }
 
-async function handleRequest(request) {
+async function handleRequest(request, context) {
   if (request.method !== "GET" && request.method !== "HEAD") return json(405, { error: "method_not_allowed" });
   const url = new URL(request.url);
   const store = getStore(FILE_STORE);
@@ -198,7 +199,7 @@ async function handleRequest(request) {
     // Ad attribution that survives the trial: see netlify/lib/attr-cookie.mjs. Never allowed to break the download.
     if (res.ok) {
       await countServed(STATS_STORE, request, "public", name, "moderntex-download");
-      const cookie = trialCookieFor(request, url);
+      const cookie = trialCookieFor(request, url, countryCode(request, context));
       if (cookie) { try { res.headers.append("Set-Cookie", cookie); } catch { /* the download still goes out */ } }
     }
     return res;
@@ -264,9 +265,9 @@ async function handleRequest(request) {
 
 // The newest-release pick throws when the appcast cannot be read (netlify/lib/release-pick.mjs): without it a beta
 // could go out as the release. Answer "try again" rather than crash or serve the beta.
-export default async function handler(request) {
+export default async function handler(request, context) {
   try {
-    return await handleRequest(request);
+    return await handleRequest(request, context);
   } catch (err) {
     if (err?.message !== "appcast_unreadable") throw err;
     const res = json(503, { error: "temporarily_unavailable", detail: "The download is briefly unavailable. Try again in a minute." });

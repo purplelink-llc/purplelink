@@ -6,7 +6,7 @@
 // script: pl_attr (an ad or campaign visitor downloading the ModernTex trial, see the trial link code at the bottom),
 // pl_vid (a random visitor id, once the visitor allows it where consent is required, or by default elsewhere) and
 // pl_consent (the choice). The first beacon of a page waits for the server's answer, which says whether to show the
-// consent prompt (EEA, UK, Switzerland, unknown country). Honors Do Not Track and Global Privacy Control. Same-origin only (no CSP change, no third-party load).
+// consent prompt (EEA, UK, Switzerland, unknown country) and whether the "how you arrived" record may be kept in local storage. Honors Do Not Track and Global Privacy Control. Same-origin only (no CSP change, no third-party load).
 (function () {
   // The trial id from the Mac app's Buy link (?tid=<uuid>). Removed from the address bar at once (site/tid-strip.js does it
   // earlier, in the head, on the buy page), held in memory only, and added to the checkout request below. Never stored.
@@ -89,9 +89,17 @@
       return (t.s || t.r || t.g) ? t : null;
     } catch (e) { return null; }
   }
-  var attr = (function () {
-    var a = {};
-    try { a = JSON.parse(localStorage.getItem(ATTR_KEY) || "{}") || {}; } catch (e) { a = {}; }
+  // Reddit ad click id (?rdt_cid=), kept like the first arrival (90 days, first one wins, "pl_" prefix so the privacy
+  // page's clear button removes it) and sent only with a ModernTex checkout, so the server can report that sale to Reddit.
+  var RDT_KEY = "pl_rdt";
+  var today = function () { return new Date().toISOString().slice(0, 10); };
+  function readStored(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
+  function writeStored(key, v) {
+    try { if (v) localStorage.setItem(key, JSON.stringify(v)); else localStorage.removeItem(key); } catch (e) { /* storage blocked: the sale just shows as direct */ }
+  }
+  // The arrival record, worked out in memory; nothing is written here. `kept` says whether to build on the stored copy.
+  function buildAttr(kept) {
+    var a = (kept && readStored(ATTR_KEY)) || {};
     var cutoff = new Date(Date.now() - ATTR_DAYS * 864e5).toISOString().slice(0, 10);
     if (a.first && !(a.first.d >= cutoff)) a.first = null;
     if (a.last && !(a.last.d >= cutoff)) a.last = null;
@@ -100,37 +108,48 @@
     // only the landing page and date, so an order from a direct visitor shows where they landed instead of nothing
     // (2026-10-28: 6 of 13 site orders since 09-28 had no record). A later tagged arrival still replaces it, so the
     // first-touch channel means what it meant before; checkout.mjs keeps l and d and drops the marker.
+    // u: 1 marks a visitor who came here from another page of this site with nothing stored (no choice made yet in the
+    // consent area, for example): how they first arrived is unknown, which is not the same as direct.
     if (now) { if (!a.first || a.first.x) a.first = now; a.last = now; }
-    else if (!a.first) a.first = { x: 1, l: clip(location.pathname, 120), d: new Date().toISOString().slice(0, 10) };
-    try {
-      if (a.first || a.last) localStorage.setItem(ATTR_KEY, JSON.stringify({ first: a.first || null, last: a.last || null }));
-      else localStorage.removeItem(ATTR_KEY);
-    } catch (e) { /* storage blocked: the sale just shows as direct */ }
-    return a;
-  })();
-
-  // Reddit ad click id (?rdt_cid=), kept like the first arrival (90 days, first one wins, "pl_" prefix so the privacy
-  // page's clear button removes it) and sent only with a ModernTex checkout, so the server can report that sale to
-  // Reddit. Never recorded under Do Not Track (this whole file stops above in that case) or Global Privacy Control, which
-  // also removes one kept earlier.
-  var RDT_KEY = "pl_rdt";
-  var rdtClick = (function () {
-    if (gpcOn) {
-      try { localStorage.removeItem(RDT_KEY); } catch (e) { /* storage blocked */ }
-      return "";
+    else if (!a.first) {
+      a.first = { x: 1, l: clip(location.pathname, 120), d: today() };
+      if (fromThisSite()) a.first.u = 1;
     }
-    var r = null;
-    try { r = JSON.parse(localStorage.getItem(RDT_KEY) || "null"); } catch (e) { r = null; }
+    return a;
+  }
+  function fromThisSite() {
+    try { return !!document.referrer && new URL(document.referrer).host === location.host; } catch (e) { return false; }
+  }
+  function buildRdt(kept) {
+    var r = kept ? readStored(RDT_KEY) : null;
     var cutoff = new Date(Date.now() - ATTR_DAYS * 864e5).toISOString().slice(0, 10);
     if (r && !(r.d >= cutoff)) r = null;
     try {
       var c = new URLSearchParams(location.search).get("rdt_cid");
       c = c ? String(c).replace(/[^\w.\-:=]/g, "").slice(0, 128) : "";
-      if (c && !r) r = { c: c, d: new Date().toISOString().slice(0, 10) };
+      if (c && !r) r = { c: c, d: today() };
     } catch (e) { /* ignore */ }
-    try { if (r) localStorage.setItem(RDT_KEY, JSON.stringify(r)); else localStorage.removeItem(RDT_KEY); } catch (e) { /* storage blocked */ }
-    return r ? r.c : "";
-  })();
+    return r;
+  }
+  // Whether the arrival record and the Reddit click id may be kept is the server's answer to the first beacon (`cs`, see
+  // netlify/lib/visitor-cookie.mjs). Until it comes, both are held in memory for this page and nothing is written.
+  //   granted, implied   written to local storage
+  //   none               consent area, not asked yet: an earlier copy is removed, this page's own arrival stays in memory
+  //   declined, gpc      an earlier copy is removed and no label is sent
+  //   anything else      (no answer, a bot, another host) nothing is written
+  var attr = {}, rdtKept = null, rdtClick = "", labelOff = false;
+  function holdLabel(kept) { labelOff = false; attr = buildAttr(kept); rdtKept = buildRdt(kept); rdtClick = rdtKept ? rdtKept.c : ""; }
+  function dropLabel() { labelOff = true; attr = {}; rdtKept = null; rdtClick = ""; writeStored(ATTR_KEY, null); writeStored(RDT_KEY, null); }
+  function applyState(cs) {
+    if (gpcOn || cs === "gpc" || cs === "declined") dropLabel();
+    else if (cs === "none") { writeStored(ATTR_KEY, null); writeStored(RDT_KEY, null); holdLabel(false); }
+    else if (cs === "granted" || cs === "implied") {
+      holdLabel(true);
+      writeStored(ATTR_KEY, { first: attr.first || null, last: attr.last || null });
+      writeStored(RDT_KEY, rdtKept);
+    }
+  }
+  if (gpcOn) dropLabel(); else holdLabel(true);
 
   // LinkedIn reaches us under several names: www.linkedin.com and other linkedin.com hosts, the lnkd.in short
   // link, the Android app (android-app://com.linkedin.android, or com.linkedin.android as a bare host) and
@@ -151,10 +170,11 @@
     return m ? "tool:" + m[1].toLowerCase() : "";
   }
 
-  // A short label for how this visitor first arrived ("google", "chatgpt.com", a campaign tag, or "direct"), for counting
-  // sign-ups by channel. Nothing is stored with an account; the label goes out once, as an event in our own statistics.
+  // A short label for how this visitor first arrived ("google", "chatgpt.com", a campaign tag, or "direct"; "unknown" when
+  // it is not known or may not be used), for counting sign-ups by channel. Nothing is stored with an account; the label goes out once, as an event in our own statistics.
   window.plFirstTouch = function () {
     var f = attr.first || attr.last;
+    if (labelOff || (f && f.u)) return "unknown";
     var label = (f && (f.s || f.r)) || (f && f.g ? "google ads" : "direct");
     return (f && toolChannel(f.s)) || (isLinkedin(label) ? "linkedin" : label);
   };
@@ -162,9 +182,11 @@
   // The first-touch channel as a short label for the funnel events below only (product-page views, trial
   // downloads, buy clicks), so cost per trial and per sale can be worked out per channel. Paid clicks
   // (a Google, Microsoft or other ad click id, or utm_medium=cpc/ppc/paid) read "paid:<source>"; otherwise the
-  // campaign source, the referring site, or "direct". Same stored arrival as above; no id leaves the browser.
+  // campaign source, the referring site, or "direct". Same arrival record as above; no id leaves the browser. Empty when
+  // the label may not be used (Global Privacy Control, declined) or is not known, and the event then carries none.
   function channel() {
     var f = attr.first || attr.last;
+    if (labelOff || (f && f.u)) return "";
     if (!f) return "direct";
     var med = String(f.m || "").toLowerCase();
     if (f.g || med === "cpc" || med === "ppc" || med === "paid" || med === "paidsocial") return clip("paid:" + (f.s || "google"), 40);
@@ -216,7 +238,7 @@
       pending
         .then(function (r) { return r.ok ? r.json().then(function (j) { return j; }, function () { return null; }) : null; },
           function () { post(body); return null; })
-        .then(function (j) { clearTimeout(timer); if (j && j.prompt) openConsent(); flush(); });
+        .then(function (j) { clearTimeout(timer); if (j && !chosen) applyState(j.cs); if (j && j.prompt) openConsent(); flush(); });
     } catch (e) { flush(); post(body); }
   }
   try {
@@ -228,10 +250,14 @@
   // in pl_consent; allowing also sets pl_vid. Both buttons look the same, so declining is as easy as allowing. Not shown
   // under Global Privacy Control, which already means no cookie.
   var consentBar = null;
+  var chosen = false; // a choice made on this page outranks a first answer that arrives after it
   function consentPost(choice, done) {
+    chosen = true;
+    if (choice === "decline") dropLabel(); // at once, whatever the server answers
     try {
       fetch("/.netlify/functions/consent", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ choice: choice }) })
-        .then(function () { done(); }, function () { done(); });
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) { if (j && choice === "allow") applyState(j.cs); done(); }, function () { done(); });
     } catch (e) { done(); }
   }
   function closeConsent(returnFocus) {
@@ -245,7 +271,7 @@
     bar.className = "consent-bar";
     bar.setAttribute("role", "region");
     bar.setAttribute("aria-label", "Cookie choice");
-    bar.innerHTML = '<p class="consent-text">I would like to set one cookie, a random number that shows me which pages lead to a download or a purchase. ' +
+    bar.innerHTML = '<p class="consent-text">I would like to set one cookie, a random number that shows me which pages lead to a download or a purchase, and to remember in your browser which site or link brought you here. ' +
       '<a href="/privacy/#cookies">What it holds and how long</a></p>' +
       '<div class="consent-actions"><button type="button" class="btn btn-secondary" data-consent="allow">Allow</button>' +
       '<button type="button" class="btn btn-secondary" data-consent="decline">Decline</button></div>';
@@ -291,7 +317,7 @@
       ev.dwell_ms = Math.max(0, Math.round(performance.now() - pageStart));
       ev.interacted = interacted;
     }
-    if (type === "pageview" || FUNNEL.test(type || "")) { ev.ft = channel(); var fc = contentTag(); if (fc) ev.fc = fc; }
+    if (type === "pageview" || FUNNEL.test(type || "")) { var ft = channel(); if (ft) ev.ft = ft; var fc = contentTag(); if (ft && fc) ev.fc = fc; }
     send(ev);
   };
 
@@ -340,7 +366,7 @@
                   parsed.tid = tid;
                   init = Object.assign({}, init, { body: JSON.stringify(parsed) });
                 }
-                if ((attr.first || attr.last) && !parsed.attr) {
+                if ((attr.last || (attr.first && !attr.first.u)) && !parsed.attr) {
                   parsed.attr = { first: attr.first || null, last: attr.last || null };
                   init = Object.assign({}, init, { body: JSON.stringify(parsed) });
                 }

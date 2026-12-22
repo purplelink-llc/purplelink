@@ -245,12 +245,13 @@ test("the address never appears in logs", async () => {
   assert.ok(!logged.some((l) => /reader@example\.org/i.test(l)), logged.join("\n"));
 });
 
-test("Global Privacy Control: the emailed link leaves out the ad click id and keeps the channel", async () => {
+test("Global Privacy Control: the emailed link leaves out the ad click id and the channel", async () => {
   const body = { ...OK, ft: "paid:reddit", rdt: "TEST_CLICK_ID.not-real" };
   await handler(post(body));
   await handler(post({ ...body, email: "other@example.org" }, { "sec-gpc": "1" }));
   const [plain, gpc] = mails();
   assert.match(plain.text, /rdt_cid=TEST_CLICK_ID/);
   assert.ok(!gpc.text.includes("rdt_cid") && !(gpc.html || "").includes("rdt_cid"));
-  assert.match(gpc.text, /utm_source=reddit/);
+  assert.match(plain.text, /utm_source=reddit/);
+  assert.ok(!gpc.text.includes("utm_source=reddit"));
 });
