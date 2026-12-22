@@ -4748,6 +4748,7 @@ textarea.ttg-input.rl-comments { min-height: 14rem; }
 .buyer-offer-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; }
 .buyer-offer-picks { margin: 0 0 16px; padding-left: 1.2em; }
 .buyer-offer-picks li { margin: 0 0 6px; }
+@media (max-width: 900px) { .heard-form { margin-inline: 20px; } }
 .heard-form label { display: block; margin: 0 0 10px; font-weight: 600; }
 .heard-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .heard-row select { flex: 1 1 14rem; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; }

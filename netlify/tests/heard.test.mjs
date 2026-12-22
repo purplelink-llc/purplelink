@@ -63,3 +63,13 @@ test("a storage failure is reported, not hidden", async () => {
   broken = true;
   try { assert.equal((await post({ session_id: ID, answer: "ai" }, "192.0.2.3")).status, 503); } finally { broken = false; }
 });
+
+test("every one-time product's thank-you page asks the question, except photograph licenses", () => {
+  const src = readFileSync(new URL("../functions/checkout.mjs", import.meta.url), "utf8");
+  const paths = new Set([...src.matchAll(/successPath: "([^"]+)"/g)].map((m) => m[1]));
+  assert.ok(paths.size > 20);
+  const never = ["/photography/license/success/", "/sheets/live/setup/"]; // never asked: licenses and subscriptions
+  const missing = [...paths].filter((p) => !never.includes(p)
+    && !readFileSync(new URL(`../../site${p}index.html`, import.meta.url), "utf8").includes('src="/heard.js"'));
+  assert.deepEqual(missing, []);
+});
