@@ -5,8 +5,56 @@
   <link href="https://purplelink.llc/changelog/feed.xml" rel="self"/>
   <link href="https://purplelink.llc/changelog/"/>
   <id>https://purplelink.llc/changelog/</id>
-  <updated>2026-12-19T12:00:00Z</updated>
+  <updated>2026-12-21T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
+  <entry>
+    <title>Update: ModernTex 3.5.1</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-21-moderntex-3-5-1</id>
+    <published>2026-12-21T12:00:00Z</published>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <summary>Pull in the Overleaf sync no longer throws away edits you made in ModernTex and had not pushed. It merges the two copies, and where both changed the same lines it keeps your version in a folder next to the project.</summary>
+  </entry>
+  <entry>
+    <title>Update: Vitae 1.16.1</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-21-vitae-1-16-1</id>
+    <published>2026-12-21T12:00:00Z</published>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <summary>PDFs whose paper is missing from the library, for example after restoring an older backup, are now moved to a Not in library folder inside your papers folder. Before, Vitae deleted them. They go back to their paper if it returns.</summary>
+  </entry>
+  <entry>
+    <title>Update: Née 1.0.1</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-21-n-e-1-0-1</id>
+    <published>2026-12-21T12:00:00Z</published>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <summary>Unpacking a password-protected archive now stops with a message; before, Née reported success and could leave files full of zeros. Two files with the same name in one archive are both kept. Audio recorded at 88.2, 96 or 192 kHz converts to M4A at the right speed. If you did either of these with 1.0.0, do it again from the original, which Née never changes.</summary>
+  </entry>
+  <entry>
+    <title>Update: Outbound Veil 1.9.1</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-21-outbound-veil-1-9-1</id>
+    <published>2026-12-21T12:00:00Z</published>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <summary>A card, Social Security or tax ID number written right next to another number, with only a space or a dash between them, is now found and masked. Before, the check could miss it. No detector finds everything, so read the masked text before you send it.</summary>
+  </entry>
+  <entry>
+    <title>Update: Lenscrib 1.0.2</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-21-lenscrib-1-0-2</id>
+    <published>2026-12-21T12:00:00Z</published>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <summary>Saving a title or keywords into a TIFF now keeps the date the photo was taken. Before, the date moved to other fields in the file and some programs no longer showed it. TIFFs saved with 1.0.0 or 1.0.1 are not repaired; save again from the original if you need the date.</summary>
+  </entry>
+  <entry>
+    <title>Update: Summonly 1.5.1</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-21-summonly-1-5-1</id>
+    <published>2026-12-21T12:00:00Z</published>
+    <updated>2026-12-21T12:00:00Z</updated>
+    <summary>Clipboard history now leaves out text that looks like a password with any symbol in it. Before, a slash or a symbol outside a short list could let one through. It is still a guess from the shape of the text, and passwords already in your history stay there until you delete them.</summary>
+  </entry>
   <entry>
     <title>Update: Legroom 1.17.0</title>
     <link href="https://purplelink.llc/changelog/"/>
@@ -438,53 +486,5 @@
     <published>2026-11-07T12:00:00Z</published>
     <updated>2026-11-07T12:00:00Z</updated>
     <summary>Format &gt; Equation Preview Size sets how large the preview draws a formula, following the PDF zoom by default. Math shortcuts no longer fire inside superscripts such as ^{-1/4} or inside \text{}, \label{}, \ref{} and \cite{}. Format &gt; Keep What I Typed (Option-Command-Z) turns the last shortcut back into what you typed, and the status bar briefly names each shortcut that fires. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.6.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-07-moderntex-2-6-0</id>
-    <published>2026-11-07T12:00:00Z</published>
-    <updated>2026-11-07T12:00:00Z</updated>
-    <summary>Equation preview while typing, an option that is off by default: a small typeset panel shows the formula under the cursor, compiled on its own with your preamble. In an equation, ModernTex underlines the innermost bracket pair around the cursor. Edit &gt; Paste as Is pastes exactly what you copied, and the Live preview can follow unsaved edits without writing any file. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.5.4</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-07-moderntex-2-5-4</id>
-    <published>2026-11-07T12:00:00Z</published>
-    <updated>2026-11-07T12:00:00Z</updated>
-    <summary>Pasted LaTeX with a tab-indented line is no longer turned into a tabular. Only text that looks like a copied spreadsheet range becomes a table. ModernTex</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.5.3</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-06-moderntex-2-5-3</id>
-    <published>2026-11-06T12:00:00Z</published>
-    <updated>2026-11-06T12:00:00Z</updated>
-    <summary>A Chart Builder that turns a table of data into a pgfplots chart with a live preview, and a faster Table Editor and TikZ Designer. Clicking the PDF now lands on the right line and word in the source, and the marks show with Hide PDF Margins and on pages with tables. Command completion after a backslash offers the commands you use most in the document first. ModernTex &gt; Enter License Key is now in ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.5.2</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-06-moderntex-2-5-2</id>
-    <published>2026-11-06T12:00:00Z</published>
-    <updated>2026-11-06T12:00:00Z</updated>
-    <summary>Two fixes. In Settings, only the icon and label of each sidebar row took a click, so clicks in the space around them often did nothing; the whole row responds now, as do the rows in the User Guide and other sidebars. And a Mac that had run an earlier ModernTex showed "Licensed" with no way to enter a key; Settings &gt; General now explains why and offers Enter License Key. ModernTex offers the ...</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.5.1</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-06-moderntex-2-5-1</id>
-    <published>2026-11-06T12:00:00Z</published>
-    <updated>2026-11-06T12:00:00Z</updated>
-    <summary>A lighter SyncTeX highlight. The lines a source selection maps to in the PDF now get one pale tint each, with no outline. Before, a line with an equation was shaded once for every piece of math in it, dark enough to hide the equation, and each line had a black box around it. ModernTex offers the update on its own.</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.5.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-06-moderntex-2-5-0</id>
-    <published>2026-11-06T12:00:00Z</published>
-    <updated>2026-11-06T12:00:00Z</updated>
-    <summary>Hide PDF Margins: a crop button in the PDF toolbar (also View &gt; Hide PDF Margins and Settings &gt; General) shows the preview without the white paper around the text and fits the rest to the pane width, so the text is about a quarter larger without zooming. Every page is cut to the same box, measured from the ink on all pages, so nothing is hidden, and a wide equation never makes the preview scroll ...</summary>
   </entry>
 </feed>
