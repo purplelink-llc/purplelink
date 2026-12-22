@@ -59,7 +59,7 @@
             {
               "@type": "Question",
               "name": "What does the anonymize option do?",
-              "acceptedAnswer": { "@type": "Answer", "text": "It removes the author block for double-blind submission. Leave it unchecked to keep your author line." }
+              "acceptedAnswer": { "@type": "Answer", "text": "It removes the author block, the thanks notes, and the author details stored in the file's properties, links and picture names. It does not read your text. Names stay if they are in the body, a title page you built by hand, the acknowledgements, a citation to your own work, or inside a figure. Read the Word file once before you submit it. Leave the box unchecked to keep your author line." }
             },
             {
               "@type": "Question",
@@ -263,7 +263,7 @@
             <option value="manuscript">Manuscript: double-spaced, 12pt, submission-ready</option>
             <option value="preprint">Preprint: single-spaced, 11pt, tighter margins</option>
           </select>
-          <label><input type="checkbox" id="anonymize"> Anonymize (remove author block)</label>
+          <label><input type="checkbox" id="anonymize"> Anonymize (remove author block and file properties)</label>
           <button type="button" class="btn btn-primary" id="run" disabled>Convert to Word</button>
         </div>
         <p class="tool-status" id="status" aria-live="polite"></p>
@@ -276,7 +276,7 @@
         <ol>
           <li><strong>Single file:</strong> drag your <code>.tex</code> paper onto the upload area, or choose it (up to 5 MB).</li>
           <li><strong>Multi-file project:</strong> zip your project with <code>main.tex</code> at the root. Include your <code>.bib</code> file to get processed citations in the output Word document. Upload the <code>.zip</code> (up to 10 MB).</li>
-          <li>Optionally tick <strong>Anonymize</strong> to strip the author block for double-blind submission.</li>
+          <li>Optionally tick <strong>Anonymize</strong> to remove the author block, thanks notes and file properties for double-blind submission. Names in your own text stay, so check the acknowledgements, self-citations and any title page you built by hand.</li>
           <li>Click <strong>Convert to Word</strong> and download the formatted <code>.docx</code> manuscript.</li>
         </ol>
       </section>
@@ -286,7 +286,7 @@
         <p>This converts your LaTeX to a Word document using pandoc (a document converter), then reformats it to a standard double-spaced manuscript. The body is Times New Roman 12pt with 1-inch margins, multilevel-numbered headings, and "Figure N." / "Table N." captions. Upload a single <code>.tex</code> or a full project <code>.zip</code>. Choose <strong>Manuscript</strong> for a standard submission-ready document or <strong>Preprint</strong> for a compact single-spaced layout (11pt, 0.75-inch margins).</p>
         <details><summary>Are my files stored?</summary><div class="faq-body">No. Your files are written to a temporary folder on our server only while the .docx is built, then deleted. File contents are not logged.</div></details>
         <details><summary>Will my citations become processed references in Word?</summary><div class="faq-body">Yes, when you include your .bib file in the project .zip. The tool runs pandoc with --citeproc so \cite{} commands are resolved into a formatted reference list in the Word document. Upload a single .tex without a .bib and citations are left as static text.</div></details>
-        <details><summary>What does the anonymize option do?</summary><div class="faq-body">It removes the author block for double-blind submission. Leave it unchecked to keep your author line.</div></details>
+        <details><summary>What does the anonymize option do?</summary><div class="faq-body">It removes the author block, the thanks notes, and the author details stored in the file's properties, links and picture names. It does not read your text. Names stay if they are in the body, a title page you built by hand, the acknowledgements, a citation to your own work, or inside a figure. Read the Word file once before you submit it. Leave the box unchecked to keep your author line.</div></details>
         <details><summary>Why doesn't my custom formatting carry over?</summary><div class="faq-body">Pandoc handles standard LaTeX well. However, heavily customized macros and packages may degrade. The tool targets a standard manuscript layout.</div></details>
       </section>
 

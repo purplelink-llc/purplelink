@@ -2127,6 +2127,11 @@ def format_docx(input_path, output_path=None, hires_image=None,
     if bib_path and tex_path and Path(bib_path).exists() and Path(tex_path).exists():
         _inject_bibliography_xml(output_path, bib_entries)
 
+    if anonymize:
+        # Last, on the saved file: names also sit in the properties, the footnotes part and the link lists.
+        from latextools.docx_anonymize import anonymize_docx
+        anonymize_docx(output_path)
+
     print(f"Saved: {output_path}")
 
 
