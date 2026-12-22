@@ -33,6 +33,7 @@ import io
 import logging
 import os
 import re
+import unicodedata
 import socket
 import tempfile
 from dataclasses import dataclass, field
@@ -319,11 +320,13 @@ MAX_REFERENCES_BLOB_CHARS = 200_000
 MAX_BODY_CHARS = 80_000
 
 # The paid review reads more than the other callers of extract_paper(): the sales page says every reference is
-# checked, so the 60-reference and 80k-character limits above do not apply to it (extract_paper(full=True)). These
-# limits only stop a pathological upload, and coverage_section() names in the report anything they leave out.
+# checked, so the 60-reference limit above does not apply to it, and it also reads the appendix (extract_paper(
+# full=True)). coverage_section() names in the report anything these limits leave out. The body limit is the same as
+# everyone's on purpose: 240k characters plus a 120k appendix added $1.16 to an 87-page paper and $2.13 to $2.86 to a
+# 155-page one (up to 72%, measured 2026-12-21).
 REVIEW_MAX_REFERENCES = 500
-REVIEW_MAX_BODY_CHARS = 240_000
-REVIEW_MAX_APPENDIX_CHARS = 120_000    # text after the reference list (appendices, tables, author notes)
+REVIEW_MAX_BODY_CHARS = MAX_BODY_CHARS
+REVIEW_MAX_APPENDIX_CHARS = 40_000     # text after the reference list (appendices, tables, author notes)
 REVIEW_REFERENCE_SECONDS = 300         # time allowed for all CrossRef lookups; the review itself stops at 1,200 s
 MAX_L2_SYNTHESIS_CHARS = 30_000        # citation results sent to the synthesis call; the rest is listed by code
 
@@ -2637,9 +2640,9 @@ async def _crossref_lookup(client, ref: PaperReference) -> dict:
         except Exception:
             return {"raw": ref.raw, "doi": ref.doi, "status": "network_error", "method": "doi"}
 
-    # No DOI — fall back to title search.
+    # No DOI — fall back to title search, or to the whole entry when no title could be read from it.
     if not ref.title:
-        return {"raw": ref.raw, "status": "no_identifier", "method": "title"}
+        return await _lookup_whole_reference(client, ref)
 
     try:
         resp = await crossref_get(
@@ -2665,7 +2668,7 @@ async def _crossref_lookup(client, ref: PaperReference) -> dict:
         confidence = _string_overlap(ref.title.lower(), found_title)
         out = {
             "raw": ref.raw,
-            "status": "matched" if confidence >= 0.7 else "weak_match",
+            "status": "matched" if confidence >= 0.7 or _names_this_work(ref.raw, item) else "weak_match",
             "method": "title",
             "confidence": round(confidence, 2),
             "found_title": (item.get("title") or [""])[0],
@@ -2678,6 +2681,104 @@ async def _crossref_lookup(client, ref: PaperReference) -> dict:
         return out
     except Exception:
         return {"raw": ref.raw, "status": "network_error", "method": "title"}
+
+
+_REF_LABEL_RE = re.compile(r"^\s*(?:\[[^\]]{1,12}\]|\(?\d{1,3}[.)])\s*")
+_ARXIV_ID_RE = re.compile(r"\b(?:arXiv:\s*|arxiv\.org/(?:abs|pdf)/|CoRR,?\s*(?:abs/)?)(\d{4}\.\d{4,5})", re.IGNORECASE)
+_ARXIV_CITE_RE = re.compile(r"\b(?:arXiv(?:\s+preprint)?|CoRR)\b[\s,]*(?:arXiv:\s*|abs/)?(?:\d{4}\.\d{4,5})?(?:v\d+)?",
+                            re.IGNORECASE)
+
+
+def _plain_chars(text: str) -> str:
+    """Lower-case letters and digits only, accents removed: "team- mate" and "Teammate" compare equal."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text).lower() if c.isalnum())
+
+
+def _names_this_work(raw: str, item: dict) -> bool:
+    """Whether a CrossRef search hit is the work the reference *raw* names.
+
+    A search always returns something, so the hit counts only when its whole title stands in the reference as a unit
+    (nothing but punctuation next to it, which rules out a venue or a longer title) and one of its authors is named
+    there. A title of one or two words needs the same year as well."""
+    title = (item.get("title") or [""])[0] or ""
+    want = _plain_chars(title)
+    if len(want) < 4:
+        return False
+    flat, where = "", []
+    for i, ch in enumerate(raw):
+        kept = _plain_chars(ch)
+        flat += kept
+        where += [i] * len(kept)
+    at = flat.find(want)
+    while at >= 0:
+        before = raw[:where[at]].rstrip()
+        after = raw[where[at + len(want) - 1] + 1:].lstrip()
+        if not before[-1:].isalnum() and not after[:1].isalpha():
+            break
+        at = flat.find(want, at + 1)
+    if at < 0:
+        return False
+    names = f" {' '.join(re.findall(r'[a-z0-9]+', _fold(raw)))} "
+    if not any(family and f" {family} " in names for family in (
+            " ".join(re.findall(r"[a-z0-9]+", _fold(str((a or {}).get("family") or ""))))
+            for a in item.get("author") or [])):
+        return False
+    if len(title.split()) >= 3:
+        return True
+    parts = (item.get("issued") or {}).get("date-parts") or [[None]]
+    return bool(parts[0] and parts[0][0] and str(parts[0][0]) in raw)
+
+
+def _fold(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", text).lower() if not unicodedata.combining(c))
+
+
+async def _lookup_whole_reference(client, ref: PaperReference) -> dict:
+    """Look up an entry whose title could not be read, by searching CrossRef for the entry itself.
+
+    Most styles put the year last ("A. Author. Title. Venue, 2019."), so this is the common case outside APA. A miss
+    is "not_in_crossref": CrossRef leaves out many preprints, conference papers, books and web pages, so it says
+    nothing against the reference. An arXiv number is then checked at doi.org. Never raises."""
+    arxiv = _ARXIV_ID_RE.search(ref.raw)
+    query = re.sub(r"https?://\S+", " ", _REF_LABEL_RE.sub("", ref.raw))
+    query = re.sub(r"\s+", " ", _ARXIV_CITE_RE.sub(" ", query)).strip()[:300]
+    if len(re.findall(r"[^\W\d_]{2,}", query)) < 3:
+        return {"raw": ref.raw, "status": "no_identifier", "method": "reference"}
+    try:
+        resp = await crossref_get(
+            client, "https://api.crossref.org/works",
+            params={
+                "query.bibliographic": query,
+                "rows": "3",
+                "select": "title,DOI,author,issued,updated-by",
+                "mailto": "ben@purplelink.llc",
+            },
+            headers={
+                "User-Agent": "purplelink-paper-review/1.0 (mailto:ben@purplelink.llc)",
+            },
+            timeout=20.0,
+        )
+        status = "not_in_crossref" if resp.status_code == 200 else "crossref_unavailable"
+        items = ((resp.json().get("message") or {}).get("items") or []) if resp.status_code == 200 else []
+        for item in items:
+            if _names_this_work(ref.raw, item):
+                out = {"raw": ref.raw, "status": "matched", "method": "reference",
+                       "found_title": item["title"][0], "found_doi": item.get("DOI", "")}
+                retraction = crossref_retraction(item)
+                if retraction:
+                    out["retraction"] = retraction
+                return out
+    except Exception:
+        status = "network_error"
+    if arxiv:
+        try:
+            resp = await _resolve_doi_redirects_safely(
+                client, f"10.48550/arXiv.{arxiv.group(1)}", stop_off_doi_org=True)
+            if resp.status_code < 400:
+                return {"raw": ref.raw, "status": "verified", "method": "arxiv"}
+        except Exception as e:
+            logger.warning("arXiv number lookup failed (%s)", type(e).__name__)
+    return {"raw": ref.raw, "status": status, "method": "reference"}
 
 
 def _string_overlap(a: str, b: str) -> float:
@@ -2738,15 +2839,24 @@ async def run_layer_2_citations(
                 })
         else:
             issues.append(r)
+    # A miss that says nothing against the reference goes last, so it never pushes a dead DOI out of the prompt.
+    issues.sort(key=lambda r: r.get("status") in ("not_in_crossref", "no_identifier"))
     out = {
         "checked": len(results),
         "verified": verified,
         "issues": issues,
         "retractions": retractions,
     }
+    if any(r.get("status") == "not_in_crossref" for r in issues):
+        out["note"] = _NOT_IN_CROSSREF_NOTE
     if len(results) < len(references):
         out["not_checked"] = len(references) - len(results)
     return out
+
+
+_NOT_IN_CROSSREF_NOTE = (
+    "not_in_crossref means the search found no matching CrossRef record. CrossRef leaves out many preprints, "
+    "conference papers, books and web pages, so this is not evidence that the reference is wrong or invented.")
 
 
 def _fit_l2(l2: dict, max_chars: int) -> tuple[str, list[dict]]:
@@ -2777,8 +2887,12 @@ def _more_reference_problems(issues: list[dict]) -> str:
         return ""
     rows = [f"- {re.sub(r'[|`<>]', ' ', str(i.get('raw') or ''))[:160].strip()} "
             f"({str(i.get('status') or 'unverified').replace('_', ' ')})" for i in issues]
+    note = ""
+    if any(i.get("status") == "not_in_crossref" for i in issues):
+        note = (" \"Not in crossref\" means that the search found no matching record. CrossRef leaves out many "
+                "preprints, conference papers, books and web pages, so it is not evidence of a problem.")
     return ("## Other references to check\n\nThe reference summary above covers the first problems found. The lookup "
-            f"also flagged these {len(issues)} references.\n\n" + "\n".join(rows))
+            f"also flagged these {len(issues)} references.{note}\n\n" + "\n".join(rows))
 
 
 def retraction_findings(l2: dict) -> list[dict]:
