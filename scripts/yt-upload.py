@@ -20,7 +20,7 @@ Prints the video URL on success. Exit 2 means the channel was not reachable
 import argparse, importlib.util, os, re, subprocess, sys, time, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from cdp_tab import Tab  # noqa: E402
+from cdp_tab import Tab, may_launch  # noqa: E402
 
 CHANNEL = "UCUv28P5SUzT4RLQOmi3EK8w"
 UPLOAD_URL = f"https://studio.youtube.com/channel/{CHANNEL}/videos/upload?d=ud"
@@ -29,11 +29,8 @@ UPLOAD_URL = f"https://studio.youtube.com/channel/{CHANNEL}/videos/upload?d=ud"
 def ensure_chrome():
     """Start the automation Chrome (its own signed-in profile) when nothing answers on port 9340, so scheduled
     uploads do not depend on someone having left it open."""
-    try:
-        urllib.request.urlopen("http://127.0.0.1:9340/json/version", timeout=3).read()
+    if not may_launch():
         return
-    except Exception:
-        pass
     subprocess.Popen(["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--remote-debugging-port=9340",
                       f"--user-data-dir={os.path.expanduser('~/.photo-automation-chrome')}", "--no-first-run",
                       "--no-default-browser-check"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
