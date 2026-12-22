@@ -405,7 +405,7 @@ def author_overlap(cited: str, found: list[str]) -> float:
 # "Findings" are not here: they tell venues apart (KDD and the ACM Transactions on Knowledge Discovery from Data).
 _VENUE_FILLER = set(
     "a an and as at for from in of on the to proceedings proc conference conf international int intl annual biennial "
-    "meeting symposium joint advances acm ieee cvf usenix "
+    "meeting symposium joint acm ieee cvf usenix "
     "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth "
     "sixteenth seventeenth eighteenth nineteenth twentieth thirtieth fortieth fiftieth "
     "twenty thirty forty fifty sixty seventy eighty ninety".split())
@@ -415,6 +415,7 @@ _VENUE_ALIASES = {
     "kdd": ["knowledge", "discovery", "data", "mining"],
     "sigkdd": ["knowledge", "discovery", "data", "mining"],
     "sigmod": ["management", "data"],
+    "aistats": ["artificial", "intelligence", "statistics"],
     "naacl": ["north", "american", "chapter", "association", "computational", "linguistics"],
     "eacl": ["european", "chapter", "association", "computational", "linguistics"],
     "neurips": ["neural", "information", "processing", "systems"],
@@ -449,10 +450,13 @@ def _abbreviates(short: str, name: str) -> bool:
     if short in (w.lower() for w in _venue_words(name)):
         return True
     words = _venue_words(re.split(r"[(:]", name, maxsplit=1)[0])   # without ": Human Language Technologies, Volume 1"
-    filler = [_is_venue_filler(w) or w.lower() == "aaai" or w.lower().startswith("sig") for w in words]
+    filler = [_is_venue_filler(w) or w.lower() == "aaai" or (w.isupper() and w.startswith("SIG")) for w in words]
     telling = [w.lower() for w, skip in zip(words, filler) if not skip]
     if not telling:
         return False
+    # "Advances in" opens the NeurIPS volumes, but "Advances in Knowledge Discovery and Data Mining" is PAKDD.
+    if short in ("neurips", "nips") and telling[0] == "advances":
+        telling = telling[1:]
     if _VENUE_ALIASES.get(short) == telling:
         return True
     if len(short) < 3:

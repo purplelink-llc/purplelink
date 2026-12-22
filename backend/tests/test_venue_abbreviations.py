@@ -27,6 +27,7 @@ TKDD = "ACM Transactions on Knowledge Discovery from Data"
     ("IEEE S&P", "2017 IEEE Symposium on Security and Privacy (SP)"),
     ("SIGMOD", "Proceedings of the 2019 International Conference on Management of Data"),
     ("NeurIPS", "Neural Information Processing Systems"), ("NIPS", "Advances in Neural Information Processing Systems"),
+    ("AISTATS", "International Conference on Artificial Intelligence and Statistics"),
     ("TPAMI", "IEEE Transactions on Pattern Analysis and Machine Intelligence"),
     ("TOIS", "ACM Transactions on Information Systems"),
     ("PNAS", "Proceedings of the National Academy of Sciences"), ("MISQ", "MIS Quarterly"),
@@ -41,6 +42,8 @@ def test_an_abbreviation_is_the_same_venue_either_way_round(cited, found):
     ("KDD", "Pacific-Asia Conference on Knowledge Discovery and Data Mining"),
     ("KDD", "Machine Learning and Knowledge Discovery in Databases"),
     ("ICML", "2015 IEEE 14th International Conference on Machine Learning and Applications"),
+    ("KDD", "Advances in Knowledge Discovery and Data Mining"),   # the PAKDD volumes
+    ("ICIP", "International Conference on Signal and Image Processing"),
     ("ACL", NAACL), ("ACL", "Transactions of the Association for Computational Linguistics"),
     ("CVPR", "2019 IEEE/CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)"),
     ("CVPR", "2017 IEEE International Conference on Computer Vision (ICCV)"), ("NeurIPS", ICML), ("Nature", KDD),
