@@ -126,3 +126,19 @@ async def test_invalid_email_not_retried():
     out = await delivery.send_email(client, to="not-an-email", subject="s", html="<p>hi</p>")
     assert out == {"status": "error", "reason": "invalid_email"}
     assert client.calls == 0
+
+
+@pytest.mark.asyncio
+async def test_a_lost_reply_is_reported_and_every_attempt_carries_the_same_key():
+    seen = []
+
+    class _Client(_FakeClient):
+        async def post(self, *args, **kwargs):
+            seen.append(kwargs["headers"].get("Idempotency-Key"))
+            return await super().post(*args, **kwargs)
+    out = await delivery.send_email(_Client([TimeoutError("read"), _Resp(503), _Resp(503)]), to="a@example.com",
+                                    subject="s", html="<p>hi</p>", idempotency_key="k1")
+    assert out["status"] == "error" and out["no_reply"] is True
+    assert seen == ["k1"] * 3
+    out = await delivery.send_email(_Client([_Resp(422)]), to="a@example.com", subject="s", html="<p>hi</p>")
+    assert "no_reply" not in out and seen[-1] is None

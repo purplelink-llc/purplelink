@@ -2929,6 +2929,16 @@ async def run_layer_3_personas(
     return _consensus_filter(panel_clean)
 
 
+# A report needs a majority of the seven reviewers. Below this the run is failed and the buyer gets a new token.
+MIN_PANEL_REVIEWERS = 4
+
+
+def failed_reviewers(l3: dict) -> int:
+    """How many of the panel's reviewers gave no usable answer (an error entry, or no entry because the call raised)."""
+    answered = sum(1 for e in l3.get("panel", []) if e.get("status") != "error")
+    return max(0, len(PERSONA_PROMPTS) - answered)
+
+
 # ----------------------------------------------------------------------------
 # Layer 3.5 — Deep pass (only for the "deep" tier)
 #
@@ -3040,9 +3050,9 @@ async def run_layer_3_deep_pass(
             logger.exception("deep persona call raised: %s", entry)
             entry = {"persona": key, "findings": [], "status": "error"}
         first = first_by_persona.get(key)
-        if entry.get("status") == "error" and first and first.get("status") != "error" and first.get("findings"):
+        if entry.get("status") == "error" and first and first.get("status") != "error":
             # The second pass replaces a reviewer's first-pass findings, so a failed one must not leave that
-            # reviewer with nothing (2026-12-11): keep what the first pass found.
+            # reviewer with nothing (2026-12-11): keep the first pass, even one that read the paper and found nothing.
             entry = {**first, "note": "deep_pass_failed"}
         panel_clean.append(entry)
     return _consensus_filter(panel_clean)
@@ -3476,7 +3486,11 @@ async def run_layer_4_rectify(
     except Exception:
         logger.exception("L4 rectify call failed")
         return {"status": "error", "markdown": ""}
-    markdown = _strip_panel_transcript(markdown.strip())
+    markdown = _strip_panel_transcript(markdown.strip()).strip()
+    if not markdown:
+        # An empty reply would otherwise be delivered as a transcript with no report above it.
+        logger.error("L4 rectify returned no report text")
+        return {"status": "error", "markdown": ""}
     if truncated:
         markdown += _TRUNCATION_NOTE
     markdown = verify_claim_quotes(markdown, structure.body)
@@ -3492,7 +3506,7 @@ _L2_UNREACHABLE = ("network_error", "crossref_unavailable")
 
 
 def degradation_notes(*, l1: dict, l2: dict, anonymity_failed: bool = False, compliance_failed: bool = False,
-                      annotation_failed: bool = False) -> str:
+                      annotation_failed: bool = False, reviewers_failed: int = 0) -> str:
     """A short section for the report naming the parts of the review that could not run, or "" when all did.
 
     Before 2026-12-11 these failures were logged and the report was delivered as if complete: a figure scan that
@@ -3509,6 +3523,10 @@ def degradation_notes(*, l1: dict, l2: dict, anonymity_failed: bool = False, com
     if unreachable:
         items.append(f"{unreachable} of {checked} references could not be looked up because the reference service did "
                      "not answer. A reference marked unverified for that reason is not evidence of a problem with it.")
+    if reviewers_failed:
+        total = len(PERSONA_PROMPTS)
+        items.append(f"{reviewers_failed} of the {total} reviewers did not return findings, so this report rests on "
+                     f"the other {total - reviewers_failed}.")
     if anonymity_failed:
         items.append("The anonymity check could not be completed, so this report does not say whether the manuscript "
                      "is anonymous. Run it again from the upload page.")
@@ -3641,7 +3659,16 @@ async def run_review_pipeline(
             progress.layer_status["l3"] = "deep_pass_1_done"
             _emit()
             l3 = await run_layer_3_deep_pass(client, structure, l1, l2, l3, domain)
-        progress.layer_status["l3"] = "ok"
+        reviewers_failed = failed_reviewers(l3)
+        progress.layer_status["l3"] = "degraded" if reviewers_failed else "ok"
+        if len(PERSONA_PROMPTS) - reviewers_failed < MIN_PANEL_REVIEWERS:
+            logger.error("review stopped: %d of %d reviewers failed", reviewers_failed, len(PERSONA_PROMPTS))
+            progress.layer_status["l3"] = "error"
+            progress.status = "error"
+            progress.error = "review_incomplete"
+            progress.finished_at = time.time()
+            _emit()
+            return progress.to_dict()
         progress.progress_pct = 80
         progress.stage = "rectifying"
         _emit()
@@ -3722,12 +3749,15 @@ async def run_review_pipeline(
 
     progress.progress_pct = 100
     progress.stage = "done"
-    progress.status = "done" if l4.get("status") == "ok" else "error"
     progress.result_md = l4.get("markdown") or ""
+    progress.status = "done" if l4.get("status") == "ok" and progress.result_md.strip() else "error"
+    if progress.status == "error":
+        progress.error = "review_incomplete"
+        progress.result_md = ""
     if progress.result_md:
         _notes = degradation_notes(
             l1=l1, l2=l2, anonymity_failed=anonymity_failed, compliance_failed=compliance_failed,
-            annotation_failed=progress.layer_status.get("annotation") == "error",
+            annotation_failed=progress.layer_status.get("annotation") == "error", reviewers_failed=reviewers_failed,
         )
         if _notes:
             progress.result_md = progress.result_md.rstrip() + "\n\n" + _notes

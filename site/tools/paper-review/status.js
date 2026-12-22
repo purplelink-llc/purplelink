@@ -290,6 +290,7 @@
   // actionable language; anything unrecognised (including raw exception
   // strings) falls back to a generic message rather than leaking internals.
   var ERROR_MESSAGES = {
+    review_incomplete: "The review did not finish, so there is no report to show",
     drafting_failed: "We read your manuscripts and the reviewer comments but could not write the draft.",
     no_reviewer_comments_parsed: "We couldn't find any reviewer comments in the text you pasted. Double-check the format (each reviewer's comments should be numbered or clearly separated) and try again.",
     synthesis_failed: "We extracted your documents but hit an error writing the final report.",
@@ -342,23 +343,21 @@
     return "Something went wrong processing your review.";
   }
 
-  function showError(msg, replacementToken) {
+  function showError(msg, replacementToken, restartUrl) {
     var html = '<div class="pr-error-box">' + escapeHtml(msg) +
       ' If this looks like our fault, email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> with the time and we will refund your payment.</div>';
+    // The API names the page that takes the replacement. Only our own upload pages are ever linked.
+    if (restartUrl && restartUrl.indexOf("https://purplelink.llc/tools/") !== 0) restartUrl = "";
+    if (replacementToken && !restartUrl && ACTIVE_PRODUCT === "paper-review") {
+      restartUrl = "/tools/paper-review/upload/?direct_token=" + encodeURIComponent(replacementToken);
+    }
     if (replacementToken) {
       html += '<div class="pr-error-box pr-replacement-box">' +
-        '<strong>Good news: your payment was not lost.</strong> ' +
-        'Your original token was already used when the crash happened, so we minted a fresh, unused one at no extra charge.';
-      if (ACTIVE_PRODUCT === "paper-review") {
-        // Only Paper Review's own upload page can redeem a token directly
-        // via ?direct_token= without a Stripe session — see upload.js.
-        var resubmitUrl = "/tools/paper-review/upload/?direct_token=" + encodeURIComponent(replacementToken);
-        html += '<div class="pr-result-actions"><a class="btn btn-primary" href="' + escapeHtml(resubmitUrl) + '">Try again with your new token</a></div>';
+        '<strong>Your payment still counts.</strong> You can run this again at no charge.';
+      if (restartUrl) {
+        html += '<div class="pr-result-actions"><a class="btn btn-primary" href="' + escapeHtml(restartUrl) + '">Run it again</a></div>';
       } else {
-        html += ' Reply to <a href="mailto:ben@purplelink.llc?subject=Replacement%20token&body=' +
-          encodeURIComponent("My review crashed. Replacement token: " + replacementToken) +
-          '">ben@purplelink.llc</a> with this token and we will get your review resubmitted: <code>' +
-          escapeHtml(replacementToken) + '</code>';
+        html += ' Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and we will set it up.';
       }
       html += '</div>';
     }
@@ -775,7 +774,7 @@
           return;
         }
         if (data.status === "error") {
-          showError("Your review failed: " + friendlyError(data.error) + ".", data.replacement_token);
+          showError("Your review failed: " + friendlyError(data.error) + ".", data.replacement_token, data.restart_url);
           return;
         }
         setTimeout(function () { poll(token, attempt + 1); }, POLL_MS);

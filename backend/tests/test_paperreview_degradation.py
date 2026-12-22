@@ -41,6 +41,9 @@ def test_skipped_scan_is_named():
 
 # ---------------------------------------------------------------------------- pipeline
 
+OK_PANEL = [{"persona": k, "findings": [], "status": "ok"} for k in pc.PERSONA_PROMPTS]
+
+
 def _structure():
     return pc.PaperStructure(title="T", abstract="A", body="Body text of the paper. " * 40, page_count=3,
                              references=[pc.PaperReference(raw="Ref one 2020.", title="Ref one", year="2020")],
@@ -60,7 +63,7 @@ def pipeline(monkeypatch):
         async def _l1(client, pdf, domain): return l1 or dict(OK_L1)
         async def _l2(client, refs): return l2 or {"checked": 1, "verified": 1, "issues": [], "retractions": []}
         async def _audit(client, structure): return {"audited": 0, "skipped": 0, "by_verdict": {}, "findings": []}
-        async def _l3(client, structure, a, b, c): return {"panel": [], "merged_findings": [], "n_findings": 0, "n_high_consensus": 0}
+        async def _l3(client, structure, a, b, c): return {"panel": OK_PANEL, "merged_findings": [], "n_findings": 0, "n_high_consensus": 0}
         async def _l4(client, structure, a, b, c, **k): return {"status": "ok", "markdown": "# Review\n\nBODY\n"}
         async def _anon(client, structure):
             if anonymity_raises: raise RuntimeError("down")
@@ -186,12 +189,22 @@ def test_failed_deep_pass_keeps_the_first_pass_findings(monkeypatch):
     assert by[other]["findings"][0]["issue"] == f"second pass {other}"       # a working second pass still replaces
 
 
-def test_deep_pass_with_no_first_pass_findings_stays_failed(monkeypatch):
+def _failed_deep_pass(monkeypatch, first_status):
     async def deep(client, key, prompt, structure, l1, l2, others, domain):
         return {"persona": key, "findings": [], "status": "error"}
     monkeypatch.setattr(pc, "_run_one_persona_deep", deep)
-    first = {"panel": [{"persona": k, "findings": [], "status": "ok"} for k in pc.PERSONA_PROMPTS]}
-    out = asyncio.run(pc.run_layer_3_deep_pass(None, _structure(), {}, {}, first, "general"))
+    first = {"panel": [{"persona": k, "findings": [], "status": first_status} for k in pc.PERSONA_PROMPTS]}
+    return asyncio.run(pc.run_layer_3_deep_pass(None, _structure(), {}, {}, first, "general"))
+
+
+def test_failed_deep_pass_keeps_a_first_pass_that_found_nothing(monkeypatch):
+    # That reviewer did read the paper, so it counts as an answer (2026-12-21).
+    out = _failed_deep_pass(monkeypatch, "ok")
+    assert all(e["status"] == "ok" and e["note"] == "deep_pass_failed" for e in out["panel"])
+
+
+def test_a_reviewer_that_failed_both_passes_stays_failed(monkeypatch):
+    out = _failed_deep_pass(monkeypatch, "error")
     assert all(e["status"] == "error" for e in out["panel"])
 
 
@@ -208,3 +221,34 @@ def test_reference_headings_in_several_languages_are_found(heading):
                                   "Literaturübersicht und Hypothesen"])
 def test_body_lines_are_still_not_headings(line):
     assert pc._bibliography_heading_split(line) is None
+
+
+def _panel(answered):
+    return [{"persona": k, "findings": [], "status": "ok" if i < answered else "error"}
+            for i, k in enumerate(pc.PERSONA_PROMPTS)]
+
+
+@pytest.mark.parametrize("answered,status", [(7, "done"), (6, "done"), (4, "done"), (3, "error"), (0, "error")])
+def test_a_review_needs_most_of_its_panel(pipeline, monkeypatch, answered, status):
+    pipeline()
+
+    async def _l3(client, structure, a, b, c):
+        return {"panel": _panel(answered), "merged_findings": [], "n_findings": 0, "n_high_consensus": 0}
+    monkeypatch.setattr(pc, "run_layer_3_personas", _l3)
+    final = asyncio.run(pc.run_review_pipeline(b"%PDF", "general"))
+    assert final["status"] == status
+    if status == "error":
+        assert final["error"] == "review_incomplete" and not final["result_md"]
+    else:
+        assert ("of the 7 reviewers did not return findings" in final["result_md"]) is (answered < 7)
+
+
+@pytest.mark.parametrize("l4", [{"status": "ok", "markdown": ""}, {"status": "ok", "markdown": " \n"},
+                                {"status": "error", "markdown": ""}])
+def test_an_empty_synthesis_is_not_a_review(pipeline, monkeypatch, l4):
+    pipeline()
+
+    async def _l4(*a, **k): return dict(l4)
+    monkeypatch.setattr(pc, "run_layer_4_rectify", _l4)
+    final = asyncio.run(pc.run_review_pipeline(b"%PDF", "general"))
+    assert final["status"] == "error" and final["error"] == "review_incomplete" and not final["result_md"]

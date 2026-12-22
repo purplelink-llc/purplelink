@@ -1,6 +1,8 @@
 """DurableDict keeps records that modal.Dict's 7-day inactivity expiry would
 drop: an unsubscribe, an unused volume pack, a referral code."""
 
+import pytest
+
 from conftest import MemVolume
 from latextools.durable_dict import DurableDict
 
@@ -50,6 +52,7 @@ def test_backfill_copies_records_written_before_the_volume():
     assert optout.get("old@example.com") is True
 
 
+@pytest.mark.real_stores
 def test_app_stores_are_durable():
     import app as backend_app
 

@@ -71,6 +71,7 @@ async def send_email(
     attachments: Optional[list[dict]] = None,
     tags: Optional[list[dict]] = None,
     from_name: Optional[str] = None,
+    idempotency_key: Optional[str] = None,
 ) -> dict:
     """POST to Resend. Returns {"status": "ok"|"skipped"|"error", ...}.
 
@@ -80,6 +81,9 @@ async def send_email(
 
     *attachments* — list of {"filename": str, "content": bytes-or-base64-str}
     *tags* — list of {"name": "...", "value": "..."} for Resend analytics
+    *idempotency_key* — Resend sends one email per key for 24 hours, so a
+    repeat after a lost reply is safe. An error with "no_reply": True means
+    the request may have been accepted.
     """
     api_key = os.environ.get("RESEND_API_KEY")
     if not api_key:
@@ -126,6 +130,8 @@ async def send_email(
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
     }
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key[:256]
 
     # Retry transient failures (network errors, timeouts, 429 rate-limit,
     # 5xx) with exponential backoff, mirroring the hardening applied to the
@@ -139,7 +145,7 @@ async def send_email(
             resp = await client.post(RESEND_API_URL, json=body, headers=headers)
         except Exception as e:
             logger.warning("Resend send attempt %d/%d failed: %s", attempt, max_attempts, e)
-            last_err = {"status": "error", "reason": str(e)[:200]}
+            last_err = {"status": "error", "reason": str(e)[:200], "no_reply": True}
             if attempt < max_attempts:
                 await asyncio.sleep((attempt * attempt) * 2.0)  # 2s, 8s
                 continue
@@ -169,6 +175,8 @@ async def send_email(
                 "status": "error",
                 "reason": f"resend_http_{resp.status_code}",
                 "detail": text,
+                # An earlier attempt with no reply may still have gone out.
+                **({"no_reply": True} if (last_err or {}).get("no_reply") else {}),
             }
             if transient and attempt < max_attempts:
                 logger.warning(
@@ -423,6 +431,58 @@ def html_purchase_link(*, product_name: str, link: str, buyer_code: str = "", bu
   used the link. Anyone with it can use your purchase.</p>
   {_buyer_code_html(buyer_code, buyer_code_expires)}
   {_referral_html(referral_link)}
+  <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 24px 0;">
+  <p style="color: #888; font-size: 0.85em;">Sent by Purplelink LLC. Questions:
+  reply to this email.</p>
+</div>
+"""
+
+
+def _failure_reason_html(product: str, error: str) -> str:
+    """What the buyer has to change before running it again, or "" when the fault was ours."""
+    if error.startswith("revision_mismatch:"):
+        return f"<p>{_html.escape(error.split(':', 1)[1].strip())}</p>"
+    if error.startswith("extraction_failed") or error in ("empty_manuscript", "prose_unreadable"):
+        return ("<p>We could not read the text of the file you uploaded. A scan, a password or a damaged export is "
+                "the usual cause. Export the file again before you upload it.</p>")
+    return {
+        "no_reviewer_comments_parsed": "<p>We could not find any reviewer comments in the text you pasted. Number "
+                                       "each reviewer's comments, or separate them clearly.</p>",
+        "prose_pending_revisions": "<p>Your Word file already has tracked changes. Accept or reject them in Word, "
+                                   "then save the file.</p>",
+        "prose_too_long": "<p>Your file is longer than your order covers.</p>",
+        "prose_too_short": "<p>Your file has under 150 words of text.</p>",
+        "prose_no_paragraphs": "<p>No paragraph in your file is long enough to edit. If every sentence sits on its "
+                               "own line, join them into paragraphs.</p>",
+    }.get(error, "")
+
+
+def html_review_failed(*, product: str, link: str, error: str = "") -> str:
+    """Sent once when a paid job ends without a result. *link* runs it again at no charge; without one (no
+    replacement could be issued) the email offers the refund instead."""
+    name = _html.escape(_READY_NAMES.get(product, "order"))
+    if link:
+        action = f"""
+  <p>You can run it again at no charge. Open this link and upload your files
+  again (we did not keep them).</p>
+  <p>
+    <a href="{_html.escape(link)}"
+       style="display: inline-block; background: #7c3aed; color: #fff;
+              padding: 12px 22px; border-radius: 6px; text-decoration: none;
+              font-weight: 600;">
+      Run it again
+    </a>
+  </p>
+  <p style="color: #555; font-size: 0.9em;">If you would rather have your money
+  back, reply to this email and we will refund you.</p>"""
+    else:
+        action = """
+  <p>Reply to this email and we will refund you or run it again.</p>"""
+    return f"""
+<div style="{_EMAIL_BASE_CSS}">
+  <h2 style="color: #6d28d9;">Your {name} did not finish</h2>
+  <p>We could not complete your {name}, so there is no report to open.</p>
+  {_failure_reason_html(product, error)}{action}
   <hr style="border: none; border-top: 1px solid #e5e5e5; margin: 24px 0;">
   <p style="color: #888; font-size: 0.85em;">Sent by Purplelink LLC. Questions:
   reply to this email.</p>

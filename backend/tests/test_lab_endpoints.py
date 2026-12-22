@@ -581,3 +581,25 @@ def test_lab_plan_sweep_mints_due_grant_and_skips_annual(env):
     res = asyncio.run(app._lab_sweep_async())
     assert res["plans"] == 1 and res["errors"] == 0
     assert len(sent) >= n
+
+
+def test_a_failed_lab_review_goes_back_to_the_batch_with_one_email_a_day(env, monkeypatch):
+    import asyncio
+    from latextools import delivery
+    http, app, sent, stripe = _ready(env)
+    mails = []
+
+    async def _send(_client, **kw):
+        mails.append(kw)
+        return {"status": "ok"}
+    monkeypatch.setattr(delivery, "send_email", _send)
+    tokens = app.paper_tokens_dict.get("cs_lab1")["tokens"]
+    unused_before = lab.available(app._annual_store(), _plan(app), app.paper_token_claims_dict, time.time())
+    for tok in tokens[:2]:
+        job = app._JobRecord(tok, "paper-review", notify_email="student@uni.edu")
+        job.fail({"error": "pipeline_failed"})
+        assert job.entry["replacement_token"]
+        asyncio.run(app._send_failure_email(tok, job.entry))
+    assert lab.available(app._annual_store(), _plan(app), app.paper_token_claims_dict, time.time()) == unused_before
+    assert len(mails) == 1 and mails[0]["to"] == "student@uni.edu"
+    assert "cs_lab1" not in mails[0]["html"]     # the session id opens the whole batch

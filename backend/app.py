@@ -268,6 +268,21 @@ def _purchase_start_link(session_id: str, entry: dict) -> str:
     return f"https://purplelink.llc{PURCHASE_UPLOAD_PATHS.get(category, '/tools/')}?session_id={_q(session_id)}"
 
 
+def _restart_link(session_id: str, entry: dict, replacement_token: str) -> str:
+    """Where a buyer uses a replacement token, or "" when no page can take it. The session link opens every token of
+    a purchase, so it is only given out for a single purchase."""
+    from urllib.parse import quote as _q
+    cfg = entry.get("product_cfg") or PAID_PRODUCTS.get(entry.get("product_key", ""), {})
+    category = cfg.get("category", "")
+    if not replacement_token:
+        return ""
+    if category == "paper-review":
+        return f"https://purplelink.llc/tools/paper-review/upload/?direct_token={_q(replacement_token)}"
+    if int(cfg.get("qty", 1) or 1) == 1 and category in PURCHASE_UPLOAD_PATHS:
+        return f"https://purplelink.llc{PURCHASE_UPLOAD_PATHS[category]}?session_id={_q(session_id)}"
+    return ""
+
+
 # A single purchase still unused this long after paying gets one reminder,
 # provided at least a day of its 7-day window is left.
 PURCHASE_WAITING_AFTER_DAYS = 2
@@ -381,6 +396,9 @@ def feedback_summary(entries, recent: int = 20) -> dict:
 # can reference the same constant instead of hardcoding a second copy of
 # the TTL.
 PAPER_JOB_TTL_SECONDS = 24 * 3600          # 24h before stale jobs expire
+# A job still "running" this long was killed: both pipelines stop at 1200 s, and a run stamps its own start.
+PAPER_JOB_DEAD_SECONDS = 2 * 3600
+PAPER_TOKEN_TTL_SECONDS = 7 * 24 * 3600    # a single purchase, and a replacement token, can be used for 7 days
 
 # How long a completed review stays retrievable *after* it has first been
 # successfully delivered. Protects against a refresh, a second tab, or a
@@ -620,64 +638,203 @@ def _prepend_source_note(markdown: str, note: str) -> str:
     return f"{note}\n\n{markdown}"
 
 
+def _purchase_for_token(token: str) -> tuple[str | None, dict | None]:
+    """(session id, purchase record) that a token belongs to, or (None, None)."""
+    session_id = paper_token_index_dict.get(token)
+    if session_id:
+        entry = paper_tokens_dict.get(session_id)
+        return session_id, entry if isinstance(entry, dict) else None
+    for sid, entry in list(paper_tokens_dict.items()):
+        if isinstance(entry, dict) and token in (entry.get("tokens") or []):
+            return sid, entry
+    return None, None
+
+
 def _reissue_token_on_failure(token: str) -> str | None:
-    """Mint and register a replacement token for a job that failed *after*
-    the original token was consumed (spawn succeeded, but the pipeline body
-    itself later raised — LLM/API outage, PDF parse crash, timeout, etc.).
+    """The replacement token for a job that failed after its own token was spent.
 
-    Spawn-before-consume (see `_consume_token` callers in the /submit
-    handlers) already protects the "spawn never happened" case by leaving
-    the token redeemable. This covers the remaining charged-without-result
-    gap: once spawned, a mid-pipeline crash left the customer with a spent
-    token and only a manual-support-email path. Since `paper_tokens_dict`
-    is a module-level Modal Dict, it's reachable from inside these
-    `@app.function`-decorated pipelines, not just the web() route handlers.
+    One failed token has exactly one replacement, however often this runs (a restarted container, the daily sweep, a
+    repeat call): the first caller's candidate wins an atomic claim and every later caller gets that same token. A
+    caller that finds the claim but not the token in the purchase record finishes the write, so a crash between the
+    two steps, or a concurrent write of the record that dropped the token, is repaired by calling again.
 
-    Returns the new token string on success, or None if the token's owning
-    session couldn't be found or the write failed (never raises — this must
-    not affect the error status already being persisted for the job).
-    """
+    Returns None if the purchase cannot be found or the write failed. Never raises: the caller still has to record
+    the job's error status."""
     import secrets as _secrets
     import time as _time
 
     try:
-        session_id = paper_token_index_dict.get(token)
-        if not session_id:
-            for _sid, _entry in list(paper_tokens_dict.items()):
-                if isinstance(_entry, dict) and token in (_entry.get("tokens") or []):
-                    session_id = _sid
-                    break
+        session_id, entry = _purchase_for_token(token)
         if not session_id:
             # The customer is told replacement_token is null; without this line nothing says why.
             logger.warning("token reissue: no purchase found for failed token=%s", token[:12])
             return None
-
-        entry = paper_tokens_dict.get(session_id)
-        if not isinstance(entry, dict):
+        if entry is None:
             logger.warning("token reissue: purchase record unreadable for failed token=%s", token[:12])
             return None
 
-        new_token = _secrets.token_urlsafe(32)
+        replaced_by = dict(entry.get("replaced_by") or {})
+        new_token = replaced_by.get(token)
+        if not new_token:
+            new_token = _secrets.token_urlsafe(32)
+            claim = "reissue:" + token
+            if not paper_token_claims_dict.put(claim, new_token, skip_if_exists=True):
+                new_token = paper_token_claims_dict.get(claim)
         tokens = list(entry.get("tokens") or [])
-        tokens.append(new_token)
-        entry["tokens"] = tokens
-        # Explicitly NOT added to consumed_tokens — it's redeemable.
-        entry["last_reissued_at"] = _time.time()
-        # The replacement is the next attempt at the same purchase (see _order_link).
-        attempts = dict(entry.get("attempts") or {})
-        attempts[new_token] = int(attempts.get(token, 1)) + 1
-        entry["attempts"] = attempts
-        if entry.get("lab_plan"):
-            # A lab batch's replacement token traces back to the original, so its follow-up links match.
-            rf = dict(entry.get("reissued_from") or {})
-            rf[new_token] = rf.get(token, token)
-            entry["reissued_from"] = rf
-        paper_tokens_dict[session_id] = entry
-        paper_token_index_dict[new_token] = session_id
+        if token not in replaced_by or new_token not in tokens:
+            now = _time.time()
+            if new_token not in tokens:
+                tokens.append(new_token)
+            entry["tokens"] = tokens
+            replaced_by[token] = new_token
+            entry["replaced_by"] = replaced_by
+            # The failed token is spent, the replacement is not.
+            entry["consumed_tokens"] = list(set(entry.get("consumed_tokens") or []) | {token})
+            entry["last_reissued_at"] = now
+            # The replacement is the next attempt at the same purchase (see _order_link).
+            attempts = dict(entry.get("attempts") or {})
+            attempts[new_token] = int(attempts.get(token, 1)) + 1
+            entry["attempts"] = attempts
+            if entry.get("expires_at"):
+                # A purchase near the end of its 7 days still gets 7 days to use the replacement. 0 means no expiry.
+                entry["expires_at"] = max(float(entry["expires_at"]), now + PAPER_TOKEN_TTL_SECONDS)
+            if entry.get("lab_plan"):
+                # A lab batch's replacement token traces back to the original, so its follow-up links match.
+                rf = dict(entry.get("reissued_from") or {})
+                rf[new_token] = rf.get(token, token)
+                entry["reissued_from"] = rf
+            paper_tokens_dict[session_id] = entry
+        if paper_token_index_dict.get(new_token) != session_id:
+            paper_token_index_dict[new_token] = session_id
         return new_token
     except Exception:
         logger.exception("token reissue failed for token=%s", token[:12])
         return None
+
+
+class _JobRecord:
+    """Writes one job's entry in paper_jobs_dict.
+
+    Every entry carries the start time the deletion sweep counts from, the product, and (until the job succeeds) who
+    to tell if it fails. An error, or a "done" with nothing in it, is held back: the pipeline publishes it through
+    fail(), with the replacement token, so the status page never shows an error that has no way forward."""
+
+    def __init__(self, token: str, product: str, *, notify_email: str = "", free_check: bool = False):
+        import time as _time
+        self.token, self.product = token, product
+        self.notify_email, self.free_check = notify_email, free_check
+        self.started_at = _time.time()
+        self.entry: dict = {}
+
+    @staticmethod
+    def has_result(entry: dict) -> bool:
+        return entry.get("status") == "done" and bool((entry.get("result_md") or "").strip())
+
+    def save(self, entry: dict) -> None:
+        self.entry = {**entry, "started_at": entry.get("started_at") or self.started_at,
+                      "product": entry.get("product") or self.product}
+        if self.has_result(self.entry):
+            paper_jobs_dict[self.token] = self.entry
+        elif self.entry.get("status") not in ("done", "error"):
+            paper_jobs_dict[self.token] = {**self.entry, **self._private()}
+
+    def _private(self) -> dict:
+        return {**({"notify_email": self.notify_email} if self.notify_email else {}),
+                **({"free_check": True} if self.free_check else {})}
+
+    def fail(self, entry: dict | None = None) -> None:
+        self.entry = _fail_job(self.token, {**self.entry, **(entry or {}), **self._private(),
+                                            "started_at": self.started_at, "product": self.product})
+
+
+_JOB_RESULT_FIELDS = ("result_md", "result_pdf_b64", "annotated_pdf_b64", "result_files")
+
+
+def _fail_job(token: str, entry: dict) -> dict:
+    """Turn a job entry into its final error entry, with the replacement token, and store it."""
+    import time as _time
+    entry = {k: v for k, v in entry.items() if k not in _JOB_RESULT_FIELDS}
+    entry.update(status="error", error=entry.get("error") or "analysis_failed", finished_at=_time.time(),
+                 replacement_token=_reissue_token_on_failure(token))
+    if not entry.get("free_check"):
+        entry["failure_email"] = "unsent"
+    paper_jobs_dict[token] = entry
+    return entry
+
+
+async def _send_failure_email(token: str, entry: dict) -> str:
+    """Tell the buyer once that a job failed and give them the link to run it again. Returns what happened.
+
+    The claim is taken before the send, so a retry or the daily sweep cannot send a second email. A send that Resend
+    refuses gives the claim back and leaves the entry "unsent" for the sweep to try again. A send with no reply may
+    have gone out: it is repeated only while Resend still remembers its idempotency key (24 hours). Never raises."""
+    import hashlib as _hashlib
+    import time as _time
+    import httpx
+    from latextools import delivery, lab
+
+    try:
+        if entry.get("failure_email") != "unsent":
+            return "not_needed"
+        session_id, purchase = _purchase_for_token(token)
+        purchase = purchase or {}
+        to = next((a.strip() for a in (entry.get("notify_email"), purchase.get("email"))
+                   if isinstance(a, str) and "@" in a and len(a) <= 254), "")
+        product = entry.get("product") or "paper-review"
+        replacement = entry.get("replacement_token")
+        if not replacement:
+            logger.error("failed paid job has no replacement token: token=%s product=%s", token[:12], product)
+        if not to:
+            logger.error("failed paid job has nobody to email: token=%s product=%s", token[:12], product)
+            return "no_address"
+
+        claim, link = "failed-email:" + token, _restart_link(session_id or "", purchase, replacement or "")
+        if purchase.get("lab_plan"):
+            # The replacement goes back to the plan by itself, so one note a day per person covers any number of them.
+            who = _hashlib.sha256(to.lower().encode()).hexdigest()[:16]
+            claim = f"failed-email:lab:{purchase.get('plan_id')}:{who}:{int(_time.time() // 86400)}"
+            plan = annual_plans_dict.get(purchase.get("plan_id"))
+            link = (lab.group_url(plan) if isinstance(plan, dict) else "") or link
+        no_reply_at = entry.get("failure_email_no_reply_at")
+        if (no_reply_at and _time.time() - no_reply_at > 23 * 3600) \
+                or not paper_token_claims_dict.put(claim, "sending", skip_if_exists=True):
+            outcome = "already_sent"
+            if paper_token_claims_dict.get(claim) != "sent":
+                # The run that held the claim died during the send, or got no reply, so nobody knows whether the email left.
+                # Sending again could send it twice; leave it to a person.
+                outcome = "unknown"
+                logger.error("failure email may not have been sent: token=%s product=%s", token[:12], product)
+        else:
+            result: dict = {}
+            try:
+                async with httpx.AsyncClient(timeout=10.0) as ec:
+                    result = await delivery.send_email(
+                        ec, to=to,
+                        subject=f"Your {delivery._READY_NAMES.get(product, 'order')} did not finish",
+                        html=delivery.html_review_failed(product=product, link=link if replacement else "",
+                                                         error=str(entry.get("error") or "")),
+                        tags=[{"name": "product", "value": product}],
+                        idempotency_key="failed-email:" + token,
+                    )
+            except Exception:
+                logger.exception("failure email raised for token=%s", token[:12])
+            if result.get("status") != "ok":
+                logger.warning("failure email not sent for token=%s: %s", token[:12], result)
+                current = paper_jobs_dict.get(token)
+                if result.get("no_reply") and not no_reply_at and isinstance(current, dict):
+                    paper_jobs_dict[token] = {**current, "failure_email_no_reply_at": _time.time()}
+                paper_token_claims_dict.pop(claim)
+                return "failed"
+            outcome = "sent"
+            paper_token_claims_dict[claim] = "sent"
+        current = paper_jobs_dict.get(token)
+        if isinstance(current, dict) and current.get("status") == "error":
+            paper_jobs_dict[token] = {**{k: v for k, v in current.items() if k != "notify_email"},
+                                      "failure_email": outcome}
+        return outcome
+    except Exception:
+        logger.exception("failure email step failed for token=%s", token[:12])
+        return "failed"
 
 
 def _paper_referral_code(email: str) -> str:
@@ -858,7 +1015,6 @@ def paper_review_pipeline(
     converted from a Word file; it is placed at the top of the report."""
     import asyncio as _asyncio
     import base64
-    import time as _time
     import httpx
 
     from latextools import papercheck, journals, delivery
@@ -866,13 +1022,16 @@ def paper_review_pipeline(
     journal_pack = journals.JOURNAL_SPECS.get(journal_key) if journal_key else None
     product_key = "paper-review-deep" if tier == "deep" else ("paper-review-journal" if journal_key else "paper-review-standard")
 
+    job = _JobRecord(token, "paper-review", notify_email=deliver_email)
+
     def _persist(progress) -> None:
+        if progress.status in ("done", "error"):
+            return   # the final entry is written below, once it is complete
         d = progress.to_dict()
-        if progress.status != "done":
-            d["result_md"] = None
-            d["result_pdf_b64"] = None
-            d["annotated_pdf_b64"] = None
-        paper_jobs_dict[token] = d
+        d["result_md"] = None
+        d["result_pdf_b64"] = None
+        d["annotated_pdf_b64"] = None
+        job.save(d)
 
     async def _run():
         with papercheck.UsageTracker(max_cost_usd=_order_cost_ceiling(product_key)) as usage:
@@ -883,10 +1042,19 @@ def paper_review_pipeline(
                     journal_pack=journal_pack,
                     anonymity_check=anonymity_check,
                 )
-                if source_note and final.get("result_md"):
+                # Only a finished review with text in it is a result. A failed one can still carry the panel transcript.
+                job_status = "done" if job.has_result(final) else "error"
+                if job_status == "error":
+                    # Extraction failures, an incomplete panel and an empty synthesis all return normally.
+                    # The token is spent, so they get the same replacement and email as a crash.
+                    ledger_key = _write_usage_ledger(token, product_key, "error", usage)
+                    job.fail({**final, **({"ledger_key": ledger_key} if ledger_key else {})})
+                    await _send_failure_email(token, job.entry)
+                    return
+                if source_note:
                     final["result_md"] = _prepend_source_note(final["result_md"], source_note)
                 from latextools import coherence as _coh
-                if _coh.in_review_enabled() and final.get("result_md"):
+                if _coh.in_review_enabled():
                     # Behind a flag until Ben approves it for buyers; inside the same usage tracker, so it
                     # counts against this order's cost ceiling.
                     _findings_md, _bible_md = await _coherence_markdown_for_review(pdf_bytes)
@@ -894,16 +1062,7 @@ def paper_review_pipeline(
                     if _bible_md:
                         # The Paper Bible is reference material: last, after the panel transcript.
                         final["result_md"] = final["result_md"].rstrip() + "\n\n" + _bible_md
-                job_status = "done" if final.get("result_md") else "error"
-                replacement_token = None
-                if job_status == "error":
-                    # run_review_pipeline (and its AI-SCoRe delegate) can land on
-                    # status="error" via a normal return — extraction_failed,
-                    # empty_manuscript, L4-synthesis-failure — without raising.
-                    # The token was still spawned/consumed, so treat this the
-                    # same as the except-Exception crash path below.
-                    replacement_token = _reissue_token_on_failure(token)
-                elif deliver_email and final.get("result_md"):
+                if deliver_email:
                     # Register this buyer's referral code and append the
                     # quiet footer now that they actually have a report to
                     # share — see referral_dict's docstring above.
@@ -915,16 +1074,13 @@ def paper_review_pipeline(
                 # Written before the job entry so the entry can carry the ledger key: /paper-review/status uses it
                 # to stamp the first view on the ledger record.
                 ledger_key = _write_usage_ledger(token, product_key, job_status, usage)
-                paper_jobs_dict[token] = {
+                job.save({
                     **final,
-                    "product": "paper-review",
-                    "status": job_status,
-                    **({"upgrade_offers": upgrade_offers} if upgrade_offers and job_status == "done" else {}),
-                    **({"followups": followups} if followups and job_status == "done" else {}),
+                    **({"upgrade_offers": upgrade_offers} if upgrade_offers else {}),
+                    **({"followups": followups} if followups else {}),
                     **({"ledger_key": ledger_key} if ledger_key else {}),
-                    **({"replacement_token": replacement_token} if job_status == "error" else {}),
-                }
-                if deliver_email and final.get("result_md"):
+                })
+                if deliver_email:
                     try:
                         # The email carries the report itself. Only the report:
                         # build_report_attachment is given the review Markdown
@@ -971,15 +1127,9 @@ def paper_review_pipeline(
                         logger.exception("paper_review_pipeline delivery email failed for token=%s", token[:12])
             except Exception:
                 logger.exception("paper_review_pipeline failed for token=%s", token[:12])
-                replacement_token = _reissue_token_on_failure(token)
                 ledger_key = _write_usage_ledger(token, product_key, "error", usage)
-                paper_jobs_dict[token] = {
-                    "status": "error",
-                    "error": "pipeline_failed",
-                    "finished_at": _time.time(),
-                    "replacement_token": replacement_token,
-                    **({"ledger_key": ledger_key} if ledger_key else {}),
-                }
+                job.fail({"error": "pipeline_failed", **({"ledger_key": ledger_key} if ledger_key else {})})
+                await _send_failure_email(token, job.entry)
 
     _asyncio.run(_run())
 
@@ -1086,8 +1236,8 @@ def adjacent_tool_pipeline(
 
     from latextools import papercheck, paperreview_extras, response_review, response_draft, resume_review, delivery
 
-    def _persist(progress_dict: dict) -> None:
-        paper_jobs_dict[token] = progress_dict
+    job = _JobRecord(token, product, notify_email=deliver_email, free_check=free_check)
+    _persist = job.save
 
     async def _run():
       from latextools import buddy as _buddy
@@ -1101,11 +1251,11 @@ def adjacent_tool_pipeline(
                     title=title_only or "",
                     abstract=abstract_only or "",
                 )
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "running", "progress_pct": 30,
                     "stage": "drafting", "product": product,
                     "started_at": _time.time(),
-                }
+                })
                 async with httpx.AsyncClient(
                     timeout=httpx.Timeout(connect=10.0, read=180.0, write=10.0, pool=10.0),
                 ) as client:
@@ -1113,26 +1263,26 @@ def adjacent_tool_pipeline(
                         client, struct, journal_name or "the target journal",
                         custom_note=custom_note,
                     )
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "done" if res.get("status") == "ok" else "error",
                     "progress_pct": 100,
                     "stage": "done",
                     "product": product,
                     "result_md": res.get("text", ""),
                     "finished_at": _time.time(),
-                }
+                })
 
             elif product in ("anonymity-check", "citation-gap"):
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "running", "progress_pct": 15,
                     "stage": "extracting", "product": product,
                     "started_at": _time.time(),
-                }
+                })
                 struct = papercheck.extract_paper(pdf_bytes)
-                paper_jobs_dict[token] = {
-                    **paper_jobs_dict[token],
+                job.save({
+                    **job.entry,
                     "progress_pct": 50, "stage": "analysing",
-                }
+                })
                 async with httpx.AsyncClient(
                     timeout=httpx.Timeout(connect=10.0, read=300.0, write=10.0, pool=10.0),
                 ) as client:
@@ -1149,7 +1299,7 @@ def adjacent_tool_pipeline(
                                    "(https://purplelink.llc/tools/paper-review/?utm_source=buddy&utm_medium=free-check"
                                    "&utm_content=citation-gap-result) reads the whole manuscript the way a journal "
                                    "reviewer would, from $9.\n")
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "done" if res.get("status") == "ok" else "error",
                     "progress_pct": 100,
                     "stage": "done",
@@ -1158,20 +1308,20 @@ def adjacent_tool_pipeline(
                     "error": "" if res.get("status") == "ok" else "analysis_failed",
                     "raw": res,
                     "finished_at": _time.time(),
-                }
+                })
 
             elif product == "journal-check":
                 # Rule-based only (journals.check_compliance), so no model call and no cost to speak of.
                 from latextools import journals as _journals, upgrades as _upgrades
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "running", "progress_pct": 30,
                     "stage": "extracting", "product": product,
                     "started_at": _time.time(),
-                }
+                })
                 struct = papercheck.extract_paper(pdf_bytes)
                 res = _journals.check_compliance(struct, journal_key)
                 ok = bool(res) and not res.get("error")
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "done" if ok else "error",
                     "progress_pct": 100,
                     "stage": "done",
@@ -1179,19 +1329,19 @@ def adjacent_tool_pipeline(
                     "result_md": _upgrades.compliance_markdown(res) if ok else "",
                     "error": "" if ok else "analysis_failed",
                     "finished_at": _time.time(),
-                }
+                })
 
             elif product == "revision-review":
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "running", "progress_pct": 15,
                     "stage": "extracting", "product": product,
                     "started_at": _time.time(),
-                }
+                })
                 struct = papercheck.extract_paper(pdf_bytes)
-                paper_jobs_dict[token] = {
-                    **paper_jobs_dict[token],
+                job.save({
+                    **job.entry,
                     "progress_pct": 50, "stage": "comparing",
-                }
+                })
                 async with httpx.AsyncClient(
                     timeout=httpx.Timeout(connect=10.0, read=300.0, write=10.0, pool=10.0),
                 ) as client:
@@ -1208,7 +1358,7 @@ def adjacent_tool_pipeline(
                 res_error = res.get("error", "")
                 if res.get("status") == "mismatch" and res_error:
                     res_error = "revision_mismatch:" + res_error
-                paper_jobs_dict[token] = {
+                job.save({
                     "status": "done" if res.get("status") == "ok" else "error",
                     "progress_pct": 100,
                     "stage": "done",
@@ -1216,55 +1366,55 @@ def adjacent_tool_pipeline(
                     "result_md": res.get("markdown", ""),
                     "error": res_error,
                     "finished_at": _time.time(),
-                }
+                })
 
             elif product == "response-review":
                 def _emit(progress) -> None:
-                    paper_jobs_dict[token] = {
+                    job.save({
                         "status": progress.status,
                         "progress_pct": progress.progress_pct,
                         "stage": progress.stage,
                         "product": product,
                         "started_at": progress.started_at,
                         "result_md": progress.result_md if progress.status == "done" else None,
-                    }
+                    })
                 final = await response_review.run_response_review(
                     pdf_bytes, reviewer_comments or "", author_response or "",
                     on_progress=_emit,
                 )
-                paper_jobs_dict[token] = {
+                job.save({
                     **final, "product": product,
-                }
+                })
 
             elif product == "response-draft":
                 def _emit_draft(progress) -> None:
-                    paper_jobs_dict[token] = {
+                    job.save({
                         "status": progress.status,
                         "progress_pct": progress.progress_pct,
                         "stage": progress.stage,
                         "product": product,
                         "started_at": progress.started_at,
                         "result_md": progress.result_md if progress.status == "done" else None,
-                    }
+                    })
                 final = await response_draft.run_response_draft(
                     pdf_bytes, reviewer_comments or "", author_notes or "",
                     revised_pdf_bytes=revised_pdf_bytes or None,
                     on_progress=_emit_draft,
                 )
-                paper_jobs_dict[token] = {
+                job.save({
                     **final, "product": product,
-                }
+                })
 
             elif product == "resume-review":
                 def _emit_resume(progress) -> None:
-                    paper_jobs_dict[token] = {
+                    job.save({
                         "status": progress.status,
                         "progress_pct": progress.progress_pct,
                         "stage": progress.stage,
                         "product": product,
                         "started_at": progress.started_at,
                         "result_md": progress.result_md if progress.status == "done" else None,
-                    }
+                    })
                 # pdf_bytes here holds whatever file the customer uploaded —
                 # PDF or DOCX, both accepted (see core.validate_resume_upload)
                 # — the shared param name is just inherited from the other
@@ -1273,9 +1423,9 @@ def adjacent_tool_pipeline(
                     pdf_bytes, resume_filename or "resume.pdf",
                     on_progress=_emit_resume,
                 )
-                paper_jobs_dict[token] = {
+                job.save({
                     **final, "product": product,
-                }
+                })
 
             elif product in ("prose-review", "prose-review-long"):
                 from latextools import prose_review as _prose
@@ -1283,17 +1433,17 @@ def adjacent_tool_pipeline(
                 _started = _time.time()
 
                 def _emit_prose(done: int, total: int) -> None:
-                    paper_jobs_dict[token] = {
+                    job.save({
                         "status": "running", "stage": "editing", "product": product, "started_at": _started,
                         "progress_pct": 10 + int(80 * done / max(1, total)),
-                    }
+                    })
 
-                paper_jobs_dict[token] = {"status": "running", "stage": "reading", "progress_pct": 5,
-                                          "product": product, "started_at": _started}
+                job.save({"status": "running", "stage": "reading", "progress_pct": 5,
+                                          "product": product, "started_at": _started})
                 res = await _prose.run(pdf_bytes, resume_filename or "manuscript.docx", mode=prose_mode,
                                        max_words=prose_max_words, on_progress=_emit_prose)
                 if res.status == "done":
-                    paper_jobs_dict[token] = {
+                    job.save({
                         "status": "done", "progress_pct": 100, "stage": "done", "product": product,
                         "result_md": res.report_md,
                         "result_files": [{"name": n, "b64": _base64.b64encode(b).decode("ascii")}
@@ -1301,32 +1451,23 @@ def adjacent_tool_pipeline(
                         "prose_scores": {"before": res.before, "after": res.after},
                         "prose_stats": res.stats,
                         "started_at": _started, "finished_at": _time.time(),
-                    }
+                    })
                 else:
-                    paper_jobs_dict[token] = {"status": "error", "error": f"prose_{res.error}", "product": product,
-                                              "finished_at": _time.time()}
+                    job.save({"status": "error", "error": f"prose_{res.error}", "product": product,
+                                              "finished_at": _time.time()})
             else:
-                paper_jobs_dict[token] = {
-                    "status": "error",
-                    "error": f"unknown_product:{product}",
-                    "finished_at": _time.time(),
-                }
-                return
+                job.save({"status": "error", "error": f"unknown_product:{product}"})
 
-            if paper_jobs_dict[token].get("status") == "error":
-                # Every branch above can land on status="error" via a normal
-                # return (analysis_failed, extraction exceptions caught deeper
-                # in paperreview_extras/response_review, etc.) without this
-                # try block itself raising. The token was already consumed,
-                # so reissue here too — mirrors the except-Exception path below.
-                paper_jobs_dict[token] = {
-                    **paper_jobs_dict[token],
-                    "replacement_token": _reissue_token_on_failure(token),
-                }
+            if not job.has_result(job.entry):
+                # Every branch above can fail with a normal return. The token is spent, so it gets the same
+                # replacement and email as a crash.
+                job.fail()
 
-            _write_usage_ledger(token, product, paper_jobs_dict[token].get("status", "unknown"), usage)
+            _write_usage_ledger(token, product, job.entry["status"], usage)
 
-            if deliver_email:
+            if job.entry["status"] == "error":
+                await _send_failure_email(token, job.entry)
+            elif deliver_email:
                 try:
                     async with httpx.AsyncClient(timeout=10.0) as ec:
                         _email_result = await delivery.send_email(
@@ -1348,15 +1489,9 @@ def adjacent_tool_pipeline(
                     logger.exception("adjacent_tool_pipeline delivery email failed for token=%s product=%s", token[:12], product)
         except Exception:
             logger.exception("adjacent_tool_pipeline failed for token=%s product=%s", token[:12], product)
-            replacement_token = _reissue_token_on_failure(token)
-            paper_jobs_dict[token] = {
-                "status": "error",
-                "error": "pipeline_failed",
-                "finished_at": _time.time(),
-                "product": product,
-                "replacement_token": replacement_token,
-            }
+            job.fail({"error": "pipeline_failed"})
             _write_usage_ledger(token, product, "error", usage)
+            await _send_failure_email(token, job.entry)
 
     _asyncio.run(_run())
 
@@ -2831,7 +2966,6 @@ def web():
     import secrets as _secrets_module
     import time as _time_module
 
-    PAPER_TOKEN_TTL_SECONDS = 7 * 24 * 3600   # 7 days to redeem after pay
     # PAPER_JOB_TTL_SECONDS lives at module scope (see top of file) so the
     # scheduled sweep_stale_paper_jobs cron can share the same constant.
 
@@ -4324,6 +4458,10 @@ def web():
         base["consumed_tokens"] = list(consumed)
         base["last_consumed_at"] = _time_module.time()
         paper_tokens_dict[session_id] = base
+        # A job that failed at once can have added its replacement between the read and the write above.
+        replacement = paper_token_claims_dict.get("reissue:" + token)
+        if replacement and replacement not in (base.get("tokens") or []):
+            _reissue_token_on_failure(token)
 
     @api.post("/paper-review/submit")
     async def paper_review_submit(
@@ -4435,6 +4573,24 @@ def web():
             if journal_key and journal_key in _jnl.JOURNAL_SPECS:
                 chosen_journal = journal_key
 
+        # The finished report is emailed as an attachment. It goes to the
+        # address typed on the upload form or, when that is blank, to the
+        # address on the Stripe receipt for this purchase, so every buyer
+        # holds a copy that outlives the 30-minute online window.
+        def _usable_email(addr) -> str:
+            return addr if isinstance(addr, str) and "@" in addr and len(addr) <= 254 else ""
+        # A pack is bought by one person and its tokens are handed to others
+        # (a PI and their students), so a pack token never falls back to the
+        # buyer's address: the uploader's report would reach someone they did
+        # not send it to. Pack uploads are emailed only to an address typed here.
+        _pack_cfg = entry.get("product_cfg") or PAID_PRODUCTS.get(entry.get("product_key", ""), {})
+        # A replacement token (attempt 2 or later) does not turn a single purchase into a pack.
+        _attempts = entry.get("attempts") or {}
+        _is_pack = int(_pack_cfg.get("qty", 1) or 1) > 1 \
+            or sum(1 for t in entry.get("tokens") or [] if int(_attempts.get(t, 1)) == 1) > 1
+        _deliver_to = _usable_email(email.strip() if isinstance(email, str) else "") \
+            or ("" if _is_pack else _usable_email(entry.get("email")))
+
         # Initialise the jobs_dict entry so the UI can poll immediately.
         # Uses the async Modal client (.put.aio / .spawn.aio) — calling the
         # blocking equivalents from inside this async handler silently drops
@@ -4454,6 +4610,8 @@ def web():
             "layer_status": {},
             "tier": tier,
             "product": "paper-review",
+            # Who to tell if the job never finishes. Dropped once it does; the status endpoint never returns it.
+            **({"notify_email": _deliver_to} if _deliver_to else {}),
         })
 
         # Only mark the token consumed once the pipeline has actually been
@@ -4462,21 +4620,6 @@ def web():
         # release the claim so the token is still redeemable and report a
         # 500 instead of silently burning the customer's paid credit on a
         # job that never started.
-        # The finished report is emailed as an attachment. It goes to the
-        # address typed on the upload form or, when that is blank, to the
-        # address on the Stripe receipt for this purchase, so every buyer
-        # holds a copy that outlives the 30-minute online window.
-        def _usable_email(addr) -> str:
-            return addr if isinstance(addr, str) and "@" in addr and len(addr) <= 254 else ""
-        # A pack is bought by one person and its tokens are handed to others
-        # (a PI and their students), so a pack token never falls back to the
-        # buyer's address: the uploader's report would reach someone they did
-        # not send it to. Pack uploads are emailed only to an address typed here.
-        _pack_cfg = entry.get("product_cfg") or PAID_PRODUCTS.get(entry.get("product_key", ""), {})
-        _is_pack = int(_pack_cfg.get("qty", 1) or 1) > 1 or len(entry.get("tokens") or []) > 1
-        _deliver_to = _usable_email(email.strip() if isinstance(email, str) else "") \
-            or ("" if _is_pack else _usable_email(entry.get("email")))
-
         # Lab plan batches: the follow-up links (revision review, response draft) are fixed by the batch's original
         # token, so they are known before the spawn and go into the report email. Only lab entries pass this kwarg.
         _lab_spawn_kw = {}
@@ -4672,6 +4815,11 @@ def web():
             }
             return JSONResponse({k: v for k, v in payload.items() if v is not None or k in ("annotated_pdf_b64",)})
 
+        restart_url = None
+        if status == "error" and entry.get("replacement_token"):
+            _sid, _purchase = _lookup_token(entry["replacement_token"])
+            if isinstance(_purchase, dict):
+                restart_url = _restart_link(_sid, _purchase, entry["replacement_token"]) or None
         return JSONResponse({
             "status": status,
             "progress_pct": entry.get("progress_pct", 0),
@@ -4684,6 +4832,8 @@ def web():
             # token; a fresh, unconsumed token the customer can resubmit
             # with instead of emailing support. See _reissue_token_on_failure.
             "replacement_token": entry.get("replacement_token"),
+            # The page that takes the replacement, for every product (None when no page can).
+            "restart_url": restart_url,
         })
 
     # ------------------------------------------------------------------
@@ -4869,6 +5019,9 @@ def web():
             "status": "queued", "stage": "queued",
             "progress_pct": 0, "started_at": _time_module.time(),
             "product": product, "result_md": None,
+            # For the daily sweep, if the job is killed before it can report its own failure.
+            **({"notify_email": spawn_kwargs["deliver_email"]} if spawn_kwargs.get("deliver_email") else {}),
+            **({"free_check": True} if spawn_kwargs.get("free_check") else {}),
         })
         try:
             await adjacent_tool_pipeline.spawn.aio(token, product, **spawn_kwargs)
@@ -6407,15 +6560,17 @@ def sweep_expired_paper_tokens() -> int:
 
 # Plain function (not a Modal scheduled function): invoked by lifecycle_email_sweep.
 def sweep_stale_paper_jobs() -> int:
-    """Delete paper_jobs_dict entries past their retention window.
+    """Delete results past their retention window and settle jobs that never finished. Returns how many were deleted.
 
-    Delivered jobs (delivered_at set) are purged PAPER_RESULT_GRACE_SECONDS
-    after delivery; everything else is purged PAPER_JOB_TTL_SECONDS after
-    it started. Covers jobs that ended in status == "error", were never
-    polled to completion, or were delivered but never polled again —
-    none of which are cleaned up by the normal /paper-review/status
-    "done" retrieval path. Returns the number of entries purged.
+    - Delivered: deleted PAPER_RESULT_GRACE_SECONDS after the first view.
+    - Finished but never opened: deleted PAPER_JOB_TTL_SECONDS after it started. This runs daily, so the last copy is
+      gone within 48 hours, which is what the privacy page promises.
+    - Failed: deleted PAPER_JOB_TTL_SECONDS after it failed. An unsent failure email is tried again first.
+    - Never finished: a job that is still "running" long after the pipelines' own time limit, or "queued" for a day,
+      was killed before any handler ran. It becomes a failed job: replacement token and one email. A younger job is
+      never touched.
     """
+    import asyncio as _asyncio
     import time as _time
 
     now = _time.time()
@@ -6423,22 +6578,37 @@ def sweep_stale_paper_jobs() -> int:
     for token, entry in list(paper_jobs_dict.items()):
         if not isinstance(entry, dict):
             continue
-        delivered_at = entry.get("delivered_at")
-        if delivered_at is not None:
-            if (now - delivered_at) < PAPER_RESULT_GRACE_SECONDS:
+        status = entry.get("status")
+        started_at, finished_at = entry.get("started_at"), entry.get("finished_at")
+        if entry.get("delivered_at") is not None:
+            if (now - entry["delivered_at"]) < PAPER_RESULT_GRACE_SECONDS:
+                continue
+        elif status == "done":
+            since = started_at or finished_at
+            if since and (now - since) < PAPER_JOB_TTL_SECONDS:
+                continue
+        elif status == "error":
+            if entry.get("failure_email") == "unsent":
+                _asyncio.run(_send_failure_email(token, entry))
+            since = finished_at or started_at
+            if since and (now - since) < PAPER_JOB_TTL_SECONDS:
                 continue
         else:
-            started_at = entry.get("started_at", 0)
-            if not started_at or (now - started_at) < PAPER_JOB_TTL_SECONDS:
+            if not started_at:
+                paper_jobs_dict[token] = {**entry, "started_at": now}
                 continue
-            if entry.get("status") not in ("done", "error"):
-                # A job still "running" a day later was killed (timeout or out of memory) before any handler ran:
-                # the customer polled a spinner, the token is spent and no replacement was issued. Say so once,
-                # here, before the entry goes.
-                logger.error(
-                    "paid job never finished: token=%s status=%s started %.0f h ago; no result, no replacement token",
-                    str(token)[:12], entry.get("status"), (now - started_at) / 3600,
-                )
+            if (now - started_at) < (PAPER_JOB_TTL_SECONDS if status == "queued" else PAPER_JOB_DEAD_SECONDS):
+                continue
+            if paper_jobs_dict.get(token) != entry:
+                continue   # it moved since the list was read, so it is alive
+            failed = _fail_job(token, {**entry, "error": "pipeline_failed"})
+            logger.error(
+                "paid job never finished: token=%s status=%s started %.0f h ago; replacement token %s",
+                str(token)[:12], status, (now - started_at) / 3600,
+                "issued" if failed.get("replacement_token") else "NOT issued",
+            )
+            _asyncio.run(_send_failure_email(token, failed))
+            continue
         try:
             del paper_jobs_dict[token]
         except Exception:
