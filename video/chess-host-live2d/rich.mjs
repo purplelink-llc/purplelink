@@ -167,7 +167,7 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
     if ((c.g === "!" || c.g === "!!") && taken.some((x) => x.g === c.g)) continue;
     if (taken.some((x) => Math.abs(x.t0 - c.t0) < P.glyphGap)) continue;
     const nextT = board.find((b) => b.t > c.t0 + 0.01)?.t ?? end;
-    out.glyphs.push({ glyph: c.g, sq: c.sq, ply: c.ply, t0: c.t0, t1: Math.max(c.t0 + P.glyphHold, Math.min(nextT, c.t0 + P.glyphHoldMax)) });
+    out.glyphs.push({ glyph: c.g, sq: c.sq, from: plies[c.ply]?.move?.from ?? null, ply: c.ply, t0: c.t0, t1: Math.max(c.t0 + P.glyphHold, Math.min(nextT, c.t0 + P.glyphHoldMax)) });
     taken.push(c); n++;
   }
   // a faint arrow never shares the board with a glyph beyond the first one

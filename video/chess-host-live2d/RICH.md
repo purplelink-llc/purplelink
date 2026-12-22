@@ -40,8 +40,9 @@ reward glyph on 19 of 21: looser than the panel's "about half", because a daily 
 winning move; `!!` (a real sacrifice) is the rarer hit.
 
 Badge: 64 px circle (3 px dark ring), glyph 30-36 px heavy, dark text on the glyph colour: `!!` #3fb8af, `!` #7fb88a,
-`?!` #e6c75a, `?` #e8893c, `??` #e05a4f. Sits on the destination square's top-right corner (top-left on the right-hand
-file). Pops 0 -> 1.15 over 5 frames, -> 1.0 over 3, holds at least 1.5 s (until the next move, at most 3 s), fades over 6 frames.
+`?!` #e6c75a, `?` #e8893c, `??` #e05a4f. Sits on the destination square's top corner away from the arrow (top-right when
+the arrow comes straight up or down; always inward on the edge files). On the top row it sits 14 px further out, beside the
+piece, because there is no room above the square. Pops 0 -> 1.15 over 5 frames, -> 1.0 over 3, holds at least 1.5 s (until the next move, at most 3 s), fades over 6 frames.
 
 **Frame-0 stamp:** the opponent's setup move as a faint red arrow (#e05a4f, 0.6) with its glyph, shown in the same windows
 as the hook card (from frame 0 to the end of the hook, and again from the close to the last frame), so the loop frames
@@ -56,7 +57,14 @@ still match. It is drawn without a pop at frame 0.
   the selected piece for 0.25 s. Slide: key move 0.9 s, other solver moves 0.6 s, defender replies 0.45 s (no ring).
   The piece lifts 5% mid-slide; a captured piece fades between 50% and 70% of the slide. The move click lands with the piece.
 
+Special moves are drawn as played, in the game line and in the variation: castling slides the king and the rook together; a
+pawn stays a pawn until it lands, then becomes the piece it promoted to (underpromotion included); an en passant capture
+fades the pawn beside the destination square, not on it. The label and the readout name the promotion actually played.
+
 ## Arrows
+
+Arrows are drawn above the square tints and **below the pieces**, so an arrow never hides the piece that is moving or the
+one it points at.
 
 - Best arrow (the script's arrow): gold #d9a441 at 0.95, shaft 0.15 square (14.6 px), 3 px dark outline. Draws on tail to
   head over 0.3 s, then one width pulse (+35%) over 0.6 s.

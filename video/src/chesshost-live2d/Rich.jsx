@@ -72,9 +72,12 @@ export function RichBoard({ track, t, cur, size, flip, glow }) {
     arrows.push(<Arrow key={i} p={at(a.from)} q={at(a.to)} sq={sq} color={best ? C.mark : C.good} alpha={best ? 0.95 : 0.55} width={sq * (best ? 0.15 : 0.09) * (best ? 1 + 0.35 * Math.sin(Math.PI * pu) : 1)} draw={d} />);
   }
   const badges = [];
-  const badgeAt = (n) => { const p = at(n), right = dc(FILES.indexOf(n[0])) < 7; return { x: p.x + (right ? 1 : -1) * (sq / 2 - 6), y: Math.max(36, p.y - sq / 2 + 6) }; }; // in the corner, so the piece stays readable
-  if (R.stamp) for (const [w0, w1] of R.stamp.windows) { const k = pop(t, w0, w1, fps, w0 === 0); if (k) { const b = badgeAt(R.stamp.to); badges.push(<Badge key={`s${w0}`} {...b} glyph={R.stamp.glyph} k={k} />); } }
-  for (const [i, g] of R.glyphs.entries()) { const k = pop(t, g.t0, g.t1, fps); if (k) { const b = badgeAt(g.sq); badges.push(<Badge key={i} {...b} glyph={g.glyph} k={k} />); } }
+  // in the top corner on the side away from the arrow, so the piece and the arrow both stay readable; on the top row it cannot sit above the
+  // square, so it sits further out to the side instead
+  const badgeAt = (n, from) => { const p = at(n), col = dc(FILES.indexOf(n[0])), top = p.y < sq, right = col === 0 || (col < 7 && !(from && at(from).x > p.x));
+    return { x: p.x + (right ? 1 : -1) * (sq / 2 + (top ? 8 : -6)), y: Math.max(36, p.y - sq / 2 + 6) }; };
+  if (R.stamp) for (const [w0, w1] of R.stamp.windows) { const k = pop(t, w0, w1, fps, w0 === 0); if (k) { const b = badgeAt(R.stamp.to, R.stamp.from); badges.push(<Badge key={`s${w0}`} {...b} glyph={R.stamp.glyph} k={k} />); } }
+  for (const [i, g] of R.glyphs.entries()) { const k = pop(t, g.t0, g.t1, fps); if (k) { const b = badgeAt(g.sq, g.from); badges.push(<Badge key={i} {...b} glyph={g.glyph} k={k} />); } }
 
   // zoom: 1.0 -> s -> 1.0, centred on the arrow, clamped so no board edge enters the window
   let k = 1, tx = 0, ty = 0, zf = 0;
