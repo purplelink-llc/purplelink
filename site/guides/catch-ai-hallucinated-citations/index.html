@@ -30,7 +30,7 @@
           "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-07-14",
-          "dateModified": "2026-12-21",
+          "dateModified": "2026-12-22",
           "image": "https://purplelink.llc/assets/og/purplelink-card.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/catch-ai-hallucinated-citations/"
         },
@@ -103,7 +103,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">How to catch AI-hallucinated citations in your bibliography</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> &middot; <time datetime="2026-07-14">July 14, 2026</time> &middot; updated <time datetime="2026-12-21">December 21, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> &middot; <time datetime="2026-07-14">July 14, 2026</time> &middot; updated <time datetime="2026-12-22">December 22, 2026</time></p>
         <p class="post-lede">AI writing assistants invent references that are formatted perfectly and read convincingly but point to papers that were never written. This guide shows what a hallucinated citation looks like and compares the ways to catch one before a reviewer, an editor, or your reputation does.</p>
       </div>
 
@@ -188,7 +188,7 @@
         <p>My own <a href="/tools/bib-validator/">BibTeX Validator</a> is in this category. Paste or upload a <code>.bib</code> file, and it checks each entry against scholarly databases and flags the ones that look wrong, in one pass, with nothing stored. Every tool in this class has the same limitation: an automated pass is a filter, not a verdict. It narrows dozens of references down to the few worth a human look. It cannot certify that a reference is genuine. It can only report that it found, or failed to find, a matching record. Treat any validator, mine included, as the first pass, and confirm the flagged entries by opening the source yourself.</p>
 
         <h2>What my validator caught and missed</h2>
-        <p>The validator flagged seven of eight altered citations in a test on December 21, 2026, and it raised false alarms on real ones. The test used two files with the DOI, Crossref, and Semantic Scholar checks on. One held eight altered entries modelled on the patterns above. The other held eight real, well-known papers. Each file took about 40 seconds.</p>
+        <p>The validator flagged seven of eight altered citations in a test on December 21, 2026, and it raised false alarms on real ones. The test used two files with the DOI, Crossref, and Semantic Scholar checks on. One held eight altered entries modelled on the patterns above. The other held eight real, well-known papers. Each file took about 40 seconds. The table shows the December 21 results, and the results of a December 22 rerun follow it.</p>
         <div class="u-scroll-x">
         <table class="u-table-wide">
           <thead>
@@ -207,7 +207,9 @@
         </table>
         </div>
         <p>The miss is the confident near-match. The entry was titled "Deep Residual Learning for Image Segmentation" and listed the real authors. The real paper ends in "Image Recognition." One changed word left the title 90% similar, and the validator passes a title at 85%. No automatic threshold solves this, because a real title with a typo scores about the same.</p>
-        <p>Four of the eight real entries were flagged. Two were errors, on the XGBoost paper (30%) and the Optuna paper (18%). Crossref stores those titles without their subtitles, so the full title scored low even though the DOI and the authors were correct. The altered-subtitle entry in the table was also XGBoost, so its error says little about the alteration. The other two were warnings, on "Prospect Theory" and "Attention Is All You Need," because the search matched a different record of the same work.</p>
+        <p>Four of the eight real entries were flagged in that first test. Two were errors, on the XGBoost paper (30%) and the Optuna paper (18%). Crossref stores those subtitles in a separate field, and the validator compared the full title with the main title alone. The altered-subtitle entry in the table was also XGBoost, so its 27% came from the same mistake. The other two were warnings, on "Prospect Theory" and "Attention Is All You Need," because the search matched a different record of the same work.</p>
+        <p>On December 22, 2026, I changed the validator to compare the full title with the title and subtitle together, and I ran both files twice. XGBoost and Optuna passed both times with a title match of 100%. The altered subtitle was still an error, because its title match rose only to 77% on Crossref and Semantic Scholar returned a different paper at 38%. Three of the eight real entries were still flagged, and two of those were the same warnings as before. The third was a new error on "Deep learning," which matched Crossref at 100% while the Semantic Scholar search returned a different paper.</p>
+        <p>The near-match entry gave a different result in each rerun. It passed in the first, when Semantic Scholar gave no answer for it, and it was an error in the second, when Semantic Scholar returned a different paper at 32%. Therefore, the same file can produce different flags on different runs.</p>
         <p>Two lessons follow for your own list. First, a flag is a reason to open the source, and some flagged entries will be real. Second, a pass is weaker evidence when the entry has no DOI, because the tool is then matching on similar words. This was a small test on 16 entries, so it shows how the tool behaves and does not give an error rate.</p>
 
         <h2>A workflow that actually gets done</h2>

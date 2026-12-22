@@ -78,7 +78,7 @@
           "publisher": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/", "logo": { "@type": "ImageObject", "url": "https://purplelink.llc/assets/purplelink-logo.png" } },
           "mainEntityOfPage": "https://purplelink.llc/guides/fix-bibtex-errors/",
           "datePublished": "2026-05-28",
-          "dateModified": "2026-12-21",
+          "dateModified": "2026-12-22",
           "image": "https://purplelink.llc/assets/og/tools-launch.png"
         },
         {
@@ -134,7 +134,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">How to fix common BibTeX errors</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-05-28">May 28, 2026</time> · updated <time datetime="2026-12-21">December 21, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-05-28">May 28, 2026</time> · updated <time datetime="2026-12-22">December 22, 2026</time></p>
         <p class="post-lede">BibTeX error messages are cryptic, which makes them slow to debug. This guide lists the most common causes and how to fix each one.</p>
       </div>
 
@@ -239,7 +239,7 @@ I'm skipping whatever remains of this entry</code></pre>
 
         <h2>8. The title doesn't match a real paper</h2>
         <p>This error is new in the LLM (large language model) era. A typical hallucinated citation has plausible authors, a plausible journal name, and a plausible year, but the title does not correspond to any paper in CrossRef or Semantic Scholar. The validator's CrossRef and Semantic Scholar checks compare your title against the matched paper's title and report a similarity score.</p>
-        <p>A low score is a reason to look, and a real paper can score low too. In a test on December 21, 2026, the XGBoost paper scored 30% because CrossRef stores its title as "XGBoost" without the subtitle. Open the DOI, then paste the title into Google Scholar. If neither turns up the paper, replace the citation before submission. The guide to <a href="/guides/catch-ai-hallucinated-citations/">catching AI-hallucinated citations</a> has the full test.</p>
+        <p>A low score is a reason to look, and a real paper can score low too. In a test on December 22, 2026, "Deep learning" by LeCun, Bengio, and Hinton matched CrossRef at 100% but Semantic Scholar at 26%, because the Semantic Scholar search returned a different paper. Open the DOI, then paste the title into Google Scholar. If neither turns up the paper, replace the citation before submission. The guide to <a href="/guides/catch-ai-hallucinated-citations/">catching AI-hallucinated citations</a> has the full test.</p>
 
         <h2>When nothing else works</h2>
         <p>If you have been through this list and the build still will not finish, use this debugging strategy.</p>
