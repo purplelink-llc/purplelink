@@ -2720,6 +2720,41 @@ def _names_an_author(raw: str, item: dict) -> bool:
         for a in item.get("author") or []))
 
 
+def _title_in(raw: str, title: str) -> Optional[tuple[str, str]]:
+    """Where *title* stands in *raw* as a unit, with nothing but punctuation next to it, however the PDF broke it up:
+    (the text after it, that text in _plain_chars form). None when it is not there."""
+    want = _plain_chars(title)
+    flat, where = "", []
+    for i, ch in enumerate(raw):
+        kept = _plain_chars(ch)
+        flat += kept
+        where += [i] * len(kept)
+    at = flat.find(want) if want else -1
+    while at >= 0:
+        before = raw[:where[at]].rstrip()
+        after = raw[where[at + len(want) - 1] + 1:].lstrip()
+        if not before[-1:].isalnum() and not after[:1].isalpha():
+            return after, flat[at + len(want):]
+        at = flat.find(want, at + 1)
+    return None
+
+
+def _other_subtitle(item: dict, after: str, after_plain: str) -> bool:
+    """The reference puts a subtitle after the title (see _title_in) and it is not the one on the CrossRef record.
+    False when the record has no separate subtitle: then there is nothing to compare with."""
+    title, full = _crossref_title(item)
+    if full == title or not re.match(r"[^\w:]*:", after):
+        return False
+    subtitle = _plain_chars(item["subtitle"][0])
+    return title_similarity(after_plain[:len(subtitle)], subtitle) < THRESHOLD_OK
+
+
+def gives_other_subtitle(raw: str, item: dict) -> bool:
+    """Whether the reference *raw* names the CrossRef record's title with a different subtitle."""
+    found = _title_in(raw, _crossref_title(item)[0])
+    return found is not None and _other_subtitle(item, *found)
+
+
 def _names_this_work(raw: str, item: dict) -> bool:
     """Whether a CrossRef search hit is the work the reference *raw* names.
 
@@ -2727,28 +2762,12 @@ def _names_this_work(raw: str, item: dict) -> bool:
     (nothing but punctuation next to it, which rules out a venue or a longer title) and one of its authors is named
     there. A title of one or two words needs the same year as well. If the record has a separate subtitle and the
     reference puts one after the title, the two must agree."""
-    title, full = _crossref_title(item)
-    want = _plain_chars(title)
-    if len(want) < 4:
+    title = _crossref_title(item)[0]
+    if len(_plain_chars(title)) < 4:
         return False
-    flat, where = "", []
-    for i, ch in enumerate(raw):
-        kept = _plain_chars(ch)
-        flat += kept
-        where += [i] * len(kept)
-    at = flat.find(want)
-    while at >= 0:
-        before = raw[:where[at]].rstrip()
-        after = raw[where[at + len(want) - 1] + 1:].lstrip()
-        if not before[-1:].isalnum() and not after[:1].isalpha():
-            break
-        at = flat.find(want, at + 1)
-    if at < 0:
+    found = _title_in(raw, title)
+    if found is None or _other_subtitle(item, *found):
         return False
-    if full != title and re.match(r"[^\w:]*:", after):
-        subtitle = _plain_chars(item["subtitle"][0])
-        if title_similarity(flat[at + len(want):][:len(subtitle)], subtitle) < THRESHOLD_OK:
-            return False
     if not _names_an_author(raw, item):
         return False
     if len(title.split()) >= 3:

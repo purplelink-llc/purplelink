@@ -14,6 +14,7 @@ Retraction Checker's retractionOf() in site/tools/retraction-check/.
 from __future__ import annotations
 
 import asyncio
+import html
 import re
 from dataclasses import dataclass, field
 from urllib.parse import quote
@@ -347,6 +348,7 @@ class Candidate:
     retraction: dict | None = None
     score: float = 0.0
     subtitle: str = ""     # Crossref's separate subtitle field
+    other_venues: list[str] = field(default_factory=list)   # e.g. "Computer Vision – ECCV 2014" after the series
 
 
 def _crossref_author(a: dict) -> str:
@@ -367,6 +369,7 @@ def candidate_from_crossref(item: dict) -> Candidate:
         venue=_safe(ct[0] if ct else "", 200),
         retraction=retraction_status(item),
         subtitle=_safe((item.get("subtitle") or [""])[0]),
+        other_venues=[_safe(v, 200) for v in ct[1:4]],
     )
 
 
@@ -398,6 +401,85 @@ def author_overlap(cited: str, found: list[str]) -> float:
     return len(cited_lasts & found_lasts) / len(cited_lasts)
 
 
+# Words a venue name may carry or drop without becoming another venue. "Journal", "Transactions", "Workshop" and
+# "Findings" are not here: they tell venues apart (KDD and the ACM Transactions on Knowledge Discovery from Data).
+_VENUE_FILLER = set(
+    "a an and as at for from in of on the to proceedings proc conference conf international int intl annual biennial "
+    "meeting symposium joint acm ieee cvf usenix "
+    "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth "
+    "sixteenth seventeenth eighteenth nineteenth twentieth thirtieth fortieth fiftieth "
+    "twenty thirty forty fifty sixty seventy eighty ninety".split())
+_VENUE_NUMBER = re.compile(r"\d+(?:st|nd|rd|th)?", re.I)
+# Short names that are not the initials of the full one.
+_VENUE_ALIASES = {
+    "kdd": ["knowledge", "discovery", "data", "mining"],
+    "sigkdd": ["knowledge", "discovery", "data", "mining"],
+    "sigmod": ["management", "data"],
+    "aistats": ["artificial", "intelligence", "statistics"],
+    "naacl": ["north", "american", "chapter", "association", "computational", "linguistics"],
+    "eacl": ["european", "chapter", "association", "computational", "linguistics"],
+    "neurips": ["neural", "information", "processing", "systems"],
+    "nips": ["neural", "information", "processing", "systems"],
+}
+
+
+def _venue_words(name: str) -> list[str]:
+    name = re.sub(r"\b([A-Z])\s*\\?&\s*([A-Z])\b", r"\1\2", html.unescape(name))   # S&P
+    return re.findall(r"[^\W_]+", name)
+
+
+def _is_venue_filler(word: str) -> bool:
+    return word.lower() in _VENUE_FILLER or bool(_VENUE_NUMBER.fullmatch(word))
+
+
+def _venue_abbreviation(name: str) -> str:
+    """"kdd" for "KDD", "Proceedings of KDD 2016" and "KDD'16"; "" when more than one telling word is left."""
+    left = [w for w in _venue_words(name) if not _is_venue_filler(w)]
+    if len(left) != 1:
+        return ""
+    short = re.sub(r"\d+$", "", left[0]).lower()
+    return short if 2 <= len(short) <= 10 else ""
+
+
+def _abbreviates(short: str, name: str) -> bool:
+    """Whether *short* stands in the venue *name*, is a known short name for it, or is spelled by its initials.
+
+    Every telling word must be spelled, in order, so ICML is not accepted for the International Conference on Machine
+    Learning and Applications, nor KDD for the Pacific-Asia conference on the same subject. Filler words may be
+    spelled or skipped, and a word in capitals may give all its letters (MISQ, MIS Quarterly)."""
+    if short in (w.lower() for w in _venue_words(name)):
+        return True
+    words = _venue_words(re.split(r"[(:]", name, maxsplit=1)[0])   # without ": Human Language Technologies, Volume 1"
+    filler = [_is_venue_filler(w) or w.lower() == "aaai" or (w.isupper() and w.startswith("SIG")) for w in words]
+    telling = [w.lower() for w, skip in zip(words, filler) if not skip]
+    if not telling:
+        return False
+    # "Advances in" opens the NeurIPS volumes, but "Advances in Knowledge Discovery and Data Mining" is PAKDD.
+    if short in ("neurips", "nips") and telling[0] == "advances":
+        telling = telling[1:]
+    if _VENUE_ALIASES.get(short) == telling:
+        return True
+    if len(short) < 3:
+        return False
+    reached = {0}   # how many letters of *short* the words so far can spell
+    for word, skip in zip(words, filler):
+        low = word.lower()
+        spelled = {i + 1 for i in reached if short[i:i + 1] == low[0]}
+        if word.isupper():
+            spelled |= {i + len(low) for i in reached if short.startswith(low, i)}
+        reached = spelled | reached if skip else spelled
+    return len(short) in reached
+
+
+def same_venue(cited: str, found: str) -> bool:
+    """False only when both venues are named and neither wording nor abbreviation connects them."""
+    a, b = _tokens(cited), _tokens(found)
+    if not a or not b or a <= b or b <= a or len(a & b) / len(a | b) >= 0.3:
+        return True
+    return any(short and _abbreviates(short, name)
+               for short, name in ((_venue_abbreviation(cited), found), (_venue_abbreviation(found), cited)))
+
+
 def find_mismatches(ref: Reference, c: Candidate) -> list[dict]:
     out: list[dict] = []
     try:
@@ -416,8 +498,7 @@ def find_mismatches(ref: Reference, c: Candidate) -> list[dict]:
             if first and first not in normalize_title(ref.raw).replace(" ", "") and first not in normalize_title(ref.raw):
                 out.append({"field": "authors", "cited": ref.authors[:200] or "(not found in reference)", "found": "; ".join(c.authors[:6])})
     if ref.from_bibtex and ref.venue and c.venue:
-        a, b = _tokens(ref.venue), _tokens(c.venue)
-        if a and b and len(a & b) / len(a | b) < 0.3 and not (a <= b or b <= a):
+        if not any(same_venue(ref.venue, v) for v in [c.venue, *c.other_venues]):
             out.append({"field": "venue", "cited": ref.venue[:150], "found": c.venue[:150]})
     return out
 
