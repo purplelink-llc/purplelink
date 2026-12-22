@@ -99,6 +99,9 @@ class EntryResult:
     s2_title: str | None = None
     s2_year: int | None = None
     s2_authors: list[str] | None = None
+    # True when the S2 search hit was dropped because CrossRef had already confirmed the entry by its own DOI
+    # (see discard_poor_s2_hits). The s2_* fields are then None.
+    s2_set_aside: bool = False
 
     # Best author-similarity score (0..1) computed from whichever of
     # CrossRef / S2 returned an author list. None if no author check ran.
@@ -162,6 +165,7 @@ class EntryResult:
             "s2_title": self.s2_title,
             "s2_year": self.s2_year,
             "s2_authors": self.s2_authors,
+            "s2_set_aside": self.s2_set_aside,
             "author_match": self.author_match,
             "year_mismatch": year_mismatch(self),
             "overall": self.overall(),
@@ -505,6 +509,36 @@ def match_title(cited: str, found: str, found_subtitle: str = "", *, cited_autho
     return score, title, False
 
 
+def confirmed_by_own_doi(r: EntryResult) -> bool:
+    """CrossRef's record carries the entry's own DOI, and its full title and authors match.
+
+    The CrossRef check is a title search, so the DOIs are compared: a borrowed DOI finds another record. A main-title-only
+    match does not count, because it leaves the cited subtitle unverified.
+    """
+    return bool(
+        r.doi
+        and r.doi.lower() == (r.crossref_doi or "").lower()
+        and r.crossref_confidence is not None
+        and r.crossref_confidence >= THRESHOLD_OK
+        and not r.crossref_title_is_main_only
+        and author_similarity(r.author, r.crossref_authors) >= MAIN_TITLE_MIN_AUTHORS
+    )
+
+
+def discard_poor_s2_hits(results: list[EntryResult]) -> None:
+    """Treat a poor Semantic Scholar hit as "no match" on entries already confirmed by their own DOI.
+
+    S2 has no record for some DOIs ("Deep learning", 10.1038/nature14539), and its title search then returned an
+    nnU-Net paper, which made a correct entry an error (2026-12-22). The hit's year and authors belong to that other
+    paper, so every S2 field is cleared. Run this after both checks have finished.
+    """
+    for r in results:
+        if r.s2_confidence is None or r.s2_confidence >= THRESHOLD_OK or not confirmed_by_own_doi(r):
+            continue
+        r.s2_confidence = r.s2_title = r.s2_year = r.s2_authors = None
+        r.s2_set_aside = True
+
+
 def summarize(results: list[EntryResult]) -> dict:
     counts: dict[str, int] = {"ok": 0, "warning": 0, "error": 0, "total": len(results)}
     for r in results:
@@ -705,6 +739,9 @@ def _entry_comment(r: EntryResult) -> str:
         if r.crossref_title and r.crossref_confidence < THRESHOLD_OK:
             short = r.crossref_title[:60]
             parts.append(f'  found: "{short}"')
+
+    if r.s2_set_aside:
+        parts.append("S2: no matching record")
 
     if r.s2_confidence is not None:
         pct = int(r.s2_confidence * 100)
