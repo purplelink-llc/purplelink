@@ -36,6 +36,12 @@ class HostName(unittest.TestCase):
             for s in strings(ast.parse(f.read_text())):
                 self.assertIsNone(OLD.search(s), f"{f.name}: {s[:80]!r}")
 
+    def test_no_site_page_uses_the_old_name(self):
+        pages = list((ROOT / "site").rglob("*.html"))
+        self.assertGreater(len(pages), 100)
+        for f in pages:
+            self.assertIsNone(OLD.search(f.read_text(encoding="utf-8", errors="replace")), str(f.relative_to(ROOT)))
+
     def test_daily_captions_say_who_amy_is_once(self):
         for name in ("post_daily.py", "tiktok_daily.py"):
             t = tail(name)
