@@ -128,6 +128,16 @@ export function entitledParts(product, metadata) {
 }
 
 /**
+ * The same parts as product keys a buyer already owns. Vitae is the part "vitae-plus" (shipped keys and Stripe metadata
+ * use that slug) but is sold as the product "vitae", so a list with the part also gets the product. Use this for "do
+ * they own it already" checks; licence delivery keeps reading entitledParts.
+ */
+export function ownedProducts(parts) {
+  const owned = Array.isArray(parts) || parts instanceof Set ? [...parts] : [];
+  return owned.includes("vitae-plus") ? [...owned, "vitae"] : owned;
+}
+
+/**
  * The parts that can be added to a single-app purchase at checkout (netlify/lib/addons.mjs): every part except the
  * lifetime Vitae key. Lenscrib is not a part, so it is never one.
  */
