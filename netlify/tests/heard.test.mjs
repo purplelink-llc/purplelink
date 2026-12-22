@@ -70,6 +70,6 @@ test("every one-time product's thank-you page asks the question, except photogra
   assert.ok(paths.size > 20);
   const never = ["/photography/license/success/", "/sheets/live/setup/"]; // never asked: licenses and subscriptions
   const missing = [...paths].filter((p) => !never.includes(p)
-    && !readFileSync(new URL(`../../site${p}index.html`, import.meta.url), "utf8").includes('src="/heard.js"'));
+    && !readFileSync(new URL(`../../site${p}index.html`, import.meta.url), "utf8").match(/src="\/heard\.js(\?v=[^"]*)?"/)); // CI stamps ?v= before the tests
   assert.deepEqual(missing, []);
 });
