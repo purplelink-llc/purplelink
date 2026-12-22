@@ -6,6 +6,7 @@
     ["Search engine", "search"],
     ["AI assistant (ChatGPT and others)", "ai"],
     ["Reddit", "reddit"],
+    ["LinkedIn", "linkedin"],
     ["YouTube", "youtube"],
     ["MacUpdate", "macupdate"],
     ["A directory or app list", "directory"],
