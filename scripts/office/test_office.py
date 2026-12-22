@@ -3215,10 +3215,155 @@ class DrainTests(Base):
             o.draining["t"] -= office.DRAIN_MAX + 1
             o.drain_tick()
             self.assertEqual(len(self.exits), 1)
-            self.assertEqual(list(w.inbox)[0], "SLOW long job")       # Ben's task runs again first
+            saved = json.loads((o.home / "state.json").read_text())["workers"]["alpha"]
+            self.assertEqual(saved["inbox"], ["SLOW long job"])       # Ben's task runs again first after the restart
             self.assertTrue(wait(lambda: not w.running, 6))           # its process was stopped
         finally:
             os.environ.pop("FAKE_SLOW")
+
+
+class LostTaskTests(Base):
+    """2026-12-21: work that was dropped, run twice or merged into the wrong report when a run ended early."""
+
+    def setUp(self):
+        super().setUp()
+        self._env = {k: os.environ.get(k) for k in ("FAKE_SLOW", "FAKE_AUTH")}
+
+    def tearDown(self):
+        for k, v in self._env.items():
+            os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+        super().tearDown()
+
+    def running(self, task, **kw):
+        os.environ["FAKE_SLOW"] = "5"
+        self.o.assign("alpha", "SLOW " + task, **kw)
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.running and w.inited))
+        return w
+
+    def saved_inbox(self):
+        self.o.save()
+        return json.loads((self.o.home / "state.json").read_text())["workers"]["alpha"]["inbox"]
+
+    def approved(self):
+        root, _ = self.o.lin.start(None, "ben", "alpha", "the first task")
+        return root, {"text": "SLOW approved work", "origin": "proposal", "root": root, "pid": "p1"}
+
+    def test_an_approved_proposal_survives_a_crash(self):
+        root, entry = self.approved()
+        w = self.running("approved work", origin="proposal", root=root, pid="p1")
+        self.o.schedule = lambda: None                       # look at the inbox before the next start
+        w.proc.kill()
+        self.assertTrue(wait(lambda: not w.running and w.task is None))
+        self.assertEqual(list(w.inbox), [entry])
+
+    def test_an_approved_proposal_survives_a_restart(self):
+        root, entry = self.approved()
+        self.running("approved work", origin="proposal", root=root, pid="p1")
+        self.assertEqual(self.saved_inbox(), [entry])
+        again = office.Office(office.load_roles(roles_dir()), home=self.o.home)
+        self.assertEqual(list(again.workers["alpha"].inbox), [entry])
+
+    def test_an_approved_proposal_waits_out_a_spent_plan(self):
+        root, _ = self.approved()
+        w = self.o.workers["alpha"]
+        self.o.assign("alpha", "USAGELIMIT approved", origin="proposal", root=root, pid="p1")
+        self.assertTrue(wait(lambda: self.o.out_of_usage and not w.running))
+        self.assertEqual(list(w.inbox), [{"text": "USAGELIMIT approved", "origin": "proposal", "root": root, "pid": "p1"}])
+
+    def test_a_run_stopped_for_billing_keeps_its_task(self):
+        w = self.running("long job")
+        self.o.schedule = lambda: None
+        self.o._handle(w, w.proc, {"type": "system", "subtype": "init", "apiKeySource": "user"})
+        self.assertTrue(wait(lambda: not w.running and w.task is None))
+        self.assertEqual((w.held_why, list(w.inbox)), ("not-plan", ["SLOW long job"]))
+
+    def test_a_start_that_fails_keeps_the_chain_and_the_turn(self):
+        root, entry = self.approved()
+        w = self.o.workers["alpha"]
+        w.role["cwd"] = str(TMP / "no-such-folder")
+        self.o.assign("alpha", entry["text"], origin="proposal", root=root, pid="p1")
+        self.assertEqual(list(w.inbox), [entry])
+        self.assertIn("alpha", self.o.order)                 # still in line, so it runs once the folder is back
+
+    def test_a_forced_restart_saves_bens_task_once(self):
+        w = self.running("long job")
+        self.o.exit_fn = lambda: None
+        self.o.draining = {"t": time.time() - office.DRAIN_MAX - 1, "to": "b" * 9}
+        inboxes, save = [], self.o.save
+        def spy():
+            save()
+            inboxes.append(json.loads((self.o.home / "state.json").read_text())["workers"]["alpha"]["inbox"])
+        self.o.save = spy
+        self.o.drain_tick()
+        self.assertEqual(inboxes[0], ["SLOW long job"])
+        self.assertTrue(wait(lambda: not w.running and w.task is None))
+        self.assertEqual(list(w.inbox), ["SLOW long job"])
+
+    def test_a_cut_short_task_comes_before_later_ones(self):
+        self.running("first")
+        self.o.assign("alpha", "second")
+        self.assertEqual(self.saved_inbox(), ["SLOW first", "second"])
+
+    def asking(self):
+        """alpha has reported a task with a bare NEEDS BEN and is working on the office's one follow-up."""
+        os.environ["FAKE_SLOW"] = "5"
+        fix, office.ASK_FIX = office.ASK_FIX, "SLOW " + office.ASK_FIX
+        self.addCleanup(setattr, office, "ASK_FIX", fix)
+        self.o.assign("alpha", "SAY[half done.\\nNEEDS BEN: which colour?]SAY")
+        w = self.o.workers["alpha"]
+        self.assertTrue(wait(lambda: w.ask_fixing))
+        return w
+
+    def test_a_reported_task_is_not_run_again_when_the_follow_up_dies(self):
+        w = self.asking()
+        self.assertEqual(self.saved_inbox(), [])             # a restart now would not repeat it either
+        w.proc.kill()
+        self.assertTrue(wait(lambda: not w.running and w.task is None))
+        time.sleep(0.3)
+        self.assertEqual((w.runs, list(w.inbox), w.ask_fixing), (1, [], False))
+        self.assertEqual(w.waiting_ben, "which colour?")     # the question is still open
+        self.o.assign("alpha", "SAY[the next report]SAY")
+        self.assertTrue(wait(lambda: w.runs == 2 and not w.running))
+        self.assertEqual(w.last_result["text"], "the next report")     # not swallowed as the follow-up
+
+    def test_a_follow_up_after_ben_answered_leaves_other_reports_alone(self):
+        w = self.asking()
+        other = {"id": "other", "role": "alpha", "text": "another report", "needs_ben": None}
+        self.o.done.append(other)
+        w.waiting_ben = w.recommend = w.ask_ctx = w.ask_kind = None    # what assign() does when Ben answers
+        self.o._ask_fixed(w, "RECOMMEND: blue\nWHY: it matches", {})
+        self.assertEqual(other["text"], "another report")
+        self.assertIsNone(w.recommend)
+        asked = next(d for d in self.o.done if d.get("needs_ben") == "which colour?")
+        self.assertEqual(asked["recommend"], "blue")
+
+    def test_an_unreadable_state_file_is_kept(self):
+        self.o.save()
+        (self.o.home / "state.json").write_text('{"workers": {"alpha": ')
+        again = office.Office(office.load_roles(roles_dir()), home=self.o.home)
+        again.save()
+        kept = list(self.o.home.glob("state.unreadable-*.json"))
+        self.assertEqual([k.read_text() for k in kept], ['{"workers": {"alpha": '])
+        self.assertIn("state-unreadable", (self.o.home / "log.jsonl").read_text())
+
+    def test_unreadable_grants_are_kept_and_nothing_is_granted_meanwhile(self):
+        g = {"alpha": {"add": [], "remove": [], "denied": ["Bash(rm:*)"], "ask_only": ["Bash(jq:*)"]}}
+        self.o._save_grants(g)
+        path = self.o.home / "grants.json"
+        path.write_text("{broken")
+        self.assertEqual(self.o._grants(), g)                # the last good copy
+        self.o._save_grants({**g, "beta": {"add": [], "remove": []}})
+        self.assertEqual(json.loads(path.read_text())["alpha"], g["alpha"])
+        self.assertEqual([k.read_text() for k in self.o.home.glob("grants.unreadable-*.json")], ["{broken"])
+        path.write_text("{broken")
+        again = office.Office(office.load_roles(roles_dir()), home=self.o.home)     # a fresh start has none
+        w = again.workers["alpha"]
+        self.assertEqual(again._auto_perms(w, ["Bash(scripts/x.sh:*)"], {"Bash(scripts/x.sh:*)": "scripts/x.sh"}, []),
+                         ["Bash(scripts/x.sh:*)"])
+        with self.assertRaises(ValueError):
+            again._save_grants({})
+        self.assertEqual(path.read_text(), "{broken")
 
 
 class OversightTests(Base):
@@ -3441,6 +3586,26 @@ class SwarmTests(Base):
 
     def swarm(self, sid):
         return self.o._swarm(sid)
+
+    def test_a_fan_out_stopped_by_the_plan_does_not_leave_its_prompt_behind(self):
+        o = self.o
+        sid = o.swarm_start("alpha", "USAGELIMIT look at each", "fanout", 10)["id"]
+        w, s = o.workers["alpha"], self.swarm(sid)
+        self.assertTrue(wait(lambda: o.out_of_usage and not w.running))
+        self.assertEqual(list(w.inbox), [])                  # it would run later as an ordinary task of Ben's
+        self.assertEqual((s["state"], s["why"]), ("stopped", "the run ended before its report"))    # not "done"
+
+    def test_the_squad_clock_starts_at_bens_ok(self):
+        o = self.o
+        s = {"id": "s1", "lead": "alpha", "shape": "squad", "state": "running", "members": [], "t": 0,
+             "t_launch": time.time() - 90 * 60, "t_ok": time.time() - 60, "size": 2, "desks": 2, "wts": {}, "jobs": []}
+        stopped, o.swarm_stop, o._swarm_check = [], lambda sid, why: stopped.append(why), lambda s: None
+        o.swarms = [s]
+        o.swarm_tick()
+        self.assertEqual(stopped, [])
+        s["t_ok"] -= 60 * 60
+        o.swarm_tick()
+        self.assertEqual(stopped, ["the 60-minute cap"])
 
     def test_refused_over_the_usage_limit(self):
         self.o.usage["pct"] = 80.0

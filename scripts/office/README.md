@@ -163,7 +163,7 @@ A merge under `scripts/office/` now drains and restarts the office within about 
 
 **Desks.**
 - Best of N and squads borrow desks from the cap. Until they are free, the swarm waits and holds them: no backlog, self-start or manager review takes a held desk. Ben's own tasks still go first.
-- Desks come back when the swarm ends: done, Stop, the 60-minute cap, a member held, out of usage, signed out, or a restart. A restart ends any active swarm.
+- Desks come back when the swarm ends: done, Stop, the 60-minute cap (for a squad, counted from Ben's OK on its plan), a member held, out of usage, signed out, or a restart. A restart ends any active swarm.
 - Members are existing workers. Each run uses a fresh session, and the role's own session comes back afterwards. Members count against the daily cap.
 
 **Fan-out.**
@@ -294,6 +294,10 @@ Ben asked for workers that run on their own for routine work. The office now ans
 - A routine ask with a RECOMMEND is answered "Ben is away: go with your recommendation" after `ask_autoresolve_min` minutes (default 20).
   - It is never answered when it is marked `ben`, has no RECOMMEND, or its question or recommendation hits `autopilot.ASK_SCREEN`. The screen covers money, posting, publishing, email, sending, listings, accounts, passwords, sign-ins, deleting, prices, legal, trademark, tokens and secrets, the browser, permissions, "can you…", "may I…", printing and research direction.
   - Each answer is logged as `ev: "ask-auto"`. The Done entry stays in Ben's tray marked "decided for you: …", and his follow-up can reverse it.
+
+**Files that cannot be read**
+- A broken `state.json` is moved to `state.unreadable-<time>.json`, never overwritten. The office starts with empty queues and sends one notification.
+- A broken `grants.json` is not treated as empty. The running office keeps its last good copy. After a restart there is none: no request is approved automatically and the file is not written over until it is fixed. Tools taken back earlier are allowed again meanwhile; the notification says so.
 
 ## Ideas (tap Ben)
 
