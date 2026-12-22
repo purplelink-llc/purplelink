@@ -194,3 +194,30 @@ def test_gives_own_subtitle():
     assert own("{XGBoost}: A Survey", "XGBoost") and own("Is it so?: a study", "Is It So?")
     assert not own("XGBoost. In Proceedings: KDD", "XGBoost")
     assert not own("LightXGBoost: A Survey", "XGBoost") and not own("XGBoost:", "XGBoost") and not own("x: y", "")
+
+
+# ---------------------------------------------------------------- the preview's DOI check
+
+
+def by_doi(record, title, raw=None):
+    raw = raw or f"{apa(XGB, title)} https://doi.org/{XGB['DOI']}"
+    return run(record, lambda c: preview._check_doi(c, pc.PaperReference(raw=raw, title=title, doi=XGB["DOI"])))
+
+
+@ALTERED
+def test_preview_doi_check_flags_an_altered_subtitle(subtitle):
+    title = title_of(XGB, subtitle)
+    assert by_doi(XGB, title) == {"status": "weak_match", "found_title": title_of(XGB), "doi": XGB["DOI"]}
+    # Without a subtitle on the record there is nothing to compare with, and the DOI does lead to this title.
+    assert by_doi(without_subtitle(XGB), title)["status"] == "verified"
+
+
+@pytest.mark.parametrize("title", [
+    title_of(XGB), "XGBoost", "XGBoost: a scalable tree boost- ing system", "XGBoost: A ScalableTree Boosting System",
+])
+def test_preview_doi_check_verifies_the_real_reference(title):
+    assert by_doi(XGB, title)["status"] == "verified"
+
+
+def test_preview_doi_check_still_reports_another_paper():
+    assert by_doi({**XGB, "title": ["Attention Is All You Need"], "subtitle": []}, title_of(XGB))["status"] == "doi_mismatch"

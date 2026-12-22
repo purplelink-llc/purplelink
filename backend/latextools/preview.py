@@ -177,6 +177,10 @@ async def _check_doi(client, ref: PaperReference) -> dict:
         if not found:
             return {"status": "verified", **extra}
         score = title_in_reference(found, ref.raw)
+        # The title alone is not enough when the reference adds a subtitle that is not the one on the record. Word
+        # overlap cannot tell: "A Scalable Gradient Boosting Library" shares 0.6 of the real XGBoost title.
+        if papercheck.gives_other_subtitle(ref.raw, message):
+            return {"status": "weak_match", "found_title": papercheck._crossref_title(message)[1], "doi": doi}
         if score >= 0.6:
             return {"status": "verified", **extra}
         if score < 0.35 and len(_tokens(found)) >= 3:
