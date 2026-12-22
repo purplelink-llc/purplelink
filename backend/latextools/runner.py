@@ -244,6 +244,7 @@ def convert_to_manuscript(
     is used so citations become editable Word references.
     """
     from latextools import docx_format
+    from latextools.docx_anonymize import strip_thanks
 
     work = Path(workdir)
     tex_path = work / "main.tex"
@@ -260,7 +261,8 @@ def convert_to_manuscript(
         work, tex_path.read_text(encoding="utf-8", errors="replace"), tex_path
     )
     flat_path = work / "flat.tex"
-    flat_path.write_text(prepared.tex, encoding="utf-8")
+    flat_tex = strip_thanks(prepared.tex) if anonymize else prepared.tex
+    flat_path.write_text(flat_tex, encoding="utf-8")
 
     bib_args: list[str] = []
     bib_files = sorted(work.glob("*.bib"))
