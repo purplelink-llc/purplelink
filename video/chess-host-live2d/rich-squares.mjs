@@ -43,7 +43,7 @@ for (let k = 1; k + 1 < an.plies.length; k++) {
   if (!mv || p.turn !== solver) continue;
   const g = new Chess(p.fen), rows = [];
   for (const m of g.moves({ square: mv.from, verbose: true })) {
-    if (m.promotion && m.promotion !== "q") continue;
+    if (m.promotion && m.promotion !== "q" && m.from + m.to + m.promotion !== mv.uci) continue; // queen promotions, plus the piece actually chosen
     const uci = m.from + m.to + (m.promotion || "");
     rows.push({ uci, san: m.san, score: await scoreOf(p.fen, uci) });
   }

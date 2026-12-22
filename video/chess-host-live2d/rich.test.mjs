@@ -116,3 +116,50 @@ test("decoy timeline: plays before the reveal on top of the puzzle position; the
     scenes: { starts: [0.5, 12, 30], wordsEnd: [11, 20, 30.5], solve: [1], close: 30, hookUntil: 5 } });
   assert.equal(short.endChip, null); // a close under 1.2 s skips the swap (no overlapping fades)
 });
+
+// Special moves. Plies in the shape analyze.mjs writes them: a move carries only { san, uci, color, from, to }.
+const ply = (fen, move = null, lines = []) => { const g = new Chess(fen); return { fen, turn: g.turn(), move, lines, over: g.isCheckmate() ? "checkmate" : null }; };
+const walk = (start, ucis, lines = {}) => { const g = new Chess(start), out = [ply(start, null, lines[0])];
+  ucis.forEach((u, i) => { const m = g.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); out.push(ply(g.fen(), { san: m.san, uci: u, color: m.color, from: m.from, to: m.to }, lines[i + 1])); });
+  return out; };
+const timeline = (plies, { squares = {}, extra = [], key = 12 } = {}) => {
+  const ev = (t, k) => ({ t, ply: k, fen: plies[k].fen, last: [plies[k].move.from, plies[k].move.to], arrows: [] });
+  const board = [ev(0.5, 1), ...extra, ...plies.slice(2).map((_, i) => ev(10 + 6 * i, i + 2)), ev(34, 1)];
+  return buildRich({ analysis: { plies }, board, squares, revealAt: 10, end: 38, Chess, scenes: { starts: [0.5, 10, 16, 34], wordsEnd: [9, key, 30, 37], solve: [1, 2], close: 34, hookUntil: 5 } });
+};
+const L = (san, uci, cp) => ({ san, uci, score: { cp } });
+
+test("promotion: a pawn slides and the new piece appears on landing", () => {
+  const R = timeline(walk("6k1/P7/8/8/8/8/8/K6r w - - 0 1", ["a1b2", "h1h2", "b2b3", "h2h1", "a7a8q"]));
+  const m = R.moves.find((x) => x.to === "a8");
+  assert.deepEqual([m.piece, m.promo], [{ type: "p", color: "w" }, "wQ"]);
+  assert.equal(R.moves[0].promo, null);
+});
+
+test("castling: the rook travels with the king, on both sides, in the game line and in the variation", () => {
+  const start = "r3k2r/8/8/8/8/8/P7/R3K2R w KQkq - 0 1";
+  const R = timeline(walk(start, ["a2a3", "e8c8", "e1g1"], { 1: [L(["O-O-O"], "e8c8", 0), L(["O-O", "O-O-O"], "e8g8", -200)] }), { key: 11 });
+  assert.deepEqual(R.moves.map((m) => m.rook), [{ from: "a8", to: "d8", piece: "bR" }, { from: "h1", to: "f1", piece: "wR" }]);
+  assert.deepEqual(R.variation.steps.map((s) => s.rook), [{ from: "h8", to: "f8", piece: "bR" }, { from: "a1", to: "d1", piece: "wR" }]);
+});
+
+test("en passant: the taken pawn is the one beside the target, and it is not a quiet move", () => {
+  const plies = walk("6k1/3p4/8/4P3/8/8/8/4K3 b - - 0 1", ["d7d5", "e5d6", "g8f7"], { 1: [L(["exd6"], "e5d6", 0), L(["Kd2", "Kf7"], "e1d2", -200)] });
+  const m = timeline(plies).moves[0];
+  assert.deepEqual([m.captured, m.capSq], ["bP", "d5"]);
+  assert.equal(whyLabel(plies, ["quietMove"], Chess), null);
+  const q = walk("4k3/p7/8/3pP3/8/8/8/4K3 w - d6 0 2", ["e1d2", "a7a6"], {}); assert.equal(whyLabel(q, ["quietMove"], Chess).title, "Quiet move");
+});
+
+test("why label: Promotion is read from the move itself (the analysis has no promotion field)", () => {
+  const plies = walk("6k1/P7/8/8/8/8/8/K6r w - - 0 1", ["a1b2", "h1h2", "b2b3", "h2h1"]);
+  assert.equal(whyLabel(plies, ["promotion"], Chess), null);
+  assert.equal(whyLabel(walk("7r/P5k1/8/8/8/8/8/K7 b - - 0 1", ["h8h1", "a1b2", "h1h2", "b2b3", "h2h1", "a7a8q"]), ["promotion"], Chess).title, "Promotion");
+});
+
+test("readout: the move that is played is always listed, or the readout is left out", () => {
+  const plies = walk("7k/P5pp/8/8/8/8/8/K7 b - - 0 1", ["h7h6", "a7a8r"], { 1: [L(["a8=R#"], "a7a8r", 900)] });
+  const rows = [{ uci: "a7a8q", san: "a8=Q#", score: { mate: 1 } }];
+  const R = timeline(plies, { squares: { 1: { from: "a7", rows } } });
+  assert.ok(R.readouts.every((r) => r.rows.some((x) => x.played)));
+});

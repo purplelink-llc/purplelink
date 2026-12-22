@@ -36,7 +36,7 @@ export function Panel({ title, style, children, right }) {
 
 // flip: Black at the bottom. inCoords: letters and numbers inside the edge squares (the default); outside: false hides them so the
 // layout can draw large ones around the board. glow: { square: 0..1 } soft highlight on squares the host is naming right now.
-export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1, inCoords = true, glow = {}, arrowColor = C.mark, rings = [], radius = 10, hide = [] }) {
+export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pieces", light = C.light, dark = C.dark, flip = false, coordSize = 0.16, appear = 1, inCoords = true, glow = {}, arrowColor = C.mark, rings = [], radius = 10, hide = [], under = null }) {
   const sq = size / 8, rows = fen.split(" ")[0].split("/");
   const dc = (fileIdx) => (flip ? 7 - fileIdx : fileIdx), dr = (rankNum) => (flip ? rankNum - 1 : 8 - rankNum); // board file/rank -> display column/row
   const at = (name) => ({ x: dc(FILES.indexOf(name[0])) * sq + sq / 2, y: dr(Number(name[1])) * sq + sq / 2 });
@@ -55,6 +55,7 @@ export function Board({ size, fen, last = [], marks = [], arrows = [], set = "pi
           {inCoords && r === 7 && <span style={{ position: "absolute", right: 5, bottom: 3, font: `700 ${Math.round(sq * coordSize)}px ${SANS}`, color: isDark ? light : dark }}>{FILES[file]}</span>}
         </div>;
       })}
+      {under /* --rich: arrows, between the squares and the pieces, so they never cover a piece */}
       {cells.map((k) => <img key={`${k.r}${k.c}${k.p}`} src={staticFile(`chess-host-live2d/${set}/${k.p}.svg`)} style={{ position: "absolute", left: k.c * sq, top: k.r * sq, width: sq, height: sq, filter: "drop-shadow(0 3px 3px rgba(0,0,0,0.35))" }} />)}
       <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0 }}>
         {arrows.map(([a, b], i) => {

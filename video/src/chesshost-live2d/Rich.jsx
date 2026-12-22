@@ -51,15 +51,16 @@ export function RichBoard({ track, t, cur, size, flip, glow }) {
 
   // the game board: a move in flight hides its piece at the target and draws it sliding
   const m = R.moves.find((x) => t >= x.t && t < x.t1 && cur.ply === x.ply);
-  const hide = m ? [m.to] : [];
+  const hide = m ? [m.to, m.rook?.to] : [];
   const pieceImg = (code, x, y, extra = {}) => <img src={staticFile(`chess-host-live2d/pieces/${code}.svg`)} style={{ position: "absolute", left: x - sq / 2, top: y - sq / 2, width: sq, height: sq, filter: "drop-shadow(0 3px 3px rgba(0,0,0,0.35))", ...extra }} />;
-  let fly = null;
-  if (m) {
-    const u = easeInOut((t - m.t0) / (m.t1 - m.t0)), a = at(m.from), b = at(m.to), lift = 1 + 0.05 * Math.sin(Math.PI * u);
-    const code = m.piece.color + m.piece.type.toUpperCase();
-    fly = <>{m.captured && pieceImg(m.captured, b.x, b.y, { opacity: 1 - clamp((u - 0.5) / 0.2) })}
-      {pieceImg(code, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, { transform: `scale(${lift})` })}</>;
-  }
+  // one move in flight (game line, decoy or variation): the captured piece fades on its own square, a castling rook travels with the king
+  const flight = (s) => {
+    const u = easeInOut((t - s.t0) / (s.t1 - s.t0)), a = at(s.from), b = at(s.to), c = s.captured && at(s.capSq), r0 = s.rook && at(s.rook.from), r1 = s.rook && at(s.rook.to);
+    return <>{c && pieceImg(s.captured, c.x, c.y, { opacity: 1 - clamp((u - 0.5) / 0.2) })}
+      {s.rook && pieceImg(s.rook.piece, r0.x + (r1.x - r0.x) * u, r0.y)}
+      {pieceImg(s.piece.color + s.piece.type.toUpperCase(), a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, { transform: `scale(${1 + 0.05 * Math.sin(Math.PI * u)})` })}</>;
+  };
+  const fly = m ? flight(m) : null;
   const ring = m && m.ring && t < m.t0 + 0.15 ? (() => { const a = at(m.from); return <circle cx={a.x} cy={a.y} r={sq * 0.47} fill="none" stroke={C.mark} strokeWidth={sq * 0.06} opacity={fade(t, m.t, m.t0 + 0.15, 0.08, 0.15)} />; })() : null;
 
   // arrows: best (draw-on 0.3 s, then one width pulse over 0.6 s), faint alternatives, the stamp
@@ -90,26 +91,23 @@ export function RichBoard({ track, t, cur, size, flip, glow }) {
   if (V) {
     const done = V.steps.filter((s) => t >= s.t1), live = V.steps.find((s) => t >= s.t0 && t < s.t1);
     const fen = live ? (V.steps.indexOf(live) ? V.steps[V.steps.indexOf(live) - 1].fen : V.root) : done.length ? done[done.length - 1].fen : V.root;
-    const hideV = live ? [live.from, live.to] : [];
+    const hideV = live ? [live.from, live.to, live.capSq, live.rook?.from] : [];
     const last = done.length ? [done[done.length - 1].from, done[done.length - 1].to] : [];
-    let flyV = null;
-    if (live) { const u = easeInOut((t - live.t0) / (live.t1 - live.t0)), a = at(live.from), b = at(live.to);
-      flyV = <>{live.captured && pieceImg(live.captured, b.x, b.y, { opacity: 1 - clamp((u - 0.5) / 0.2) })}{pieceImg(live.piece, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u)}</>; }
     varLayer = <div style={{ position: "absolute", inset: 0, opacity: vk }}>
-      <Board size={size} fen={fen} last={last} flip={flip} inCoords={false} hide={hideV} />
-      {flyV}
-      <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0 }}>
+      <Board size={size} fen={fen} last={last} flip={flip} inCoords={false} hide={hideV} under={<svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0 }}>
         {[...done, ...(live ? [live] : [])].map((s, i) => <Arrow key={i} p={at(s.from)} q={at(s.to)} sq={sq} color="#e8ebf0" alpha={0.95} width={sq * 0.11} dash={`${sq * 0.24} ${sq * 0.12}`} draw={live === s ? (t - s.t0) / 0.3 : 1} />)}
-      </svg>
+      </svg>} />
+      {live && flight(live)}
       <div style={{ position: "absolute", inset: 0, border: "7px dashed #e8ebf0", borderRadius: 10, boxSizing: "border-box", opacity: 0.9 }} />
     </div>;
   }
 
   return <div style={{ width: size, height: size, position: "relative", overflow: "hidden", borderRadius: 10 }}>
     <div style={{ position: "absolute", left: 0, top: 0, width: size, height: size, transformOrigin: "0 0", transform: `translate(${tx}px, ${ty}px) scale(${k})` }}>
-      <Board size={size} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={[]} flip={flip} inCoords={false} glow={glow} hide={hide} />
+      <Board size={size} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={[]} flip={flip} inCoords={false} glow={glow} hide={hide}
+        under={<svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>{arrows}</svg>} />
       {fly}
-      <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>{ring}{arrows}{badges}</svg>
+      <svg width={size} height={size} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>{ring}{badges}</svg>
       {varLayer}
     </div>
     {D && <div style={{ position: "absolute", inset: 0, border: "7px dashed #e8893c", borderRadius: 10, boxSizing: "border-box", opacity: 0.9 * dk, pointerEvents: "none" }} />}
