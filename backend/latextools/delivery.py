@@ -526,7 +526,7 @@ def html_invoice_ready(*, invoice_url: str, amount_cents: int) -> str:
     return f"""
 <div style="{_EMAIL_BASE_CSS}">
   <h2 style="color: #6d28d9;">Your Purplelink invoice</h2>
-  <p>The invoice for your {dollars} purchase is ready.</p>
+  <p>The invoice for your {dollars} purchase is ready. It is marked as paid, so nothing is due.</p>
   <p>
     <a href="{invoice_url}"
        style="display: inline-block; background: #7c3aed; color: #fff;

@@ -587,7 +587,10 @@
           })
           .then(function (data) {
             var link = data.invoice_pdf || data.hosted_invoice_url || "#";
-            statusEl.innerHTML = 'Invoice ready: <a href="' + escapeHtml(link) + '" target="_blank" rel="noopener">open PDF</a>. We also emailed it to the address on file.';
+            var note = data.tax_line_not_added
+              ? ' It was issued earlier, so the line above is not on it. Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> and we will reissue it with that line.'
+              : (data.already_issued ? ' This is the invoice already issued for this order.' : ' We also emailed it to the address on file.');
+            statusEl.innerHTML = 'Invoice ready, marked as paid: <a href="' + escapeHtml(link) + '" target="_blank" rel="noopener">open PDF</a>.' + note;
           })
           .catch(function (err) {
             invSend.disabled = false;

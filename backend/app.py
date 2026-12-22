@@ -5910,9 +5910,9 @@ def web():
     # ------------------------------------------------------------------
     @api.post("/paper-review/invoice")
     async def paper_review_invoice(request: Request):
-        """Use the Stripe Invoices API to create + finalise a PDF invoice
-        for a past Checkout session, then email the hosted-invoice URL via
-        Resend. The caller provides the Stripe session_id and (optionally)
+        """Use the Stripe Invoices API to issue one PDF invoice, marked as
+        paid, for a past Checkout session, then email it once via Resend.
+        Asking again returns the same invoice. The caller provides the Stripe session_id and (optionally)
         an institutional tax-ID line to append."""
         if not await _enforce_rate_limit_async(request, "paper-review-invoice"):
             return JSONResponse({"error": "rate_limited"}, status_code=429)
@@ -5967,80 +5967,44 @@ def web():
                 logger.exception("stripe checkout session lookup unreachable")
                 return JSONResponse({"error": "stripe_unreachable"}, status_code=502)
 
-            customer = session.get("customer")
+            if session.get("payment_status") not in ("paid", "no_payment_required"):
+                return JSONResponse(
+                    {"error": "not_paid", "detail": "This order has not been paid yet, so there is no invoice for it."},
+                    status_code=409,
+                )
             customer_email = (
                 (session.get("customer_details") or {}).get("email")
                 or session.get("customer_email")
                 or token_entry.get("email", "")
             )
-            amount_total = session.get("amount_total", 0)
-            currency = session.get("currency", "usd")
+            amount_total = session.get("amount_total") or 0
 
-            # If there's no customer object on the session, create one
-            if not customer:
-                cust_resp = await client.post(
-                    "https://api.stripe.com/v1/customers",
-                    headers={"Authorization": f"Bearer {stripe_key}"},
-                    data={"email": customer_email or "ben@purplelink.llc"},
+            def _remember(**fields):
+                # Re-read first: a redeem or a reissue may have written this record while Stripe was answering.
+                latest = paper_tokens_dict.get(session_id)
+                if isinstance(latest, dict):
+                    paper_tokens_dict[session_id] = {**latest, **fields}
+
+            from latextools import paid_invoice as _paid_invoice
+            try:
+                invoice, already_issued = await _paid_invoice.ensure_paid_invoice(
+                    client, stripe_key, session_id=session_id, session=session, email=customer_email,
+                    tax_id_line=tax_id_line, invoice_id=token_entry.get("invoice_id") or "",
+                    save_id=lambda iid: _remember(invoice_id=iid, invoice_emailed=False),
                 )
-                if cust_resp.status_code >= 300:
-                    logger.error("stripe customer create failed: %s", cust_resp.text[:300])
-                    return JSONResponse({"error": "stripe_customer_failed"}, status_code=502)
-                customer = cust_resp.json().get("id")
+            except _paid_invoice.InvoiceError as err:
+                return JSONResponse({"error": str(err)}, status_code=502)
+            except Exception:
+                logger.exception("stripe invoice step failed")
+                return JSONResponse({"error": "stripe_unreachable"}, status_code=502)
 
-            # Create a draft invoice tied to the customer
-            inv_resp = await client.post(
-                "https://api.stripe.com/v1/invoices",
-                headers={"Authorization": f"Bearer {stripe_key}"},
-                data={
-                    "customer": customer,
-                    "collection_method": "send_invoice",
-                    "days_until_due": "30",
-                    "description": f"Purplelink Paper Review — receipt for Stripe session {session_id[-8:]}",
-                    "footer": (
-                        tax_id_line + ("\n" if tax_id_line else "") +
-                        "Purplelink LLC, 8735 Dunwoody Place #12398, Atlanta, GA 30350, USA."
-                    ),
-                },
-            )
-            if inv_resp.status_code >= 300:
-                logger.error("stripe invoice create failed: %s", inv_resp.text[:300])
-                return JSONResponse({"error": "stripe_invoice_failed"}, status_code=502)
-            invoice = inv_resp.json()
             invoice_id = invoice.get("id")
+            invoice_pdf = invoice.get("invoice_pdf")
+            hosted_invoice_url = invoice.get("hosted_invoice_url")
+            emailed = already_issued and bool(token_entry.get("invoice_emailed"))
 
-            # Add a line item
-            item_resp = await client.post(
-                "https://api.stripe.com/v1/invoiceitems",
-                headers={"Authorization": f"Bearer {stripe_key}"},
-                data={
-                    "customer": customer,
-                    "invoice": invoice_id,
-                    "amount": str(amount_total),
-                    "currency": currency,
-                    "description": f"AI Paper Review (Stripe session {session_id[-8:]})",
-                },
-            )
-            if item_resp.status_code >= 300:
-                logger.error("stripe invoice item create failed: %s", item_resp.text[:300])
-                return JSONResponse({"error": "stripe_invoice_item_failed"}, status_code=502)
-
-            # Finalise
-            final_resp = await client.post(
-                f"https://api.stripe.com/v1/invoices/{invoice_id}/finalize",
-                headers={"Authorization": f"Bearer {stripe_key}"},
-                data={"auto_advance": "false"},
-            )
-            if final_resp.status_code >= 300:
-                logger.error("stripe invoice finalize failed: %s", final_resp.text[:300])
-                return JSONResponse({"error": "stripe_finalize_failed"}, status_code=502)
-            finalised = final_resp.json()
-
-            invoice_pdf = finalised.get("invoice_pdf")
-            hosted_invoice_url = finalised.get("hosted_invoice_url")
-
-            # Email it
-            if customer_email and invoice_pdf:
+            # Email it, once
+            if customer_email and invoice_pdf and not emailed:
                 from latextools import delivery as _delivery
                 try:
                     _email_result = await _delivery.send_email(
@@ -6058,6 +6022,8 @@ def web():
                             "invoice email not sent for invoice_id=%s: %s",
                             invoice_id, _email_result,
                         )
+                    else:
+                        _remember(invoice_emailed=True)
                 except Exception:
                     logger.exception("invoice email failed")
 
@@ -6066,6 +6032,9 @@ def web():
             "invoice_pdf": invoice_pdf,
             "hosted_invoice_url": hosted_invoice_url,
             "amount": amount_total,
+            "already_issued": already_issued,
+            # a finalized invoice cannot be edited; the page tells the buyer how to get the line added
+            "tax_line_not_added": bool(already_issued and tax_id_line and tax_id_line not in (invoice.get("footer") or "")),
         })
 
     return api
