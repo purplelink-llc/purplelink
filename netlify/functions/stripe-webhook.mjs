@@ -242,6 +242,7 @@ export const BLOB_DELIVERED_PRODUCTS = new Map([
   ["keyfeel",           { name: "Keyfeel for macOS",                 successPath: "/keyfeel/success/" }],
   ["tapefolio",         { name: "Tapefolio for macOS",               successPath: "/tapefolio/success/" }],
   ["lenscrib",          { name: "Lenscrib for macOS",                successPath: "/lenscrib/success/" }],
+  ["rubblefront",       { name: "RubbleFront",                       successPath: "/rubblefront/success/" }],
   ["lenses",            { name: "Lenses for macOS",                  successPath: "/lenses/success/" }],
   ["nee",          { name: "Née for macOS",                successPath: "/nee/success/" }],
   ["modernpaper",       { name: "ModernPaper for macOS",          successPath: "/modernpaper/success/" }],

@@ -34,6 +34,7 @@ PAGES = [
     "nee/",
     "modernpaper/",
     "lenses/",
+    "rubblefront/",
     "vitae/",
     "vitae/plus/",
     "publication-suite/",

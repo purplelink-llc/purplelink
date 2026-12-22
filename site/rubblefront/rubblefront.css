@@ -1,0 +1,4 @@
+/* RubbleFront buy and download pages: one narrow reading column. */
+#main-content > .kit-product-buy,
+#main-content > .kit-trust { max-width: 46rem; margin-left: auto; margin-right: auto; }
+#main-content > .kit-product-buy { width: calc(100% - 48px); }

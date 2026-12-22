@@ -38,7 +38,7 @@ BLOG_BG = {
     "starting-purplelink": "general", "keeping-up-when-your-research-crosses-fields": "general",
 }
 # Top-level pages that sit directly under site/<slug>/ (added 2026-12-13, Ben's yes). Cards: site-<slug>.jpg.
-SITE_PAGES = ("about", "press", "security", "students", "support", "contact", "terms", "privacy", "changelog", "vitae")
+SITE_PAGES = ("about", "press", "security", "students", "support", "contact", "terms", "privacy", "changelog", "vitae", "rubblefront")
 FOOT = {"site": "Making software that lasts", "format": "Reference formats for journals and conferences", "guides": "Free guides for academic authors",
         "blog": "Notes from a one-person software studio",
         "tools": "Tools for researchers and Mac users",

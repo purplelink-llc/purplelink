@@ -105,6 +105,7 @@ const REFUND_TEXT = {
   "moderntex": `${REFUND_EMAIL} the full $19.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
   "outbound-veil": `${REFUND_EMAIL} the full $29.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
   "legroom": `${REFUND_EMAIL} the full $9.99 to the original payment method. You don't need to give a reason. A refunded purchase's license key is no longer licensed for use.`,
+  "rubblefront": `${REFUND_EMAIL} the full $4.99 to the original payment method. You don't need to give a reason. A refunded purchase's download link stops working.`,
   "keyfeel": `${REFUND_EMAIL} the full $9.99 to the original payment method. You don't need to give a reason. A refunded purchase's download link stops working.`,
   "tapefolio": `${REFUND_EMAIL} the full $29.99 to the original payment method. You don't need to give a reason. A refunded purchase's download link stops working.`,
   "lenscrib": `${REFUND_EMAIL} the full $19.99 to the original payment method. You don't need to give a reason. A refunded purchase's download link stops working.`,
@@ -291,6 +292,7 @@ export const PRODUCT_CATALOG = {
   "sheet-jobmarket":  { amount: 900,  name: "Academic Job Market Tracker (spreadsheet)", successPath: "/sheets/success/" },
   "sheet-grantpipeline": { amount: 1200, name: "Grant Pipeline & PI Effort Tracker (spreadsheet)", successPath: "/sheets/success/" },
   "sheet-reviewmatrix": { amount: 1400, name: "Systematic Review Screening Matrix (spreadsheet)", successPath: "/sheets/success/" },
+  "rubblefront": { amount: 499, name: "RubbleFront (Windows and macOS)", successPath: "/rubblefront/success/" },
   "sheet-bundle":     { amount: 3900, name: "Researcher Spreadsheet Bundle (six spreadsheets)", successPath: "/sheets/success/" },
   // Live-data sheets: yearly subscriptions whose feed live-sheet.mjs serves as
   // CSV for Google Sheets' IMPORTDATA or Excel's From Web. The setup page turns
