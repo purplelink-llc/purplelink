@@ -30,7 +30,7 @@
       "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-11-13",
-      "dateModified": "2026-11-13",
+      "dateModified": "2026-12-22",
       "image": "https://purplelink.llc/assets/og/cards/guides-find-intel-apps-on-mac.jpg",
       "mainEntityOfPage": "https://purplelink.llc/guides/find-intel-apps-on-mac/"
     },
@@ -149,16 +149,31 @@
       <div class="post-hero">
         <p class="post-date">How-to</p>
         <h1 class="post-title">Find the Intel apps on your Mac before macOS 28</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-13">November 13, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-11-13">November 13, 2026</time>, updated <time datetime="2026-12-22">December 22, 2026</time></p>
         <p class="post-lede">Apple says Rosetta stays available through macOS 27. From macOS 28 it covers only certain older games. Here is how to find the apps on your Mac that still need it, and what to do with each one.</p>
       </div>
 
       <article class="post-body">
-        <p><strong>Disclosure:</strong> I make <a href="/legroom/">Legroom</a>, a disk space app. It does not list Intel apps; this guide uses only what is built into macOS. Apple's steps and dates come from its support page <a href="https://support.apple.com/en-us/102527" rel="noopener">Using Intel-based apps on a Mac with Apple silicon</a> (published September 21, 2026), which I read on November 13, 2026. I ran the Terminal command below on my own Mac the same day, on macOS 27.0.1.</p>
+        <p><strong>Disclosure:</strong> I make <a href="/legroom/">Legroom</a>, a disk space app. It does not list Intel apps; this guide uses only what is built into macOS. Apple's steps and dates come from its support page <a href="https://support.apple.com/en-us/102527" rel="noopener">Using Intel-based apps on a Mac with Apple silicon</a> (published September 21, 2026), which I read on November 13 and December 22, 2026. I ran the app-listing command below on my own Mac on November 13, on macOS 27.0.1, and the receipt commands on December 22.</p>
 
         <h2>What is changing</h2>
         <p>Rosetta is the part of macOS that lets an app built for Intel Macs run on a Mac with Apple silicon. It works in the background, so most people never notice it. Apple's page says Rosetta is available on any Apple silicon Mac through macOS 27. Starting with macOS 28, it will work only for certain older, unmaintained games that rely on Intel-based frameworks. Apple gives no date for macOS 28 on that page.</p>
         <p>So an app that is Intel-only today will most likely stop opening on macOS 28 unless its maker ships an update. Apps marked Universal or Apple silicon are not affected. When you open an Intel app on macOS 27, macOS may already show a notice saying support is ending.</p>
+
+        <h2 id="component">When the notice names something that is not an app</h2>
+        <p>The warning is not only about apps. Apple's page says the notice can tell you that the app <q>or a component used by the app will not work with a future release</q> of macOS (macOS 28). You may have seen it described as &ldquo;will not open in a future release of macOS&rdquo;, although that is not Apple's wording on this page. Apple gives no date for macOS 28. I have not seen this notice for a driver on my own Mac.</p>
+        <p>Apple names extensions and updaters as examples of components, and its page says nothing about drivers. Start with the company that made the software. Apple's advice is to contact the developer if necessary and ask whether an Apple silicon update is available or planned. If you no longer need the software, look for the maker's own uninstaller first.</p>
+        <p>If there is no uninstaller and the software came from an installer package, your Mac may have a receipt for it. These commands only read it. Put part of the maker's name in place of <code>vendorname</code>, and a package ID from the first list in place of <code>com.example.pkg</code>.</p>
+        <pre><code>pkgutil --pkgs | grep -i vendorname
+pkgutil --pkg-info com.example.pkg
+pkgutil --files com.example.pkg</code></pre>
+        <ul>
+          <li><strong>The first command</strong> finds package IDs with that name in them. A maker may use another name in its ID, so no result does not prove there is no receipt.</li>
+          <li><strong>The second</strong> shows the install location.</li>
+          <li><strong>The third</strong> lists what the installer put there. The paths are relative to the install location.</li>
+        </ul>
+        <p>A receipt does not list everything an app wrote later, and you should not touch anything under <code>/System</code>. For LaunchAgents, LaunchDaemons, administrator passwords and restarts, follow <a href="/guides/delete-mac-app-and-leftover-files/">how to delete a Mac app and its leftover files</a>.</p>
+        <p><a href="/legroom/">Legroom</a>, the app I make, has an Uninstaller that lists an app's files in your user Library. It shows leftovers in the system Library with a command you can copy, and it does not remove them. It does not scan as an administrator or remove kernel extensions or system files.</p>
 
         <h2 id="finder">Check one app in Finder</h2>
         <ol>
