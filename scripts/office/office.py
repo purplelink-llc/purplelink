@@ -726,12 +726,25 @@ class Worker:
         self.last_kind = None         # metrics.classify() of its last result; a status/needs_ben run is unfinished
         self.root = None              # chain budget root of the run in progress (kept after it ends)
         self.auto_run = False         # the run is an autonomous continuation that came through the inbox
-        self.pop_meta = None          # root / auto flag of the inbox entry just popped
+        self.pop_meta = None          # root / auto flag / proposal id of the inbox entry just popped
+        self.pid = None               # the approved proposal behind the run in progress
+        self.retry_t = 0              # a start that failed (its folder is gone) is tried again after this
         self.hruns = []               # this process's finished runs, for the outage breaker (health.py)
 
     @property
     def running(self):
         return self.proc is not None and self.proc.poll() is None
+
+    @property
+    def unfinished(self):
+        """The task a run that ends now would leave undone. Not one that is already reported (its process is only
+        answering ASK_FIX). proc, not running: a process that just died still has its task until _read sees it."""
+        return self.task if self.proc is not None and not self.ask_fixing else None
+
+    @property
+    def from_inbox(self):
+        """The task came through the inbox (Ben's own, or a proposal he approved), so that is where it goes back."""
+        return self.origin in (BEN, "proposal") and not self.swarm
 
     def status(self):
         if self.running:
@@ -764,6 +777,8 @@ class Office:
         self.account = None
         self._instant_fails = 0
         self.health = hl.Health()          # shared outage breaker: incidents and quarantined workers (health.py)
+        self.log_path = self.home / "log.jsonl"
+        self.grants_ok = self.grants_bad = None     # the last good grants.json (as text), and why it cannot be read now
         for rid in roles:
             self._apply_grants(roles[rid])
         self.workers = {rid: Worker(r) for rid, r in roles.items()}
@@ -771,7 +786,6 @@ class Office:
         self.subs = []                # SSE client queues
         self.shifts = {rid: {"active": None, "last": None} for rid in roles}
         self.queue_items = []
-        self.log_path = self.home / "log.jsonl"
         self.cfg = ap.load_config(self.home, REPO)
         self.done = deque(maxlen=200)       # Done tray, newest last
         self.proposals = deque(maxlen=200)
@@ -822,7 +836,12 @@ class Office:
     def _load_state(self):
         try:
             st = json.loads(self._state_path().read_text())
-        except (OSError, ValueError):
+            if not isinstance(st, dict):
+                raise ValueError("not an object")
+        except FileNotFoundError:
+            return
+        except (OSError, ValueError) as ex:
+            self._keep_unreadable(self._state_path(), ex, "The office started with empty queues.")
             return
         for rid, s in (st.get("workers") or {}).items():
             w = self.workers.get(rid)
@@ -894,13 +913,23 @@ class Office:
         except (OSError, ValueError):
             pass
 
+    def _keep_unreadable(self, path, ex, then):
+        """A file of the office that cannot be read: moved aside, never overwritten by the next save, and Ben hears it."""
+        kept = path.with_name(f"{path.stem}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}{path.suffix}")
+        try:
+            os.replace(path, kept)
+        except OSError:
+            kept = path
+        self.log(ev=f"{path.stem}-unreadable", kept=kept.name, error=str(ex)[:200])
+        threading.Thread(target=ap.push, args=(f"Office: {path.name} could not be read",
+                                               f"It is kept as {kept.name}. {then}"), daemon=True).start()
+
     def save(self):
         with self.lock:
-            busy = lambda w: w.task and w.running
             st = {"workers": {rid: {
                 "session_id": w.session_id,
-                "inbox": list(w.inbox) + ([self._task_entry(w)] if busy(w) and w.origin == BEN and not w.swarm else []),
-                "pending_item": w.item if busy(w) and w.origin != BEN else None,
+                "inbox": ([self._task_entry(w)] if w.unfinished and w.from_inbox else []) + list(w.inbox),
+                "pending_item": w.item if w.unfinished and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
                 "recommend": w.recommend, "ask_ctx": w.ask_ctx, "held": w.held, "held_why": w.held_why, "runs": w.runs, "streak": w.streak,
                 "perm_request": w.perm_request, "root": w.root,
@@ -1522,8 +1551,12 @@ class Office:
 
     @staticmethod
     def _task_entry(w):
-        """The inbox form of a Ben-origin task that is running: Ben's own stays a plain string (a fresh root when it
-        runs again); an autonomous continuation keeps its root, so a restart never grants it a new allowance."""
+        """The inbox form of a running task that came through the inbox: Ben's own stays a plain string (a fresh root
+        when it runs again); an approved proposal and an autonomous continuation keep their root, so a restart never
+        grants them a new allowance."""
+        if w.origin == "proposal":
+            return {"text": w.task, "origin": "proposal", **({"root": w.root} if w.root else {}),
+                    **({"pid": w.pid} if w.pid else {})}
         return {"text": w.task, "origin": BEN, "root": w.root, "auto": True} if w.auto_run else w.task
 
     def _root_exhausted(self, root, rid, text, src=None):
@@ -1544,6 +1577,7 @@ class Office:
         after. Ben's own tasks open a new root (free, never blocked). Returns "free", "paid", "swarm" or "off", or None
         when the root has used its allowance (the caller parks the task)."""
         meta, w.pop_meta, w.auto_run = w.pop_meta or {}, None, False
+        w.pid = meta.get("pid")
         if not self._lin_on():
             w.root = None
             return "off"
@@ -2373,6 +2407,7 @@ class Office:
         s = self._swarm(w.swarm)
         if not s:
             return
+        s["reported"] = True
         s["cost"] = round(s["cost"] + run["cost"], 4)
         for m, u in run["models"].items():
             t = s["models"].setdefault(m, {"in": 0, "out": 0, "cost": 0.0})
@@ -2433,7 +2468,7 @@ class Office:
         if tid:
             board.finish(tid, rid, state, why)
             s.setdefault("reports", {}).setdefault(rid, []).append(text[:800])
-        if rid in s["blocked"] or not self._count_ok(rid) or now() - s["t_launch"] > sw.RUN_MAX_S or self.paused():
+        if rid in s["blocked"] or not self._count_ok(rid) or now() - (s.get("t_ok") or s["t_launch"]) > sw.RUN_MAX_S or self.paused():
             return
         nxt = board.claim(rid)
         if nxt:
@@ -2466,7 +2501,10 @@ class Office:
         if s["state"] == "planning":
             self._swarm_end(s, "stopped", "the lead's planning run ended without a plan")
         elif s["state"] == "running" and s["shape"] == "fanout":
-            self._swarm_end(s, "done", "")
+            if s.get("reported"):
+                self._swarm_end(s, "done", "")
+            else:       # refused by the plan, or it died: Ben sees that it did not happen
+                self._swarm_end(s, "stopped", "the run ended before its report")
         elif s["state"] == "running" and s["shape"] == "best":
             self._swarm_judge(s)
         elif s["state"] == "running" and s["shape"] == "squad":
@@ -2621,7 +2659,7 @@ class Office:
             s = self._swarm(sid)
             if not s or s["state"] != "plan_ready":
                 raise ValueError("no squad plan waiting for an OK")
-            s["state"], s["why"] = "running", ""
+            s["state"], s["why"], s["t_ok"] = "running", "", now()      # the hour of work starts here, not at the plan
             board = sw.Board(s["board"])
             try:
                 for k, rid in enumerate(s["members"], 1):
@@ -2685,7 +2723,7 @@ class Office:
                         self._swarm_end(s, "stopped", why)
                     self.save()
                 continue
-            why = ("the 60-minute cap" if s["t_launch"] and now() - s["t_launch"] > sw.RUN_MAX_S and s["shape"] != "fanout"
+            why = ("the 60-minute cap" if s["t_launch"] and now() - (s.get("t_ok") or s["t_launch"]) > sw.RUN_MAX_S and s["shape"] != "fanout"
                    else "out of plan usage" if self.out_of_usage else "the office is signed out" if self.signed_out
                    else f"{self.roles[held[0]]['name']} was put on hold" if held else None)
             if why:
@@ -2767,10 +2805,8 @@ class Office:
             cut = []
             for rid, w in self.workers.items():
                 if w.running and w.proc is not None:
-                    if w.origin == BEN and w.task and not w.swarm:
-                        w.inbox.appendleft(self._task_entry(w))   # Ben's own task runs again first after the restart
                     cut.append(rid)
-            self.save()                                 # cut-short backlog items are saved as pending_item
+            self.save()      # a cut-short task is saved first in its inbox, a backlog item as pending_item
             for rid in cut:
                 try:
                     os.killpg(self.workers[rid].proc.pid, signal.SIGTERM)
@@ -2803,6 +2839,8 @@ class Office:
                 if w.running or not w.inbox or w.held or self._in_swarm(rid):
                     if not w.inbox:
                         self.order.remove(rid)
+                    continue
+                if now() < w.retry_t:
                     continue
                 self.order.remove(rid)
                 if self._admit_inbox(w):       # a continuation of a used-up chain is parked, Ben's tasks always pass
@@ -3002,7 +3040,9 @@ class Office:
                 threading.Thread(target=self.enter_signed_out, args=("the CLI is not signed in (claude auth status)",),
                                  daemon=True).start()
             return
+        entry = None
         if task is None:
+            entry = w.inbox[0]
             task, origin = self._pop_inbox(w)
         kind = self._begin(w, task, origin, item)      # the chain budget: claimed before the process starts, saved below
         if kind is None:                                # its chain used its allowance: parked, never dropped
@@ -3028,8 +3068,11 @@ class Office:
             self._health_release(w)
             if item:
                 self._requeue(rid, item)
-            elif origin != "self":
-                w.inbox.appendleft(task if origin == BEN else {"text": task, "origin": origin})
+            elif entry is not None:      # back as it was (its chain and proposal too), in line for another try
+                w.inbox.appendleft(entry)
+                w.retry_t = now() + 60
+                if rid not in self.order:
+                    self.order.append(rid)
             w.error = str(ex)
             self._push_event(rid, {"kind": "error", "text": f"could not start: {ex}"})
             return
@@ -3068,7 +3111,7 @@ class Office:
     @staticmethod
     def _pop_inbox(w):
         t = w.inbox.popleft()
-        w.pop_meta = {"root": t.get("root"), "auto": bool(t.get("auto"))} if isinstance(t, dict) else None
+        w.pop_meta = {"root": t.get("root"), "auto": bool(t.get("auto")), "pid": t.get("pid")} if isinstance(t, dict) else None
         return (t["text"], t.get("origin", BEN)) if isinstance(t, dict) else (t, BEN)
 
     def _send(self, w, text):
@@ -3100,9 +3143,11 @@ class Office:
                 w.proc = None
                 w.pose, w.label = ("hand", "needs you") if w.waiting_ben else ("idle", "at the lounge")
                 w.last_end = now()
+                early = bool(w.task) and not w.ask_fixing     # during ASK_FIX the task itself is already reported
+                w.ask_fixing = False
                 if w.task:   # exited before a result: put the task back unless Ben stopped it
-                    if not w.held and not w.swarm:
-                        if w.origin == BEN:
+                    if early and not w.swarm and (not w.held or w.held_why == "not-plan"):
+                        if w.from_inbox:
                             w.inbox.appendleft(self._task_entry(w))
                         elif w.item:
                             self._requeue(rid, w.item)
@@ -3111,7 +3156,7 @@ class Office:
                         # the CLI died before init (signed out): no daily_cap is used, so the sign-in guard is what
                         # stops the put-back task from restarting in a loop
                         threading.Thread(target=self._note_result, args=(False, 0, 0), daemon=True).start()
-                self._health_exit(w, proc.returncode, bool(w.task and not w.held and not w.swarm))
+                self._health_exit(w, proc.returncode, early and not w.held and not w.swarm)
                 w.task, w.origin, w.item, w.bg = None, None, None, None
                 w.run_tools = []
                 if w.swarm:
@@ -3238,8 +3283,8 @@ class Office:
         """A run the plan refused: put its task back, hold the worker (held_why "usage") and stop the office until
         the account is switched or the plan resets."""
         rid = w.role["id"]
-        if w.task:
-            if w.origin == BEN:
+        if w.task and not w.ask_fixing:      # a task already reported, or a fan-out's prompt, does not run again
+            if w.from_inbox:
                 w.inbox.appendleft(self._task_entry(w))
             elif w.item:
                 self._requeue(rid, w.item)
@@ -3267,19 +3312,21 @@ class Office:
         rid = w.role["id"]
         w.ask_fixing = False
         rec, ctx = recommend(text), ask_context(text)
-        old = w.ask_ctx or {}
-        w.recommend = w.recommend or rec
-        w.ask_kind = w.ask_kind or ap.ask_kind(text)
-        w.ask_ctx = {"why": ctx.get("why") or old.get("why"), "options": ctx.get("options") or old.get("options") or [],
-                     "found": old.get("found") or []}
+        if w.waiting_ben == w.ask_fix:       # still open: Ben may have answered while the worker wrote this
+            old = w.ask_ctx or {}
+            w.recommend = w.recommend or rec
+            w.ask_kind = w.ask_kind or ap.ask_kind(text)
+            w.ask_ctx = {"why": ctx.get("why") or old.get("why"),
+                         "options": ctx.get("options") or old.get("options") or [], "found": old.get("found") or []}
         if w.last_result:
             w.last_result["text"] = (w.last_result["text"] + "\n" + text)[:3000]
-        d = next((x for x in reversed(self.done) if x["role"] == rid and x.get("needs_ben") == w.waiting_ben), None)
+        d = next((x for x in reversed(self.done) if x["role"] == rid and w.ask_fix
+                  and x.get("needs_ben") == w.ask_fix), None)
         if d:
-            d["recommend"] = d.get("recommend") or w.recommend
+            d["recommend"] = d.get("recommend") or rec
             d["text"] = (d["text"] + "\n" + text)[:4000]
         self._denials(w, e.get("permission_denials") or [])
-        self.log(ev="ask-fixed", role=rid, recommend=bool(w.recommend), options=len(w.ask_ctx["options"]))
+        self.log(ev="ask-fixed", role=rid, recommend=bool(rec), options=len(ctx.get("options") or []))
         w.task, w.origin, w.item = None, None, None
         if w.inbox and not w.held and not w.waiting_ben and not self.paused() \
                 and self._admit_inbox(w):   # Ben answered meanwhile
@@ -3803,10 +3850,28 @@ class Office:
 
     # --- permissions: a denied tool becomes a request; only Ben's click on the page grants it ---
     def _grants(self):
+        """Ben's grants. A file that cannot be read is not an empty one: the last good copy stands in, and with none
+        (a fresh start) grants_bad keeps the office from granting anything or writing over the file."""
         try:
-            return json.loads((self.home / "grants.json").read_text())
-        except (OSError, ValueError):
+            g = json.loads((self.home / "grants.json").read_text())
+            if not isinstance(g, dict) or not all(isinstance(e, dict) for e in g.values()):
+                raise ValueError("not an object of roles")
+        except FileNotFoundError:
+            self.grants_ok, self.grants_bad = None, None
             return {}
+        except (OSError, ValueError) as ex:
+            if self.grants_bad != str(ex):
+                self.grants_bad = str(ex)
+                self.log(ev="grants-unreadable", error=str(ex)[:200], last_good=self.grants_ok is not None)
+                threading.Thread(target=ap.push, args=(
+                    "Office: grants.json could not be read",
+                    "Workers have only the tools in their role files, including any you took back. Every new request "
+                    "waits for you. Fix the file, then restart the office."
+                    if self.grants_ok is None else "The office works from its last good copy. Please fix the file."),
+                    daemon=True).start()
+            return json.loads(self.grants_ok) if self.grants_ok else {}
+        self.grants_ok, self.grants_bad = json.dumps(g), None
+        return g
 
     def _apply_grants(self, r):
         g = self._grants().get(r["id"]) or {}
@@ -3828,9 +3893,15 @@ class Office:
         return note
 
     def _save_grants(self, g):
+        self._grants()
+        if self.grants_bad:
+            if self.grants_ok is None:
+                raise ValueError("grants.json cannot be read, so nothing was changed: fix the file first")
+            self._keep_unreadable(self.home / "grants.json", self.grants_bad, "The last good copy is in its place.")
         tmp = self.home / "grants.tmp"
         tmp.write_text(json.dumps(g, indent=1))
         tmp.replace(self.home / "grants.json")
+        self.grants_ok, self.grants_bad = json.dumps(g), None
 
     def reload_role(self, rid):
         old = self.roles[rid]
@@ -3916,6 +3987,8 @@ class Office:
         roots = [Path(WORKTREES).resolve(), Path(w.role["cwd"]).expanduser().resolve(), Path("/private/tmp")]
         left, given = [], []
         ask_only = set((self._grants().get(rid) or {}).get("ask_only") or [])
+        if self.grants_bad and self.grants_ok is None:      # what Ben refused or took back is unknown: he decides
+            return pats
         deny = self._deny_for(rid)
         for p in pats:
             decision, why, grant = ap.auto_perm(p, cmds.get(p), roots, self._kit(), self.cfg.get("repos") or ())
