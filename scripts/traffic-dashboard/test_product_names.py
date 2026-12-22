@@ -35,6 +35,8 @@ def test_every_checkout_product_has_a_profit_line_and_a_chart_colour():
 @pytest.mark.parametrize("product,line", [
     ("modernpaper", "ModernPaper"), ("moderntex-seats", "ModernTex"), ("moderntex", "ModernTex"),
     ("bundle-4", "Mac Suite"), ("paper-review-annual", "Paper Review & tools"),
+    ("photo-license-web", "Photo licenses & calendars"), ("photo-calendar-bundle", "Photo licenses & calendars"),
+    ("photo-print", "Photo prints (Etsy)"),
 ])
 def test_product_lines(product, line):
     assert td.product_group({"product": product, "site": "purplelink"}) == line

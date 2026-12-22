@@ -4276,6 +4276,7 @@ PRODUCT_GROUPS = [
     ("Spreadsheets", "oklch(70% 0.12 280)"),
     ("Subscriptions", "oklch(76% 0.13 165)"),
     ("Photo prints (Etsy)", "oklch(74% 0.10 20)"),
+    ("Photo licenses & calendars", "oklch(80% 0.12 110)"),
     ("Shower head holder (Etsy)", "oklch(72% 0.09 200)"),
     ("MuscleOnGLP", "oklch(72% 0.15 35)"),
     ("GlobePin Pro", "var(--good)"),
@@ -4294,6 +4295,8 @@ def product_group(row: dict) -> str:
     product, site = row.get("product", ""), row.get("site", "")
     if product == "photo-print":
         return "Photo prints (Etsy)"
+    if product.startswith(("photo-license-", "photo-calendar-")):
+        return "Photo licenses & calendars"
     if product == "shower-hanger":
         return "Shower head holder (Etsy)"
     if site == "muscleonglp":
@@ -5598,7 +5601,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "ModernPaper", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "ModernPaper", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "RubbleFront", "Other App Store apps", "Company"]
 
 
