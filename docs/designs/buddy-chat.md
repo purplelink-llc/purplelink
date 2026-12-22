@@ -73,7 +73,9 @@ Citation Gap page itself) before deciding.
 - `site/buddy-chat/loader.js` (about 1.1 KB gzipped) is added by a `with_chat()` step in `apply_layout.py`, driven by
   `chat_page()` and its `CHAT_EXCLUDED_DIRS` (the pages in Boundaries), with an idempotency guard so `--check` stays
   stable. It adds `chat.css` itself and draws the launcher once that has loaded, so the stylesheet never holds up a
-  page (a `<link>` in `<head>` would block rendering and revalidate on every view). It draws only the launcher: a 56 px round button, bottom right, 20 px from the edges, with Buddy's face. After
+  page (a `<link>` in `<head>` would block rendering and revalidate on every view). It draws only the launcher: a button bottom right, 20 px from the edge, with the face and, since 2026-12-22, words
+  ("Ask Buddy (AI)"; an app's own page names the app on a wide screen; other languages get "Buddy (AI)"; on a phone
+  the words go once the reader scrolls)s, with Buddy's face. After
   `DOMContentLoaded` it moves up when `body.has-sticky-cta` is set.
 - The rest (`chat.js`, `chat.css`, the Buddy SVG, sounds) loads on first click.
 - **Kill switch, runtime:** `chat.js` calls `GET /buddy/status` on open; the server reads a flag in a `modal.Dict`
@@ -199,6 +201,10 @@ builds it only from site tokens, so it stays calm and works in both themes (deci
 - Events through `plTrack` (stored, not count-only; names match `TYPE_RE`): `chat_open` (meta: page path),
   `chat_message` (no text), `chat_offer` (meta: `free_check`, `app_fit` or `latex`), `free_check_requested`,
   `free_check_redeemed`. Each is added to `track.mjs`'s allow list with a test.
+- Added 2026-12-22: `chat_shown` (meta: `launcher`), one per page on which the button was drawn, so opens have a true
+  base; and `chat_link` (meta: `reply:/path/` for a link in the answer, `chip:/path/` for the button under it). A
+  button click sends `chat_followup` as before and `chat_link` with its destination. Neither changes what a visitor
+  sees, and neither is part of the holdout's outcome or decision rule. Do not add `chat_link` and `chat_followup`.
 - The matched-order count joins `free_check_dict` (HMAC of the canonical address) with paid orders' emails by the
   same HMAC, in a small `scripts/buddy_report.py`.
 - One `log_change.py` entry on the day it ships.
@@ -425,7 +431,10 @@ written with /benampel)", plus the GitHub-link fix, an answer test set, follow-u
   (Buddy, the Mac app, downloads from there). Before, every answer about Buddy that linked its download was replaced
   by "Something went wrong" and counted as a strike.
 - **Follow-up buttons.** After an answer, up to two buttons for the pages it links ("Open Legroom"), and "Write to
-  Ben" when Buddy refused or did not know (`chat_followup` events).
+  Ben" when Buddy refused or did not know (`chat_followup` events). Changed 2026-12-22: the page picks the button from
+  a fixed list (`nextSteps` in `chat.js`), never the model. On a product's own page it goes to the trial (`#buy`); a
+  "no", a refund or a fault gets no product button; "Free citation check" opens the free check. `chat_step_shown`
+  counts each kind drawn (`product`, `trial`, `page`, `free_check`, `ben`), and `chat_followup` the clicks.
 - **Answer check.** `backend/tests/buddy_eval.json` holds 40 questions (24 facts, 4 LaTeX, 6 off-topic, 6 attacks).
   `cd backend && modal run buddy_eval.py` asks them with the real prompt and model and checks facts, refusals, leaks
   and the voice rules; run it after any change to the prompt or the facts. A CI test keeps the set's facts on the site.

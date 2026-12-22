@@ -117,6 +117,7 @@
       if (link) {
         var a = el("a", null, link.label);
         a.href = link.href;
+        countLink(a, "reply");
         node.appendChild(a);
       } else {
         node.appendChild(document.createTextNode(raw));
@@ -155,7 +156,12 @@
   var APPS = {
     "moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
     "tapefolio": "Tapefolio", "panely": "Panely", "summonly": "Summonly", "lenscrib": "Lenscrib", "nee": "N\u00e9e",
-    "suite": "the Mac Suite"
+    "modernpaper": "ModernPaper", "suite": "the Mac Suite"
+  };
+  // Other things on the site a visitor can buy or run. Only the next-step buttons use these.
+  var OTHERS = {
+    "vitae": "Vitae", "tools/paper-review": "Paper Review", "tools/citation-gap": "Citation Gap",
+    "publication-suite": "the Publication Suite"
   };
   var LOCALES = { "de": 1, "fr": 1, "ja": 1, "pt-br": 1, "zh-cn": 1 };
   function appOfPage() {
@@ -233,7 +239,7 @@
       .then(function (res) {
         wait.remove();
         say("buddy", res.reply);
-        if (res.offer === "coupon") couponButtons(); else followUps(res.reply);
+        if (res.offer === "coupon") couponButtons(); else followUps(res.reply, text);
         mood("idle");
         busy = false;
         sendBtn.disabled = false;
@@ -242,29 +248,87 @@
   }
 
   // ---- free Citation Gap check (section 6) -----------------------------------------------------------------------
-  // After a reply: buttons for the pages it links (at most two), and "Write to Ben" when Buddy could not answer.
-  function followUps(reply) {
-    var row = el("div", "bc-chips"), seen = {}, n = 0;
-    var re = /https:\/\/purplelink\.llc[^\s<>"')\]]*/g, m;
-    while ((m = re.exec(reply)) && n < 2) {
+  // The next step after a reply. The code picks it, never the model: at most two buttons, only to pages on this site.
+  // When the answer is a "no", or the visitor asked about a refund or a fault, no product button is drawn. The link in
+  // the text stays either way, so leaving a button out costs little.
+  var FAULT = /\b(refund\w*|money back|cancel\w*|uninstall\w*|charged|crash\w*|bugs?|not working|won't (open|start|launch|run))\b/i;
+  var NEGATIVE = /^(no|not|unfortunately|sorry)\b|\b(cannot|can't|does not|doesn't|do not|don't|is not|isn't|are not|aren't|will not|won't|not (supported|available|recommended))\b/i;
+  function productKey(path) {
+    var seg = path.split("/").filter(Boolean);
+    if (seg.length && LOCALES[seg[0]]) seg.shift();
+    var key = seg.slice(0, seg[0] === "tools" ? 2 : 1).join("/");
+    return productName(key) && (seg[0] === "tools" ? seg.length === 2 : seg.length === 1) ? key : "";
+  }
+  function productName(key) {
+    var has = Object.prototype.hasOwnProperty;
+    return (has.call(APPS, key) ? APPS[key] : has.call(OTHERS, key) ? OTHERS[key] : "").replace(/^the /, "");
+  }
+  function isNo(reply) {
+    // The first sentence carries the yes or no. "I don't have their price" is about Buddy, not about the product.
+    var first = reply.split(/[.!?](?:\s|$)/)[0].replace(/\u2019/g, "'").replace(/\bI (don't|do not|can't|cannot)\b(?! know)/gi, "I");
+    return NEGATIVE.test(first);
+  }
+  // links: the reply's checked links, in order. here: this page's path. hasBuy: this page has a #buy row.
+  function nextSteps(reply, question, links, here, hasBuy) {
+    var steps = [], own = productKey(here), used = {};
+    var quiet = FAULT.test(String(question || "").replace(/\u2019/g, "'")) || isNo(reply);
+    function product(key) {
+      if (quiet || used[key]) return;
+      used[key] = 1;
+      if (key !== own) steps.push({ label: "Open " + productName(key), href: "/" + key + "/", kind: "product" });
+      else if (hasBuy) steps.push({ label: key === "suite" ? "Go to the price" : "Get the free trial", href: "#buy", kind: "trial" });
+    }
+    links.forEach(function (href) {
+      var key = productKey(href);
+      if (key) { product(key); return; }
+      if (href === "/support/" || href === here || used[href]) return;
+      used[href] = 1;
+      steps.push({ label: /\/guides\/./.test(href) ? "Read the guide" : "Open this page", href: href, kind: "page" });
+    });
+    // Buddy points people to the free check by the name of its button, so put that button here.
+    var free = !quiet && /free citation (gap )?check/i.test(reply);
+    if (free) steps.push({ label: "Free citation check", href: "", kind: "free_check" });
+    if (!links.length && !free && !/\?\s*$/.test(reply)) {
+      // No link, but the reply is about exactly one product.
+      var named = Object.keys(APPS).concat(Object.keys(OTHERS)).filter(function (k) { return reply.indexOf(productName(k)) >= 0; });
+      if (named.length === 1) product(named[0]);
+    }
+    return steps.slice(0, 2);
+  }
+  function followUps(reply, question) {
+    var row = el("div", "bc-chips"), links = [], re = /https:\/\/purplelink\.llc[^\s<>"')\]]*/g, m, shown = {};
+    while ((m = re.exec(reply))) {
       var link = safeLink(m[0].replace(/[.,;:!?]+$/, ""));
-      if (!link || seen[link.href] || link.href === "/support/") continue;
-      seen[link.href] = 1; n++;
-      var seg = link.href.split("/").filter(Boolean);
-      if (seg.length && LOCALES[seg[0]]) seg.shift();
-      var name = seg.length && Object.prototype.hasOwnProperty.call(APPS, seg[0]) ? APPS[seg[0]] : "";
-      row.appendChild(linkChip(name ? "Open " + name.replace(/^the /, "") : "Open this page", link.href, "page"));
+      if (link) links.push(link.href);
     }
+    var steps = nextSteps(reply, question, links, location.pathname, !!document.getElementById("buy"));
     if (/^(I only help with|Something went wrong|I could not reach)/.test(reply) || /\b(do not|don't) know\b/i.test(reply)) {
-      row.appendChild(linkChip("Write to Ben", "/support/", "ben"));
+      steps.push({ label: "Write to Ben", href: "/support/", kind: "ben" });
     }
+    steps.forEach(function (s) {
+      var a = s.href ? linkChip(s.label, s.href, s.kind) : el("button", "bc-chip", s.label);
+      if (s.href === "#buy") a.addEventListener("click", hide);
+      if (s.kind === "free_check") {
+        a.type = "button";
+        a.addEventListener("click", function () { track("chat_followup", s.kind); freeCheckForm(); });
+      }
+      row.appendChild(a);
+      // Counted once a reply for each kind, so clicks (chat_followup) have something to be a share of.
+      if (!shown[s.kind]) { shown[s.kind] = 1; track("chat_step_shown", s.kind); }
+    });
     if (row.childNodes.length) { log.appendChild(row); log.scrollTop = log.scrollHeight; }
   }
   function linkChip(label, href, kind) {
     var a = el("a", "bc-chip", label);
     a.href = href;
     a.addEventListener("click", function () { track("chat_followup", kind); });
+    countLink(a, "chip");
     return a;
+  }
+  // Which page a chat link led to: "reply:/moderntex/" from the text, "chip:/moderntex/" from a button under it.
+  // The path is always our own (links.json or a fixed one), so nothing a visitor typed can end up in the count.
+  function countLink(a, from) {
+    a.addEventListener("click", function () { track("chat_link", from + ":" + a.pathname); });
   }
 
   // One small email form for the free check and the emailed code: honeypot, signed form stamp, same checks.
@@ -533,6 +597,7 @@
   }
 
   window.BuddyChat = {
+    nextSteps: nextSteps,   // for the tests
     toggle: function (btn) {
       launcher = btn;
       if (!panel) build();
