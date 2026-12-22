@@ -2,6 +2,7 @@
 // and the refund line on the Stripe Checkout page.
 // Run with: node --experimental-test-module-mocks --test netlify/tests/trial-buy-path.test.mjs
 import { readFileSync } from "node:fs";
+import { hello } from "./hello-stub.mjs";
 import vm from "node:vm";
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +24,7 @@ function arrive(search) {
   const sandbox = {
     navigator: { sendBeacon: () => true },
     Blob: class { constructor(p) { this.p = p; } },
-    URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
+    ...hello(), URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
     window: {},
     document: { referrer: "", addEventListener() {} },
     location: { search, pathname: "/moderntex/", host: "purplelink.llc", hostname: "purplelink.llc" },

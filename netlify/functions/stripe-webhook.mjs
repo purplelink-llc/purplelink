@@ -67,7 +67,7 @@ import { issueSummonlyLicense } from "../lib/summonly-license.mjs";
 import { createHmac, timingSafeEqual, randomBytes, sign as edSign } from "node:crypto";
 import { ed25519PrivateKeyFromSeed } from "../lib/ed25519-seed.mjs";
 import { getStore } from "@netlify/blobs";
-import { recordOrder } from "../lib/order-record.mjs";
+import { isOrder, recordOrder } from "../lib/order-record.mjs";
 import { issueLicense, licensedSlugsFor, LICENSED_PRODUCTS } from "../lib/license.mjs";
 import { ADDON_SLUGS, addonPartsOf, bundlePartsOf, entitledParts, isBundleProduct, partsSentence } from "../lib/bundles.mjs";
 import { SESSION_EXPAND, withAddons } from "../lib/addons.mjs";
@@ -1395,6 +1395,11 @@ async function handleStripeEvent(request, context, trace = {}) {
   // with payment_status "no_payment_required", and it is still ours.
   const sessionProduct = (session.metadata && session.metadata.product) || "";
   trace.sessionId = session.id; trace.product = sessionProduct; trace.type = event.type;
+  // Vitae Plus and live sheets return before the shared order record below, so theirs is written here: first, so neither the
+  // async-payment answer nor the live-sheet dedupe can skip it on a retry. One key per session, so a repeat changes nothing.
+  if ((sessionProduct.startsWith(VITAE_PLUS_PREFIX) || LIVE_PRODUCTS.has(sessionProduct)) && isOrder(session)) {
+    await recordOrder(session, event.id || "");
+  }
   // Vitae Plus and live sheets email on the completed event (status "complete" even when unpaid); never email twice.
   if (asyncPaid && (sessionProduct.startsWith(VITAE_PLUS_PREFIX) || LIVE_PRODUCTS.has(sessionProduct))) {
     return jsonResponse(200, { status: "async_payment_acknowledged", product: sessionProduct });

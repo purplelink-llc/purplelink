@@ -8054,10 +8054,16 @@ def update_consent_split(history: dict, today: dt.date, max_new: int = CONSENT_M
 # ---- reconciliation, probe, heartbeat
 
 def paid_stripe_sessions(history: dict) -> dict[str, dict]:
-    """{session id: ledger row} of Stripe Checkout purchases the sales function reported (live mode, paid, not a marketplace)."""
+    """{session id: ledger row} of Stripe Checkout purchases the sales function reported (live mode, paid, not a marketplace).
+    A subscription that began with a free trial is first paid by an invoice (kind "renewal"), so a paid renewal stands for the
+    Checkout Session that started it, dated by that session. Renewals fetched before sales.mjs sent `checkout` are skipped."""
     out = {}
     for r in (history.get("ledger") or {}).values():
         sid = str(r.get("id") or "")
+        start = str(r.get("checkout") or "")
+        if r.get("kind") == "renewal" and not r.get("market") and start.startswith("cs_") and r.get("checkoutTs") and (r.get("gross") or 0) > 0:
+            out.setdefault(start, {**r, "id": start, "ts": r["checkoutTs"]})
+            continue
         if r.get("market") or r.get("kind") != "purchase" or not sid.startswith("cs_") or not (r.get("gross") or 0) > 0:
             continue
         out[sid] = r
@@ -8131,6 +8137,9 @@ def read_synthetic_secret(path: Path = SYNTHETIC_SECRET_FILE) -> str:
         return ""
 
 
+PROBE_READ_WAITS_S = (0, 2, 5)   # seconds before each read-back try: a record just written can take a moment to be readable
+
+
 def run_synthetic_probe(secret: str, post_ok: bool, uuid_fn=None, now: float | None = None) -> dict:
     """End-to-end check that an app event can be written, read back and deleted. SAFE ORDER: a GET with the probe header and a
     fresh id first. Only a 404 proves the site's synthetic mode is live (a record that is not there, for a secret it accepts);
@@ -8158,7 +8167,12 @@ def run_synthetic_probe(secret: str, post_ok: bool, uuid_fn=None, now: float | N
             posted = True
             if st != 204:
                 return {"status": "fail", "detail": f"write answered {st}", "alert": True}
-            st, rb = _http_raw("GET", q, hdr)
+            for wait in PROBE_READ_WAITS_S:
+                if wait:
+                    time.sleep(wait)
+                st, rb = _http_raw("GET", q, hdr)
+                if st != 404:      # only "not there yet" is worth another look
+                    break
             if st != 200 or json.loads(rb.decode("utf-8")).get("id") != eid:
                 return {"status": "fail", "detail": f"read-back answered {st}", "alert": True}
         finally:

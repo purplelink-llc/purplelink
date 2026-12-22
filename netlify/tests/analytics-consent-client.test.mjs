@@ -14,7 +14,7 @@ const SRC = readFileSync(new URL("../../site/analytics.js", import.meta.url), "u
 const STRIP = readFileSync(new URL("../../site/tid-strip.js", import.meta.url), "utf8");
 const TID = "3f2b8c1e-5a47-4d09-9b6e-0c1d2e3f4a5b";
 
-function browser({ search = "", dnt = null, gpc = false, helloReply = { cs: "implied", prompt: false }, hasFooter = true } = {}) {
+function browser({ search = "", dnt = null, gpc = false, helloReply = { cs: "implied", prompt: false }, hasFooter = true, store = {}, referrer = "", consentReply = {} } = {}) {
   const calls = [], beacons = [], replaced = [], appended = [], listeners = {};
   const footer = { children: [], querySelector: () => null, appendChild(el) { this.children.push(el); } };
   const mkEl = (tag) => ({ tag, className: "", attrs: {}, children: [], listeners: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { this.listeners[t] = f; }, appendChild(c) { this.children.push(c); }, querySelector() { return { focus() {} }; }, parentNode: null, set innerHTML(v) { this._html = v; }, get innerHTML() { return this._html; } });
@@ -30,17 +30,18 @@ function browser({ search = "", dnt = null, gpc = false, helloReply = { cs: "imp
     fetchCalls.push({ url: String(url), init });
     if (String(url).includes("/functions/track")) return { ok: true, json: async () => helloReply };
     if (String(url).includes("/functions/checkout")) return { ok: true, json: async () => ({ url: "x" }) };
+    if (String(url).includes("/functions/consent")) return { ok: true, json: async () => consentReply };
     return { ok: true, json: async () => ({}) };
   };
   win.fetch = fetchFn;
   const doc = {
-    readyState: "complete", referrer: "", visibilityState: "visible", body, documentElement: {}, prerendering: false,
+    readyState: "complete", referrer, visibilityState: "visible", body, documentElement: {}, prerendering: false,
     addEventListener: (t, f) => { (listeners[t] ||= []).push(f); },
     querySelector: (s) => (s === ".footer-bottom" && hasFooter ? footer : null), querySelectorAll: () => [],
     createElement: mkEl,
   };
   const nav = { doNotTrack: dnt, globalPrivacyControl: gpc, sendBeacon: (u, b) => { beacons.push({ u, b }); return true; } };
-  const ctx = vm.createContext({ window: win, document: doc, navigator: nav, location, history: win.history, fetch: fetchFn, URL, URLSearchParams, Blob, JSON, Date, Math, Object, setTimeout, clearTimeout, console, Intl, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, IntersectionObserver: undefined });
+  const ctx = vm.createContext({ window: win, document: doc, navigator: nav, location, history: win.history, fetch: fetchFn, URL, URLSearchParams, Blob, JSON, Date, Math, Object, setTimeout, clearTimeout, console, Intl, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } }, IntersectionObserver: undefined });
   Object.assign(ctx, win, { window: win });
   return { ctx, win, fetchCalls, beacons, replaced, appended, footer, listeners, location, run: () => vm.runInContext(SRC, ctx), strip: () => vm.runInContext(STRIP, ctx) };
 }
@@ -148,4 +149,104 @@ test("the footer gets a Cookie choices button, except under GPC", () => {
   assert.equal(a.footer.children[0].textContent, "Cookie choices");
   const g = browser({ gpc: true }); g.run();
   assert.equal(g.footer.children.length, 0);
+});
+
+// ---- the arrival label ("how you arrived") and the Reddit click id: where they may be kept ----
+const AD = "?utm_source=reddit&utm_medium=paid&utm_content=ad-7&rdt_cid=TEST_CLICK_ID.not-real";
+const day = new Date().toISOString().slice(0, 10);
+const kept = () => ({ pl_attr: JSON.stringify({ first: { s: "newsletter", d: day }, last: null }), pl_rdt: JSON.stringify({ c: "OLD_TEST_ID", d: day }) });
+const checkoutBody = async (b) => {
+  await b.win.fetch("/.netlify/functions/checkout", { method: "POST", body: JSON.stringify({ product: "moderntex" }) });
+  return JSON.parse(b.fetchCalls.filter((c) => c.url.includes("/functions/checkout")).at(-1).init.body);
+};
+const press = async (b, choice) => {
+  b.appended[0].listeners.click({ target: { closest: () => ({ getAttribute: () => choice, setAttribute() {} }) }, preventDefault() {} });
+  await tick();
+};
+
+test("label, elsewhere: nothing is written before the server's answer, then it is kept", async () => {
+  const store = {};
+  const b = browser({ search: AD, store });
+  b.run();
+  assert.deepEqual(store, {});
+  await tick();
+  assert.equal(JSON.parse(store.pl_attr).first.s, "reddit");
+  assert.equal(JSON.parse(store.pl_rdt).c, "TEST_CLICK_ID.not-real");
+  assert.equal(trackBodies(b)[0].ft, "paid:reddit");
+});
+
+test("label, Global Privacy Control: an earlier copy is removed, and no event, checkout or helper carries one", async () => {
+  const store = kept();
+  const b = browser({ search: AD, store, gpc: true, helloReply: { cs: "gpc", prompt: false } });
+  b.run();
+  assert.deepEqual(store, {});
+  await tick();
+  assert.deepEqual(store, {});
+  for (const e of trackBodies(b)) assert.ok(!("ft" in e) && !("fc" in e), JSON.stringify(e));
+  const c = await checkoutBody(b);
+  assert.ok(!c.attr && !c.rdt);
+  assert.equal(b.win.plFirstTouch(), "unknown");
+});
+
+test("label, consent area: held in memory for the page, an earlier copy removed, and still sent with a checkout", async () => {
+  const store = kept();
+  const b = browser({ search: AD, store, helloReply: { cs: "none", prompt: true } });
+  b.run(); await tick();
+  assert.deepEqual(store, {});
+  assert.equal((await checkoutBody(b)).attr.first.s, "reddit");
+});
+
+test("label, consent area: Allow keeps it", async () => {
+  const store = {};
+  const b = browser({ search: AD, store, helloReply: { cs: "none", prompt: true }, consentReply: { cs: "granted" } });
+  b.run(); await tick();
+  await press(b, "allow");
+  assert.equal(JSON.parse(store.pl_attr).first.s, "reddit");
+});
+
+test("label: Decline keeps nothing and clears the one in memory, whatever the server answers", async () => {
+  const store = {};
+  const b = browser({ search: AD, store, helloReply: { cs: "none", prompt: true }, consentReply: { cs: "granted" } });
+  b.run(); await tick();
+  await press(b, "decline");
+  assert.deepEqual(store, {});
+  assert.ok(!(await checkoutBody(b)).attr);
+});
+
+test("label: a visitor who declined earlier has any copy removed", async () => {
+  const store = kept();
+  const b = browser({ store, helloReply: { cs: "declined", prompt: false } });
+  b.run(); await tick();
+  assert.deepEqual(store, {});
+});
+
+test("label: no usable answer means nothing is written", async () => {
+  for (const helloReply of [null, {}, { cs: "na" }]) {
+    const store = {};
+    const b = browser({ search: AD, store, helloReply });
+    b.run(); await tick();
+    assert.deepEqual(store, {}, JSON.stringify(helloReply));
+  }
+});
+
+test("label: a second page with nothing kept is unknown, not direct, and claims no landing page", async () => {
+  const b = browser({ referrer: "https://purplelink.llc/guides/x/", helloReply: { cs: "none", prompt: true } });
+  b.run(); await tick();
+  assert.ok(!("ft" in trackBodies(b)[0]));
+  assert.equal(b.win.plFirstTouch(), "unknown");
+  assert.ok(!(await checkoutBody(b)).attr);
+});
+
+test("label: an unknown first arrival is only a placeholder, and the next real arrival replaces it", async () => {
+  const store = {};
+  const second = browser({ store, referrer: "https://purplelink.llc/guides/x/", helloReply: { cs: "none", prompt: true }, consentReply: { cs: "granted" } });
+  second.run(); await tick();
+  await press(second, "allow");
+  const f = JSON.parse(store.pl_attr).first;
+  assert.equal(f.x, 1);
+  assert.equal(f.u, 1);
+  const later = browser({ search: "?utm_source=newsletter", store, helloReply: { cs: "granted", prompt: false } });
+  later.run(); await tick();
+  assert.equal(JSON.parse(store.pl_attr).first.s, "newsletter");
+  assert.equal(later.win.plFirstTouch(), "newsletter");
 });

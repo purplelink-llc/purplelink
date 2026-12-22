@@ -43,7 +43,7 @@
  */
 
 import { readAttrCookie, touchFromCookie } from "../lib/attr-cookie.mjs";
-import { readCookie, VID_COOKIE, CONSENT_COOKIE, VID_RE, gpcRequested } from "../lib/visitor-cookie.mjs";
+import { readCookie, VID_COOKIE, CONSENT_COOKIE, VID_RE, gpcRequested, countryCode, mayKeepLabel } from "../lib/visitor-cookie.mjs";
 import { UUID_V4_RE } from "../lib/app-events.mjs";
 import { MAX_SEATS, parseSeats, seatUnitCents } from "../lib/seats.mjs";
 import { BUNDLES, bundleCents, parseBundleParts, partsSentence, isResearchSuite } from "../lib/bundles.mjs";
@@ -375,7 +375,7 @@ export function cancelPathFor(entry) {
   return entry.cancelPath || entry.successPath.replace(/\/(upload|compose|packs\/success|success|subscribed|setup)\/$/, "/");
 }
 
-export default async function handler(request) {
+export default async function handler(request, context) {
   if (request.method !== "POST") {
     return jsonResponse(405, { error: "method_not_allowed" });
   }
@@ -410,12 +410,15 @@ export default async function handler(request) {
   // opaque string, validated server-side against referral_dict, not used
   // for anything here.
   const referralCode = typeof body?.ref === "string" ? body.ref.trim().slice(0, 32) : "";
-  let attrFirst = cleanTouch(body?.attr?.first);
-  const attrLast = cleanTouch(body?.attr?.last);
+  // No funnel ids and no arrival label under Do Not Track, Global Privacy Control or a declined choice.
+  const noIds = request.headers.get("dnt") === "1" || gpcRequested(request) || readCookie(request, CONSENT_COOKIE) === "0";
+  let attrFirst = noIds ? null : cleanTouch(body?.attr?.first);
+  const attrLast = noIds ? null : cleanTouch(body?.attr?.last);
   // The pl_attr cookie (set by moderntex-download at trial download, see netlify/lib/attr-cookie.mjs) fills in what the
   // page could not send: a browser that dropped its stored attribution before a buyer returned after the trial.
   // Anything the page did send wins; the cookie only fills a first touch with no source, referrer or ad flag.
-  const cookieAttr = readAttrCookie(request);
+  // Read only where it may be kept, so one left from before the visitor was asked is not used.
+  const cookieAttr = mayKeepLabel(request, countryCode(request, context)) ? readAttrCookie(request) : null;
   if (cookieAttr && !touchHasSource(attrFirst)) attrFirst = cleanTouch(touchFromCookie(cookieAttr));
   // ModernTex Buy page opened from the app's expired-trial screen: trial day and utm_source, as metadata.
   const trialDay = product === "moderntex" ? cleanTrialDay(body?.td) : "";
@@ -425,14 +428,15 @@ export default async function handler(request) {
   const bodyRdt = !!body?.rdt && typeof body.rdt === "object" && !Array.isArray(body.rdt);
   // No `rdt` in the body: fall back to the pl_attr cookie (a Reddit click id, or a first-touch channel of paid:reddit).
   const cookieRdt = !bodyRdt && !!cookieAttr && (!!cookieAttr.rdt || cookieAttr.channel === "paid:reddit");
-  const redditAd = isMtx && (bodyRdt || cookieRdt);
+  // Global Privacy Control asks a site not to share data for advertising, so such an order is never marked for Reddit: no
+  // click id in Stripe, and the webhook then sends Reddit no purchase report.
+  const redditAd = isMtx && !noIds && (bodyRdt || cookieRdt);
   const bodyClick = bodyRdt && typeof body.rdt.c === "string" && /^[\w.\-:=]{1,128}$/.test(body.rdt.c) ? body.rdt.c : "";
   const redditClick = redditAd ? (bodyClick || (cookieAttr ? cookieAttr.rdt : "")) : "";
   // Funnel ids (2026-12-21): the trial id the Mac app put on the Buy link (?tid=, read by the page and sent here as body.tid)
   // and the visitor cookie pl_vid. Each is validated to its exact format, or dropped; neither can block a sale, and neither
   // is sent under Do Not Track, Global Privacy Control or a declined choice. They go into the session metadata (and the
   // payment's), where the webhook copies them to the order record.
-  const noIds = request.headers.get("dnt") === "1" || gpcRequested(request) || readCookie(request, CONSENT_COOKIE) === "0";
   const funnelTid = !noIds && typeof body?.tid === "string" && UUID_V4_RE.test(body.tid) ? body.tid.toLowerCase() : "";
   const cookieVid = readCookie(request, VID_COOKIE);
   const funnelVid = !noIds && VID_RE.test(cookieVid) ? cookieVid : "";

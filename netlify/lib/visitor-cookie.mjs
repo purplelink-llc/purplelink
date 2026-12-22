@@ -11,6 +11,7 @@
  *   - Do Not Track: no cookie and no event at all (track.mjs already stops there).
  *   - Global Privacy Control (Sec-GPC: 1): no cookie anywhere, and an existing pl_vid is expired. The event is counted as before.
  *   - The EEA, the UK, Switzerland and an UNKNOWN country (fail closed): no cookie until the visitor allows it.
+ *   The trial cookie pl_attr follows the same rule (mayKeepLabel), and an existing one is expired with pl_vid.
  *   - Everyone else: the cookie, unless the visitor declined with the footer link.
  *
  * Every page event carries `cs`, the state it was recorded under:
@@ -24,6 +25,7 @@ import { NO_CURSOR_COUNTRIES, PAGE_HOSTS } from "./behaviour.mjs";
 export const VID_COOKIE = "pl_vid";
 export const CONSENT_COOKIE = "pl_consent";
 export const OWNER_COOKIE = "pl_owner";
+export const ATTR_COOKIE = "pl_attr";   // the ModernTex trial cookie; written and read by lib/attr-cookie.mjs
 export const COOKIE_MAX_AGE = 180 * 24 * 60 * 60;
 export const VID_RE = /^[0-9a-f]{32}$/;
 
@@ -47,8 +49,39 @@ export const mintVid = () => randomBytes(16).toString("hex");
 const base = (name, value, maxAge) => `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 export const setVid = (id) => base(VID_COOKIE, id, COOKIE_MAX_AGE);
 export const expireVid = () => base(VID_COOKIE, "", 0);
+export const expireAttr = () => base(ATTR_COOKIE, "", 0);
 export const setConsent = (v) => base(CONSENT_COOKIE, v === "1" ? "1" : "0", COOKIE_MAX_AGE);
 export const gpcRequested = (request) => request.headers.get("sec-gpc") === "1";
+/** Expiry lines for the cookies this browser sent that it may no longer keep: the visitor id and the trial cookie. */
+export const expireTracking = (request) => [
+  ...(readCookie(request, VID_COOKIE) ? [expireVid()] : []),
+  ...(readCookie(request, ATTR_COOKIE) ? [expireAttr()] : []),
+];
+
+/**
+ * Two-letter country code of the request, from Netlify's own geolocation, or "" when it is not there or not exactly two
+ * letters. Only the country is ever read: city, region, coordinates and the IP never reach a record. Netlify Functions
+ * v2 passes it as context.geo.country.code (ISO 3166-1 alpha-2); the x-nf-geo header (base64 JSON, same shape) is the
+ * fallback for a runtime that does not pass the context.
+ */
+export function countryCode(request, context) {
+  let code = context && context.geo && context.geo.country && context.geo.country.code;
+  if (code == null) {
+    try {
+      const h = request.headers.get("x-nf-geo");
+      if (h) code = JSON.parse(Buffer.from(h, "base64").toString("utf8"))?.country?.code;
+    } catch (_) { /* malformed header: treat as absent */ }
+  }
+  code = typeof code === "string" ? code.trim() : "";
+  return /^[A-Za-z]{2}$/.test(code) ? code.toUpperCase() : "";
+}
+
+/** True when the arrival label (the pl_attr cookie) may be kept: no DNT or GPC, not declined, and allowed where consent is needed. */
+export function mayKeepLabel(request, country) {
+  if (request.headers.get("dnt") === "1" || gpcRequested(request)) return false;
+  const choice = readCookie(request, CONSENT_COOKIE);
+  return choice === "1" || (choice !== "0" && !needsConsent(country));
+}
 export const isPageHost = (h) => PAGE_HOSTS.has(String(h || "").toLowerCase());
 
 /**
@@ -60,11 +93,11 @@ export function decide(request, country, host) {
   const existing = readCookie(request, VID_COOKIE);
   const have = VID_RE.test(existing) ? existing : "";
   const choice = readCookie(request, CONSENT_COOKIE);   // "1", "0" or ""
-  if (gpcRequested(request)) return { cs: "gpc", cid: "", cookies: existing ? [expireVid()] : [], prompt: false };
-  if (choice === "0") return { cs: "declined", cid: "", cookies: existing ? [expireVid()] : [], prompt: false };
+  if (gpcRequested(request)) return { cs: "gpc", cid: "", cookies: expireTracking(request), prompt: false };
+  if (choice === "0") return { cs: "declined", cid: "", cookies: expireTracking(request), prompt: false };
   if (needsConsent(country) && choice !== "1") {
     // No choice yet in the consent area: no cookie. A pl_vid left from a visit outside it is expired, not used.
-    return { cs: "none", cid: "", cookies: existing ? [expireVid()] : [], prompt: true };
+    return { cs: "none", cid: "", cookies: expireTracking(request), prompt: true };
   }
   const cs = choice === "1" ? "granted" : "implied";
   if (have) return { cs, cid: have, cookies: [], prompt: false };

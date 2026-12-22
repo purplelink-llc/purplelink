@@ -216,6 +216,12 @@ export default async function handler(request) {
   };
   const attrOfSub = new Map(subs.rows.map((s) => [s.id, attrOf(s.metadata)]));
 
+  // The Checkout Session that started each subscription. A free trial's first charge is an invoice, so this is how the daily
+  // reconciliation finds the session whose order record should exist.
+  const sessionOfSub = new Map(sessions.rows
+    .filter((s) => typeof s.subscription === "string" && s.subscription && s.status === "complete")
+    .map((s) => [s.subscription, { id: s.id, ts: s.created }]));
+
   // --- one ledger: first purchases and subscription renewals --------------------
   const paid = [];
   for (const s of sessions.rows) {
@@ -259,6 +265,7 @@ export default async function handler(request) {
       amount: inv.amount_paid, currency: inv.currency || "usd",
       email: inv.customer_email || "",
       attr: attrOfSub.get(inv.subscription) || null,
+      checkout: sessionOfSub.get(inv.subscription) || null,
       ...chargeFacts(inv.charge),
     });
   }
@@ -425,6 +432,8 @@ export default async function handler(request) {
       cust: custKey(p.email), attr: p.attr, heard: p.heard,
       app: p.app || null, td: p.td || null, recovered: !!p.recovered, reddit: p.reddit || null,
       ...(p.purchase ? { purchase: p.purchase, pr_preview: !!p.pr_preview } : {}),
+      // Renewals only: the Checkout Session that started the subscription (id, and its time in seconds).
+      ...(p.checkout ? { checkout: p.checkout.id, checkoutTs: p.checkout.ts } : {}),
     })),
     comps: {
       orders: comps.length,

@@ -46,6 +46,7 @@ finished one.
 |---|---|---|
 | 2026-12-22 | App events: ids, event time, 400 / 503 answers; counted by event day; download counts become one key per download | `stats.appFirstLaunches`, `stats.appEvents`, `downloads_daily.*` (the per-event count is at least the old count, so expect a small step up) |
 | 2026-12-22 (PR B) | Visitor cookie `pl_vid` (consent first in the EEA, UK, Switzerland and unknown country; not under DNT or GPC); every page event records `cs`; trial id `tid` and `app_active_day`; order records carry `tid` and `vid`; the owner's browser is excluded | visitors by consent state (`cs`), consented visitors by `cid`; trial to purchase joins from builds that send `tid` |
+| 2026-12-22 (PR 1440) | First-touch label (`ft`, `fc`, `attr_first`, `attr_last`, `pl_attr`, `pl_rdt`): none under GPC or after Decline; in the EEA, UK, Switzerland and unknown country held in memory for the page and stored only after Allow. A page reached from another page of the site with nothing stored sends no `ft` (unknown, not direct). | first-touch channel shares: compare only after this date |
 
 ## What this cannot tell you
 
@@ -61,8 +62,10 @@ finished one.
   and posts the missing ids to `POST order-ledger` `{ "sessions": [...] }`, which fetches each from Stripe and writes the
   record once (`event: "backfill"`). Any missing id or non-zero write-failure count is an alert. Ratios (checkout started to
   completed, trial to purchase) are read over rolling 7 and 28 days with a minimum count, not from a single day.
-- Synthetic probe: `POST /track` with `x-pl-synthetic: <PL_SYNTHETIC_SECRET>` and an app event body stores a record marked
-  `synthetic: true` that `stats` never counts. `GET` and `DELETE /track?app=&day=&id=` with the same header read it back and
+  A free-trial checkout (Vitae Plus) gets its record at checkout, marked `trial: true`, amount 0. Its first charge is a Stripe
+  invoice, so `sales` reports it as a renewal with `checkout` (the session that started it), and the job checks that session.
+- Synthetic probe: `POST /.netlify/functions/track` with `x-pl-synthetic: <PL_SYNTHETIC_SECRET>` and an app event body stores a record marked
+  `synthetic: true` that `stats` never counts. `GET` and `DELETE /.netlify/functions/track?app=&day=&id=` with the same header read it back and
   delete it, and refuse any record that is not synthetic. With the env var unset none of this exists.
 - Dead man's switch: after every good run the collector POSTs `/.netlify/functions/heartbeat` (owner token).
   `heartbeat-watch` (every 6 hours) emails the operator when the last heartbeat is 36 hours old, at most once a day, and stays

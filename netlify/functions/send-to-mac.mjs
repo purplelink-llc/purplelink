@@ -38,6 +38,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { SITE_ORIGIN, POSTAL_ADDRESS } from "../lib/trial-reminder.mjs";
+import { gpcRequested } from "../lib/visitor-cookie.mjs";
 import { signConfirmToken } from "../lib/confirm-token.mjs";
 
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -371,7 +372,9 @@ export default async function handler(request) {
       console.error("send-to-mac: SUBSCRIBE_SECRET not set, news link left out");
     }
   }
-  const failure = await sendMail(buildEmail(product, email, attributionQuery(cleanAttribution(body)), newsConfirmLink));
+  const attribution = cleanAttribution(body);
+  if (gpcRequested(request)) Object.assign(attribution, { ft: "", fc: "", rdt: "" }); // Global Privacy Control: no arrival label, no ad click id
+  const failure = await sendMail(buildEmail(product, email, attributionQuery(attribution), newsConfirmLink));
   if (failure) {
     console.error("send-to-mac: email failed", failure);
     return json(502, { error: "send_failed" }, origin);
