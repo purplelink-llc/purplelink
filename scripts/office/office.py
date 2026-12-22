@@ -5030,6 +5030,7 @@ def read_frontmatter(p):
 FILES = {
     "/static/office.css": (HERE / "web" / "office.css", "text/css"),
     "/static/office.js": (HERE / "web" / "office.js", "text/javascript"),
+    "/static/live.js": (HERE / "web" / "live.js", "text/javascript"),
     "/static/permq.js": (HERE / "web" / "permq.js", "text/javascript"),
     "/static/inbox.js": (HERE / "web" / "inbox.js", "text/javascript"),
     "/static/swarm.js": (HERE / "web" / "swarm.js", "text/javascript"),

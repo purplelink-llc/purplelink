@@ -4,7 +4,6 @@
 // worker's real state and events; nothing moves for show. Ben (Shiba Inu, CEO) sits in the glass corner office.
 // The art is painted (scripts/office/build_art.py cuts it); live parts (screens, clock, notes, text) are drawn on top.
 (() => {
-  const TOKEN = document.querySelector('meta[name="office-token"]').content;
   const NS = "http://www.w3.org/2000/svg";
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const svg = document.getElementById("floor");
@@ -131,7 +130,7 @@
     return s.length > n ? s.slice(0, n - 1) + "…" : s;
   }
   async function api(method, path, body) {
-    const r = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" },
+    const r = await OfficeLive.call(path, { method, headers: { "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined, keepalive: method === "POST" });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || r.statusText);
@@ -844,13 +843,13 @@
   function imageBox(ta, o) {
     const strip = h("div", { class: "thumbs" });
     const sync = () => strip.replaceChildren(...[...ta.value.matchAll(IMG_REF)].map((m) =>
-      h("img", { src: `/api/upload/${m[1]}?token=${encodeURIComponent(TOKEN)}`, alt: "Attached image", loading: "lazy" })));
+      h("img", { src: OfficeLive.url(`/api/upload/${m[1]}`), alt: "Attached image", loading: "lazy" })));
     const add = async (files) => {
       for (const f of files) {
         if (!IMG_TYPES.test(f.type)) { if (o) o.textContent = "Only PNG, JPEG, GIF or WebP images"; continue; }
         if (o) o.textContent = "Attaching image…";
         try {
-          const r = await fetch("/api/upload", { method: "POST", headers: { "X-Office-Token": TOKEN, "Content-Type": f.type }, body: f });
+          const r = await OfficeLive.call("/api/upload", { method: "POST", headers: { "Content-Type": f.type }, body: f });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(d.error || r.statusText);
           ta.value = `${ta.value.replace(/\s+$/, "")}\n[Image attached, open it with Read: ${d.path}]`.replace(/^\n/, "");
@@ -1889,6 +1888,7 @@
   }
   dlg.addEventListener("keydown", (e) => {
     if (sheet.kind !== "perms" || e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select")) return;
+    if (PermQ.held(e.key, e.repeat)) { e.preventDefault(); return; }
     const g = permQueue()[0];
     if (!g) return;
     const c = permChoices(g), k = e.key.toLowerCase();
@@ -1964,6 +1964,7 @@
   dlg.addEventListener("keydown", (e) => {
     if (sheet.kind !== "inbox" || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target.closest("input, textarea, select")) return;
+    if (PermQ.held(e.key, e.repeat)) { e.preventDefault(); return; }
     const rows = [...$("sheet-body").querySelectorAll(".irow")];
     if (!rows.length) return;
     const cur = e.target.closest(".irow");
@@ -1975,7 +1976,6 @@
     else if (k === "a") {
       e.preventDefault();
       if (item.type === "perm") { takeRec(item); return; }
-      if (e.repeat) return;                                   // a held key approves nothing
       if (Inbox.isOutward(item)) {
         const g = Inbox.approveGate(item, { now: performance.now(), seenSince: seen.since(seenKey(item)), repeat: e.repeat, armed: keys.armed() });
         if (!g.ok) { toast(`Not approved: ${g.why}`, null); return; }
@@ -2173,9 +2173,7 @@
   });
 
   function connect() {
-    const es = new EventSource(`/api/stream?token=${encodeURIComponent(TOKEN)}`);
-    es.onopen = () => { $("chip-conn").hidden = true; };
-    es.onmessage = (m) => {
+    const message = (m) => {
       const d = JSON.parse(m.data);
       if (d.type === "state") {
         state = d.state;
@@ -2185,7 +2183,7 @@
         followRoute();
       } else if (d.type === "event") onEvent(d.role, d.event);
     };
-    es.onerror = () => { $("chip-conn").hidden = false; };
+    OfficeLive.stream("/api/stream", { message, up: () => { $("chip-conn").hidden = true; }, down: () => { $("chip-conn").hidden = false; } });
   }
 
   $("btn-inbox").addEventListener("click", () => openInbox());

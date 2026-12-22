@@ -264,6 +264,9 @@ The banner clears, only the `usage` holds are released, and `ev: "usage-back"` i
 - The server keeps every check (`grant_check`, the never-list, confirmation for wide patterns, and the narrowed form staying inside what was asked). With `source`, each call settles only that pattern, and the task reruns once the last pattern is settled.
 - Keys: A always, O once, D deny, arrows skip, Esc close. On a phone: swipe right for Always, left to skip.
 - The sheet says "All clear" and closes after the last card. The queue logic lives in `web/permq.js`, which is tested with node.
+- One press is one decision: a held A, O, D, R, Enter or Space is ignored here and in the inbox, whichever button has the focus.
+- The daemon makes a new page token at every start. `web/live.js` renews it, so an open page reconnects by itself after a
+  restart and keeps typed text. A call refused with 401 is sent once more with the new token; no other call is repeated.
 
 ## Autonomy (Ben 2026-12-13)
 
