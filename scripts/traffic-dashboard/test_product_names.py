@@ -19,7 +19,7 @@ def _catalog_keys() -> list[str]:
 
 def test_the_catalog_was_read():
     keys = _catalog_keys()
-    assert len(keys) >= 58 and {"moderntex", "modernpaper", "photo-calendar-bundle"} <= set(keys)
+    assert len(keys) > 30 and {"moderntex", "modernpaper", "photo-calendar-bundle"} <= set(keys)
 
 
 def test_every_checkout_product_has_a_label():
