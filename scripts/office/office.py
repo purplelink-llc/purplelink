@@ -329,6 +329,8 @@ or anything outward, do not do it: end with PROPOSE: <title> :: <brief: goal, ar
 to 3 NEXT: lines for the tasks after this one, so your backlog is not empty next time. If nothing is worth doing,
 reply with the single line NOTHING TO DO."""
 
+REVIEW_TRIES, REVIEW_WAIT_S = 3, 300     # a review that dies without a verdict: tries, and the wait between them
+
 MANAGER_PROMPT = """You are the office manager. Review one worker's branch before the office opens a PR for it in a
 public repo. Do not edit, commit or push anything; you can only read.
 
@@ -3279,6 +3281,17 @@ class Office:
                     pass
             threading.Thread(target=self.save, daemon=True).start()
 
+    def _plan_refused(self, why, text):
+        """Stop the office for a spent plan, reading the limit's kind and reset time from the CLI's message."""
+        at, txt = ap.usage_reset(text)
+        session = bool(re.search(r"session limit|5-hour", text or "", re.I))
+        if session and not at:
+            at = now() + 3600                  # unreadable reset time: wait an hour, never the weekly date
+        elif session and at - now() > 6 * 3600:
+            at = now() + 120                   # "resets 11pm" read at 23:00:05: that reset already passed
+        threading.Thread(target=self.enter_out_of_usage, args=(why, at, txt),
+                         kwargs={"kind": "session" if session else "weekly"}, daemon=True).start()
+
     def _usage_stopped(self, w, proc, text):
         """A run the plan refused: put its task back, hold the worker (held_why "usage") and stop the office until
         the account is switched or the plan resets."""
@@ -3293,14 +3306,7 @@ class Office:
         w.pose, w.label = "idle", "out of plan usage"
         self._push_event(rid, {"kind": "error", "text": "out of plan usage: " + ap.clip(text, 200)})
         self.log(ev="usage-limited", role=rid, text=ap.clip(text, 200))
-        at, txt = ap.usage_reset(text)
-        session = bool(re.search(r"session limit|5-hour", text or "", re.I))
-        if session and not at:
-            at = now() + 3600                  # unreadable reset time: wait an hour, never the weekly date
-        elif session and at - now() > 6 * 3600:
-            at = now() + 120                   # "resets 11pm" read at 23:00:05: that reset already passed
-        threading.Thread(target=self.enter_out_of_usage, args=(f"{w.role['name']}'s run hit the plan limit", at, txt),
-                         kwargs={"kind": "session" if session else "weekly"}, daemon=True).start()
+        self._plan_refused(f"{w.role['name']}'s run hit the plan limit", text)
         try:
             proc.stdin.close()
         except OSError:
@@ -3417,7 +3423,7 @@ class Office:
                 self.log(ev="manager-skip", job=job["id"], why="no new commit since the block")
             elif job:
                 job.update(state="review", done_id=d["id"], worktree=m["worktree"], origin=d["origin"], why="",
-                           blocked_head="")
+                           blocked_head="", retry_t=0)
             else:
                 job = {"id": ap.new_id(), "role": rid, "branch": m["branch"], "worktree": m["worktree"],
                        "done_id": d["id"], "origin": d["origin"], "state": "review", "why": "", "t": now(),
@@ -3668,7 +3674,7 @@ class Office:
                 d["status"] = "rejected"
                 for j in self.jobs:
                     if j.get("done_id") == did and j["state"] not in ("merged", "closed", "cancelled"):
-                        if j["state"] in ("pr_open", "ci_failed") and j.get("pr_url"):
+                        if j.get("pr_url") and j["state"] != "pushing":     # _ship closes that one when it is done
                             threading.Thread(target=self._close_pr, args=(j,), daemon=True).start()
                         j["state"], j["why"] = "cancelled", "rejected by Ben"
                         d["manager"] = "cancelled"
@@ -4409,7 +4415,7 @@ class Office:
             return                                   # a shared Claude outage: the review would fail the same way
         gate_open = None
         for j in self.jobs:
-            if j["state"] != "review" or self.workers[j["role"]].held:
+            if j["state"] != "review" or self.workers[j["role"]].held or now() < j.get("retry_t", 0):
                 continue
             if j["origin"] not in (BEN, "proposal"):
                 gate_open = self.gate()["open"] if gate_open is None else gate_open
@@ -4443,14 +4449,15 @@ class Office:
             except OSError as ex:
                 j["state"], j["why"] = "blocked", f"manager could not start: {ex}"
                 return
-            j["state"] = "reviewing"
+            # The review covers this commit only. A commit made after this point gets its own review (see _ship).
+            j["state"], j["review_head"] = "reviewing", info.get("head") or ""
             self._set_done(j, "manager reviewing")
             self.log(ev="manager-start", job=j["id"], branch=j["branch"])
             threading.Thread(target=self._manager_read, args=(j, self.manager_proc), daemon=True).start()
             return
 
     def _manager_read(self, j, proc):
-        result, on_plan = None, False
+        result, on_plan, failed, turns = None, False, False, None
         for line in proc.stdout:
             try:
                 e = json.loads(line)
@@ -4464,24 +4471,37 @@ class Office:
                     except (ProcessLookupError, PermissionError):
                         pass
             elif e.get("type") == "result":
-                result = str(e.get("result") or "")
+                result, turns = str(e.get("result") or ""), e.get("num_turns")
+                failed = bool(e.get("is_error")) or e.get("subtype") not in (None, "success")
         proc.wait()
         with self.lock:
             self.manager_proc = None
+            limited = result is not None and ap.usage_limited(result, failed, turns)
             if j["state"] != "reviewing":      # cancelled meanwhile
                 pass
             elif not on_plan:
                 j["state"], j["why"] = "blocked", "manager run was not billed to the claude.ai plan"
-            elif result is None:
-                j["state"], j["why"] = "review", "manager run ended without a verdict; will retry"
+            elif limited:                      # the plan refused the run: no verdict, and no try used
+                j.update(state="review", why="out of plan usage; reviewed again after the reset", retry_t=now() + 60)
+                self._plan_refused("the manager's review hit the plan limit", result)
+            elif result is None or failed:     # a run that died says nothing about the change: try again, later
+                j["review_tries"] = j.get("review_tries", 0) + (0 if self.draining else 1)
+                if j["review_tries"] >= REVIEW_TRIES:
+                    j.update(state="blocked", blocked_head="", block=None, review_tries=0,
+                             why=f"the manager's review ended without a verdict {REVIEW_TRIES} times")
+                else:
+                    j.update(state="review", retry_t=now() + REVIEW_WAIT_S,
+                             why="manager run ended without a verdict; will retry")
             else:
+                j["review_tries"] = 0
                 v = ap.manager_verdict(result)
                 j.update(title=v["title"], body=v["body"])
                 if v["verdict"] == "ship" and v["title"]:
                     j["state"] = "push"
                 else:
                     j["state"], j["why"] = "rejected", v["why"] or "no clear verdict"
-            self._set_done(j, {"push": "review passed, pushing", "rejected": "manager said no: " + j["why"]}
+            self._set_done(j, {"push": "review passed, pushing", "rejected": "manager said no: " + j["why"],
+                               "blocked": "not pushed: " + j["why"]}
                            .get(j["state"], j["state"]))
             self.log(ev="manager-review", job=j["id"], state=j["state"], why=j["why"][:200])
         self.save()
@@ -4566,12 +4586,37 @@ class Office:
             if j["state"] != "push" or self.paused():   # PAUSE: poll_prs pushes it later
                 return
             j["state"] = "pushing"
+        try:
+            self._ship_checked(j)
+        except Exception as ex:       # say a git or gh call that hung: never leave the job in "pushing"
+            with self.lock:
+                if j["state"] == "pushing":
+                    self._block(j, f"push stopped: {ex}"[:600], None)   # not pinned: the next report tries again
+                self.log(ev="ship-error", job=j["id"], error=str(ex)[:300])
+            self.save()
+        if j["state"] == "cancelled" and j.get("pr_url"):   # rejected while the PR was being opened
+            self._close_pr(j)
+
+    def _ship_checked(self, j):
         probs, info = ap.prepush_problems(j["worktree"], j["branch"], j["role"], self.cfg, WORKTREES, git=GIT)
         probs += ap.text_problems(j.get("title"), j.get("body"))
         repo = info.get("repo")
         if not probs:
             code, sha, _ = ap.run([GIT, "rev-parse", "HEAD"], j["worktree"])
-            j["sha"] = sha            # the commit the manager reviewed; only this head is ever merged
+            with self.lock:
+                if j["state"] != "pushing":       # rejected, or reported again, while the checks ran
+                    return
+                if code or sha != j.get("review_head"):
+                    j.update(state="review", why="")
+                    self._set_done(j, "a commit was added after the review; waiting for a new review")
+                    self.log(ev="manager-rereview", job=j["id"], reviewed=j.get("review_head"), head=sha)
+                    again = True
+                else:
+                    j["sha"], again = sha, False      # the commit the manager reviewed; only this head is ever merged
+            if again:
+                self.save()
+                self.schedule()
+                return
             code, out, err = ap.run([GIT, "push", "-u", "origin", f"{sha}:refs/heads/{j['branch']}"], j["worktree"], 300)
             if code:
                 probs.append("push failed: " + err[-300:])
@@ -4593,7 +4638,9 @@ class Office:
                     j["pr_number"] = int(re.sub(r"\D", "", j["pr_url"].rsplit("/", 1)[-1]) or 0)
         with self.lock:
             j["repo"] = repo
-            if probs:
+            if j["state"] != "pushing":           # rejected, or reported again, meanwhile: that decision stands
+                pass
+            elif probs:
                 # a failed push or PR call may pass next time; only the fixed checks pin the block to this commit
                 flaky = any(x.startswith(("push failed", "gh pr create failed")) for x in probs)
                 text = any(x.startswith("PR text") for x in probs)
@@ -4614,65 +4661,76 @@ class Office:
         for j in [j for j in self.jobs if j["state"] == "push"]:
             threading.Thread(target=self._ship, args=(j,), daemon=True).start()
         for j in [j for j in self.jobs if j["state"] in ("pr_open", "ci_failed") and j.get("pr_url")]:
-            code, out, err = ap.run([GH, "pr", "view", j["pr_url"], "--json",
-                                     "number,state,headRefOid,statusCheckRollup,mergeable"], j.get("repo") or REPO, 60)
-            if code:
-                continue
-            pr = json.loads(out)
-            new, why = j["state"], ""
-            if pr.get("state") == "MERGED":
-                new = "merged"
-            elif pr.get("state") == "CLOSED":
-                new = "closed"
-            else:
-                states = [s for _, s in ap.check_states(pr.get("statusCheckRollup"))]
-                checks = "failed" if "failed" in states else "passed" if states and all(s == "green" for s in states) \
-                    else "waiting" if states else "none"
-                if checks != j.get("checks"):
-                    j["checks"] = checks
-                    self._set_done(j, None)
-                if "failed" in states:
-                    new = "ci_failed"
-                elif j.get("sha") and pr.get("headRefOid") != j["sha"]:
-                    new, why = "blocked", "the PR head is not the commit the manager reviewed"
-                elif states and all(s == "green" for s in states) and pr.get("mergeable") != "CONFLICTING":
-                    subject = f"{j.get('title') or j['branch']} (#{pr['number']})"
-                    probs = ap.text_problems(subject, j.get("body"))
-                    if probs:
-                        new, why = "blocked", "; ".join(probs)
-                    else:
-                        code, out, err = ap.run([GH, "pr", "merge", str(pr["number"]), "--squash", "--subject", subject,
-                                                 "--body", (j.get("body") or "")[:3000], "--match-head-commit",
-                                                 j.get("sha") or pr["headRefOid"]], j.get("repo") or REPO, 180)
-                        new, why = ("merged", "") if not code else ("pr_open", "merge failed: " + err[-200:])
-                elif pr.get("mergeable") == "CONFLICTING":
-                    new, why = "blocked", "merge conflict with main"
-                elif not states:
-                    # Never merged without checks. A repo with no CI keeps the PR for Ben (after 10 min, so a run
-                    # that has not registered yet is not mistaken for none).
-                    j.setdefault("nochecks_since", now())
-                    new = "pr_open"
-                    if now() - j["nochecks_since"] >= 600:
-                        why = NO_CI
+            try:
+                self._poll_pr(j)
+            except Exception as ex:       # a hung or unreadable gh call for one PR never holds up the others
+                self.log(ev="work-error", job="prs", id=j["id"], error=str(ex)[:300])
+
+    def _poll_pr(self, j):
+        seen = j["state"]
+        code, out, err = ap.run([GH, "pr", "view", j["pr_url"], "--json",
+                                 "number,state,headRefOid,statusCheckRollup,mergeable"], j.get("repo") or REPO, 60)
+        if code:
+            return
+        pr = json.loads(out)
+        new, why = j["state"], ""
+        if pr.get("state") == "MERGED":
+            new = "merged"
+        elif pr.get("state") == "CLOSED":
+            new = "closed"
+        else:
+            states = [s for _, s in ap.check_states(pr.get("statusCheckRollup"))]
+            checks = "failed" if "failed" in states else "passed" if states and all(s == "green" for s in states) \
+                else "waiting" if states else "none"
+            if checks != j.get("checks"):
+                j["checks"] = checks
+                self._set_done(j, None)
+            if "failed" in states:
+                new = "ci_failed"
+            elif j.get("sha") and pr.get("headRefOid") != j["sha"]:
+                new, why = "blocked", "the PR head is not the commit the manager reviewed"
+            elif states and all(s == "green" for s in states) and pr.get("mergeable") != "CONFLICTING":
+                subject = f"{j.get('title') or j['branch']} (#{pr['number']})"
+                probs = ap.text_problems(subject, j.get("body"))
+                if probs:
+                    new, why = "blocked", "; ".join(probs)
+                elif j["state"] != seen or self.paused():     # rejected, reported again or paused since the read
+                    return
                 else:
-                    new = "pr_open"
-            if new == j["state"] and why == j["why"]:
-                continue
-            with self.lock:
-                was = j["state"]
-                j["state"], j["why"] = new, why
-                self._set_done(j, {"merged": "merged", "closed": "PR closed", "ci_failed": "checks failed; the worker "
-                                   "gets a fix task", "blocked": "blocked: " + why}.get(new, why or "PR open"))
-                if new == "merged" and was != "merged":
-                    self.done.append({"id": ap.new_id(), "kind": "merge", "role": j["role"], "origin": j["origin"],
-                                      "task": f"Merge {j['branch']}", "text": f"Squash-merged {j['pr_url']} "
-                                      f"({j.get('title') or ''}). It goes live at the next batched build if it "
-                                      "touches the site.", "ok": True, "t": now(), "status": "auto",
-                                      "branch": j["branch"], "worktree": j["worktree"],
-                                      "pr": {"url": j["pr_url"], "number": j.get("pr_number"), "state": "merged"},
-                                      "manager": "merged", "needs_ben": None})
-                self.log(ev="manager-pr", job=j["id"], state=new, pr=j["pr_url"], why=why[:200])
-            self.save()
+                    code, out, err = ap.run([GH, "pr", "merge", str(pr["number"]), "--squash", "--subject", subject,
+                                             "--body", (j.get("body") or "")[:3000], "--match-head-commit",
+                                             j.get("sha") or pr["headRefOid"]], j.get("repo") or REPO, 180)
+                    new, why = ("merged", "") if not code else ("pr_open", "merge failed: " + err[-200:])
+            elif pr.get("mergeable") == "CONFLICTING":
+                new, why = "blocked", "merge conflict with main"
+            elif not states:
+                # Never merged without checks. A repo with no CI keeps the PR for Ben (after 10 min, so a run
+                # that has not registered yet is not mistaken for none).
+                j.setdefault("nochecks_since", now())
+                new = "pr_open"
+                if now() - j["nochecks_since"] >= 600:
+                    why = NO_CI
+            else:
+                new = "pr_open"
+        if new == j["state"] and why == j["why"]:
+            return
+        with self.lock:
+            was = j["state"]
+            if was != seen and new != "merged":       # that decision stands; a merge that went through is a fact
+                return
+            j["state"], j["why"] = new, why
+            self._set_done(j, {"merged": "merged", "closed": "PR closed", "ci_failed": "checks failed; the worker "
+                               "gets a fix task", "blocked": "blocked: " + why}.get(new, why or "PR open"))
+            if new == "merged" and was != "merged":
+                self.done.append({"id": ap.new_id(), "kind": "merge", "role": j["role"], "origin": j["origin"],
+                                  "task": f"Merge {j['branch']}", "text": f"Squash-merged {j['pr_url']} "
+                                  f"({j.get('title') or ''}). It goes live at the next batched build if it "
+                                  "touches the site.", "ok": True, "t": now(), "status": "auto",
+                                  "branch": j["branch"], "worktree": j["worktree"],
+                                  "pr": {"url": j["pr_url"], "number": j.get("pr_number"), "state": "merged"},
+                                  "manager": "merged", "needs_ben": None})
+            self.log(ev="manager-pr", job=j["id"], state=new, pr=j["pr_url"], why=why[:200])
+        self.save()
 
     def _close_pr(self, j):
         code, _, err = ap.run([GH, "pr", "close", j["pr_url"], "--comment", "Closed: Ben rejected this in the office."],
@@ -4809,11 +4867,12 @@ class Office:
             return []
         keys, t = [], max(hourly.hour_start(last) + 3600, now() - 25 * 3600)
         while hourly.hour_key(t) < cur:
-            keys.append(hourly.hour_key(t))
-            t = hourly.hour_start(hourly.hour_key(t)) + 3600
+            if hourly.hour_key(t) not in keys:
+                keys.append(hourly.hour_key(t))
+            t += 3600       # real time, not the key's next hour: when clocks go back one key covers two hours
         if not keys:
             return []
-        lo, hi = hourly.hour_start(keys[0]), hourly.hour_start(keys[-1]) + 3600
+        lo, hi = hourly.hour_start(keys[0]), hourly.hour_start(cur)
         per = {k: [] for k in keys}
         jobs = {j.get("id"): j for j in self.jobs}
         try:
