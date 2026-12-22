@@ -83,8 +83,16 @@ def anonymize_docx(path) -> None:
                 if attr in el.attrib:
                     el.set(attr, "Picture" if attr == "name" else "")
 
-    # Notes nothing in the text points to: the \thanks and \footnote of the author block that was removed.
+    # A footnote on the title is where funding and contact notes go, so it leaves with the author block.
     body = trees.get("word/document.xml")
+    for style in list(body.iter(_W + "pStyle")) if body is not None else []:
+        if style.get(_W + "val") in ("Title", "Subtitle"):
+            para = style.getparent().getparent()
+            for run in list(para.iter(_W + "r")):
+                if run.find(_W + "footnoteReference") is not None or run.find(_W + "endnoteReference") is not None:
+                    run.getparent().remove(run)
+
+    # Notes nothing in the text points to: the \thanks and \footnote of the author block that was removed.
     for part, note, ref in (("word/footnotes.xml", "footnote", "footnoteReference"),
                             ("word/endnotes.xml", "endnote", "endnoteReference")):
         if body is None or part not in trees:

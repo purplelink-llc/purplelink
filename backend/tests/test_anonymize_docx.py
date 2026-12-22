@@ -36,6 +36,14 @@ PAPERS = {
 \author{Jane Secretname\footnote{Hidden University, \href{mailto:jane@hidden.edu}{jane@hidden.edu}}}
 \begin{document}\maketitle
 """,
+    "footnote in the title": r"""\documentclass{article}
+\title{A Study\footnote{Funded by the Hidden Foundation, \href{https://hidden.edu/grant}{grant 12}.}}
+\author{Jane Secretname}\begin{document}\maketitle
+""",
+    "running heads": r"""\documentclass{llncs}\begin{document}\title{A Study}\titlerunning{A Study}
+\authorrunning{J. Secretname}\author{Jane Secretname\orcidID{0000-0001-0000-0000}}\institute{Hidden University}
+\maketitle\markboth{Secretname et al.}{A Study}
+""",
     "authblk": r"""\documentclass{article}\usepackage{authblk}\title{A Study}
 \author[1]{Jane Secretname\thanks{Corresponding: jane@hidden.edu}}\affil[1]{Hidden University}
 \begin{document}\maketitle
@@ -125,7 +133,7 @@ def test_without_the_option_the_authors_stay(tmp_path):
     docx = _convert(tmp_path, PAPERS["article"] + BODY, anonymize=False)
     parts = _parts(docx)
     assert "Jane Secretname" in parts["docProps/core.xml"].decode()
-    assert "Hidden University" in parts["word/footnotes.xml"].decode()
+    assert "Jane Secretname" in re.sub(r"<[^>]+>", "", parts["word/document.xml"].decode())
 
 
 def test_strip_thanks_handles_nested_and_unclosed_braces():
