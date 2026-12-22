@@ -111,9 +111,14 @@
 
   // Reddit ad click id (?rdt_cid=), kept like the first arrival (90 days, first one wins, "pl_" prefix so the privacy
   // page's clear button removes it) and sent only with a ModernTex checkout, so the server can report that sale to
-  // Reddit. Never recorded under Do Not Track (this whole file stops above in that case).
+  // Reddit. Never recorded under Do Not Track (this whole file stops above in that case) or Global Privacy Control, which
+  // also removes one kept earlier.
   var RDT_KEY = "pl_rdt";
   var rdtClick = (function () {
+    if (gpcOn) {
+      try { localStorage.removeItem(RDT_KEY); } catch (e) { /* storage blocked */ }
+      return "";
+    }
     var r = null;
     try { r = JSON.parse(localStorage.getItem(RDT_KEY) || "null"); } catch (e) { r = null; }
     var cutoff = new Date(Date.now() - ATTR_DAYS * 864e5).toISOString().slice(0, 10);
@@ -327,7 +332,7 @@
                 product = parsed.product || "";
                 // A button may name where on the page it sits (for example "preview"), counted as <product>+<src>.
                 if (typeof parsed.src === "string" && /^[a-z0-9_-]{1,20}$/.test(parsed.src)) product += "+" + parsed.src;
-                if (!parsed.rdt && (rdtClick || channel() === "paid:reddit")) {
+                if (!gpcOn && !parsed.rdt && (rdtClick || channel() === "paid:reddit")) {
                   parsed.rdt = rdtClick ? { c: rdtClick } : {};
                   init = Object.assign({}, init, { body: JSON.stringify(parsed) });
                 }
@@ -451,6 +456,9 @@
         window.plTrack("trial_download", "moderntex" + nm);
         if (nm !== "-not-mac") tagTrialLink(a);
       }
+      // The trial button in a guide (?src=guide&trial=1) counts itself through data-track (guide_mtx_trial), so it only
+      // needs the arrival tags here, or a sale that follows the trial has no source.
+      if (a && /moderntex-download\?src=guide&trial=1/.test(a.getAttribute("href"))) tagTrialLink(a);
       if (a && a.getAttribute("href").indexOf("outbound-veil-download?trial=1") !== -1) {
         window.plTrack("ov_trial_download", "outbound-veil" + nm);
       }

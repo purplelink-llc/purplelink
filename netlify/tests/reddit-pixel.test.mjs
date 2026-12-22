@@ -17,14 +17,14 @@ const noId = pixelFile.replace(ID_LINE, 'var PIXEL_ID = "";');
 const queue = (sb) => (sb.rdt ? JSON.parse(JSON.stringify(sb.rdt.callQueue.map((a) => [...a]))) : []);
 
 // One browser, so first-touch attribution carries from the landing visit to the success page.
-function browser({ dnt = "" } = {}) {
+function browser({ dnt = "", gpc } = {}) {
   const store = {};
   return {
     visit(path, search = "", src = withId) {
       const appended = [];
       const listeners = [];
       const sandbox = {
-        navigator: { sendBeacon: () => true, doNotTrack: dnt }, Blob: class { constructor(p) { this.p = p; } },
+        navigator: { sendBeacon: () => true, doNotTrack: dnt, globalPrivacyControl: gpc }, Blob: class { constructor(p) { this.p = p; } },
         URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
         document: {
           referrer: "", addEventListener: (type, fn) => listeners.push([type, fn]),
@@ -118,4 +118,10 @@ test("a trial click that Send to my Mac turned into a pointer at its form is not
   assert.ok(!after.slice(before).some((c) => c[1] === "Lead"));
   // The block's own "anyway" link is a real download and still a Lead.
   assert.deepEqual(v.click({ href: "/.netlify/functions/moderntex-download?trial=1", "data-s2m-anyway": "" }).at(-1), ["track", "Lead"]);
+});
+
+test("Global Privacy Control keeps it off for a Reddit ad click, on landing and on the success page", () => {
+  const b = browser({ gpc: true });
+  assert.equal(b.visit("/moderntex/", AD + "&rdt_cid=abc").appended.length, 0);
+  assert.equal(b.visit("/moderntex/success/", "?session_id=cs_test_1").appended.length, 0);
 });

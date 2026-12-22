@@ -3,7 +3,9 @@
 // campaign even if the browser has dropped its script-written storage (Safari does after 7 days). It holds four
 // things and nothing personal: the first-touch channel label, the Reddit ad click id, the tag of the link that brought
 // the visitor (utm_content, which names one ad or post, so a sale can be credited to that ad), and the day first seen.
-// Never set under Do Not Track. Read by checkout.mjs only when the page did not send the same data.
+// Never set under Do Not Track, and set without the click id under Global Privacy Control. Read by checkout.mjs only when the page did not send the same data.
+
+import { gpcRequested } from "./visitor-cookie.mjs";
 
 export const COOKIE_NAME = "pl_attr";
 export const COOKIE_MAX_AGE = 90 * 24 * 60 * 60;
@@ -97,7 +99,9 @@ export function trialCookieFor(request, url) {
   try {
     if (dntRequested(request)) return "";
     if (readAttrCookie(request)) return "";
-    const rec = fromTrialParams(url.searchParams);
+    const params = new URLSearchParams(url.searchParams);
+    if (gpcRequested(request)) params.delete("arc"); // Global Privacy Control: never keep the ad click id
+    const rec = fromTrialParams(params);
     return rec ? setCookieHeader(rec) : "";
   } catch { return ""; }
 }

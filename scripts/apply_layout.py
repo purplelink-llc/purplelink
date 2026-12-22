@@ -356,6 +356,21 @@ def with_motion(html: str) -> str:
                   lambda m: m.group(1) + MOTION_JS, out, count=1) if "motion.js" not in out else out
 
 
+# Visit counts (site/analytics.js): every page this script stamps, at the end of <body>, except those named here.
+# not-now tells the visitor its answer is stored with no identifier attached, so no page view is sent beside it.
+# site-tests/test_analytics_on_every_page.py checks the pages this script skips as well.
+ANALYTICS_TAG = '    <script src="/analytics.js" defer></script>\n'
+ANALYTICS_EXCLUDED = {"moderntex/not-now/index.html"}
+
+
+def with_analytics(rel: str, html: str) -> str:
+    if "/analytics.js" in html or rel in ANALYTICS_EXCLUDED or "</body>" not in html:
+        return html
+    at = html.rfind("</body>")
+    at = html.rfind("\n", 0, at) + 1
+    return html[:at] + ANALYTICS_TAG + html[at:]
+
+
 # Buddy, the site chat (docs/designs/buddy-chat.md, Boundaries): every page this script stamps except the account and
 # payment flows (Ben, 2026-11-03: "Everywhere except checkout"). A page in any folder named here goes without it.
 CHAT_EXCLUDED_DIRS = {"checkout", "success", "upload", "manage", "recover", "account", "stats", "digest"}
@@ -412,7 +427,7 @@ def render(rel: str, html: str) -> str:
 
     out = NAV_RE.sub(nav_sub, html, count=1)
     out = FOOTER_RE.sub(lambda m: footer_html(m.group(1), locale_of(rel)), out, count=1)
-    return with_tool_rail(rel, with_chat(rel, with_theme(with_motion(out))))
+    return with_tool_rail(rel, with_analytics(rel, with_chat(rel, with_theme(with_motion(out)))))
 
 
 def pages():

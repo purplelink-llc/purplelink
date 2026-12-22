@@ -8,9 +8,10 @@ import { test, mock, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 
 const stores = new Map();
+const reads = [];   // [key, consistency] of every single-record read
 const blobsModule = {
-  getStore: (name) => ({
-    get: async (k) => stores.get(`${name}/${k}`) ?? null,
+  getStore: (arg, name = typeof arg === "string" ? arg : arg.name) => ({
+    get: async (k) => { reads.push([`${name}/${k}`, arg.consistency || "eventual"]); return stores.get(`${name}/${k}`) ?? null; },
     set: async (k, v) => { stores.set(`${name}/${k}`, v); },
     setJSON: async (k, v) => { stores.set(`${name}/${k}`, structuredClone(v)); },
     delete: async (k) => { stores.delete(`${name}/${k}`); },
@@ -52,6 +53,7 @@ test("probe: written marked synthetic, never counted by stats, read back, then d
   const back = await trackReq("GET", { query: `?app=modernpaper&day=${TODAY}&id=${ID}` });
   assert.equal(back.status, 200);
   assert.equal((await back.json()).id, ID);
+  assert.deepEqual(reads.filter(([k]) => k === key).at(-1), [key, "strong"], "an eventual read can miss a record written a moment ago");
   assert.equal((await trackReq("DELETE", { query: `?app=modernpaper&day=${TODAY}&id=${ID}` })).status, 204);
   assert.equal(stores.has(key), false);
 });

@@ -157,7 +157,8 @@ async function probeReadDelete(request) {
   const q = new URL(request.url).searchParams;
   const app = q.get("app") || "", day = q.get("day") || "", id = (q.get("id") || "").toLowerCase();
   if (!APP_SLUGS_ALL.includes(app) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !UUID_V4_RE.test(id)) return new Response(null, { status: 400 });
-  const store = getStore("analytics");
+  // Strong: the probe reads its record back within a second of writing it, and an eventually consistent read answered 404.
+  const store = getStore({ name: "analytics", consistency: "strong" });
   const key = `ev2/${app}/${day}/${id}`;
   try {
     const rec = await store.get(key, { type: "json" });

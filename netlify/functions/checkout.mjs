@@ -420,7 +420,9 @@ export default async function handler(request) {
   const bodyRdt = !!body?.rdt && typeof body.rdt === "object" && !Array.isArray(body.rdt);
   // No `rdt` in the body: fall back to the pl_attr cookie (a Reddit click id, or a first-touch channel of paid:reddit).
   const cookieRdt = !bodyRdt && !!cookieAttr && (!!cookieAttr.rdt || cookieAttr.channel === "paid:reddit");
-  const redditAd = isMtx && (bodyRdt || cookieRdt);
+  // Global Privacy Control asks a site not to share data for advertising, so such an order is never marked for Reddit: no
+  // click id in Stripe, and the webhook then sends Reddit no purchase report.
+  const redditAd = isMtx && !gpcRequested(request) && (bodyRdt || cookieRdt);
   const bodyClick = bodyRdt && typeof body.rdt.c === "string" && /^[\w.\-:=]{1,128}$/.test(body.rdt.c) ? body.rdt.c : "";
   const redditClick = redditAd ? (bodyClick || (cookieAttr ? cookieAttr.rdt : "")) : "";
   // Funnel ids (2026-12-21): the trial id the Mac app put on the Buy link (?tid=, read by the page and sent here as body.tid)

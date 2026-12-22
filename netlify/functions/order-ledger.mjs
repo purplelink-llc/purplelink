@@ -12,7 +12,7 @@
 import { getStore } from "@netlify/blobs";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
-import { ORDER_STORE, recordOrder } from "../lib/order-record.mjs";
+import { ORDER_STORE, isOrder, recordOrder } from "../lib/order-record.mjs";
 
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 const SESSION_RE = /^cs_(?:live|test)_[A-Za-z0-9]{10,200}$/;
@@ -61,8 +61,7 @@ export default async function handler(request) {
     const out = { written: [], exists: [], skipped: [] };
     for (const id of ids) {
       const session = await fetchSession(id);
-      const paid = session && (session.payment_status === "paid" || (session.payment_status === "no_payment_required" && session.status === "complete" && (session.amount_total || 0) === 0));
-      if (!paid) { out.skipped.push(id); continue; }
+      if (!isOrder(session)) { out.skipped.push(id); continue; }
       const r = await recordOrder(session, "backfill");
       (r === "written" ? out.written : r === "exists" ? out.exists : out.skipped).push(id);
     }

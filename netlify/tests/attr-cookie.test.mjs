@@ -185,10 +185,10 @@ test("the purchase door reports reddit_ad from the session metadata", async () =
 
 // ---- client scripts ----
 const analyticsSrc = readFileSync(new URL("../../site/analytics.js", import.meta.url), "utf8");
-function page({ search = "", dnt = "", store = {} } = {}) {
+function page({ search = "", dnt = "", gpc, store = {}, href = "/.netlify/functions/moderntex-download?trial=1" } = {}) {
   const listeners = [];
   const sb = {
-    navigator: { sendBeacon: () => true, doNotTrack: dnt }, Blob: class {},
+    navigator: { sendBeacon: () => true, doNotTrack: dnt, globalPrivacyControl: gpc }, Blob: class {},
     URL, URLSearchParams, Date, JSON, Math, String, RegExp, Object,
     document: { referrer: "", addEventListener: (t, f) => listeners.push([t, f]) },
     location: { search, pathname: "/moderntex/", host: "purplelink.llc", hostname: "purplelink.llc", href: "https://purplelink.llc/moderntex/", origin: "https://purplelink.llc" },
@@ -197,7 +197,7 @@ function page({ search = "", dnt = "", store = {} } = {}) {
   sb.window = sb;
   vm.runInNewContext(analyticsSrc, sb);
   const clickTrial = () => {
-    const attrs = { href: "/.netlify/functions/moderntex-download?trial=1" };
+    const attrs = { href };
     const a = { href: "https://purplelink.llc" + attrs.href, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; }, closest: () => a };
     for (const [t, f] of listeners) if (t === "click") f({ target: a });
     return attrs.href;
@@ -265,4 +265,23 @@ test("checkout restores the ad tag from the cookie into the first touch", async 
   assert.deepEqual(JSON.parse(sessions[0]["metadata[attr_first]"]),
     { d: "2026-10-20", c: "attr-cookie", s: "reddit", m: "cpc", t: "moderntex-reddit-261027-b" });
   assert.equal(sessions[0]["metadata[reddit_click_id]"], "clickabc");
+});
+
+test("a guide's trial link gets the same arrival tags, and the function sets the cookie from them", async () => {
+  const href = "/.netlify/functions/moderntex-download?src=guide&trial=1";
+  const tagged = page({ search: "?utm_source=newsletter", href }).clickTrial();
+  const u = new URL(tagged, "https://purplelink.llc");
+  assert.equal(u.searchParams.get("src"), "guide");
+  assert.equal(u.searchParams.get("ach"), "newsletter");
+  const res = await download(new Request(u, { headers: { "x-nf-client-connection-ip": "198.51.100.9" } }), {});
+  assert.match(res.headers.get("set-cookie"), /^pl_attr=v2~newsletter~/);
+  assert.equal(page({ href }).clickTrial(), href, "a direct visitor's link is left alone");
+});
+
+test("Global Privacy Control: the click id is neither put on the link nor kept in the cookie; the channel is", async () => {
+  const u = new URL(page({ search: "?utm_source=reddit&utm_medium=paid&rdt_cid=abc123", gpc: true }).clickTrial(), "https://purplelink.llc");
+  assert.equal(u.searchParams.get("ach"), "paid:reddit");
+  assert.equal(u.searchParams.get("arc"), null);
+  const c = (await trial("&ach=paid:reddit&arc=abc123", { "sec-gpc": "1" })).headers.get("set-cookie");
+  assert.match(c, /^pl_attr=v2~paid:reddit~~~/);
 });

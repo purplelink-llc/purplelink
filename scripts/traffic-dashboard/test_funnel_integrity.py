@@ -215,6 +215,20 @@ def test_paid_sessions_are_stripe_purchases_only():
     assert set(td.paid_stripe_sessions(h)) == {"cs_live_a"}
 
 
+def test_a_paid_renewal_stands_for_the_checkout_that_started_it():
+    renewal = {"kind": "renewal", "gross": 599, "checkout": "cs_live_trial", "checkoutTs": T23}
+    h = {"ledger": {"in_1": {"id": "in_1", "ts": T23 + 8 * 86400, **renewal}, "in_2": {"id": "in_2", "ts": T23 + 38 * 86400, **renewal},
+                    "in_old": {"id": "in_old", "kind": "renewal", "gross": 599, "ts": T23},
+                    "in_free": {"id": "in_free", "ts": T23, **renewal, "gross": 0, "checkout": "cs_live_free"}}}
+    paid = td.paid_stripe_sessions(h)
+    assert set(paid) == {"cs_live_trial"} and paid["cs_live_trial"]["ts"] == T23
+    assert td.reconcile_orders(paid, [], 0, NOW)["missing"] == ["cs_live_trial"]
+    # a paid checkout that later renews keeps its own row, whichever comes first in the ledger
+    own = {"id": "cs_live_trial", "kind": "purchase", "gross": 599, "ts": T23}
+    for rows in ([own, h["ledger"]["in_1"]], [h["ledger"]["in_1"], own]):
+        assert td.paid_stripe_sessions({"ledger": {r["id"]: r for r in rows}}) == {"cs_live_trial": own}
+
+
 def test_reconcile_compares_seconds_with_milliseconds_and_skips_young_and_prelaunch_sessions():
     paid = _paid(cs_live_ok=T23, cs_live_gap=T23 + 60, cs_live_young=NOW - 600, cs_live_old=T23 - 5 * 86400)
     orders = [{"session": "cs_live_ok", "created": T23 * 1000}]
@@ -307,6 +321,21 @@ def test_probe_writes_reads_back_and_deletes(monkeypatch):
     assert r["status"] == "ok" and seq == ["GET", "POST", "GET", "DELETE"]
     post = [c for c in calls if c[0] == "POST"][0]
     assert post[3]["m"] == "moderntex:0.0.0" and post[3]["id"] == EID and SECRET not in json.dumps(r)
+
+
+def test_probe_looks_again_when_the_record_is_not_readable_yet(monkeypatch):
+    waits, gets = [], []
+
+    def h(method, url, headers, body):
+        if method != "GET":
+            return 204, b""
+        gets.append(1)
+        return (200, json.dumps({"id": EID}).encode()) if len(gets) == 3 else (404, b"")
+    _fake_http(monkeypatch, h)
+    monkeypatch.setattr(td.time, "sleep", waits.append)
+    assert td.run_synthetic_probe(SECRET, True, uuid_fn=lambda: EID)["status"] == "ok" and waits == [2]
+    gets.extend([1] * 10)          # never readable: still a failure, after the last try
+    assert td.run_synthetic_probe(SECRET, True, uuid_fn=lambda: EID)["status"] == "fail" and waits == [2, 2, 5]
 
 
 def test_probe_deletes_even_when_the_read_back_fails_and_alerts(monkeypatch):

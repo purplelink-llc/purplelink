@@ -20,7 +20,7 @@ const blobsModule = {
 try { mock.module("@netlify/blobs", { exports: blobsModule }); } catch { mock.module("@netlify/blobs", { namedExports: blobsModule }); }
 const env = { STRIPE_WEBHOOK_SECRET: "whsec_test", BACKEND_WEBHOOK_SECRET: "backend", RESEND_API_KEY: "re_dummy" };
 globalThis.Netlify = { env: { get: (k) => env[k] } };
-const { default: handler } = await import("../functions/stripe-webhook.mjs");
+const { default: handler, LIVE_PRODUCTS } = await import("../functions/stripe-webhook.mjs");
 
 let calls, errors; const orig = console.error;
 beforeEach(() => {
@@ -89,4 +89,34 @@ test("a failed order write is logged and counted, and the buyer is still deliver
   assert.equal(res.status, 200);
   assert.ok(calls.some((u) => u.includes("/paper-review/register-token")), "delivery still ran");
   assert.ok(errors.some((e) => /order record write failed/.test(e)), errors.join("\n"));
+});
+
+// ---- Vitae Plus and live sheets take their own delivery paths; each still gets one order record ----
+const vitaeTrial = (over = {}) => completed({ mode: "subscription", subscription: "sub_1", payment_status: "no_payment_required",
+  amount_total: 0, amount_subtotal: 0, metadata: { product: "vitae-plus-monthly", tid: TID, vid: VID }, ...over });
+
+test("a Vitae Plus free trial is recorded at checkout, marked trial, with its ids", async () => {
+  await handler(signed(vitaeTrial()));
+  assert.equal(order().product, "vitae-plus-monthly");
+  assert.equal(order().trial, true);
+  assert.equal(order().amount, 0);
+  assert.equal(order().vid, VID);
+});
+
+test("Vitae Plus paid at once is recorded and is not a trial; unpaid is not recorded", async () => {
+  await handler(signed(vitaeTrial({ payment_status: "unpaid", amount_total: 599 })));
+  assert.equal(order(), null);
+  await handler(signed(vitaeTrial({ payment_status: "paid", amount_total: 599 })));
+  assert.equal(order().trial, false);
+  assert.equal(order().amount, 599);
+});
+
+test("a live sheet is recorded once, on the first event and on a retry", async () => {
+  const live = [...LIVE_PRODUCTS.keys()][0];
+  const event = completed({ metadata: { product: live } });
+  await handler(signed(event));
+  const first = JSON.stringify(order());
+  assert.equal(order().product, live);
+  await handler(signed(event));
+  assert.equal(JSON.stringify(order()), first);
 });

@@ -27,12 +27,24 @@ export function orderRecord(session, eventId = "", now = Date.now()) {
     currency: String(session.currency || "").slice(0, 3),
     test: session.livemode === false,
     free: (session.amount_total || 0) === 0,
+    // A subscription checkout that started a free trial: $0 today, first charge later (as a Stripe invoice, not a session).
+    trial: session.mode === "subscription" && session.payment_status === "no_payment_required",
     created: Number.isFinite(session.created) ? session.created * 1000 : null,
     event: eventId || "",
     vid: clean(md.vid, VID_RE),
     tid: clean(md.tid, ID_RE),
     recordedAt: now,
   };
+}
+
+/**
+ * Whether a session is an order: paid, or completed with nothing due today (a 100%-off code, or a free trial). A completed
+ * session whose delayed payment has not cleared is not one yet. The same rule as order-ledger.mjs. Pure.
+ */
+export function isOrder(session) {
+  if (!session) return false;
+  return session.payment_status === "paid" ||
+    (session.payment_status === "no_payment_required" && session.status === "complete" && (session.amount_total || 0) === 0);
 }
 
 /** Writes the order once. Returns "written", "exists" or "failed" (logged and counted; never throws, never blocks delivery). */

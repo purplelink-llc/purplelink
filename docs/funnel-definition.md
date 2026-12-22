@@ -61,8 +61,10 @@ finished one.
   and posts the missing ids to `POST order-ledger` `{ "sessions": [...] }`, which fetches each from Stripe and writes the
   record once (`event: "backfill"`). Any missing id or non-zero write-failure count is an alert. Ratios (checkout started to
   completed, trial to purchase) are read over rolling 7 and 28 days with a minimum count, not from a single day.
-- Synthetic probe: `POST /track` with `x-pl-synthetic: <PL_SYNTHETIC_SECRET>` and an app event body stores a record marked
-  `synthetic: true` that `stats` never counts. `GET` and `DELETE /track?app=&day=&id=` with the same header read it back and
+  A free-trial checkout (Vitae Plus) gets its record at checkout, marked `trial: true`, amount 0. Its first charge is a Stripe
+  invoice, so `sales` reports it as a renewal with `checkout` (the session that started it), and the job checks that session.
+- Synthetic probe: `POST /.netlify/functions/track` with `x-pl-synthetic: <PL_SYNTHETIC_SECRET>` and an app event body stores a record marked
+  `synthetic: true` that `stats` never counts. `GET` and `DELETE /.netlify/functions/track?app=&day=&id=` with the same header read it back and
   delete it, and refuse any record that is not synthetic. With the env var unset none of this exists.
 - Dead man's switch: after every good run the collector POSTs `/.netlify/functions/heartbeat` (owner token).
   `heartbeat-watch` (every 6 hours) emails the operator when the last heartbeat is 36 hours old, at most once a day, and stays
