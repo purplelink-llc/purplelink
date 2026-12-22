@@ -236,3 +236,17 @@ test("label: a second page with nothing kept is unknown, not direct, and claims 
   assert.equal(b.win.plFirstTouch(), "unknown");
   assert.ok(!(await checkoutBody(b)).attr);
 });
+
+test("label: an unknown first arrival is only a placeholder, and the next real arrival replaces it", async () => {
+  const store = {};
+  const second = browser({ store, referrer: "https://purplelink.llc/guides/x/", helloReply: { cs: "none", prompt: true }, consentReply: { cs: "granted" } });
+  second.run(); await tick();
+  await press(second, "allow");
+  const f = JSON.parse(store.pl_attr).first;
+  assert.equal(f.x, 1);
+  assert.equal(f.u, 1);
+  const later = browser({ search: "?utm_source=newsletter", store, helloReply: { cs: "granted", prompt: false } });
+  later.run(); await tick();
+  assert.equal(JSON.parse(store.pl_attr).first.s, "newsletter");
+  assert.equal(later.win.plFirstTouch(), "newsletter");
+});

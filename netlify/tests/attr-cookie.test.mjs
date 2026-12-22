@@ -313,3 +313,8 @@ test("checkout stores no arrival label under Global Privacy Control or a decline
   assert.equal(JSON.parse((await order({ attr }, "", {}, DE))["metadata[attr_first]"]).s, "bluesky");
   assert.equal(JSON.parse((await order({}, "pl_consent=1; " + COOKIE, {}, DE))["metadata[attr_first]"]).s, "reddit");
 });
+
+test("Do Not Track expires a trial cookie set earlier", async () => {
+  const r = await download(new Request(TRIAL + "&ach=paid:reddit", { headers: { "x-nf-client-connection-ip": "198.51.100.9", dnt: "1", cookie: `pl_attr=v2~paid:reddit~~~${today}` } }), US);
+  assert.match(r.headers.get("set-cookie"), /^pl_attr=; .*Max-Age=0/);
+});
