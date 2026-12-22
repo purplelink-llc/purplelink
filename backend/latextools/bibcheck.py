@@ -25,6 +25,7 @@ MIN_DUP_TITLE_CHARS = 15   # shorter normalized titles ("Introduction") are too 
 # Confidence thresholds for title-similarity matching.
 THRESHOLD_OK = 0.85    # >= this → confident match
 THRESHOLD_WARN = 0.50  # >= this but < THRESHOLD_OK → possible mismatch
+MAIN_TITLE_MIN_AUTHORS = 0.80  # author similarity a main-title-only match needs (see match_title)
 
 REQUIRED_FIELDS: dict[str, list[str]] = {
     "article":       ["author", "title", "journal", "year"],
@@ -82,6 +83,9 @@ class EntryResult:
 
     crossref_confidence: float | None = None
     crossref_title: str | None = None
+    # True when crossref_title is only the main title of the cited one (see match_title). The corrected .bib then keeps
+    # the cited title, because CrossRef's would drop a subtitle.
+    crossref_title_is_main_only: bool = False
     crossref_doi: str | None = None
     crossref_authors: list[str] | None = None
     crossref_year: int | None = None
@@ -456,6 +460,35 @@ def title_similarity(a: str, b: str) -> float:
     ).ratio()
 
 
+def match_title(cited: str, found: str, found_subtitle: str = "", *, cited_authors: str = "",
+                found_authors: list[str] | None = None) -> tuple[float, str, bool]:
+    """Score a cited title against one database record: (score, the record's title as compared, main_title_only).
+
+    CrossRef often keeps the subtitle in its own field: the XGBoost paper is title "XGBoost", subtitle "A Scalable Tree
+    Boosting System". Compared with the bare title, the full correct one scored 0.30 and was reported as an error
+    (2026-12-21). So the record is tried with its subtitle joined on as well, and the better score counts. An invented
+    subtitle is compared with the real one and stays flagged.
+
+    When the record has no subtitle at all and the cited title does, the cited main title may match the record's title
+    instead. A main title can be one word, so that counts only when the authors of the same record match too.
+    """
+    score, title = title_similarity(cited, found), found
+    subtitle = (found_subtitle or "").strip()
+    if subtitle and normalize_title(subtitle) not in normalize_title(found):
+        full = f"{found.rstrip().rstrip(':')}: {subtitle}"
+        full_score = title_similarity(cited, full)
+        if full_score > score:
+            score, title = full_score, full
+    if score >= THRESHOLD_OK or subtitle or ":" in found:
+        return score, title, False
+    main, _, cited_subtitle = cited.partition(":")
+    if normalize_title(main) and normalize_title(cited_subtitle):
+        main_score = title_similarity(main, found)
+        if main_score >= THRESHOLD_OK and author_similarity(cited_authors, found_authors) >= MAIN_TITLE_MIN_AUTHORS:
+            return main_score, title, True
+    return score, title, False
+
+
 def summarize(results: list[EntryResult]) -> dict:
     counts: dict[str, int] = {"ok": 0, "warning": 0, "error": 0, "total": len(results)}
     for r in results:
@@ -561,7 +594,9 @@ def _build_corrected_entry(r: EntryResult, entry_type: str, key: str) -> str:
     authors = _format_authors_for_bib(r.crossref_authors)
     if authors:
         fields.append(("author", authors))
-    if r.crossref_title:
+    if r.crossref_title_is_main_only:
+        fields.append(("title", r.title))
+    elif r.crossref_title:
         fields.append(("title", r.crossref_title))
     if r.crossref_year is not None:
         fields.append(("year", str(r.crossref_year)))
@@ -583,7 +618,8 @@ def _build_corrected_entry(r: EntryResult, entry_type: str, key: str) -> str:
 
     lines = [f"@{entry_type}{{{key},"]
     for k, v in fields:
-        if k != "doi":  # a DOI is written as given: biblatex reads the doi field verbatim
+        # A DOI is written as given: biblatex reads the doi field verbatim. A kept title is already BibTeX.
+        if k != "doi" and not (k == "title" and r.crossref_title_is_main_only):
             v = bib_field_value(v)
         # 2-space indent, key left-padded to 9 chars for readable column alignment
         lines.append(f"  {k:<9}= {{{v}}},")
