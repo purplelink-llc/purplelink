@@ -2298,7 +2298,7 @@ def web():
             pass  # network failure / unsafe redirect -> leave doi_ok as None
 
     async def _crossref_check(client, r) -> None:
-        from latextools.bibcheck import author_similarity, title_similarity
+        from latextools.bibcheck import author_similarity, match_title
         if not r.title:
             return
         params = {
@@ -2307,7 +2307,7 @@ def web():
             "rows": "1",
             # Pull everything we need for both verification *and* the
             # corrected-bib output in a single round trip.
-            "select": "title,DOI,author,issued,container-title,page,volume,issue,publisher",
+            "select": "title,subtitle,DOI,author,issued,container-title,page,volume,issue,publisher",
             "mailto": "ben@purplelink.llc",
         }
         try:
@@ -2325,16 +2325,16 @@ def web():
                 r.crossref_confidence = 0.0
                 return
             item = items[0]
-            found_title = (item.get("title") or [""])[0]
-            r.crossref_confidence = title_similarity(r.title, found_title)
-            r.crossref_title = found_title
-            r.crossref_doi = item.get("DOI", "")
-
             # Authors: CrossRef returns [{given, family, ...}, ...].
             authors_raw = item.get("author") or []
             r.crossref_authors = [
                 _crossref_author_string(a) for a in authors_raw if a
             ] or None
+
+            r.crossref_confidence, r.crossref_title, r.crossref_title_is_main_only = match_title(
+                r.title, (item.get("title") or [""])[0], (item.get("subtitle") or [""])[0],
+                cited_authors=r.author, found_authors=r.crossref_authors)
+            r.crossref_doi = item.get("DOI", "")
 
             # Year is the first element of issued.date-parts[0].
             issued = item.get("issued") or {}
@@ -2399,13 +2399,12 @@ def web():
 
     def _apply_s2_paper(r, found: dict) -> None:
         """Fill an entry's S2 fields from one S2 paper record (search hit or batch record)."""
-        from latextools.bibcheck import author_similarity, title_similarity
-        found_title = found.get("title", "")
-        r.s2_confidence = title_similarity(r.title, found_title)
-        r.s2_title = found_title
-        r.s2_year = found.get("year")
+        from latextools.bibcheck import author_similarity, match_title
         authors = found.get("authors") or []
         r.s2_authors = [a.get("name", "") for a in authors if a.get("name")] or None
+        r.s2_confidence, r.s2_title, _ = match_title(
+            r.title, found.get("title", ""), cited_authors=r.author, found_authors=r.s2_authors)
+        r.s2_year = found.get("year")
 
         if r.author and r.s2_authors:
             score = author_similarity(r.author, r.s2_authors)
