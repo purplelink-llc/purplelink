@@ -25,7 +25,7 @@
       "@graph": [
         {
           "@type": "WebApplication",
-          "dateModified": "2026-12-17",
+          "dateModified": "2026-12-22",
           "name": "Keyboard Sound Test",
           "url": "https://purplelink.llc/tools/keyboard-sound-test/",
           "applicationCategory": "UtilitiesApplication",
@@ -57,7 +57,7 @@
               "name": "Are these real keyboard recordings?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "No. The page makes every click from filtered noise and a short tone with the Web Audio API in your browser. It loads no sound files. For recordings of real switches, the Mac keyboard tester plays three recorded sets, and Keyfeel plays recorded packs in every app on a Mac."
+                "text": "No. The page makes every click from filtered noise and a short tone with the Web Audio API in your browser. It loads no sound files. To hear recordings, open the Mac keyboard tester, which plays five recorded sets, including Cherry MX Brown and IBM Model M. Keyfeel plays recorded packs in every app on a Mac."
               }
             },
             {
@@ -90,6 +90,14 @@
               "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "No. A web page cannot hear or change typing outside its own tab. Keyfeel, a Mac app, does that system-wide."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I use this for ASMR keyboard sounds?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "You can type in the box with headphones on and pick the soft or linear profile. The page does not type by itself and cannot record or export audio."
               }
             }
           ]
@@ -289,7 +297,7 @@
       <div class="tools-hero">
         <h1>Keyboard sound test</h1>
         <p>Type in the box and hear what a keyboard sounds like before you decide how you want yours to sound. The page builds each click from filtered noise and a short tone, so these are sketches of four switch types, not recordings. Sound stays off until you turn it on.</p>
-        <p class="page-updated">Updated <time datetime="2026-12-17">December 17, 2026</time></p>
+        <p class="page-updated">Updated <time datetime="2026-12-22">December 22, 2026</time></p>
       </div>
 
       <div class="tool-app ks-app">
@@ -351,11 +359,12 @@
 
       <section class="tool-faq">
         <h2>About this tool</h2>
-        <details><summary>Are these real keyboard recordings?</summary><div class="faq-body">No. The page makes every click from filtered noise and a short tone with the Web Audio API in your browser. It loads no sound files. For recordings of real switches, <a href="/tools/mac-keyboard-tester/">the Mac keyboard tester</a> plays three recorded sets, and Keyfeel plays recorded packs in every app on a Mac.</div></details>
+        <details><summary>Are these real keyboard recordings?</summary><div class="faq-body">No. The page makes every click from filtered noise and a short tone with the Web Audio API in your browser. It loads no sound files. To hear recordings, open <a href="/tools/mac-keyboard-tester/">the Mac keyboard tester</a>, which plays five recorded sets, including Cherry MX Brown and IBM Model M. Keyfeel plays recorded packs in every app on a Mac.</div></details>
         <details><summary>Does the page record what I type?</summary><div class="faq-body">No. The page reacts to a key press to start the sound. It does not store, log or send the text, and the only thing it reports is an anonymous count that the tool was used.</div></details>
         <details><summary>Why is there no sound at first?</summary><div class="faq-body">Browsers block audio until you act on the page, and sound that starts by itself is rude. The switch is off until you turn it on.</div></details>
         <details><summary>What is the difference between clicky, tactile and linear?</summary><div class="faq-body">A clicky switch makes a sharp click when it registers a press. A tactile switch has a bump you can feel and a quieter tick. A linear switch moves smoothly with no bump, so it sounds like a low thock. The soft profile imitates a quiet laptop key.</div></details>
         <details><summary>Can I use this to add key sounds to other apps?</summary><div class="faq-body">No. A web page cannot hear or change typing outside its own tab. Keyfeel, a Mac app, does that system-wide.</div></details>
+        <details><summary>Can I use this for ASMR keyboard sounds?</summary><div class="faq-body">You can type in the box with headphones on and pick the soft or linear profile. The page does not type by itself and cannot record or export audio.</div></details>
       </section>
 
       <nav class="tool-related" aria-label="Related">
