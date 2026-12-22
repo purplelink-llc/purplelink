@@ -331,8 +331,9 @@ PERSONA_MAX_OUTPUT_TOKENS = 12_000
 # 32_000 finished (23_000 used, $0.69). Output tokens are billed only when used.
 RECTIFY_MAX_OUTPUT_TOKENS = 32_000
 L1_MAX_OUTPUT_TOKENS = 16_000   # was 6_000; thinking shares this budget on 5.x models and a cut-off JSON list parses to nothing
-# The persona and deep-pass calls run on Opus 5.5: on a planted-defect test it caught 5 of 5 with no invented
-# quotes at about a third of Fable's cost, and it did not refuse biology content. Override with PERSONA_MODEL.
+# The persona and deep-pass calls run on Opus 5.6 since 2026-12-21, at the same price as Opus 5.5. The planted-defect
+# test (5 of 5, no invented quotes, no biology refusal) was measured on Opus 5.5 and has not been rerun on 5.6; a
+# refusal falls back to FALLBACK_MODEL. Override with PERSONA_MODEL.
 PERSONA_MODEL = os.environ.get("PERSONA_MODEL", "claude-opus-5-6")
 
 # Imported lazily inside functions where needed to avoid circular imports
