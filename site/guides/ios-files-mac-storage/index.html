@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="index, follow">
+    <title>iOS files in Mac storage: what it is and which backups you can delete</title>
+    <meta name="description" content="Apple says iOS files in Mac storage holds iOS backups and firmware. How to tell backups apart, delete or archive one with Apple’s steps, and what to check first.">
+    <link rel="canonical" href="https://purplelink.llc/guides/ios-files-mac-storage/">
+    <meta property="og:title" content="iOS files in Mac storage: what it is and which backups you can delete">
+    <meta property="og:description" content="Apple says iOS files in Mac storage holds iOS backups and firmware. How to tell backups apart, delete or archive one with Apple’s steps, and what to check first.">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://purplelink.llc/guides/ios-files-mac-storage/">
+    <meta property="og:image" content="https://purplelink.llc/assets/og/cards/guides-ios-files-mac-storage.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="iOS files in Mac storage: what it is and which backups you can delete">
+    <meta name="twitter:description" content="Apple says iOS files in Mac storage holds iOS backups and firmware. How to tell backups apart, delete or archive one with Apple’s steps, and what to check first.">
+    <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/guides-ios-files-mac-storage.jpg">
+    <meta name="twitter:image:alt" content="iOS files in Mac storage: what it is and which backups you can delete">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "iOS files in Mac storage: what it is and which backups you can delete",
+      "description": "Apple says iOS files in Mac storage holds iOS backups and firmware. How to tell backups apart, delete or archive one with Apple’s steps, and what to check first.",
+      "author": {
+        "@type": "Person",
+        "@id": "https://purplelink.llc/about/#person",
+        "name": "Benjamin M. Ampel",
+        "url": "https://purplelink.llc/about/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://purplelink.llc/#organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/"
+      },
+      "datePublished": "2026-12-22",
+      "dateModified": "2026-12-22",
+      "image": "https://purplelink.llc/assets/og/purplelink-card.png",
+      "mainEntityOfPage": "https://purplelink.llc/guides/ios-files-mac-storage/"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://purplelink.llc/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://purplelink.llc/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "iOS files in Mac storage",
+          "item": "https://purplelink.llc/guides/ios-files-mac-storage/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+    <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
+    <meta name="theme-color" content="#7c3aed">
+    <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+        <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What are iOS files on a Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Apple’s storage page says the iOS files category contains iOS backups and firmware. Apple’s backup page places the backups in ~/Library/Application Support/MobileSync/Backup/."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I delete iOS files on my Mac?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes, if you no longer need them. Apple describes deleting a backup from Storage settings or from Manage Backups in the Finder, and warns that a deleted backup cannot be recovered."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I keep a backup from being replaced?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Archive it. In Manage Backups, right-click the backup and choose Archive. Archiving keeps the backup, so it does not free space."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "I forgot the password for an encrypted backup. What can I do?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Apple says you can use iCloud to back up and restore, or reset the backup password. After a reset you cannot use the previous encrypted backups."
+      }
+    }
+  ]
+}
+    </script>
+    <script src="/theme.js"></script>
+<link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/motion.css">
+    <script src="/site.js" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/buddy-chat/loader.js" defer></script>
+</head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Purplelink home">
+        <img src="/assets/purplelink-mark.svg" alt="" width="30" height="30">
+        <span>Purplelink</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/products/">Products</a>
+        <a href="/publication-suite/">Publication suite</a>
+        <a href="/tools/">Tools</a>
+        <a href="/guides/" aria-current="page">Guides</a>
+        <a href="/about/">About</a>
+      </nav>
+    </header>
+
+    <main id="main-content">
+      <a class="back-link" href="/guides/">← All guides</a>
+      <div class="post-hero">
+        <p class="post-date">Guide</p>
+        <h1 class="post-title">iOS files in Mac storage: what it is and which backups you can delete</h1>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-12-22">December 22, 2026</time></p>
+        <p class="post-lede">The iOS files category in your Mac’s storage holds iPhone and iPad backups and firmware. A backup you delete cannot be recovered, so work out which is which first.</p>
+      </div>
+
+      <article class="post-body">
+        <p><strong>Disclosure up front:</strong> Purplelink, which publishes this site, makes one app mentioned near the end, <a href="/legroom/">Legroom</a>. The Apple pages linked here were read on December 22, 2026. I did not check the Storage screen or Manage Backups on my own Mac for this guide, so the steps come from Apple’s pages.</p>
+
+        <h2 id="what">What iOS files means</h2>
+        <p>Choose Apple menu, System Settings, General, then Storage. One of the categories may be called iOS files. <a href="https://support.apple.com/guide/mac-help/change-storage-settings-mchl3d437fbc/mac" rel="noopener">Apple’s page on storage settings</a> describes it in one line: “iOS backups and firmware.” It says nothing more about the category.</p>
+        <p><a href="https://support.apple.com/en-us/108809" rel="noopener">Apple’s page on locating backups</a> puts the backups in <code>~/Library/Application Support/MobileSync/Backup/</code>. To look, choose Go, then Go to Folder in the Finder, and paste that path. Looking is safe. Do not rename or move the folders inside.</p>
+
+        <h2 id="which">Which backup is which, and which to keep</h2>
+        <p>Connect a device with a USB cable, select it in the Finder, open the General tab and click Manage Backups. Check three things for each backup.</p>
+        <ul>
+          <li><strong>The device name.</strong> It tells you which iPhone or iPad the backup came from.</li>
+          <li><strong>The date and time.</strong> This is when the backup was made.</li>
+          <li><strong>The lock icon.</strong> <a href="https://support.apple.com/en-us/108353" rel="noopener">Apple’s page on encrypted backups</a> says a lock next to the device name means the backup is encrypted.</li>
+        </ul>
+        <p>A reasonable rule is to keep the latest backup of every device you still use. Be careful with a backup of a phone you no longer own, because it may be the only copy of what was on that phone. If you cannot tell what a backup is, keep it until you can.</p>
+
+        <h2 id="delete">Two ways to delete a backup</h2>
+        <p>After you delete a backup, you cannot recover it.</p>
+        <p><strong>From Storage settings.</strong> Apple’s storage page gives the same steps for any category you can delete from:</p>
+        <ol>
+          <li>Open System Settings, General, Storage.</li>
+          <li>Open the iOS files category.</li>
+          <li>Select the item you do not need, then click Delete. Show in Finder lets you see it first.</li>
+        </ol>
+        <p><strong>From Manage Backups.</strong> <a href="https://support.apple.com/en-us/108809" rel="noopener">Apple’s steps</a> are:</p>
+        <ol>
+          <li>Open the Finder and connect the device with a USB cable.</li>
+          <li>Select the device, and tap Trust on it if asked.</li>
+          <li>Click the General tab, then Manage Backups.</li>
+          <li>Right-click the backup and choose Delete, or choose Archive to keep it.</li>
+          <li>Click OK.</li>
+        </ol>
+        <p>Apple’s advice for a backup you want to keep is to archive it, so that later backups do not replace it. Archiving does not free space.</p>
+
+        <h2 id="encrypted">Encrypted backups and lost passwords</h2>
+        <p>A backup is not encrypted by default. An encrypted one can hold things an unencrypted one does not, including saved passwords, Wi-Fi settings, website history, Health data and call history. You need its password to use it.</p>
+        <p>If you have forgotten the password, Apple gives two options: use iCloud to back up and restore, or reset the backup password. After a reset you cannot use the previous encrypted backups, although you can make a new one with a new password. Think about that before you delete an older backup that you can still open.</p>
+
+        <h2 id="stuck">When a backup will not delete</h2>
+        <p>Some people search for help with iOS files they cannot delete. I have not reproduced this, and the Apple pages I read give no reason for it. Apple’s storage page names Other Users, macOS and System Data as categories where you cannot select and delete files. iOS files is not on that list. These checks change nothing on their own:</p>
+        <ul>
+          <li>Click Show in Finder to see exactly which item you selected.</li>
+          <li>If you tried Storage settings, look in Manage Backups, or the other way around.</li>
+          <li>Restart the Mac and look again.</li>
+        </ul>
+        <p>I would stop there before removing anything by hand from a folder you cannot identify.</p>
+
+        <h2 id="move">Moving backups to another drive</h2>
+        <p>The Apple pages I read say nothing about moving backups off the Mac, so this guide gives no steps for it.</p>
+
+        <h2 id="legroom">Where Legroom fits</h2>
+        <p>Legroom is a menu-bar app that shows free space on the startup disk and cleans the folders you choose. It is $9.99 once after a free 7-day trial, and I make it. Its Space Map lists iPhone and iPad backups with the device name, last backup date and size. It tells you to remove them in the Finder, and it never deletes them. You do not need it for any step above. Legroom’s page has <a href="/legroom/">the details</a>.</p>
+
+        <h2>Frequently asked</h2>
+        <h3>What are iOS files on a Mac?</h3>
+        <p>Apple’s storage page says the iOS files category contains iOS backups and firmware. Apple’s backup page places the backups in ~/Library/Application Support/MobileSync/Backup/.</p>
+        <h3>Can I delete iOS files on my Mac?</h3>
+        <p>Yes, if you no longer need them. Apple describes deleting a backup from Storage settings or from Manage Backups in the Finder, and warns that a deleted backup cannot be recovered.</p>
+        <h3>How do I keep a backup from being replaced?</h3>
+        <p>Archive it. In Manage Backups, right-click the backup and choose Archive. Archiving keeps the backup, so it does not free space.</p>
+        <h3>I forgot the password for an encrypted backup. What can I do?</h3>
+        <p>Apple says you can use iCloud to back up and restore, or reset the backup password. After a reset you cannot use the previous encrypted backups.</p>
+
+        <h2>Related guides</h2>
+        <ul>
+          <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac? What fills it and what is safe to remove</a>: the other large category in Storage.</li>
+          <li><a href="/guides/mac-storage-full-after-deleting-files/">Mac storage still full after deleting files: five reasons and how to check each</a>: what to check if the space does not come back.</li>
+          <li><a href="/legroom/">Legroom</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
+        </ul>
+
+      </article>
+
+    </main>
+
+
+        <footer class="footer">
+          <div class="footer-grid">
+            <div class="footer-about">
+              <a class="footer-brand" href="/">
+                <img src="/assets/purplelink-mark.svg" alt="" width="26" height="26">
+                <span>Purplelink LLC</span>
+              </a>
+              <p class="footer-blurb">Apps and tools made by a one-person studio in Atlanta, Georgia.</p>
+              <a class="footer-mail" href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>
+              <form class="footer-news" data-news-signup method="post" novalidate>
+                <label class="footer-head" for="footer-news-email">Newsletter</label>
+                <p class="footer-news-blurb">About once a month: what shipped, what I learned, what comes next.</p>
+                <div class="footer-news-row">
+                  <input type="email" id="footer-news-email" name="email" autocomplete="email" placeholder="you@example.com" required>
+                  <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+                  <button type="submit" class="footer-news-btn">Sign up</button>
+                </div>
+                <p class="footer-news-note" data-news-status aria-live="polite"></p>
+                <p class="footer-news-fine">You confirm by email first. <a href="/privacy/#newsletter">What is kept</a></p>
+              </form>
+              <script src="/newsletter.js" defer></script>
+              <p class="footer-langs"><span>ModernTex in</span> <a href="/de/moderntex/" lang="de" hreflang="de">Deutsch</a> <a href="/fr/moderntex/" lang="fr" hreflang="fr">Français</a> <a href="/pt-br/moderntex/" lang="pt-BR" hreflang="pt-BR">Português</a> <a href="/ja/moderntex/" lang="ja" hreflang="ja">日本語</a> <a href="/zh-cn/moderntex/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a></p>
+            </div>
+            <nav class="footer-col" aria-label="Products">
+              <p class="footer-head">Products</p>
+              <ul>
+                <li><a href="/moderntex/">ModernTex</a></li>
+                <li><a href="/outbound-veil/">Outbound Veil</a></li>
+                <li><a href="/vitae/">Vitae</a></li>
+                <li><a href="/legroom/">Legroom</a></li>
+                <li><a href="/keyfeel/">Keyfeel</a></li>
+                <li><a href="/tapefolio/">Tapefolio</a></li>
+                <li><a href="/panely/">Panely</a></li>
+                <li><a href="/summonly/">Summonly</a></li>
+                <li><a href="/nee/">Née</a></li>
+                <li><a href="/lenses/">Lenses</a></li>
+                <li><a href="/modernpaper/">ModernPaper</a></li>
+                <li><a href="/lenscrib/">Lenscrib</a></li>
+                <li><a href="/batterymeter/">BatteryMeter</a></li>
+                <li><a href="/publication-suite/">Publication suite</a></li>
+                <li><a href="/tools/paper-review/">Paper Review</a></li>
+                <li><a href="/scholar-utility-belt/">Scholar Utility Belt</a></li>
+                <li><a href="/suite/">Mac Suite</a></li>
+                <li><a href="/products/">All products</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Free tools">
+              <p class="footer-head">Free tools</p>
+              <ul>
+                <li><a href="/tools/latex-to-pdf/">LaTeX to PDF</a></li>
+                <li><a href="/tools/bib-validator/">BibTeX Validator</a></li>
+                <li><a href="/tools/citation-generator/">Citation Generator</a></li>
+                <li><a href="/tools/latex-diff/">LaTeX Diff</a></li>
+                <li><a href="/tools/word-counter/">Word Counter</a></li>
+                <li><a href="/games/">Daily games</a></li>
+                <li><a href="/tools/">All tools</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Learn">
+              <p class="footer-head">Learn</p>
+              <ul>
+                <li><a href="/guides/">Guides</a></li>
+                <li><a href="/guides/methodology-problems-peer-reviewers-flag/">Research methods</a></li>
+                <li><a href="/templates/">LaTeX templates</a></li>
+                <li><a href="/latex-errors/">LaTeX errors</a></li>
+                <li><a href="/format/">Reference formats</a></li>
+                <li><a href="/blog/">Blog</a></li>
+                <li><a href="/changelog/">Changelog</a></li>
+                <li><a href="/search/">Search</a></li>
+              </ul>
+            </nav>
+            <nav class="footer-col" aria-label="Company">
+              <p class="footer-head">Company</p>
+              <ul>
+                <li><a href="/about/">About</a></li>
+                <li><a href="/pricing/">Pricing</a></li>
+                <li><a href="/press/">Press</a></li>
+                <li><a href="/photography/">Photography</a></li>
+                <li><a href="/support/">Support</a></li>
+                <li><a href="/contact/">Contact</a></li>
+                <li><a href="https://www.linkedin.com/company/purplelink-llc/" rel="noopener">LinkedIn</a></li>
+                <li><a href="/privacy/">Privacy</a></li>
+                <li><a href="/terms/">Terms</a></li>
+                <li><a href="/recover/">Find a purchase</a></li>
+                <li><a href="/labs/">For labs</a></li>
+              </ul>
+            </nav>
+          </div>
+          <div class="footer-bottom">
+            <span>&copy; 2026 Purplelink LLC</span>
+            <span class="footer-loc">Atlanta, Georgia · Est. 2026</span>
+            <button type="button" class="theme-toggle" data-theme-toggle hidden>Use light theme</button>
+          </div>
+        </footer>
+  <!-- Cloudflare Web Analytics --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "cf4dd1d7290844b4ab9693930738cad4"}'></script><!-- End Cloudflare Web Analytics -->
+      <script src="/analytics.js" defer></script>
+</body>
+</html>
