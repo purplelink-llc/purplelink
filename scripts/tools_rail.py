@@ -116,8 +116,8 @@ APPS = {
                "Applies a sharp display mode, 120 Hz and an edge margin when AR glasses connect to a Mac, and puts the Mac back when you unplug.",
                "$4.99 once, after a free 7-day trial."),
     "paper-review": ("Paper Review", "/tools/paper-review/", "/assets/purplelink-mark.svg",
-                     "Seven AI reviewers read your manuscript before you submit, and every reference is checked.",
-                     "$14, $24 or $39. Ready in 4 to 8 minutes."),
+                     "Seven AI reviewers read your manuscript before you submit, and the references are checked.",
+                     "$14, $24 or $39. Ready in 5 to 12 minutes."),
 }
 
 APP_FOR = {

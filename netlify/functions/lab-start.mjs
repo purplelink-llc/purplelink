@@ -23,7 +23,7 @@ const KEY_PATTERN = /^lg_[A-Za-z0-9_-]{16,64}$/
 export const PER_IP_DAILY = 30
 const STYLES = { styles: ["/labs/plan.css"] }
 const TITLE = "Start a review"
-const NEXT_STEPS = `<p class="lab-note">The button uses one review from your group's plan and opens the upload page. Have the manuscript ready first. On the next page, upload it (PDF or Word .docx) and pick the domain profile that best matches it. The review starts on Submit and typically takes 4 to 8 minutes. The report is emailed as a PDF.</p>`
+const NEXT_STEPS = `<p class="lab-note">The button uses one review from your group's plan and opens the upload page. Have the manuscript ready first. On the next page, upload it (PDF or Word .docx) and pick the domain profile that best matches it. The review starts on Submit and typically takes 5 to 12 minutes. The report is emailed as a PDF.</p>`
 
 async function modal(path, body, secret) {
   try {
