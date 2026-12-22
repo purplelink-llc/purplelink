@@ -3369,6 +3369,13 @@ def web():
             return JSONResponse({"error": "missing_subscription_id"}, status_code=400)
         dispute_id = str((data or {}).get("dispute_id") or "")[:80]
         res = annual.revoke(_annual_store(), sub_id, reason, _time_module.time(), dispute_id=dispute_id)
+        # A full refund also stops the billing, or Stripe renews a plan that no longer issues reviews (as /lab/revoke).
+        # A refusal is answered 502 so the webhook alerts and Stripe retries; a subscription that is already canceled
+        # counts as stopped. A dispute leaves the billing alone, because a won dispute gives the plan back.
+        if res["ok"] and reason != "dispute" and not await _annual_set_cancel(sub_id, True):
+            snap = await _annual_fetch_subscription(sub_id)
+            if not snap or snap.get("status") != "canceled":
+                return JSONResponse({"error": "stripe_cancel_failed"}, status_code=502)
         return JSONResponse({"ok": res["ok"], "reason": res["reason"], "dropped": res.get("dropped", 0)})
 
     @api.post("/paper-review/annual-restore")
