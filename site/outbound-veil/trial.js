@@ -2,6 +2,8 @@
 // before the trial ends. The download itself is never blocked or delayed. See
 // netlify/functions/outbound-veil-reminder.mjs for what is stored and for how long.
 (function () {
+  // The spam check lives in newsletter.js, which is on every page with this form.
+  function human(form, action) { return window.plHuman ? window.plHuman(form, action) : Promise.resolve(""); }
   var form = document.querySelector("[data-ov-trial-signup]");
   if (!form) return;
   var status = form.querySelector("[data-ov-trial-status]");
@@ -23,10 +25,12 @@
     }
     btn.disabled = true;
     status.textContent = "Sending…";
-    fetch(API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email, website: form.website.value }),
+    human(form, "trial-reminder").then(function (token) {
+      return fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, website: form.website.value, human: token }),
+      });
     })
       .then(function (r) {
         if (r.status === 429) throw new Error("rate");

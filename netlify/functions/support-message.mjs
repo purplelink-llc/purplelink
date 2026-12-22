@@ -32,6 +32,7 @@
 
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -220,6 +221,7 @@ export default async function handler(request) {
   const message = cleanMessage(body.message);
   if (message.length < MIN_MESSAGE) return fail("message_short", "message", origin);
   if (message.length > MAX_MESSAGE) return fail("message_long", "message", origin);
+  if (!(await humanOk(body.human, { action: "support", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
 
   try {
     if (await overLimit(clientIpOf(request))) return json(429, { error: "rate_limited" }, origin);

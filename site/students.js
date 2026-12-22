@@ -2,6 +2,8 @@
 // university one and emails a link; the code itself is shown only after the link's button is pressed. Nothing is
 // stored in the browser.
 (function () {
+  // The spam check lives in newsletter.js, which is on every page with this form.
+  function human(form, action) { return window.plHuman ? window.plHuman(form, action) : Promise.resolve(""); }
   var box = document.querySelector("[data-student-signup]");
   if (!box) return;
   var form = box.querySelector("form");
@@ -27,10 +29,12 @@
     if (!check.checked) { status.textContent = MESSAGES.not_student; check.focus(); return; }
     btn.disabled = true;
     status.textContent = "Sending…";
-    fetch("/.netlify/functions/student-discount", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: email, student: true, website: trap ? trap.value : "" }),
+    human(form, "student").then(function (token) {
+      return fetch("/.netlify/functions/student-discount", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, student: true, website: trap ? trap.value : "", human: token }),
+      });
     })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (data) { return { ok: r.ok, data: data }; });

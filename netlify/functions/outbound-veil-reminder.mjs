@@ -30,6 +30,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
 import { readJson } from "../lib/body.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -269,6 +270,7 @@ export default async function handler(request) {
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) return json(400, { error: "invalid_email" }, origin);
+  if (!(await humanOk(body.human, { action: "trial-reminder", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
 
   try {
     if ((await overLimit("ip", clientIpOf(request), PER_IP_DAILY)) || (await overLimit("email", email, PER_EMAIL_DAILY))) {
