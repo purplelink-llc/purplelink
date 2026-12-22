@@ -12,10 +12,40 @@ single page's own websocket sidesteps the extensions entirely.
   print(t.eval("document.body.innerText"))
   t.close()
 """
-import itertools, json, time, urllib.parse, urllib.request
+import itertools, json, os, subprocess, time, urllib.parse, urllib.request
 import websocket
 
 BASE = "http://127.0.0.1:9340"
+PROFILE = os.path.expanduser("~/.photo-automation-chrome")
+
+
+def profile_in_use(args_list=None):
+    """True when any Chrome process runs with the automation profile (by its link or its real path)."""
+    out = subprocess.run(["ps", "-axo", "args="], capture_output=True, text=True).stdout if args_list is None else args_list
+    return any("--user-data-dir=" + n in out for n in {PROFILE, os.path.realpath(PROFILE)})
+
+
+def port_answers():
+    try:
+        urllib.request.urlopen(f"{BASE}/json/version", timeout=3).read()
+        return True
+    except Exception:
+        return False
+
+
+def may_launch(answers=port_answers, in_use=profile_in_use, sleep=time.sleep, tries=10):
+    """False: Chrome already answers on 9340. True: nothing uses the profile, so the caller may start one.
+    Exits when a Chrome holds the profile but its port stays silent. Starting a second one then puts it on the
+    IPv6 side of the port, where no script looks (2026-12-20: Etsy, Payhip and the photo ledgers went unread)."""
+    for i in range(tries):
+        if answers():
+            return False
+        if not in_use():
+            return True
+        if i < tries - 1:
+            sleep(1)
+    raise SystemExit("the automation Chrome is running but does not answer on port 9340 (hung). "
+                     "Quit it; if it will not quit, restart the Mac.")
 
 
 class Tab:

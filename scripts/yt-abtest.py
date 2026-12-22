@@ -12,7 +12,7 @@ import atexit, datetime as dt, importlib.util, json, os, subprocess, sys, time, 
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from cdp_tab import Tab  # noqa: E402
+from cdp_tab import Tab, may_launch  # noqa: E402
 import yt_abtest_lib as lib  # noqa: E402
 
 def _load(name, file):
@@ -58,7 +58,7 @@ def clear_stale_profile_lock():
 def ensure_chrome():
     """Start the automation Chrome (its own signed-in profile) when nothing answers on port 9340.
     Headless by default so it never takes focus; set YT_ABTEST_HEADFUL=1 to watch it."""
-    if _debug_port_up():
+    if not may_launch():
         return
     clear_stale_profile_lock()
     args = [CHROME, "--remote-debugging-port=9340", f"--user-data-dir={PROFILE}", "--no-first-run",

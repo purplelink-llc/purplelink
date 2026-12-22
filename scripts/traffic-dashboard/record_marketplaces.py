@@ -314,7 +314,8 @@ class Unresponsive(Exception):
 # Chrome usually clears within seconds, so a site that does not respond is read once more after a short wait, and only
 # when the browser's debugging port answers again.
 RETRY_WAIT = 20.0
-CDP_VERSION_URL = "http://localhost:9340/json/version"
+# 127.0.0.1, not localhost: that is the address cdp_tab uses, and localhost can reach a different Chrome over IPv6.
+CDP_VERSION_URL = "http://127.0.0.1:9340/json/version"
 
 
 def browser_answers(timeout: float = 5.0) -> bool:
