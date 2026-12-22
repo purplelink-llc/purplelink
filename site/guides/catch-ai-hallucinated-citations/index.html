@@ -30,7 +30,7 @@
           "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
           "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
           "datePublished": "2026-07-14",
-          "dateModified": "2026-07-14",
+          "dateModified": "2026-12-21",
           "image": "https://purplelink.llc/assets/og/purplelink-card.png",
           "mainEntityOfPage": "https://purplelink.llc/guides/catch-ai-hallucinated-citations/"
         },
@@ -48,7 +48,7 @@
             {
               "@type": "Question",
               "name": "Do AI models really invent citations?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. A language model produces text by predicting plausible sequences of words, not by looking up a database of papers. So it can generate a reference that is formatted perfectly and reads convincingly but does not correspond to any real publication. Since 2023, studies and journal correction notices have repeatedly documented fabricated references in AI-assisted drafts across many fields." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes. A language model produces text by predicting plausible sequences of words, not by looking up a database of papers. So it can generate a reference that is formatted perfectly and reads convincingly but does not correspond to any real publication. A 2023 study in Scientific Reports checked 636 citations written by ChatGPT. It found that 55% of the GPT-3.5 citations and 18% of the GPT-4 citations were fabricated." }
             },
             {
               "@type": "Question",
@@ -103,7 +103,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">How to catch AI-hallucinated citations in your bibliography</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> &middot; <time datetime="2026-07-14">July 14, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> &middot; <time datetime="2026-07-14">July 14, 2026</time> &middot; updated <time datetime="2026-12-21">December 21, 2026</time></p>
         <p class="post-lede">AI writing assistants invent references that are formatted perfectly and read convincingly but point to papers that were never written. This guide shows what a hallucinated citation looks like and compares the ways to catch one before a reviewer, an editor, or your reputation does.</p>
       </div>
 
@@ -112,7 +112,8 @@
 
         <h2>Why AI invents citations that look real</h2>
         <p>A large language model (an AI system trained to predict text) does not look up a database of papers when you ask it for a reference. It predicts a plausible sequence of words. A citation is a very predictable sequence: an author surname, a year in parentheses, a title in the house style of the field, a journal name, a volume, a page range, and sometimes a DOI. The model has seen millions of these, so it can assemble one that is stylistically flawless. Whether the paper behind it exists is a separate question the model was never answering. Fluent formatting therefore tells you nothing about whether the source is real.</p>
-        <p>A misspelled author name looks wrong, but a hallucinated citation looks exactly right. Since 2023, journal correction notices, retraction reports, and methods papers across medicine, law, and the social sciences have documented fabricated references in submitted and even published work. The common thread is not carelessness. The fake looks identical to the real reference until someone checks the source. That is why a hallucinated reference is more dangerous than a typo.</p>
+        <p>A misspelled author name looks wrong, but a hallucinated citation looks exactly right. The fake looks identical to a real reference until someone checks the source. That is why a hallucinated reference is more dangerous than a typo.</p>
+        <p>Fabrication is common enough to measure. <a href="https://doi.org/10.1038/s41598-023-41032-5" rel="noopener">Walters and Wilder (2023)</a> asked ChatGPT for short papers on 42 topics and checked the 636 citations in the 84 papers it wrote. The fabricated share was 55% for GPT-3.5 and 18% for GPT-4. Of the citations to real works, 43% (GPT-3.5) and 24% (GPT-4) had substantive errors. Newer models may do better or worse, so check the references whichever model wrote them.</p>
 
         <h2>What a hallucinated citation looks like</h2>
         <p>Hallucinations are not random gibberish. They cluster into five recognisable patterns, and knowing them makes manual spot-checks faster.</p>
@@ -186,13 +187,36 @@
         <p>An automated bibliography checker parses your <code>.bib</code> file and resolves each entry against databases such as Crossref, Semantic Scholar, or OpenAlex. It then reports which references are missing DOIs, fail to resolve, or have metadata that does not match the record it found. Several exist. Some run as web tools, some as command-line utilities, and some as browser extensions that check against Google Scholar. They differ in which databases they query, whether they check the full metadata or only the DOI, and how they present near-matches.</p>
         <p>My own <a href="/tools/bib-validator/">BibTeX Validator</a> is in this category. Paste or upload a <code>.bib</code> file, and it checks each entry against scholarly databases and flags the ones that look wrong, in one pass, with nothing stored. Every tool in this class has the same limitation: an automated pass is a filter, not a verdict. It narrows dozens of references down to the few worth a human look. It cannot certify that a reference is genuine. It can only report that it found, or failed to find, a matching record. Treat any validator, mine included, as the first pass, and confirm the flagged entries by opening the source yourself.</p>
 
+        <h2>What my validator caught and missed</h2>
+        <p>The validator flagged seven of eight altered citations in a test on December 21, 2026, and it raised false alarms on real ones. The test used two files with the DOI, Crossref, and Semantic Scholar checks on. One held eight altered entries modelled on the patterns above. The other held eight real, well-known papers. Each file took about 40 seconds.</p>
+        <div class="u-scroll-x">
+        <table class="u-table-wide">
+          <thead>
+            <tr><th>Altered entry</th><th>DOI in entry</th><th>Result</th><th>Main reason</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Invented title and authors</td><td>None</td><td>Error</td><td>Title match 21%</td></tr>
+            <tr><td>Invented title and authors</td><td>Dead</td><td>Error</td><td>DOI returns 404</td></tr>
+            <tr><td>Invented title and authors</td><td>Real, another paper</td><td>Error</td><td>Author match 0%</td></tr>
+            <tr><td>Real paper, wrong journal and year</td><td>None</td><td>Warning</td><td>Year mismatch</td></tr>
+            <tr><td>Real title, invented authors</td><td>None</td><td>Error</td><td>Author match 0%</td></tr>
+            <tr><td>Frankenstein reference</td><td>None</td><td>Error</td><td>Author match 0%</td></tr>
+            <tr><td>Real paper, altered subtitle</td><td>Real</td><td>Error</td><td>Title match 27%</td></tr>
+            <tr><td>Near-match title, real authors</td><td>None</td><td>Passed</td><td>Title match 90%</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>The miss is the confident near-match. The entry was titled "Deep Residual Learning for Image Segmentation" and listed the real authors. The real paper ends in "Image Recognition." One changed word left the title 90% similar, and the validator passes a title at 85%. No automatic threshold solves this, because a real title with a typo scores about the same.</p>
+        <p>Four of the eight real entries were flagged. Two were errors, on the XGBoost paper (30%) and the Optuna paper (18%). Crossref stores those titles without their subtitles, so the full title scored low even though the DOI and the authors were correct. The altered-subtitle entry in the table was also XGBoost, so its error says little about the alteration. The other two were warnings, on "Prospect Theory" and "Attention Is All You Need," because the search matched a different record of the same work.</p>
+        <p>Two lessons follow for your own list. First, a flag is a reason to open the source, and some flagged entries will be real. Second, a pass is weaker evidence when the entry has no DOI, because the tool is then matching on similar words. This was a small test on 16 entries, so it shows how the tool behaves and does not give an error rate.</p>
+
         <h2>A workflow that actually gets done</h2>
         <p>The best method is the one you will still be doing at reference forty. These five steps are fast enough to survive a real deadline.</p>
         <ol>
           <li><strong>Never paste a citation straight from a chatbot into your manuscript.</strong> If an AI tool suggests a source, treat it as a lead and not a reference. Find the real paper, then cite that.</li>
           <li><strong>Run the whole <code>.bib</code> file through an <a href="/tools/bib-validator/">automated validator</a></strong> to flag missing DOIs, non-resolving entries, and metadata mismatches in one pass.</li>
           <li><strong>Manually verify every flagged entry</strong> by opening its DOI or searching the exact title. Confirm title, authors, year, and venue against one real source.</li>
-          <li><strong>Spot-check a random sample of the entries that passed.</strong> Validators miss the Frankenstein and near-match patterns most, so open five or six that looked fine.</li>
+          <li><strong>Spot-check a random sample of the entries that passed.</strong> In the test above, a near-match title with real authors passed. Open five or six that looked fine, and start with those that have no DOI.</li>
           <li><strong>Fix or remove anything you cannot verify.</strong> A missing citation is a weakness. A fabricated one is an integrity problem. If you cannot find the source, do not cite it.</li>
         </ol>
 
@@ -212,7 +236,7 @@
 
       <section class="tool-faq">
         <h2>Frequently asked questions</h2>
-        <details><summary>Do AI models really invent citations?</summary><div class="faq-body">Yes. A language model produces text by predicting plausible sequences of words, not by looking up a database of papers. So it can generate a reference that is formatted perfectly and reads convincingly but does not correspond to any real publication. Since 2023, studies and journal correction notices have repeatedly documented fabricated references in AI-assisted drafts across many fields.</div></details>
+        <details><summary>Do AI models really invent citations?</summary><div class="faq-body">Yes. A language model produces text by predicting plausible sequences of words, not by looking up a database of papers. So it can generate a reference that is formatted perfectly and reads convincingly but does not correspond to any real publication. A 2023 study in Scientific Reports checked 636 citations written by ChatGPT. It found that 55% of the GPT-3.5 citations and 18% of the GPT-4 citations were fabricated.</div></details>
         <details><summary>How do I check whether a DOI is real?</summary><div class="faq-body">Paste the DOI after https://doi.org/ and open it. A real DOI resolves to the publisher's page for that exact article. If it 404s, redirects to a homepage, or lands on a different paper than your citation claims, the reference is suspect. A DOI that is well-formed is not proof it exists: only resolution against the registry confirms it.</div></details>
         <details><summary>The authors are real people, so is the citation safe?</summary><div class="faq-body">No. The most convincing hallucinations pair real, well-known authors with a title they never wrote, or attribute a real paper to the wrong year, journal, or volume. Verify the whole record, not just the names: title, authors, year, and venue all have to match one real publication.</div></details>
         <details><summary>What is the fastest way to check a whole .bib file?</summary><div class="faq-body">Run it through an automated validator that resolves each entry against scholarly databases such as Crossref, Semantic Scholar, or OpenAlex, then manually verify only the entries it flags. The tool does the tedious lookup at scale; you apply judgment to the handful that look wrong. Never publish on the validator's say-so alone.</div></details>
