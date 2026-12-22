@@ -58,10 +58,10 @@ def pipeline(monkeypatch):
     import latextools.journals as jn
 
     def run(l1=None, l2=None, annotate_raises=False, anonymity_raises=False, compliance_raises=False, **kw):
-        monkeypatch.setattr(pc, "extract_paper", lambda pdf: _structure())
+        monkeypatch.setattr(pc, "extract_paper", lambda pdf, **k: _structure())
 
         async def _l1(client, pdf, domain): return l1 or dict(OK_L1)
-        async def _l2(client, refs): return l2 or {"checked": 1, "verified": 1, "issues": [], "retractions": []}
+        async def _l2(client, refs, **k): return l2 or {"checked": 1, "verified": 1, "issues": [], "retractions": []}
         async def _audit(client, structure): return {"audited": 0, "skipped": 0, "by_verdict": {}, "findings": []}
         async def _l3(client, structure, a, b, c): return {"panel": OK_PANEL, "merged_findings": [], "n_findings": 0, "n_high_consensus": 0}
         async def _l4(client, structure, a, b, c, **k): return {"status": "ok", "markdown": "# Review\n\nBODY\n"}
