@@ -29,7 +29,7 @@ const post = (body, ip = "192.0.2.1") => handler(new Request("https://purplelink
 
 test("answer codes never change: they are counted over time", () => {
   assert.deepEqual(HEARD_CODES,
-    ["search", "ai", "reddit", "youtube", "macupdate", "directory", "email", "friend", "library", "other"]);
+    ["search", "ai", "reddit", "linkedin", "youtube", "macupdate", "directory", "email", "friend", "library", "other"]);
 });
 
 test("the thank-you page offers the same list as the server", () => {

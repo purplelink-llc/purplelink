@@ -3,13 +3,14 @@
  * Stripe's payment page, where the answer sits in the session's custom_fields. netlify/functions/sales.mjs reads both.
  *
  * Answers are counted by value, so never rename or reuse one; add new ones. YouTube and MacUpdate came 2026-10-27:
- * MacUpdate mirrors the DMG, so analytics miss it. site/heard.js carries the same list; heard.test.mjs keeps them equal.
+ * MacUpdate mirrors the DMG, so analytics miss it. LinkedIn came 2026-12-21. site/heard.js carries the same list; heard.test.mjs keeps them equal.
  */
 export const HEARD_STORE = "heard";
 export const HEARD_OPTIONS = [
   ["Search engine", "search"],
   ["AI assistant (ChatGPT and others)", "ai"],
   ["Reddit", "reddit"],
+  ["LinkedIn", "linkedin"],
   ["YouTube", "youtube"],
   ["MacUpdate", "macupdate"],
   ["A directory or app list", "directory"],

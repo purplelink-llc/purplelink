@@ -646,9 +646,9 @@ CHANNEL_KEYS = {
     "reddit-ads": ("paid:reddit",),
 }
 PAID_MEDIA = {"cpc", "ppc", "paid", "paidsocial"}
-# "How did you first hear about us?" codes (netlify/functions/checkout.mjs HEARD_OPTIONS) -> channel, where one fits.
-HEARD_CHANNEL = {"reddit": "reddit", "youtube": "youtube", "macupdate": "macupdate", "directory": "directory",
-                 "email": "email", "library": "libguide"}
+# "How did you first hear about us?" codes (netlify/lib/heard.mjs HEARD_OPTIONS) -> channel, where one fits.
+HEARD_CHANNEL = {"reddit": "reddit", "linkedin": "linkedin", "youtube": "youtube", "macupdate": "macupdate",
+                 "directory": "directory", "email": "email", "library": "libguide"}
 
 
 def stats_token(p: dict) -> str:
