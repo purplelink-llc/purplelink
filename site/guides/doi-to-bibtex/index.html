@@ -72,7 +72,7 @@
           "publisher": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/", "logo": { "@type": "ImageObject", "url": "https://purplelink.llc/assets/purplelink-logo.png" } },
           "mainEntityOfPage": "https://purplelink.llc/guides/doi-to-bibtex/",
           "datePublished": "2026-05-28",
-          "dateModified": "2026-05-28",
+          "dateModified": "2026-12-21",
           "image": "https://purplelink.llc/assets/og/tools-launch.png"
         },
         {
@@ -128,12 +128,13 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">How to get BibTeX from a DOI or arXiv ID</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-05-28">May 28, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-05-28">May 28, 2026</time> · updated <time datetime="2026-12-21">December 21, 2026</time></p>
         <p class="post-lede">Typing BibTeX by hand is error-prone. If a paper has a DOI or an arXiv ID, you can fetch a clean entry automatically. This guide shows how and what to double-check.</p>
       </div>
 
       <article class="post-body">
-        <p>Typing a BibTeX entry from a paper PDF is busywork and a frequent source of citation errors (typos in author names, a wrong year, mangled diacritics, a miscategorized entry type). Most academic papers have a stable identifier you can use instead. Published work has a <strong>DOI</strong> (digital object identifier, e.g., <code>10.1145/3292500.3330701</code>), and preprints have an <strong>arXiv ID</strong> (e.g., <code>2103.00020</code>). Paste either one into the free <a href="/tools/bib-builder/">BibTeX Builder</a> and you get a well-formed BibTeX entry back in about a second. This guide covers the workflow, what to verify after import, and the common edge cases.</p>
+        <p>Typing a BibTeX entry from a paper PDF is busywork and a frequent source of citation errors (typos in author names, a wrong year, mangled diacritics, a miscategorized entry type). Most academic papers have a stable identifier you can use instead. Published work has a <strong>DOI</strong> (digital object identifier, e.g., <code>10.1145/3292500.3330701</code>), and preprints have an <strong>arXiv ID</strong> (e.g., <code>2103.00020</code>). Paste either one into the free <a href="/tools/bib-builder/">BibTeX Builder</a> and you get a well-formed BibTeX entry back in seconds.</p>
+        <p>A batch of six identifiers took 2.3 seconds on December 21, 2026. Five came back as entries, and the one invalid DOI was reported as not found. The examples below use that batch. This guide covers the workflow, what to verify after import, and the common edge cases.</p>
 
         <h2>Where the metadata comes from</h2>
         <p>Each identifier routes to a different authoritative source.</p>
@@ -156,22 +157,24 @@
         <p>CrossRef and arXiv metadata is generally clean. Four things are worth a quick check.</p>
 
         <h3>Author names with diacritics</h3>
-        <p>Names like "Müller", "Lévy", and "Søndergaard" usually come back correctly encoded in UTF-8. If your build uses classic 8-bit BibTeX (not Biber), convert these to LaTeX accent macros (<code>{\"u}</code>, <code>{\'e}</code>, <code>{\o}</code>). You can also switch to Biber, which handles UTF-8 natively. The <a href="/tools/bib-validator/">validator</a> accepts either form, but legacy BibTeX mangles UTF-8 silently.</p>
+        <p>Names like "Müller", "Lévy", and "Søndergaard" usually come back correctly encoded in UTF-8. Accented names printed correctly in a test with classic BibTeX 0.99e, pdfLaTeX, and the <code>plain</code> style. The test did not cover styles that shorten first names to initials, or sorting by accented surnames. Classic BibTeX reads one byte at a time, so for those cases convert the letters to LaTeX accent macros (<code>{\"u}</code>, <code>{\'e}</code>, <code>{\o}</code>) or switch to Biber, which handles UTF-8 natively. The <a href="/tools/bib-validator/">validator</a> accepts either form.</p>
 
         <h3>Title capitalization</h3>
         <p>BibTeX styles lowercase title words automatically unless you protect them with braces. If a title contains a proper noun, acronym, or programming language name, wrap it in braces.</p>
-        <pre><code><!-- CrossRef returns this -->
-title = {Bert: pre-training of deep bidirectional transformers for language understanding}
-
-<!-- For most journal styles you want -->
-title = {{BERT}: Pre-training of Deep Bidirectional Transformers for Language Understanding}</code></pre>
-        <p>This is the most common post-import edit. The Builder does not make this judgment automatically because what to protect depends on your bibliography style.</p>
+        <p>CrossRef titles come back without protecting braces. This is the title the Builder returned for the BERT paper.</p>
+        <pre><code>title = {BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding}</code></pre>
+        <p>The <code>plain</code> style prints it as "Bert: Pre-training of deep bidirectional transformers for language understanding." An inner pair of braces keeps the acronym.</p>
+        <pre><code>title = {{BERT}: Pre-training of Deep Bidirectional Transformers for Language Understanding}</code></pre>
+        <p>This is the most common post-import edit. Titles from arXiv behave differently. The Builder wraps them in two pairs of braces, so every capital is kept. Remove the inner pair if your style should lowercase the title.</p>
 
         <h3>Entry type</h3>
-        <p>For a preprint, CrossRef may return <code>@misc</code> or <code>@article</code> depending on the registrant. For a workshop paper, you may get <code>@inproceedings</code> or <code>@article</code> depending on venue classification. Adjust the type to match what your bibliography style expects. For example, ACM's <code>acmart</code> style cares whether a paper is <code>@inproceedings</code> or <code>@article</code>.</p>
+        <p>In the test batch, arXiv IDs came back as <code>@misc</code> and conference DOIs as <code>@inproceedings</code>. For a workshop paper, you may get <code>@inproceedings</code> or <code>@article</code> depending on venue classification. Adjust the type to match what your bibliography style expects. For example, ACM's <code>acmart</code> style cares whether a paper is <code>@inproceedings</code> or <code>@article</code>.</p>
 
         <h3>Citation key</h3>
-        <p>The Builder generates a default key from the first author and year (e.g., <code>vaswani2017</code>). If you use a longer convention (<code>vaswani2017attention</code>, <code>vaswani-attention-2017</code>), rename it. Consistency across your <code>.bib</code> matters more than the exact format. The <a href="/tools/bib-validator/">validator</a> flags duplicate keys if you collide with an existing entry, including a key that differs only in letter case.</p>
+        <p>The Builder generates a default key from the first author and year (e.g., <code>Devlin_2019</code>) for a DOI. An arXiv ID gives a key built from the number (e.g., <code>arxiv1706_03762</code>). If you use another convention (<code>vaswani2017attention</code>, <code>vaswani-attention-2017</code>), rename it. Consistency across your <code>.bib</code> matters more than the exact format. The <a href="/tools/bib-validator/">validator</a> flags duplicate keys if you collide with an existing entry, including a key that differs only in letter case.</p>
+
+        <h3>Month names</h3>
+        <p>The Builder may write the month as an unquoted word, such as <code>month=July</code>. Classic BibTeX then prints <code>Warning--string name "july" is undefined</code> and leaves the month out. The build still finishes. Write <code>month = jul</code> to clear the warning.</p>
 
         <h2>Edge case: preprint vs published version</h2>
         <p>Many papers exist as both an arXiv preprint and a peer-reviewed publication with a different DOI. The published version is canonical for citation (it is the version of record). However, the arXiv preprint is often open-access where the publisher's PDF is paywalled.</p>
@@ -180,16 +183,16 @@ title = {{BERT}: Pre-training of Deep Bidirectional Transformers for Language Un
           <li>Use the published version's <strong>DOI</strong> as the primary identifier and the published venue as the source.</li>
           <li>Add an <code>eprint</code> field with the arXiv ID. BibLaTeX renders this as an additional eprint link in the reference list.</li>
         </ol>
-        <pre><code>@article{vaswani2017,
+        <pre><code>@inproceedings{vaswani2017,
   author     = {Vaswani, Ashish and Shazeer, Noam and others},
   title      = {Attention Is All You Need},
-  journal    = {Advances in Neural Information Processing Systems},
+  booktitle  = {Advances in Neural Information Processing Systems},
   volume     = {30},
   year       = {2017},
-  doi        = {10.48550/arXiv.1706.03762},
   eprint     = {1706.03762},
   eprinttype = {arxiv},
 }</code></pre>
+        <p>This entry has no <code>doi</code> field. The DOI <code>10.48550/arXiv.1706.03762</code> belongs to the preprint, so it does not go in an entry for the published paper.</p>
 
         <h2>What if the DOI doesn't resolve?</h2>
         <p>Most failures are typos, such as a missing character or a confused 0/O or 1/l. Paste the DOI into <code>https://doi.org/</code> in your browser. If it does not redirect to a real page, the DOI is wrong, so check the original source again. If the DOI is correct but CrossRef has no record, it may be too new (CrossRef ingestion can lag a few days). The publisher may also not have registered it, which happens with smaller venues.</p>

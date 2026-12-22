@@ -72,7 +72,7 @@
           "publisher": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/", "logo": { "@type": "ImageObject", "url": "https://purplelink.llc/assets/purplelink-logo.png" } },
           "mainEntityOfPage": "https://purplelink.llc/guides/citation-styles-explained/",
           "datePublished": "2026-05-28",
-          "dateModified": "2026-05-28",
+          "dateModified": "2026-12-21",
           "image": "https://purplelink.llc/assets/og/tools-launch.png"
         },
         {
@@ -81,7 +81,7 @@
         { "@type": "Question", "name": "Which citation style should I use?", "acceptedAnswer": { "@type": "Answer", "text": "Use whatever your target journal, conference, or instructor requires. As a rough guide: IEEE for engineering and CS, APA for social sciences, MLA for humanities, and Chicago for history." } },
         { "@type": "Question", "name": "What is the main difference between IEEE and APA?", "acceptedAnswer": { "@type": "Answer", "text": "IEEE uses numbered citations like [1] in order of appearance, while APA uses author-date citations like (Smith, 2020) with an alphabetical reference list." } },
         { "@type": "Question", "name": "Does MLA include the year in in-text citations?", "acceptedAnswer": { "@type": "Answer", "text": "No. MLA in-text citations use author and page number, like (Smith 42), with no year. The year appears only in the Works Cited entry." } },
-        { "@type": "Question", "name": "Can I generate these citations automatically?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free citation generator formats IEEE, APA, MLA, and Chicago citations from the entry fields, entirely in your browser." } }
+        { "@type": "Question", "name": "Can I generate these citations automatically?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The free citation generator formats IEEE, APA, MLA, and Chicago citations in your browser from the entry fields. If you look up a DOI, ISBN, or arXiv ID, that identifier is sent to the registry that holds the record." } }
           ]
         },
         {
@@ -128,7 +128,7 @@
       <div class="post-hero">
         <p class="post-date">Guide</p>
         <h1 class="post-title">IEEE vs APA vs MLA vs Chicago: which citation style to use</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-05-28">May 28, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-05-28">May 28, 2026</time> · updated <time datetime="2026-12-21">December 21, 2026</time></p>
         <p class="post-lede">The four most common citation styles look similar but differ in how they handle in-text citations and reference lists. Here's a plain comparison and when each is expected.</p>
       </div>
 
@@ -144,7 +144,7 @@ Recent surveys [4]–[7] confirm this trend.</code></pre>
         <pre><code>[1] A. Vaswani et al., "Attention is all you need," in
     Advances in Neural Information Processing Systems,
     vol. 30, 2017, pp. 5998–6008.</code></pre>
-        <p>Author names use first-initial + middle-initial + surname (<code>A. B. Smith</code>). Journal and conference names are typically abbreviated (e.g., "Trans. Pattern Anal. Mach. Intell." instead of the full name). The IEEE Reference Guide is the canonical source; most CS conferences and journals follow it strictly. Where to expect IEEE: ICCV, NeurIPS, ICML, CVPR, IROS, ICRA, the entire IEEE journal portfolio.</p>
+        <p>Author names use first-initial + middle-initial + surname (<code>A. B. Smith</code>). Journal and conference names are typically abbreviated (e.g., "Trans. Pattern Anal. Mach. Intell." instead of the full name). The IEEE Reference Guide is the canonical source. Expect IEEE style at ICCV, CVPR, IROS, ICRA, and across the IEEE journals. Other computer science venues set their own rules. NeurIPS, for example, accepts any style that you use consistently.</p>
 
         <h2>APA: psychology, education, social sciences, nursing</h2>
         <p>APA (American Psychological Association) is the dominant style across psychology, education, sociology, communication, business, and nursing. The 7th edition (2020) is current. APA is an <strong>author–date</strong> system: in-text citations name the author and year, and the reference list is alphabetical by surname.</p>
@@ -170,24 +170,24 @@ As Smith argues, "the genre demands ambiguity" (Smith 42).</code></pre>
         <p>MLA renames the reference list "Works Cited" and uses italics for journal and book titles, quotation marks for article titles. The "container" model (introduced in MLA 8 and continued in MLA 9) is distinctive: every source has one or more nested containers (a journal published in a database, for example). MLA also expects access dates for online sources where no publication date is available.</p>
 
         <h2>Chicago: history, classics, some humanities, plus a sciences variant</h2>
-        <p>Chicago Manual of Style is unusual in that it offers <strong>two distinct systems</strong>, both currently in their 17th edition:</p>
+        <p>Chicago Manual of Style is unusual in that it offers <strong>two distinct systems</strong>, both covered by the 18th edition (September 2024). The 18th edition no longer requires the place of publication for books. The 17th did, so an older template or a venue that still follows it will show "Chicago: University of Chicago Press."</p>
         <h3>Notes–Bibliography (NB)</h3>
         <p>The system most often associated with Chicago. Used widely in history, classics, art history, religion, and parts of philosophy. Citations live in <strong>footnotes or endnotes</strong>, with a separate alphabetized bibliography at the end.</p>
         <pre><code>Footnote:
-1. Jane Smith, <em>A History of Ambiguity</em> (Chicago: University
-   of Chicago Press, 2020), 42–43.
+1. Jane Smith, <em>A History of Ambiguity</em> (University of Chicago
+   Press, 2020), 42–43.
 
 Bibliography:
-Smith, Jane. <em>A History of Ambiguity</em>. Chicago: University
-  of Chicago Press, 2020.</code></pre>
+Smith, Jane. <em>A History of Ambiguity</em>. University of Chicago
+  Press, 2020.</code></pre>
         <h3>Author–Date</h3>
         <p>Chicago's other system is structurally similar to APA: in-text author–date citations and an alphabetical reference list. Used in some social-science and natural-science contexts where the editor wants Chicago house style but APA-style readability.</p>
         <pre><code>In-text:
 The original argument (Smith 2020, 42) was later revised.
 
 Reference list:
-Smith, Jane. 2020. <em>A History of Ambiguity</em>. Chicago:
-  University of Chicago Press.</code></pre>
+Smith, Jane. 2020. <em>A History of Ambiguity</em>. University of
+  Chicago Press.</code></pre>
         <p>If a venue says "Chicago," it usually means notes–bibliography unless the submission guidelines specify otherwise. Always check.</p>
 
         <h2>Quick comparison</h2>
@@ -205,7 +205,7 @@ Smith, Jane. 2020. <em>A History of Ambiguity</em>. Chicago:
         </table>
 
         <h2>Variants and house styles</h2>
-        <p>Many publishers layer modifications on top of these base styles. ACM uses an "ACM Reference Format" that's largely IEEE-numeric but with subtle differences (italicization of titles, treatment of preprints). Nature uses a custom author–year format unrelated to APA. Some humanities journals will say "MLA" but require footnotes anyway. <strong>Always check the journal's most recent submission guidelines</strong>, not generic tutorials.</p>
+        <p>Many publishers layer modifications on top of these base styles. ACM uses an "ACM Reference Format" that's largely IEEE-numeric but with subtle differences (italicization of titles, treatment of preprints). Nature uses superscript numbers in order of appearance (see its <a href="https://www.nature.com/nature/for-authors/formatting-guide" rel="noopener">formatting guide</a>). Some humanities journals will say "MLA" but require footnotes anyway. <strong>Always check the journal's most recent submission guidelines</strong>, not generic tutorials.</p>
 
         <h2>How to switch styles</h2>
         <p>If you're moving a manuscript from one venue to another with a different citation style, three options:</p>
@@ -223,7 +223,7 @@ Smith, Jane. 2020. <em>A History of Ambiguity</em>. Chicago:
         <details><summary>Which citation style should I use?</summary><div class="faq-body">Use whatever your target journal, conference, or instructor requires. As a rough guide: IEEE for engineering and CS, APA for social sciences, MLA for humanities, and Chicago for history.</div></details>
         <details><summary>What is the main difference between IEEE and APA?</summary><div class="faq-body">IEEE uses numbered citations like [1] in order of appearance, while APA uses author-date citations like (Smith, 2020) with an alphabetical reference list.</div></details>
         <details><summary>Does MLA include the year in in-text citations?</summary><div class="faq-body">No. MLA in-text citations use author and page number, like (Smith 42), with no year. The year appears only in the Works Cited entry.</div></details>
-        <details><summary>Can I generate these citations automatically?</summary><div class="faq-body">Yes. The free <a href="/tools/citation-generator/">citation generator</a> formats IEEE, APA, MLA, and Chicago citations from the entry fields, entirely in your browser.</div></details>
+        <details><summary>Can I generate these citations automatically?</summary><div class="faq-body">Yes. The free <a href="/tools/citation-generator/">citation generator</a> formats IEEE, APA, MLA, and Chicago citations in your browser from the entry fields. If you look up a DOI, ISBN, or arXiv ID, that identifier is sent to the registry that holds the record.</div></details>
       </section>
 
       <!-- moderntex-cta -->
