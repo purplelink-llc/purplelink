@@ -4258,7 +4258,7 @@ def manual_ads_block(data: dict, admob: dict | None = None) -> str:
 METRICS_DAYS = 28
 PRODUCT_GROUPS = [
     ("ModernTex", "var(--purple)"),
-    ("ModernPaper", "oklch(75% 0.14 55)"),
+    ("ModernPaper", "oklch(80% 0.11 0)"),
     ("Outbound Veil", "oklch(66% 0.2 300)"),
     ("Scholar Utility Belt Pro", "oklch(72% 0.13 150)"),
     ("Legroom", "oklch(72% 0.14 215)"),
