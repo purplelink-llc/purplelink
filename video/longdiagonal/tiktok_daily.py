@@ -52,7 +52,7 @@ BLOCK = 3
 CLIP_TAIL = ("From this week's opening video on The Long Diagonal. The full lesson is on YouTube: @LongDiagonalChess\n\n"
              "#chess #chessopenings #chesstips #chesstok")
 FIRST_CLIP = "2026-12-09"      # clips that went public before the TikTok account was The Long Diagonal are never posted
-TAIL = ("Pause and find the move before Amy shows it. A new puzzle every day, and an opening every Saturday on "
+TAIL = ("Pause and find the move before Amy, our animated host, plays it at the end. A new puzzle every day, and an opening every Saturday on "
         "YouTube: @LongDiagonalChess\n\n#chess #chesspuzzle #chesstactics #chesstok")
 
 
