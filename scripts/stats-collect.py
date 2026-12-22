@@ -1110,9 +1110,12 @@ def launch_chrome(headless=True):
         subprocess.run(["pkill", "-f", f"remote-debugging-port={CDP_PORT}"],
                        capture_output=True)
         _t.sleep(6)
-        if up():
-            # A Chrome stuck in the kernel survives the kill and keeps the port (2026-12-20).
-            raise RuntimeError(f"the old Chrome is hung and still holds port {CDP_PORT}; restart the Mac")
+    # A Chrome stuck in the kernel survives the kill and keeps the port (2026-12-20). Look for the process: the
+    # hung port sometimes accepts a connection and sometimes resets it, so up() cannot tell.
+    from cdp_tab import profile_in_use
+    if profile_in_use():
+        raise RuntimeError(f"the automation Chrome is hung and still holds port {CDP_PORT}. "
+                           "Quit it; if it will not quit, restart the Mac.")
     args = [CHROME, f"--remote-debugging-port={CDP_PORT}",
             f"--user-data-dir={PROFILE}", "--no-first-run",
             "--no-default-browser-check",
