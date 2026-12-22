@@ -20,7 +20,9 @@
  */
 
 import { createHash } from "node:crypto";
+import { getStore } from "@netlify/blobs";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
+import { HEARD_STORE, heardAnswers } from "../lib/heard.mjs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
@@ -197,12 +199,20 @@ export default async function handler(request) {
     const first = touch(md && md.attr_first), last = touch(md && md.attr_last);
     return first || last ? { first, last } : null;
   };
-  // The optional "How did you first hear about us?" answer (checkout.mjs), as
-  // its short code, or null when the buyer skipped it or it was not asked.
+  // The optional "How did you first hear about us?" answer as its short code, or null when the buyer skipped it or it
+  // was not asked. Orders up to 2026-12-21 carry it in the session's custom_fields; later ones answer on the thank-you
+  // page (netlify/functions/heard.mjs), so those come from its store.
+  let heardLater = new Map();
+  try {
+    heardLater = await heardAnswers(getStore(HEARD_STORE));
+  } catch (err) {
+    console.error("sales: heard answers unavailable:", String(err).slice(0, 200));
+  }
   const heardOf = (sess) => {
     const f = (sess.custom_fields || []).find((x) => x && x.key === "heard");
     const v = f && f.dropdown && f.dropdown.value;
-    return typeof v === "string" && /^[a-z0-9]{1,20}$/.test(v) ? v : null;
+    if (typeof v === "string" && /^[a-z0-9]{1,20}$/.test(v)) return v;
+    return heardLater.get(sess.id) || null;
   };
   const attrOfSub = new Map(subs.rows.map((s) => [s.id, attrOf(s.metadata)]));
 

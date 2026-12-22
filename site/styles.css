@@ -259,6 +259,23 @@ select { max-width: 100%; }
 
 .topbar nav a:hover { color: var(--ink); }
 
+/* Phones only: shown by the 720px rules below. */
+.topbar-menu {
+  display: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  cursor: pointer;
+}
+.topbar-menu[aria-expanded="true"] { background: var(--purple-xlight); }
+
 .topbar nav a[aria-current="page"] {
   color: var(--ink);
   font-weight: 600;
@@ -1331,6 +1348,11 @@ dd {
     column-gap: 18px;
     padding-bottom: 2px;
   }
+
+  /* One row: brand and Menu button (theme.js). The links open below it. */
+  [data-nav-menu] .topbar { flex-flow: row wrap; align-items: center; gap: 0 16px; padding-block: 8px; }
+  [data-nav-menu="closed"] .topbar nav { display: none; }
+  .topbar-menu { display: inline-flex; }
 
 
   .hero-bottom {
@@ -4726,6 +4748,11 @@ textarea.ttg-input.rl-comments { min-height: 14rem; }
 .buyer-offer-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.04em; }
 .buyer-offer-picks { margin: 0 0 16px; padding-left: 1.2em; }
 .buyer-offer-picks li { margin: 0 0 6px; }
+.heard-form label { display: block; margin: 0 0 10px; font-weight: 600; }
+.heard-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.heard-row select { flex: 1 1 14rem; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; }
+.buyer-offer .heard-status { margin: 0; }
+.buyer-offer .heard-row + .heard-status:not(:empty) { margin-top: 10px; }
 .buyer-offer-price { color: var(--muted); font-size: 0.93rem; }
 .checkout-canceled-close:hover { color: var(--ink); }
 .checkout-canceled-close:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
@@ -6112,6 +6139,12 @@ dialog, [role="dialog"], [aria-modal="true"], .sales-scroll { overscroll-behavio
 .consent-text { flex: 1 1 18rem; margin: 0; font-size: 0.9rem; line-height: 1.5; }
 .consent-text a { color: var(--purple); text-decoration: underline; }
 .consent-actions { display: flex; gap: 10px; }
+@media (max-width: 720px) {
+  .consent-bar { gap: 8px; padding: 10px 14px; }
+  .consent-text { flex-basis: 100%; font-size: 0.85rem; line-height: 1.4; }
+  .consent-actions { width: 100%; }
+  .consent-actions .btn { flex: 1; min-height: 44px; padding-block: 8px; }
+}
 .consent-link {
   font: inherit;
   font-size: 0.85rem;

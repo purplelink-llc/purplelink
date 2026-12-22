@@ -87,7 +87,7 @@ test("LAUNCHED: launch.js ships live with valid facts, and the static page alrea
     assert.doesNotMatch(tag, /aria-disabled/);
   }
   assert.doesNotMatch(html, /<button\b[^>]*id="checkout-btn"[^>]*\sdisabled/);
-  assert.match(html, /id="checkout-btn" data-product="lenscrib"[^>]*>Buy Lenscrib<\/button>/);
+  assert.match(html, /id="checkout-btn" data-product="lenscrib"[^>]*>Buy Lenscrib, \$19\.99<\/button>/);
   assert.doesNotMatch(html, /Not released yet|opens at release|are listed here when|data-lcb-pre-only/);
   assert.doesNotMatch(html, /data-lcb-live-only hidden/);
   assert.match(html, /<span data-lcb-facts>Version 1\.0\.2, released December 21, 2026\. 17 MB disk image\.<\/span>/);

@@ -86,7 +86,7 @@ test("LAUNCHED: launch.js ships live with valid facts, and the static page alrea
     assert.doesNotMatch(tag, /aria-disabled/);
   }
   assert.doesNotMatch(html, /<button\b[^>]*id="checkout-btn"[^>]*\sdisabled/);
-  assert.match(html, /id="checkout-btn" data-product="nee"[^>]*>Buy Née<\/button>/);
+  assert.match(html, /id="checkout-btn" data-product="nee"[^>]*>Buy Née, \$14\.99<\/button>/);
   assert.doesNotMatch(html, /Not released yet|opens at release|are listed here when|data-nee-pre-only/);
   assert.doesNotMatch(html, /data-nee-live-only hidden/);
   assert.equal([...html.matchAll(/>Try it free for 7 days<\/a>/g)].length, 2);

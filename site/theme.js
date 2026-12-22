@@ -51,6 +51,38 @@
   });
 })();
 
+/* Phone header: one row, the brand and a Menu button. The attribute is set here, before first paint, and styles.css
+   collapses the links only when it is present and the screen is 720px or narrower. Without JavaScript, or on a page
+   that does not load this file, the links stay visible and wrap as before. */
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  root.setAttribute('data-nav-menu', 'closed');
+  document.addEventListener('DOMContentLoaded', () => {
+    const nav = document.querySelector('.topbar nav');
+    if (!nav) return;
+    if (!nav.id) nav.id = 'primary-nav';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'topbar-menu';
+    btn.textContent = { de: 'Menü', es: 'Menú' }[root.lang.slice(0, 2)] || 'Menu';
+    btn.setAttribute('aria-controls', nav.id);
+    const set = (open) => {
+      root.setAttribute('data-nav-menu', open ? 'open' : 'closed');
+      btn.setAttribute('aria-expanded', String(open));
+    };
+    set(false);
+    btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || btn.getAttribute('aria-expanded') !== 'true') return;
+      const inside = nav.contains(document.activeElement);
+      set(false);
+      if (inside) btn.focus();
+    });
+    nav.before(btn);
+  });
+})();
+
 /* Black Friday 2026 bar (code BLACKFRIDAY26, experiment black-friday-promo-2026). Decided here, in the blocking
    <head> script, so styles.css can reserve the bar's height before first paint and the page never shifts when it
    fills in. English pages only, never on receipt or account pages, gone for good once dismissed, and it switches
