@@ -46,6 +46,16 @@
     document.head.appendChild(css);
   }
 
+  // One event per page on which the button was really drawn, so opens have a true base to be read against. It says
+  // nothing about who saw it. analytics.js may still be loading, and a page loaded ahead of a click is not a visit yet.
+  function countShown() {
+    try {
+      if (document.prerendering) { document.addEventListener("prerenderingchange", countShown, { once: true }); return; }
+      if (window.plTrack) { window.plTrack("chat_shown", "launcher"); return; }
+      window.addEventListener("load", function () { if (window.plTrack) window.plTrack("chat_shown", "launcher"); }, { once: true });
+    } catch (e) {}
+  }
+
   function draw() {
     var btn = document.createElement("button");
     btn.type = "button";
@@ -55,6 +65,7 @@
     btn.innerHTML = FACE;
     if (document.body.classList.contains("has-sticky-cta")) btn.classList.add("bc-above-cta");
     document.body.appendChild(btn);
+    countShown();
 
     // Pages mark a tap-to-play area with data-buddy-avoid (Ball Lab's canvas). While a quarter of it is on screen the
     // launcher steps aside, so taps meant for the toy do not open the chat (2026-12-08: half of all opens were there).
