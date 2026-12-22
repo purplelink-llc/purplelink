@@ -27,18 +27,16 @@ class BundleNudge(unittest.TestCase):
         r = subprocess.run([sys.executable, str(SCRIPT), "--check"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
-    def test_every_app_page_has_the_line_with_the_real_percents(self):
-        tiers = nudge.percents()
-        self.assertEqual(tiers, {"2": 20, "3": 30, "4": 30})
+    def test_every_app_page_has_the_line_and_it_states_no_figure(self):
+        self.assertEqual(nudge.percents(), {"2": 20, "3": 30, "4": 30})
         self.assertIn("lenses", nudge.PAGES)
         for slug in nudge.PAGES:
             m = LINE.search(self.page(slug))
             self.assertIsNotNone(m, slug)
-            text = m.group(1)
-            self.assertIn(f"save {tiers['2']}% on both", text, slug)
-            self.assertIn(f"{tiers['3']}% off all three", text, slug)
-            self.assertIn(f"four or more get {tiers['4']}% off, capped at the Suite price", text, slug)
-            self.assertNotRegex(text, r"\$\d", slug)
+            text = re.sub(r"<[^>]+>", "", m.group(1))
+            self.assertEqual(text, nudge.sentence() + " Choose the apps.", slug)
+            # The price floor makes any percent wrong for some sets; the chooser shows the exact price.
+            self.assertNotRegex(text, r"%|\$\d", slug)
 
     def test_no_pressure_words(self):
         for slug in nudge.PAGES:
