@@ -2050,5 +2050,36 @@
   },
   "upload": "api",
   "abtest": "queued"
+ },
+ {
+  "slug": "howto-add-approved-stamp-pdf",
+  "app": "modernpaper",
+  "date": "2026-12-22",
+  "title": "Add an Approved or Draft stamp to a PDF on Mac (Preview has none)",
+  "long_id": "LwDij8NS6_Y",
+  "short_id": "GpWXqJ-YfCk",
+  "link_arm": "A",
+  "link_utm_content": "howto-add-approved-stamp-pdf",
+  "short_utm_content": "howto-add-approved-stamp-pdf-short",
+  "affiliate": null,
+  "sources": [
+   "https://macmost.com/how-to-apply-a-stamp-to-a-pdf-on-your-mac.html"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "LwDij8NS6_Y",
+    "caption_id": "AUieDabv35LpCmcivHk-DSq_PLcPc3HHS85e3fb609njVfPLBYegkeVD"
+   },
+   "short": {
+    "video_id": "GpWXqJ-YfCk",
+    "caption_id": "AUieDab0bRsUemPhsSafaHCkrS8bkfxugIyj0Jmyi1KWoZO6DMjoq-Jg"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-add-approved-stamp-pdf-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
  }
 ]

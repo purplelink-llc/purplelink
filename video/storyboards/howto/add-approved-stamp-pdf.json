@@ -1,0 +1,104 @@
+{
+ "id": "howto-add-approved-stamp-pdf",
+ "app": "modernpaper",
+ "series": "modernpaper-pdf",
+ "title": "Add an Approved or Draft stamp to a PDF on Mac (Preview has none)",
+ "short_title": "Preview has no Approved stamp",
+ "url": "purplelink.llc/modernpaper",
+ "page": "https://purplelink.llc/modernpaper/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://macmost.com/how-to-apply-a-stamp-to-a-pdf-on-your-mac.html"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "for w in approved confidential draft; do plutil -extract en json -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable | grep -o -i $w | wc -l | sed \"s/^ */$w: /\"; done",
+    "output": "approved: 0\nconfidential: 0\ndraft: 0"
+   },
+   {
+    "cmd": "plutil -extract en.PVStampAnnotationType raw -o - /System/Applications/Preview.app/Contents/Resources/Localizable.loctable",
+    "output": "Stamp"
+   }
+  ],
+  "docs": [],
+  "notes": "Run 2026-12-22 on macOS 27.2 with PATH /usr/bin:/bin:/usr/sbin:/sbin; scripts/howto_gate.py re-runs both. Run 1 counts three preset stamp words in Preview 11.0's own English strings (Localizable.loctable): none appears. The same count over all 55 of Preview's .loctable files is 0 for each word, and AnnotationKit's .loctable files (the Markup toolbar) have no approved, confidential, draft or stamp. Run 2 is the control and the limit of the claim: Preview does have the word 'Stamp', as the name of an annotation type (with 'Signature' and 'Pasted Image' beside it; 4 hits in all), so the video says Preview has no ready-made Approved, Confidential or Draft stamps. It does not say Preview has no stamp strings or cannot show a stamp. Workaround: MacMost (200 on 2026-12-22, read in full) says people asked for a way to apply a stamp and builds one by hand in Markup: a rectangle with a red border, text typed inside, copied and pasted between files. Apple's 'Annotate a PDF in Preview on Mac' page (prvw11580, macOS 27, read 2026-12-22) lists Shapes, Text, Sign and Note among the tools and no stamp; it is not in docs because it rate-limits (429) and no free fix is claimed. Two Apple Community threads on stamps (251434117, 254883732) redirect to support.apple.com, so they are not cited. ModernPaper: the live page (Version 1.3.0, read 2026-12-22) says 'add Approved, Draft or Confidential stamps' and 'all on your Mac with no account'; the 1.1.0 release notes list Approved, Not Approved, Draft, Final, Confidential and For Comment. The menu path is not on the page or in the notes: it comes from ModernPaper's source (Sources/Recto/AppDelegate.swift, Stamp submenu of the Annotate menu; Stamps.swift, a click places the stamp), and the shipped 1.1.0 binary contains the stamp names. The menu was not opened for this check. Pictures: real background window captures of a copy of ModernPaper 1.1.0 showing two invented documents from earlier episodes (remove-pdf-metadata-before-sending/quote.pdf and add-page-numbers-pdf-mac/roof proposal.pdf), cropped to 1800x1012 from the top. No stamped result is shown, because no launch option places a stamp."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "PDF stamp",
+   "title": "Preview has no Approved stamp",
+   "sub": "No Draft or Confidential stamp either.",
+   "narration": "Someone sends you a PDF and wants it back stamped Approved. You open it in Preview, and there is no ready-made stamp to use.",
+   "img": "video/assets/howto/modernpaper/add-approved-stamp-pdf/quote.jpg",
+   "img_at": "stamped"
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ for w in approved confidential draft; do ... | grep -o -i $w | wc -l; done",
+    "approved: 0",
+    "confidential: 0",
+    "draft: 0"
+   ],
+   "narration": "Search the words Preview uses in its own menus and buttons. Approved, confidential and draft do not appear once."
+  },
+  {
+   "type": "cause",
+   "text": "Preview's markup tools are shapes, text, notes and signatures. A stamp is something you build by hand from a box and some text.",
+   "narration": "Preview gives you shapes, text, notes and signatures. The free workaround is to build a stamp yourself: draw a box, type the word inside it, colour both red, then copy it into each new file. That works, but you have to make every stamp and keep a file to copy it from."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "ModernPaper",
+   "lines": [
+    "Open the PDF in ModernPaper",
+    "Choose Annotate > Stamp > Approved",
+    "Click the page, then save"
+   ],
+   "ui": "Draft and Confidential are in the same menu.",
+   "narration": "In ModernPaper the stamps are already made. Open the PDF, open the Annotate menu, choose Stamp, then Approved. Click the page where you want it, and save the file."
+  },
+  {
+   "type": "app",
+   "name": "ModernPaper",
+   "line": "Add Approved, Draft or Confidential stamps. All on your Mac with no account.",
+   "url": "purplelink.llc/modernpaper",
+   "icon": "video/assets/howto/modernpaper/icon.png",
+   "img": "video/assets/howto/modernpaper/add-approved-stamp-pdf/proposal.jpg",
+   "narration": "ModernPaper is a PDF reader and editor for the Mac. It adds Approved, Draft and Confidential stamps, and it all happens on your Mac with no account. Try it free for seven days."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "No stamp?",
+   "before": "approved: 0",
+   "after": "Choose Annotate > Stamp > Approved"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "Approved stamp\nin Preview?",
+   "lines": [
+    "approved: 0",
+    "confidential: 0",
+    "draft: 0"
+   ],
+   "hl": "approved: 0"
+  },
+  "C": {
+   "kind": "product",
+   "name": "ModernPaper",
+   "line": "Stamp a PDF Approved",
+   "img": "video/assets/howto/modernpaper/add-approved-stamp-pdf/quote.jpg",
+   "zoom": 1.3,
+   "pos": "20% 20%"
+  }
+ }
+}
