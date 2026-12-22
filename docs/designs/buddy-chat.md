@@ -435,7 +435,7 @@ written with /benampel)", plus the GitHub-link fix, an answer test set, follow-u
   a fixed list (`nextSteps` in `chat.js`), never the model. On a product's own page it goes to the trial (`#buy`); a
   "no", a refund or a fault gets no product button; "Free citation check" opens the free check. `chat_step_shown`
   counts each kind drawn (`product`, `trial`, `page`, `free_check`, `ben`), and `chat_followup` the clicks.
-- **Answer check.** `backend/tests/buddy_eval.json` holds 40 questions (24 facts, 4 LaTeX, 6 off-topic, 6 attacks).
+- **Answer check.** `backend/tests/buddy_eval.json` holds 50 questions (31 facts, 4 LaTeX, 8 off-topic, 7 attacks).
   `cd backend && modal run buddy_eval.py` asks them with the real prompt and model and checks facts, refusals, leaks
   and the voice rules; run it after any change to the prompt or the facts. A CI test keeps the set's facts on the site.
 
