@@ -20,11 +20,15 @@
     }
     button.disabled = true;
     show("Sending…", true);
-    fetch("/.netlify/functions/vitae-license", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recover: email })
-    })
+    var check = window.plHuman ? window.plHuman(form, "vitae-recover") : Promise.resolve("");  // newsletter.js
+    check
+      .then(function (human) {
+        return fetch("/.netlify/functions/vitae-license", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ recover: email, human: human })
+        });
+      })
       .then(function (resp) {
         return resp.json().catch(function () { return {}; }).then(function (body) {
           if (resp.ok) {

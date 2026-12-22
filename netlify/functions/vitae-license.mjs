@@ -76,6 +76,7 @@ import { configEnvName, isNewKey, keysWith } from "../lib/stripe-account.mjs";
 import { revocationFor, REVOKED_DETAIL } from "../lib/refunds.mjs";
 import { readJson } from "../lib/body.mjs";
 import { orderSettled } from "../lib/order-settled.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 const PAYLOAD_PRODUCT = "vitae-plus";
@@ -582,6 +583,10 @@ async function handlePost(request, context) {
     const email = body.recover.trim();
     if (!EMAIL_PATTERN.test(email)) {
       return json(400, { error: "bad_email", detail: "Enter the email address you used at checkout." });
+    }
+    // Only the recovery page posts this; the Vitae app posts "manage", which has no check.
+    if (!(await humanOk(body.human, { action: "vitae-recover", ip: clientIpOf(request) }))) {
+      return json(403, { error: "human_check", detail: "The spam check did not finish. Reload the page and try again, or email ben@purplelink.llc." });
     }
     if ((await rateLimited(clientIpOf(request))) || (await emailRateLimited(email.toLowerCase()))) {
       return json(429, { error: "rate_limited", detail: "Too many requests today. Please try again tomorrow." });

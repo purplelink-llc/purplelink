@@ -5,7 +5,7 @@
  * POST /.netlify/functions/rubblefront-subscribe   from rubblefront.com (or purplelink.llc, for testing)
  *   JSON body (the fetch path): { email, source: "hero"|"footer", website?: "<honeypot>" }
  *   200 { ok: true }   the same answer whether the address is new, pending, already confirmed or a bot
- *   400 invalid_json | invalid_email   403 forbidden_origin   429 rate_limited
+ *   400 invalid_json | invalid_email   403 forbidden_origin | human_check   429 rate_limited
  *   502 send_failed    Resend refused; nothing is kept
  *
  *
@@ -23,9 +23,15 @@ import {
   newToken, parseRecord, isExpiredPending, removeRecord, sendMail, confirmationEmail,
 } from "../lib/rubblefront-list.mjs";
 import { readBodyText, readJson } from "../lib/body.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const PER_EMAIL_DAILY = 3;
 const PER_IP_DAILY = 20;
+// rubblefront.com deploys from its own repo, so this has its own switch. Set it to the site key only once that site is
+// live with the same key in web/rubblefront.com/assets/signup.js; before that, every sign-up would be refused.
+// A form sent without JavaScript has no token, so from then on it lands on /thanks/?error=1, which gives Ben's address.
+export const RUBBLEFRONT_SITE_KEY = "";
+const RUBBLEFRONT_HOSTS = ["rubblefront.com", "www.rubblefront.com"];
 const SOURCES = new Set(["hero", "footer"]);
 
 function allowedOrigin(request) {
@@ -93,6 +99,11 @@ export default async function handler(request) {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) return out(400, { error: "invalid_email" });
   const source = SOURCES.has(body.source) ? body.source : "other";
+
+  const token = body.human ?? body["cf-turnstile-response"];
+  if (!(await humanOk(token, { action: "rubblefront", ip: clientIpOf(request), hosts: RUBBLEFRONT_HOSTS, siteKey: RUBBLEFRONT_SITE_KEY }))) {
+    return out(403, { error: "human_check" });
+  }
 
   try {
     if ((await overLimit("ip", clientIpOf(request), PER_IP_DAILY)) || (await overLimit("email", email, PER_EMAIL_DAILY))) {

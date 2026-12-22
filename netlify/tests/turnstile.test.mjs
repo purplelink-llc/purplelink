@@ -96,6 +96,7 @@ test("each form names the same action as the function it posts to", () => {
     ["site/support-box.js", "support-message", "support"], ["site/send-to-mac.js", "send-to-mac", "send-to-mac"],
     ["site/students.js", "student-discount", "student"], ["site/recover/recover.js", "purchases-recover", "recover"],
     ["site/outbound-veil/trial.js", "outbound-veil-reminder", "trial-reminder"],
+    ["site/vitae/plus/recover.js", "vitae-license", "vitae-recover"],
   ];
   for (const [page, fn, action] of pairs) {
     assert.match(read(page), new RegExp(`(plHuman|human)\\(form, "${action}"\\)`), page);
@@ -106,7 +107,7 @@ test("each form names the same action as the function it posts to", () => {
 });
 
 test("every page with a protected form also loads newsletter.js, which holds the check", () => {
-  const forms = /src="[^"]*\/(send-to-mac|support-box|students|trial-reminder|recover\/recover|outbound-veil\/trial)\.js|data-list-signup/;
+  const forms = /src="[^"]*\/(send-to-mac|support-box|students|trial-reminder|recover\/recover|plus\/recover|outbound-veil\/trial)\.js|data-list-signup/;
   const missing = readdirSync(join(ROOT, "site"), { recursive: true })
     .filter((f) => f.endsWith(".html"))
     .filter((f) => { const t = read(join("site", f)); return forms.test(t) && !t.includes("/newsletter.js"); });
