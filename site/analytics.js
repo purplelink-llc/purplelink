@@ -530,6 +530,10 @@
   // about 10 times a second (at most 600 samples) and counted into a coarse 10 x 25 grid here in the browser; only the
   // grid counts are sent, never a path. No cursor grid with Global Privacy Control on or a European time zone (the server
   // also drops it for the EEA, UK and Switzerland). Nothing is sent from a page view with no press, key, scroll or mouse movement.
+  // Outside European time zones, and never with Global Privacy Control or Do Not Track on (the server also drops these for
+  // the EEA, UK and Switzerland), three more counts: each buy button and trial link on its own (seen, ms on screen, mouse
+  // rested on it, clicked); the order of moves between the price, the FAQ, the refund terms, and the buy and trial clicks,
+  // each order once per page view; and the first kind of input used with the width class of the window. No visitor ID.
   // Redaction: no key, input or selection listener is added here; a click inside a form field, or on anything inside one,
   // is ignored; elements are named by data-track, id, or tag and position only, never by their text, link or value.
   // Everything is held in memory and sent (sendBeacon) each time the page is hidden or left, as what changed since the last batch.
@@ -543,10 +547,13 @@
       var BX_BUDGET = 3800;
       var BUY = "#checkout-btn, .pr-checkout-btn, .pl-buy, button[data-product]";
       var TRIAL = 'a[href*="-download?trial=1"], a[href*="-download?download=1"]';
+      var FAQ = "#faq, [data-bx=faq], .faq-section, .tool-faq, .faq-list";
       var tz = "";
       try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tz = ""; }
       var gpc = navigator.globalPrivacyControl === true;
-      var sampled = !gpc && !/^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$)/.test(tz) && Math.random() < 0.15;
+      var outsideEurope = !gpc && !/^(Europe\/|Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$)/.test(tz);
+      var sampled = outsideEurope && Math.random() < 0.15;
+      var extras = outsideEurope;   // Do Not Track never gets this far
       // Ids present when this runs are the page's own. Ids added later (a tool rendering pasted text, for example) could
       // carry a visitor's words, so they are never used in a name.
       var ownIds = {};
@@ -557,6 +564,8 @@
 
       var st = { n: 1, s: [], c: [], r: [], d: [], w: { pricing: 0, buy: 0, trial: 0 }, f: {}, hv: {}, m: {} };
       var sentMarks = {}, maxMark = 0, firstClick = {}, hover = { buy: null, trial: null }, msamples = 0;
+      // The extra counts live outside st: a placement that did not fit in one batch waits for the next.
+      var places = [], steps = [], stepSeen = {}, orders = [], firstInput = "", deviceSent = false;
 
       function inField(el) { try { return !!(el && el.closest && el.closest(FIELD)); } catch (e) { return true; } }
       function kindOf(el) {
@@ -581,6 +590,52 @@
         if (!steps.length) return "body";
         while (steps.length > 1 && steps.join(">").length > 64) steps.shift();
         return steps.join(">");
+      }
+      // Every buy button and trial link on the page when this runs, each under a name of its own (two buttons can share a data-track).
+      function findPlaces() {
+        var used = {};
+        [["b", BUY], ["t", TRIAL]].forEach(function (pair) {
+          var els = doc.querySelectorAll(pair[1]);
+          for (var i = 0; i < els.length && places.length < 40; i++) {
+            var name = nameOf(els[i]), base = name.indexOf("dt:") === 0 ? name.slice(0, 48) : "dt:" + (pair[0] === "b" ? "buy" : "trial"), n = 1;
+            while (used[pair[0] + name]) name = base + ":" + (++n);
+            used[pair[0] + name] = 1;
+            places.push({ el: els[i], k: pair[0], name: name, on: null, ms: 0, over: null, exposed: 0, rested: 0, clicked: 0, sent: {} });
+          }
+        });
+      }
+      function placeOf(el) {
+        var hit = el && el.closest && (el.closest(BUY) || el.closest(TRIAL));
+        for (var i = 0; hit && i < places.length; i++) if (places[i].el === hit) return places[i];
+        return null;
+      }
+      function settleRest(pl) { if (pl.over != null && now() - pl.over >= 500) pl.rested = 1; }
+      // The last two steps, and the last three when the visitor came back to where they were, each kept once per page view.
+      function step(k) {
+        var len = steps.length;
+        if (!extras || steps[len - 1] === k) return;
+        steps.push(k);
+        var found = len ? [steps[len - 1] + ">" + k] : [];
+        if (len > 1 && steps[len - 2] === k) found.push(k + ">" + steps[len - 1] + ">" + k);
+        found.forEach(function (o) { if (!stepSeen[o]) { stepSeen[o] = 1; orders.push(o); } });
+      }
+      function input(kind) { if (!firstInput) firstInput = kind; }
+      function placeRows() {
+        var rows = [];
+        places.forEach(function (pl) {
+          settleRest(pl);
+          var now1 = { exposed: pl.exposed, rested: pl.rested, clicked: pl.clicked, both: pl.rested && pl.clicked ? 1 : 0 };
+          var row = [pl.k, pl.name], any = pl.ms >= 1;
+          ["exposed", "ms", "rested", "clicked", "both"].forEach(function (f) {
+            if (f === "ms") { row.push(Math.round(pl.ms)); return; }
+            var fresh = now1[f] && !pl.sent[f] ? 1 : 0;
+            if (fresh) any = true;
+            row.push(fresh);
+          });
+          if (any) rows.push({ pl: pl, row: row, w: row[4] + row[5] + row[6] });
+        });
+        // At most 8 in a batch, the ones used first; the rest wait.
+        return rows.sort(function (a, b) { return b.w - a.w || b.row[2] - a.row[2]; }).slice(0, 8);
       }
       function pageCell(x, y) {
         var w = win.innerWidth || 1, h = Math.max(doc.documentElement.scrollHeight || 1, 1);
@@ -616,6 +671,17 @@
           if (k) {
             if (!(k in firstClick)) { firstClick[k] = 1; st.f[k] = Math.round(t - pageStart); }
             if (hover[k]) hover[k].clicked = 1;
+          }
+          if (extras) {
+            input(ev.detail === 0 ? "key" : ev.pointerType === "touch" || ev.pointerType === "pen" ? "touch" : "mouse");
+            var pl = placeOf(el);
+            if (pl) { settleRest(pl); pl.clicked = 1; pl.exposed = 1; }
+            if (k) step(k);
+            else {
+              // Opening the refund terms: our own heading is checked here and only the word "refund" is counted.
+              var terms = el.closest("summary, [data-bx=refund]");
+              if (terms && /refund/i.test(terms.textContent || "")) step("refund");
+            }
           }
         } catch (e) { /* never interfere with the click */ }
       }, { capture: true, passive: true });
@@ -655,6 +721,46 @@
         var paused = false;
         st.stopDwell = function () { if (paused) return; paused = true; for (var k in since) if (since[k] != null) st.w[k] += now() - since[k]; };
         st.resumeDwell = function () { paused = false; for (var k in since) if (since[k] != null) since[k] = now(); };
+
+        // The extra counts: every placement by itself, and the price and FAQ as steps once they have been on screen for a second.
+        if (extras) {
+          var held = false;
+          findPlaces();
+          var parts = [{ k: "pricing", el: targets.pricing }, { k: "faq", el: doc.querySelector(FAQ) }].filter(function (x) { return x.el; });
+          var wait = function (x) {
+            clearTimeout(x.timer);
+            x.timer = setTimeout(function () { if (x.on && !x.done && doc.visibilityState !== "hidden") { x.done = 1; step(x.k); } }, 1000);
+          };
+          var io2 = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) {
+              var vh = (e.rootBounds && e.rootBounds.height) || win.innerHeight || 1;
+              var on = !!(e.isIntersecting && (e.intersectionRatio >= 0.5 || (e.intersectionRect && e.intersectionRect.height >= 0.5 * vh)));
+              places.forEach(function (pl) {
+                if (pl.el !== e.target) return;
+                if (on) { pl.exposed = 1; if (pl.on == null) pl.on = now(); }
+                else if (pl.on != null) { if (!held) pl.ms += now() - pl.on; pl.on = null; }
+              });
+              parts.forEach(function (x) {
+                if (x.el !== e.target || on === !!x.on) return;
+                x.on = on; x.done = 0;
+                if (on) wait(x); else clearTimeout(x.timer);
+              });
+            });
+          }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5] });
+          places.forEach(function (pl) { io2.observe(pl.el); });
+          parts.forEach(function (x) { if (!places.some(function (pl) { return pl.el === x.el; })) io2.observe(x.el); });
+          st.stopPlaces = function () {
+            if (held) return;
+            held = true;
+            places.forEach(function (pl) { if (pl.on != null) pl.ms += now() - pl.on; settleRest(pl); pl.over = null; });
+            parts.forEach(function (x) { clearTimeout(x.timer); });
+          };
+          st.resumePlaces = function () {
+            held = false;
+            places.forEach(function (pl) { if (pl.on != null) pl.on = now(); });
+            parts.forEach(function (x) { if (x.on && !x.done) wait(x); });
+          };
+        }
       }
 
       // Hesitation: a mouse pointer resting 500 ms or more on the buy button or trial link, and whether it was clicked.
@@ -662,6 +768,8 @@
         try {
           if (ev.pointerType !== "mouse") return;
           mouseSeen = true;
+          var over = extras && placeOf(ev.target);
+          if (over && over.over == null) over.over = now();
           var k = kindOf(ev.target);
           if (k && kindOf(ev.relatedTarget) === k) return;
           if (k && !hover[k]) hover[k] = { t: now(), long: 0, clicked: firstClick[k] ? 1 : 0 };
@@ -671,6 +779,8 @@
       }, { passive: true });
       doc.addEventListener("pointerout", function (ev) {
         try {
+          var left = extras && placeOf(ev.target);
+          if (left && placeOf(ev.relatedTarget) !== left) { settleRest(left); left.over = null; }
           var k = kindOf(ev.target);
           if (k && kindOf(ev.relatedTarget) === k) return; // moved onto a part of the same button
           if (k && hover[k] && !hover[k].long && now() - hover[k].t >= 500) hover[k].long = 1;
@@ -678,7 +788,8 @@
         } catch (e) { /* ignore */ }
       }, { passive: true });
 
-      doc.addEventListener("pointermove", function (ev) { if (ev.pointerType === "mouse") mouseSeen = true; }, { passive: true });
+      doc.addEventListener("pointermove", function (ev) { if (ev.pointerType === "mouse") { mouseSeen = true; input("mouse"); } }, { passive: true });
+      if (extras) doc.addEventListener("pointerdown", function (ev) { input(ev.pointerType === "mouse" ? "mouse" : "touch"); }, { passive: true });
 
       // Cursor grid, sampled page views only: the last mouse position, read about 10 times a second while it moves.
       if (sampled) {
@@ -697,6 +808,8 @@
 
       function flush() {
         try {
+          // A fault in the button counts must not cost the older counts their batch.
+          try { if (st.stopPlaces) st.stopPlaces(); } catch (e) { extras = false; }
           if (!interacted && !mouseSeen) return;
           if (st.stopDwell) st.stopDwell();
           for (var k in hover) {
@@ -709,20 +822,42 @@
           var cells = [];
           for (var c in st.m) cells.push((+c).toString(36) + ":" + Math.min(st.m[c], 50).toString(36));
           if (cells.length) v.m = cells.join(",");
-          var empty = !v.n && !v.s.length && !v.c.length && !v.r.length && !v.d.length && !v.m
+          var rows = extras ? placeRows() : [], sentOrders = orders.slice(0, 12);
+          if (rows.length) v.pl = rows.map(function (r) { return r.row; });
+          if (sentOrders.length) v.sq = sentOrders;
+          if (extras && !deviceSent) {
+            var ww = win.innerWidth || 0;
+            // Scrolled with no pointer or click yet: a phone or tablet by its pointer, else the keyboard or wheel of a computer.
+            var coarse = false;
+            try { coarse = !!(win.matchMedia && win.matchMedia("(pointer: coarse)").matches); } catch (e) { coarse = false; }
+            v.dv = (firstInput || (coarse ? "touch" : "mouse")) + "-" + (ww < 768 ? "s" : ww < 1200 ? "m" : "l");
+          }
+          var empty = !v.n && !v.pl && !v.sq && !v.dv && !v.s.length && !v.c.length && !v.r.length && !v.d.length && !v.m
             && !Object.keys(v.w).length && !Object.keys(v.f).length && !Object.keys(v.hv).length;
-          // Keep the batch under BX_BUDGET bytes (the server takes up to 4096): drop the last clicks, then the cursor grid.
+          // Keep the batch under BX_BUDGET bytes (the server takes up to 4096): drop the last clicks, then the cursor grid, then the order of moves.
           var body = { t: "bx", p: location.pathname, h: location.hostname, v: v };
           while (JSON.stringify(body).length > BX_BUDGET && v.c.length) v.c.pop();
           if (JSON.stringify(body).length > BX_BUDGET) delete v.m;
-          if (!empty && JSON.stringify(body).length <= BX_BUDGET) send(body);
+          if (JSON.stringify(body).length > BX_BUDGET && v.sq) { delete v.sq; sentOrders = []; }
+          if (!empty && JSON.stringify(body).length <= BX_BUDGET) {
+            send(body);
+            rows.forEach(function (r) {
+              r.pl.ms = 0;
+              ["exposed", null, "rested", "clicked", "both"].forEach(function (f, i) { if (f && r.row[i + 2]) r.pl.sent[f] = 1; });
+            });
+            orders = orders.slice(sentOrders.length);
+            if (v.dv) deviceSent = true;
+          }
           st.n = 0; st.s = []; st.c = []; st.r = []; st.d = []; st.w = { pricing: 0, buy: 0, trial: 0 }; st.f = {}; st.hv = {}; st.m = {};
         } catch (e) { /* analytics must never break the page */ }
       }
       win.addEventListener("pagehide", flush);
       doc.addEventListener("visibilitychange", function () {
         if (doc.visibilityState === "hidden") flush();
-        else if (st.resumeDwell) st.resumeDwell();
+        else {
+          if (st.resumeDwell) st.resumeDwell();
+          if (st.resumePlaces) st.resumePlaces();
+        }
       });
     })();
   } catch (e) { /* the page works the same without it */ }

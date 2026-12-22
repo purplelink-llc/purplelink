@@ -27,7 +27,13 @@
  * GET ...stats?section=behaviour&days=7 returns, per purplelink.llc page (most viewed first), the behaviour counts
  * lib/behaviour.mjs stores: clicks by element with a 3 x 3 position grid, a page click grid and a sampled cursor grid
  * (GRID_COLS x GRID_ROWS), scroll depth, rage and dead clicks, dwell on the price, buy button and trial link, time to
- * the first buy or trial click, and the hesitation rate. No event records are read for it.
+ * the first buy or trial click, and how often a mouse rested on them without a click. Since 2026-12-22 also every buy and
+ * trial link on its own, the order of steps on the page, and input and screen class.
+ * &day=YYYY-MM-DD returns that one UTC day instead. No event records are read for it.
+ *
+ * GET ...stats?section=journeys&days=7[&through=YYYY-MM-DD] returns where browsers with a visitor cookie went, in order
+ * (lib/journeys.mjs): entries, page-to-page moves, turn-backs, and which entries led to a product page, trial, checkout
+ * or purchase. Totals only: no visitor code leaves the server, and a move made once is counted but not listed.
  *
  * Gated by STATS_TOKEN (set it on the Netlify site). Scale note: this
  * lists+reads one blob per event, fine at early-stage volume; if daily events
@@ -40,7 +46,8 @@ import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { readSignals, recentWeeks, isoWeek } from "../lib/signals.mjs";
 import { TOOL_SLUGS, COUNT_FIELDS, emptyCounts, readToolCounts } from "../lib/tool-counts.mjs";
 import { APP_SLUGS_ALL, readEventsV2, LATE_ARRIVAL_DAYS } from "../lib/app-events.mjs";
-import { STORE as BX_STORE, readBehaviour, GRID_COLS, GRID_ROWS, TTFC_BUCKETS } from "../lib/behaviour.mjs";
+import { STORE as BX_STORE, readBehaviour, reportPages, GRID_COLS, GRID_ROWS, TTFC_BUCKETS } from "../lib/behaviour.mjs";
+import { journeyReport } from "../lib/journeys.mjs";
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -698,6 +705,36 @@ async function readDay(store, cache, day, hostFilter, cacheable, errs) {
 // drop out): Buddy chat, house promo, and the site click events the dashboard breaks down by button, game, app or target.
 export const EVENT_DETAIL_RE = /^(chat_|promo_|home_cta:|sticky_cta:|ball_lab_|game_start:|game_end:|game_visitor:|bio_link:|trial_email_offer:|mac_only_note:)/;
 
+const isDay = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + "T00:00:00Z"));
+
+/** The records journeys are read from: same exclusions as dayPartial (tests, link scanners, app counts, other sites). */
+export function journeyRecords(day, records) {
+  const drop = new Set([...youtubeScannerVids(records), ...linkedinCheckerVids(day, records)]);
+  return records.filter((rec) => rec && !rec.synthetic && !(rec.vid && drop.has(rec.vid)) && !APP_COUNT_EVENTS.includes(rec.type)
+    && !EXTERNAL_HOSTS.includes(normalizeHost(rec.host)) && !String(rec.meta || "").startsWith("__"));
+}
+async function journeysSection(store, days, through) {
+  const end = Date.parse(through + "T12:00:00Z");
+  const list = Array.from({ length: days }, (_, i) => new Date(end - i * 864e5).toISOString().slice(0, 10));
+  const errs = { days: 0, records: 0 };
+  const perDay = await mapLimit(list, 4, async (day) => {
+    let blobs;
+    try { blobs = ((await store.list({ prefix: `ev/${day}/` })) || {}).blobs || []; } catch (_) { errs.days += 1; return []; }
+    const records = await mapLimit(blobs, READS_PER_DAY, async (b) => {
+      try {
+        const rec = await store.get(b.key, { type: "json" });
+        if (!rec) errs.records += 1;
+        return rec;
+      } catch (_) { errs.records += 1; return null; }
+    });
+    return journeyRecords(day, records);
+  });
+  return {
+    generatedAt: new Date().toISOString(), days, through, readErrors: errs,
+    ...journeyReport(perDay.flat(), { kindOf: (p) => (isExtensionPage(p) ? "extension" : entryKind(p)), productOf }),
+  };
+}
+
 export default async function handler(request) {
   const url = new URL(request.url);
   const expected = Netlify.env.get("STATS_TOKEN");
@@ -731,13 +768,31 @@ export default async function handler(request) {
     if (!Number.isFinite(bdays) || bdays < 1) bdays = 7;
     if (bdays > 90) bdays = 90;
     const list = [];
-    for (let i = 0; i < bdays; i++) list.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+    const oneDay = url.searchParams.get("day");
+    if (oneDay !== null) {
+      if (!isDay(oneDay)) return json(400, { error: "bad_day" });
+      bdays = 1;
+      list.push(oneDay);
+    } else for (let i = 0; i < bdays; i++) list.push(new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
     const errs = { days: 0, records: 0 };
     try {
       const pages = await readBehaviour(getStore({ name: BX_STORE, consistency: "strong" }), list, errs);
-      return json(200, { generatedAt: new Date().toISOString(), days: bdays, grid: { cols: GRID_COLS, rows: GRID_ROWS }, ttfcBuckets: TTFC_BUCKETS, readErrors: errs, pages: pages.slice(0, 60) });
+      return json(200, { generatedAt: new Date().toISOString(), days: bdays, ...(oneDay ? { day: oneDay } : {}), grid: { cols: GRID_COLS, rows: GRID_ROWS }, ttfcBuckets: TTFC_BUCKETS, readErrors: errs, pages: reportPages(pages) });
     } catch (_) {
       return json(502, { error: "behaviour_unavailable" });
+    }
+  }
+
+  if (url.searchParams.get("section") === "journeys") {
+    let jdays = parseInt(url.searchParams.get("days") || "7", 10);
+    if (!Number.isFinite(jdays) || jdays < 1) jdays = 7;
+    if (jdays > 14) jdays = 14;           // raw events are read here (never cached: they carry the visitor code)
+    const through = url.searchParams.get("through") || new Date().toISOString().slice(0, 10);
+    if (!isDay(through)) return json(400, { error: "bad_through" });
+    try {
+      return json(200, await journeysSection(getStore("analytics"), jdays, through));
+    } catch (_) {
+      return json(502, { error: "journeys_unavailable" });
     }
   }
 
