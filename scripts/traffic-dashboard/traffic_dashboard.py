@@ -5097,6 +5097,10 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
             return sum(appstore_day_usd(v) for d, v in app_days.items() if a <= d < b)
         return sum(v.get(field, 0) for d, v in app_days.items() if a <= d < b)
 
+    def globepin_proceeds(a: str) -> float:
+        """GlobePin's own proceeds: `downloads` counts GlobePin only, so a per-install figure must not add other apps."""
+        return sum((v.get("proceeds") or {}).get("USD", 0.0) for d, v in app_days.items() if d >= a)
+
     # --- overview: last 28 days vs the 28 before -------------------------------
     app_cur, app_prev = app_sum("proceeds", lo), app_sum("proceeds", lo2, lo)
     gross_cur = sum(r["gross"] for r in cur) / 100 + app_cur
@@ -5173,7 +5177,7 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
 
     installs_all, installs_28 = app_sum("downloads", "0000"), app_sum("downloads", lo)
     pro_all, pro_28 = app_sum("proUnits", "0000"), app_sum("proUnits", lo)
-    proceeds_all = app_sum("proceeds", "0000")
+    proceeds_all = globepin_proceeds("0000")
     globepin = {
         "installs": int(installs_all), "pro": int(pro_all), "installs28": int(installs_28), "pro28": int(pro_28),
         "promo": int(app_sum("proPromo", "0000")), "refunds": int(app_sum("proRefunds", "0000")),
@@ -5202,7 +5206,7 @@ def revenue_metrics(history: dict, summaries: list[dict], manual_ads: dict) -> d
                     "spend": spend, "unit": "install", "units": inst,
                     "cost": (spend / inst) if inst else None,
                     # Recent proceeds per install (28 days), not all-time: the cost side is a recent window too.
-                    "worth": (app_sum("proceeds", lo) / installs_28) if installs_28 else None})
+                    "worth": (globepin_proceeds(lo) / installs_28) if installs_28 else None})
 
     # Event feed: everything detected in the last 24 hours. A rolling window, not
     # "since the previous run", because the 7am launchd run would otherwise use
