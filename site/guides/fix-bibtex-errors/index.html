@@ -139,7 +139,7 @@
       </div>
 
       <article class="post-body">
-        <p>BibTeX's error messages assume you already know what "I was expecting a comma" or "non-existent cross-reference" means in context. After helping researchers debug bibliographies for years, I have found that the same eight root causes account for nearly every breakage. This guide walks through each one with examples.</p>
+        <p>BibTeX's error messages assume you already know what "I was expecting a comma" or "non-existent cross-reference" means in context. After helping researchers debug bibliographies for years, I have found that the same few root causes account for nearly every breakage. This guide walks through eight of them with examples.</p>
         <p>The log messages in sections 1 to 6 come from test files compiled on December 21, 2026 with BibTeX 0.99e, pdfLaTeX (TeX Live 2026), and the <code>plain</code> style. The guide also gives an editor-agnostic debugging strategy for when nothing seems to fix the build. You can spot-check any of these in seconds with the free <a href="/tools/bib-validator/">BibTeX validator</a>. Paste your <code>.bib</code> in, and it surfaces missing fields, duplicate keys, dead DOIs, and AI-hallucinated entries against CrossRef and Semantic Scholar.</p>
 
         <h2>1. Missing required fields</h2>
