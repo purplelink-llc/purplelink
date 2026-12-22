@@ -440,7 +440,7 @@ def _cascade(monkeypatch, first, second, n=4):
 
 
 def test_the_default_cascade_is_haiku_then_opus():
-    assert ca.ASSESS_MODEL == "claude-haiku-5-5" and ca.VERIFY_MODEL == "claude-opus-5-5"
+    assert ca.ASSESS_MODEL == "claude-haiku-5-5" and ca.VERIFY_MODEL == "claude-opus-5-6"
 
 
 def test_when_every_claim_is_supported_only_the_cheap_model_is_called(monkeypatch):
@@ -457,7 +457,7 @@ def test_only_flagged_items_go_to_the_stronger_model_and_its_verdict_wins(monkey
         return ["Supported", "Contradicted"]      # the verifier clears the first flag, confirms the second
 
     calls, verdicts = _cascade(monkeypatch, first, second)
-    assert calls == [("claude-haiku-5-5", 4), ("claude-opus-5-5", 2)]
+    assert calls == [("claude-haiku-5-5", 4), ("claude-opus-5-6", 2)]
     assert verdicts == ["Supported", "Supported", "Supported", "Contradicted"]
 
 
