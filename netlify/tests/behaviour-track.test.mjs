@@ -176,3 +176,39 @@ test("records older than the retention period are deleted, newer ones kept", asy
   assert.equal(await pruneBehaviour(blobsModule.getStore("behaviour"), now), 1);
   assert.deepEqual([...stores.keys()], [`behaviour/${B.pageKey(keep, "/")}`]);
 });
+
+test("buttons, order of moves and input type: counted per page and day, read back by the stats section", async () => {
+  const v = { pl: [["b", "dt:buy", 1, 3000, 1, 0, 0], ["b", "dt:buy:2", 1, 500, 1, 1, 1], ["t", "dt:trial", 1, 200, 0, 0, 0]], sq: ["pricing>faq", "pricing>faq>pricing"], dv: "mouse-l" };
+  const us = { "x-nf-geo": geo("US") };
+  await post(batch(v), us);
+  await post(batch({ n: 0, pl: [["b", "dt:buy", 0, 1000, 0, 1, 1]] }), us);
+  await post(batch({ dv: "touch-s", pl: [["b", "dt:buy", 1, 1000, 0, 0, 0]] }), us);
+  await post(batch(), us);   // an older analytics.js
+  assert.deepEqual(events(), []);
+  const res = await stats(new Request("https://purplelink.llc/.netlify/functions/stats?section=behaviour&days=1", { headers: { authorization: "Bearer tok" } }));
+  const page = (await res.json()).pages.find((x) => x.page === "/moderntex/" || x.path === "/moderntex/");
+  assert.equal(page.views, 3);
+  assert.equal(page.measuredViews, 2, "views from the older script are outside the denominator");
+  assert.deepEqual(page.placements[0], { kind: "buy", name: "dt:buy", exposed: 2, msPerExposure: 2500, rested: 1, clicked: 1, restedNoClick: 0 });
+  assert.deepEqual(page.sequences, [{ steps: "pricing>faq", n: 1 }, { steps: "pricing>faq>pricing", n: 1 }]);
+  assert.deepEqual(page.devices, { "mouse-l": 1, "touch-s": 1 });
+});
+
+test("buttons, order and input type are dropped for the EEA, UK, Switzerland and Global Privacy Control, and when malformed", () => {
+  const v = { n: 1, pl: [["b", "dt:buy", 1, 10, 0, 0, 0]], sq: ["pricing>faq"], dv: "mouse-l" };
+  for (const o of [{ country: "DE" }, { country: "GB" }, { country: "CH" }, { country: "US", gpc: true }]) {
+    const out = B.sanitizeBatch(v, o);
+    assert.deepEqual([out.n, out.pl, out.sq, out.dv], [1, [], [], ""]);
+  }
+  const bad = B.sanitizeBatch({ n: 1, pl: [["b", "jane@example.com", 1, 1, 0, 0, 0], ["x", "dt:a", 1, 1, 0, 0, 0], ["b", "dt:ok", 9, -5, "1", 0, 1], "b"], sq: ["pricing>pricing", "faq", "buy>secret", 7], dv: "mouse-1440" }, { country: "US" });
+  assert.deepEqual(bad.pl, [["b|dt:ok", [0, 0, 0, 0, 1]]]);
+  assert.deepEqual([bad.sq, bad.dv], [[], ""]);
+});
+
+test("one past day can be read on its own; a bad day is refused", async () => {
+  const get = (q) => stats(new Request(`https://purplelink.llc/.netlify/functions/stats?section=behaviour&${q}`, { headers: { authorization: "Bearer tok" } }));
+  await post(batch(), { "x-nf-geo": geo("US") });
+  assert.equal((await (await get(`day=${TODAY}`)).json()).pages.length, 1);
+  assert.equal((await (await get("day=2026-12-09")).json()).pages.length, 0);
+  assert.equal((await get("day=2026-13-09")).status, 400);
+});

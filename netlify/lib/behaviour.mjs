@@ -61,6 +61,21 @@ export const NO_CURSOR_COUNTRIES = new Set([
   "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE", "IS", "LI", "NO", "GB", "CH",
 ]);
 
+// Added 2026-12-22. Every buy and trial link is counted on its own (pl), next to the first-match-only w and hv, which
+// keep their meaning so the older numbers stay comparable.
+export const MAX_PLACEMENTS = 8;          // placements in one batch
+export const MAX_PLACEMENT_KEYS = 40;     // placements in one stored record
+export const PLACEMENT_FIELDS = 5;        // [views exposed, ms on screen, views rested on, views clicked, views rested on then clicked]
+export const STEPS = ["pricing", "faq", "refund", "buy", "trial"];
+const STEP = `(?:${STEPS.join("|")})`;
+export const SEQ_RE = new RegExp(`^${STEP}(?:>${STEP}){1,2}$`);
+export const MAX_SEQS = 12;
+export const INPUTS = ["mouse", "touch", "key"];
+export const VIEWPORTS = ["s", "m", "l"];
+export const DEVICE_KEYS = INPUTS.flatMap((i) => VIEWPORTS.map((w) => `${i}-${w}`));
+const placementKeyOk = (k) => k === OVERFLOW || (/^[bt]\|/.test(k) && TARGET_RE.test(k.slice(2)));
+const seqOk = (q) => typeof q === "string" && SEQ_RE.test(q) && q.split(">").every((x, i, all) => !i || x !== all[i - 1]);
+
 const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
 const ms = (v) => (Number.isFinite(v) && v >= 0 ? Math.min(Math.round(v), MAX_DWELL_MS) : null);
 
@@ -89,11 +104,17 @@ export function ttfcBucket(v) {
  *   f   { buy, trial }: ms from load to the first click of that kind (once per page view)
  *   hv  { buy, trial }: [hovered, clicked] for a mouse pointer that rested on it 500 ms or more
  *   m   cursor grid "cell:count,cell:count" in base 36 (sampled page views only)
+ *   pl  every buy and trial link seen: [["b" or "t", name, exposed, ms, rested, clicked, rested then clicked]]; the
+ *       flags are 1 in the one batch where they first became true for the page view
+ *   sq  short orders of steps on the page, "pricing>faq>pricing" (STEPS: a section on screen for a second, or a click)
+ *   dv  "mouse-l": first input used and viewport width class, once per page view
+ * pl, sq and dv are optional: a cached older analytics.js does not send them. Like the cursor grid, they are not kept with
+ * Global Privacy Control on or from the EEA, UK and Switzerland.
  * Returns a clean batch, or null when nothing usable is left.
  */
 export function sanitizeBatch(raw, { country = "", gpc = false } = {}) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const out = { n: raw.n === 1 ? 1 : 0, s: [], c: [], r: [], d: [], w: {}, f: {}, hv: {}, m: null };
+  const out = { n: raw.n === 1 ? 1 : 0, s: [], c: [], r: [], d: [], w: {}, f: {}, hv: {}, m: null, pl: [], sq: [], dv: "" };
   if (Array.isArray(raw.s)) for (const x of raw.s) if (SCROLL_MARKS.includes(x) && !out.s.includes(x)) out.s.push(x);
   if (Array.isArray(raw.c)) {
     for (const c of raw.c.slice(0, MAX_CLICKS)) {
@@ -125,8 +146,23 @@ export function sanitizeBatch(raw, { country = "", gpc = false } = {}) {
     }
     if (total) out.m = cells;
   }
+  const extras = !gpc && !NO_CURSOR_COUNTRIES.has(country);
+  if (extras && Array.isArray(raw.pl)) {
+    const seen = new Set();
+    for (const x of raw.pl.slice(0, MAX_PLACEMENTS)) {
+      if (!Array.isArray(x) || (x[0] !== "b" && x[0] !== "t") || typeof x[1] !== "string" || !TARGET_RE.test(x[1])) continue;
+      const key = `${x[0]}|${x[1]}`;
+      const row = [x[2] === 1 ? 1 : 0, ms(x[3]) || 0, x[4] === 1 ? 1 : 0, x[5] === 1 ? 1 : 0, x[6] === 1 ? 1 : 0];
+      if (seen.has(key) || !row.some(Boolean)) continue;
+      seen.add(key);
+      out.pl.push([key, row]);
+    }
+  }
+  if (extras && Array.isArray(raw.sq)) for (const q of raw.sq.slice(0, MAX_SEQS)) if (seqOk(q)) out.sq.push(q);
+  if (extras && DEVICE_KEYS.includes(raw.dv)) out.dv = raw.dv;
   const empty = !out.n && !out.s.length && !out.c.length && !out.r.length && !out.d.length && !Object.keys(out.w).length
-    && !Object.keys(out.f).length && !Object.keys(out.hv).length && !out.m;
+    && !Object.keys(out.f).length && !Object.keys(out.hv).length && !out.m
+    && !out.pl.length && !out.sq.length && !out.dv;
   return empty ? null : out;
 }
 
@@ -141,6 +177,10 @@ export function emptyAgg() {
     f: { buy: TTFC_BUCKETS.map(() => 0), trial: TTFC_BUCKETS.map(() => 0) },
     hv: { buy: [0, 0], trial: [0, 0] },   // [views hovered, views hovered without a click]
     m: { n: 0, g: {} },                   // sampled views with cursor data, page cell -> samples
+    pv: 0,                                // page views from a browser that sends the fields below (their denominator)
+    pl: {},                               // "b|name" or "t|name" -> PLACEMENT_FIELDS counts
+    sq: {},                               // "pricing>faq" -> times
+    dv: {},                               // "mouse-l" -> page views
   };
 }
 
@@ -172,6 +212,14 @@ export function coerceAgg(cur) {
     a.hv[k] = [0, 1].map((i) => nat(cur.hv && Array.isArray(cur.hv[k]) ? cur.hv[k][i] : 0));
   }
   if (cur.m && typeof cur.m === "object") { a.m.n = nat(cur.m.n); a.m.g = nums(cur.m.g, cellOk); }
+  a.pv = nat(cur.pv);
+  if (cur.pl && typeof cur.pl === "object") {
+    for (const [k, v] of Object.entries(cur.pl)) {
+      if (placementKeyOk(k) && Array.isArray(v)) a.pl[k] = Array.from({ length: PLACEMENT_FIELDS }, (_, i) => nat(v[i]));
+    }
+  }
+  a.sq = nums(cur.sq, seqOk);
+  a.dv = nums(cur.dv, (k) => DEVICE_KEYS.includes(k));
   return a;
 }
 
@@ -201,6 +249,13 @@ export function mergeBatch(cur, b) {
     a.m.n += 1;
     for (const [cell, n] of Object.entries(b.m)) a.m.g[cell] = (a.m.g[cell] || 0) + n;
   }
+  for (const [key, row] of b.pl || []) {
+    const k = key in a.pl || Object.keys(a.pl).length < MAX_PLACEMENT_KEYS ? key : OVERFLOW;
+    const cur2 = a.pl[k] || (a.pl[k] = Array(PLACEMENT_FIELDS).fill(0));
+    row.forEach((n, i) => { cur2[i] += n; });
+  }
+  for (const q of b.sq || []) a.sq[q] = (a.sq[q] || 0) + 1;
+  if (b.dv) { a.pv += 1; a.dv[b.dv] = (a.dv[b.dv] || 0) + 1; }
   return a;
 }
 
@@ -236,6 +291,12 @@ export function addAgg(into, a) {
   }
   into.m.n += a.m.n;
   for (const [k, n] of Object.entries(a.m.g)) into.m.g[k] = (into.m.g[k] || 0) + n;
+  into.pv += a.pv;
+  for (const [k, row] of Object.entries(a.pl)) {
+    const cur = into.pl[k] || (into.pl[k] = Array(PLACEMENT_FIELDS).fill(0));
+    row.forEach((n, i) => { cur[i] += n; });
+  }
+  for (const f of ["sq", "dv"]) for (const [k, n] of Object.entries(a[f])) into[f][k] = (into[f][k] || 0) + n;
   return into;
 }
 
@@ -243,7 +304,10 @@ export function addAgg(into, a) {
  * The dashboard's view of one page over a run of days: counts plus the rates the dashboard draws.
  *   scrollPct      share of views reaching 25/50/75/100
  *   dwellMsPerView average ms the price, buy button and trial link were on screen, per view
- *   hesitation     { buy, trial }: hovered views, hovered without a click, and the rate (null under 1 hover)
+ *   placements     every buy and trial link on its own, over measuredViews (views from a browser that sends them)
+ *   sequences      short orders of steps on the page, each counted once per page view
+ *   hesitation     first buy button and trial link only, "rested without a click" on the dashboard (a rest on a button is
+ *                  not proof of doubt). { buy, trial }: hovered views, hovered without a click, and the rate (null under 1 hover)
  */
 export function summarize(path, a) {
   const pct = (n) => (a.v ? Math.round((1000 * n) / a.v) / 10 : null);
@@ -264,22 +328,53 @@ export function summarize(path, a) {
     timeToFirstClick: Object.fromEntries(CLICK_KINDS.map((k) => [k, Object.fromEntries(TTFC_BUCKETS.map((b, i) => [b, a.f[k][i]]))])),
     hesitation: { buy: hes("buy"), trial: hes("trial") },
     cursor: { sampledViews: a.m.n, grid: a.m.g },
+    measuredViews: a.pv,
+    placements: Object.entries(a.pl).map(([key, [exposed, onScreenMs, rested, clicked, restedClicked]]) => ({
+      kind: key[0] === "b" ? "buy" : key[0] === "t" ? "trial" : "other", name: key.replace(/^[bt]\|/, ""),
+      exposed, msPerExposure: exposed ? Math.round(onScreenMs / exposed) : 0,
+      rested, clicked, restedNoClick: Math.max(0, rested - restedClicked),
+    })).sort((x, y) => y.exposed - x.exposed || y.clicked - x.clicked),
+    sequences: Object.entries(a.sq).map(([steps, n]) => ({ steps, n })).sort((x, y) => y.n - x.n).slice(0, 20),
+    devices: a.dv,
   };
 }
 
-/** Every page's summary for a list of days, most viewed first. errs ({ days, records }) counts read failures. */
+/* Run fn over items with at most `limit` in flight. */
+async function eachLimit(items, limit, fn) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) await fn(items[next++]);
+  }));
+}
+const READS_IN_FLIGHT = 48;
+
+/**
+ * Every page's summary for a list of days, most viewed first. errs ({ days, records }) counts read failures.
+ * Reads run in parallel: one at a time took 13 s for 7 days and timed out at 28 (2026-12-22).
+ */
 export async function readBehaviour(store, days, errs = null) {
+  const keys = [];
+  await eachLimit(days, 12, async (day) => {
+    try {
+      const listing = await store.list({ prefix: `d/${day}/` });
+      for (const b of (listing && listing.blobs) || []) if (PATH_RE.test(pathFromKey(b.key))) keys.push(b.key);
+    } catch (_) { if (errs) errs.days += 1; }
+  });
+  keys.sort();                            // the listings finish in any order; the report must not depend on it
   const byPage = new Map();
-  for (const day of days) {
-    let listing;
-    try { listing = await store.list({ prefix: `d/${day}/` }); } catch (_) { if (errs) errs.days += 1; continue; }
-    for (const b of (listing && listing.blobs) || []) {
-      const path = pathFromKey(b.key);
-      if (!PATH_RE.test(path)) continue;
-      let cur;
-      try { cur = await store.get(b.key, { type: "json" }); } catch (_) { if (errs) errs.records += 1; continue; }
-      addAgg(byPage.get(path) || byPage.set(path, emptyAgg()).get(path), coerceAgg(cur));
-    }
+  const got = new Map();
+  await eachLimit(keys, READS_IN_FLIGHT, async (key) => {
+    try { got.set(key, coerceAgg(await store.get(key, { type: "json" }))); } catch (_) { if (errs) errs.records += 1; }
+  });
+  for (const key of keys) {
+    if (!got.has(key)) continue;
+    const path = pathFromKey(key);
+    addAgg(byPage.get(path) || byPage.set(path, emptyAgg()).get(path), got.get(key));
   }
-  return [...byPage.entries()].map(([p, a]) => summarize(p, a)).sort((x, y) => y.views - x.views);
+  return [...byPage.entries()].map(([p, a]) => summarize(p, a)).sort((x, y) => y.views - x.views || (x.page < y.page ? -1 : 1));
+}
+
+/** The `max` most viewed pages, plus every later page where a buy or trial link was on screen, so a quiet product page is never cut. */
+export function reportPages(pages, max = 60) {
+  return pages.filter((p, i) => i < max || p.dwellMsPerView.buy > 0 || p.dwellMsPerView.trial > 0 || p.placements.length > 0);
 }
