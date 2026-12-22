@@ -21,6 +21,7 @@ import { getStore } from "@netlify/blobs";
 import { escapeHtml, page } from "../lib/fn-page.mjs";
 import { signConfirmToken, verifyConfirmToken } from "../lib/confirm-token.mjs";
 import { checkoutSecretKey } from "../lib/stripe-account.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 import { POSTAL_ADDRESS } from "../lib/trial-reminder.mjs";
 import { CONFIRM_KIND, COUPON_ID, PERCENT, STORE, SUITE_AMOUNT_OFF, codeForAddress, isAcademicEmail } from "../lib/student-discount.mjs";
 
@@ -30,7 +31,7 @@ const FROM_ADDRESS = "Benjamin Ampel <orders@purplelink.llc>";
 const REPLY_TO = "ben@purplelink.llc";
 const EMAIL_PATTERN = /^[^\s@<>"`\\]{1,64}@[^\s@<>"`\\]{1,190}\.[^\s@<>"`\\]{2,}$/;
 const CONTROL = /[\u0000-\u001f\u007f]/;
-export const MAX_BODY_BYTES = 2048;
+export const MAX_BODY_BYTES = 4096; // a Turnstile token alone can be 2048
 export const PER_IP_DAILY = 5;
 export const PER_EMAIL_DAILY = 2;
 export const ALL_DAILY = 100;
@@ -254,6 +255,7 @@ export default async function handler(request) {
   if (body.student !== true) return json(400, { error: "not_student" }, origin);
   const secret = Netlify.env.get("SUBSCRIBE_SECRET");
   if (!secret || !(await offerOn())) return json(503, { error: "unavailable" }, origin);
+  if (!(await humanOk(body.human, { action: "student", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
 
   const key = email.toLowerCase();
   try {

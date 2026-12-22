@@ -12,9 +12,10 @@ The rules are below. The full background (dates, IDs, file paths, why each rule 
 - No inline styles; all styling in external stylesheets. New external origins go into `netlify.toml`'s CSP first.
 - No emojis in UI copy. No AI-tell prose, marketing buzzwords or em-dash tics: calm, plain, specific.
 - WCAG 2.1 AA contrast, keyboard nav, `prefers-reduced-motion` on all motion. Self-host fonts and scripts.
-- Two owner-approved CSP exceptions must not be reverted: AdSense (`'unsafe-inline'` plus the Google ad origins,
-  2026-07-03) and the Reddit pixel (`site/reddit-pixel.js`, ad-click visitors only, 2026-10-29). If an audit flags
-  either, surface it; don't revert. Details: `docs/agent-context.md`, "Design Context".
+- Three owner-approved CSP exceptions must not be reverted: AdSense (`'unsafe-inline'` plus the Google ad origins,
+  2026-07-03) and the Reddit pixel (`site/reddit-pixel.js`, ad-click visitors only, 2026-10-29)
+  and Cloudflare Turnstile on the forms (`challenges.cloudflare.com`, 2026-12-22). If an audit flags
+  one, surface it; don't revert. Details: `docs/agent-context.md`, "Design Context".
 
 ## Git
 

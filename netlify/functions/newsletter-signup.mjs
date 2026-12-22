@@ -27,6 +27,7 @@ import { signConfirmToken } from "../lib/confirm-token.mjs";
 import { emailHash, POSTAL_ADDRESS } from "../lib/followup.mjs";
 import { NEWSLETTER_CONFIRM_KIND, NEWSLETTER_STORE, normalEmail } from "../lib/newsletter.mjs";
 import { readJson } from "../lib/body.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
@@ -138,6 +139,7 @@ export default async function handler(request) {
 
   const email = normalEmail(body.email);
   if (!email) return json(400, { error: "invalid_email" }, origin);
+  if (!(await humanOk(body.human, { action: "newsletter", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
 
   try {
     if ((await overLimit("ip", clientIpOf(request), PER_IP_DAILY)) ||

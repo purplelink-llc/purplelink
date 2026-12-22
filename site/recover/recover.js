@@ -16,10 +16,11 @@
     btn.disabled = true;
     status.textContent = "Looking…";
     try {
+      const human = window.plHuman ? await window.plHuman(form, "recover") : "";  // newsletter.js
       const r = await fetch("/.netlify/functions/purchases-recover", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, human }),
       });
       const body = await r.json().catch(() => ({}));
       if (r.ok) {

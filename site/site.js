@@ -1000,10 +1000,11 @@
       btn.textContent = "Sending…";
       say("");
       try {
+        const human = window.plHuman ? await window.plHuman(form, "checklist") : "";  // newsletter.js
         const r = await fetch(API, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, page: location.pathname, website: form.website.value }),
+          body: JSON.stringify({ email, page: location.pathname, website: form.website.value, human }),
         });
         if (!r.ok) throw new Error(String(r.status));
         const data = await r.json().catch(() => ({}));

@@ -6,6 +6,8 @@
 // /.netlify/functions/send-to-mac, and turns the trial button into a pointer to the form (the disk image is no use on
 // a phone or a PC; "Download the disk image anyway" in the block still downloads it).
 (function () {
+  // The spam check lives in newsletter.js, which is on every page with this form.
+  function human(form, action) { return window.plHuman ? window.plHuman(form, action) : Promise.resolve(""); }
   // Not a Mac, decided from User-Agent Client Hints first and the User-Agent string second. Only a clear answer counts:
   // anything unrecognised is treated as a Mac, so the page stays as it is.
   function notMac(nav) {
@@ -60,13 +62,15 @@
       btn.setAttribute("aria-disabled", "true");
       say("Sending…");
       var a = attribution();
-      fetch("/.netlify/functions/send-to-mac", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email, product: product, news: !!(news && news.checked), website: trap ? trap.value : "",
-          ft: a.ft || "", fc: a.fc || "", rdt: a.rdt || "",
-        }),
+      human(form, "send-to-mac").then(function (token) {
+        return fetch("/.netlify/functions/send-to-mac", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: email, product: product, news: !!(news && news.checked), website: trap ? trap.value : "",
+            ft: a.ft || "", fc: a.fc || "", rdt: a.rdt || "", human: token,
+          }),
+        });
       })
         .then(function (r) {
           if (r.status === 429) throw new Error("rate");

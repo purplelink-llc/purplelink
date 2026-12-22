@@ -52,6 +52,12 @@ under Do Not Track; the CSP allows `www.redditstatic.com` (script) and `alb.redd
 (connect, img), and the privacy policy says so under "Analytics, advertising and cookies". Do not revert it as a
 "third-party load"; surface this note instead.
 
+**Turnstile exception (owner decision, 2026-12-22):** Ben asked for bot protection on the public forms. The CSP allows
+`https://challenges.cloudflare.com` in `script-src` and `frame-src`. Cloudflare only supports its script from that exact
+address, so the self-host rule cannot apply. `window.plHuman` in `site/newsletter.js` loads it when someone presses Send,
+never on page load; `netlify/lib/turnstile.mjs` verifies the token. Off until the site key is in both files and
+`TURNSTILE_SECRET_KEY` is in the Netlify environment. Never gate checkout, webhooks, downloads, updates or license checks.
+
 Invoke design work with the impeccable skill (e.g. `/impeccable critique
 /tools/word-counter/`, `/impeccable audit`, `/impeccable polish`).
 

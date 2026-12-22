@@ -30,6 +30,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { lookupKeys } from "./stripe-account.mjs";
+import { humanOk } from "./turnstile.mjs";
 
 export const SITE_ORIGIN = "https://purplelink.llc";
 export const POSTAL_ADDRESS = "Purplelink LLC, 8735 Dunwoody Place #12398, Atlanta, GA 30350";
@@ -260,6 +261,7 @@ export function createTrialReminder(config) {
 
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (email.length > 254 || !EMAIL_PATTERN.test(email)) return json(400, { error: "invalid_email" }, origin);
+    if (!(await humanOk(body.human, { action: "trial-reminder", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
 
     try {
       if ((await overLimit("ip", clientIpOf(request), PER_IP_DAILY)) || (await overLimit("email", email, PER_EMAIL_DAILY))) {

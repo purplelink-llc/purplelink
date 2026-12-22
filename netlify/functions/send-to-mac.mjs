@@ -40,6 +40,7 @@ import { getStore } from "@netlify/blobs";
 import { SITE_ORIGIN, POSTAL_ADDRESS } from "../lib/trial-reminder.mjs";
 import { gpcRequested } from "../lib/visitor-cookie.mjs";
 import { signConfirmToken } from "../lib/confirm-token.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, "https://www.purplelink.llc"]);
 const RESEND_API_URL = "https://api.resend.com/emails";
@@ -55,7 +56,7 @@ const HMAC_PATTERN = /^[a-f0-9]{64}$/;
 const CHANNEL_RE = /^[\w.\-:+/ ]{1,40}$/;
 const TAG_RE = /^[\w.\-]{1,60}$/;
 const RDT_RE = /^[\w.\-:=]{1,128}$/;
-export const MAX_BODY_BYTES = 2048;
+export const MAX_BODY_BYTES = 4096; // a Turnstile token alone can be 2048
 export const PER_IP_DAILY = 5;
 export const PER_EMAIL_DAILY = 2;
 export const ALL_DAILY = 150;
@@ -349,6 +350,7 @@ export default async function handler(request) {
   if (email.length > 254 || CONTROL.test(email) || !EMAIL_PATTERN.test(email)) return json(400, { error: "invalid_email" }, origin);
   const product = typeof body.product === "string" ? body.product : "";
   if (!Object.hasOwn(PRODUCTS, product)) return json(400, { error: "invalid_product" }, origin);
+  if (!(await humanOk(body.human, { action: "send-to-mac", ip: clientIpOf(request) }))) return json(403, { error: "human_check" }, origin);
   const wantsNews = body.news === true;
   const key = email.toLowerCase();
 

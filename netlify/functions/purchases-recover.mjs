@@ -28,6 +28,7 @@ import { addonsFromSession } from "../lib/addons.mjs";
 import { revocationFor, paymentIntentOf } from "../lib/refunds.mjs";
 import { lookupKeys } from "../lib/stripe-account.mjs";
 import { readJson } from "../lib/body.mjs";
+import { humanOk } from "../lib/turnstile.mjs";
 import { orderSettled } from "../lib/order-settled.mjs";
 
 const SITE_ORIGIN = "https://purplelink.llc";
@@ -318,6 +319,7 @@ export default async function handler(request, context) {
   if (!EMAIL_PATTERN.test(email)) {
     return json(400, { error: "bad_email", detail: "Enter the email address you used at checkout." });
   }
+  if (!(await humanOk(body.human, { action: "recover", ip: clientIpOf(request) }))) return json(403, { error: "human_check", detail: "The spam check did not finish. Reload the page and try again, or email ben@purplelink.llc." });
   if ((await overLimit("ip", clientIpOf(request), PER_IP_DAILY)) ||
       (await overLimit("email", email.toLowerCase(), PER_EMAIL_DAILY))) {
     return json(429, { error: "rate_limited", detail: "Too many requests today. Please try again tomorrow." });

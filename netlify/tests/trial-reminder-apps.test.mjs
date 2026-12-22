@@ -335,7 +335,7 @@ function runPageScript() {
   };
   const posts = [];
   const fetch = async (url, opts) => { posts.push({ url, body: JSON.parse(opts.body) }); return { ok: true, status: 200, json: async () => ({ ok: true }) }; };
-  vm.runInNewContext(read("trial-reminder.js"), { document, fetch, setTimeout });
+  vm.runInNewContext(read("trial-reminder.js"), { window: { plHuman: async () => "tok" }, document, fetch, setTimeout });
   return { hero, closing, listeners, link, posts };
 }
 
@@ -357,7 +357,7 @@ test("trial-reminder.js: a submit validates, posts the address and honeypot, and
   hero.email.value = " Me@Example.org ";
   hero.handlers.submit({ preventDefault() {} });
   await new Promise((r) => setTimeout(r, 10));
-  assert.deepEqual(posts, [{ url: "/.netlify/functions/legroom-reminder", body: { email: "Me@Example.org", website: "" } }]);
+  assert.deepEqual(posts, [{ url: "/.netlify/functions/legroom-reminder", body: { email: "Me@Example.org", website: "", human: "tok" } }]);
   assert.match(hero.status.textContent, /on its way to Me@Example\.org/);
   assert.equal(hero.email.disabled, true);
 });

@@ -101,7 +101,7 @@ test("validation: bad JSON, bad address, unknown product, oversize body", async 
     assert.equal(res.status, 400, String(product));
     assert.equal((await res.json()).error, "invalid_product");
   }
-  assert.equal((await handler(post({ ...OK, pad: "x".repeat(2100) }))).status, 413);
+  assert.equal((await handler(post({ ...OK, pad: "x".repeat(4200) }))).status, 413);
   assert.equal(mails().length, 0);
 });
 
