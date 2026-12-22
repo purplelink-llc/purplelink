@@ -502,3 +502,18 @@ test("the picker: a selection whose price reaches the Suite's is sent to the Sui
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(big.sent[0], ["/.netlify/functions/checkout", { product: "app-suite", ref: "" }]);
 });
+
+test("every set of two or more apps costs less than its apps bought alone, as the app pages say", () => {
+  const { BUNDLE_SLUGS, PART_CENTS, SUITE_CENTS, bundleCents } = lib;
+  let sets = 0;
+  for (let mask = 1; mask < 1 << BUNDLE_SLUGS.length; mask++) {
+    const parts = BUNDLE_SLUGS.filter((_, i) => mask & (1 << i));
+    if (parts.length < 2) continue;
+    sets++;
+    const alone = parts.reduce((sum, p) => sum + PART_CENTS[p], 0);
+    // All of them together is the Suite, not a bundle.
+    const price = parts.length === BUNDLE_SLUGS.length ? SUITE_CENTS : bundleCents(parts);
+    assert.ok(Number.isInteger(price) && price < alone, `${parts.join(" + ")} saves nothing`);
+  }
+  assert.equal(sets, 2 ** BUNDLE_SLUGS.length - BUNDLE_SLUGS.length - 1);
+});

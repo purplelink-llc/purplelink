@@ -2,10 +2,12 @@
 """Stamp one honest bundle line under the buy buttons of each Mac-app product page
 (buyer revenue program, piece 7, docs/designs/buyer-revenue-program.md).
 
-Since 2026-11-06 every pair and every triple is a percent off the parts' own prices (any 2: 20% off, any 3: 30% off, 4 or more: 30% off capped at the Suite price, Ben 2026-12-19), so every app page gets the same line and no page needs a computed saving. The percents come from
-site/suite/bundle.js (BUNDLE_PERCENT), which a test keeps equal to the server's netlify/lib/bundles.mjs. The line
-states percents and the most-expensive-app floor, never a dollar figure (site-tests/test_intl_advertise.py allows catalog prices alone on these
-pages). No deadline, no countdown, no "limited" wording.
+Every app page gets the same line. It says that a bundle saves money and links to the chooser, which shows the exact
+price. It states no percent (Ben 2026-12-21): the tiers are 20% for two and 30% for three or more, but a bundle never costs
+less than its most expensive app, so 9 of the 55 pairs and 11 of the 165 triples save less. It states no dollar figure
+either (site-tests/test_intl_advertise.py allows catalog prices alone on these pages). No deadline, no countdown, no
+"limited" wording. The "pairs well with" line below it does state percents, read from site/suite/bundle.js
+(BUNDLE_PERCENT), which a test keeps equal to the server's netlify/lib/bundles.mjs.
 
 The line sits between the bundle-nudge markers, after the last line that belongs to the buy buttons (the
 send-to-mac block, else the .buy-suite sentence, else the .buy-assurance line, else the app-hero-actions div).
@@ -79,11 +81,10 @@ def link(slug: str) -> str:
             f"&amp;utm_content={slug}#bundle")
 
 
-def sentence(tiers: dict) -> str:
-    """The plain text of the line, the same for every page."""
-    return (f"Any 2 Mac Suite apps are {tiers['2']}% off their combined price and any 3 are {tiers['3']}% off. Four or "
-            f"more are {tiers['4']}% off, capped at the Suite price. A bundle never costs less than its most expensive "
-            "app alone, so a few pairs and triples save less.")
+def sentence() -> str:
+    """The plain text of the line, the same for every page. It names no percent: a bundle never costs less than its most
+    expensive app, so some pairs and triples save less than the tier says. The chooser shows the exact price."""
+    return "Save when you buy both this and another Mac Suite app, or any three or more."
 
 
 def markup(slug: str, text: str) -> str:
@@ -163,7 +164,7 @@ def render(text: str, slug: str, line: str | None, rel: str, tiers: dict | None 
 def main(argv: list[str]) -> int:
     check = "--check" in argv
     tiers = percents()
-    line = sentence(tiers)
+    line = sentence()
     stale = []
     for slug in dict.fromkeys([*PAGES, *PAIRS]):
         path = SITE / slug / "index.html"
