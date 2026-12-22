@@ -381,7 +381,7 @@
       ["/tools/paper-review/revision/", "$5", "Revision Review", "After you revise, checks the fixes against this report. Keep the Markdown file: it reads it."],
       ["/tools/response-review/", "$12", "Response Review", "When the reviews come back, checks every reply in your response letter against the comments."]
     ],
-    "citation-gap": [["/tools/paper-review/", "From $14", "Paper Review", "Seven AI reviewers on methods, statistics and data, with every reference checked against CrossRef."]],
+    "citation-gap": [["/tools/paper-review/", "From $14", "Paper Review", "Seven AI reviewers on methods, statistics and data, with references checked against CrossRef."]],
     "anonymity-check": [["/tools/paper-review/", "From $14", "Paper Review", "The full pre-submission read, with an anonymity scan included."]],
     "journal-check": [["/tools/cover-letter/", "$2", "Cover Letter", "A checklist and outline for your own letter, from your abstract and the journal name. It never sees the manuscript."]],
     "cover-letter": [["/tools/paper-review/", "From $14", "Paper Review", "Before you write the letter, a reviewer panel's read of the manuscript itself."]],

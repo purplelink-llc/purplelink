@@ -81,7 +81,7 @@
     }
     return lead +
       "The full review reads the whole manuscript: seven reviewers on methods, statistics, data and claims, and whether its key claims match the abstracts of the papers they cite. " +
-      "It takes 4 to 8 minutes, and you upload the file again after paying. Not useful? Email within 14 days for a refund.";
+      "It takes 5 to 12 minutes, and you upload the file again after paying. Not useful? Email within 14 days for a refund.";
   }
 
   function startReviewLabel() {

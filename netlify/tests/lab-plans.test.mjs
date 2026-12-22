@@ -860,7 +860,7 @@ test("opening a group link shows the count and a form, and claims nothing", asyn
   assert.match(html, /<form method="post" action="\/labs\/start\/">/);
   assert.match(html, new RegExp(`name="k" value="${KEY}"`));
   assert.match(html, /Start a review/);
-  assert.match(html, /4 to 8 minutes/);
+  assert.match(html, /5 to 12 minutes/);
   assert.match(html, /PDF or Word \.docx/);
   assert.doesNotMatch(html, /\sstyle=/i);
   assert.deepEqual(modalCalls().map((c) => c.path), ["/lab/group-view"], "a GET never calls member-claim");
