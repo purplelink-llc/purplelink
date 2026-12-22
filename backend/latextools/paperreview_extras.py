@@ -190,10 +190,13 @@ async def run_anonymity_check(
     title = structure.title or "(not extracted)"
     abstract = structure.abstract or ""
     body = structure.body or ""
+    # Acknowledgements and author notes often follow the reference list.
+    appendix = getattr(structure, "appendix", "") or ""
     user_text = (
         _safety.wrap_user_content(title, "manuscript_title") + "\n"
         + _safety.wrap_user_content(abstract, "abstract") + "\n\n"
         + _safety.wrap_user_content(body, "manuscript_body") + "\n\n"
+        + (_safety.wrap_user_content(appendix, "manuscript_appendix") + "\n\n" if appendix else "")
         + "Scan for anonymity leaks and output the JSON array now."
     )
     try:

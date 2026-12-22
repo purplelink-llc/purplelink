@@ -109,7 +109,8 @@ def test_layer4_applies_the_quote_check_to_the_model_output(monkeypatch):
         references = []
         n_references_total = 0
         abstract = "A"
-        body = BODY
+        body = read_text = BODY
+        appendix = ""
 
     out = asyncio.run(p.run_layer_4_rectify(None, S(), {}, {}, {"merged_findings": [], "panel": []}))
     assert out["status"] == "ok"

@@ -318,6 +318,15 @@ MAX_REFERENCES_BLOB_CHARS = 200_000
 # roughly 20-25k tokens, leaving headroom for the system prompt + reasoning.
 MAX_BODY_CHARS = 80_000
 
+# The paid review reads more than the other callers of extract_paper(): the sales page says every reference is
+# checked, so the 60-reference and 80k-character limits above do not apply to it (extract_paper(full=True)). These
+# limits only stop a pathological upload, and coverage_section() names in the report anything they leave out.
+REVIEW_MAX_REFERENCES = 500
+REVIEW_MAX_BODY_CHARS = 240_000
+REVIEW_MAX_APPENDIX_CHARS = 120_000    # text after the reference list (appendices, tables, author notes)
+REVIEW_REFERENCE_SECONDS = 300         # time allowed for all CrossRef lookups; the review itself stops at 1,200 s
+MAX_L2_SYNTHESIS_CHARS = 30_000        # citation results sent to the synthesis call; the rest is listed by code
+
 # Output token caps per persona — bound spend even on pathological inputs.
 # Output caps. The 5.x models think before they answer and thinking counts against max_tokens: a persona review
 # takes 5,000 to 6,000 tokens, so the old 4,000 cap stopped at max_tokens, cut the JSON off and parsed to zero
@@ -388,6 +397,13 @@ class PaperStructure:
     page_count: int = 0
     n_references_total: int = 0  # before truncation
     n_pages_total: int = 0       # before truncation for vision
+    appendix: str = ""           # text after the reference list; only filled by extract_paper(full=True)
+    coverage: dict = field(default_factory=dict)   # what was left out, for coverage_section()
+
+    @property
+    def read_text(self) -> str:
+        """Everything a reviewer was shown, for checking its quotes."""
+        return f"{self.body}\n\n{self.appendix}" if self.appendix else self.body
 
     def to_dict(self) -> dict:
         return {
@@ -746,11 +762,96 @@ def _split_natbib_wrapped(txt: str) -> Optional[list[str]]:
             cur = []
     if cur:
         entries.append(" ".join(cur))
+    def not_a_reference(e: str) -> bool:
+        return len(e) > _NATBIB_MAX_ENTRY_CHARS or _natbib_is_prose(e)
+
     for i, e in enumerate(entries):
-        if len(e) > _NATBIB_MAX_ENTRY_CHARS or _natbib_is_prose(e):
+        # One odd entry (a paper with 100 authors is over the length limit) does not end the list when the next
+        # four entries are ordinary references.
+        following = entries[i + 1 : i + 5]
+        if not_a_reference(e) and (len(following) < 4 or any(not_a_reference(n) for n in following)):
             entries = entries[:i]
             break
     return entries if len(entries) >= 3 else None
+
+
+# Headings that open the text after a reference list. An appendix heading stands on its own. The other shapes also
+# occur inside references, so they only count after a finished entry (see _split_back_matter).
+_APPENDIX_HEADING = re.compile(
+    r"(?:\d{1,2}\.?\s+)?(?:(?i:online|technical|supplementary|supplemental|web|internet|electronic)\s+)?"
+    r"(?i:appendix|appendices)(?:\s+(?:[A-Z](?:\.?\d+)*|\d{1,2}|[IVX]{1,4}))?(?:\s*[:.\u2013\u2014-]\s*\S.*|\s+(?:for|to)\s.*|\s+[A-Z(].*)?[:.]?"
+)
+_BACK_MATTER_HEADING = re.compile(
+    r"(?:(?i:supplementa(?:ry|l)|supporting)\s+(?i:materials?|information|appendix|data|methods|text|tables?|figures?)"
+    r"(?:\s+(?:[A-Z]|\d{1,2}))?(?:\s*:.*)?"
+    r"|(?:(?i:table|figure)|Fig\.)\s+[A-Z]?\.?\d{1,2}(?:\s*[:.|]\s*\S.*|\s+[A-Z].*)?"
+    r"|(?i:about the authors?|author biograph(?:y|ies)|acknowledge?ments?|author contributions?|authors[\u2019'] contributions?"
+    r"|data (?:and code )?availability(?: statement)?|declarations?|funding|competing interests?"
+    r"|conflicts? of interest|ethics statement|(?:neurips )?(?:paper )?checklist|footnotes|endnotes))[:.]?"
+)
+# "A Proofs" or "A. Proofs", but not the author initials in "A. Turing. Computing machinery and intelligence."
+_LETTERED_HEADING = re.compile(r"([A-Z])(?:\s+[A-Z][^\n]{2,90}|\.\s+[A-Z][a-zA-Z][^\n.,]{1,90})")
+_YEAR_LAST_LINE = re.compile(r"(?m)^[^\n]*[ ,(](?:1[89]|20)\d{2}[a-z]?\)?\.[ \t]*(?:URL\b[^\n]*|https?:[^\n]*)?$")
+# "[ABC+22] ..." (BibTeX alpha style) and "[Bai et al., 2022] ...".
+_LABELLED_ENTRY = re.compile(r"(?m)^[ \t]*\[[A-Z][^\[\]\n]{0,60}?\d{2}[a-z]?\][ \t]+(?=\S)")
+_LETTERED_SUBHEADING = re.compile(r"(?m)^[ \t]*([A-Z])\.1\.?[ \t]+[A-Z]")
+_LIST_NUMBER = re.compile(r"(?m)^[ \t]*(?:\[(\d{1,3})\]|(\d{1,3})\.)[ \t]+\S")
+
+
+def _split_back_matter(blob: str) -> tuple[str, str]:
+    """Split the text from the references heading to the end of the paper into (reference list, what follows it).
+
+    Appendices usually come after the references. They used to be read as part of the last reference and never
+    reached a reviewer. Returns (blob, "") when no heading that ends the list is found. A line that only looks like
+    a heading (a wrapped title, a table that floats between two references) must not end the list, because every
+    reference after it would go unchecked, so a candidate is dropped when the list carries on after it."""
+    lines, pos = [], 0
+    for line in blob.split("\n"):
+        lines.append((pos, line.strip()))
+        pos += len(line) + 1
+
+    def finished(i: int) -> bool:
+        prev = next((t for _, t in reversed(lines[:i]) if t), "")
+        return not prev or prev[-1] in ".?!)]\"\u201d\u2019" or prev[-1].isdigit() or bool(
+            re.search(r"(?:https?://|www\.|10\.\d{4,9}/)\S*$", prev))
+
+    def list_goes_on(at: int) -> bool:
+        after = blob[at:]
+        for m in re.finditer(r"(?m)^.*$", after):
+            if m.start() and _bibliography_heading_split(m.group()) is not None:
+                after = after[: m.start()]        # an appendix with its own reference list
+                break
+        numbers = [int(a or b) for a, b in _LIST_NUMBER.findall(blob[:at])]
+        if len(numbers) >= 3:
+            # A table can float between two references, but a page or two later the same numbers are table rows.
+            follow = {int(a or b) for a, b in _LIST_NUMBER.findall(after[:8_000])}
+            return numbers[-1] + 1 in follow and numbers[-1] + 2 in follow
+        # Only the text close by: a long appendix cites papers too, and some of its lines look like entries.
+        near = after[:4_000]
+        return sum(len(r.findall(near)) for r in (_AUTHOR_YEAR_LINE, _YEAR_LAST_LINE, _LABELLED_ENTRY)) >= 4
+
+    candidates = []
+    for i, (at, text) in enumerate(lines):
+        if not text or len(text) > 110 or "references" in text.lower():
+            continue
+        if _APPENDIX_HEADING.fullmatch(text) and not (text[-1] in ".," and len(text) > 20):
+            candidates.append(at)
+        elif _BACK_MATTER_HEADING.fullmatch(text) and not (text[-1] in ".," and len(text) > 30) and finished(i):
+            candidates.append(at)
+
+    # "A Proofs", "B Additional experiments": a single capital also starts a wrapped title, so a second heading in
+    # the same series has to confirm it, and the text under it must not be dense with years the way a list is.
+    lettered = [(at, m.group(1), m.end() == len(text) and text[-1] not in ".,;" and finished(i))
+                for i, (at, text) in enumerate(lines) if (m := _LETTERED_HEADING.fullmatch(text))]
+    subs = {m.group(1): m.start() for m in reversed(list(_LETTERED_SUBHEADING.finditer(blob)))}
+    first = [at for at, letter, ok in lettered if ok and letter == "A"
+             and len(_NATBIB_YEAR.findall(blob[at:at + 2000])) < 10
+             and (subs.get("A", -1) > at or any(b > at and l == "B" and good for b, l, good in lettered))]
+    candidates += first
+    for at in sorted(candidates):
+        if not list_goes_on(at):
+            return blob[:at].rstrip("\n"), blob[at:]
+    return blob, ""
 
 
 def _split_references(refs_blob: str) -> list[str]:
@@ -779,6 +880,12 @@ def _split_references(refs_blob: str) -> list[str]:
             if entry:
                 entries.append(entry)
         return entries
+    # Pattern 1a: entries that open with a label, "[ABC+22] ..." or "[Bai et al., 2022] ...". Checked first because
+    # their wrapped lines also look author-year shaped, which used to merge several entries into one.
+    labelled = [m.start() for m in _LABELLED_ENTRY.finditer(txt)]
+    if len(labelled) >= 3 and len(labelled) > len(re.findall(r"(?m)^\s*\[\d{1,3}\]\s", txt)):
+        ends = labelled[1:] + [len(txt)]
+        return [re.sub(r"\s*\n\s*", " ", txt[a:b].strip()) for a, b in zip(labelled, ends)]
     # Pattern 1b: author-year lists (APA, AIS/CAIS, MISQ). Entries carry no
     # number and wrap onto hanging-indent lines that pdfplumber flattens, so a
     # line only starts a new entry when it opens with an author block that ends
@@ -894,13 +1001,16 @@ def _strip_running_heads(blob: str, page_heads: list, ref_page_heads: list) -> s
     return "\n".join(l for l in lines if _running_head_key(l) not in drop)
 
 
-def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperStructure:
+def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None, *, full: bool = False) -> PaperStructure:
     """Extract structured content from a manuscript PDF using pdfplumber.
 
     *page_texts*, when given, is filled with (page_number, raw_text) tuples
     as pages are read, so a caller that needs page-level text (the free
     preview's anonymity scan) does not have to parse the PDF a second time.
     That text is NOT sanitised; never embed it in an LLM prompt.
+
+    *full* is for the paid review: it applies the REVIEW_MAX_* limits, keeps the text after the reference list in
+    `appendix`, and records in `coverage` whatever was still left out.
 
     Returns a PaperStructure dataclass populated as best we can. This is
     inherently best-effort — academic PDFs vary wildly — but the downstream
@@ -918,6 +1028,9 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
         ) from e
 
     structure = PaperStructure()
+    cov = structure.coverage
+    max_body = REVIEW_MAX_BODY_CHARS if full else MAX_BODY_CHARS
+    max_references = REVIEW_MAX_REFERENCES if full else MAX_REFERENCES_TO_REVIEW
     all_text_parts: list[str] = []
     references_blob = ""
     page_heads: list[str] = []
@@ -961,6 +1074,7 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
         )
         structure.n_pages_total = structure.page_count
         if truncated:
+            cov["pages_read"] = MAX_EXTRACT_PAGES
             logger.warning(
                 "extract_paper: PDF has more than MAX_EXTRACT_PAGES (%d) "
                 "pages; truncating page-tree parse and text extraction to "
@@ -975,6 +1089,7 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
                 # pdfplumber occasionally chokes on malformed pages — skip
                 # and keep going rather than failing the whole review.
                 logger.warning("pdfplumber failed on page %d", page_idx)
+                cov.setdefault("failed_pages", []).append(page_idx)
                 continue
             if page_texts is not None:
                 page_texts.append((page_idx, page_text))
@@ -1048,6 +1163,8 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
             ref_page_heads.append(page_heads[-1])
 
     references_blob = _strip_running_heads(references_blob, page_heads, ref_page_heads)
+    if full and references_blob:
+        references_blob, structure.appendix = _split_back_matter(references_blob)
 
     # If we never hit a heading, references blob is empty. Try a last-resort
     # split: the final 30% of the document.
@@ -1067,16 +1184,26 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
         structure.body = "\n".join(all_text_parts)
 
     # Truncate body to keep tokens bounded
-    if len(structure.body) > MAX_BODY_CHARS:
+    if len(structure.body) > max_body:
         # Keep the front (intro/methods) — that's where most of the
         # methodological claims live — and a chunk of the tail (discussion).
-        front = structure.body[: int(MAX_BODY_CHARS * 0.7)]
-        tail = structure.body[-int(MAX_BODY_CHARS * 0.25):]
+        front = structure.body[: int(max_body * 0.7)]
+        tail = structure.body[-int(max_body * 0.25):]
+        cov["body_chars"] = len(structure.body)
+        cov["body_omitted"] = len(structure.body) - len(front) - len(tail)
         structure.body = (
             front
             + "\n\n[... section omitted to keep within model context ...]\n\n"
             + tail
         )
+
+    if structure.appendix:
+        if any(_bibliography_heading_split(line) is not None for line in structure.appendix.split("\n")):
+            cov["second_reference_list"] = True
+        if len(structure.appendix) > REVIEW_MAX_APPENDIX_CHARS:
+            cov["appendix_chars"] = len(structure.appendix)
+            cov["appendix_omitted"] = len(structure.appendix) - REVIEW_MAX_APPENDIX_CHARS
+            structure.appendix = structure.appendix[:REVIEW_MAX_APPENDIX_CHARS]
 
     # Parse references. Cap the blob *before* the regex split — an
     # attacker-crafted References section can be enormous, and
@@ -1088,18 +1215,26 @@ def extract_paper(pdf_bytes: bytes, page_texts: Optional[list] = None) -> PaperS
             "(%d); truncating before split",
             len(references_blob), MAX_REFERENCES_BLOB_CHARS,
         )
+        cov["reference_chars_omitted"] = len(references_blob) - MAX_REFERENCES_BLOB_CHARS
         references_blob = references_blob[:MAX_REFERENCES_BLOB_CHARS]
     raw_refs = _split_references(references_blob)
     structure.n_references_total = len(raw_refs)
-    for raw in raw_refs[:MAX_REFERENCES_TO_REVIEW]:
+    for raw in raw_refs[:max_references]:
         structure.references.append(_parse_reference(raw))
+    if len(raw_refs) > max_references:
+        cov["references_omitted"] = len(raw_refs) - max_references
+    # Text in the reference section that no entry accounts for: an entry far longer than any reference is an
+    # appendix whose heading was not recognised, and the splitter can also skip text between entries.
+    unread = len(references_blob) - sum(min(len(r), 1_500) for r in raw_refs)
+    if unread > max(2_000, len(references_blob) // 10):
+        cov["unread_reference_text"] = unread
 
     # Sanitize every text field that will be embedded in an LLM prompt:
     # strip invisible Unicode, neutralise chat-template tokens, neutralise
     # closing tags for our own pseudo-XML wrappers, flag prompt-injection
     # patterns. The PDF is attacker-controllable; this is the single
     # choke point for everything that follows.
-    metrics = _safety.sanitize_paper_structure(structure)
+    metrics = _safety.sanitize_paper_structure(structure, max_body=max_body)
     if metrics.get("n_suspicious_fields", 0) > 0:
         logger.warning(
             "extract_paper: %d field(s) contained injection-pattern signal; "
@@ -2561,8 +2696,13 @@ def _string_overlap(a: str, b: str) -> float:
 async def run_layer_2_citations(
     client,
     references: list[PaperReference],
+    *,
+    time_budget: Optional[float] = None,
 ) -> dict:
     """Verify every parsed reference against CrossRef.
+
+    With *time_budget* (seconds), lookups still unanswered when it runs out are stopped. They, and any lookup that
+    raised, are counted in "not_checked" and never as a problem with the reference.
 
     Returns {"checked": N, "verified": K, "issues": [...], "retractions": [...]}
     where issues enumerates references that did NOT cleanly verify and
@@ -2572,17 +2712,21 @@ async def run_layer_2_citations(
     if not references:
         return {"checked": 0, "verified": 0, "issues": [], "retractions": []}
 
-    results = await asyncio.gather(
-        *[_crossref_lookup(client, r) for r in references],
-        return_exceptions=True,
-    )
+    tasks = [asyncio.ensure_future(_crossref_lookup(client, r)) for r in references]
+    try:
+        _, pending = await asyncio.wait(tasks, timeout=time_budget)
+    finally:
+        for t in tasks:
+            t.cancel()        # no effect on a finished lookup
+    if pending:
+        logger.warning("citation lookups: %d of %d had no answer within %ss", len(pending), len(tasks), time_budget)
+    await asyncio.gather(*pending, return_exceptions=True)
+    results = [t.result() for t in tasks if t not in pending and not t.cancelled() and t.exception() is None]
 
     issues: list[dict] = []
     retractions: list[dict] = []
     verified = 0
     for r in results:
-        if isinstance(r, Exception):
-            continue
         status = r.get("status", "")
         if status in ("verified", "matched"):
             verified += 1
@@ -2594,12 +2738,47 @@ async def run_layer_2_citations(
                 })
         else:
             issues.append(r)
-    return {
-        "checked": len(references),
+    out = {
+        "checked": len(results),
         "verified": verified,
         "issues": issues,
         "retractions": retractions,
     }
+    if len(results) < len(references):
+        out["not_checked"] = len(references) - len(results)
+    return out
+
+
+def _fit_l2(l2: dict, max_chars: int) -> tuple[str, list[dict]]:
+    """The citation results as whole JSON of at most about max_chars, and the issues that did not fit.
+
+    The string used to be cut at the limit, which left broken JSON and dropped every problem reference past it."""
+    text = _compact_json(l2)
+    if len(text) <= max_chars:
+        return text, []
+    issues = list(l2.get("issues") or [])
+    head = {k: v for k, v in l2.items() if k != "issues"}
+    room = max_chars - len(_compact_json(head)) - 200
+    kept = 0
+    for issue in issues:
+        room -= len(_compact_json(issue)) + 1
+        if room < 0:
+            break
+        kept += 1
+    if kept < len(issues):
+        head["issues_total"] = len(issues)
+        head["issues_note"] = f"the first {kept} issues are below; the report lists the others separately"
+    return _compact_json({**head, "issues": issues[:kept]}), issues[kept:]
+
+
+def _more_reference_problems(issues: list[dict]) -> str:
+    """Report section for the reference problems the synthesis call was not shown."""
+    if not issues:
+        return ""
+    rows = [f"- {re.sub(r'[|`<>]', ' ', str(i.get('raw') or ''))[:160].strip()} "
+            f"({str(i.get('status') or 'unverified').replace('_', ' ')})" for i in issues]
+    return ("## Other references to check\n\nThe reference summary above covers the first problems found. The lookup "
+            f"also flagged these {len(issues)} references.\n\n" + "\n".join(rows))
 
 
 def retraction_findings(l2: dict) -> list[dict]:
@@ -2682,8 +2861,8 @@ manuscript for its authors before they submit it. Stay strictly in the persona y
 user message; the other reviewers cover the other lenses.
 
 How to write findings:
-- Quote the paper exactly in "claim_quoted", word for word as it appears in manuscript_body. Your quotes are
-  checked against the extracted text automatically, and a quote that cannot be found is treated as unreliable.
+- Quote the paper exactly in "claim_quoted", word for word as it appears in manuscript_body or
+  manuscript_appendix (the text after the reference list, when there is any). Your quotes are checked against the extracted text automatically, and a quote that cannot be found is treated as unreliable.
 - In "evidence", name the section, figure, table or equation that supports the concern and, where you
   computed something, show the computation.
 - Severity: "critical" means the problem could invalidate a central claim or conclusion. "major" means a
@@ -2704,6 +2883,13 @@ Style: plain, specific prose. No em dashes, no emojis, no praise or filler words
 Output a JSON array of finding objects and nothing else: no preface, no closing remarks, no code fences."""
 
 PANEL_SYSTEM = _safety.SAFETY_PREAMBLE + "\n\n" + _PANEL_SYSTEM_CORE
+
+
+def _wrap_manuscript(structure: PaperStructure) -> str:
+    text = _safety.wrap_user_content(structure.body, "manuscript_body")
+    if structure.appendix:
+        text += "\n\n" + _safety.wrap_user_content(structure.appendix, "manuscript_appendix")
+    return text
 
 
 def _build_persona_shared_content(
@@ -2752,7 +2938,7 @@ def _build_persona_shared_content(
             _compact_json((l2.get("audit") or {}).get("findings", [])[:40]),
             "citation_support_audit",
         ) + "\n\n"
-        + _safety.wrap_user_content(structure.body, "manuscript_body")
+        + _wrap_manuscript(structure)
     )
     return [{"type": "text", "text": text, "cache_control": dict(_CACHE)}]
 
@@ -2832,7 +3018,7 @@ async def _run_one_persona(
         return {"persona": persona_key, "findings": [], "status": "error"}
     if status == "unparsed":
         logger.warning("persona %s returned no readable JSON twice", persona_key)
-    flag_unverified_quotes(findings, structure.body)
+    flag_unverified_quotes(findings, structure.read_text)
     # Stamp each finding with its persona so the consensus filter can see
     # which reviewer raised it.
     for f in findings:
@@ -3003,7 +3189,7 @@ async def _run_one_persona_deep(
     except Exception:
         logger.exception("deep-pass persona %s failed", persona_key)
         return {"persona": persona_key, "findings": [], "status": "error"}
-    flag_unverified_quotes(findings, structure.body)
+    flag_unverified_quotes(findings, structure.read_text)
     for f in findings:
         f["persona"] = persona_key
     return {
@@ -3073,7 +3259,7 @@ red-team report for the authors. You have access to:
 - Layer 3 seven-persona panel debate (merged findings, each tagged with its persona and a consensus flag).
   A finding with "quote_found": false quoted text that could not be found in the extracted manuscript. Do not
   repeat such a quote as evidence and give the finding "low" confidence unless you can locate the passage
-  yourself in manuscript_body.
+  yourself in manuscript_body or manuscript_appendix.
 
 Your job is to produce a single Markdown report with EXACTLY these sections
 (Claims and Evidence follows What's Working):
@@ -3443,6 +3629,7 @@ async def run_layer_4_rectify(
               f"say so in one sentence.\n"
         )
 
+    l2_text, l2_rest = _fit_l2(l2, MAX_L2_SYNTHESIS_CHARS)
     text = (
         _safety.wrap_user_content(
             (
@@ -3460,7 +3647,7 @@ async def run_layer_4_rectify(
             _compact_json(l1)[:30_000], "layer_1_vision",
         ) + "\n\n"
         + _safety.wrap_user_content(
-            _compact_json(l2)[:30_000], "layer_2_citations",
+            l2_text, "layer_2_citations",
         ) + "\n\n"
         # Every finding once, tagged with its persona and consensus flag. The old input also carried the
         # same findings a second time grouped by persona (the "panel" key) for the transcript, which now
@@ -3471,7 +3658,7 @@ async def run_layer_4_rectify(
             "layer_3_panel",
         ) + "\n"
         + f"{extras}\n"
-        + _safety.wrap_user_content(structure.body, "manuscript_body") + "\n\n"
+        + _wrap_manuscript(structure) + "\n\n"
         + "Produce the final Markdown report now."
     )
 
@@ -3495,7 +3682,9 @@ async def run_layer_4_rectify(
         return {"status": "error", "markdown": ""}
     if truncated:
         markdown += _TRUNCATION_NOTE
-    markdown = verify_claim_quotes(markdown, structure.body)
+    markdown = verify_claim_quotes(markdown, structure.read_text)
+    if l2_rest:
+        markdown += "\n\n" + _more_reference_problems(l2_rest)
     markdown += "\n\n" + render_panel_transcript(l3)
     return {"status": "ok", "markdown": markdown}
 
@@ -3539,6 +3728,50 @@ def degradation_notes(*, l1: dict, l2: dict, anonymity_failed: bool = False, com
     if not items:
         return ""
     return "## Parts of this review that could not be completed\n\n" + "\n".join(f"- {i}" for i in items) + "\n"
+
+
+def coverage_section(structure: PaperStructure, l2: dict) -> str:
+    """A section for the report naming what no part of the review read, or "" when all of it was read."""
+    cov = structure.coverage
+    items: list[str] = []
+    if cov.get("pages_read"):
+        items.append(f"Only the first {cov['pages_read']} pages were read.")
+    if cov.get("failed_pages"):
+        pages = cov["failed_pages"]
+        listed = ", ".join(str(p) for p in pages[:20]) + (", and others" if len(pages) > 20 else "")
+        items.append(f"The text on page{'s' if len(pages) > 1 else ''} {listed} could not be extracted from the PDF.")
+    if cov.get("body_omitted"):
+        items.append(f"The main text has {cov['body_chars']:,} characters. The reviewers did not read "
+                     f"{cov['body_omitted']:,} characters from the middle.")
+    if cov.get("appendix_omitted"):
+        items.append(f"The paper has {cov['appendix_chars']:,} characters after the reference list. The reviewers did "
+                     f"not read the last {cov['appendix_omitted']:,}.")
+    total = structure.n_references_total
+    if not total:
+        items.append("No reference list was found in the PDF, so no references were checked.")
+    if cov.get("references_omitted"):
+        items.append(f"{cov['references_omitted']} of {total} references were not checked, because a review checks at "
+                     f"most {len(structure.references)}.")
+    if cov.get("reference_chars_omitted"):
+        items.append("The reference list was too long to read to the end, so its last references were not checked.")
+    if l2.get("not_checked"):
+        items.append(f"{l2['not_checked']} of {len(structure.references)} references got no answer from the reference "
+                     "service in the time allowed, so they were not checked.")
+    if cov.get("second_reference_list"):
+        items.append("The appendix has its own reference list. Those references were not checked.")
+    if cov.get("unread_reference_text"):
+        items.append(f"About {cov['unread_reference_text']:,} characters in or after the reference list could not be "
+                     "matched to a reference, so the reviewers did not read them.")
+    audit = l2.get("audit") or {}
+    if audit.get("skipped"):
+        items.append(f"The check of whether a cited source supports the sentence that cites it covered "
+                     f"{audit.get('audited', 0)} of {audit.get('audited', 0) + audit['skipped']} such sentences.")
+    if structure.n_pages_total > MAX_VISION_PAGES:
+        pages = f"more than {MAX_EXTRACT_PAGES}" if cov.get("pages_read") else str(structure.n_pages_total)
+        items.append(f"The figure and table scan covers the first {MAX_VISION_PAGES} of {pages} pages.")
+    if not items:
+        return ""
+    return "## What this review did not read\n\n" + "\n".join(f"- {i}" for i in items) + "\n"
 
 
 @dataclass
@@ -3618,7 +3851,7 @@ async def run_review_pipeline(
 
     # Layer 0 — extract
     try:
-        structure = extract_paper(pdf_bytes)
+        structure = extract_paper(pdf_bytes, full=True)
     except Exception as e:
         logger.exception("paper extraction failed")
         progress.status = "error"
@@ -3638,7 +3871,9 @@ async def run_review_pipeline(
         # L1 + L2 + deep citation audit run concurrently — no inter-dependencies.
         from latextools import citation_audit
         l1_task = asyncio.create_task(run_layer_1_vision(client, pdf_bytes, domain))
-        l2_task = asyncio.create_task(run_layer_2_citations(client, structure.references))
+        l2_task = asyncio.create_task(run_layer_2_citations(
+            client, structure.references, time_budget=REVIEW_REFERENCE_SECONDS,
+        ))
         audit_task = asyncio.create_task(
             citation_audit.run_citation_audit(client, structure)
         )
@@ -3713,7 +3948,7 @@ async def run_review_pipeline(
             import datetime as _dt
             deterministic_findings = [
                 f.to_dict() for f in manuscript_checks.all_findings(
-                    structure.body, structure.references,
+                    structure.read_text, structure.references,
                     current_year=_dt.date.today().year,
                     n_references_total=structure.n_references_total,
                 )
@@ -3761,8 +3996,9 @@ async def run_review_pipeline(
             l1=l1, l2=l2, anonymity_failed=anonymity_failed, compliance_failed=compliance_failed,
             annotation_failed=progress.layer_status.get("annotation") == "error", reviewers_failed=reviewers_failed,
         )
-        if _notes:
-            progress.result_md = progress.result_md.rstrip() + "\n\n" + _notes
+        for section in (_notes, coverage_section(structure, l2)):
+            if section:
+                progress.result_md = progress.result_md.rstrip() + "\n\n" + section
     progress.annotated_pdf_b64 = annotated_b64
     progress.finished_at = time.time()
     _emit()
