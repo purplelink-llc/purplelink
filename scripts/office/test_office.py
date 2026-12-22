@@ -2998,6 +2998,56 @@ class DenyCoverageTests(unittest.TestCase):
             self.assertIn(d, office.DENY)
 
 
+class DenySpellingTests(unittest.TestCase):
+    """2026-12-21: a deny rule matches the command as typed, so `./scripts/outreach.py` and `python3 ./scripts/...` ran
+    although `python3 scripts/outreach.py` was denied (checked with the real CLI, which honours these globs)."""
+
+    def test_an_outward_command_is_denied_however_it_is_spelled(self):
+        q = "scripts/queue/approval_queue.py"
+        for cmd in ("./scripts/outreach.py --send", "scripts/outreach.py", "python3 ./scripts/outreach.py", "cd scripts && ./outreach.py",
+                    "python3 -u scripts/outreach.py", "cd scripts && python3 outreach.py", '"/V/E S/scripts/outreach.py" x',
+                    'python3 "/V/E S/scripts/outreach.py"', "env python3 ./scripts/outreach.py", "A=1 ./scripts/outreach.py",
+                    "/usr/bin/python3 scripts/outreach.py", "uv run scripts/outreach.py", "ls && ./scripts/outreach.py",
+                    "python3 ./scripts/social/social.py post", "cd scripts/social && python3 social.py post",
+                    "python3 ./video/rf-daily/post_daily.py", "bash ./scripts/yt-abtest-weekly.sh",
+                    "./scripts/yt-abtest-weekly.sh", "bash backend/scripts/run_social.sh", "python3 -u -m backend.socialpost",
+                    f"python3 ./{q} approve x", f'python3 "/V/E S/{q}" approve x', f"cd scripts/queue && ./approval_queue.py done x",
+                    f"python3 /V/{q} reject x --reason tone", "git -c a.b=1 push origin x", "git --no-pager push",
+                    "gh -R o/r pr merge 5", "gh pr -R o/r merge 5", "gh -R o/r api x"):
+            self.assertIsNotNone(ap.deny_for_command(cmd, office.DENY), cmd)
+
+    def test_each_outward_script_exists_and_is_covered(self):
+        tracked = subprocess.run(["git", "ls-files"], cwd=HERE.parent.parent, capture_output=True, text=True).stdout.split("\n")
+        if len(tracked) < 100:
+            self.skipTest("not a checkout")
+        for name in office.OUTWARD_PY + office.OUTWARD_SH:
+            paths = [p for p in tracked if p.endswith("/" + name)]
+            self.assertTrue(paths, f"{name} is gone: drop it from the list")
+            for p in paths:
+                run = "bash" if name.endswith(".sh") else "python3"
+                for cmd in (f"./{p}", p, f"{run} {p}", f"{run} ./{p}", f"{run} /x/{p}"):
+                    self.assertIsNotNone(ap.deny_for_command(cmd, office.DENY), cmd)
+
+    def test_ordinary_work_near_those_scripts_is_not_denied(self):
+        for cmd in (f"{office.QUEUE_CMD} new x.md", f"{office.QUEUE_CMD} list --status approved",
+                    "python3 ./scripts/queue/approval_queue.py lint x", "python3 -m pytest -q site-tests/test_social_poster.py",
+                    "python3 scripts/tests/test_outreach.py", "python3 ~/h/outreach/outreach_guard.py rows r.csv",
+                    "cat scripts/outreach.py", "grep -n send scripts/outreach.py", "git diff scripts/social/social.py",
+                    "git --no-pager log -1", "git commit -m 'post_daily.py: fix'", "gh pr view 5", "gh pr list"):
+            self.assertIsNone(ap.deny_for_command(cmd, office.DENY), cmd)
+        self.assertIsNone(ap.deny_for_pattern("Bash(python3:*)", office.DENY))     # a wide grant still works for the rest
+
+    def test_git_and_env_forms_that_change_things_are_not_granted_for_good(self):
+        roots = [Path("/w")]
+        for cmd, want in (("git config alias.zz '!echo x'", "ask"), ("git config user.name x", "ask"), ("git config --get user.name", "once"),
+                          ("git branch -D x", "ask"), ("git branch -a", "once"), ("git remote set-url origin x", "ask"),
+                          ("git remote -v", "once"), ("git reflog expire --expire=now --all", "ask"), ("git reflog", "once"),
+                          ("env python3 x.py", "ask"), ("env ls", "ask")):
+            pat = ap.pattern_for_denial({"tool_name": "Bash", "tool_input": {"command": cmd}})
+            self.assertEqual(ap.auto_perm(pat, cmd, roots)[0], want, cmd)
+        self.assertNotIn("Bash(git reflog:*)", ap.ROUTINE_TOOLS)
+
+
 class SigninGuardTests(Base):
     """2026-12-13: the CLI lost its claude.ai login at about 05:16 and every run failed at once for hours, unseen.
     The office now marks itself signed out, starts nobody, pushes once, and resumes when the token is back."""

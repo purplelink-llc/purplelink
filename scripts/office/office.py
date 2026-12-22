@@ -105,6 +105,27 @@ UPLOADS_PER_DAY = 200
 IMAGE_NAME = re.compile(r"\d{8}-\d{6}-[0-9a-f]{8}\.(png|jpg|gif|webp)")
 
 
+# Scripts that post, upload, mail or submit. The exact entries in DENY name most of them by one spelling only, and a deny
+# rule matches the command as typed: `./scripts/x.py`, `python3 ./scripts/x.py`, `python3 -u scripts/x.py` or an absolute
+# path got past them (2026-12-21). _spellings() closes the other ways to name the same file.
+OUTWARD_PY = ("social.py", "social/poster.py", "post_daily.py", "post_meta.py", "howto-publish.py", "yt-upload.py",
+              "yt-api-upload.py", "yt-schedule-upload.py", "yt-visibility.py", "yt-thumbnail.py", "yt-describe.py",
+              "yt-abtest.py", "outreach.py", "photo-pitch.py", "send-pitches.py", "undershelf_list.py", "reddit-post.py",
+              "linkedin_post.py", "linkedin_share.py", "123rf-submit-drafts.py", "123rf-web-upload.py",
+              "adobe-upload.py", "alamy-upload.py", "faa-upload.py", "getty-upload.py", "getty-submit.py",
+              "getty-submit-serial.py", "pixsy-upload.py", "stock-ftp-upload.py")
+OUTWARD_SH = ("yt-abtest-weekly.sh", "outreach-weekly.sh", "run_linkedin.sh", "run_social.sh", "run_social_daily.sh")
+OUTWARD_MOD = ("backend.socialpost", "backend.digest.mailer", "backend.monthly_guide.mailer",
+               "backend.research_digest.mailer", "http.server")
+
+
+def _spellings(name, runners):
+    """DENY globs for one script: run directly, or through an interpreter, by any path. The name must follow a space or
+    a slash, so test_<name> is not caught, and reading the file (cat, grep, git diff) is not a run."""
+    return [f"Bash({start}{name}*)" for start in ("./", "./*/", "scripts/", "backend/scripts/", "video/*/", "/*/", "~/*/",
+                                                 '"*/', "'*/", *(f"{r}* {q}" for r in runners for q in ("", "*/")))]
+
+
 DENY = [
     "Bash(git push origin main:*)", "Bash(git push -f:*)", "Bash(git push --force:*)",
     "Bash(netlify api:*)", "Bash(rm -rf:*)", "Bash(sudo:*)",
@@ -138,6 +159,14 @@ DENY = [
                                   "issue comment", "issue close", "issue edit", "pr close", "pr edit", "pr ready",
                                   "pr review", "pr reopen")),
     *(f"Bash(rm {f}~/.purplelink/{d}/PAUSE:*)" for f in ("", "-f ") for d in ("office", "social")),
+    # the same commands in any other spelling
+    *(e for n in OUTWARD_PY for e in _spellings(n, ("python", "/*/python", "uv run"))),
+    *(e for n in OUTWARD_SH for e in _spellings(n, ("sh", "bash", "zsh", "/bin/"))),
+    *(f"Bash({r}* -m{sp}{m}*)" for m in OUTWARD_MOD for r in ("python", "/*/python", "uv run") for sp in (" ", "")),
+    *(f"Bash(*approval_queue.py{q} {sub}*)" for q in ("", '"', "'") for sub in ("approve", "done", "reject")),
+    "Bash(git -* push*)", "Bash(gh -* api *)",
+    *(f"Bash(gh {f} {v}*)" for f in ("-* pr", "pr -*") for v in (
+        "create", "merge", "comment", "close", "edit", "ready", "review", "reopen")),
 ]
 
 # The only DENY entries grants.json may lift for one role ("unblock": [...]); Ben's yes in chat, 2026-12-15 (Dana:

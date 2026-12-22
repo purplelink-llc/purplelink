@@ -275,7 +275,7 @@ Ben asked for workers that run on their own for routine work. The office now ans
   - read-only git subcommands such as `ls-tree`, `cat-file`, `rev-list`, `describe` and `reflog`;
   - the repo test scripts `scripts/test.sh`, `scripts/test-isolated.sh` and `scripts/check-life-diff.sh`.
 - When a run is denied a tool, `autopilot.auto_perm` decides:
-  - **always** (added to the role): repo scripts run in a worktree or the role's folder, known dev tools (Godot, TinyTeX, xcodebuild, pytest…), read-only git and harmless local commands. For an env-prefixed command, the grant names the command too, for example `Bash(RUBBLEFRONT_CUT=1 bash scripts/cut.sh:*)`, never the variable alone.
+  - **always** (added to the role): repo scripts run in a worktree or the role's folder, known dev tools (Godot, TinyTeX, xcodebuild, pytest…), read-only git and harmless local commands. `git branch`, `git remote` and `git config` can also change things, so their reading forms are **once** and every other form is **ask**; `env <command>` is **ask**, because a grant on `env` would cover any command. For an env-prefixed command, the grant names the command too, for example `Bash(RUBBLEFRONT_CUT=1 bash scripts/cut.sh:*)`, never the variable alone.
   - **once** (this task only): other narrow local commands that pass `grant_check`.
   - **deny**: the never-list (push, PR create/merge, curl, netlify, sudo, rm -rf, launchctl changes, PAUSE, social, mail, uploads, queue approve), plus anything whose grant would be refused.
   - **ask** (stays on the page for Ben): outward, destructive, money or account words; wide patterns (`Bash`, wildcards, a bare `git`/`python3`/`node`…, `bash -c`); environment values with spaces or quotes; absolute paths outside `_worktrees` and the role's folder.
@@ -405,6 +405,10 @@ each outward script (social posting, mail senders, YouTube and other uploaders, 
 `butler`), the queue's approve/done/reject by either path, `osascript`, `npx`, `npm publish`, `open`, `git -C`,
 `python3 -m http.server`, `wget`, `ssh`, `scp`, `security`, the other outward `gh` verbs and removing a PAUSE file;
 `--disallowedTools` wins over any grant. A test checks that every `NEVER` category has a matching `DENY` entry.
+An outward script is denied by name in every ordinary spelling (`python3 scripts/x.py`, `./scripts/x.py`, an absolute or
+quoted path, `python3 -m`), from the lists `OUTWARD_PY`, `OUTWARD_SH` and `OUTWARD_MOD` in `office.py`. **A new script
+that posts, mails, uploads or submits must be added there.** A list of names cannot stop code written on the spot
+(`python3 -c ...`): the rules in `OFFICE_RULES` and the scripts' own approval checks cover that.
 Grants the deny list overrides (2026-12-19): `--disallowedTools` wins over any grant, so allowing `Bash(git -C ...)`
 or `Bash(open ...)` on the page used to be accepted and then do nothing (Ada's `git -C ... worktree add`, Ziggy's
 `git -C ... add` and Quinn's `open -g -n ...ModernTex.app` stayed refused). The office now says so instead:

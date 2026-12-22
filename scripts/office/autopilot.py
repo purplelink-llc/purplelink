@@ -754,10 +754,18 @@ def _bash_prefix(p):
     return m.group(1).strip() if m else None
 
 
+ENV_PREFIX = re.compile(r"""^(?:(?:/usr/bin/)?env\s+)?(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|[^\s"'])*\s+)*""")
+
+
 def _under(prefix, deny_prefix):
-    """True when `prefix` is the denied command or goes on from it at a word boundary ("git -C" covers
+    """True when `prefix` is the denied command, matches its glob, or goes on from it at a word boundary ("git -C" covers
     'git -C /x worktree add', "open" covers 'open -g -n App.app' but not 'openssl')."""
-    return bool(prefix) and bool(deny_prefix) and (prefix == deny_prefix or prefix.startswith(deny_prefix + " "))
+    if not prefix or not deny_prefix:
+        return False
+    if "*" in deny_prefix:                             # a glob entry, matched on the whole command as the CLI does
+        rx = ".*".join(re.escape(x) for x in deny_prefix.split("*"))
+        return any(re.fullmatch(rx, x, re.S) for x in (prefix, ENV_PREFIX.sub("", prefix, count=1)))
+    return prefix == deny_prefix or prefix.startswith(deny_prefix + " ")
 
 
 def deny_for_pattern(pattern, deny):
@@ -782,13 +790,21 @@ def deny_for_command(command, deny):
 
 # Every worker gets these on top of its role's tools: local, read-only or repo test commands that kept raising hands.
 ROUTINE_TOOLS = ["Bash(ps:*)", "Bash(set:*)", "Bash(for:*)", "Bash(mkdir:*)", "EnterWorktree",
-                 *(f"Bash(git {s}:*)" for s in ("ls-tree", "cat-file", "rev-list", "describe", "shortlog", "reflog",
+                 *(f"Bash(git {s}:*)" for s in ("ls-tree", "cat-file", "rev-list", "describe", "shortlog",
                                                  "for-each-ref", "name-rev", "count-objects", "check-ignore")),
                  *(f"Bash({pre}{s}:*)" for pre in ("", "./", "bash ", "sh ")
                    for s in ("scripts/test.sh", "scripts/test-isolated.sh", "scripts/check-life-diff.sh"))]
-GIT_READ = {"ls-tree", "cat-file", "rev-list", "describe", "shortlog", "reflog", "for-each-ref", "name-rev",
+GIT_READ = {"ls-tree", "cat-file", "rev-list", "describe", "shortlog", "for-each-ref", "name-rev",
             "count-objects", "check-ignore", "status", "log", "show", "diff", "blame", "grep", "ls-files", "rev-parse",
-            "merge-base", "branch", "remote", "config"}
+            "merge-base"}
+# These read or write depending on their arguments (`git config alias.x '!cmd'` even runs a shell command later), so a
+# standing grant for the subcommand is never the office's to give: a reading call is allowed for the run, the rest ask.
+GIT_MIXED = {
+    "config": lambda a: bool(a) and (a[0] in ("get", "list", "--list", "-l") or a[0].startswith("--get")),
+    "branch": lambda a: all(x in ("-a", "-r", "-v", "-vv", "--all", "--remotes", "--list", "--show-current") for x in a),
+    "remote": lambda a: not a or a[0] in ("-v", "--verbose", "show", "get-url"),
+    "reflog": lambda a: not a or a[0] == "show" or (a[0].startswith("-") and "expire" not in a),
+}
 # Words that make a request outward, destructive or about money or accounts: never decided by the office.
 OUTWARD = re.compile(r"\b(post|publish|send|upload|tweet|deploy|release|submit|webhook|stripe|checkout|pay|payment|"
                      r"purchase|order|sign-?up|login|log-?in|oauth|token|secret|password|keychain|delete|drop|kill|"
@@ -869,6 +885,8 @@ def auto_perm(pattern, command, roots, kit=(), repos=()):
                 return "ask", f"git in {clip(rest[k + 1], 60)}, not a known checkout: Ben decides", p
             k += 2
         args = [first] + rest[k:]
+    if first == "env":
+        return "ask", "env runs whatever it is given: Ben decides", p
     if first in WIDE_CMDS and (len(args) < 2 or args[1].startswith("-")) and first not in ("bash", "sh"):
         return "ask", f"every {first} command: Ben decides", p
     if first in ("bash", "sh") and len(rest) > 1:
@@ -886,6 +904,10 @@ def auto_perm(pattern, command, roots, kit=(), repos=()):
         return "deny", grant_check(grant)[2], grant
     if first == "git" and sub in GIT_READ:
         return "always", f"read-only git ({sub})", grant
+    if first == "git" and sub in GIT_MIXED:
+        if GIT_MIXED[sub](args[2:]):
+            return "once", f"git {sub}, reading only", grant
+        return "ask", f"git {sub} can change the repository or its settings: Ben decides", p
     if first == "git" and sub == "worktree" and len(args) > 2 and args[2] in ("add", "list"):
         return "always", f"git worktree {args[2]} (new worktrees go under _worktrees)", grant
     if ro_mount:
@@ -899,7 +921,7 @@ def auto_perm(pattern, command, roots, kit=(), repos=()):
     if DEV_BINARY.match(first):
         return "always", f"a known dev tool ({clip(first.rsplit('/', 1)[-1], 40)})", grant
     if first in ("ps", "mkdir", "set", "for", "ls", "cat", "pgrep", "lsof", "top", "uptime", "df", "sw_vers",
-                 "uname", "whoami", "id", "env", "printenv", "true", "false", "sleep", "seq", "printf", "tee", "xxd",
+                 "uname", "whoami", "id", "printenv", "true", "false", "sleep", "seq", "printf", "tee", "xxd",
                  "hexdump", "od", "plutil", "mdls", "sips", "ffprobe", "identify", "pdfinfo", "pdftotext"):
         return "always", f"a local read-only or harmless command ({first})", grant
     return "once", "local and narrow, but not a known routine command", grant
