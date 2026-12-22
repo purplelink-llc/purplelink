@@ -73,7 +73,9 @@ Citation Gap page itself) before deciding.
 - `site/buddy-chat/loader.js` (about 1.1 KB gzipped) is added by a `with_chat()` step in `apply_layout.py`, driven by
   `chat_page()` and its `CHAT_EXCLUDED_DIRS` (the pages in Boundaries), with an idempotency guard so `--check` stays
   stable. It adds `chat.css` itself and draws the launcher once that has loaded, so the stylesheet never holds up a
-  page (a `<link>` in `<head>` would block rendering and revalidate on every view). It draws only the launcher: a 56 px round button, bottom right, 20 px from the edges, with Buddy's face. After
+  page (a `<link>` in `<head>` would block rendering and revalidate on every view). It draws only the launcher: a button bottom right, 20 px from the edge, with the face and, since 2026-12-22, words
+  ("Ask Buddy (AI)"; an app's own page names the app on a wide screen; other languages get "Buddy (AI)"; on a phone
+  the words go once the reader scrolls)s, with Buddy's face. After
   `DOMContentLoaded` it moves up when `body.has-sticky-cta` is set.
 - The rest (`chat.js`, `chat.css`, the Buddy SVG, sounds) loads on first click.
 - **Kill switch, runtime:** `chat.js` calls `GET /buddy/status` on open; the server reads a flag in a `modal.Dict`

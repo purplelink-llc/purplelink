@@ -38,6 +38,20 @@
     "</svg>";
   window.__buddyFace = FACE;
 
+  // Words on the button (2026-12-22): a face alone does not say what it opens. An app's own page names the app; pages
+  // in other languages get the short form, since only the English is written.
+  var APPS = {
+    "moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
+    "tapefolio": "Tapefolio", "panely": "Panely", "summonly": "Summonly", "lenscrib": "Lenscrib", "nee": "Née",
+    "modernpaper": "ModernPaper", "suite": "the Mac Suite"
+  };
+  function words() {
+    if (!/^en\b/i.test(document.documentElement.lang || "en")) return "Buddy (AI)";
+    if (window.matchMedia && window.matchMedia("(max-width: 760px)").matches) return "Ask Buddy (AI)"; // room for one line
+    var m = /^\/([a-z-]+)\/(?:index\.html)?$/.exec(location.pathname);
+    return m && APPS.hasOwnProperty(m[1]) ? "Ask about " + APPS[m[1]] + " (AI)" : "Ask Buddy (AI)";
+  }
+
   function start() {
     var css = document.createElement("link");
     css.rel = "stylesheet";
@@ -60,7 +74,7 @@
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "bc-launcher";
-    btn.setAttribute("aria-label", "Open chat with Buddy");
+    btn.setAttribute("aria-label", "Ask Buddy (AI)");
     btn.setAttribute("aria-haspopup", "dialog");
     btn.innerHTML = FACE;
     if (document.body.classList.contains("has-sticky-cta")) btn.classList.add("bc-above-cta");
@@ -80,6 +94,19 @@
         }, { threshold: 0.25 });
         avoid.forEach(function (n) { io.observe(n); });
       }
+    } catch (e) {}
+
+    // The words, and the same words as the accessible name. On a phone they would cover the text being read, so once
+    // the reader scrolls only the face stays (chat.css). Any error here leaves the face, which still opens the chat.
+    try {
+      var label = document.createElement("span");
+      label.className = "bc-words";
+      label.textContent = words();
+      btn.appendChild(label);
+      btn.setAttribute("aria-label", label.textContent);
+      var onScroll = function () { btn.classList.toggle("bc-scrolled", window.scrollY > 240); };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
     } catch (e) {}
 
     var loading = false;
