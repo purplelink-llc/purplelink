@@ -240,8 +240,8 @@
     bar.className = "consent-bar";
     bar.setAttribute("role", "region");
     bar.setAttribute("aria-label", "Cookie choice");
-    bar.innerHTML = '<p class="consent-text">I would like to set one cookie. It holds a random number and nothing else, and it lets me see which pages lead to a download or a purchase. ' +
-      'Allow it or decline, and the site works the same. <a href="/privacy/#cookies">What it holds and how long</a></p>' +
+    bar.innerHTML = '<p class="consent-text">I would like to set one cookie, a random number that shows me which pages lead to a download or a purchase. ' +
+      '<a href="/privacy/#cookies">What it holds and how long</a></p>' +
       '<div class="consent-actions"><button type="button" class="btn btn-secondary" data-consent="allow">Allow</button>' +
       '<button type="button" class="btn btn-secondary" data-consent="decline">Decline</button></div>';
     bar.addEventListener("click", function (e) {

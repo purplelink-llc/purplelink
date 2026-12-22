@@ -78,22 +78,6 @@ const DEFAULT_ORIGIN = "https://purplelink.llc";
 // same Stripe Checkout Session instead of creating a duplicate one.
 const IDEMPOTENCY_WINDOW_MS = 5 * 60 * 1000;
 
-// "How did you first hear about us?" answers. Values are stored, labels shown.
-// Stripe allows only letters and digits in a dropdown value. Answers are counted by value, so never rename or
-// reuse one; add new ones (YouTube and MacUpdate came 2026-10-27: MacUpdate mirrors the DMG, so analytics miss it).
-const HEARD_OPTIONS = [
-  ["Search engine", "search"],
-  ["AI assistant (ChatGPT and others)", "ai"],
-  ["Reddit", "reddit"],
-  ["YouTube", "youtube"],
-  ["MacUpdate", "macupdate"],
-  ["A directory or app list", "directory"],
-  ["An email from Purplelink", "email"],
-  ["A friend or colleague", "friend"],
-  ["A university or library page", "library"],
-  ["Other", "other"],
-];
-
 // ModernTex also asked "Which best describes you?" and "Your main field?" from 2026-10-13 to 2026-12-02. Nothing read the
 // answers, and the extra dropdowns sat above the card form on the product with the most abandoned checkouts, so they
 // were removed (the answers given stay in Stripe). Only the optional "heard" question remains.
@@ -629,21 +613,6 @@ export default async function handler(request) {
   // rejects the param outright if it's present there.
   if (mode === "payment") {
     params.customer_creation = "if_required";
-  }
-  // One optional question at checkout, so an order says how the buyer first
-  // heard of us even when the browser record only says "from:trial" or nothing.
-  // One-time purchases only (not photo licences); sales.mjs reads the answer
-  // code back from the session. Stripe allows up to three fields per session.
-  if (mode === "payment" && !photo) {
-    params["custom_fields[0][key]"] = "heard";
-    params["custom_fields[0][label][type]"] = "custom";
-    params["custom_fields[0][label][custom]"] = "How did you first hear about us?";
-    params["custom_fields[0][type]"] = "dropdown";
-    params["custom_fields[0][optional]"] = "true";
-    HEARD_OPTIONS.forEach(([label, value], i) => {
-      params[`custom_fields[0][dropdown][options][${i}][label]`] = label;
-      params[`custom_fields[0][dropdown][options][${i}][value]`] = value;
-    });
   }
   params["custom_text[submit][message]"] = [REFUND_TEXT[product], TAX_TEXT].filter(Boolean).join(" ");
   // Newsletter notice under the Pay button (netlify/lib/newsletter.mjs adds paying buyers outside the EU, EEA, UK

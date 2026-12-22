@@ -85,7 +85,7 @@ test("app_source keeps only a short lowercase tag; trial_day and app_source are 
   assert.equal(p.get("metadata[app_source]"), null);
 });
 
-// ---- checkout: the one optional question --------------------------------------------------------------
+// ---- checkout: no questions on the payment page --------------------------------------------------------------
 function fields(p) {
   const out = [];
   for (let i = 0; p.get(`custom_fields[${i}][key]`); i++) {
@@ -98,31 +98,10 @@ function fields(p) {
   return out;
 }
 
-test("ModernTex checkout asks only the optional heard question (role and field removed 2026-12-02)", async () => {
-  const f = fields(await createSession({ product: "moderntex" }));
-  assert.deepEqual(f.map((x) => x.key), ["heard"]);
-  for (const x of f) {
-    assert.equal(x.optional, "true");
-    assert.equal(x.type, "dropdown");
-    assert.ok(x.label.length <= 50, `label ${x.label}`);
-    assert.ok(x.opts.length >= 2 && x.opts.length <= 200);
-    for (const o of x.opts) {
-      assert.ok(o.label.length <= 100 && o.value.length <= 100);
-      assert.match(o.value, /^[a-z0-9]+$/);
-    }
-    assert.equal(new Set(x.opts.map((o) => o.value)).size, x.opts.length);
-  }
-  const by = Object.fromEntries(f.map((x) => [x.key, x]));
-  // answer values are counted over time: the original eight stay, YouTube and MacUpdate were added 2026-10-27
-  assert.deepEqual(by.heard.opts.map((o) => o.value),
-    ["search", "ai", "reddit", "youtube", "macupdate", "directory", "email", "friend", "library", "other"]);
-});
-
-test("no product asks role or field", async () => {
+test("no checkout asks a question on Stripe's page (the heard question moved to the thank-you page 2026-12-21)", async () => {
   for (const product of ["moderntex", "keyfeel", "outbound-veil", "app-suite", "moderntex-seats", "paper-review-standard", "sheet-submission"]) {
     const body = product === "moderntex-seats" ? { product, seats: 5 } : { product };
-    const f = fields(await createSession(body));
-    assert.ok(!f.some((x) => x.key === "role" || x.key === "field"), product);
+    assert.deepEqual(fields(await createSession(body)), [], product);
   }
 });
 

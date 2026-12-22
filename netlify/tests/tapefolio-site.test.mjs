@@ -89,7 +89,7 @@ test("LAUNCHED: launch.js ships live with valid facts, and the static page alrea
     assert.doesNotMatch(tag, /aria-disabled/);
   }
   assert.doesNotMatch(html, /<button\b[^>]*id="checkout-btn"[^>]*\sdisabled/);
-  assert.match(html, /id="checkout-btn" data-product="tapefolio"[^>]*>Buy Tapefolio<\/button>/);
+  assert.match(html, /id="checkout-btn" data-product="tapefolio"[^>]*>Buy Tapefolio, \$29\.99<\/button>/);
   assert.doesNotMatch(html, /Not released yet|opens at release|are listed here when|data-tf-pre-only/);
   assert.doesNotMatch(html, /data-tf-live-only hidden/);
   assert.match(html, /<span data-tf-facts>Version 1\.7\.1, released December 13, 2026\. 44 MB disk image\.<\/span>/);
