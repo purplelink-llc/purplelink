@@ -53,8 +53,12 @@ if args[0] == "-p" and args[1].startswith("You are the judge"):    # a best-of-N
     sys.exit(0)
 if args[0] == "-p" and not args[1].startswith("--"):      # the manager's one-shot review
     open(os.environ.get("FAKE_MGR_LOG", "/dev/null"), "a").write(json.dumps(args) + "\n")
-    out({"type": "result", "subtype": "success", "is_error": False, "session_id": sid,
-         "result": os.environ.get("FAKE_VERDICT", "Looks fine.\nVERDICT: ship\nTITLE: Fix the thing\nBODY: Did it.")})
+    if os.environ.get("FAKE_MGR_SH"):                     # something happens while the review runs
+        os.system(os.environ["FAKE_MGR_SH"])
+    if os.environ.get("FAKE_MGR_NORESULT"):               # the run dies before its result
+        sys.exit(1)
+    out({"type": "result", "subtype": "success", "is_error": bool(os.environ.get("FAKE_MGR_ERR")), "session_id": sid,
+         "num_turns": 1, "result": os.environ.get("FAKE_MGR_ERR") or os.environ.get("FAKE_VERDICT", "Looks fine.\nVERDICT: ship\nTITLE: Fix the thing\nBODY: Did it.")})
     sys.exit(0)
 for line in sys.stdin:
     msg = json.loads(line)["message"]["content"]
@@ -1106,7 +1110,7 @@ class TriggerTests(GhBase):
             ap.fetch_page = orig
 
 
-class ManagerTests(GhBase):
+class ManagerBase(GhBase):
     def setUp(self):
         super().setUp()
         root = TMP / f"mgr-{self._testMethodName}"
@@ -1141,6 +1145,12 @@ class ManagerTests(GhBase):
                                                                                       "pushing"), 15))
         return self.o.jobs[0]
 
+    def mgr_runs(self):
+        log = TMP / f"mgr-{self._testMethodName}" / "mgr.log"
+        return len(log.read_text().splitlines()) if log.exists() else 0
+
+
+class ManagerTests(ManagerBase):
     def test_review_push_pr_then_merge_when_green(self):
         self.commit("b.txt")
         j = self.run_to_review_end()
@@ -1278,10 +1288,6 @@ class ManagerTests(GhBase):
         probs, _ = ap.prepush_problems(self.wt, "office/beta/fix", "beta", self.o.cfg, office.WORKTREES)
         self.assertTrue(any("worktree is on" in p for p in probs))
 
-    def mgr_runs(self):
-        log = TMP / f"mgr-{self._testMethodName}" / "mgr.log"
-        return len(log.read_text().splitlines()) if log.exists() else 0
-
     def report_again(self, n):
         self.o.assign("alpha", "BRANCHWORK again")
         self.assertTrue(wait(lambda: len(self.o.done) >= n and not self.o.workers["alpha"].running, 15))
@@ -1321,7 +1327,8 @@ class ManagerTests(GhBase):
     def test_a_failed_push_is_retried_on_the_next_report(self):
         self.commit("b.txt")
         j = {"id": "j1", "worktree": str(self.wt), "branch": "office/alpha/fix", "role": "alpha", "state": "push",
-             "done_id": None, "title": "Fix the thing", "body": "Body.", "origin": "ben"}
+             "done_id": None, "title": "Fix the thing", "body": "Body.", "origin": "ben",
+             "review_head": git(self.wt, "rev-parse", "HEAD")}
         git(self.wt, "remote", "set-url", "origin", str(TMP / "no-such-remote.git"))
         self.o.jobs.append(j)
         self.o._ship(j)
@@ -1340,6 +1347,155 @@ class ManagerTests(GhBase):
         j.update(state="review", origin="backlog")                    # a self-started branch waits for the gate
         self.o.schedule()
         self.assertEqual(j["state"], "review")
+
+
+class ManagerRaceTests(ManagerBase):
+    """What happens around a review and a push: late commits, a reject mid-way, dead runs, hung git or gh calls."""
+
+    GREEN = [{"name": "t", "status": "COMPLETED", "conclusion": "SUCCESS"}]
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(setattr, ap, "run", ap.run)
+        for k in ("FAKE_MGR_SH", "FAKE_MGR_ERR", "FAKE_MGR_NORESULT"):
+            self.addCleanup(os.environ.pop, k, None)
+
+    def during(self, want, act):
+        """Run act once, just after the command whose arguments contain `want`."""
+        real, left = ap.run, [act]
+
+        def run(cmd, *a, **k):
+            r = real(cmd, *a, **k)
+            if all(w in cmd for w in want) and left:
+                left.pop()()
+            return r
+        ap.run = run
+
+    def view(self, j, **kw):
+        (self.gh / "view.json").write_text(json.dumps(dict({"number": 77, "state": "OPEN", "headRefOid": j["sha"],
+                                                            "mergeable": "MERGEABLE",
+                                                            "statusCheckRollup": self.GREEN}, **kw)))
+
+    def gh_did(self, what):
+        return [c for c in self.calls() if c[:2] == ["pr", what]]
+
+    def test_a_commit_made_during_the_review_is_reviewed_before_it_ships(self):
+        self.commit("b.txt")
+        flag = TMP / f"mgr-{self._testMethodName}" / "late"
+        os.environ["FAKE_MGR_SH"] = (f"test -e '{flag}' || (touch '{flag}'; cd '{self.wt}' && echo late > late.txt && "
+                                     "git add late.txt && git commit -qm 'Late change')")
+        j = self.run_to_review_end()
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15), j["why"])
+        self.assertEqual(j["sha"], git(self.wt, "rev-parse", "HEAD"))
+        self.assertEqual(self.mgr_runs(), 2)                  # the late commit had its own review
+
+    def test_a_commit_made_while_a_passed_job_waits_is_not_pushed_unreviewed(self):
+        self.commit("b.txt")
+        pause = self.o.home / "PAUSE"
+        os.environ["FAKE_MGR_SH"] = f"touch '{pause}'"        # paused during the review: the push waits
+        self.o.assign("alpha", "BRANCHWORK please")
+        self.assertTrue(wait(lambda: self.o.jobs and self.o.jobs[0]["state"] == "push", 15))
+        os.environ.pop("FAKE_MGR_SH")
+        j = self.o.jobs[0]
+        self.commit("late.txt", "Late change")
+        pause.unlink()
+        self.o.poll_prs()
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15), j["why"])
+        self.assertEqual(self.mgr_runs(), 2)
+
+    def test_a_reject_during_the_push_closes_the_new_pr(self):
+        self.commit("b.txt")
+        self.during(["pr", "create"], lambda: self.o.done_action("reject", self.o.done[0]["id"]))
+        self.o.assign("alpha", "BRANCHWORK please")
+        self.assertTrue(wait(lambda: self.gh_did("create"), 15))
+        self.assertTrue(wait(lambda: self.gh_did("close"), 5))
+        j = self.o.jobs[0]
+        self.assertEqual(j["state"], "cancelled")
+        j["sha"] = git(self.wt, "rev-parse", "HEAD")
+        self.view(j)
+        self.o.poll_prs()
+        self.assertEqual(self.gh_did("merge"), [])
+
+    def test_a_reject_before_the_push_publishes_nothing(self):
+        self.commit("b.txt")
+        real = ap.prepush_problems
+        self.addCleanup(setattr, ap, "prepush_problems", real)
+
+        def checks(*a, **k):
+            r = real(*a, **k)
+            self.o.done_action("reject", self.o.done[0]["id"])
+            return r
+        ap.prepush_problems = checks
+        self.o.assign("alpha", "BRANCHWORK please")
+        self.assertTrue(wait(lambda: self.o.jobs and self.o.jobs[0]["state"] == "cancelled", 15))
+        time.sleep(1)
+        self.assertEqual(self.o.jobs[0]["state"], "cancelled")
+        self.assertNotIn("office/alpha/fix", git(self.origin, "branch", "--list"))
+
+    def test_a_reject_while_the_checks_are_read_stops_the_merge(self):
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        self.view(j)
+        self.during(["pr", "view"], lambda: self.o.done_action("reject", self.o.done[0]["id"]))
+        self.o.poll_prs()
+        self.assertEqual(self.gh_did("merge"), [])
+        self.assertEqual(j["state"], "cancelled")
+
+    def test_rejecting_a_blocked_pr_closes_it(self):
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        self.view(j, mergeable="CONFLICTING", statusCheckRollup=[])
+        self.o.poll_prs()
+        self.assertEqual(j["state"], "blocked")
+        self.o.done_action("reject", self.o.done[0]["id"])
+        self.assertTrue(wait(lambda: self.gh_did("close"), 5))
+
+    def test_a_review_that_keeps_dying_waits_and_then_stops(self):
+        self.commit("b.txt")
+        os.environ["FAKE_MGR_NORESULT"] = "1"
+        self.o.assign("alpha", "BRANCHWORK please")
+        self.assertTrue(wait(lambda: self.mgr_runs() >= 1, 15))
+        time.sleep(1.5)
+        self.assertEqual(self.mgr_runs(), 1)                  # not again at once
+        j = self.o.jobs[0]
+        self.assertEqual(j["state"], "review")
+        for n in (2, 3):
+            j["retry_t"] = 0
+            self.o.schedule()
+            self.assertTrue(wait(lambda: self.mgr_runs() == n and self.o.manager_proc is None, 15))
+        self.assertEqual(j["state"], "blocked")
+        self.assertIn("without a verdict", j["why"])
+
+    def test_a_review_the_plan_refused_is_not_a_no(self):
+        self.commit("b.txt")
+        os.environ["FAKE_MGR_ERR"] = "Claude AI usage limit reached|1797300000"
+        self.o.assign("alpha", "BRANCHWORK please")
+        self.assertTrue(wait(lambda: self.mgr_runs() >= 1 and self.o.manager_proc is None, 15))
+        self.assertTrue(wait(lambda: self.o.out_of_usage, 5))
+        self.assertEqual(self.o.jobs[0]["state"], "review")
+        self.assertEqual(self.mgr_runs(), 1)
+
+    def test_a_push_that_hangs_ends_blocked_not_stuck(self):
+        self.commit("b.txt")
+
+        def boom():
+            raise subprocess.TimeoutExpired("gh", 60)
+        self.during(["pr", "list"], boom)
+        j = self.run_to_review_end()
+        self.assertEqual((j["state"], j["blocked_head"]), ("blocked", ""))     # the next report tries again
+
+    def test_one_unreadable_pr_does_not_stop_the_others(self):
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        self.view(j)
+        self.o.jobs.insert(0, {"id": "bad", "role": "alpha", "branch": "office/alpha/x", "worktree": str(self.wt),
+                               "state": "pr_open", "why": "", "origin": "ben", "done_id": None, "pr_url": "BADPR"})
+
+        def boom():
+            raise subprocess.TimeoutExpired("gh", 60)
+        self.during(["BADPR"], boom)
+        self.o.poll_prs()
+        self.assertEqual(j["state"], "merged")
 
 
 class PermissionTests(Base):
@@ -2356,6 +2512,33 @@ class HourlyDigestTests(Base):
         got = hourly.read(o.home)
         self.assertEqual([h["key"] for h in got], [prev, three])        # newest first
         self.assertEqual([h["key"] for h in hourly.read(o.home, since=three)], [prev])
+
+    def test_tick_gets_past_the_hour_that_comes_twice(self):
+        tz, real_now, real_key = os.environ.get("TZ"), office.now, hourly.hour_key
+
+        def restore():
+            os.environ.pop("TZ", None) if tz is None else os.environ.update(TZ=tz)
+            time.tzset()
+            office.now, hourly.hour_key = real_now, real_key
+        self.addCleanup(restore)
+        os.environ["TZ"] = "America/New_York"
+        time.tzset()
+        first = 1825563600                                      # 2027-11-07 01:00 EDT; 01:00 EST is an hour later
+        self.assertEqual([hourly.hour_key(first), hourly.hour_key(first + 3600)], ["2027-11-07T01"] * 2)
+        calls = [0]
+
+        def key(t):
+            calls[0] += 1
+            if calls[0] > 500:
+                raise AssertionError("hourly_tick never reaches the current hour")
+            return real_key(t)
+        hourly.hour_key, office.now = key, lambda: first + 2 * 3600 + 300
+        self.o.hourly_last = "2027-11-07T00"
+        with open(self.o.log_path, "a") as f:
+            for t in (first + 60, first + 3660):                 # one in each 1 a.m. hour
+                f.write(json.dumps({"ev": "start", "role": "alpha", "t": t}) + "\n")
+        self.assertEqual(self.o.hourly_tick(), ["2027-11-07T01"])
+        self.assertEqual(self.o.hourly_last, "2027-11-07T01")
 
     def test_prune_keeps_thirty_days_and_only_day_folders(self):
         r = hourly.root(self.o.home)
