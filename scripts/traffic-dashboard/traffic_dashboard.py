@@ -3628,6 +3628,18 @@ PRODUCT_LABELS = {
     "sheet-bundle": "Researcher sheet bundle", "sheet-other": "Spreadsheet (unmatched listing)",
     "photo-print": "Photo print (Etsy)", "shower-hanger": "Glass shower head holder (Etsy)", "live-scholar": "Live Citation Dashboard",
     "live-funding": "Live Funding Feed", "tracker-sheet": "GLP-1 tracker (sheet)",
+    "modernpaper": "ModernPaper", "moderntex-seats": "ModernTex license seats", "bundle-4": "Mac Suite bundle (4 or more)",
+    "kit-social": "Agent Posting Playbook", "journal-check": "Journal check",
+    "paper-review-annual": "Paper review (annual)", "publication-pack": "Publication Pack",
+    "response-draft": "Response letter draft", "prose-review": "Wording review",
+    "prose-review-long": "Wording review (long)", "lab-monthly": "Paper Review Lab (monthly)",
+    "lab-annual": "Paper Review Lab (annual)", "lab-plus-monthly": "Paper Review Lab Plus (monthly)",
+    "lab-plus-annual": "Paper Review Lab Plus (annual)", "photo-license-web": "Photo license (web)",
+    "photo-license-commercial": "Photo license (commercial)", "photo-license-extended": "Photo license (extended)",
+    "photo-calendar-iceland": "Iceland calendar", "photo-calendar-japan": "Japan calendar",
+    "photo-calendar-switzerland": "Switzerland calendar", "photo-calendar-european-cities": "European Cities calendar",
+    "photo-calendar-arizona-desert": "Arizona Desert calendar", "photo-calendar-hawaii": "Hawaii calendar",
+    "photo-calendar-best-of": "Best Of calendar", "photo-calendar-bundle": "Photo calendars, all seven",
 }
 
 
@@ -4246,6 +4258,7 @@ def manual_ads_block(data: dict, admob: dict | None = None) -> str:
 METRICS_DAYS = 28
 PRODUCT_GROUPS = [
     ("ModernTex", "var(--purple)"),
+    ("ModernPaper", "oklch(80% 0.11 0)"),
     ("Outbound Veil", "oklch(66% 0.2 300)"),
     ("Scholar Utility Belt Pro", "oklch(72% 0.13 150)"),
     ("Legroom", "oklch(72% 0.14 215)"),
@@ -4263,6 +4276,7 @@ PRODUCT_GROUPS = [
     ("Spreadsheets", "oklch(70% 0.12 280)"),
     ("Subscriptions", "oklch(76% 0.13 165)"),
     ("Photo prints (Etsy)", "oklch(74% 0.10 20)"),
+    ("Photo licenses & calendars", "oklch(80% 0.12 110)"),
     ("Shower head holder (Etsy)", "oklch(72% 0.09 200)"),
     ("MuscleOnGLP", "oklch(72% 0.15 35)"),
     ("GlobePin Pro", "var(--good)"),
@@ -4281,12 +4295,16 @@ def product_group(row: dict) -> str:
     product, site = row.get("product", ""), row.get("site", "")
     if product == "photo-print":
         return "Photo prints (Etsy)"
+    if product.startswith(("photo-license-", "photo-calendar-")):
+        return "Photo licenses & calendars"
     if product == "shower-hanger":
         return "Shower head holder (Etsy)"
     if site == "muscleonglp":
         return "MuscleOnGLP"
-    if product == "moderntex":
+    if product in ("moderntex", "moderntex-seats"):
         return "ModernTex"
+    if product == "modernpaper":
+        return "ModernPaper"
     if product == "outbound-veil":
         return "Outbound Veil"
     if product == "scholar-belt":
@@ -5587,7 +5605,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "ModernPaper", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "RubbleFront", "Other App Store apps", "Company"]
 
 
