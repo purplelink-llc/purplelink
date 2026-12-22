@@ -30,7 +30,7 @@ import os
 from latextools.papercheck import (
     _anthropic_message,
     _call_json_findings,
-    _string_overlap,
+    _title_overlap,
     _TRUNCATION_NOTE,
     DEFAULT_MODEL,
     PaperStructure,
@@ -284,7 +284,7 @@ async def _verify_gap_candidate(client, gap: dict) -> dict:
             params={
                 "query.bibliographic": hint[:200],
                 "rows": "1",
-                "select": "title,DOI,author,issued",
+                "select": "title,subtitle,DOI,author,issued",
                 "mailto": "ben@purplelink.llc",
             },
             headers={
@@ -301,8 +301,7 @@ async def _verify_gap_candidate(client, gap: dict) -> dict:
         if not items:
             return {**gap, "verification": {"status": "not_found"}}
         item = items[0]
-        found_title = (item.get("title") or [""])[0]
-        confidence = _string_overlap(hint.lower(), found_title.lower())
+        confidence, found_title = _title_overlap(hint, item)
         return {
             **gap,
             "verification": {

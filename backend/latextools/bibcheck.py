@@ -460,6 +460,22 @@ def title_similarity(a: str, b: str) -> float:
     ).ratio()
 
 
+def with_subtitle(title: str, subtitle: str = "") -> str:
+    """"title: subtitle", or the title alone when there is no subtitle or the title already holds it."""
+    subtitle = (subtitle or "").strip()
+    if not normalize_title(subtitle) or normalize_title(subtitle) in normalize_title(title):
+        return title
+    return f"{title.rstrip().rstrip(':')}: {subtitle}"
+
+
+def gives_own_subtitle(text: str, main_title: str) -> bool:
+    """*text* (a cited title or a whole reference) has *main_title* followed by a colon and more words."""
+    words = normalize_title(main_title).split()
+    if not words:
+        return False
+    return bool(re.search(r"(?<!\w)" + r"[\W_]+".join(map(re.escape, words)) + r"[^\w:]*:\W*\w", text, re.IGNORECASE))
+
+
 def match_title(cited: str, found: str, found_subtitle: str = "", *, cited_authors: str = "",
                 found_authors: list[str] | None = None) -> tuple[float, str, bool]:
     """Score a cited title against one database record: (score, the record's title as compared, main_title_only).
@@ -474,8 +490,8 @@ def match_title(cited: str, found: str, found_subtitle: str = "", *, cited_autho
     """
     score, title = title_similarity(cited, found), found
     subtitle = (found_subtitle or "").strip()
-    if subtitle and normalize_title(subtitle) not in normalize_title(found):
-        full = f"{found.rstrip().rstrip(':')}: {subtitle}"
+    full = with_subtitle(found, subtitle)
+    if full != found:
         full_score = title_similarity(cited, full)
         if full_score > score:
             score, title = full_score, full

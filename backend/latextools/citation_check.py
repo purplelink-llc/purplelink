@@ -22,10 +22,13 @@ from latextools.papercheck import crossref_get, s2_api_key, s2_keyed_get, s2_key
 from latextools.bibcheck import (
     THRESHOLD_OK,
     THRESHOLD_WARN,
+    gives_own_subtitle,
+    match_title,
     normalize_author_name,
     normalize_title,
     split_authors,
     title_similarity,
+    with_subtitle,
 )
 
 MAX_ENTRIES = 100
@@ -343,6 +346,7 @@ class Candidate:
     venue: str = ""
     retraction: dict | None = None
     score: float = 0.0
+    subtitle: str = ""     # Crossref's separate subtitle field
 
 
 def _crossref_author(a: dict) -> str:
@@ -362,6 +366,7 @@ def candidate_from_crossref(item: dict) -> Candidate:
         authors=[_safe(_crossref_author(a), 80) for a in (item.get("author") or []) if isinstance(a, dict)][:30],
         venue=_safe(ct[0] if ct else "", 200),
         retraction=retraction_status(item),
+        subtitle=_safe((item.get("subtitle") or [""])[0]),
     )
 
 
@@ -500,7 +505,7 @@ def _unavailable(status: int) -> bool:
 class Lookups:
     """Crossref + Semantic Scholar with bounded concurrency. One per tool call."""
 
-    SELECT = "title,DOI,author,issued,container-title,updated-by,update-to"
+    SELECT = "title,subtitle,DOI,author,issued,container-title,updated-by,update-to"
 
     def __init__(self, client) -> None:
         self.client = client
@@ -571,9 +576,30 @@ def _rank(ref: Reference, c: Candidate) -> tuple:
     return (round(c.score, 1), _year_ok(ref, c), not _is_notice(c), flagged, c.score)
 
 
+def _score(ref: Reference, c: Candidate) -> None:
+    """Set c.score, and c.title to the form of the record's title that was compared.
+
+    Crossref keeps many subtitles in their own field, so the real XGBoost paper scored 0.30 against the bare "XGBoost"
+    (2026-12-22). The title counts with its subtitle joined on or, when the reference gives no subtitle of its own,
+    without it. A record with no subtitle can still match on the main title when its authors match (match_title).
+    """
+    full = with_subtitle(c.title, c.subtitle)
+    score = title_score(ref, full)
+    if full != c.title:
+        if not gives_own_subtitle(ref.title if ref.from_bibtex else ref.raw, c.title):
+            bare = title_score(ref, c.title)
+            if bare > score:
+                score, full = bare, c.title
+    elif ref.title and score < THRESHOLD_OK:
+        main_score, _, main_only = match_title(ref.title, c.title, cited_authors=ref.authors, found_authors=c.authors)
+        if main_only:
+            score = round(main_score, 3)
+    c.score, c.title = score, full
+
+
 def _best(ref: Reference, cands: list[Candidate]) -> Candidate | None:
     for c in cands:
-        c.score = title_score(ref, c.title)
+        _score(ref, c)
     return max(cands, key=lambda c: _rank(ref, c)) if cands else None
 
 
@@ -592,8 +618,10 @@ async def check_reference(lk: Lookups, ref: Reference) -> dict:
     if ref.doi:
         state, cand = await lk.crossref_work(ref.doi)
         if state == "ok" and cand:
-            cand.score = title_score(ref, cand.title) if (ref.title or not ref.from_bibtex) else 1.0
-            if not ref.title and ref.from_bibtex:
+            if ref.title or not ref.from_bibtex:
+                _score(ref, cand)
+            else:
+                cand.score = 1.0
                 notes.append("The entry has a DOI but no title, so only the DOI was checked.")
             best = doi_cand = cand
             if cand.score < THRESHOLD_OK and ref.title:
