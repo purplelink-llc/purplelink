@@ -92,7 +92,7 @@
       "name": "Can I delete iOS files on my Mac?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes, if you no longer need them. Apple describes deleting a backup from Storage settings or from Manage Backups in the Finder, and warns that a deleted backup cannot be recovered."
+        "text": "Yes, if you no longer need them. Apple describes deleting a backup in Manage Backups in the Finder, and deleting files from a category in Storage settings. It warns that a deleted backup cannot be recovered."
       }
     },
     {
@@ -151,14 +151,14 @@
 
         <h2 id="what">What iOS files means</h2>
         <p>Choose Apple menu, System Settings, General, then Storage. One of the categories may be called iOS files. <a href="https://support.apple.com/guide/mac-help/change-storage-settings-mchl3d437fbc/mac" rel="noopener">Apple’s page on storage settings</a> describes it in one line: “iOS backups and firmware.” It says nothing more about the category.</p>
-        <p><a href="https://support.apple.com/en-us/108809" rel="noopener">Apple’s page on locating backups</a> puts the backups in <code>~/Library/Application Support/MobileSync/Backup/</code>. To look, choose Go, then Go to Folder in the Finder, and paste that path. Looking is safe. Do not rename or move the folders inside.</p>
+        <p><a href="https://support.apple.com/en-us/108809" rel="noopener">Apple’s page on locating backups</a> puts the backups in <code>~/Library/Application Support/MobileSync/Backup/</code>. To look, choose Go, then Go to Folder in the Finder, and paste that path.</p>
 
         <h2 id="which">Which backup is which, and which to keep</h2>
-        <p>Connect a device with a USB cable, select it in the Finder, open the General tab and click Manage Backups. Check three things for each backup.</p>
+        <p>Connect a device with a USB cable, select it in the Finder, open the General tab and click Manage Backups. <a href="https://support.apple.com/en-us/108353" rel="noopener">Apple’s page on encrypted backups</a> says to look for a lock next to the device name, and that you should also see the date and time the backup was made. So check three things.</p>
         <ul>
           <li><strong>The device name.</strong> It tells you which iPhone or iPad the backup came from.</li>
-          <li><strong>The date and time.</strong> This is when the backup was made.</li>
-          <li><strong>The lock icon.</strong> <a href="https://support.apple.com/en-us/108353" rel="noopener">Apple’s page on encrypted backups</a> says a lock next to the device name means the backup is encrypted.</li>
+          <li><strong>The date and time.</strong> Use it to tell an old backup from a recent one.</li>
+          <li><strong>The lock icon.</strong> A lock means the backup is encrypted.</li>
         </ul>
         <p>A reasonable rule is to keep the latest backup of every device you still use. Be careful with a backup of a phone you no longer own, because it may be the only copy of what was on that phone. If you cannot tell what a backup is, keep it until you can.</p>
 
@@ -185,7 +185,7 @@
         <p>If you have forgotten the password, Apple gives two options: use iCloud to back up and restore, or reset the backup password. After a reset you cannot use the previous encrypted backups, although you can make a new one with a new password. Think about that before you delete an older backup that you can still open.</p>
 
         <h2 id="stuck">When a backup will not delete</h2>
-        <p>Some people search for help with iOS files they cannot delete. I have not reproduced this, and the Apple pages I read give no reason for it. Apple’s storage page names Other Users, macOS and System Data as categories where you cannot select and delete files. iOS files is not on that list. These checks change nothing on their own:</p>
+        <p>Some people search for help with iOS files they cannot delete. I have not reproduced this, and the Apple pages I read give no reason for it. Apple’s storage page names Other Users, macOS and System Data as categories where you cannot select and delete files. iOS files is not on that list. Here is what I would check first:</p>
         <ul>
           <li>Click Show in Finder to see exactly which item you selected.</li>
           <li>If you tried Storage settings, look in Manage Backups, or the other way around.</li>
@@ -203,7 +203,7 @@
         <h3>What are iOS files on a Mac?</h3>
         <p>Apple’s storage page says the iOS files category contains iOS backups and firmware. Apple’s backup page places the backups in ~/Library/Application Support/MobileSync/Backup/.</p>
         <h3>Can I delete iOS files on my Mac?</h3>
-        <p>Yes, if you no longer need them. Apple describes deleting a backup from Storage settings or from Manage Backups in the Finder, and warns that a deleted backup cannot be recovered.</p>
+        <p>Yes, if you no longer need them. Apple describes deleting a backup in Manage Backups in the Finder, and deleting files from a category in Storage settings. It warns that a deleted backup cannot be recovered.</p>
         <h3>How do I keep a backup from being replaced?</h3>
         <p>Archive it. In Manage Backups, right-click the backup and choose Archive. Archiving keeps the backup, so it does not free space.</p>
         <h3>I forgot the password for an encrypted backup. What can I do?</h3>
