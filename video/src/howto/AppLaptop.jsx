@@ -52,7 +52,8 @@ const pathFor = (dur, v) => makeCameraPath(v ? [
 ] : [
   { t: 0, p: [4.6, 3.4, 7.8], q: [0, 0.9, 0] },
   { t: 1.8, p: [2.1, 1.95, 6.2], q: [0, 1.12, 0.1] },
-  { t: Math.max(2.5, dur), p: [-0.85, 1.8, 6.0], q: [0, 1.12, 0.1] },
+  // stops at x 1.5: further left, the laptop slides over the 760 px text column and covers the claim and the URL
+  { t: Math.max(2.5, dur), p: [1.5, 1.8, 6.0], q: [0, 1.12, 0.1] },
 ]);
 
 export function AppLaptop({ img, t, dur, v, width, height }) {

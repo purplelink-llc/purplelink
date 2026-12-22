@@ -223,7 +223,8 @@ def _read_pending(path: Path) -> list:
 
 def queue_abtest(video_id: str, slug: str, thumbs: list[Path], reason: str, today: dt.date, path: Path = ABTEST_PENDING):
     items = [i for i in _read_pending(path) if i.get("video_id") != video_id]
-    items.append({"video_id": video_id, "slug": slug, "thumbs": [str(t) for t in thumbs],
+    # resolve(): video/out is a symlink in a worktree that is removed after the run; keep the real HDD path
+    items.append({"video_id": video_id, "slug": slug, "thumbs": [str(Path(t).resolve()) for t in thumbs],
                   "queued": today.isoformat(), "reason": reason[-200:]})
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(items, indent=1) + "\n")
