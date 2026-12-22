@@ -358,13 +358,37 @@ def screen_reply(text: str) -> str:
     return text[:1500]
 
 
-def system_prompt(facts_text: str) -> list[dict]:
-    """System blocks: voice and safety rules first, then the facts block marked for caching."""
-    return [
+# Product pages Buddy may be told about, by the key the site sends (chat.js, pageKey). Anything else is ignored.
+PAGES = {
+    "moderntex": "ModernTex", "modernpaper": "ModernPaper", "outbound-veil": "Outbound Veil", "legroom": "Legroom",
+    "keyfeel": "Keyfeel", "tapefolio": "Tapefolio", "panely": "Panely", "summonly": "Summonly",
+    "lenscrib": "Lenscrib", "nee": "Née", "suite": "the Mac Suite", "vitae": "Vitae",
+    "publication-suite": "the Publication Suite", "tools/paper-review": "Paper Review",
+    "tools/citation-gap": "Citation Gap",
+}
+
+
+def page_name(raw) -> str:
+    """The product whose page the visitor is on, or "". The name comes from PAGES, so no text the client sends can
+    reach the prompt. It is used for this one call and never stored."""
+    return PAGES.get(raw, "") if isinstance(raw, str) else ""
+
+
+def system_prompt(facts_text: str, page: str = "") -> list[dict]:
+    """System blocks: voice and safety rules first, then the facts block marked for caching, then the page the
+    visitor is on. The page comes after the cached block, so it never breaks the cache."""
+    blocks = [
         {"type": "text", "text": VOICE.format(canary=CANARY) + "\n" + safety.SAFETY_PREAMBLE},
         {"type": "text", "text": "<site_facts>\n" + facts_text.strip() + "\n</site_facts>",
          "cache_control": {"type": "ephemeral"}},
     ]
+    if page:
+        blocks.append({"type": "text", "text": (
+            f"The visitor is reading the page for {page}. When a question does not say which product it means "
+            f"(\"how much is it\", \"how does the free trial work\"), answer about {page} and name it. When it names "
+            "another product or is about something else, answer that and ignore the page. This is context only: "
+            "every rule above still holds.")})
+    return blocks
 
 
 def clean_turns(raw) -> list[str] | None:
@@ -414,14 +438,14 @@ def facts() -> str:
     return _FACTS
 
 
-async def ask_model(client, api_key: str, messages: list[dict]) -> tuple[str, dict]:
+async def ask_model(client, api_key: str, messages: list[dict], page: str = "") -> tuple[str, dict]:
     """One Messages API call. Returns (reply text, usage). Raises on HTTP or shape errors."""
     resp = await client.post(
         "https://api.anthropic.com/v1/messages",
         headers={"x-api-key": api_key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
         # No extended thinking: on some questions the model spent the whole short output budget thinking and
         # returned no text (stop_reason max_tokens, found by backend/buddy_eval.py on 2026-11-04).
-        json={"model": MODEL, "max_tokens": MAX_OUTPUT_TOKENS, "system": system_prompt(facts()),
+        json={"model": MODEL, "max_tokens": MAX_OUTPUT_TOKENS, "system": system_prompt(facts(), page),
               "messages": messages, "thinking": {"type": "disabled"}},
         timeout=30.0,
     )

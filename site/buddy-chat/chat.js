@@ -163,6 +163,12 @@
     if (parts.length && LOCALES[parts[0]]) parts.shift();
     return parts.length && Object.prototype.hasOwnProperty.call(APPS, parts[0]) ? APPS[parts[0]] : "";
   }
+  // Which product page this is, for a question like "how much is it?". The server knows a fixed list of product keys
+  // and ignores anything else; the key is not stored.
+  function pageKey() {
+    var m = /^\/(?:[a-z]{2}(?:-[a-z]+)?\/)?((?:tools\/)?[a-z-]+)\/(?:index\.html)?$/i.exec(location.pathname);
+    return m ? m[1] : "";
+  }
   // Pages for people writing papers: the LaTeX and paper tools, LaTeX errors, the Publication Suite and templates.
   function paperPage() {
     var parts = location.pathname.split("/").filter(Boolean);
@@ -221,7 +227,7 @@
     wait.className = "bc-msg bc-msg--buddy bc-msg--wait";
     mood("thinking");
     (sessionReady || Promise.resolve())
-      .then(function () { return post("/buddy/chat", { session: session, turns: turns.slice(-8) }); })
+      .then(function () { return post("/buddy/chat", { session: session, turns: turns.slice(-8), page: pageKey() }); })
       .then(function (res) { return res && res.reply ? res : { reply: "Something went wrong. You can write to Ben instead." }; })
       .catch(function () { return { reply: "I could not reach the server. You can write to Ben instead." }; })
       .then(function (res) {

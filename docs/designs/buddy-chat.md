@@ -122,6 +122,11 @@ builds it only from site tokens, so it stays calm and works in both themes (deci
   in `netlify/functions/checkout.mjs` and the trial terms. A site-test fails if the file is stale against those
   sources. The Modal deploy bundles it. It is cached with `cache_control` if it is over Haiku's minimum cacheable
   length; the build script prints its token count, and the cost figures below do not assume caching.
+- **Page the visitor is on (2026-12-22):** `chat.js` sends a page key with each message (`pageKey()`); the server looks
+  it up in `buddy.PAGES` and, for a known product page, adds one short system block after the cached facts block, so
+  "how much is it?" is answered for that product. An unknown or missing key changes nothing, no client text reaches the
+  prompt, and the key is not stored.
+  The answer check below gained ten questions asked from a product page, 50 in all.
 - First message (fixed text): "Ask me about our Mac apps or paper tools. I can also run a free Citation Gap check on
   a paper draft." Three buttons: **Free citation check**, **Which app fits me?**, **Help with a LaTeX error**.
 - Header note: "AI answers, can be wrong. Write to Ben" (link to the support box).

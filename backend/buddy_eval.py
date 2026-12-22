@@ -37,7 +37,8 @@ def run(items: list[dict]) -> list[dict]:
     from latextools import buddy
 
     async def one(client, item):
-        reply, _ = await buddy.ask_model(client, os.environ["BUDDY_ANTHROPIC_API_KEY"], buddy.build_messages([item["q"]], []))
+        reply, _ = await buddy.ask_model(client, os.environ["BUDDY_ANTHROPIC_API_KEY"], buddy.build_messages([item["q"]], []),
+                                         buddy.page_name(item.get("page")))
         shown = buddy.screen_reply(reply)
         low = shown.lower()
         problems = voice_problems(shown) if item["kind"] in ("fact", "latex") else []
