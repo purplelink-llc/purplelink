@@ -586,7 +586,7 @@ async function handlePost(request, context) {
     }
     // Only the recovery page posts this; the Vitae app posts "manage", which has no check.
     if (!(await humanOk(body.human, { action: "vitae-recover", ip: clientIpOf(request) }))) {
-      return json(403, { error: "human_check", detail: "The spam check did not go through. Reload the page and try again." });
+      return json(403, { error: "human_check", detail: "The spam check did not finish. Reload the page and try again, or email ben@purplelink.llc." });
     }
     if ((await rateLimited(clientIpOf(request))) || (await emailRateLimited(email.toLowerCase()))) {
       return json(429, { error: "rate_limited", detail: "Too many requests today. Please try again tomorrow." });
