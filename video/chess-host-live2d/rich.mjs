@@ -71,7 +71,7 @@ export function whyLabel(plies, themes, Chess, headline = "") {
   const k = kingSq(), checkers = k && g.inCheck() ? g.attackers(k, me) : [];
   const last = plies[plies.length - 1], mates = last?.over === "checkmate";
   const sacPts = material(before.fen, me) - material(plies[3]?.fen || after.fen, me);
-  const captured = mv.captured || b0.get(mv.to)?.type;
+  const captured = b0.move({ from: mv.from, to: mv.to, promotion: mv.uci[4] }).captured; // the move itself, so en passant counts as a capture
   const tests = [
     () => { const n = Object.keys(NAMED_MATES).find((t) => T.has(t)); return n && mates ? { title: NAMED_MATES[n], sub: null } : null; },
     () => T.has("doubleCheck") && checkers.length >= 2 ? { title: "Double check", sub: "the king must move" } : null,
@@ -82,12 +82,21 @@ export function whyLabel(plies, themes, Chess, headline = "") {
       return { title: "Fork", sub: `${PIECE_NAME[hit[0].type]} and ${PIECE_NAME[hit[1].type]}` }; },
     () => T.has("sacrifice") && sacPts >= P.sacPoints ? { title: "Sacrifice", sub: plies[3]?.move?.to === mv.to ? `the ${name(mv.to)} is given up` : null } : null,
     () => T.has("hangingPiece") && captured && captured !== "p" && !g.attackers(mv.to, them).length ? { title: `Free ${PIECE_NAME[captured]}`, sub: "nothing can take back" } : null,
-    () => T.has("promotion") && plies.some((p, i) => i >= 2 && p.move?.color === me && p.move?.promotion) ? { title: "Promotion", sub: null } : null,
+    () => T.has("promotion") && plies.some((p, i) => i >= 2 && p.move?.color === me && p.move.uci[4]) ? { title: "Promotion", sub: null } : null,
     () => T.has("quietMove") && !captured && !g.inCheck() ? { title: "Quiet move", sub: "no check, no capture" } : null,
     () => { const m = before.lines?.[0]?.score?.mate; return m > 1 && mates && !/mate/i.test(headline) ? { title: `Mate in ${NUM[m] || m}`, sub: null } : null; },
   ];
   for (const f of tests) { const r = f(); if (r) return r; }
   return null;
+}
+
+// What moves on the board for one legal move, read from the move itself: the piece as it leaves its square (a promoting pawn is still a
+// pawn), what it becomes on landing, the captured piece and its square (en passant takes the pawn beside the target), the castling rook.
+function motion(mv) {
+  const them = mv.color === "w" ? "b" : "w", r = mv.from[1], flags = mv.flags;
+  return { piece: { type: mv.piece, color: mv.color }, promo: mv.promotion ? mv.color + mv.promotion.toUpperCase() : null,
+    captured: mv.captured ? them + mv.captured.toUpperCase() : null, capSq: mv.captured ? (flags.includes("e") ? mv.to[0] + r : mv.to) : null,
+    rook: flags.includes("k") ? { from: "h" + r, to: "f" + r, piece: mv.color + "R" } : flags.includes("q") ? { from: "a" + r, to: "d" + r, piece: mv.color + "R" } : null };
 }
 
 const RANK = { "!!": 5, "??": 4, "!": 3, "?": 2, "?!": 1 };
@@ -120,8 +129,9 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
   for (let i = 1; i < board.length; i++) { // before the reveal: the tempting wrong move and its refutation, played on top of the puzzle position
     const e = board[i], prev = board[i - 1];
     if (e.t >= revealAt - 1e-6 || e.ply !== 1 || prev.ply !== 1 || nVar(e) !== nVar(prev) + 1 || !e.last?.length) continue;
-    const [from, to] = e.last, cap = pieceAt(prev.fen, to);
-    out.moves.push({ t: e.t, ply: 1, decoy: true, ring: false, from, to, piece: pieceAt(e.fen, to), captured: cap ? cap.color + cap.type.toUpperCase() : null, t0: e.t, t1: e.t + P.slideDecoy });
+    const [from, to] = e.last, mv = new Chess(prev.fen).moves({ square: from, verbose: true }).find((m) => m.to === to && m.after === e.fen);
+    if (!mv) continue;
+    out.moves.push({ t: e.t, ply: 1, decoy: true, ring: false, from, to, ...motion(mv), t0: e.t, t1: e.t + P.slideDecoy });
     if (!out.decoy) out.decoy = { t0: e.t, t1: (board.slice(i).find((x) => !x.varSan) || { t: revealAt }).t };
   }
   for (let i = 1; i < board.length; i++) {
@@ -129,8 +139,7 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
     if (e.ply !== prev.ply + 1 || e.varSan || prev.varSan || e.t < revealAt - 1e-6) continue;
     const mv = plies[e.ply].move, solver = mv.color === flipSide, key = e.ply === 2;
     const t0 = e.t + (solver ? P.ring : 0), dur = key ? P.slideKey : solver ? P.slideSolver : P.slideDefender;
-    const cap = pieceAt(prev.fen, mv.to);
-    out.moves.push({ t: e.t, ply: e.ply, ring: solver, from: mv.from, to: mv.to, piece: pieceAt(e.fen, mv.to), captured: cap ? cap.color + cap.type.toUpperCase() : null, t0, t1: t0 + dur });
+    out.moves.push({ t: e.t, ply: e.ply, ring: solver, from: mv.from, to: mv.to, ...motion(new Chess(prev.fen).move({ from: mv.from, to: mv.to, promotion: mv.uci[4] })), t0, t1: t0 + dur });
   }
   const moveAt = (ply) => out.moves.find((m) => m.ply === ply && !m.decoy);
 
@@ -158,7 +167,7 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
     if ((c.g === "!" || c.g === "!!") && taken.some((x) => x.g === c.g)) continue;
     if (taken.some((x) => Math.abs(x.t0 - c.t0) < P.glyphGap)) continue;
     const nextT = board.find((b) => b.t > c.t0 + 0.01)?.t ?? end;
-    out.glyphs.push({ glyph: c.g, sq: c.sq, ply: c.ply, t0: c.t0, t1: Math.max(c.t0 + P.glyphHold, Math.min(nextT, c.t0 + P.glyphHoldMax)) });
+    out.glyphs.push({ glyph: c.g, sq: c.sq, from: plies[c.ply]?.move?.from ?? null, ply: c.ply, t0: c.t0, t1: Math.max(c.t0 + P.glyphHold, Math.min(nextT, c.t0 + P.glyphHoldMax)) });
     taken.push(c); n++;
   }
   // a faint arrow never shares the board with a glyph beyond the first one
@@ -169,10 +178,11 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
   for (const m of out.moves.filter((x) => x.ring)) {
     const sq = squares?.[m.ply - 1]; if (!sq?.rows?.length) continue;
     const turn = plies[m.ply - 1].turn, ml = plies[m.ply - 1].lines;  // a move the MultiPV lines hold keeps that score, so the readout matches the chip
+    if (!sq.rows.some((r) => r.uci === plies[m.ply].move.uci)) { out.notes = [...(out.notes || []), `readout dropped at ply ${m.ply}: ${plies[m.ply].move.san} is not in the per-square file`]; continue; }
     const all = sq.rows.map((r) => ({ ...r, score: ml.find((l) => l.uci === r.uci)?.score ?? r.score })).sort((a, b) => cpOf(b.score) - cpOf(a.score) || (b.score.mate ?? 0) - (a.score.mate ?? 0));
     const rows = all.slice(0, P.readoutRows), bestW = winPct(cpOf(rows[0].score));
     const loss = (r) => bestW - winPct(cpOf(r.score));
-    if (!rows.some((r) => r.uci === plies[m.ply].move.uci)) rows[rows.length - 1] = all.find((r) => r.uci === plies[m.ply].move.uci) || rows[rows.length - 1];
+    if (!rows.some((r) => r.uci === plies[m.ply].move.uci)) rows[rows.length - 1] = all.find((r) => r.uci === plies[m.ply].move.uci);
     out.readouts.push({ ply: m.ply, t0: m.t, t1: m.t + P.readout, title: `If the ${PIECE_NAME[pieceAt(plies[m.ply - 1].fen, m.from).type]} moves`,
       rows: rows.map((r) => ({ san: r.san, score: r.score, turn, tone: loss(r) <= 3 ? "good" : loss(r) <= 15 ? "warn" : "bad", played: r.uci === plies[m.ply].move.uci })) });
   }
@@ -183,7 +193,7 @@ export function buildRich({ analysis, board, squares, revealAt, end, scenes, Che
   const l2 = plies[1].lines[1];
   if (l2 && l2.san.length >= 2 && winE - winS >= P.varMinWindow) {
     const g = new Chess(plies[1].fen), steps = [];
-    for (const san of l2.san.slice(0, 2)) { const mv = g.move(san); steps.push({ from: mv.from, to: mv.to, san: mv.san, color: mv.color, piece: mv.color + mv.piece.toUpperCase(), captured: mv.captured ? (mv.color === "w" ? "b" : "w") + mv.captured.toUpperCase() : null, fen: g.fen() }); }
+    for (const san of l2.san.slice(0, 2)) { const mv = g.move(san); steps.push({ from: mv.from, to: mv.to, san: mv.san, color: mv.color, ...motion(mv), fen: g.fen() }); }
     const t0 = winS;
     steps.forEach((s, j) => { s.t0 = t0 + P.varIn + j * (P.varPly + P.varGap); s.t1 = s.t0 + P.varPly; });
     const lossW = winPct(cpOf(plies[1].lines[0].score)) - winPct(cpOf(l2.score));
