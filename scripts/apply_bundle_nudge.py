@@ -4,7 +4,7 @@
 
 Since 2026-11-06 every pair and every triple is a percent off the parts' own prices (any 2: 20% off, any 3: 30% off, 4 or more: 30% off capped at the Suite price, Ben 2026-12-19), so every app page gets the same line and no page needs a computed saving. The percents come from
 site/suite/bundle.js (BUNDLE_PERCENT), which a test keeps equal to the server's netlify/lib/bundles.mjs. The line
-states percents only, never a dollar figure (site-tests/test_intl_advertise.py allows catalog prices alone on these
+states percents and the most-expensive-app floor, never a dollar figure (site-tests/test_intl_advertise.py allows catalog prices alone on these
 pages). No deadline, no countdown, no "limited" wording.
 
 The line sits between the bundle-nudge markers, after the last line that belongs to the buy buttons (the
@@ -81,8 +81,9 @@ def link(slug: str) -> str:
 
 def sentence(tiers: dict) -> str:
     """The plain text of the line, the same for every page."""
-    return (f"Add any second Mac Suite app and save {tiers['2']}% on both, or any third for {tiers['3']}% off all "
-            f"three; four or more get {tiers['4']}% off, capped at the Suite price.")
+    return (f"Any 2 Mac Suite apps are {tiers['2']}% off their combined price and any 3 are {tiers['3']}% off. Four or "
+            f"more are {tiers['4']}% off, capped at the Suite price. A bundle never costs less than its most expensive "
+            "app alone, so a few pairs and triples save less.")
 
 
 def markup(slug: str, text: str) -> str:

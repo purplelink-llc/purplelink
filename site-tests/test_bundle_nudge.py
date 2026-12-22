@@ -35,9 +35,11 @@ class BundleNudge(unittest.TestCase):
             m = LINE.search(self.page(slug))
             self.assertIsNotNone(m, slug)
             text = m.group(1)
-            self.assertIn(f"save {tiers['2']}% on both", text, slug)
-            self.assertIn(f"{tiers['3']}% off all three", text, slug)
-            self.assertIn(f"four or more get {tiers['4']}% off, capped at the Suite price", text, slug)
+            self.assertIn(f"Any 2 Mac Suite apps are {tiers['2']}% off their combined price", text, slug)
+            self.assertIn(f"any 3 are {tiers['3']}% off", text, slug)
+            self.assertIn(f"Four or more are {tiers['4']}% off, capped at the Suite price", text, slug)
+            # bundleCents never charges less than the dearest app alone, so the percents are not true of every set.
+            self.assertIn("never costs less than its most expensive app alone", text, slug)
             self.assertNotRegex(text, r"\$\d", slug)
 
     def test_no_pressure_words(self):
