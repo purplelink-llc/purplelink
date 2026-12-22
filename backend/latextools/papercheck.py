@@ -46,10 +46,10 @@ logger = logging.getLogger(__name__)
 # ----------------------------------------------------------------------------
 
 # Default model for the vision pass, the report synthesis and anything that does not name its own.
-# Opus 5.5 since 2026-10-10 (was Fable 5): Fable refuses some biology and chemistry text, which forced a
+# Opus 5.6 since 2026-12-21, with Opus 5.5 kept as FALLBACK_MODEL. Opus 5.5 from 2026-10-10 (was Fable 5): Fable refuses some biology and chemistry text, which forced a
 # fallback to Opus anyway, and costs 2.5x as much. The persona and citation layers choose their own models.
 # Set via ANTHROPIC_MODEL env var to override (e.g. to compare against Fable 5).
-DEFAULT_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-5-5")
+DEFAULT_MODEL = os.environ.get("ANTHROPIC_MODEL", "claude-opus-5-6")
 
 # If a call to DEFAULT_MODEL is rejected by the API itself (model not found /
 # not enabled on this account / invalid-request on the model field), retry
@@ -67,6 +67,7 @@ MODEL_PRICING_PER_MTOK: dict[str, dict[str, float]] = {
     "claude-fable-5-2": {"input": 8.0, "output": 40.0, "cache_read": 0.20},
     "claude-fable-5-1": {"input": 10.0, "output": 50.0, "cache_read": 0.25},
     "claude-fable-5": {"input": 10.0, "output": 50.0},
+    "claude-opus-5-6": {"input": 4.0, "output": 20.0, "cache_read": 0.20},
     "claude-opus-5-5": {"input": 4.0, "output": 20.0, "cache_read": 0.20},
     "claude-opus-5": {"input": 5.0, "output": 25.0},
     "claude-opus-4-8": {"input": 5.0, "output": 25.0},
@@ -332,7 +333,7 @@ RECTIFY_MAX_OUTPUT_TOKENS = 32_000
 L1_MAX_OUTPUT_TOKENS = 16_000   # was 6_000; thinking shares this budget on 5.x models and a cut-off JSON list parses to nothing
 # The persona and deep-pass calls run on Opus 5.5: on a planted-defect test it caught 5 of 5 with no invented
 # quotes at about a third of Fable's cost, and it did not refuse biology content. Override with PERSONA_MODEL.
-PERSONA_MODEL = os.environ.get("PERSONA_MODEL", "claude-opus-5-5")
+PERSONA_MODEL = os.environ.get("PERSONA_MODEL", "claude-opus-5-6")
 
 # Imported lazily inside functions where needed to avoid circular imports
 # during module collection. The safety module is dependency-free so this

@@ -41,7 +41,7 @@ def test_persona_and_report_caps_leave_room_for_a_5x_models_thinking():
 
 def test_personas_run_on_opus_55_by_default_and_both_persona_paths_pass_the_model(monkeypatch):
     import asyncio
-    assert p.PERSONA_MODEL == "claude-opus-5-5"
+    assert p.PERSONA_MODEL == "claude-opus-5-6"
     seen = []
 
     async def fake(client, *, system, user_content, max_tokens, **kw):
@@ -55,5 +55,5 @@ def test_personas_run_on_opus_55_by_default_and_both_persona_paths_pass_the_mode
     assert out["status"] == "ok" and len(out["findings"]) == 1
     deep = asyncio.run(p._run_one_persona_deep(None, "methodology_critic", p.PERSONA_PROMPTS["methodology_critic"],
                                                s, {"findings": []}, {"issues": []}, [], "general"))
-    assert seen[0] == ("claude-opus-5-5", 12_000)
-    assert all(m == "claude-opus-5-5" for m, _ in seen)
+    assert seen[0] == ("claude-opus-5-6", 12_000)
+    assert all(m == "claude-opus-5-6" for m, _ in seen)
