@@ -502,9 +502,10 @@ def test_sweep_stale_paper_jobs_purges_error_and_unpolled_entries(client):
 
     purged = backend_app.sweep_stale_paper_jobs()
 
-    assert purged == 2
+    assert purged == 1
     assert backend_app.paper_jobs_dict.get("tok-stale-error") is None
-    assert backend_app.paper_jobs_dict.get("tok-stale-unpolled") is None
+    # A paid job that never ran is closed as failed first (replacement and email), then deleted on its own clock.
+    assert backend_app.paper_jobs_dict.get("tok-stale-unpolled")["status"] == "error"
     assert backend_app.paper_jobs_dict.get("tok-fresh-running") is not None
     assert backend_app.paper_jobs_dict.get("tok-fresh-done") is not None
 

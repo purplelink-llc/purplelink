@@ -629,3 +629,19 @@ def test_unknown_referral_code_makes_no_pending_reward(env):
     http, app, _, _ = env
     _register(http, referral_code="NOPE")
     assert "referral" not in _plan(app)
+
+
+# ---- a failed review ---------------------------------------------------------------------------------------
+
+def test_a_failed_review_gives_the_plan_its_review_back(env):
+    from latextools import annual
+    http, app, sent, stripe = env
+    tokens = _register(http).json()["tokens"]
+    entry = app.paper_tokens_dict.get("cs_a1")
+    app.paper_tokens_dict["cs_a1"] = {**entry, "consumed_tokens": [tokens[0]]}
+    assert annual.plan_view(app._annual_store(), _plan(app), time.time())["unused"] == 11
+    new = app._reissue_token_on_failure(tokens[0])
+    assert app._reissue_token_on_failure(tokens[0]) == new
+    unused = annual.unused_tokens(app._annual_store(), _plan(app))
+    assert len(unused) == 12 and new in unused and tokens[0] not in unused
+    assert app.paper_tokens_dict.get("cs_a1")["expires_at"] == 0     # the plan's own term still decides when it ends
