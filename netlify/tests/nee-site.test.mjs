@@ -209,7 +209,7 @@ test("the page claims nothing the app does not do, and uses none of the banned w
   assert.doesNotMatch(text, /guarantee|certified|100% (private|accurate|secure)|always accurate|never (wrong|misses)/i);
   assert.doesNotMatch(text, /seamless|supercharge|streamline|world-class|cutting-edge|revolutionary|effortless|AI-powered|game-chang|magic|blazing|lightning|powerful|best-in-class/i);
   // The Mac Suite bundle line states the real tier percentages; every other percentage is still refused.
-  assert.doesNotMatch(text.replace(/Add any second Mac Suite app[^.]*\./, "").replace(/Pairs well with [^.]*\./, ""), /\d+(?:\.\d+)?%/, "a percentage appeared on the page");
+  assert.doesNotMatch(text.replace(/Any 2 Mac Suite apps are [^.]*\. Four or more are [^.]*\./, "").replace(/Pairs well with [^.]*\./, ""), /\d+(?:\.\d+)?%/, "a percentage appeared on the page");
   // Not built in this version, so not promised.
   for (const unbuilt of ["powerpoint to pdf", "excel to pdf", "libreoffice", "watch folder", "shortcuts", "app store", "cloud sync", "ffmpeg"]) {
     assert.ok(!text.toLowerCase().includes(unbuilt), `the page mentions: ${unbuilt}`);
