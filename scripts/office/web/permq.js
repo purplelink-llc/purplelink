@@ -45,5 +45,9 @@
     const f = family(g);
     return f ? (q || []).filter((x) => family(x) === f) : [g];
   }
-  root.PermQ = { queue, choices, family, batch };
+  // A held key repeats, and each decision puts the next card under it: without this, holding A (or Enter, on the
+  // focused button) answers every card in the queue. One press is one decision; the arrows and J/K may repeat.
+  const DECIDES = ["a", "o", "d", "r", "enter", " "];
+  function held(key, repeat) { return !!repeat && DECIDES.includes(String(key).toLowerCase()); }
+  root.PermQ = { queue, choices, family, batch, held };
 })(typeof window !== "undefined" ? window : globalThis);

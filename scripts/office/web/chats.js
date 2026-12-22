@@ -3,7 +3,6 @@
 // into the same worker session (through the existing /api/message), role editing with a diff and history, file attach,
 // and a small command palette. Plain text only: nothing from a transcript is ever parsed as HTML.
 (() => {
-  const TOKEN = document.querySelector('meta[name="office-token"]').content;
   const $ = (id) => document.getElementById(id);
   const root = $("chats");
   if (!root) return;
@@ -19,7 +18,7 @@
     seenTotal: 0, timer: null, hits: [], bl: [], blRoles: [], blRole: null };
 
   async function api(method, path, body) {
-    const r = await fetch(path, { method, headers: { "X-Office-Token": TOKEN, "Content-Type": "application/json" },
+    const r = await OfficeLive.call(path, { method, headers: { "Content-Type": "application/json" },
       body: body ? JSON.stringify(body) : undefined });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
@@ -453,7 +452,7 @@
       if (!EXT_TYPE[ext] && !Object.values(EXT_TYPE).includes(type)) { say(`${f.name}: only images, PDF, text, Markdown or CSV`); continue; }
       if (f.size > MAX_FILE) { say(`${f.name} is over 10 MB`); continue; }
       try {
-        const r = await fetch("/api/upload", { method: "POST", headers: { "X-Office-Token": TOKEN, "Content-Type": type, "X-Filename": encodeURIComponent(f.name) }, body: f });
+        const r = await OfficeLive.call("/api/upload", { method: "POST", headers: { "Content-Type": type, "X-Filename": encodeURIComponent(f.name) }, body: f });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || "upload failed");
         st.files.push(Object.assign(j, { label: f.name })); say(`Attached ${f.name}`);

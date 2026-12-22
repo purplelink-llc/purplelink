@@ -3684,6 +3684,67 @@ class OversightTests(Base):
         self.assertEqual(o.done[-1]["status"], "auto")                    # merged: nothing left to review
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_a_held_key_decides_nothing(self):
+        script = r"""
+        require(process.argv[1]);
+        const P = globalThis.PermQ, all = ["a", "A", "o", "d", "r", "Enter", " "];
+        console.log(JSON.stringify([all.every((k) => P.held(k, true)), all.some((k) => P.held(k, false)),
+          ["ArrowRight", "j", "k"].some((k) => P.held(k, true))]));
+        """
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "permq.js")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), [True, False, False])
+        js = (HERE / "web" / "office.js").read_text()
+        for kind in ("perms", "inbox"):          # the check comes before anything in both handlers can decide
+            body = js[js.index(f'if (sheet.kind !== "{kind}" || e.metaKey'):][:900]
+            self.assertIn("PermQ.held(e.key, e.repeat)", body)
+            for act in ("permDecide(", "takeRec(", "decide(["):
+                if act in body:
+                    self.assertLess(body.index("PermQ.held("), body.index(act))
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_an_open_page_survives_a_daemon_restart(self):
+        script = r"""
+        require(process.argv[1]);
+        let good = "old", up = true; const sent = [], timers = [], streams = [], seen = [];
+        const page = (t) => `<head>\n<meta name="office-token" content="${t}">`;
+        const live = globalThis.Live.make({ token: "old", later: (f) => timers.push(f),
+          source: (u) => { const s = { u, readyState: 1 }; streams.push(s); return s; },
+          fetch: async (p, i) => {
+            if (!up) throw new Error("down");
+            if (p === "/") { sent.push("/"); return { ok: true, status: 200, text: async () => page(good) }; }
+            const t = i.headers["X-Office-Token"]; sent.push(`${p} ${t}`);
+            const status = t !== good ? 401 : p === "/api/bad" ? 500 : 200;
+            return { ok: status === 200, status };
+          } });
+        (async () => {
+          const out = {};
+          live.stream("/api/stream", { up: () => seen.push("up"), down: () => seen.push("down"), message: () => {} });
+          streams[0].readyState = 0; streams[0].onerror(); out.browserRetries = timers.length;
+          up = false; streams[0].readyState = 2; streams[0].onerror();
+          await timers.shift()(); out.whileDown = [streams.length, timers.length];
+          up = true; good = "new"; await timers.shift()(); streams[1].onopen();
+          out.stream = [streams[1].u, seen];
+          good = "third"; sent.length = 0;
+          const two = await Promise.all([live.call("/api/x", { method: "POST" }), live.call("/api/y", {})]);
+          out.calls = [two.map((r) => r.status), sent.filter((s) => s === "/").length, sent.filter((s) => s.startsWith("/api/x")).length];
+          sent.length = 0; out.bad = [(await live.call("/api/bad", { method: "POST" })).status, sent.length];
+          console.log(JSON.stringify(out));
+        })();
+        """
+        r = subprocess.run(["node", "-e", script, str(HERE / "web" / "live.js")], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout), {
+            "browserRetries": 0, "whileDown": [1, 1], "stream": ["/api/stream?token=new", ["down", "down", "up"]],
+            "calls": [[200, 200], 1, 2], "bad": [500, 1]})
+        html = (HERE / "web" / "index.html").read_text()
+        self.assertEqual(html.count("__OFFICE_TOKEN__"), 1)
+        for name in ("office.js", "chats.js"):   # nothing on the page keeps a token of its own
+            self.assertLess(html.index("live.js"), html.index(name))
+            self.assertNotIn("TOKEN", (HERE / "web" / name).read_text())
+        self.assertIn("/static/live.js", office.FILES)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_page_rules(self):
         script = r"""
         require(process.argv[1]); require(process.argv[2]);
