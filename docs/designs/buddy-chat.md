@@ -194,6 +194,10 @@ builds it only from site tokens, so it stays calm and works in both themes (deci
 - Events through `plTrack` (stored, not count-only; names match `TYPE_RE`): `chat_open` (meta: page path),
   `chat_message` (no text), `chat_offer` (meta: `free_check`, `app_fit` or `latex`), `free_check_requested`,
   `free_check_redeemed`. Each is added to `track.mjs`'s allow list with a test.
+- Added 2026-12-22: `chat_shown` (meta: `launcher`), one per page on which the button was drawn, so opens have a true
+  base; and `chat_link` (meta: `reply:/path/` for a link in the answer, `chip:/path/` for the button under it). A
+  button click sends `chat_followup` as before and `chat_link` with its destination. Neither changes what a visitor
+  sees, and neither is part of the holdout's outcome or decision rule. Do not add `chat_link` and `chat_followup`.
 - The matched-order count joins `free_check_dict` (HMAC of the canonical address) with paid orders' emails by the
   same HMAC, in a small `scripts/buddy_report.py`.
 - One `log_change.py` entry on the day it ships.

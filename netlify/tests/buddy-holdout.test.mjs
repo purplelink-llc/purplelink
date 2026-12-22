@@ -14,9 +14,10 @@ const SCHEDULE = SRC.match(/var SCHEDULE = "([AB]+)"/)[1];
 const START = SRC.match(/var START = "(\d{4}-\d{2}-\d{2})"/)[1];
 const DAY = 86400000;
 
-function run(when, { schedule } = {}) {
+function run(when, { schedule, win = {}, prerendering = false } = {}) {
   const head = [];
   const body = [];
+  const listeners = {};
   const el = (tag) => ({ tag, classList: { add() {}, contains: () => false }, setAttribute() {}, addEventListener() {} });
   const document = {
     readyState: "complete",
@@ -24,16 +25,17 @@ function run(when, { schedule } = {}) {
     head: { appendChild: (n) => head.push(n) },
     body: { appendChild: (n) => body.push(n), classList: { contains: () => false } },
     createElement: el,
-    addEventListener() {},
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    prerendering,
   };
   const now = typeof when === "function" ? when : () => Date.parse(when);
   const src = schedule === undefined ? SRC : SRC.replace(/var SCHEDULE = "[AB]+"/, `var SCHEDULE = "${schedule}"`);
-  const sandbox = { window: {}, document, Date: { now, parse: Date.parse } };
+  const sandbox = { window: win, document, Date: { now, parse: Date.parse } };
   vm.runInNewContext(src, sandbox);
   // The stylesheet is added first; the button follows once it loads.
   const css = head.find((n) => n.tag === "link");
   if (css && css.onload) css.onload();
-  return { arm: document.documentElement.dataset.expBuddyChat, css: !!css, launcher: body.length === 1 };
+  return { arm: document.documentElement.dataset.expBuddyChat, css: !!css, launcher: body.length === 1, document, listeners };
 }
 
 const dayOf = (i) => new Date(Date.parse(START + "T12:00:00Z") + i * DAY).toISOString();
@@ -89,4 +91,32 @@ test("a failing clock or a malformed schedule falls back to showing the chat", (
 test("stopping early: an all-B schedule shows the chat every day", () => {
   const allB = "B".repeat(56);
   for (let i = 0; i < 56; i++) assert.ok(run(dayOf(i), { schedule: allB }).launcher);
+});
+
+test("chat_shown: one event when the launcher is drawn, none on A days", () => {
+  const count = (when) => {
+    const sent = [];
+    run(when, { win: { plTrack: (type, meta) => sent.push(`${type}: ${meta}`) } });
+    return sent;
+  };
+  for (let i = 0; i < SCHEDULE.length; i++) {
+    assert.deepEqual(count(dayOf(i)), SCHEDULE[i] === "B" ? ["chat_shown: launcher"] : [], dayOf(i));
+  }
+  assert.deepEqual(count("2026-12-23T12:00:00Z"), ["chat_shown: launcher"]);
+});
+
+test("chat_shown waits for analytics.js, and for the visitor when the page was loaded ahead of a click", () => {
+  const sent = [];
+  const win = { on: {}, addEventListener(type, fn) { this.on[type] = fn; } };
+  run("2026-12-23T12:00:00Z", { win });
+  win.plTrack = (type) => sent.push(type);
+  win.on.load();
+  assert.deepEqual(sent, ["chat_shown"]);
+
+  const ahead = [];
+  const r = run("2026-12-23T12:00:00Z", { win: { plTrack: (type) => ahead.push(type) }, prerendering: true });
+  assert.deepEqual(ahead, [], "nothing while the page is only being loaded ahead");
+  r.document.prerendering = false;
+  r.listeners.prerenderingchange();
+  assert.deepEqual(ahead, ["chat_shown"]);
 });

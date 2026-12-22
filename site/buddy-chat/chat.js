@@ -117,6 +117,7 @@
       if (link) {
         var a = el("a", null, link.label);
         a.href = link.href;
+        countLink(a, "reply");
         node.appendChild(a);
       } else {
         node.appendChild(document.createTextNode(raw));
@@ -258,7 +259,13 @@
     var a = el("a", "bc-chip", label);
     a.href = href;
     a.addEventListener("click", function () { track("chat_followup", kind); });
+    countLink(a, "chip");
     return a;
+  }
+  // Which page a chat link led to: "reply:/moderntex/" from the text, "chip:/moderntex/" from a button under it.
+  // The path is always our own (links.json or a fixed one), so nothing a visitor typed can end up in the count.
+  function countLink(a, from) {
+    a.addEventListener("click", function () { track("chat_link", from + ":" + a.pathname); });
   }
 
   // One small email form for the free check and the emailed code: honeypot, signed form stamp, same checks.

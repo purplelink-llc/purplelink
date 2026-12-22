@@ -41,7 +41,7 @@ test("a small click detail is kept in eventDetail even when 70 bigger details pu
 });
 
 test("the filter matches the click events by full name, not by a shared prefix", () => {
-  for (const k of ["chat_open: /", "promo_seen: moderntex", "home_cta: x", "sticky_cta: moderntex", "ball_lab_play: tap",
+  for (const k of ["chat_open: /", "chat_shown: launcher", "chat_link: reply:/moderntex/", "promo_seen: moderntex", "home_cta: x", "sticky_cta: moderntex", "ball_lab_play: tap",
     "ball_lab_share: copy", "game_start: chess-puzzles", "game_end: linkle:win", "bio_link: brief", "trial_email_offer: other",
     "mac_only_note: Vitae"]) assert.ok(EVENT_DETAIL_RE.test(k), k);
   for (const k of ["home_ctaX: x", "game_started: x", "checkout_click: x", "steam_click: x"]) assert.equal(EVENT_DETAIL_RE.test(k), false, k);
