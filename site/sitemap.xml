@@ -1249,6 +1249,12 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://purplelink.llc/rubblefront/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://purplelink.llc/lenses/</loc>
     <lastmod>2026-11-05</lastmod>
     <changefreq>monthly</changefreq>

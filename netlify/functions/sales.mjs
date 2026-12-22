@@ -45,7 +45,7 @@ const SITE_OF_PRODUCT = new Map(Object.entries({
   "revision-review": "purplelink", "response-review": "purplelink", "response-draft": "purplelink",
   "resume-review": "purplelink", "prose-review": "purplelink", "prose-review-long": "purplelink", "kit-faceless": "purplelink",
   "kit-monetization": "purplelink", "kit-bundle": "purplelink",
-  "kit-clip": "purplelink", "moderntex": "purplelink", "moderntex-seats": "purplelink", "outbound-veil": "purplelink", "legroom": "purplelink", "keyfeel": "purplelink", "tapefolio": "purplelink", "lenscrib": "purplelink", "lenses": "purplelink", "nee": "purplelink", "modernpaper": "purplelink", "panely": "purplelink", "summonly": "purplelink", "freeboard": "purplelink", "app-suite": "purplelink", "bundle-2": "purplelink", "bundle-3": "purplelink",
+  "kit-clip": "purplelink", "moderntex": "purplelink", "moderntex-seats": "purplelink", "outbound-veil": "purplelink", "legroom": "purplelink", "keyfeel": "purplelink", "tapefolio": "purplelink", "lenscrib": "purplelink", "lenses": "purplelink", "rubblefront": "purplelink", "nee": "purplelink", "modernpaper": "purplelink", "panely": "purplelink", "summonly": "purplelink", "freeboard": "purplelink", "app-suite": "purplelink", "bundle-2": "purplelink", "bundle-3": "purplelink",
   "vitae": "purplelink", "vitae-plus-monthly": "purplelink", "vitae-plus-annual": "purplelink",
   "digest-monthly": "purplelink", "digest-annual": "purplelink",
   "sheet-submission": "purplelink", "sheet-tenure": "purplelink", "sheet-jobmarket": "purplelink", "sheet-grantpipeline": "purplelink", "sheet-reviewmatrix": "purplelink", "sheet-bundle": "purplelink",

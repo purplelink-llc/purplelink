@@ -15,7 +15,7 @@ import { APP_SLUGS_ALL } from "../lib/app-events.mjs";
 
 export const RETENTION_DAYS = 180;
 export const CATCH_UP_DAYS = 10;
-export const STATS_STORES = ["moderntex", "modernpaper", "tapefolio", "keyfeel", "legroom", "outbound-veil", "lenscrib", "lenses", "nee", "panely", "summonly", "batterymeter", "barroom"].map((a) => `${a}-stats`);
+export const STATS_STORES = ["moderntex", "modernpaper", "tapefolio", "keyfeel", "legroom", "outbound-veil", "lenscrib", "lenses", "nee", "panely", "summonly", "batterymeter", "barroom", "rubblefront"].map((a) => `${a}-stats`);
 
 const dayAt = (now, back) => new Date(now - back * 86400000).toISOString().slice(0, 10);
 

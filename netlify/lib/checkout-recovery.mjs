@@ -32,6 +32,7 @@ export const RECOVERY_PRODUCTS = Object.freeze({
   "keyfeel":                    { name: "Keyfeel", price: "$9.99", cents: 999, kind: "app" },
   "tapefolio":                  { name: "Tapefolio", price: "$29.99", cents: 2999, kind: "app" },
   "lenscrib":                   { name: "Lenscrib", price: "$19.99", cents: 1999, kind: "app" },
+  "rubblefront":                { name: "RubbleFront", price: "$4.99", cents: 499, kind: "once" },
   "lenses":                     { name: "Lenses", price: "$4.99", cents: 499, kind: "once" },
   "nee":                        { name: "Née", price: "$14.99", cents: 1499, kind: "app" },
   "modernpaper":                { name: "ModernPaper", price: "$49.00", cents: 4900, kind: "app" },

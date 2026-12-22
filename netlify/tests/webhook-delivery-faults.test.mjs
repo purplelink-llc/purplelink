@@ -257,3 +257,14 @@ test("no operator alert from any fault carries a backend, Resend or Stripe secre
   assert.ok(calls.alerts.length >= 3);
   assertNoSecrets(calls);
 });
+
+test("the RubbleFront delivery email links its download page and mentions no license key or Mac app", async () => {
+  const calls = net();
+  const res = await handler(signed(completed("evt_rf", "rubblefront", { amount_total: 499 })));
+  assert.equal(res.status, 200);
+  assert.equal(calls.buyer.length, 1);
+  const { text } = calls.buyer[0];
+  assert.match(text, /Thanks for buying RubbleFront\./);
+  assert.match(text, /\/rubblefront\/success\/\?session_id=cs_live_fault_abcdefghij1\b/);
+  assert.doesNotMatch(text, /license key|for macOS/i);
+});
