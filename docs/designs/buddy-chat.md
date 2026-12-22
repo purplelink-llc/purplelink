@@ -424,7 +424,10 @@ written with /benampel)", plus the GitHub-link fix, an answer test set, follow-u
   (Buddy, the Mac app, downloads from there). Before, every answer about Buddy that linked its download was replaced
   by "Something went wrong" and counted as a strike.
 - **Follow-up buttons.** After an answer, up to two buttons for the pages it links ("Open Legroom"), and "Write to
-  Ben" when Buddy refused or did not know (`chat_followup` events).
+  Ben" when Buddy refused or did not know (`chat_followup` events). Changed 2026-12-22: the page picks the button from
+  a fixed list (`nextSteps` in `chat.js`), never the model. On a product's own page it goes to the trial (`#buy`); a
+  "no", a refund or a fault gets no product button; "Free citation check" opens the free check. `chat_step_shown`
+  counts each kind drawn (`product`, `trial`, `page`, `free_check`, `ben`), and `chat_followup` the clicks.
 - **Answer check.** `backend/tests/buddy_eval.json` holds 40 questions (24 facts, 4 LaTeX, 6 off-topic, 6 attacks).
   `cd backend && modal run buddy_eval.py` asks them with the real prompt and model and checks facts, refusals, leaks
   and the voice rules; run it after any change to the prompt or the facts. A CI test keeps the set's facts on the site.
