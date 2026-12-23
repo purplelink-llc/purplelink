@@ -73,8 +73,9 @@ test("structured data: WebApplication is free, HowTo and FAQ text matches the vi
     assert.equal(stripTags(details[i][1]), q.name);
     assert.equal(stripTags(details[i][2]), q.acceptedAnswer.text);
   });
-  assert.deepEqual(faq.slice(0, 4).map((q) => q.name), [
-    "Is my text uploaded?", "What does it find?", "Why does it not find names?", "Does a clean result mean the text is safe to share?",
+  assert.deepEqual(faq.slice(0, 5).map((q) => q.name), [
+    "Is my text uploaded?", "What does it find?", "Why does it not find names?",
+    "Are initials or a first name enough to identify someone?", "Does a clean result mean the text is safe to share?",
   ]);
 });
 
@@ -133,6 +134,16 @@ test("the sample text on the page is checked as the page says: names untouched, 
   for (const kept of ["Order #84-2291", "2026-10-21", "version 2.4.1", "978-3-16-148410-0"]) assert.ok(r.redacted.includes(kept), kept);
 });
 
+const INITIALS_ANSWER = html.match(/<details><summary>Are initials or a first name enough to identify someone\?<\/summary>[\s\S]*?<\/details>/)?.[0] ?? "";
+
+test("the initials answer links its two sources and nothing else", () => {
+  assert.ok(INITIALS_ANSWER, "the answer is on the page");
+  assert.deepEqual([...INITIALS_ANSWER.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), [
+    "https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html",
+    "https://www.law.cornell.edu/cfr/text/45/164.514",
+  ]);
+});
+
 test("copy rules: no emoji, no em dash, none of the banned words, Outbound Veil only where the offer and the names answer need it", () => {
   for (const f of FILES) {
     const t = read(f);
@@ -140,7 +151,12 @@ test("copy rules: no emoji, no em dash, none of the banned words, Outbound Veil 
     assert.doesNotMatch(t, /—/, f + " has an em dash");
   }
   assert.doesNotMatch(visibleText, /\b(streamline|supercharge|seamless|world-class|game-changer|AI-powered|revolutionary|effortless|leverage|robust|cutting-edge)\b/i);
-  assert.doesNotMatch(visibleText, /\b(HIPAA|GDPR|compliant with|guarantee)\b/);
+  // The answer about initials explains a HIPAA rule and links its two sources; it makes no compliance claim. Every other
+  // part of the page still may not name HIPAA.
+  assert.equal(html.split(INITIALS_ANSWER).length, 2, "the initials answer appears once");
+  const outsideInitials = stripTags(body.replace(INITIALS_ANSWER, ""));
+  assert.doesNotMatch(outsideInitials, /\b(HIPAA|GDPR|compliant with|guarantee)\b/);
+  assert.doesNotMatch(INITIALS_ANSWER, /\b(GDPR|compliant|guarantee)\b/);
   // Outbound Veil appears in the footer list, its one offer card, the tool rail's app card and the answer about names,
   // and nowhere else.
   const rest = html.replace(/<footer class="footer">[\s\S]*?<\/footer>/, "").replace(/<!-- tool-offer -->[\s\S]*?<!-- \/tool-offer -->/, "").replace(/<!-- tools-rail -->[\s\S]*?<!-- \/tools-rail -->/, "")
@@ -159,7 +175,7 @@ test("CSP: no inline styles, no inline scripts or handlers, and every asset is t
   assert.doesNotMatch(html, /\son[a-z]+\s*=\s*"/);
   const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
   for (const a of scripts) assert.ok(/src="\//.test(a) || /type="application\/ld\+json"/.test(a), "inline script: " + a);
-  for (const m of html.matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)) {
+  for (const m of html.replace(INITIALS_ANSWER, "").matchAll(/(?:src|href)="(https?:\/\/[^"]+)"/g)) {
     assert.match(m[1], /^https:\/\/(purplelink\.llc\/|buymeacoffee\.com\/bampel|www\.linkedin\.com\/company\/purplelink-llc\/$)/, "external reference " + m[1]);
   }
   assert.doesNotMatch(html, /<script[^>]+src="https?:/);

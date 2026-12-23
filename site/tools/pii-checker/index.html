@@ -24,7 +24,7 @@
   "@graph": [
     {
       "@type": "WebApplication",
-      "dateModified": "2026-11-04",
+      "dateModified": "2026-12-23",
       "name": "PII Checker",
       "url": "https://purplelink.llc/tools/pii-checker/",
       "description": "Paste text and see the email addresses, phone numbers, ID and card numbers it contains. The check runs in your browser and nothing is uploaded.",
@@ -98,6 +98,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Patterns cannot tell a name from an ordinary word reliably. Many names are also words, places or brands. Outbound Veil, a Mac app I make, uses a model that runs on your Mac to find names, and it still misses some."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are initials or a first name enough to identify someone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "They can be. Under HIPAA's Safe Harbor method, names have to come out before data counts as de-identified, and a first name is part of a name. The Department of Health and Human Services says a data set with patient initials would not meet Safe Harbor either (question 3.2 of its guidance). That is a test for calling data de-identified. It does not mean every use of initials breaks a rule, and some organizations allow them in limited cases. If you need a label for a person, use a code that is not built from their name, birth date or record number. This check does not find names or initials, so read the text for those yourself."
           }
         },
         {
@@ -333,7 +341,7 @@
         <p class="eyebrow">Free web tool</p>
         <h1>Check text for personal information</h1>
         <p>Paste a note, an email or a transcript and see which email addresses, phone numbers, Social Security numbers, card numbers and similar details it contains. Each one is marked in the text, and you can copy a version with every one replaced by a placeholder such as [EMAIL_1]. It finds numbers and addresses that follow a format. It does not find names. <strong>The check runs in your browser. Your text is never uploaded.</strong></p>
-        <p class="page-updated">Updated <time datetime="2026-11-04">November 4, 2026</time></p>
+        <p class="page-updated">Updated <time datetime="2026-12-23">December 23, 2026</time></p>
       </div>
 
       <div class="tool-app pc-app">
@@ -401,6 +409,7 @@
         <details><summary>Is my text uploaded?</summary><div class="faq-body">No. The page checks the text with your browser, in a background worker on your device. The meter on the page counts the requests the page makes while it works. The only one is an anonymous usage count that says how the text got here (typed, pasted, a file or the sample), never the text itself.</div></details>
         <details><summary>What does it find?</summary><div class="faq-body">Ten types. Social Security numbers (nine digits that follow the issuing rules, written with spaces, dots or hyphens or with none). Taxpayer IDs: ITINs (nine digits that start with 9 and follow the IRS ranges, written like a Social Security number) and EINs written as 12-3456789. Card numbers (14 to 16 digits that pass the Luhn check). IBANs (the mod 97 check must pass). Email addresses. Phone numbers (North American numbers with an area code, and international numbers that start with +). Dates of birth, only after a cue such as DOB or born on. Medical record numbers, only after a cue such as MRN or patient ID. IP and MAC addresses. Web addresses that carry a query string, a login or a long token, while plain links are left alone.</div></details>
         <details><summary>Why does it not find names?</summary><div class="faq-body">Patterns cannot tell a name from an ordinary word reliably. Many names are also words, places or brands. Outbound Veil, a Mac app I make, uses a model that runs on your Mac to find names, and it still misses some.</div></details>
+        <details><summary>Are initials or a first name enough to identify someone?</summary><div class="faq-body">They can be. Under HIPAA's Safe Harbor method, names have to come out before data counts as de-identified, and a first name is part of a name. The <a href="https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html" rel="noopener">Department of Health and Human Services</a> says a data set with patient initials would not meet Safe Harbor either (question 3.2 of its guidance). That is a test for calling data de-identified. It does not mean every use of initials breaks a rule, and some organizations allow them in limited cases. If you need a label for a person, use <a href="https://www.law.cornell.edu/cfr/text/45/164.514" rel="noopener">a code</a> that is not built from their name, birth date or record number. This check does not find names or initials, so read the text for those yourself.</div></details>
         <details><summary>Does a clean result mean the text is safe to share?</summary><div class="faq-body">No. A clean result means none of the formats listed above were found. It is not a compliance check and it is not legal advice. Names, street addresses and details that identify someone in context can still be in the text, so read it before you share it.</div></details>
         <details><summary>Why was something marked that is not personal?</summary><div class="faq-body">A nine-digit number that follows the Social Security rules is marked even when it is an order number, and a four-part number such as 10.2.1.4 looks like an IP address. Check each marked item. Numbers that fail a check, such as a 16-digit number that fails Luhn or a number starting 000, are not marked.</div></details>
         <details><summary>Can hidden characters get past it?</summary><div class="faq-body">Zero-width spaces, soft hyphens and similar invisible characters are ignored while the text is checked, so they do not hide a number by sitting between its digits. The marked item in the box still includes them.</div></details>
