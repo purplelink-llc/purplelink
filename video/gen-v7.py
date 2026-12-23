@@ -10,7 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 OUT = HERE / "storyboards"
 FL = Path("/Volumes/Extreme SSD/RubbleFront/build/trailer")
-END_LINES = ["Spring 2027", "rubblefront.com", "A Purplelink LLC game"]
+END_LINES = ["Out now", "iPhone · Steam · itch.io", "rubblefront.com · A Purplelink LLC game"]
 IMPACT = 0.68     # seconds from the Fire press to the hit on screen (v6, measured on s_c and t_c)
 IMPACT_B = 0.65   # --blast captures (v6)
 IMPACT_CLIP = {"a_open": 0.76}   # v7 a_open measured frame by frame: the burst starts 22-23 frames after Fire (the Bazooka round is slower)
