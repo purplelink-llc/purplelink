@@ -38,7 +38,7 @@ CHESS = Path.home() / ".purplelink" / "chess-host"
 LEDGER = meta.HOME / "meta-ledger.json"
 YT_TOKEN = Path.home() / ".config" / "purplelink" / "yt_token_longdiagonal.json"
 CHANNEL = "UCZr4C0JFJYMAGZn9LgjKK0A"
-TAIL = ("Pause and find the move before Amy shows it. A new puzzle every day on The Long Diagonal.\n\n"
+TAIL = ("Pause and find the move before Amy, our animated host, plays it at the end. A new puzzle every day on The Long Diagonal.\n\n"
         "#chess #chesspuzzle #chesstactics")
 
 
