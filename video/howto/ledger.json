@@ -2081,5 +2081,37 @@
   },
   "upload": "api",
   "abtest": "queued"
+ },
+ {
+  "slug": "howto-misplaced-noalign-hline-missing-row-end",
+  "app": "moderntex",
+  "date": "2026-12-23",
+  "title": "Misplaced \\noalign in LaTeX on Mac (add \\\\ before \\hline)",
+  "long_id": "pjVTWAqCuO4",
+  "short_id": "Tm4HUXC9HRM",
+  "link_arm": "A",
+  "link_utm_content": "howto-misplaced-noalign-hline-missing-row-end",
+  "short_utm_content": "howto-misplaced-noalign-hline-missing-row-end-short",
+  "affiliate": null,
+  "sources": [
+   "https://texwelt.de/fragen/806/misplaced-noalign-hline-noalign-was-verursacht-diesen-fehler",
+   "https://tug.org/pipermail/pracjourn-forum/2006q3/000101.html"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "pjVTWAqCuO4",
+    "caption_id": "AUieDaYQbjP1Unr08XY-lKd_2ijvYBjhGHIZ4VuMPnsxAiLL1-Yo_UuF"
+   },
+   "short": {
+    "video_id": "Tm4HUXC9HRM",
+    "caption_id": "AUieDaaqorcx8qh53AednPWwlmyPg8BR1GI6Y3kVUn-nL1rTt0_6fcZs"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-misplaced-noalign-hline-missing-row-end-reel"
+  },
+  "upload": "api",
+  "abtest": "queued"
  }
 ]
