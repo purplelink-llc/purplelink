@@ -6648,13 +6648,29 @@ def _take_matching_order(orders: list[dict], day: str, gross_cents: int, window:
     return False
 
 
+# Getty's per-sale export stopped after the August 2026 sales, so its later statements reached Photography but never Money
+# (2026-12-22: $3.75). Statements from this date on count as balance rises. The two before it (2026-10-22 $3.24 and
+# 2026-11-22 $17.28) stay out, so the closed October and November totals do not move.
+STATEMENT_ROWS_FROM = {"Getty / iStock": "2026-12-01"}
+
+
+def _statement_itemised_cents(label: str, listed: list[dict]) -> int:
+    """Itemised sales that a counted statement could already include. A statement pays the month before it, so these are
+    the platform's rows dated from one month before STATEMENT_ROWS_FROM."""
+    first = (dt.date.fromisoformat(STATEMENT_ROWS_FROM[label]) - dt.timedelta(days=1)).replace(day=1).isoformat()
+    word = label.lower().split(" ")[0]
+    return sum(int(r.get("net") or 0) for r in listed if r["source"] == "Photo licensing"
+               and r["detail"].lower().startswith(word) and r["date"] >= first)
+
+
 def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None) -> list[dict]:
     """Sales of photo platforms that only report a balance, as the day-to-day rises of that balance.
 
     Walks every snapshot day with photo-dashboard's platform_money_asof (the carry-forward helper, so a failed
     collector run never reads as a payout). A rise is revenue, dated the day it showed up. A drop is a payout clearing
     the balance, not negative revenue: the next rise is measured from the new, lower level. Platforms that already have
-    a per-sale ledger in `listed` are skipped. The monthly photo figure instead takes the net balance change over the
+    a per-sale ledger in `listed` are skipped, except that statements from STATEMENT_ROWS_FROM on count for whatever the
+    ledger does not already itemise. The monthly photo figure instead takes the net balance change over the
     month, so across a month with a payout these rows can add up to more than it; they never add up to less."""
     try:
         pd = _load_photo_dashboard_module()
@@ -6663,6 +6679,7 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
         out: list[dict] = []
         prev: dict[str, float] = {}
         prev_sales: dict[str, float] = {}
+        itemised = {label: _statement_itemised_cents(label, listed) for label in STATEMENT_ROWS_FROM}
         # An Etsy order the marketplace ledger already itemises (Dec 17, $24.99) came back the next day as an Etsy balance
         # rise under Photo licensing, so one sale counted twice (dashboard review 2026-12-19). Match each rise against an
         # unused ledger order of the same gross dated up to 3 days before or after, and skip it when one is found.
@@ -6676,6 +6693,16 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
                 prev[label] = bal
                 new_sales = max(0, int((sal or 0) - prev_sales.get(label, 0)))
                 prev_sales[label] = sal or 0
+                if rise > 0 and label in STATEMENT_ROWS_FROM and _photo_platform_has_ledger(label, listed):
+                    if day < STATEMENT_ROWS_FROM[label]:
+                        continue
+                    used = min(rise, itemised[label])
+                    itemised[label] -= used
+                    if rise > used:
+                        out.append({"date": day, "source": "Photo licensing", "detail": label,
+                                    "item": "monthly statement royalties (sales not itemised)", "gross": None,
+                                    "net": rise - used})
+                    continue
                 if rise > 0 and not _photo_platform_has_ledger(label, listed):
                     if label == "Etsy" and _take_matching_order(etsy_orders, day, rise):
                         continue
