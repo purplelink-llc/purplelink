@@ -141,6 +141,22 @@ class BalanceRows(unittest.TestCase):
     def test_platform_with_a_ledger_is_skipped(self):
         self.assertFalse([r for r in self.rows() if r["detail"].startswith("Getty")])
 
+    def getty(self, listed_dates):
+        data = {"2026-09-28": {("getty", "balance"): 2.22}, "2026-10-22": {("getty", "balance"): 5.46},
+                "2026-11-22": {("getty", "balance"): 22.74}, "2026-12-22": {("getty", "balance"): 26.49},
+                "2027-01-22": {("getty", "balance"): 28.49}}
+        listed = [{"source": "Photo licensing", "detail": "Getty / iStock", "item": "x", "net": n, "date": d, "gross": None}
+                  for d, n in listed_dates]
+        with mock.patch.object(td, "_load_photo_dashboard_module", lambda: fake_photo_module(data)):
+            return [(r["date"], r["net"]) for r in td.photo_balance_rows(listed) if r["detail"].startswith("Getty")]
+
+    def test_getty_statements_count_from_december_and_closed_months_do_not_move(self):
+        self.assertEqual(self.getty([("2026-08-10", 222)]), [("2026-12-22", 375), ("2027-01-22", 200)])
+
+    def test_getty_sales_itemised_later_are_not_counted_twice(self):
+        self.assertEqual(self.getty([("2026-08-10", 222), ("2026-11-14", 375)]), [("2027-01-22", 200)])
+        self.assertEqual(self.getty([("2026-08-10", 222), ("2026-11-14", 100)]), [("2026-12-22", 275), ("2027-01-22", 200)])
+
     def test_october_rows_versus_the_monthly_photo_figure(self):
         # Documented relationship: rows add the rises (2 + 3 + 0.5 = 5.5); the monthly figure is the net balance change
         # per platform, floored at 0 (Alamy 4 - 5 -> 0, Vecteezy 0.5), so the rows are never below it.
