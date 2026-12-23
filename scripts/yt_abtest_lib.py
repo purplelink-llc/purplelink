@@ -1,7 +1,7 @@
 """Pure helpers for scripts/yt-abtest.py (no browser, no network), so they can be tested with fixture text.
 
-parse_report() reads the text of Studio's "A/B Test report" dialog (the dialog behind the thumbnail panel's
-"A/B Testing" button). Shape seen on finished tests:
+parse_report() reads the text of Studio's "A/B Test report" dialog (the dialog behind "View test report" in
+the thumbnail's Options menu). Shape seen on finished tests:
 
     A/B Test report
     <headline>                        e.g. "Not enough impressions to declare a winner"
@@ -82,6 +82,19 @@ def parse_report(text, slots=None):
             if shared:
                 out["winner"] = max(shared, key=lambda o: o["share"])["letter"]
     return out
+
+
+TEST_DAYS = 14  # Studio's test length; finished reports read e.g. "Ran from December 7 ... to December 21"
+
+
+def started_from_remaining(report, now):
+    """Start date (ISO) of a running test, from its "Estimated time remaining: 11 days 3 hours" line, or None."""
+    m = re.search(r"Estimated time remaining: ([^\n]+)", report or "")
+    parts = re.findall(r"(\d+) (day|hour|minute)", m.group(1)) if m else []
+    if not parts:
+        return None
+    left = dt.timedelta(**{unit + "s": int(n) for n, unit in parts})
+    return (now + left - dt.timedelta(days=TEST_DAYS)).date().isoformat()
 
 
 def parse_panel(text):

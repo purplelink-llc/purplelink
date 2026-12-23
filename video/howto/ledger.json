@@ -1888,7 +1888,7 @@
    "utm_content": "howto-split-pdf-by-bookmarks-reel"
   },
   "upload": "api",
-  "abtest": "queued"
+  "abtest": "started 2026-12-20"
  },
  {
   "slug": "howto-ref-wrong-figure-number-label-before-caption",
@@ -1985,7 +1985,7 @@
    "utm_content": "howto-p-value-does-not-match-t-statistic-one-tailed-reel"
   },
   "upload": "api",
-  "abtest": "queued"
+  "abtest": "started 2026-12-23"
  },
  {
   "slug": "howto-export-pdf-highlights-notes",
@@ -2017,7 +2017,7 @@
    "utm_content": "howto-export-pdf-highlights-notes-reel"
   },
   "upload": "api",
-  "abtest": "queued"
+  "abtest": "started 2026-12-23"
  },
  {
   "slug": "howto-sort-google-scholar-by-citations",
@@ -2049,7 +2049,7 @@
    "utm_content": "howto-sort-google-scholar-by-citations-reel"
   },
   "upload": "api",
-  "abtest": "queued"
+  "abtest": "started 2026-12-23"
  },
  {
   "slug": "howto-add-approved-stamp-pdf",
@@ -2080,7 +2080,7 @@
    "utm_content": "howto-add-approved-stamp-pdf-reel"
   },
   "upload": "api",
-  "abtest": "queued"
+  "abtest": "started 2026-12-23"
  },
  {
   "slug": "howto-misplaced-noalign-hline-missing-row-end",
@@ -2112,6 +2112,6 @@
    "utm_content": "howto-misplaced-noalign-hline-missing-row-end-reel"
   },
   "upload": "api",
-  "abtest": "queued"
+  "abtest": "started 2026-12-23"
  }
 ]

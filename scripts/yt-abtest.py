@@ -31,6 +31,7 @@ PROFILE = os.path.expanduser("~/.photo-automation-chrome")
 CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 PURPLELINK_CHANNEL = "UCUv28P5SUzT4RLQOmi3EK8w"  # scripts/yt-channels.json, "purplelink"
 # Studio refuses Chrome's headless user agent ("unsupported browser"), so every tab presents the normal one.
+VIEWPORT = (1440, 900)
 _launched = False  # True when this run started the Chrome on 9340 (and so closes it at exit)
 _channel_ok = False
 
@@ -97,6 +98,8 @@ def _new_tab(url):
     tab = Tab.new("about:blank")
     ua = (tab.eval("navigator.userAgent") or "").replace("HeadlessChrome", "Chrome")
     tab.send("Network.setUserAgentOverride", userAgent=ua)
+    # headless Chrome opens a ~735 px wide page; Studio's dialogs are wider, and a click outside the page does nothing
+    tab.send("Emulation.setDeviceMetricsOverride", width=VIEWPORT[0], height=VIEWPORT[1], deviceScaleFactor=0, mobile=False)
     tab.send("Page.navigate", url=url)
     return tab
 
@@ -147,12 +150,28 @@ def _open(vid):
     return tab
 
 
-def _tap(tab, find_js, what):
+def _tap(tab, find_js, what, hover=False):
     pos = tab.eval("(()=>{" + WALK + find_js + "if(!e) return null; e.scrollIntoView({block:'center'}); "
                    "const r=e.getBoundingClientRect(); return [r.x+r.width/2, r.y+r.height/2]})()")
     if not pos:
         raise LookupError(f"could not find {what}")
+    if not (0 <= pos[0] < VIEWPORT[0] and 0 <= pos[1] < VIEWPORT[1]):
+        raise LookupError(f"{what} is outside the page at {pos}")
+    if hover:  # some Studio controls only take a click once the pointer is over their card
+        for dx, dy in ((-40, 20), (-10, 5), (0, 0)):
+            tab.send("Input.dispatchMouseEvent", type="mouseMoved", x=pos[0] + dx, y=pos[1] + dy)
+            time.sleep(0.4)
     tab.tap(pos[0], pos[1], pause=2)
+
+
+def _thumbnail_menu(tab, item, what):
+    """Open the current thumbnail's Options menu and press one item, by Studio's test-id: TEST_AND_COMPARE
+    ("Experiments", no test yet) or VIEW_REPORT ("View test report", a test runs or has finished)."""
+    _tap(tab, "const ed=all.find(x=>x.tagName==='YTCP-VIDEO-THUMBNAIL-EDITOR');const inner=[];"
+              "if(ed)(function w(r){for(const q of r.querySelectorAll('*')){inner.push(q);if(q.shadowRoot)w(q.shadowRoot);}})(ed);"
+              "const e=inner.find(x=>x.tagName==='BUTTON'&&x.getAttribute('aria-label')==='Options'&&x.getBoundingClientRect().width>0);",
+         "the thumbnail's Options button", hover=True)
+    _tap(tab, f"const e=all.find(x=>x.getAttribute('test-id')==={json.dumps(item)}&&x.getBoundingClientRect().width>0);", what)
 
 
 def _editor_text(tab):
@@ -197,13 +216,19 @@ def start(vid, a, b, c):
             raise SystemExit(f"{p} is a face placeholder render; placeholders are never uploaded")
         if not os.path.isfile(p) or os.path.getsize(p) >= 2_000_000:
             raise SystemExit(f"thumbnail missing or 2 MB or more: {p}")
+    # Look before touching anything: changing the thumbnail under a running test could end it
+    panel, report, _ = read_studio(vid)
+    if lib.parse_panel(panel) == "running":
+        return _adopt_running(vid, paths, panel, report)
     # A is the control: make it the video's current thumbnail first (no-op when it already is)
     if not ytt.public_matches(vid, paths[0]) and not ytt.apply(vid, paths[0]):
         raise SystemExit(f"{vid}: could not make A the current thumbnail; not starting a test")
     tab = _open(vid)
     try:
         before = len(_file_inputs(tab))
-        _tap(tab, "const e=all.find(x=>x.tagName==='BUTTON'&&x.getAttribute('aria-label')==='A/B Testing');", "the A/B Testing button")
+        _thumbnail_menu(tab, "TEST_AND_COMPARE", "Experiments in the thumbnail menu")
+        # Experiments offers Dynamic Thumbnails (per-viewer picks, no winner) and A/B test; only the second is ours
+        _tap(tab, "const e=all.find(x=>x.id==='select-ab-test-button'&&x.getBoundingClientRect().width>0);", "Select A/B test")
         ytu.wait_for(tab, "(()=>{" + WALK + "return all.some(x=>x.tagName==='TP-YT-PAPER-DIALOG'&&/Test and compare/.test(x.innerText||'')&&x.getBoundingClientRect().width>0)})()", 20)
         tab.click_text("Thumbnail only")
         time.sleep(2)
@@ -246,6 +271,23 @@ def start(vid, a, b, c):
     print(f"{vid}: test running. Studio says: {state[:160]}")
 
 
+def _adopt_running(vid, paths, panel, report):
+    """Studio already runs a test on this video that an earlier run started but did not record: log it, start nothing.
+    Refused when the slots are not these A/B/C files, because the log would then name the wrong variants."""
+    if any(x["video"] == vid and not _has_result(x) for x in (json.load(open(LOG)) if os.path.exists(LOG) else [])):
+        print(f"{vid}: test already running and already recorded")
+        return
+    slots = slot_match(vid, paths)
+    if slots != {1: "A", 2: "B", 3: "C"}:
+        raise SystemExit(f"{vid}: a test is already running with other thumbnails (slots look like {slots}); not recorded")
+    started = lib.started_from_remaining(report, dt.datetime.now())
+    if not started:
+        raise SystemExit(f"{vid}: a test is already running but its report gives no time remaining; not recorded")
+    _record({"video": vid, "variants": dict(zip("ABC", [os.path.relpath(p, os.path.join(HERE, "..")) for p in paths])),
+             "started": started, "status": panel, "checked": dt.date.today().isoformat()})
+    print(f"{vid}: test already running since about {started}; recorded it")
+
+
 def slot_match(vid, paths):
     """Screenshot each test slot inside Studio (the i9.ytimg images need the signed-in session) and name the
     closest local variant. Small dark cards can sit close together, so only a clear match is trusted."""
@@ -281,16 +323,19 @@ SLOTS_JS = ("(()=>{" + WALK + "const d=all.find(x=>x.tagName==='TP-YT-PAPER-DIAL
 
 def read_studio(vid):
     """(thumbnail panel text, A/B Test report text, thumbnail slot numbers) for one video. The report is the
-    dialog behind the panel's "A/B Testing" button; it holds the winner and the watch-time share per variant.
+    dialog behind "View test report" in the thumbnail's Options menu; it holds the winner and the watch-time share per variant.
     Only reads: the dialog's buttons (Set this option, New test, Done) are never pressed."""
     tab = _open(vid)
     try:
         panel = _editor_text(tab)
         report, slots = "", []
         try:
-            _tap(tab, "const e=all.find(x=>x.tagName==='BUTTON'&&x.getAttribute('aria-label')==='A/B Testing'&&x.getBoundingClientRect().width>0);",
-                 "the A/B Testing button")
+            _thumbnail_menu(tab, "VIEW_REPORT", "View test report in the thumbnail menu")
             ytu.wait_for(tab, "(" + REPORT_JS + ").length > 20", 15, 0.5)
+            try:  # the dialog fills in stages; its last line is the time remaining or the dates it ran
+                ytu.wait_for(tab, "/Estimated time remaining|Test finished/.test(" + REPORT_JS + ")", 15, 0.5)
+            except TimeoutError:
+                pass  # a stopped test may have neither line; read what is there
             time.sleep(1.5)
             report = tab.eval(REPORT_JS) or ""
             slots = tab.eval(SLOTS_JS) or []
@@ -333,6 +378,10 @@ def status(vids):
         except Exception as e:  # a Studio timeout on one video must not drop the others
             failed += 1
             print(f"ERROR {vid}: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr)
+            continue
+        if not report and lib.parse_panel(panel) != "none":  # Studio shows a test but its report did not open
+            failed += 1
+            print(f"ERROR {vid}: the test report did not open (Studio page changed?)", file=sys.stderr)
             continue
         parsed = lib.parse_report(report, slots)
         mine = [x for x in log if x["video"] == vid]
