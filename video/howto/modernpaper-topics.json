@@ -381,17 +381,17 @@
    "problem": "Read a PDF with dark or sepia pages",
    "search_phrase": "pdf dark mode mac invert colors",
    "demand_estimate": "medium",
-   "demand_basis": "ESTIMATE: Adobe threads and Zotero; Preview gap is real.",
+   "demand_basis": "ESTIMATE: Adobe threads and Zotero; Preview closed the gap in macOS 26 (View > Use Dark Appearance for PDF).",
    "sources": [
     "https://community.adobe.com/t5/acrobat-discussions/how-do-i-invert-colors-on-document/m-p/13555634"
    ],
-   "manual_fix": "Preview has no invert; system Invert Colors shortcut inverts whole screen; Skim/Negative apps",
-   "fix_doc": null,
-   "free_mac_fix": false,
+   "manual_fix": "macOS 26 or later: Preview > View > Use Dark Appearance for PDF. Older macOS: System Settings > Accessibility > Display > Invert colors (whole screen)",
+   "fix_doc": "https://support.apple.com/guide/mac-help/use-a-light-or-dark-appearance-mchl52e1c2d2/mac",
+   "free_mac_fix": true,
    "modernpaper": "Page Colour (dark, sepia) and Text Colour in Read mode (check the menu path in the app before writing it on screen)",
    "since": "1.0.0",
    "page_states_it": false,
-   "status": "open"
+   "status": "done"
   },
   {
    "rank": 21,
