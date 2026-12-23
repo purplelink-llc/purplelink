@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
     <title>Mac Keyboard Tester with Key Sounds | Purplelink</title>
-    <meta name="description" content="Free Mac keyboard tester. Press keys to light them on a MacBook layout, see how many you hold at once, and turn on recorded key sounds. Nothing is stored.">
+    <meta name="description" content="Free Mac keyboard tester. Press keys to light them on a MacBook layout, and turn on recorded key sounds, including Cherry MX Brown and IBM Model M. Nothing is stored.">
     <link rel="canonical" href="https://purplelink.llc/tools/mac-keyboard-tester/">
     <meta property="og:title" content="Mac Keyboard Tester with Key Sounds">
     <meta property="og:description" content="Press keys to light them on a MacBook layout, count the keys you hold at once, and hear recorded keyboard sounds. Free, and nothing you type is stored or sent.">
@@ -25,7 +25,7 @@
       "@graph": [
         {
           "@type": "WebApplication",
-          "dateModified": "2026-11-06",
+          "dateModified": "2026-12-22",
           "name": "Mac Keyboard Tester with Key Sounds",
           "url": "https://purplelink.llc/tools/mac-keyboard-tester/",
           "applicationCategory": "UtilitiesApplication",
@@ -37,7 +37,7 @@
             "MacBook ANSI layout, each key lights on press",
             "Count of keys held at once and the most held together",
             "List of keys the browser has not seen yet",
-            "Optional recorded keyboard sounds in three sets, off by default",
+            "Optional recorded keyboard sounds in five sets, off by default",
             "Reads key codes only; nothing is stored or sent"
           ],
           "provider": { "@type": "Organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" }
@@ -48,7 +48,8 @@
             { "@type": "Question", "name": "Does the keyboard tester record what I type?", "acceptedAnswer": { "@type": "Answer", "text": "No. The page reads which physical key was pressed, as a key code such as KeyA, and lights that key. It does not read characters, and nothing you press is stored, logged or sent anywhere." } },
             { "@type": "Question", "name": "Why does a key not light up?", "acceptedAnswer": { "@type": "Answer", "text": "The browser did not see it. That does not mean the key is broken. The fn (Globe) key, brightness, volume, media and Touch ID keys are handled by macOS before a web page can see them. Check those in Keyboard Viewer, which you can open from the Input menu once it is turned on in System Settings under Keyboard." } },
             { "@type": "Question", "name": "Why do F1 to F12 not light up?", "acceptedAnswer": { "@type": "Answer", "text": "On a Mac, the top row usually triggers brightness, volume and media actions instead of sending F1 to F12. Hold fn while you press a key, or turn on Use F1, F2, etc. keys as standard function keys in System Settings under Keyboard, Keyboard Shortcuts, Function Keys." } },
-            { "@type": "Question", "name": "Where do the sounds come from?", "acceptedAnswer": { "@type": "Answer", "text": "They are the recordings that ship in Keyfeel, our Mac app, released under CC0 1.0 and credited on the Keyfeel sound credits page. The files are served from this site, and sound stays off until you turn it on." } }
+            { "@type": "Question", "name": "Where do the sounds come from?", "acceptedAnswer": { "@type": "Answer", "text": "They are the recordings that ship in Keyfeel, our Mac app, released under CC0 1.0 and credited on the Keyfeel sound credits page. The files are served from this site, and sound stays off until you turn it on." } },
+            { "@type": "Question", "name": "Are the Cherry MX Brown and IBM Model M sounds real recordings?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. The Cherry MX Brown set is one recorded key press and one release, so every key plays the same pair with a small random change in speed. The IBM Model M set is cut from typing recordings of three IBM keyboards (a 1986 Model M, a 1999 Model M13 and an M2) and has no release sounds. Your own keyboard will sound different, because the case, keycaps and desk change the sound." } }
           ]
         },
         {
@@ -231,7 +232,7 @@
       <div class="tools-hero">
         <h1>Mac keyboard tester</h1>
         <p>Press any key. It lights on a MacBook layout and stays marked until you reset. A counter shows how many keys you hold at once, and you can turn on recorded keyboard sounds. The page reads key codes only, so what you type is never stored or sent.</p>
-        <p class="page-updated">Updated <time datetime="2026-11-06">November 6, 2026</time></p>
+        <p class="page-updated">Updated <time datetime="2026-12-22">December 22, 2026</time></p>
       </div>
 
       <div class="tool-app">
@@ -257,6 +258,8 @@
             <label><input type="radio" name="kt-set" value="tactile" checked> Tactile</label>
             <label><input type="radio" name="kt-set" value="dome"> Dome (Cherry KC 1000)</label>
             <label><input type="radio" name="kt-set" value="wood"> Soft wood</label>
+            <label><input type="radio" name="kt-set" value="brown"> Cherry MX Brown</label>
+            <label><input type="radio" name="kt-set" value="modelm"> IBM Model M</label>
           </fieldset>
           <p class="kt-status" id="kt-sound-status" role="status">Sound is off.</p>
         </section>
@@ -298,6 +301,7 @@
         <details><summary>Why does a key not light up?</summary><div class="faq-body">The browser did not see it. That does not mean the key is broken. The fn (Globe) key, brightness, volume, media and Touch ID keys are handled by macOS before a web page can see them. Check those in Keyboard Viewer, which you can open from the Input menu once it is turned on in System Settings under Keyboard.</div></details>
         <details><summary>Why do F1 to F12 not light up?</summary><div class="faq-body">On a Mac, the top row usually triggers brightness, volume and media actions instead of sending F1 to F12. Hold fn while you press a key, or turn on Use F1, F2, etc. keys as standard function keys in System Settings under Keyboard, Keyboard Shortcuts, Function Keys.</div></details>
         <details><summary>Where do the sounds come from?</summary><div class="faq-body">They are the recordings that ship in Keyfeel, our Mac app, released under CC0 1.0 and credited on the Keyfeel sound credits page. The files are served from this site, and sound stays off until you turn it on.</div></details>
+        <details><summary>Are the Cherry MX Brown and IBM Model M sounds real recordings?</summary><div class="faq-body">Yes. The Cherry MX Brown set is one recorded key press and one release, so every key plays the same pair with a small random change in speed. The IBM Model M set is cut from typing recordings of three IBM keyboards (a 1986 Model M, a 1999 Model M13 and an M2) and has no release sounds. Your own keyboard will sound different, because the case, keycaps and desk change the sound.</div></details>
       </section>
 
       <nav class="tool-related" aria-label="Related tools">

@@ -27,6 +27,17 @@
       label: "Soft wood",
       note: "Gentle taps on a wooden table. Key presses only.",
       down: seq("wood", "take", 4), up: [], space: [], spaceUp: [], enter: []
+    },
+    brown: {
+      label: "Cherry MX Brown",
+      note: "One recorded key press and release from a Cherry MX Brown switch.",
+      down: ["brown/press-01.wav"], up: ["brown/release-01.wav"],
+      space: ["brown/press-01.wav"], spaceUp: ["brown/release-01.wav"], enter: []
+    },
+    modelm: {
+      label: "IBM Model M",
+      note: "IBM keyboards from the Model M family, cut from typing recordings. Key presses only.",
+      down: seq("modelm", "take", 12), up: [], space: seq("modelm", "take", 12), spaceUp: [], enter: []
     }
   };
 
