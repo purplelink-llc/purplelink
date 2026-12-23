@@ -2113,5 +2113,37 @@
   },
   "upload": "api",
   "abtest": "started 2026-12-23"
+ },
+ {
+  "slug": "howto-dark-mode-pdf-mac",
+  "app": "modernpaper",
+  "date": "2026-12-23",
+  "title": "PDF still white in Dark Mode on Mac? Turn the page dark too",
+  "long_id": "NXKyxCV-tbU",
+  "short_id": "7NevLh-xTPg",
+  "link_arm": "A",
+  "link_utm_content": "howto-dark-mode-pdf-mac",
+  "short_utm_content": "howto-dark-mode-pdf-mac-short",
+  "affiliate": null,
+  "sources": [
+   "https://community.adobe.com/t5/acrobat-discussions/how-do-i-invert-colors-on-document/m-p/13555634",
+   "https://blog.sangeeth.dev/notes/preview-app-adds-dark-mode-toggle-for-pdfs-on-macos-tahoe-ios-and-ipados-26/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "NXKyxCV-tbU",
+    "caption_id": "AUieDaaEPboXcI6ZSnkZ7RVL_FsiFAcy655Ui_9lmTqDMa6H_oo7rsmQ"
+   },
+   "short": {
+    "video_id": "7NevLh-xTPg",
+    "caption_id": "AUieDaa2QD0u26EFgDBeAPVu2Y-5l4MDKEDCd3sSNT2fvbLQqDNq35u7"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-dark-mode-pdf-mac-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
