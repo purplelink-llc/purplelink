@@ -16,9 +16,9 @@
 // and logs why to the console, so a half-filled launch cannot sell anything.
 window.KEYFEEL_LAUNCH = {
   live: true,
-  version: "1.11.0",
+  version: "1.12.0",
   sizeMb: "7",
-  released: "2026-12-09"
+  released: "2026-12-23"
 };
 
 (function () {

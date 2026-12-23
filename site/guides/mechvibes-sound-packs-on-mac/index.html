@@ -30,7 +30,7 @@
       "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-10-08",
-      "dateModified": "2026-12-21",
+      "dateModified": "2026-12-23",
       "image": "https://purplelink.llc/assets/og/keyfeel.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/mechvibes-sound-packs-on-mac/"
     },
@@ -117,7 +117,7 @@
       "name": "Do Mechvibes 3 (V2) packs work in Keyfeel?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes, from Keyfeel 1.10.0 (November 25, 2026), for keyboard packs. Keyfeel reads the V2 layout with definitions and key names, both packs cut from one file and packs with a file per key. Two things do not work: Keyfeel does not play a pack's key release sounds, and it refuses mouse packs. This is read from the importer's code and tests. I have not imported real V2 packs in the app."
+        "text": "Yes, from Keyfeel 1.10.0 (November 25, 2026), for keyboard packs. Keyfeel reads the V2 layout with definitions and key names, both packs cut from one file and packs with a file per key. From Keyfeel 1.12.0 (December 23, 2026) it also plays a pack's key release sounds when Sound on key release is on. It refuses mouse packs. This is read from the importer's code and tests. I have not imported real V2 packs in the app."
       }
     },
     {
@@ -191,7 +191,7 @@
       <div class="post-hero">
         <p class="post-date">How-to</p>
         <h1 class="post-title">Use Mechvibes sound packs on a Mac</h1>
-        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-08">October 8, 2026</time> · Updated <time datetime="2026-12-21">December 21, 2026</time></p>
+        <p class="post-byline">By <a href="/about/" rel="author">Benjamin Ampel</a> · <time datetime="2026-10-08">October 8, 2026</time> · Updated <time datetime="2026-12-23">December 23, 2026</time></p>
         <p class="post-lede">A Mechvibes sound pack is a folder with a config.json and some audio. Keyfeel, the Mac app I make, imports packs in the original Mechvibes format and, from version 1.10.0, in the newer Mechvibes 3 (V2) format. This guide shows how to tell which you have, how to import a pack, what does not carry over, why an import can fail, and what else can play packs on a Mac.</p>
       </div>
 
@@ -202,8 +202,8 @@
         <h2>The short answer</h2>
         <ul>
           <li><strong>Classic Mechvibes packs import into Keyfeel.</strong> That is a <code>config.json</code> with a <code>defines</code> section and either one long <code>sound</code> file sliced by time or one audio file per key. Keyfeel takes the pack as a folder, a zip or the <code>config.json</code> itself, and each key keeps the sound the pack gave it.</li>
-          <li><strong>Mechvibes 3 (V2) keyboard packs import too, from Keyfeel 1.10.0.</strong> Their <code>config.json</code> uses <code>definitions</code> and key names. Keyfeel maps those names to Mac keys and plays each key's press sound. It does not play release sounds. See <a href="#what-carries-over">what carries over</a>.</li>
-          <li><strong>If you want key release sounds or mouse packs,</strong> use Mechvibes 3 itself (the app that was called MechvibesDX). It reads both formats, is free, and its own notes say the Mac build is not notarized.</li>
+          <li><strong>Mechvibes 3 (V2) keyboard packs import too, from Keyfeel 1.10.0.</strong> Their <code>config.json</code> uses <code>definitions</code> and key names. Keyfeel maps those names to Mac keys and plays each key's press sound. From 1.12.0 it plays the pack's release sounds too, when Sound on key release is on. See <a href="#what-carries-over">what carries over</a>.</li>
+          <li><strong>If you want mouse packs,</strong> use Mechvibes 3 itself (the app that was called MechvibesDX). It reads both formats, is free, and its own notes say the Mac build is not notarized.</li>
         </ul>
 
         <h2>What Mechvibes is</h2>
@@ -275,10 +275,10 @@
         <p>The messages are in English, German, Japanese and Simplified Chinese.</p>
         <h3 id="editor-packs">Make a pack in the Mechvibes editor and import it</h3>
         <p>The <a href="https://github.com/hainguyents13/mechvibes-editor" rel="noopener">Mechvibes editor</a> is a browser-based pack editor for Mechvibes. Its README says it loads audio or video files, maps sounds to keys or mouse buttons, and exports a pack as a zip in the V2 format. Make a keyboard pack there, export the zip, and import that zip into Keyfeel with the steps above.</p>
-        <p>From the importer's code, Keyfeel 1.10.0 reads packs in the format the editor writes: keys cut from one file, and keys that each name their own file. A release sound set in the editor is not played, and a mouse pack is refused. I have not run an editor export through Keyfeel, so this is read from the code, not seen on screen.</p>
+        <p>From the importer's code, Keyfeel 1.10.0 reads packs in the format the editor writes: keys cut from one file, and keys that each name their own file. From 1.12.0 a release sound set in the editor plays too, and a mouse pack is refused. I have not run an editor export through Keyfeel, so this is read from the code, not seen on screen.</p>
 
         <h2 id="what-carries-over">What carries over, and what does not</h2>
-        <p>The classic rows were read from Keyfeel's importer code on October 8, 2026, and the Mechvibes 3 (V2) rows from the 1.10.0 code on December 1, 2026. Neither comes from a test of real packs.</p>
+        <p>The classic rows were read from Keyfeel's importer code on October 8, 2026, and the Mechvibes 3 (V2) rows from the 1.10.0 code on December 1, 2026. What this guide says about release sounds was read from the 1.12.0 code on December 23, 2026. None of it comes from a test of real packs.</p>
         <div class="u-scroll-x">
           <table class="u-table-wide">
             <thead>
@@ -289,11 +289,11 @@
               <tr><td class="u-cell">Classic, one audio file per key</td><td class="u-cell">Supported.</td></tr>
               <tr><td class="u-cell">Audio formats</td><td class="u-cell">.ogg, .wav, .mp3, .m4a. A folder import without a config also accepts .aif, .aiff, .caf and .flac.</td></tr>
               <tr><td class="u-cell">Which key plays which sound</td><td class="u-cell">In a classic pack, key numbers are matched to the same physical keys on a US keyboard. Keys the pack does not define play a random sound from the whole pack. Since 1.11.0, number pad keys, F13 to F20 and the extended navigation keys have their own sounds. A V2 pack names its keys (<code>KeyA</code>), and Keyfeel maps those names, the number pad included. Names with no Mac key, such as <code>PrintScreen</code>, are skipped.</td></tr>
-              <tr><td class="u-cell">Key release sounds</td><td class="u-cell">None. An imported pack plays when a key goes down. The release is silent, including in a V2 pack that defines a release sound.</td></tr>
+              <tr><td class="u-cell">Key release sounds</td><td class="u-cell">From Keyfeel 1.12.0, a pack's own release sounds play when Sound on key release is on, in both formats. A key with no release sound in the pack is silent on release. Before 1.12.0 every release was silent, so import a pack again if you added it earlier.</td></tr>
               <tr><td class="u-cell">Mouse clicks</td><td class="u-cell">If click sounds are on, they play a random sound from the pack.</td></tr>
               <tr><td class="u-cell">Loudness</td><td class="u-cell">Each sound is evened out to a common peak level, so a pack made deliberately quiet or loud plays at Keyfeel's level. Use the volume controls.</td></tr>
               <tr><td class="u-cell">Pack settings such as recommended volume or random pitch</td><td class="u-cell">Not read.</td></tr>
-              <tr><td class="u-cell">Mechvibes 3 (V2) packs</td><td class="u-cell">Keyboard packs are supported from Keyfeel 1.10.0. Keyfeel reads packs cut from one file and packs with a file per key, and uses each key's first timing segment (the press). A key with three or more timing segments is skipped. I have not run real V2 packs in the app.</td></tr>
+              <tr><td class="u-cell">Mechvibes 3 (V2) packs</td><td class="u-cell">Keyboard packs are supported from Keyfeel 1.10.0. Keyfeel reads packs cut from one file and packs with a file per key, and uses each key's first timing segment for the press and, from 1.12.0, the second for the release. A key with three or more timing segments is skipped. I have not run real V2 packs in the app.</td></tr>
               <tr><td class="u-cell">Mechvibes 3 mouse packs</td><td class="u-cell">Not supported. Keyfeel refuses the pack and says it is a mouse pack.</td></tr>
             </tbody>
           </table>
@@ -341,7 +341,7 @@
 
         <h2 id="faq">Frequently asked</h2>
         <h3>Do Mechvibes 3 (V2) packs work in Keyfeel?</h3>
-        <p>Yes, from Keyfeel 1.10.0 (November 25, 2026), for keyboard packs. Keyfeel reads the V2 layout with <code>definitions</code> and key names, both packs cut from one file and packs with a file per key. Two things do not work: Keyfeel does not play a pack's key release sounds, and it refuses mouse packs. This is read from the importer's code and tests. I have not imported real V2 packs in the app.</p>
+        <p>Yes, from Keyfeel 1.10.0 (November 25, 2026), for keyboard packs. Keyfeel reads the V2 layout with <code>definitions</code> and key names, both packs cut from one file and packs with a file per key. From Keyfeel 1.12.0 (December 23, 2026) it also plays a pack's key release sounds when Sound on key release is on. It refuses mouse packs. This is read from the importer's code and tests. I have not imported real V2 packs in the app.</p>
         <h3>Is Mechvibes safe to install?</h3>
         <p>Its code is open and MIT-licensed, so anyone can read it, and I have not audited it. It needs a permission that lets it see which keys you press, so install it only from the project's own GitHub releases. The Mechvibes releases list a SHA256SUMS file you can check a download against. Its macOS builds, Apple silicon and Intel, are experimental and not notarized, so macOS will warn you the first time you open one.</p>
         <h3>Why is Mechvibes silent on my Mac?</h3>
