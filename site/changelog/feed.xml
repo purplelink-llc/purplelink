@@ -8,6 +8,14 @@
   <updated>2026-12-23T12:00:00Z</updated>
   <author><name>Benjamin Ampel</name></author>
   <entry>
+    <title>Update: ModernTex 3.5.2</title>
+    <link href="https://purplelink.llc/changelog/"/>
+    <id>https://purplelink.llc/changelog/#2026-12-23-moderntex-3-5-2</id>
+    <published>2026-12-23T12:00:00Z</published>
+    <updated>2026-12-23T12:00:00Z</updated>
+    <summary>Three security fixes. ModernTex refuses a project whose own Git settings change the proxy or the certificate checks. Setting up Sync uses your token only when every address Git will contact is on the site you typed. And ModernTex asks for permission again when more kinds of code in a project change. The 3.6.0 beta already has all three.</summary>
+  </entry>
+  <entry>
     <title>Update: ModernPaper 1.3.1</title>
     <link href="https://purplelink.llc/changelog/"/>
     <id>https://purplelink.llc/changelog/#2026-12-23-modernpaper-1-3-1</id>
@@ -478,13 +486,5 @@
     <published>2026-11-10T12:00:00Z</published>
     <updated>2026-11-10T12:00:00Z</updated>
     <summary>The trial-ended notice is now an ordinary window. Before, it could open under the menu and leave the menu's options unresponsive. If macOS cannot read the trial record in the Keychain on the first launch, the seven-day trial now starts anyway instead of showing that it has ended.</summary>
-  </entry>
-  <entry>
-    <title>Update: ModernTex 2.7.0</title>
-    <link href="https://purplelink.llc/changelog/"/>
-    <id>https://purplelink.llc/changelog/#2026-11-10-moderntex-2-7-0</id>
-    <published>2026-11-10T12:00:00Z</published>
-    <updated>2026-11-10T12:00:00Z</updated>
-    <summary>Automatic root file: choose Automatic at the top of the toolbar root-file menu, or Use Automatic Root File in the sidebar, and ModernTex picks the most recently edited full document in the folder. Your own choice is forgotten. Fix with AI now looks for the files named in an error in the root file's folder first, then the project folder, so projects with subfolders are found. A short welcome tour ...</summary>
   </entry>
 </feed>
