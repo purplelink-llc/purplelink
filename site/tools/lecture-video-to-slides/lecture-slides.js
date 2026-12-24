@@ -84,8 +84,11 @@
     if (gen !== loadGen) { release(o); return; } // another file was chosen meanwhile
     if (running || saving) { release(o); setStatus("The new video was not opened because the page was busy. Choose it again."); return; }
     var old = source;
+    if (viewer.open) viewer.close();
     source = o; duration = o.duration;
+    setDrawing(false);
     slides = []; partial = ""; dropPdf(); region = null; areaSel.value = "keep"; renderRegion(); renderResults();
+    video.onerror = function () { if (source === o) setStatus("The preview cannot be shown. Find slides still works."); };
     video.src = o.url; release(old);
     $("ls-file-info").textContent = f.name + " (" + LS.fmtTime(duration) + ", " + o.w + " by " + o.h + " pixels, " + bytes(f.size) + ")";
     drop.classList.add("has-file"); $("ls-pick").textContent = "Choose another video";
@@ -144,8 +147,8 @@
   function showCrop() {
     var on = !!region && areaSel.value === "crop";
     cropEl.hidden = !on; if (!on) return;
-    var r = LS.largestClearRect(1000, 1000, region);
-    cropEl.style.left = r.x / 10 + "%"; cropEl.style.top = r.y / 10 + "%"; cropEl.style.width = r.w / 10 + "%"; cropEl.style.height = r.h / 10 + "%";
+    var W = source.w, H = source.h, r = LS.largestClearRect(W, H, region); // the same sum as capture(), so the preview is what the PDF gets
+    cropEl.style.left = r.x / W * 100 + "%"; cropEl.style.top = r.y / H * 100 + "%"; cropEl.style.width = r.w / W * 100 + "%"; cropEl.style.height = r.h / H * 100 + "%";
   }
   function placeRegion() {
     regionEl.hidden = !region; areaSel.disabled = !region || running;
@@ -159,7 +162,7 @@
     var v = region || { x: 0, y: 0, w: 0, h: 0 };
     Object.keys(rIn).forEach(function (k) { rIn[k].value = Math.round(v[k] * 100); });
   }
-  function renderRegion() { placeRegion(); fillFields(); updateStale(); updatePlan(); }
+  function renderRegion() { fillFields(); placeRegion(); updateStale(); updatePlan(); }
   function setRegion(r) {
     /* Whole percentages, so the fields, the box on the picture and the search all use the same numbers. */
     if (r) { var x = Math.round(r.x * 100), y = Math.round(r.y * 100); r = { x: x / 100, y: y / 100, w: (Math.round((r.x + r.w) * 100) - x) / 100, h: (Math.round((r.y + r.h) * 100) - y) / 100 }; }
@@ -195,15 +198,18 @@
     if (running || saving || dragId != null || !e.isPrimary || e.button !== 0) return;
     dragId = e.pointerId; dragStart = frac(e); before = region; draw.setPointerCapture(e.pointerId);
   });
-  draw.addEventListener("pointermove", function (e) {
-    if (e.pointerId !== dragId) return;
-    var p = frac(e);
+  function dragTo(p) {
     setRegion({ x: Math.min(dragStart.x, p.x), y: Math.min(dragStart.y, p.y), w: Math.abs(p.x - dragStart.x), h: Math.abs(p.y - dragStart.y) });
     renderRegion();
+  }
+  draw.addEventListener("pointermove", function (e) {
+    if (e.pointerId !== dragId) return;
+    dragTo(frac(e));
   });
   draw.addEventListener("pointerup", function (e) {
     if (e.pointerId !== dragId) return;
     var p = frac(e), moved = Math.abs(p.x - dragStart.x) >= 0.01 && Math.abs(p.y - dragStart.y) >= 0.01;
+    if (moved) dragTo(p);
     if (!moved || !region) { region = before; renderRegion(); setDrawing(true); return; } // a tap is not a box
     setDrawing(false); drawBtn.focus();
   });
@@ -226,9 +232,9 @@
     var from = LS.parseTime(fromIn.value), to = LS.parseTime(toIn.value), interval = intIn.value.trim() === "" ? NaN : Number(intIn.value);
     if (isNaN(from)) return { error: "Start is not a time. Use minutes and seconds, such as 1:30.", field: fromIn };
     if (isNaN(to)) return { error: "End is not a time. Use minutes and seconds, such as 45:00.", field: toIn };
-    if (from >= duration) return { error: "Start is after the end of the video, which is " + LS.fmtTime(duration) + " long.", field: fromIn };
-    if (to >= Math.floor(duration) + 1) return { error: "End is after the end of the video, which is " + LS.fmtTime(duration) + " long.", field: toIn };
-    if (to >= Math.floor(duration)) to = duration; // the field shows whole seconds; the last part of a second belongs too
+    if (from >= duration) return { error: "Start must be earlier than the end of the video (" + LS.fmtTime(duration) + ").", field: fromIn };
+    if (to === Math.floor(duration)) to = duration; // the field shows whole seconds; the last part of a second belongs too
+    if (to > duration) return { error: "End must be no later than the end of the video (" + LS.fmtTime(duration) + ").", field: toIn };
     if (from >= to) return { error: "Start must be earlier than End.", field: fromIn };
     if (!(interval >= 0.5 && interval <= 60 && Number.isInteger(interval * 2))) return { error: "Seconds between looks must be from 0.5 to 60, in steps of 0.5.", field: intIn };
     var box = boxError(); if (box) return box;
@@ -278,7 +284,8 @@
     return "rgb(" + [0, 1, 2].map(function (c) { return px.map(function (p) { return p[c]; }).sort(function (a, b) { return a - b; })[px.length >> 1]; }).join(", ") + ")";
   }
 
-  function capture(t) {
+  /* t: when the slide was first seen, for its label. from: the moment the picture is taken at, when that is later. */
+  function capture(t, from) {
     var vw = source.w, vh = source.h, area = region ? areaSel.value : "keep";
     var rect = area === "crop" ? LS.largestClearRect(vw, vh, region) : { x: 0, y: 0, w: vw, h: vh };
     var small = sizeSel.value === "small", scale = small ? Math.min(1, 1280 / rect.w) : 1;
@@ -296,7 +303,7 @@
     return new Promise(function (resolve, reject) {
       c.toBlob(function (blob) {
         c.width = c.height = 0;
-        if (blob && blob.type === "image/jpeg") resolve({ t: t, blob: blob, thumb: thumb, w: cw, h: ch, keep: true });
+        if (blob && blob.type === "image/jpeg") resolve({ t: t, taken: from == null ? t : from, blob: blob, thumb: thumb, w: cw, h: ch, keep: true });
         else reject(new Error("The picture at " + LS.fmtTime(t) + " could not be saved, probably because memory ran out. Choose the smaller slide size and try again."));
       }, "image/jpeg", small ? 0.8 : 0.9);
     });
@@ -329,12 +336,14 @@
     var skip = LS.makeSkip(GRAY_W, gh, region);
     if (region && areaSel.value === "crop") skip = LS.joinSkip(skip, LS.skipOutside(GRAY_W, gh, LS.largestClearRect(vw, vh, region), vw, vh));
 
+    var mine = slides.filter(function (o) { return o.manual && o.t >= s.from && o.t <= s.to; }), outside = slides.filter(function (o) { return o.manual; }).length - mine.length;
     var found = [], key = outputSettings(), capAt = null, failed = null, busy = null, det = null, began = Date.now(), started = began, lastSay = 0, reached = s.from;
-    cancelled = false; setRunning(true); prog.value = 0; progText.textContent = "Checking for a webcam or other moving parts…";
+    cancelled = false; setRunning(true); prog.value = 0; progText.textContent = "Looking for slides…";
     setStatus("Looking for slides. You can cancel at any time."); cancelBtn.focus();
     try {
       if (movingBox.checked && s.to - s.from > 5) {
         var pairs = [];
+        progText.textContent = "Checking for a webcam or other moving parts…";
         for (var k = 0; k < PROBES && !cancelled; k++) {
           var at = s.from + (s.to - s.from - 1) * (k + 0.5) / PROBES, one = await look(at);
           if (!cancelled) pairs.push([one, await look(at + 0.8)]);
@@ -343,20 +352,22 @@
         if (busy && busy.skip) skip = LS.joinSkip(skip, busy.skip);
       }
       det = new LS.Detector({ threshold: s.threshold, builds: s.builds, skip: skip });
-      var take = async function (hit) {
+      var take = async function (hit, now) {
         if (!hit || cancelled) return true;
-        if (!hit.replace && found.length >= MAX_SLIDES) { capAt = hit.at; return false; }
-        var shot = await capture(hit.at);
+        if (!hit.replace && found.length + mine.length >= MAX_SLIDES) { capAt = hit.at; return false; }
+        var shot = await capture(hit.at, now);
+        shot.keep = !slides.some(function (o) { return o.t === hit.at && !o.keep; }); // deselected before, deselected again
         if (hit.replace) found[found.length - 1] = shot; else found.push(shot);
         return true;
       };
       started = Date.now();
       for (var i = 0; i < times.length && !cancelled; i++) {
         var t = times[i];
+        if (!(await take(det.push(t, await look(t)), t))) break;
         reached = t;
-        if (!(await take(det.push(t, await look(t))))) break;
         if (det.wantsCloser() && !cancelled && t + 0.5 < (i + 1 < times.length ? times[i + 1] : s.to)) {
-          if (!(await take(det.push(t + 0.5, await look(t + 0.5))))) break;
+          if (!(await take(det.push(t + 0.5, await look(t + 0.5)), t + 0.5))) break;
+          reached = t + 0.5;
         }
         var now = Date.now();
         if (!cancelled && (now - lastSay > 700 || i === times.length - 1)) {
@@ -366,14 +377,16 @@
         }
         if (i % 20 === 19) await wait(0);
       }
-      if (!cancelled && capAt == null) await take(det.finish());
+      if (!cancelled && capAt == null) await take(det.finish(), reached);
       /* Pictures the visitor added by hand are taken again with the present settings. */
-      var mine = slides.filter(function (o) { return o.manual; });
-      for (var m = 0; m < mine.length && !cancelled; m++) {
-        await seekSure(mine[m].t);
-        var again = await capture(mine[m].t); again.manual = true; again.keep = mine[m].keep;
-        insert(found, again);
+      var extra = [];
+      for (var m = 0; m < mine.length && !cancelled && capAt == null; m++) {
+        progText.textContent = "Taking the pictures you added again, " + (m + 1) + " of " + mine.length + ".";
+        var g = await look(mine[m].t), same = det.kept.findIndex(function (k) { return LS.diffFraction(k, g, skip) <= 0.0005; });
+        if (same >= 0) { found[same].keep = mine[m].keep; continue; } // the search found that slide itself
+        var again = await capture(mine[m].t); again.manual = true; again.keep = mine[m].keep; extra.push(again);
       }
+      extra.forEach(function (o) { insert(found, o); });
     } catch (err) { if (!cancelled) failed = err; }
 
     var onCancel = document.activeElement === cancelBtn || document.activeElement === document.body;
@@ -389,14 +402,15 @@
       msg = "Stopped at " + LS.fmtTime(capAt) + ", at the limit of " + MAX_SLIDES + " slides. Look for bigger changes only, or save these and set Start to " + LS.fmtTime(capAt) + " for the rest.";
       track("tool_outcome", "limit");
     } else {
-      msg = "Done in " + span((Date.now() - began) / 1000) + ". " + (det.fallback ? "The picture never stood still, so only the last one is shown." : count(n, "slide") + " found. Check " + (n === 1 ? "it" : "them") + ", then save the PDF.");
+      msg = "Done in " + span((Date.now() - began) / 1000) + ". " + (det.fallback ? "The picture never stood still, so the last one was kept for you to check." : count(n, "slide") + " found. Check " + (n === 1 ? "it" : "them") + ", then save the PDF.");
       if (det.merged) msg += " " + count(det.merged, "unfinished step") + " of slides that build up " + (det.merged === 1 ? "was" : "were") + " left out.";
+      if (outside) msg += " " + count(outside, "picture") + " you added " + (outside === 1 ? "is" : "are") + " outside Start and End, so " + (outside === 1 ? "it was" : "they were") + " left out.";
       if (busy && busy.skip) msg += " A part that kept moving, such as a webcam, was left out of the comparison.";
       if (busy && !busy.skip) msg += " Most of the picture kept moving, so check these with care: this may not be a slide recording.";
       else if (det.unsettled) msg += " " + count(det.unsettled, "picture") + " came from a part that never stood still, such as a film clip.";
       track("tool_outcome", "ok");
     }
-    if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; partial = cancelled || failed || capAt != null ? "Searched from " + LS.fmtTime(s.from) + " to " + LS.fmtTime(capAt != null ? capAt : reached) + " only." : ""; dropPdf(); renderResults(); }
+    if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; partial = cancelled || failed || capAt != null ? "The search stopped at " + LS.fmtTime(capAt != null ? capAt : reached) + ", so later slides are missing." : ""; dropPdf(); renderResults(); }
     setStatus(msg);
     if (onCancel) { if (slides.length && !cancelled && !failed) resHead.focus(); else runBtn.focus(); }
   }
@@ -409,7 +423,7 @@
     var t = parseFloat(scrub.value) || 0, bad = boxError();
     if (bad) { setStatus(bad.error); bad.field.closest("details").open = true; bad.field.focus(); return; }
     if (slides.length >= MAX_SLIDES) { setStatus("There are already " + MAX_SLIDES + " slides, which is the limit."); return; }
-    if (slides.some(function (s) { return s.t === t; })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
+    if (slides.some(function (s) { return s.taken === t; })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
     saving = "A picture is being added."; cancelled = false; setBusy(true);
     try {
       await seekSure(t);
