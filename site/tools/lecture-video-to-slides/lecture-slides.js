@@ -68,7 +68,7 @@
         v.ondurationchange = function () { if (known()) end(); };
         v.currentTime = 1e7;
       };
-      v.src = o.url; v.load();
+      v.src = o.url.replace(/[^\x21-\x7e]/g, ""); v.load(); // a blob: address made by the browser; nothing else may pass
     });
   }
 
