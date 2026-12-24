@@ -1173,5 +1173,16 @@
   "started": "2026-12-23",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-23"
+ },
+ {
+  "video": "Eu7hWFVt_3k",
+  "variants": {
+   "A": "video/out/howto/word-to-pdf-offline/word-to-pdf-offline-thumb-A.jpg",
+   "B": "video/out/howto/word-to-pdf-offline/word-to-pdf-offline-thumb-B.jpg",
+   "C": "video/out/howto/word-to-pdf-offline/word-to-pdf-offline-thumb-C.jpg"
+  },
+  "started": "2026-12-24",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-24"
  }
 ]

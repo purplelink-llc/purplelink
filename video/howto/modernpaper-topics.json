@@ -105,7 +105,7 @@
    "since": "1.0.0",
    "page_states_it": true,
    "status": "open",
-   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened). 2026-12-21: passed over again (page 1.3.0 still says highlights and notes save into the PDF, not that they are flattened)."
+   "skip_note": "2026-12-14 and 2026-12-15: passed over; the live page does not state that annotations are flattened, and Save Flattened Copy flattens form fields only. 2026-12-19: passed over again for the same reason (the page says highlights, notes and drawings save into the PDF; it does not say they are flattened). 2026-12-21: passed over again (page 1.3.0 still says highlights and notes save into the PDF, not that they are flattened). 2026-12-24: passed over again (page 1.3.1 still does not say annotations are flattened)."
   },
   {
    "rank": 6,
@@ -320,7 +320,7 @@
    "since": "1.1.0",
    "page_states_it": false,
    "status": "open",
-   "skip_note": "2026-12-21: passed over; the live page mentions a bookmark per file in Create PDF from Files and splitting at bookmarks, not adding or renaming bookmarks."
+   "skip_note": "2026-12-21: passed over; the live page mentions a bookmark per file in Create PDF from Files and splitting at bookmarks, not adding or renaming bookmarks. 2026-12-24: passed over again (page 1.3.1 still does not state adding or renaming bookmarks)."
   },
   {
    "rank": 17,
@@ -355,7 +355,8 @@
    "since": "1.0.0",
    "page_states_it": false,
    "status": "open",
-   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic"
+   "evidence": "none collected on 2026-12-03: find real threads on the day, or skip the topic",
+   "skip_note": "2026-12-24: passed over; the live page (1.3.1) states that Read mode reads aloud, not that it exports an audio file, and no forum threads are recorded."
   },
   {
    "rank": 19,
@@ -401,16 +402,15 @@
    "demand_estimate": "medium",
    "demand_basis": "ESTIMATE: two separate Apple Community threads, many vendor pages target the phrase; Pages/Keynote cover most cases. Views not retrievable (Apple pages redirect).",
    "sources": [
-    "https://discussions.apple.com/thread/250578936",
-    "https://discussions.apple.com/thread/254896770"
+    "https://forum.keyboardmaestro.com/t/convert-word-docs-in-folder-to-pdf/38020"
    ],
-   "manual_fix": "Open in Pages/TextEdit/Quick Look app, then File > Print > PDF > Save as PDF (reply in thread); LibreOffice CLI for batch",
-   "fix_doc": null,
+   "manual_fix": "TextEdit: File > Open the .docx, File > Export as PDF; or Pages: File > Export To, PDF",
+   "fix_doc": "https://support.apple.com/guide/textedit/create-open-and-convert-documents-txtee6663a0e/mac",
    "free_mac_fix": true,
    "modernpaper": "File > Open the .docx: it opens as a PDF, offline; save the PDF",
    "since": "1.1.0",
-   "page_states_it": false,
-   "status": "open"
+   "page_states_it": true,
+   "status": "done"
   },
   {
    "rank": 22,
