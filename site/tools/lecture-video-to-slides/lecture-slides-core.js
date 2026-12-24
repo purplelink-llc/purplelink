@@ -187,7 +187,8 @@
      the interval is stretched and capped is set so the page can say so. */
   function planSamples(from, to, interval, maxSamples) {
     var span = Math.max(0, to - from), step = Math.max(0.25, interval), capped = false;
-    var count = Math.floor(span / step) + 1;
+    var count = Math.floor(span / step + 1e-9) + 1;
+    if (span - (count - 1) * step > 0.25) count++; // the last look is always at the end, however long the step
     var needed = count;
     if (maxSamples && count > maxSamples) { step = span / (maxSamples - 1); count = maxSamples; capped = true; }
     var times = [];

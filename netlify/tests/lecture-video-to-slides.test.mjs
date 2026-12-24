@@ -195,6 +195,11 @@ test("planSamples: the range, the interval and the cap", () => {
   assert.ok(c.interval > 36);
   assert.equal(c.needed, 3601, "how many looks the range asked for");
   assert.deepEqual(L.planSamples(5, 5, 2, 10).times, [5]);
+  assert.deepEqual(L.planSamples(0, 44, 15, 100).times, [0, 15, 30, 44], "the end is looked at too");
+  assert.deepEqual(L.planSamples(0, 30, 15, 100).times, [0, 15, 30]);
+  assert.deepEqual(L.planSamples(0, 30.1, 15, 100).times, [0, 15, 30], "a tenth of a second is not worth a look");
+  const full = L.planSamples(0, 101, 2, 51);
+  assert.deepEqual([full.capped, full.needed, full.times.length, full.times[50]], [true, 52, 51, 101]);
   assert.equal(L.planSamples(0, 10, 0, 100).interval, 0.25, "an interval under a quarter second is raised to it");
 });
 

@@ -9,6 +9,7 @@
   if (!LS || !drop) return;
 
   var MAX_SAMPLES = 5401, MAX_SLIDES = 400, GRAY_W = 320, SEEK_TIMEOUT = 8000, PROBES = 16;
+  var SAME = 0.0001; // two pictures this close are the same to the eye. A single changed digit is more
   var fileIn = $("ls-file"), work = $("ls-work"), video = $("ls-video"), stage = $("ls-stage"), draw = $("ls-draw"), regionEl = $("ls-region"), cropEl = $("ls-crop"), boxErr = $("ls-box-error");
   var statusEl = $("ls-status"), progWrap = $("ls-progress-wrap"), prog = $("ls-progress"), progText = $("ls-progress-text");
   var runBtn = $("ls-run"), cancelBtn = $("ls-cancel"), scrub = $("ls-scrub"), scrubOut = $("ls-scrub-out"), addBtn = $("ls-add");
@@ -75,10 +76,11 @@
   async function loadFile(f) {
     if (running || saving) { setStatus(running ? "A search is running. Cancel it first, then choose another video." : saving + " Choose another video when it is done."); return; }
     if (!counted) { counted = true; track("tool_use", "lecture-video-to-slides"); }
-    var gen = ++loadGen, still = source ? " " + source.file.name + " is still open." : "", o;
+    var still = source ? " " + source.file.name + " is still open." : "", o;
     if (!/^video\//.test(f.type) && !/\.(mp4|m4v|mov|webm)$/i.test(f.name)) {
       setStatus("That is not a video file. Choose an MP4, WebM or MOV file." + still); track("tool_outcome", "error"); return;
     }
+    var gen = ++loadGen;
     setStatus("Opening " + f.name + "…");
     try { o = await openVideo(f); }
     catch (err) { if (gen === loadGen) { setStatus(err.message + still); track("tool_outcome", "error"); } return; }
@@ -325,27 +327,31 @@
     runBtn.hidden = on; cancelBtn.hidden = !on; cancelBtn.disabled = false; progWrap.hidden = !on;
   }
 
+  /* The small grey copy of the picture at t that slides are compared with. */
+  var gc = document.createElement("canvas"), gx = gc.getContext("2d", { willReadFrequently: true });
+  function grayHeight() { return Math.max(8, Math.round(GRAY_W * source.h / source.w)); }
+  async function look(t) {
+    var h = grayHeight();
+    await seekSure(t);
+    if (gc.width !== GRAY_W || gc.height !== h) { gc.width = GRAY_W; gc.height = h; }
+    gx.imageSmoothingQuality = "high"; gx.drawImage(source.el, 0, 0, GRAY_W, h);
+    return LS.toGray(gx.getImageData(0, 0, GRAY_W, h).data, GRAY_W, h);
+  }
+
   async function run() {
     var s = readSettings();
     if (s.error) { setStatus(s.error); var box = s.field.closest("details"); if (box) box.open = true; s.field.focus(); return; }
     var plan = LS.planSamples(s.from, s.to, s.interval, MAX_SAMPLES), times = plan.times;
     if (plan.capped) track("tool_outcome", "limit");
-    var vw = source.w, vh = source.h, gh = Math.max(8, Math.round(GRAY_W * vh / vw));
-    var gc = document.createElement("canvas"); gc.width = GRAY_W; gc.height = gh;
-    var gx = gc.getContext("2d", { willReadFrequently: true }); gx.imageSmoothingQuality = "high";
-    async function look(t) {
-      await seekSure(t);
-      gx.drawImage(source.el, 0, 0, GRAY_W, gh);
-      return LS.toGray(gx.getImageData(0, 0, GRAY_W, gh).data, GRAY_W, gh);
-    }
+    var vw = source.w, vh = source.h, gh = grayHeight();
     var skip = LS.makeSkip(GRAY_W, gh, region);
     if (region && areaSel.value === "crop") skip = LS.joinSkip(skip, LS.skipOutside(GRAY_W, gh, LS.largestClearRect(vw, vh, region), vw, vh));
 
     var mine = added.filter(function (o) { return o.t >= s.from && o.t <= s.to; }), outside = added.length - mine.length;
     var before = slides.filter(function (o) { return o.gray && o.t >= s.from && o.t <= s.to; }), sameAs = Math.min(s.threshold / 4, 0.0005); // the detector's own limit for "shown before"
     /* The slide in list that shows the same as gray, or -1. */
-    function match(list, gray) {
-      var best = -1, least = sameAs;
+    function match(list, gray, limit) {
+      var best = -1, least = limit;
       list.forEach(function (o, i) { var d = o.gray ? LS.diffFraction(o.gray, gray, skip) : 1; if (d <= least && (best < 0 || d < least)) { best = i; least = d; } });
       return best;
     }
@@ -369,7 +375,7 @@
         if (!hit.replace && found.length >= MAX_SLIDES) { capAt = hit.at; return false; }
         var shot = await capture(hit.at, now);
         shot.gray = det.kept[det.kept.length - 1];
-        var old = match(before, shot.gray); if (old >= 0) shot.keep = before[old].keep; // deselected before, deselected again
+        var old = match(before, shot.gray, sameAs); if (old >= 0) shot.keep = before[old].keep; // deselected before, deselected again
         if (hit.replace) found[found.length - 1] = shot; else found.push(shot);
         return true;
       };
@@ -398,7 +404,7 @@
          the visitor's picture takes its place. */
       for (var m = 0; m < mine.length && !cancelled; m++) {
         progText.textContent = "Taking the pictures you added again, " + (m + 1) + " of " + mine.length + ".";
-        var g = await look(mine[m].t), again = await capture(mine[m].t), same = match(found.map(function (o) { return o.mine ? {} : o; }), g);
+        var g = await look(mine[m].t), again = await capture(mine[m].t), same = match(found.map(function (o) { return o.mine ? {} : o; }), g, SAME);
         again.mine = mine[m]; again.keep = mine[m].keep; again.gray = g;
         /* A slide that came back later is a second showing: another slide lies between, so the picture gets its own place. */
         if (same >= 0 && found.some(function (o) { return (o.t - found[same].t) * (o.t - mine[m].t) < 0; })) same = -1;
@@ -418,7 +424,7 @@
       else if (n) msg += " The " + (n === 1 ? "slide" : count(n, "slide")) + " found before that " + (n === 1 ? "is" : "are") + " below.";
       if (failed) track("tool_outcome", "error");
     } else if (capAt != null) {
-      msg = "Stopped at " + LS.fmtTime(capAt) + ", at the limit of " + MAX_SLIDES + " slides. Look for bigger changes only, or save these and set Start to " + LS.fmtTime(capAt) + " for the rest.";
+      msg = "The limit is " + MAX_SLIDES + " slides, so slides from " + LS.fmtTime(capAt) + " on were left out. Look for bigger changes only, or save these and set Start to " + LS.fmtTime(capAt) + " for the rest.";
       track("tool_outcome", "limit");
     } else {
       msg = "Done in " + span((Date.now() - began) / 1000) + ". " + (det.fallback ? "The picture never stood still, so the last one was kept for you to check." : count(n, "slide") + " found. Check " + (n === 1 ? "it" : "them") + ", then save the PDF.");
@@ -445,10 +451,11 @@
     if (slides.some(function (s) { return s.taken === frameTime(t); })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
     saving = "A picture is being added."; cancelled = false; setBusy(true);
     try {
-      await seekSure(t);
+      var gray = await look(t), twin = slides.findIndex(function (o) { return o.gray && LS.diffFraction(o.gray, gray, null) <= SAME; });
+      if (twin >= 0) { setStatus("Slide " + (twin + 1) + " already shows that picture."); saving = ""; setBusy(false); addBtn.focus(); return; }
       var shot = await capture(t), entry = added.find(function (o) { return o.t === t; });
       if (!entry) { entry = { t: t, keep: true }; added.push(entry); }
-      entry.keep = true; shot.mine = entry;
+      entry.keep = true; shot.mine = entry; shot.gray = gray;
       if (!slides.length) { outputKey = outputSettings(); partial = ""; }
       var i = insert(slides, shot); dropPdf(); renderResults();
       setStatus("Added the picture at " + LS.fmtTime(t) + " as slide " + (i + 1) + ".");
