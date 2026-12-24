@@ -37,6 +37,27 @@
       "max_hours": 216
     },
     {
+      "key": "yt:liftwhileyoulose",
+      "kind": "youtube",
+      "channel_id": "UCJIwl5hplW_ujB7yvlQH6tg",
+      "label": "YouTube Lift While You Lose (daily Short)",
+      "max_hours": 48
+    },
+    {
+      "key": "yt:longdiagonal",
+      "kind": "youtube",
+      "channel_id": "UCZr4C0JFJYMAGZn9LgjKK0A",
+      "label": "YouTube The Long Diagonal (daily Short)",
+      "max_hours": 36
+    },
+    {
+      "key": "local:storage-check",
+      "kind": "file_age",
+      "path": "~/.purplelink/storage-check/state.json",
+      "label": "Mac storage alarm (every 10 minutes)",
+      "max_hours": 2
+    },
+    {
       "key": "bluesky:purplelink",
       "kind": "bluesky",
       "actor": "purplelink.llc",

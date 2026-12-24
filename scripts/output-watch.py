@@ -136,6 +136,15 @@ def check_netlify_batch(c: dict, now: dt.datetime, fetch=None) -> dict:
     return r
 
 
+def check_file_age(c: dict, now: dt.datetime, fetch=None) -> dict:
+    """A file a small local job rewrites on every pass: when it gets old, that job has stopped (its heartbeat)."""
+    try:
+        m = Path(os.path.expanduser(c["path"])).stat().st_mtime
+    except OSError as e:
+        return row(c, "stale", f"its file is missing or unreadable ({type(e).__name__})")
+    return by_age(c, dt.datetime.fromtimestamp(m, dt.timezone.utc), now, "run")
+
+
 def launchctl_list() -> str:
     return subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=30).stdout
 
@@ -187,7 +196,7 @@ def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None, agents_di
 
 
 CHECKS = {"youtube": check_youtube, "bluesky": check_bluesky, "netlify_batch": check_netlify_batch,
-          "launchd": check_launchd}
+          "launchd": check_launchd, "file_age": check_file_age}
 
 
 def run_checks(reg: dict, now: dt.datetime, fetch=http_get, listing=None) -> list[dict]:
