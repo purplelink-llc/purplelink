@@ -133,6 +133,20 @@ test("isBuild: added text is a build; a new slide, or a new slide under the same
   assert.equal(L.isBuild(frame(250), frame(250, [4, 4, 20, 2], 30)), false, "a blank picture is not the start of a build");
 });
 
+test("Detector: an unfinished step shown again after its finished slide is not kept", () => {
+  const a = frame(250, [4, 4, 20, 2], 30), b = Uint8Array.from(a), c = Uint8Array.from(a);
+  for (let x = 4; x < 24; x++) { b[12 * W + x] = 30; c[12 * W + x] = 30; c[18 * W + x] = 30; }
+  const d = new L.Detector({ builds: "last" }), kept = [];
+  for (const [t, g] of hold([a, b, c, b], 3)) { const h = d.push(t, g); if (h) { if (h.replace) kept.pop(); kept.push(h.at); } }
+  assert.deepEqual([kept, d.merged], [[6], 2]);
+});
+
+test("busyMask: measured against what a drawn box leaves over", () => {
+  const base = L.makeSkip(W, H, { x: 0, y: 0, w: 0.8, h: 1 });
+  const m = L.busyMask(Array.from({ length: 8 }, () => [frame(40), frame(200)]), W, H, base);
+  assert.deepEqual([m.skip, m.share], [null, 1], "everything outside the box moves, so nothing more is ignored");
+});
+
 test("Detector: a slide shown again is not kept twice", () => {
   assert.deepEqual(run(hold([frame(40), frame(200), frame(40), frame(120)], 3)), [0, 3, 9]);
 });
@@ -164,7 +178,7 @@ test("Detector: one sample, none, and a change in the last sample, which may be 
 
 test("Detector: a closer look is asked for just after the picture changes, and settles a brief slide", () => {
   const d = new L.Detector();
-  d.push(0, frame(50)); assert.equal(d.wantsCloser(), false);
+  d.push(0, frame(50)); assert.equal(d.wantsCloser(), true, "the first picture may be gone by the next look");
   d.push(2, frame(50)); assert.equal(d.wantsCloser(), false);
   assert.equal(d.push(4, frame(200)), null); assert.equal(d.wantsCloser(), true);
   assert.deepEqual(d.push(4.5, frame(200)), { at: 4, replace: false });
@@ -290,7 +304,7 @@ test("the page: states the limits and the codec caveat, has no inline styles, an
   assert.ok(!/prefers-color-scheme/.test(read(DIR + "lecture-slides.css")));
   assert.ok(html.includes('id="ls-status" role="status"'));
   assert.ok(/never uploaded|Nothing is uploaded/i.test(html));
-  assert.ok(html.includes("up to 5,401 times") && read(DIR + "lecture-slides.js").includes("MAX_SAMPLES = 5401, MAX_SLIDES = 400"), "the stated limits are the real ones");
+  assert.ok(html.includes("up to 3 hours") && html.includes("up to 400 slides") && read(DIR + "lecture-slides.js").includes("MAX_SAMPLES = 5401, MAX_SLIDES = 400"), "the stated limits are the real ones");
   assert.ok(/H\.264/.test(html) && /convert/i.test(html), "the codec caveat names H.264 and conversion");
   assert.ok(!html.includes(String.fromCharCode(0x2014)), "no em dashes in the copy");
   assert.ok(/media-src 'self' blob:/.test(readFileSync(join(ROOT, "netlify.toml"), "utf8")), "the CSP lets the page play a local video");

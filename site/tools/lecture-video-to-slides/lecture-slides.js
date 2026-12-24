@@ -9,18 +9,18 @@
   if (!LS || !drop) return;
 
   var MAX_SAMPLES = 5401, MAX_SLIDES = 400, GRAY_W = 320, SEEK_TIMEOUT = 8000, PROBES = 16;
-  var fileIn = $("ls-file"), work = $("ls-work"), video = $("ls-video"), stage = $("ls-stage"), draw = $("ls-draw"), regionEl = $("ls-region");
+  var fileIn = $("ls-file"), work = $("ls-work"), video = $("ls-video"), stage = $("ls-stage"), draw = $("ls-draw"), regionEl = $("ls-region"), cropEl = $("ls-crop");
   var statusEl = $("ls-status"), progWrap = $("ls-progress-wrap"), prog = $("ls-progress"), progText = $("ls-progress-text");
   var runBtn = $("ls-run"), cancelBtn = $("ls-cancel"), scrub = $("ls-scrub"), scrubOut = $("ls-scrub-out"), addBtn = $("ls-add");
   var fromIn = $("ls-from"), toIn = $("ls-to"), intIn = $("ls-interval"), sens = $("ls-sens"), builds = $("ls-builds");
-  var sizeSel = $("ls-size"), planEl = $("ls-plan"), areaSel = $("ls-area"), drawBtn = $("ls-draw-btn"), clearBtn = $("ls-clear");
+  var sizeSel = $("ls-size"), planEl = $("ls-plan"), areaSel = $("ls-area"), movingBox = $("ls-moving"), drawBtn = $("ls-draw-btn"), clearBtn = $("ls-clear");
   var rIn = { x: $("ls-rx"), y: $("ls-ry"), w: $("ls-rw"), h: $("ls-rh") };
   var results = $("ls-results"), resHead = $("ls-res-h"), thumbs = $("ls-thumbs"), countEl = $("ls-count"), staleEl = $("ls-stale");
   var saveBtn = $("ls-save"), linkEl = $("ls-link"), allBtn = $("ls-all"), noneBtn = $("ls-none");
-  var viewer = $("ls-viewer"), viewCanvas = $("ls-view-canvas"), viewTitle = $("ls-view-h"), viewKeep = $("ls-view-keep"), viewPrev = $("ls-view-prev"), viewNext = $("ls-view-next");
+  var viewer = $("ls-viewer"), viewCanvas = $("ls-view-canvas"), viewTitle = $("ls-view-h"), viewKeep = $("ls-view-keep"), viewPrev = $("ls-view-prev"), viewNext = $("ls-view-next"), viewClose = $("ls-view-close");
 
-  var file = null, objUrl = null, pdfUrl = null, duration = 0, region = null, slides = [], outputKey = "";
-  var running = false, saving = false, cancelled = false, counted = false, loadGen = 0, loadTimer = null, seekGen = 0, viewAt = 0, viewGen = 0;
+  var source = null, pdfUrl = null, duration = 0, region = null, slides = [], outputKey = "", partial = "";
+  var running = false, saving = "", cancelled = false, counted = false, loadGen = 0, viewAt = 0, viewGen = 0;
 
   function track(type, meta) { if (window.plTrack) window.plTrack(type, meta); }
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
@@ -38,107 +38,119 @@
   var CANNOT = "This browser cannot play that file. The video is probably in a format browsers do not support, such as HEVC (H.265), MKV or AVI. " +
     "Convert it to MP4 with H.264 video, for example with HandBrake or ffmpeg, and choose the new file.";
 
-  function closeVideo() {
-    clearTimeout(loadTimer);
-    video.onerror = video.onloadeddata = video.ondurationchange = null;
-    video.removeAttribute("src");
-    video.load();
-    if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+  function release(o) { if (!o) return; o.el.onerror = o.el.onloadeddata = o.el.ondurationchange = null; o.el.removeAttribute("src"); o.el.load(); URL.revokeObjectURL(o.url); }
+
+  /* Open a file in a video element of its own and resolve once a picture can be drawn from it. Nothing on the page changes
+     until then, so a file that does not work leaves the present video and its slides alone. */
+  function openVideo(f) {
+    return new Promise(function (resolve, reject) {
+      var v = document.createElement("video"), o = { el: v, url: URL.createObjectURL(f), file: f }, timer = null, nudge = null;
+      function end(msg) {
+        clearTimeout(timer); clearTimeout(nudge);
+        v.onerror = v.onloadeddata = v.ondurationchange = null;
+        if (msg) { release(o); reject(new Error(msg)); return; }
+        v.pause(); o.duration = v.duration; o.w = v.videoWidth; o.h = v.videoHeight; resolve(o);
+      }
+      function known() { return isFinite(v.duration) && v.duration > 0; }
+      v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
+      timer = setTimeout(function () { end("The video took too long to open. Try it again. If it still does not open, convert it to MP4 with H.264 video and choose the new file."); }, 20000);
+      /* Some phones load no picture until the video plays. It is muted and is paused again as soon as the picture is there. */
+      nudge = setTimeout(function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); }, 2500);
+      v.onerror = function () { end(CANNOT); };
+      v.onloadeddata = function () {
+        v.onloadeddata = null; clearTimeout(nudge);
+        if (!v.videoWidth || !v.videoHeight) { end("This browser found no picture in that file. If it is a video, convert it to MP4 with H.264 video, for example with HandBrake or ffmpeg, and choose the new file."); return; }
+        if (known()) { end(); return; }
+        /* Recordings made in a browser often do not say how long they are. Jumping far past the end makes the browser find out. */
+        clearTimeout(timer);
+        timer = setTimeout(function () { end("This browser cannot tell how long that video is. Convert it to MP4 with H.264 video and choose the new file."); }, 8000);
+        v.ondurationchange = function () { if (known()) end(); };
+        v.currentTime = 1e7;
+      };
+      v.src = o.url; v.load();
+    });
   }
 
-  function loadFile(f) {
-    if (running || saving) { setStatus(running ? "A search is running. Cancel it first, then choose another video." : "The PDF is being written. Choose another video when it is done."); return; }
+  async function loadFile(f) {
+    if (running || saving) { setStatus(running ? "A search is running. Cancel it first, then choose another video." : saving + " Choose another video when it is done."); return; }
     if (!counted) { counted = true; track("tool_use", "lecture-video-to-slides"); }
-    var gen = ++loadGen;
-    closeVideo(); dropPdf(); setDrawing(false);
-    file = null; slides = []; region = null; areaSel.value = "keep"; renderRegion(); renderResults(); work.hidden = true;
-    drop.classList.remove("has-file"); $("ls-pick").textContent = "Choose a video"; $("ls-file-info").textContent = "";
-    setStatus("Opening " + f.name + "…");
+    var gen = ++loadGen, still = source ? " " + source.file.name + " is still open." : "", o;
     if (!/^video\//.test(f.type) && !/\.(mp4|m4v|mov|webm)$/i.test(f.name)) {
-      setStatus("That is not a video file. Choose an MP4, WebM or MOV file."); track("tool_outcome", "error"); return;
+      setStatus("That is not a video file. Choose an MP4, WebM or MOV file." + still); track("tool_outcome", "error"); return;
     }
-    function fail(msg) { if (gen !== loadGen) return; closeVideo(); setStatus(msg); track("tool_outcome", "error"); }
-    function finish() {
-      if (gen !== loadGen) return;
-      clearTimeout(loadTimer); video.onloadeddata = video.ondurationchange = null;
-      video.onerror = null;
-      ready(f);
-    }
-    objUrl = URL.createObjectURL(f);
-    loadTimer = setTimeout(function () {
-      fail("The video took too long to open. Try it again. If it still does not open, convert it to MP4 with H.264 video and choose the new file.");
-    }, 20000);
-    video.onerror = function () { fail(CANNOT); };
-    video.onloadeddata = function () {
-      if (gen !== loadGen) return;
-      video.onloadeddata = null;
-      if (!video.videoWidth || !video.videoHeight) { fail("The file opened, but this browser found no picture in it. " + CANNOT.slice(CANNOT.indexOf("The video"))); return; }
-      if (isFinite(video.duration) && video.duration > 0) { finish(); return; }
-      /* Recordings made in a browser often do not say how long they are. Jumping far past the end makes the browser find out. */
-      video.ondurationchange = function () { if (isFinite(video.duration) && video.duration > 0) finish(); };
-      video.currentTime = 1e7;
-    };
-    video.src = objUrl;
-    video.load();
-  }
-
-  function ready(f) {
-    file = f; duration = video.duration;
-    $("ls-file-info").textContent = f.name + " (" + LS.fmtTime(duration) + ", " + video.videoWidth + " by " + video.videoHeight + " pixels, " + bytes(f.size) + ")";
+    setStatus("Opening " + f.name + "…");
+    try { o = await openVideo(f); }
+    catch (err) { if (gen === loadGen) { setStatus(err.message + still); track("tool_outcome", "error"); } return; }
+    if (gen !== loadGen) { release(o); return; } // another file was chosen meanwhile
+    if (running || saving) { release(o); setStatus("The new video was not opened because the page was busy. Choose it again."); return; }
+    var old = source;
+    source = o; duration = o.duration;
+    slides = []; partial = ""; dropPdf(); region = null; areaSel.value = "keep"; renderRegion(); renderResults();
+    video.src = o.url; release(old);
+    $("ls-file-info").textContent = f.name + " (" + LS.fmtTime(duration) + ", " + o.w + " by " + o.h + " pixels, " + bytes(f.size) + ")";
     drop.classList.add("has-file"); $("ls-pick").textContent = "Choose another video";
     scrub.max = String(Math.floor(duration)); fromIn.value = "0:00"; toIn.value = LS.fmtTime(duration);
     showPosition(0);
     work.hidden = false; setStatus("Video ready. Choose Find slides to start.");
-    preview(0);
     updatePlan();
   }
 
   /* ---------- seeking ---------- */
 
-  /* Jump to t and resolve once that frame can be drawn. Rejects when the browser never gets there, so a frame from the
-     wrong moment is never taken for the right one. */
+  /* The search and every saved picture use source.el, a video element that is not on the page, so the preview stays where
+     the visitor left it. Resolves once the frame at t can be drawn. Rejects when the browser never gets there, so a frame
+     from the wrong moment is never taken for the right one. */
+  var stopSeek = null;
   function seekTo(t) {
-    var gen = ++seekGen;
+    var v = source.el;
     return new Promise(function (resolve, reject) {
       var done = false, to = null, short = null, handle = null;
-      var rvfc = typeof video.requestVideoFrameCallback === "function";
+      var rvfc = typeof v.requestVideoFrameCallback === "function";
       var target = Math.max(0, Math.min(t, Math.max(0, duration - 0.05)));
       function end(ok) {
-        if (done) return; done = true;
+        if (done) return; done = true; stopSeek = null;
         clearTimeout(to); clearTimeout(short);
-        if (handle != null) video.cancelVideoFrameCallback(handle);
-        video.removeEventListener("seeked", onSeeked); video.removeEventListener("error", onError);
-        if (ok) resolve(gen === seekGen); else { var e = new Error("seek"); e.at = t; reject(e); }
+        if (handle != null) v.cancelVideoFrameCallback(handle);
+        v.removeEventListener("seeked", onSeeked); v.removeEventListener("error", onError);
+        if (ok) resolve(); else { var e = new Error("seek"); e.at = t; reject(e); }
       }
       function onError() { end(false); }
       function onSeeked() {
-        if (video.seeking) return;
+        if (v.seeking) return;
         /* seeked means the frame is decoded. The frame callback confirms it was presented, but on a paused video it can be
            slow or never come, so it only gets a short wait. */
-        if (rvfc) { handle = video.requestVideoFrameCallback(function () { handle = null; end(true); }); short = setTimeout(function () { end(true); }, 80); } else end(true);
+        if (rvfc) { handle = v.requestVideoFrameCallback(function () { handle = null; end(true); }); short = setTimeout(function () { end(true); }, 80); } else end(true);
       }
-      if (Math.abs(video.currentTime - target) < 0.001 && video.readyState >= 2 && !video.seeking) { short = setTimeout(function () { end(true); }, 30); return; }
-      video.addEventListener("seeked", onSeeked); video.addEventListener("error", onError);
+      stopSeek = function () { end(false); };
+      if (Math.abs(v.currentTime - target) < 0.001 && v.readyState >= 2 && !v.seeking) { short = setTimeout(function () { end(true); }, 30); return; }
+      v.addEventListener("seeked", onSeeked); v.addEventListener("error", onError);
       to = setTimeout(function () { end(false); }, SEEK_TIMEOUT);
-      video.currentTime = target;
+      v.currentTime = target;
     });
   }
   /* One retry: a single slow seek is common on a busy computer. */
-  function seekSure(t) { return seekTo(t).catch(function () { return seekTo(t); }); }
-  function preview(t) { return seekTo(t).catch(function () { setStatus("The video could not be read at " + LS.fmtTime(t) + "."); return false; }); }
+  function seekSure(t) { return seekTo(t).catch(function (e) { if (cancelled) throw e; return seekTo(t); }); }
   function showPosition(t) {
     var text = LS.fmtTime(t);
     scrub.value = String(Math.floor(t)); scrubOut.textContent = text; scrub.setAttribute("aria-valuetext", text + " of " + LS.fmtTime(duration));
   }
   scrub.addEventListener("input", function () {
-    if (running) return;
-    var t = parseFloat(scrub.value); showPosition(t); preview(t);
+    var t = parseFloat(scrub.value); showPosition(t); video.currentTime = Math.min(t, Math.max(0, duration - 0.05));
   });
 
   /* ---------- the box ---------- */
 
+  /* With the box cropped away, dim what the PDF will lose. */
+  function showCrop() {
+    var on = !!region && areaSel.value === "crop";
+    cropEl.hidden = !on; if (!on) return;
+    var r = LS.largestClearRect(1000, 1000, region);
+    cropEl.style.left = r.x / 10 + "%"; cropEl.style.top = r.y / 10 + "%"; cropEl.style.width = r.w / 10 + "%"; cropEl.style.height = r.h / 10 + "%";
+  }
   function placeRegion() {
-    regionEl.hidden = !region; clearBtn.disabled = areaSel.disabled = !region || running;
+    regionEl.hidden = !region; areaSel.disabled = !region || running;
+    clearBtn.disabled = running || (!region && Object.keys(rIn).every(function (k) { return !Number(rIn[k].value); }));
+    showCrop();
     if (!region) return;
     regionEl.style.left = region.x * 100 + "%"; regionEl.style.top = region.y * 100 + "%";
     regionEl.style.width = region.w * 100 + "%"; regionEl.style.height = region.h * 100 + "%";
@@ -147,7 +159,7 @@
     var v = region || { x: 0, y: 0, w: 0, h: 0 };
     Object.keys(rIn).forEach(function (k) { rIn[k].value = Math.round(v[k] * 100); });
   }
-  function renderRegion() { placeRegion(); fillFields(); updateStale(); }
+  function renderRegion() { placeRegion(); fillFields(); updateStale(); updatePlan(); }
   function setRegion(r) {
     /* Whole percentages, so the fields, the box on the picture and the search all use the same numbers. */
     if (r) { var x = Math.round(r.x * 100), y = Math.round(r.y * 100); r = { x: x / 100, y: y / 100, w: (Math.round((r.x + r.w) * 100) - x) / 100, h: (Math.round((r.y + r.h) * 100) - y) / 100 }; }
@@ -160,16 +172,15 @@
   }
   Object.keys(rIn).forEach(function (k) {
     rIn[k].addEventListener("input", fromFields);
-    rIn[k].addEventListener("change", function () { if (region) fillFields(); });
   });
   clearBtn.addEventListener("click", function () { region = null; areaSel.value = "keep"; renderRegion(); drawBtn.focus(); });
 
   /* Drawing is a mode, so that a finger on the picture scrolls the page the rest of the time. */
-  var dragStart = null, dragId = null;
+  var dragStart = null, dragId = null, before = null;
   function setDrawing(on) {
     stage.classList.toggle("is-drawing", on); drawBtn.setAttribute("aria-pressed", String(on));
     drawBtn.textContent = on ? "Drag on the picture" : "Draw a box";
-    if (!on) dragStart = dragId = null;
+    dragStart = dragId = null;
   }
   function frac(e) {
     var b = draw.getBoundingClientRect();
@@ -181,8 +192,8 @@
     if (on) stage.scrollIntoView({ block: "nearest" });
   });
   draw.addEventListener("pointerdown", function (e) {
-    if (running || dragId != null || !e.isPrimary || e.button !== 0) return;
-    dragId = e.pointerId; dragStart = frac(e); draw.setPointerCapture(e.pointerId);
+    if (running || saving || dragId != null || !e.isPrimary || e.button !== 0) return;
+    dragId = e.pointerId; dragStart = frac(e); before = region; draw.setPointerCapture(e.pointerId);
   });
   draw.addEventListener("pointermove", function (e) {
     if (e.pointerId !== dragId) return;
@@ -190,31 +201,48 @@
     setRegion({ x: Math.min(dragStart.x, p.x), y: Math.min(dragStart.y, p.y), w: Math.abs(p.x - dragStart.x), h: Math.abs(p.y - dragStart.y) });
     renderRegion();
   });
-  draw.addEventListener("pointerup", function (e) { if (e.pointerId === dragId) setDrawing(!region); });
-  draw.addEventListener("pointercancel", function (e) { if (e.pointerId === dragId) setDrawing(true); });
+  draw.addEventListener("pointerup", function (e) {
+    if (e.pointerId !== dragId) return;
+    var p = frac(e), moved = Math.abs(p.x - dragStart.x) >= 0.01 && Math.abs(p.y - dragStart.y) >= 0.01;
+    if (!moved || !region) { region = before; renderRegion(); setDrawing(true); return; } // a tap is not a box
+    setDrawing(false); drawBtn.focus();
+  });
+  draw.addEventListener("pointercancel", function (e) { if (e.pointerId === dragId) { region = before; renderRegion(); setDrawing(true); } });
 
   /* ---------- settings ---------- */
 
+  function boxError() {
+    var n = {}; Object.keys(rIn).forEach(function (k) { n[k] = rIn[k].value.trim() === "" ? 0 : Number(rIn[k].value); });
+    if (!n.x && !n.y && !n.w && !n.h) return "";
+    var bad = ["x", "y", "w", "h"].find(function (k) { return !(n[k] >= 0 && n[k] <= 100 && Number.isInteger(n[k])); });
+    if (bad) return { error: "The box needs whole numbers from 0 to 100.", field: rIn[bad] };
+    if (!n.w || !n.h) return { error: "The box needs a width and a height. Choose Remove the box to search without one.", field: n.w ? rIn.h : rIn.w };
+    if (n.x + n.w > 100) return { error: "Left plus width cannot be more than 100.", field: rIn.w };
+    if (n.y + n.h > 100) return { error: "Top plus height cannot be more than 100.", field: rIn.h };
+    if (n.w * n.h > 9000) return { error: "The box covers almost the whole picture. Make it smaller.", field: rIn.w };
+    return "";
+  }
   function readSettings() {
     var from = LS.parseTime(fromIn.value), to = LS.parseTime(toIn.value), interval = intIn.value.trim() === "" ? NaN : Number(intIn.value);
     if (isNaN(from)) return { error: "Start is not a time. Use minutes and seconds, such as 1:30.", field: fromIn };
     if (isNaN(to)) return { error: "End is not a time. Use minutes and seconds, such as 45:00.", field: toIn };
     if (from >= duration) return { error: "Start is after the end of the video, which is " + LS.fmtTime(duration) + " long.", field: fromIn };
-    if (to >= Math.floor(duration)) to = duration;
+    if (to >= Math.floor(duration) + 1) return { error: "End is after the end of the video, which is " + LS.fmtTime(duration) + " long.", field: toIn };
+    if (to >= Math.floor(duration)) to = duration; // the field shows whole seconds; the last part of a second belongs too
     if (from >= to) return { error: "Start must be earlier than End.", field: fromIn };
-    if (!(interval >= 0.5 && interval <= 60)) return { error: "Seconds between looks must be from 0.5 to 60.", field: intIn };
-    if (region && region.w * region.h > 0.9) return { error: "The box covers almost the whole picture. Make it smaller.", field: rIn.w };
+    if (!(interval >= 0.5 && interval <= 60 && Number.isInteger(interval * 2))) return { error: "Seconds between looks must be from 0.5 to 60, in steps of 0.5.", field: intIn };
+    var box = boxError(); if (box) return box;
     return { from: from, to: to, interval: interval, threshold: parseFloat(sens.value), builds: builds.value };
   }
   function updatePlan() {
-    if (!file) return;
+    if (!source) return;
     var s = readSettings();
-    [fromIn, toIn, intIn].forEach(function (n) { if (s.field === n) n.setAttribute("aria-invalid", "true"); else n.removeAttribute("aria-invalid"); });
+    [fromIn, toIn, intIn, rIn.x, rIn.y, rIn.w, rIn.h].forEach(function (n) { if (s.field === n) n.setAttribute("aria-invalid", "true"); else n.removeAttribute("aria-invalid"); });
     planEl.classList.toggle("is-error", !!s.error);
     if (s.error) { planEl.textContent = s.error; return; }
     var p = LS.planSamples(s.from, s.to, s.interval, MAX_SAMPLES);
     planEl.textContent = p.capped
-      ? "This needs " + count(p.needed, "look") + " and the limit is " + MAX_SAMPLES.toLocaleString("en-US") + ", so they will be " + (Math.ceil(p.interval * 10) / 10) + " seconds apart. Set Start and End to do it in parts."
+      ? "This needs " + count(p.needed, "look") + " and the limit is " + MAX_SAMPLES.toLocaleString("en-US") + ", so they will be " + "about " + (Math.round(p.interval * 100) / 100) + " seconds apart. Set Start and End to do it in parts."
       : count(p.times.length, "look") + " at the video, one every " + (s.interval === 1 ? "second" : s.interval + " seconds") + ".";
   }
   [fromIn, toIn, intIn].concat(Object.keys(rIn).map(function (k) { return rIn[k]; })).forEach(function (n) { n.addEventListener("input", updatePlan); });
@@ -222,8 +250,16 @@
   /* ---------- the search ---------- */
 
   function outputSettings() { return JSON.stringify([sizeSel.value, region ? areaSel.value : "keep", region && areaSel.value !== "keep" ? region : null]); }
-  function updateStale() { staleEl.hidden = !slides.length || outputSettings() === outputKey; }
-  [sizeSel, areaSel].forEach(function (n) { n.addEventListener("change", updateStale); });
+  function isStale() { return slides.length > 0 && outputSettings() !== outputKey; }
+  /* Pictures already taken do not follow a later change of size or box, so saving and adding wait for a new search or for
+     the old settings. Otherwise a webcam someone asked to cover would still be in the PDF. */
+  function updateStale() {
+    var on = isStale();
+    staleEl.hidden = !on;
+    if (on) dropPdf();
+    if (!running && !saving) { saveBtn.disabled = on || !kept().length; addBtn.disabled = on; }
+  }
+  [sizeSel, areaSel].forEach(function (n) { n.addEventListener("change", function () { showCrop(); updateStale(); }); });
 
   /* The middle colour of the pixels just around a rectangle, so a covered webcam blends into the slide. */
   function edgeColour(g, x, y, w, h, W, H) {
@@ -243,13 +279,13 @@
   }
 
   function capture(t) {
-    var vw = video.videoWidth, vh = video.videoHeight, area = region ? areaSel.value : "keep";
+    var vw = source.w, vh = source.h, area = region ? areaSel.value : "keep";
     var rect = area === "crop" ? LS.largestClearRect(vw, vh, region) : { x: 0, y: 0, w: vw, h: vh };
     var small = sizeSel.value === "small", scale = small ? Math.min(1, 1280 / rect.w) : 1;
     var cw = Math.max(1, Math.round(rect.w * scale)), ch = Math.max(1, Math.round(rect.h * scale));
     var c = document.createElement("canvas"); c.width = cw; c.height = ch;
     var g = c.getContext("2d"); g.imageSmoothingQuality = "high";
-    g.drawImage(video, rect.x, rect.y, rect.w, rect.h, 0, 0, cw, ch);
+    g.drawImage(source.el, rect.x, rect.y, rect.w, rect.h, 0, 0, cw, ch);
     if (area === "cover") {
       var x = Math.floor(region.x * cw), y = Math.floor(region.y * ch), w = Math.ceil((region.x + region.w) * cw) - x, h = Math.ceil((region.y + region.h) * ch) - y;
       g.fillStyle = edgeColour(g, x, y, w, h, cw, ch); g.fillRect(x, y, w, h);
@@ -267,6 +303,7 @@
   }
 
   function setBusy(on) {
+    if (on) setDrawing(false);
     Array.prototype.forEach.call(document.querySelectorAll("#ls-work input, #ls-work select, #ls-work button, #ls-results button, #ls-results input, #ls-file"), function (n) { if (n !== cancelBtn) n.disabled = on; });
     drop.classList.toggle("is-busy", on);
     if (!on) { placeRegion(); updateCount(); }
@@ -274,7 +311,6 @@
   function setRunning(on) {
     running = on; setBusy(on);
     runBtn.hidden = on; cancelBtn.hidden = !on; cancelBtn.disabled = false; progWrap.hidden = !on;
-    if (on) setDrawing(false);
   }
 
   async function run() {
@@ -282,28 +318,28 @@
     if (s.error) { setStatus(s.error); var box = s.field.closest("details"); if (box) box.open = true; s.field.focus(); return; }
     var plan = LS.planSamples(s.from, s.to, s.interval, MAX_SAMPLES), times = plan.times;
     if (plan.capped) track("tool_outcome", "limit");
-    var vw = video.videoWidth, vh = video.videoHeight, gh = Math.max(8, Math.round(GRAY_W * vh / vw)), back = parseFloat(scrub.value) || 0;
+    var vw = source.w, vh = source.h, gh = Math.max(8, Math.round(GRAY_W * vh / vw));
     var gc = document.createElement("canvas"); gc.width = GRAY_W; gc.height = gh;
     var gx = gc.getContext("2d", { willReadFrequently: true }); gx.imageSmoothingQuality = "high";
     async function look(t) {
       await seekSure(t);
-      gx.drawImage(video, 0, 0, GRAY_W, gh);
+      gx.drawImage(source.el, 0, 0, GRAY_W, gh);
       return LS.toGray(gx.getImageData(0, 0, GRAY_W, gh).data, GRAY_W, gh);
     }
     var skip = LS.makeSkip(GRAY_W, gh, region);
     if (region && areaSel.value === "crop") skip = LS.joinSkip(skip, LS.skipOutside(GRAY_W, gh, LS.largestClearRect(vw, vh, region), vw, vh));
 
-    var found = [], key = outputSettings(), capAt = null, failed = null, busy = null, det = null, started = Date.now(), lastSay = 0;
+    var found = [], key = outputSettings(), capAt = null, failed = null, busy = null, det = null, began = Date.now(), started = began, lastSay = 0, reached = s.from;
     cancelled = false; setRunning(true); prog.value = 0; progText.textContent = "Checking for a webcam or other moving parts…";
     setStatus("Looking for slides. You can cancel at any time."); cancelBtn.focus();
     try {
-      if (s.to - s.from > 20) {
+      if (movingBox.checked && s.to - s.from > 5) {
         var pairs = [];
         for (var k = 0; k < PROBES && !cancelled; k++) {
-          var at = s.from + (s.to - s.from - 1) * (k + 0.5) / PROBES, one = await look(at), two = await look(at + 0.8);
-          pairs.push([one, two].map(function (g) { if (skip) for (var i = 0; i < g.length; i++) if (skip[i]) g[i] = 0; return g; }));
+          var at = s.from + (s.to - s.from - 1) * (k + 0.5) / PROBES, one = await look(at);
+          if (!cancelled) pairs.push([one, await look(at + 0.8)]);
         }
-        busy = LS.busyMask(pairs, GRAY_W, gh);
+        busy = LS.busyMask(pairs, GRAY_W, gh, skip);
         if (busy && busy.skip) skip = LS.joinSkip(skip, busy.skip);
       }
       det = new LS.Detector({ threshold: s.threshold, builds: s.builds, skip: skip });
@@ -317,6 +353,7 @@
       started = Date.now();
       for (var i = 0; i < times.length && !cancelled; i++) {
         var t = times[i];
+        reached = t;
         if (!(await take(det.push(t, await look(t))))) break;
         if (det.wantsCloser() && !cancelled && t + 0.5 < (i + 1 < times.length ? times[i + 1] : s.to)) {
           if (!(await take(det.push(t + 0.5, await look(t + 0.5))))) break;
@@ -330,11 +367,17 @@
         if (i % 20 === 19) await wait(0);
       }
       if (!cancelled && capAt == null) await take(det.finish());
-    } catch (err) { failed = err; }
+      /* Pictures the visitor added by hand are taken again with the present settings. */
+      var mine = slides.filter(function (o) { return o.manual; });
+      for (var m = 0; m < mine.length && !cancelled; m++) {
+        await seekSure(mine[m].t);
+        var again = await capture(mine[m].t); again.manual = true; again.keep = mine[m].keep;
+        insert(found, again);
+      }
+    } catch (err) { if (!cancelled) failed = err; }
 
     var onCancel = document.activeElement === cancelBtn || document.activeElement === document.body;
     setRunning(false);
-    preview(back);
     var hadOld = slides.length > 0, n = found.length, msg;
     var why = failed && (failed.at != null ? "The video could not be read at " + LS.fmtTime(failed.at) + "." : failed.message || String(failed));
     if (cancelled || failed) {
@@ -346,34 +389,36 @@
       msg = "Stopped at " + LS.fmtTime(capAt) + ", at the limit of " + MAX_SLIDES + " slides. Look for bigger changes only, or save these and set Start to " + LS.fmtTime(capAt) + " for the rest.";
       track("tool_outcome", "limit");
     } else {
-      msg = "Done in " + span((Date.now() - started) / 1000) + ". " + count(n, "slide") + " found. Check them, then save the PDF.";
-      if (busy && busy.skip) msg += " Part of the picture that kept moving, such as a webcam, was ignored.";
+      msg = "Done in " + span((Date.now() - began) / 1000) + ". " + (det.fallback ? "The picture never stood still, so only the last one is shown." : count(n, "slide") + " found. Check " + (n === 1 ? "it" : "them") + ", then save the PDF.");
+      if (det.merged) msg += " " + count(det.merged, "unfinished step") + " of slides that build up " + (det.merged === 1 ? "was" : "were") + " left out.";
+      if (busy && busy.skip) msg += " A part that kept moving, such as a webcam, was left out of the comparison.";
       if (busy && !busy.skip) msg += " Most of the picture kept moving, so check these with care: this may not be a slide recording.";
       else if (det.unsettled) msg += " " + count(det.unsettled, "picture") + " came from a part that never stood still, such as a film clip.";
       track("tool_outcome", "ok");
     }
-    if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; dropPdf(); renderResults(); }
+    if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; partial = cancelled || failed || capAt != null ? "Searched from " + LS.fmtTime(s.from) + " to " + LS.fmtTime(capAt != null ? capAt : reached) + " only." : ""; dropPdf(); renderResults(); }
     setStatus(msg);
     if (onCancel) { if (slides.length && !cancelled && !failed) resHead.focus(); else runBtn.focus(); }
   }
   runBtn.addEventListener("click", run);
-  cancelBtn.addEventListener("click", function () { cancelled = true; cancelBtn.disabled = true; progText.textContent = "Stopping…"; });
+  cancelBtn.addEventListener("click", function () { cancelled = true; cancelBtn.disabled = true; progText.textContent = "Stopping…"; if (stopSeek) stopSeek(); });
 
+  function insert(list, shot) { var i = 0; while (i < list.length && list[i].t <= shot.t) i++; list.splice(i, 0, shot); return i; }
   addBtn.addEventListener("click", async function () {
-    if (running || saving || !file) return;
-    var t = parseFloat(scrub.value) || 0;
+    if (running || saving || !source) return;
+    var t = parseFloat(scrub.value) || 0, bad = boxError();
+    if (bad) { setStatus(bad.error); bad.field.closest("details").open = true; bad.field.focus(); return; }
     if (slides.length >= MAX_SLIDES) { setStatus("There are already " + MAX_SLIDES + " slides, which is the limit."); return; }
     if (slides.some(function (s) { return s.t === t; })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
-    setBusy(true); saving = true;
+    saving = "A picture is being added."; cancelled = false; setBusy(true);
     try {
       await seekSure(t);
-      var shot = await capture(t), i = 0;
-      while (i < slides.length && slides[i].t < t) i++;
-      if (!slides.length) outputKey = outputSettings();
-      slides.splice(i, 0, shot); dropPdf(); renderResults();
+      var shot = await capture(t); shot.manual = true;
+      if (!slides.length) { outputKey = outputSettings(); partial = ""; }
+      var i = insert(slides, shot); dropPdf(); renderResults();
       setStatus("Added the picture at " + LS.fmtTime(t) + " as slide " + (i + 1) + ".");
     } catch (err) { setStatus(err.at != null ? "The video could not be read at " + LS.fmtTime(t) + "." : err.message); }
-    saving = false; setBusy(false); addBtn.focus();
+    saving = ""; setBusy(false); addBtn.focus();
   });
 
   /* ---------- results ---------- */
@@ -384,15 +429,16 @@
   function updateCount() {
     var n = kept().length;
     countEl.textContent = n === slides.length ? count(n, "slide") + ", all selected." : n + " of " + count(slides.length, "slide") + " selected.";
+    if (partial) countEl.textContent += " " + partial;
     saveBtn.textContent = n ? "Save PDF (" + count(n, "page") + ")" : "Save PDF";
     saveBtn.disabled = n === 0; allBtn.disabled = n === slides.length; noneBtn.disabled = n === 0;
     updateStale();
   }
-  function setKeep(i, on) {
+  function mark(i, on) {
     slides[i].keep = on; var li = thumbs.children[i];
     li.classList.toggle("is-off", !on); li.querySelector("input").checked = on;
-    dropPdf(); updateCount();
   }
+  function setKeep(i, on) { mark(i, on); dropPdf(); updateCount(); }
   function renderResults() {
     thumbs.textContent = "";
     slides.forEach(function (s, i) {
@@ -408,36 +454,36 @@
     results.hidden = !slides.length;
     updateCount();
   }
-  function setAll(on) { slides.forEach(function (s, i) { if (s.keep !== on) setKeep(i, on); }); (on ? noneBtn : allBtn).focus(); }
+  function setAll(on) { slides.forEach(function (s, i) { mark(i, on); }); dropPdf(); updateCount(); (on ? noneBtn : allBtn).focus(); }
   allBtn.addEventListener("click", function () { setAll(true); });
   noneBtn.addEventListener("click", function () { setAll(false); });
 
   /* The larger view draws the saved JPEG on a canvas: the site's security policy does not allow blob: pictures. */
   async function showSlide(i) {
-    viewAt = i; var s = slides[i], gen = ++viewGen, name = "Slide " + (i + 1) + " of " + slides.length + ", at " + LS.fmtTime(s.t);
+    viewAt = i; var s = slides[i], gen = ++viewGen, name = "Slide " + (i + 1) + " of " + slides.length + ", from " + LS.fmtTime(s.t), bmp = null;
+    var had = document.activeElement;
     viewTitle.textContent = name; viewCanvas.setAttribute("aria-label", name); viewKeep.checked = s.keep;
+    viewCanvas.width = s.w; viewCanvas.height = s.h; // also clears the slide shown before
     viewPrev.disabled = i === 0; viewNext.disabled = i === slides.length - 1;
-    if (document.activeElement === document.body || document.activeElement.disabled) (viewNext.disabled ? viewPrev : viewNext).focus();
-    try {
-      var bmp = await createImageBitmap(s.blob);
-      if (gen === viewGen) { viewCanvas.width = bmp.width; viewCanvas.height = bmp.height; viewCanvas.getContext("2d").drawImage(bmp, 0, 0); }
-      bmp.close();
-    } catch (e) { if (gen === viewGen) viewTitle.textContent = name + ". The picture could not be shown."; }
+    if (!had || had === document.body || had.disabled) [viewNext, viewPrev, viewClose].find(function (b) { return !b.disabled; }).focus();
+    try { bmp = await createImageBitmap(s.blob); } catch (e) { if (gen === viewGen) viewTitle.textContent = name + ". This picture could not be shown."; return; }
+    if (gen === viewGen) viewCanvas.getContext("2d").drawImage(bmp, 0, 0);
+    bmp.close();
   }
   function openViewer(i) { viewer.showModal(); showSlide(i); }
   function step(d) { var i = viewAt + d; if (i >= 0 && i < slides.length) showSlide(i); }
   viewPrev.addEventListener("click", function () { step(-1); });
   viewNext.addEventListener("click", function () { step(1); });
   viewKeep.addEventListener("change", function () { setKeep(viewAt, viewKeep.checked); });
-  $("ls-view-close").addEventListener("click", function () { viewer.close(); });
+  viewClose.addEventListener("click", function () { viewer.close(); });
   viewer.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); } if (e.key === "ArrowRight") { step(1); e.preventDefault(); } });
   viewer.addEventListener("click", function (e) { if (e.target === viewer) viewer.close(); });
   viewer.addEventListener("close", function () { viewGen++; viewCanvas.width = viewCanvas.height = 0; var li = thumbs.children[viewAt]; if (li) li.querySelector("button").focus(); });
 
   saveBtn.addEventListener("click", async function () {
-    var picks = kept(), title = file ? file.name.replace(/\.[^.]+$/, "") : "Lecture";
-    if (!picks.length || saving || running) return;
-    saving = true; setBusy(true); setStatus("Writing the PDF…");
+    var picks = kept(), title = source.file.name.replace(/\.[^.]+$/, "") || "lecture";
+    if (!picks.length || saving || running || isStale()) return;
+    saving = "The PDF is being written."; setBusy(true); setStatus("Writing the PDF…");
     try {
       var pages = [];
       for (var i = 0; i < picks.length; i++) pages.push({ jpeg: new Uint8Array(await picks[i].blob.arrayBuffer()) });
@@ -449,7 +495,7 @@
     } catch (err) {
       setStatus("The PDF could not be written: " + (err.message || err)); track("tool_outcome", "error");
     }
-    saving = false; setBusy(false); saveBtn.focus();
+    saving = ""; setBusy(false); saveBtn.focus();
   });
 
   /* ---------- choosing a file ---------- */
@@ -462,6 +508,6 @@
     var fs = e.dataTransfer && e.dataTransfer.files;
     if (fs && fs.length > 1) setStatus("Drop one video at a time."); else if (fs && fs[0]) loadFile(fs[0]);
   });
-  window.addEventListener("pagehide", function (e) { if (!e.persisted) { if (objUrl) URL.revokeObjectURL(objUrl); if (pdfUrl) URL.revokeObjectURL(pdfUrl); } });
+  window.addEventListener("pagehide", function (e) { if (!e.persisted) { if (source) URL.revokeObjectURL(source.url); if (pdfUrl) URL.revokeObjectURL(pdfUrl); } });
   renderResults();
 })();

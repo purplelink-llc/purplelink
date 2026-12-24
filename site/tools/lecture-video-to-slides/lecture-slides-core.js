@@ -66,28 +66,30 @@
   /* pairs: [[earlier, later], ...], grey frames taken a moment apart at points spread over the video. A slide rarely
      changes inside such a pair, so a tile that moved in a quarter of them or more is a webcam, a speaker or a ticker.
      Returns { skip, share }: a mask like makeSkip's (those tiles and their neighbours) and the share of the frame it
-     covers, or null when nothing keeps moving. Over 35 percent it is more than a webcam, and ignoring that much would hide real slides, so skip is null. */
-  function busyMask(pairs, w, h) {
+     covers, or null when nothing keeps moving. base is a mask of what is left out already; the share is of the rest. Over 35 percent it is more than a webcam, and ignoring that much would hide real slides, so skip is null. */
+  function busyMask(pairs, w, h, base) {
     var cols = Math.ceil(w / TILE), rows = Math.ceil(h / TILE), hits = new Uint16Array(cols * rows);
     if (pairs.length < 4) return null;
     pairs.forEach(function (p) {
       var n = new Uint16Array(cols * rows);
       for (var i = 0; i < p[0].length; i++) {
-        if (Math.abs(p[0][i] - p[1][i]) > NOISE) n[Math.floor(Math.floor(i / w) / TILE) * cols + Math.floor((i % w) / TILE)]++;
+        if (!(base && base[i]) && Math.abs(p[0][i] - p[1][i]) > NOISE) n[Math.floor(Math.floor(i / w) / TILE) * cols + Math.floor((i % w) / TILE)]++;
       }
       for (var k = 0; k < n.length; k++) if (n[k] >= 3) hits[k]++;
     });
-    var need = Math.max(2, Math.ceil(pairs.length / 4)), skip = new Uint8Array(w * h), covered = 0;
+    var need = Math.max(2, Math.ceil(pairs.length / 4)), skip = new Uint8Array(w * h), covered = 0, usable = 0;
+    for (var u = 0; u < skip.length; u++) if (!base || !base[u]) usable++;
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
       if (hits[r * cols + c] < need) continue;
       for (var y = Math.max(0, (r - 1) * TILE); y < Math.min(h, (r + 2) * TILE); y++) {
         for (var x = Math.max(0, (c - 1) * TILE); x < Math.min(w, (c + 2) * TILE); x++) {
-          if (!skip[y * w + x]) { skip[y * w + x] = 1; covered++; }
+          var at = y * w + x;
+          if (!skip[at] && !(base && base[at])) { skip[at] = 1; covered++; }
         }
       }
     }
     if (!covered) return null;
-    var share = covered / (w * h);
+    var share = covered / usable;
     return { skip: share > 0.35 ? null : skip, share: share };
   }
 
@@ -121,7 +123,7 @@
   }
 
   /* Feed it one sample per call, in time order. push() and finish() return null, or what to do with this sample:
-       { at, replace: false }  a new slide, first seen at that time
+       { at, replace: false }  a new slide; at is when it was first seen, one sample before it is known to have settled
        { at, replace: true }   the last slide with more on it: this picture takes its place (only with builds: "last")
      A sample is a new slide when
        1. it has settled: it matches the sample before it, so a fade or a wipe in progress is skipped;
@@ -136,19 +138,21 @@
     this.settle = opts.settle == null ? Math.min(this.threshold * 0.8, 0.01) : opts.settle;
     this.skip = opts.skip || null;
     this.mergeBuilds = opts.builds === "last";
-    this.last = null; this.prev = null; this.prevT = null; this.move = 1;
-    this.kept = [];
+    this.last = null; this.prev = null; this.prevT = null; this.move = null;
+    this.kept = []; this.seen = []; // seen also holds the build steps that kept has dropped
+    this.merged = 0; this.fallback = false;
     this.moving = 0; this.took = false; // samples in the present unsettled stretch, and whether it gave a picture
     this.repeats = 0; this.unsettled = 0;
   }
   Detector.prototype.consider = function (gray, at) {
     if (this.last && diffFraction(this.last, gray, this.skip) < this.threshold) return null;
     var same = Math.min(this.threshold / 4, 0.0005);
-    for (var i = 0; i < this.kept.length; i++) {
-      if (diffFraction(this.kept[i], gray, this.skip) <= same) { this.last = gray; this.repeats++; return null; }
+    for (var i = 0; i < this.seen.length; i++) {
+      if (diffFraction(this.seen[i], gray, this.skip) <= same) { this.last = gray; this.repeats++; return null; }
     }
     var replace = !!(this.mergeBuilds && this.last && this.last === this.kept[this.kept.length - 1] && isBuild(this.last, gray, this.skip));
-    if (replace) this.kept[this.kept.length - 1] = gray; else this.kept.push(gray);
+    if (replace) { this.kept[this.kept.length - 1] = gray; this.merged++; } else this.kept.push(gray);
+    this.seen.push(gray);
     this.last = gray;
     return { at: at, replace: replace };
   };
@@ -167,12 +171,14 @@
     }
     return null;
   };
-  /* True just after the picture first changes. A sample taken a moment later settles a slide that is only shown briefly,
+  /* True after the first sample and just after the picture changes. A sample taken a moment later settles a slide that is only shown briefly,
      instead of waiting for the next regular sample, when it may be gone. */
-  Detector.prototype.wantsCloser = function () { return this.moving === 1; };
+  Detector.prototype.wantsCloser = function () { return this.moving === 1 || (this.prev !== null && this.move === null); };
   /* After the last sample. Only a video that gave nothing at all still gets its last frame. */
   Detector.prototype.finish = function () {
-    return this.prev && !this.kept.length ? this.consider(this.prev, this.prevT) : null;
+    if (!this.prev || this.kept.length) return null;
+    this.fallback = this.move !== null; // nothing ever settled
+    return this.consider(this.prev, this.prevT);
   };
 
   /* ---------- sample times ---------- */

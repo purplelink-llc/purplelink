@@ -50,12 +50,12 @@
         {
           "@type": "HowToStep",
           "name": "Choose the video",
-          "text": "Choose a video file or drop it on the page. It plays from your disk and is not uploaded."
+          "text": "Choose a video file or drop it on the box above. It plays from your disk and is not uploaded."
         },
         {
           "@type": "HowToStep",
           "name": "Find the slides",
-          "text": "Choose Find slides. The page searches the video and shows the time left. You can cancel at any time."
+          "text": "Choose Find slides. The page searches the video and estimates the time left. You can cancel at any time."
         },
         {
           "@type": "HowToStep",
@@ -77,7 +77,7 @@
           "name": "Is my video uploaded?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Your browser plays the file from your own disk, and the video and slides stay on your computer. The page sends anonymous counts to purplelink.llc: that the tool was used, and whether the search finished, failed or reached a limit. No file name or picture is sent."
+            "text": "No. Your browser plays the file from your own disk, and the video and slides stay on your device. The page tells purplelink.llc that the tool was used and whether the search finished, failed or reached a limit. It never sends a file name or a picture. The privacy page explains what the site counts."
           }
         },
         {
@@ -93,7 +93,7 @@
           "name": "How does it find the slides?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It looks at the video every 2 seconds and shrinks each picture to a small grey copy. A picture counts as a new slide when it has stopped changing and differs from the last slide. Parts that move all the time, such as a webcam, are ignored. A slide shown for only a second or two can be missed."
+            "text": "It looks at the video every 2 seconds, unless you change that, and again just after the picture changes. It compares small grey copies. A picture counts as a new slide when it has stopped changing and differs from the slides already found. Parts that keep moving, such as a webcam, are left out of the comparison. A slide shown for only a second or two can be missed."
           }
         },
         {
@@ -101,7 +101,7 @@
           "name": "How long does it take, and how long a video can I use?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Each run looks at the video up to 5,401 times, which is 3 hours at one look every 2 seconds, and keeps up to 400 slides. The time it takes depends on your computer and the video. The page shows the time left once the search starts. Set Start and End to do a longer recording in parts."
+            "text": "The time depends on your computer and the video, and the page estimates the time left once the search is under way. At one look every 2 seconds, a search covers up to 3 hours. Over a longer range the looks are spread further apart, so set Start and End to do a very long recording in parts. A search keeps up to 400 slides."
           }
         },
         {
@@ -109,7 +109,7 @@
           "name": "There is a webcam in the corner. What do I do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Usually nothing, because a webcam that keeps moving is found and ignored. To take it out of the PDF as well, open Webcam or speaker in the picture, draw a box over it, and choose to cover the box or crop it away. Cropping keeps the largest part of the picture that does not touch the box, so a corner webcam also costs you the strip beside it or below it."
+            "text": "Usually nothing. The page looks for parts that keep moving and ignores them when it compares pictures. If that hides a part of the slide that changes often, switch it off under Webcam or speaker in the picture. To take the webcam out of the PDF, draw a box over it there and choose to cover it or crop it away. Cropping removes a whole strip along one edge of the picture, and the preview shows what is left."
           }
         },
         {
@@ -133,7 +133,7 @@
           "name": "Is the picture quality the same as the video?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Close to it. Each slide is saved as a high-quality JPEG at the size of the video, so a 480p recording gives 480p slides. The smaller size limits the width to 1,280 pixels and compresses more."
+            "text": "Close to it. Each slide is saved as a JPEG at the size of the video, so a 480p recording gives 480p slides. Fine text can lose a little sharpness. The smaller size limits the width to 1,280 pixels and compresses more."
           }
         }
       ]
@@ -335,7 +335,7 @@
       <div class="tools-hero">
         <p class="eyebrow">Free web tool</p>
         <h1>Lecture Video to Slides PDF</h1>
-        <p>Choose a lecture or webinar recording. The page finds the slides, lets you check them, and saves the ones you want as a PDF. <strong>The video never leaves your computer.</strong></p>
+        <p>Choose a lecture or webinar recording. The page looks for the slides, lets you check them, and saves the ones you want as a PDF. <strong>The video never leaves your computer.</strong></p>
         <p class="page-updated">Updated <time datetime="2026-12-24">December 24, 2026</time></p>
       </div>
 
@@ -355,13 +355,13 @@
             <h2 id="ls-prev-h">Preview</h2>
             <div class="ls-stage" id="ls-stage">
               <video id="ls-video" muted playsinline preload="auto" aria-label="Preview of the video"></video>
-              <div class="ls-draw" id="ls-draw" aria-hidden="true"><div class="ls-region" id="ls-region" hidden></div></div>
+              <div class="ls-draw" id="ls-draw" aria-hidden="true"><div class="ls-crop" id="ls-crop" hidden></div><div class="ls-region" id="ls-region" hidden></div></div>
             </div>
             <div class="ls-field">
               <p class="ls-pair"><label for="ls-scrub">Position</label> <output id="ls-scrub-out" for="ls-scrub">0:00</output></p>
               <input id="ls-scrub" type="range" min="0" max="0" step="1" value="0">
             </div>
-            <div class="ls-row"><button type="button" class="btn btn-ghost ls-small" id="ls-add">Add this picture to the slides</button></div>
+            <div class="ls-row"><button type="button" class="btn btn-ghost ls-small" id="ls-add">Add this picture</button></div>
           </section>
 
           <section class="ls-box" aria-labelledby="ls-find-h">
@@ -375,23 +375,24 @@
             <details class="ls-more">
               <summary>Webcam or speaker in the picture</summary>
               <div class="ls-more-body">
-                <p class="ls-hint">A webcam that keeps moving is ignored without a box. Draw one to take the webcam out of the PDF, or if you get extra slides.</p>
+                <label class="ls-check"><input type="checkbox" id="ls-moving" checked> <span>Ignore parts that keep moving, such as a webcam</span></label>
+                <p class="ls-hint">Draw a box to take the webcam out of the PDF, or if you still get extra slides.</p>
                 <div class="ls-row">
                   <button type="button" class="btn btn-ghost ls-small" id="ls-draw-btn" aria-pressed="false">Draw a box</button>
                   <button type="button" class="btn btn-ghost ls-small" id="ls-clear" disabled>Remove the box</button>
                 </div>
                 <fieldset class="ls-exact">
-                  <legend>Or type its position, in percent of the picture</legend>
+                  <legend>Or type its position and size</legend>
                   <div class="ls-grid ls-grid4">
-                    <div class="ls-field"><label for="ls-rx">Left</label><input id="ls-rx" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
-                    <div class="ls-field"><label for="ls-ry">Top</label><input id="ls-ry" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
-                    <div class="ls-field"><label for="ls-rw">Width</label><input id="ls-rw" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
-                    <div class="ls-field"><label for="ls-rh">Height</label><input id="ls-rh" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+                    <div class="ls-field"><label for="ls-rx">Left (%)</label><input id="ls-rx" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+                    <div class="ls-field"><label for="ls-ry">Top (%)</label><input id="ls-ry" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+                    <div class="ls-field"><label for="ls-rw">Width (%)</label><input id="ls-rw" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+                    <div class="ls-field"><label for="ls-rh">Height (%)</label><input id="ls-rh" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
                   </div>
                 </fieldset>
                 <div class="ls-field ls-narrow">
                   <label for="ls-area">In the PDF, the box is</label>
-                  <select id="ls-area" disabled><option value="keep">left as it is</option><option value="cover">covered with the slide color</option><option value="crop">cropped away</option></select>
+                  <select id="ls-area" disabled><option value="keep">left as it is</option><option value="cover">covered with the color around it</option><option value="crop">cropped away</option></select>
                 </div>
               </div>
             </details>
@@ -443,12 +444,12 @@
               <a class="btn btn-ghost ls-small" id="ls-link" hidden>Download again</a>
             </div>
           </div>
-          <p class="ls-hint" id="ls-stale" hidden>You changed the slide size or the box. Choose Find slides again to use the change in the PDF.</p>
+          <p class="ls-hint" id="ls-stale" hidden>You changed the slide size or the box after these pictures were taken. Choose Find slides again to save them with the change, or change it back.</p>
           <ul class="ls-thumbs" id="ls-thumbs"></ul>
         </section>
 
         <dialog class="ls-viewer" id="ls-viewer" aria-labelledby="ls-view-h">
-          <h2 id="ls-view-h">Slide</h2>
+          <h2 id="ls-view-h" aria-live="polite">Slide</h2>
           <canvas id="ls-view-canvas" role="img" aria-label="Slide" width="0" height="0"></canvas>
           <div class="ls-row">
             <button type="button" class="btn btn-ghost ls-small" id="ls-view-prev">Previous</button>
@@ -462,8 +463,8 @@
       <section class="tool-howto">
         <h2>How to get the slides out of a lecture video</h2>
         <ol>
-          <li><strong>Choose the video.</strong> Choose a video file or drop it on the page. It plays from your disk and is not uploaded.</li>
-          <li><strong>Find the slides.</strong> Choose Find slides. The page searches the video and shows the time left. You can cancel at any time.</li>
+          <li><strong>Choose the video.</strong> Choose a video file or drop it on the box above. It plays from your disk and is not uploaded.</li>
+          <li><strong>Find the slides.</strong> Choose Find slides. The page searches the video and estimates the time left. You can cancel at any time.</li>
           <li><strong>Check the slides.</strong> Choose a picture to see it larger, and deselect any you do not want. To add one that was missed, move the preview to it and choose Add this picture.</li>
           <li><strong>Save the PDF.</strong> Choose Save PDF. Each page holds one slide.</li>
         </ol>
@@ -471,14 +472,14 @@
 
       <section class="tool-faq">
         <h2>Questions</h2>
-        <details><summary>Is my video uploaded?</summary><div class="faq-body">No. Your browser plays the file from your own disk, and the video and slides stay on your computer. The page sends anonymous counts to purplelink.llc: that the tool was used, and whether the search finished, failed or reached a limit. No file name or picture is sent.</div></details>
+        <details><summary>Is my video uploaded?</summary><div class="faq-body">No. Your browser plays the file from your own disk, and the video and slides stay on your device. The page tells purplelink.llc that the tool was used and whether the search finished, failed or reached a limit. It never sends a file name or a picture. The <a href="/privacy/">privacy page</a> explains what the site counts.</div></details>
         <details><summary>Which video files work?</summary><div class="faq-body">Any video your browser can play. That usually means MP4 with H.264 video, WebM, and MOV files from a phone or Zoom. HEVC (H.265), AVI and MKV files often do not play in a browser, and the page tells you when that happens. Convert the file to MP4 with H.264 video, for example with HandBrake or ffmpeg, and choose the new file.</div></details>
-        <details><summary>How does it find the slides?</summary><div class="faq-body">It looks at the video every 2 seconds and shrinks each picture to a small grey copy. A picture counts as a new slide when it has stopped changing and differs from the last slide. Parts that move all the time, such as a webcam, are ignored. A slide shown for only a second or two can be missed.</div></details>
-        <details><summary>How long does it take, and how long a video can I use?</summary><div class="faq-body">Each run looks at the video up to 5,401 times, which is 3 hours at one look every 2 seconds, and keeps up to 400 slides. The time it takes depends on your computer and the video. The page shows the time left once the search starts. Set Start and End to do a longer recording in parts.</div></details>
-        <details><summary>There is a webcam in the corner. What do I do?</summary><div class="faq-body">Usually nothing, because a webcam that keeps moving is found and ignored. To take it out of the PDF as well, open Webcam or speaker in the picture, draw a box over it, and choose to cover the box or crop it away. Cropping keeps the largest part of the picture that does not touch the box, so a corner webcam also costs you the strip beside it or below it.</div></details>
+        <details><summary>How does it find the slides?</summary><div class="faq-body">It looks at the video every 2 seconds, unless you change that, and again just after the picture changes. It compares small grey copies. A picture counts as a new slide when it has stopped changing and differs from the slides already found. Parts that keep moving, such as a webcam, are left out of the comparison. A slide shown for only a second or two can be missed.</div></details>
+        <details><summary>How long does it take, and how long a video can I use?</summary><div class="faq-body">The time depends on your computer and the video, and the page estimates the time left once the search is under way. At one look every 2 seconds, a search covers up to 3 hours. Over a longer range the looks are spread further apart, so set Start and End to do a very long recording in parts. A search keeps up to 400 slides.</div></details>
+        <details><summary>There is a webcam in the corner. What do I do?</summary><div class="faq-body">Usually nothing. The page looks for parts that keep moving and ignores them when it compares pictures. If that hides a part of the slide that changes often, switch it off under Webcam or speaker in the picture. To take the webcam out of the PDF, draw a box over it there and choose to cover it or crop it away. Cropping removes a whole strip along one edge of the picture, and the preview shows what is left.</div></details>
         <details><summary>Why did I get too many or too few slides?</summary><div class="faq-body">Extra slides usually come from something that moves now and then, such as a pointer, a film clip or a speaker. Draw a box over it, choose Big changes only, or deselect the extras. If slides are missing, choose Tiny changes too or look more often. For one missing slide, move the preview to it and choose Add this picture.</div></details>
         <details><summary>Does the PDF have searchable text?</summary><div class="faq-body">No. Each page is a picture of the slide. A PDF reader with text recognition (OCR) can add searchable text.</div></details>
-        <details><summary>Is the picture quality the same as the video?</summary><div class="faq-body">Close to it. Each slide is saved as a high-quality JPEG at the size of the video, so a 480p recording gives 480p slides. The smaller size limits the width to 1,280 pixels and compresses more.</div></details>
+        <details><summary>Is the picture quality the same as the video?</summary><div class="faq-body">Close to it. Each slide is saved as a JPEG at the size of the video, so a 480p recording gives 480p slides. Fine text can lose a little sharpness. The smaller size limits the width to 1,280 pixels and compresses more.</div></details>
       </section>
       <!-- tool-offer -->
       <aside class="tool-offer" aria-label="About ModernPaper" data-offer="modernpaper">

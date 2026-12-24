@@ -36,6 +36,8 @@
   border: 2px solid #fff; background: color-mix(in oklch, var(--purple) 35%, transparent); outline: 2px solid #000;
 }
 
+.ls-crop { position: absolute; box-sizing: border-box; pointer-events: none; outline: 2px dashed #fff; outline-offset: -2px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.72); }
+
 .ls-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .ls-pair { margin: 0; display: flex; gap: 8px; }
 .ls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -65,7 +67,8 @@
 .ls-progress progress { width: 100%; height: 10px; accent-color: var(--purple); }
 .ls-progress .ls-hint { font-variant-numeric: tabular-nums; }
 
-#ls-res-h:focus { outline: none; }
+#ls-res-h { justify-self: start; scroll-margin-top: 96px; }
+#ls-res-h:focus { outline: 2px solid var(--purple); outline-offset: 4px; border-radius: 4px; }
 .ls-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
 .ls-thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .ls-card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); min-width: 0; }
