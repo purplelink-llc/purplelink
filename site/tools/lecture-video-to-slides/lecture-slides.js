@@ -93,7 +93,7 @@
     video.src = o.url; release(old);
     $("ls-file-info").textContent = f.name + " (" + LS.fmtTime(duration) + ", " + o.w + " by " + o.h + " pixels, " + bytes(f.size) + ")";
     drop.classList.add("has-file"); $("ls-pick").textContent = "Choose another video";
-    scrub.max = String(Math.floor(duration)); fromIn.value = "0:00"; toIn.value = LS.fmtTime(duration);
+    scrub.max = String(Math.ceil(duration)); fromIn.value = "0:00"; toIn.value = LS.fmtTime(duration);
     showPosition(0);
     work.hidden = false; setStatus("Video ready. Choose Find slides to start.");
     updatePlan();
@@ -138,10 +138,10 @@
   function seekSure(t) { return seekTo(t).catch(function (e) { if (cancelled) throw e; return seekTo(t); }); }
   function showPosition(t) {
     var text = LS.fmtTime(t);
-    scrub.value = String(Math.floor(t)); scrubOut.textContent = text; scrub.setAttribute("aria-valuetext", text + " of " + LS.fmtTime(duration));
+    scrub.value = String(t === duration ? Math.ceil(t) : Math.floor(t)); scrubOut.textContent = text; scrub.setAttribute("aria-valuetext", text + " of " + LS.fmtTime(duration));
   }
   scrub.addEventListener("input", function () {
-    var t = parseFloat(scrub.value); showPosition(t); video.currentTime = Math.min(t, Math.max(0, duration - 0.05));
+    var t = Math.min(parseFloat(scrub.value), duration); showPosition(t); video.currentTime = Math.min(t, Math.max(0, duration - 0.05));
   });
 
   /* ---------- the box ---------- */
@@ -378,9 +378,12 @@
         var t = times[i];
         if (!(await take(det.push(t, await look(t)), t))) break;
         reached = t;
-        if (det.wantsCloser() && !cancelled && t + 0.5 < (i + 1 < times.length ? times[i + 1] : s.to)) {
-          if (!(await take(det.push(t + 0.5, await look(t + 0.5)), t + 0.5))) break;
-          reached = t + 0.5;
+        /* After the last look there may be nothing later to compare with, so a slide that only just appeared is checked
+           half a second earlier instead. */
+        var atEnd = i === times.length - 1, near = t + 0.5 < (atEnd ? s.to : times[i + 1]) ? t + 0.5 : atEnd ? Math.max(s.from, frameTime(t) - 0.5) : null;
+        if (near != null && det.wantsCloser() && !cancelled) {
+          if (!(await take(det.push(Math.max(t, near), await look(near)), near))) break;
+          reached = Math.max(t, near);
         }
         var now = Date.now();
         if (!cancelled && (now - lastSay > 700 || i === times.length - 1)) {
@@ -436,7 +439,7 @@
   function insert(list, shot) { var i = 0; while (i < list.length && list[i].t <= shot.t) i++; list.splice(i, 0, shot); return i; }
   addBtn.addEventListener("click", async function () {
     if (running || saving || !source) return;
-    var t = parseFloat(scrub.value) || 0, bad = boxError();
+    var t = Math.min(parseFloat(scrub.value) || 0, duration), bad = boxError();
     if (bad) { setStatus(bad.error); bad.field.closest("details").open = true; bad.field.focus(); return; }
     if (Math.max(slides.length, added.length) >= MAX_SLIDES) { setStatus("There are already " + MAX_SLIDES + " slides, which is the limit."); return; }
     if (slides.some(function (s) { return s.taken === frameTime(t); })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
