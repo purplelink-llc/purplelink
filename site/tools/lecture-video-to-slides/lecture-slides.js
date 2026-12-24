@@ -346,6 +346,12 @@
     tx.imageSmoothingQuality = "high"; tx.drawImage(source.el, 0, 0, w, h);
     return tx.getImageData(0, 0, w, h).data;
   }
+  /* What the PDF leaves out of the picture: nothing, the covered box, or everything the crop removes. */
+  function pdfMask() {
+    var h = grayHeight(); if (!region || areaSel.value === "keep") return null;
+    var m = LS.makeSkip(GRAY_W, h, region);
+    return areaSel.value === "crop" ? LS.joinSkip(m, LS.skipOutside(GRAY_W, h, LS.largestClearRect(source.w, source.h, region), source.w, source.h)) : m;
+  }
   function sameTint(a, b, skip) {
     var w = GRAY_W / 4, off = 0;
     for (var i = 0; i < a.length; i += 4) {
@@ -363,7 +369,7 @@
     if (plan.capped) track("tool_outcome", "limit");
     var vw = source.w, vh = source.h, gh = grayHeight();
     var skip = LS.makeSkip(GRAY_W, gh, region);
-    if (region && areaSel.value === "crop") skip = LS.joinSkip(skip, LS.skipOutside(GRAY_W, gh, LS.largestClearRect(vw, vh, region), vw, vh));
+    if (region && areaSel.value === "crop") skip = pdfMask();
 
     var mine = added.filter(function (o) { return o.t >= s.from && o.t <= s.to; }), outside = added.length - mine.length;
     var before = slides.filter(function (o) { return o.gray && o.t >= s.from && o.t <= s.to; }), sameAs = Math.min(s.threshold / 4, 0.0005); // the detector's own limit for "shown before"
@@ -475,7 +481,7 @@
       entry.keep = true; shot.mine = entry; shot.gray = gray;
       if (!slides.length) { outputKey = outputSettings(); partial = ""; }
       var i = insert(slides, shot); dropPdf(); renderResults();
-      var twin = slides.findIndex(function (o) { return o !== shot && o.gray && LS.diffFraction(o.gray, gray, null) <= SAME && sameTint(o.tint, shot.tint, null); });
+      var left = pdfMask(), twin = slides.findIndex(function (o) { return o !== shot && o.gray && LS.diffFraction(o.gray, gray, left) <= SAME && sameTint(o.tint, shot.tint, left); });
       setStatus("Added the picture at " + LS.fmtTime(t) + " as slide " + (i + 1) + "." + (twin >= 0 ? " It looks the same as slide " + (twin + 1) + ", so you may want to deselect one." : ""));
     } catch (err) { setStatus(err.at != null ? "The video could not be read at " + LS.fmtTime(t) + "." : err.message); }
     saving = ""; setBusy(false); addBtn.focus();
