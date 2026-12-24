@@ -342,7 +342,7 @@
     if (region && areaSel.value === "crop") skip = LS.joinSkip(skip, LS.skipOutside(GRAY_W, gh, LS.largestClearRect(vw, vh, region), vw, vh));
 
     var mine = added.filter(function (o) { return o.t >= s.from && o.t <= s.to; }), outside = added.length - mine.length;
-    var before = slides.filter(function (o) { return o.gray; }), sameAs = Math.min(s.threshold / 4, 0.0005); // the detector's own limit for "shown before"
+    var before = slides.filter(function (o) { return o.gray && o.t >= s.from && o.t <= s.to; }), sameAs = Math.min(s.threshold / 4, 0.0005); // the detector's own limit for "shown before"
     /* The slide in list that shows the same as gray, or -1. */
     function match(list, gray) {
       var best = -1, least = sameAs;
@@ -385,7 +385,7 @@
         var now = Date.now();
         if (!cancelled && (now - lastSay > 700 || i === times.length - 1)) {
           lastSay = now; prog.value = (i + 1) / (times.length + mine.length) * 100;
-          var left = (now - started) / (i + 1) * (times.length - i - 1) / 1000;
+          var left = (now - started) / (i + 1) * (times.length + mine.length - i - 1) / 1000;
           progText.textContent = LS.fmtTime(t) + " of " + LS.fmtTime(s.to) + ". " + count(found.length, "slide") + " so far." + (i > 9 && left > 5 ? " Time left: " + span(left) + "." : "");
         }
         if (i % 20 === 19) await wait(0);
@@ -395,9 +395,11 @@
          the visitor's picture takes its place. */
       for (var m = 0; m < mine.length && !cancelled; m++) {
         progText.textContent = "Taking the pictures you added again, " + (m + 1) + " of " + mine.length + ".";
-        var g = await look(mine[m].t), again = await capture(mine[m].t), same = match(found, g);
-        again.mine = mine[m]; again.keep = mine[m].keep;
-        if (same >= 0) { again.t = found[same].t; again.gray = found[same].gray; found[same] = again; } else insert(found, again);
+        var g = await look(mine[m].t), again = await capture(mine[m].t), same = match(found.map(function (o) { return o.mine ? {} : o; }), g);
+        again.mine = mine[m]; again.keep = mine[m].keep; again.gray = g;
+        /* A slide that came back later is a second showing: another slide lies between, so the picture gets its own place. */
+        if (same >= 0 && found.some(function (o) { return (o.t - found[same].t) * (o.t - mine[m].t) < 0; })) same = -1;
+        if (same >= 0) { again.t = found[same].t; found[same] = again; } else insert(found, again);
         prog.value = (times.length + m + 1) / (times.length + mine.length) * 100;
       }
       for (var z = found.length - 1; z >= 0 && found.length > MAX_SLIDES; z--) if (!found[z].mine) capAt = found.splice(z, 1)[0].t;
@@ -424,7 +426,7 @@
       else if (det.unsettled) msg += " " + count(det.unsettled, "picture") + " came from a part that never stood still, such as a film clip.";
       track("tool_outcome", "ok");
     }
-    if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; partial = capAt != null ? "The slide at " + LS.fmtTime(capAt) + " and later ones were left out, at the limit of " + MAX_SLIDES + "." : cancelled || failed ? "The search stopped at " + LS.fmtTime(reached) + ", so later slides may be missing." : ""; dropPdf(); renderResults(); }
+    if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; partial = capAt != null ? "The limit of " + MAX_SLIDES + " slides was reached, so slides from " + LS.fmtTime(capAt) + " on were left out" + (mine.length ? ", apart from pictures you added." : ".") : cancelled || failed ? "The search stopped at " + LS.fmtTime(reached) + ", so later slides may be missing." : ""; dropPdf(); renderResults(); }
     setStatus(msg);
     if (onCancel) { if (slides.length && !cancelled && !failed) resHead.focus(); else runBtn.focus(); }
   }
