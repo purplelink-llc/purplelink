@@ -2145,5 +2145,36 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-word-to-pdf-offline",
+  "app": "modernpaper",
+  "date": "2026-12-24",
+  "title": "Convert Word to PDF on Mac without Word (nothing uploaded)",
+  "long_id": "Eu7hWFVt_3k",
+  "short_id": "HU7uAwgDmDI",
+  "link_arm": "A",
+  "link_utm_content": "howto-word-to-pdf-offline",
+  "short_utm_content": "howto-word-to-pdf-offline-short",
+  "affiliate": null,
+  "sources": [
+   "https://forum.keyboardmaestro.com/t/convert-word-docs-in-folder-to-pdf/38020"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "Eu7hWFVt_3k",
+    "caption_id": "AUieDaaJMig_Znj457i9u3fvDbKvKUN75gmw3q7op9VeNx_BzuLeo2dQ"
+   },
+   "short": {
+    "video_id": "HU7uAwgDmDI",
+    "caption_id": "AUieDabZHFiqna12c2C5bltpLbOpqDVtaFyK7psv9TJaXtEVq1yao1SC"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-word-to-pdf-offline-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
