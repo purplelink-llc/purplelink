@@ -9,7 +9,7 @@
   if (!LS || !drop) return;
 
   var MAX_SAMPLES = 5401, MAX_SLIDES = 400, GRAY_W = 320, SEEK_TIMEOUT = 8000, PROBES = 16;
-  var fileIn = $("ls-file"), work = $("ls-work"), video = $("ls-video"), stage = $("ls-stage"), draw = $("ls-draw"), regionEl = $("ls-region"), cropEl = $("ls-crop");
+  var fileIn = $("ls-file"), work = $("ls-work"), video = $("ls-video"), stage = $("ls-stage"), draw = $("ls-draw"), regionEl = $("ls-region"), cropEl = $("ls-crop"), boxErr = $("ls-box-error");
   var statusEl = $("ls-status"), progWrap = $("ls-progress-wrap"), prog = $("ls-progress"), progText = $("ls-progress-text");
   var runBtn = $("ls-run"), cancelBtn = $("ls-cancel"), scrub = $("ls-scrub"), scrubOut = $("ls-scrub-out"), addBtn = $("ls-add");
   var fromIn = $("ls-from"), toIn = $("ls-to"), intIn = $("ls-interval"), sens = $("ls-sens"), builds = $("ls-builds");
@@ -20,6 +20,7 @@
   var viewer = $("ls-viewer"), viewCanvas = $("ls-view-canvas"), viewTitle = $("ls-view-h"), viewKeep = $("ls-view-keep"), viewPrev = $("ls-view-prev"), viewNext = $("ls-view-next"), viewClose = $("ls-view-close");
 
   var source = null, pdfUrl = null, duration = 0, region = null, slides = [], outputKey = "", partial = "";
+  var added = []; // pictures the visitor asked for: { t, keep }. Kept for the whole file, also when a search leaves them out
   var running = false, saving = "", cancelled = false, counted = false, loadGen = 0, viewAt = 0, viewGen = 0;
 
   function track(type, meta) { if (window.plTrack) window.plTrack(type, meta); }
@@ -87,8 +88,8 @@
     if (viewer.open) viewer.close();
     source = o; duration = o.duration;
     setDrawing(false);
-    slides = []; partial = ""; dropPdf(); region = null; areaSel.value = "keep"; renderRegion(); renderResults();
-    video.onerror = function () { if (source === o) setStatus("The preview cannot be shown. Find slides still works."); };
+    slides = []; added = []; partial = ""; dropPdf(); region = null; areaSel.value = "keep"; renderRegion(); renderResults();
+    video.onerror = function () { if (source === o) setStatus("The preview cannot be shown. You can still try Find slides."); };
     video.src = o.url; release(old);
     $("ls-file-info").textContent = f.name + " (" + LS.fmtTime(duration) + ", " + o.w + " by " + o.h + " pixels, " + bytes(f.size) + ")";
     drop.classList.add("has-file"); $("ls-pick").textContent = "Choose another video";
@@ -104,12 +105,14 @@
      the visitor left it. Resolves once the frame at t can be drawn. Rejects when the browser never gets there, so a frame
      from the wrong moment is never taken for the right one. */
   var stopSeek = null;
+  /* The last frame of a video often cannot be reached, so a time at the very end means just before it. */
+  function frameTime(t) { return Math.max(0, Math.min(t, Math.max(0, duration - 0.05))); }
   function seekTo(t) {
     var v = source.el;
     return new Promise(function (resolve, reject) {
       var done = false, to = null, short = null, handle = null;
       var rvfc = typeof v.requestVideoFrameCallback === "function";
-      var target = Math.max(0, Math.min(t, Math.max(0, duration - 0.05)));
+      var target = frameTime(t);
       function end(ok) {
         if (done) return; done = true; stopSeek = null;
         clearTimeout(to); clearTimeout(short);
@@ -242,8 +245,10 @@
   }
   function updatePlan() {
     if (!source) return;
-    var s = readSettings();
-    [fromIn, toIn, intIn, rIn.x, rIn.y, rIn.w, rIn.h].forEach(function (n) { if (s.field === n) n.setAttribute("aria-invalid", "true"); else n.removeAttribute("aria-invalid"); });
+    var s = readSettings(), box = boxError();
+    boxErr.textContent = box ? box.error : ""; boxErr.hidden = !box;
+    updateStale();
+    [fromIn, toIn, intIn, rIn.x, rIn.y, rIn.w, rIn.h].forEach(function (n) { if (s.field === n || (box && box.field === n)) n.setAttribute("aria-invalid", "true"); else n.removeAttribute("aria-invalid"); });
     planEl.classList.toggle("is-error", !!s.error);
     if (s.error) { planEl.textContent = s.error; return; }
     var p = LS.planSamples(s.from, s.to, s.interval, MAX_SAMPLES);
@@ -256,7 +261,7 @@
   /* ---------- the search ---------- */
 
   function outputSettings() { return JSON.stringify([sizeSel.value, region ? areaSel.value : "keep", region && areaSel.value !== "keep" ? region : null]); }
-  function isStale() { return slides.length > 0 && outputSettings() !== outputKey; }
+  function isStale() { return slides.length > 0 && (outputSettings() !== outputKey || !!boxError()); }
   /* Pictures already taken do not follow a later change of size or box, so saving and adding wait for a new search or for
      the old settings. Otherwise a webcam someone asked to cover would still be in the PDF. */
   function updateStale() {
@@ -303,7 +308,7 @@
     return new Promise(function (resolve, reject) {
       c.toBlob(function (blob) {
         c.width = c.height = 0;
-        if (blob && blob.type === "image/jpeg") resolve({ t: t, taken: from == null ? t : from, blob: blob, thumb: thumb, w: cw, h: ch, keep: true });
+        if (blob && blob.type === "image/jpeg") resolve({ t: t, taken: frameTime(from == null ? t : from), blob: blob, thumb: thumb, w: cw, h: ch, keep: true });
         else reject(new Error("The picture at " + LS.fmtTime(t) + " could not be saved, probably because memory ran out. Choose the smaller slide size and try again."));
       }, "image/jpeg", small ? 0.8 : 0.9);
     });
@@ -336,7 +341,14 @@
     var skip = LS.makeSkip(GRAY_W, gh, region);
     if (region && areaSel.value === "crop") skip = LS.joinSkip(skip, LS.skipOutside(GRAY_W, gh, LS.largestClearRect(vw, vh, region), vw, vh));
 
-    var mine = slides.filter(function (o) { return o.manual && o.t >= s.from && o.t <= s.to; }), outside = slides.filter(function (o) { return o.manual; }).length - mine.length;
+    var mine = added.filter(function (o) { return o.t >= s.from && o.t <= s.to; }), outside = added.length - mine.length;
+    var before = slides.filter(function (o) { return o.gray; }), sameAs = Math.min(s.threshold / 4, 0.0005); // the detector's own limit for "shown before"
+    /* The slide in list that shows the same as gray, or -1. */
+    function match(list, gray) {
+      var best = -1, least = sameAs;
+      list.forEach(function (o, i) { var d = o.gray ? LS.diffFraction(o.gray, gray, skip) : 1; if (d <= least && (best < 0 || d < least)) { best = i; least = d; } });
+      return best;
+    }
     var found = [], key = outputSettings(), capAt = null, failed = null, busy = null, det = null, began = Date.now(), started = began, lastSay = 0, reached = s.from;
     cancelled = false; setRunning(true); prog.value = 0; progText.textContent = "Looking for slides…";
     setStatus("Looking for slides. You can cancel at any time."); cancelBtn.focus();
@@ -354,9 +366,10 @@
       det = new LS.Detector({ threshold: s.threshold, builds: s.builds, skip: skip });
       var take = async function (hit, now) {
         if (!hit || cancelled) return true;
-        if (!hit.replace && found.length + mine.length >= MAX_SLIDES) { capAt = hit.at; return false; }
+        if (!hit.replace && found.length >= MAX_SLIDES) { capAt = hit.at; return false; }
         var shot = await capture(hit.at, now);
-        shot.keep = !slides.some(function (o) { return o.t === hit.at && !o.keep; }); // deselected before, deselected again
+        shot.gray = det.kept[det.kept.length - 1];
+        var old = match(before, shot.gray); if (old >= 0) shot.keep = before[old].keep; // deselected before, deselected again
         if (hit.replace) found[found.length - 1] = shot; else found.push(shot);
         return true;
       };
@@ -371,22 +384,23 @@
         }
         var now = Date.now();
         if (!cancelled && (now - lastSay > 700 || i === times.length - 1)) {
-          lastSay = now; prog.value = (i + 1) / times.length * 100;
+          lastSay = now; prog.value = (i + 1) / (times.length + mine.length) * 100;
           var left = (now - started) / (i + 1) * (times.length - i - 1) / 1000;
           progText.textContent = LS.fmtTime(t) + " of " + LS.fmtTime(s.to) + ". " + count(found.length, "slide") + " so far." + (i > 9 && left > 5 ? " Time left: " + span(left) + "." : "");
         }
         if (i % 20 === 19) await wait(0);
       }
       if (!cancelled && capAt == null) await take(det.finish(), reached);
-      /* Pictures the visitor added by hand are taken again with the present settings. */
-      var extra = [];
-      for (var m = 0; m < mine.length && !cancelled && capAt == null; m++) {
+      /* Pictures the visitor asked for are taken again with the present settings. Where the search found the same slide,
+         the visitor's picture takes its place. */
+      for (var m = 0; m < mine.length && !cancelled; m++) {
         progText.textContent = "Taking the pictures you added again, " + (m + 1) + " of " + mine.length + ".";
-        var g = await look(mine[m].t), same = det.kept.findIndex(function (k) { return LS.diffFraction(k, g, skip) <= 0.0005; });
-        if (same >= 0) { found[same].keep = mine[m].keep; continue; } // the search found that slide itself
-        var again = await capture(mine[m].t); again.manual = true; again.keep = mine[m].keep; extra.push(again);
+        var g = await look(mine[m].t), again = await capture(mine[m].t), same = match(found, g);
+        again.mine = mine[m]; again.keep = mine[m].keep;
+        if (same >= 0) { again.t = found[same].t; again.gray = found[same].gray; found[same] = again; } else insert(found, again);
+        prog.value = (times.length + m + 1) / (times.length + mine.length) * 100;
       }
-      extra.forEach(function (o) { insert(found, o); });
+      for (var z = found.length - 1; z >= 0 && found.length > MAX_SLIDES; z--) if (!found[z].mine) capAt = found.splice(z, 1)[0].t;
     } catch (err) { if (!cancelled) failed = err; }
 
     var onCancel = document.activeElement === cancelBtn || document.activeElement === document.body;
@@ -404,13 +418,13 @@
     } else {
       msg = "Done in " + span((Date.now() - began) / 1000) + ". " + (det.fallback ? "The picture never stood still, so the last one was kept for you to check." : count(n, "slide") + " found. Check " + (n === 1 ? "it" : "them") + ", then save the PDF.");
       if (det.merged) msg += " " + count(det.merged, "unfinished step") + " of slides that build up " + (det.merged === 1 ? "was" : "were") + " left out.";
-      if (outside) msg += " " + count(outside, "picture") + " you added " + (outside === 1 ? "is" : "are") + " outside Start and End, so " + (outside === 1 ? "it was" : "they were") + " left out.";
+      if (outside) msg += " " + count(outside, "picture") + " you added " + (outside === 1 ? "is" : "are") + " outside Start and End, so " + (outside === 1 ? "it was" : "they were") + " left out this time.";
       if (busy && busy.skip) msg += " A part that kept moving, such as a webcam, was left out of the comparison.";
-      if (busy && !busy.skip) msg += " Most of the picture kept moving, so check these with care: this may not be a slide recording.";
+      if (busy && !busy.skip) msg += " A large part of the picture kept moving, so check these with care: this may not be a slide recording.";
       else if (det.unsettled) msg += " " + count(det.unsettled, "picture") + " came from a part that never stood still, such as a film clip.";
       track("tool_outcome", "ok");
     }
-    if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; partial = cancelled || failed || capAt != null ? "The search stopped at " + LS.fmtTime(capAt != null ? capAt : reached) + ", so later slides are missing." : ""; dropPdf(); renderResults(); }
+    if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; partial = capAt != null ? "The slide at " + LS.fmtTime(capAt) + " and later ones were left out, at the limit of " + MAX_SLIDES + "." : cancelled || failed ? "The search stopped at " + LS.fmtTime(reached) + ", so later slides may be missing." : ""; dropPdf(); renderResults(); }
     setStatus(msg);
     if (onCancel) { if (slides.length && !cancelled && !failed) resHead.focus(); else runBtn.focus(); }
   }
@@ -422,12 +436,14 @@
     if (running || saving || !source) return;
     var t = parseFloat(scrub.value) || 0, bad = boxError();
     if (bad) { setStatus(bad.error); bad.field.closest("details").open = true; bad.field.focus(); return; }
-    if (slides.length >= MAX_SLIDES) { setStatus("There are already " + MAX_SLIDES + " slides, which is the limit."); return; }
-    if (slides.some(function (s) { return s.taken === t; })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
+    if (Math.max(slides.length, added.length) >= MAX_SLIDES) { setStatus("There are already " + MAX_SLIDES + " slides, which is the limit."); return; }
+    if (slides.some(function (s) { return s.taken === frameTime(t); })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
     saving = "A picture is being added."; cancelled = false; setBusy(true);
     try {
       await seekSure(t);
-      var shot = await capture(t); shot.manual = true;
+      var shot = await capture(t), entry = added.find(function (o) { return o.t === t; });
+      if (!entry) { entry = { t: t, keep: true }; added.push(entry); }
+      entry.keep = true; shot.mine = entry;
       if (!slides.length) { outputKey = outputSettings(); partial = ""; }
       var i = insert(slides, shot); dropPdf(); renderResults();
       setStatus("Added the picture at " + LS.fmtTime(t) + " as slide " + (i + 1) + ".");
@@ -449,7 +465,8 @@
     updateStale();
   }
   function mark(i, on) {
-    slides[i].keep = on; var li = thumbs.children[i];
+    slides[i].keep = on; if (slides[i].mine) slides[i].mine.keep = on;
+    var li = thumbs.children[i];
     li.classList.toggle("is-off", !on); li.querySelector("input").checked = on;
   }
   function setKeep(i, on) { mark(i, on); dropPdf(); updateCount(); }
