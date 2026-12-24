@@ -287,7 +287,7 @@
 - Paper Review (AI manuscript review, from $14): https://purplelink.llc/tools/paper-review/
 - Paper Review example report, section by section: https://purplelink.llc/tools/paper-review/sample/
 - Free tools: https://purplelink.llc/tools/
-- RubbleFront (a turn-based isometric tactics game from Purplelink LLC; every shot shows its real hit chance; $4.99; out now on iPhone, and for Mac and Windows on itch.io and https://purplelink.llc/rubblefront/; Steam Early Access for Windows and macOS from December 25, 2026): https://rubblefront.com/
+- RubbleFront (a turn-based isometric tactics game from Purplelink LLC; missed shots can still break enemy cover; the real hit chance is shown before every shot; $4.99; out now on iPhone, and for Mac and Windows on itch.io and https://purplelink.llc/rubblefront/; Steam Early Access for Windows and macOS from December 25, 2026): https://rubblefront.com/
 - Daily games and unlimited rated puzzles (Chess Puzzles, chess against Stockfish, Linkle, Quadlink, Peaklink, leaderboards): https://purplelink.llc/games/
   - Linkle: Linkle is a free daily word game. https://purplelink.llc/games/linkle/
   - Quadlink: Quadlink is a free daily word game where you solve four hidden five-letter words at once in nine guesses. https://purplelink.llc/games/quadlink/
