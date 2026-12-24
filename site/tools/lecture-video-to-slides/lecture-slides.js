@@ -398,7 +398,7 @@
         if (!hit || cancelled) return true;
         if (!hit.replace && found.length >= MAX_SLIDES) { capAt = hit.at; return false; }
         var shot = await capture(hit.at, now);
-        shot.gray = det.kept[det.kept.length - 1];
+        shot.gray = det.kept[det.kept.length - 1]; shot.loose = !!hit.loose;
         var old = match(before, shot.gray, sameAs); if (old >= 0) shot.keep = before[old].keep; // deselected before, deselected again
         if (hit.replace) found[found.length - 1] = shot; else found.push(shot);
         return true;
@@ -440,7 +440,7 @@
 
     var onCancel = document.activeElement === cancelBtn || document.activeElement === document.body;
     setRunning(false);
-    var hadOld = slides.length > 0, n = found.length, msg;
+    var hadOld = slides.length > 0, n = found.length, loose = found.filter(function (o) { return o.loose; }).length, msg;
     var why = failed && (failed.at != null ? "The video could not be read at " + LS.fmtTime(failed.at) + "." : failed.message || String(failed));
     if (cancelled || failed) {
       msg = failed ? why : "Stopped.";
@@ -456,7 +456,7 @@
       if (outside) msg += " " + count(outside, "picture") + " you added " + (outside === 1 ? "is" : "are") + " outside Start and End, so " + (outside === 1 ? "it was" : "they were") + " left out this time.";
       if (busy && busy.skip) msg += " A part that kept moving, such as a webcam, was left out of the comparison.";
       if (busy && !busy.skip) msg += " A large part of the picture kept moving, so check these with care: this may not be a slide recording.";
-      else if (det.unsettled) msg += " " + count(det.unsettled, "picture") + " came from a part that never stood still, such as a film clip.";
+      else if (loose) msg += " " + count(loose, "picture") + " came from a part that never stood still, such as a film clip.";
       track("tool_outcome", "ok");
     }
     if (n && !(hadOld && (cancelled || failed))) { slides = found; outputKey = key; partial = capAt != null ? "The limit of " + MAX_SLIDES + " slides was reached, so slides from " + LS.fmtTime(capAt) + " on were left out" + (mine.length ? ", apart from pictures you added." : ".") : cancelled || failed ? "The search stopped at " + LS.fmtTime(reached) + ", so later slides may be missing." : ""; dropPdf(); renderResults(); }
@@ -471,7 +471,7 @@
     if (running || saving || !source) return;
     var t = Math.min(parseFloat(scrub.value) || 0, duration), bad = boxError();
     if (bad) { setStatus(bad.error); bad.field.closest("details").open = true; bad.field.focus(); return; }
-    if (Math.max(slides.length, added.length) >= MAX_SLIDES) { setStatus("There are already " + MAX_SLIDES + " slides, which is the limit."); return; }
+    if (Math.max(slides.length, added.length) >= MAX_SLIDES) { setStatus("The limit is " + MAX_SLIDES + " slides, counting pictures you added outside Start and End."); return; }
     if (slides.some(function (s) { return s.taken === frameTime(t); })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
     saving = "A picture is being added."; cancelled = false; setBusy(true);
     try {

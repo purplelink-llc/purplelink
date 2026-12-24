@@ -314,3 +314,12 @@ test("the page: states the limits and the codec caveat, has no inline styles, an
   assert.ok(!html.includes(String.fromCharCode(0x2014)), "no em dashes in the copy");
   assert.ok(/media-src 'self' blob:/.test(readFileSync(join(ROOT, "netlify.toml"), "utf8")), "the CSP lets the page play a local video");
 });
+
+test("a picture from a stretch that never settles is marked, a settled slide is not", () => {
+  const L = load(DIR + "lecture-slides-core.js"), W = 32, H = 18;
+  const noise = (k) => Uint8Array.from({ length: W * H }, (_, i) => ((i * 7919 + k * 104729) % 251));
+  const still = new Uint8Array(W * H).fill(255), det = new L.Detector(), hits = [];
+  for (let t = 0; t < 6; t++) { const h = det.push(t, noise(t)); if (h) hits.push(h); }
+  for (let t = 6; t < 9; t++) { const h = det.push(t, still); if (h) hits.push(h); }
+  assert.deepEqual(hits.map((h) => !!h.loose), [true, false]);
+});
