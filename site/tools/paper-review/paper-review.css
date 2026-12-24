@@ -77,6 +77,8 @@
   background: color-mix(in oklch, var(--purple) 6%, var(--bg));
 }
 
+.pr-limits { max-width: 640px; margin: 0.75rem auto; padding: 0 24px; box-sizing: border-box; text-align: center; font-size: 0.9rem; line-height: 1.55; color: var(--muted); }
+.pr-limits strong { color: var(--ink); font-weight: 600; }
 .pr-packs-hint { max-width: 820px; margin: 0 auto 0.4rem; padding: 0 24px; box-sizing: border-box; text-align: center; font-size: 0.85rem; color: var(--muted); }
 .pr-packs-hint a { color: var(--purple); font-weight: 600; }
 
@@ -412,22 +414,6 @@
 .pr-credentials a { color: var(--purple); font-weight: 600; }
 
 /* One-line price anchor above the tier picker. */
-.pr-cost-line { max-width: 820px; margin: 2rem auto 0; padding: 0 24px; box-sizing: border-box; text-align: center; font-size: 0.95rem; color: var(--muted); }
-
-/* "Most authors pick this" tag on the preselected tier. */
-.pr-tier-tag {
-  display: inline-block;
-  margin-left: 0.4rem;
-  padding: 0.1rem 0.6rem;
-  border-radius: 100px;
-  background: color-mix(in oklch, var(--purple) 16%, var(--bg));
-  color: var(--purple);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.5;
-  vertical-align: middle;
-  white-space: nowrap;
-}
 
 /* Sample outputs converted from Markdown (anonymity, citation gap, cover
    letter, resume and response pages). */

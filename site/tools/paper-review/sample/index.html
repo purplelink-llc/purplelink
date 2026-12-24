@@ -114,8 +114,8 @@ statistical power.&quot;<br><span class="sample-lbl">Surfaced by:</span> Statist
         <section class="sample-sec">
           <h2>Data-to-claim contradictions</h2>
           <div class="sample-report"><ul>
-<li>Claim: &quot;Our method beats all baselines by a wide margin.&quot;<br><span class="sample-lbl">Evidence:</span> Table 2 shows the proposed method tied with Baseline C
-within reported standard errors on 4 of 7 datasets.</li>
+<li>Claim: &quot;Our method beats all baselines by a wide margin.&quot;<br><span class="sample-lbl">Evidence:</span> Table 2 shows gaps between the proposed method and Baseline C
+that are smaller than the reported standard errors on 4 of 7 datasets.</li>
 </ul>
 </div>
           <p class="sample-note"><strong>What this section is for.</strong> These are places where the text claims more than the tables and figures show. Reviewers catch them quickly, and the fix is usually a change of wording, not new work.</p>
@@ -190,7 +190,7 @@ abstract, 1 contradicted, 3 source unavailable.</p>
         <section class="prc" aria-labelledby="prc-h">
           <h2 id="prc-h">How this report was made</h2>
           <!-- partial:report-pipeline -->
-          <p class="prc-lede">A chat assistant reads your PDF once and answers in one pass. Paper Review checks your references against CrossRef, recomputes your statistics without a language model, reads the first 30 pages as images, and has seven separate reviewers read the paper before one pass reconciles what they found.</p>
+          <p class="prc-lede">One prompt to a chat assistant usually gives you one pass over the PDF. Paper Review looks up your references in CrossRef, recomputes reported p-values without a language model, reads the first 30 pages as images, and has seven separate reviewers read the paper before a final pass puts their findings in order.</p>
           <div class="prc-paths">
             <div class="prc-path prc-path-chat">
               <p class="prc-path-h"><strong>A chat prompt</strong> <span>One model, one pass</span></p>
@@ -210,11 +210,11 @@ abstract, 1 contradicted, 3 source unavailable.</p>
                 </li>
                 <li class="prc-stage prc-stage-check">
                   <span class="prc-num" aria-hidden="true">2</span>
-                  <span class="prc-stage-h">Check, in parallel</span>
+                  <span class="prc-stage-h">Check, then review</span>
                   <ul class="prc-groups" data-motion="stagger">
                     <li class="prc-group">
                       <span class="prc-group-h">References</span>
-                      <ul class="prc-chips"><li>CrossRef</li><li>OpenAlex</li><li>Semantic Scholar</li><li>Retractions</li></ul>
+                      <ul class="prc-chips"><li>CrossRef</li><li>Retractions</li><li>Cited abstracts</li></ul>
                     </li>
                     <li class="prc-group">
                       <span class="prc-group-h">Rules, no AI</span>
@@ -249,22 +249,22 @@ abstract, 1 contradicted, 3 source unavailable.</p>
               <div>
                 <h3 class="prc-more-h">Paper Review</h3>
                 <ul>
-                  <li><strong>References.</strong> Each reference is looked up in CrossRef, and retractions, withdrawals and expressions of concern are flagged. The report says how many references could not be checked, if any. Up to 40 key claims are checked against the cited source's abstract, fetched from OpenAlex, Semantic Scholar or CrossRef.</li>
-                  <li><strong>Rules, no AI.</strong> p-values are recomputed from t, F, chi-square, r and z (statcheck), and reported means are tested for consistency (GRIM). In-text citations are matched to the reference list, and figure and table numbering is checked.</li>
+                  <li><strong>References.</strong> Up to 500 references are looked up in CrossRef, for at most 5 minutes, and retractions, withdrawals and expressions of concern are flagged. The report says how many references could not be checked, if any. Up to 40 key claims are checked against the cited source's abstract, fetched from OpenAlex, Semantic Scholar or CrossRef.</li>
+                  <li><strong>Rules, no AI.</strong> p-values are recomputed from t, F, chi-square, r and z (statcheck), and reported means of whole-number data are checked against the sample size (GRIM). In-text citations are matched to the reference list, and figure and table numbering is checked.</li>
                   <li><strong>Vision.</strong> The first 30 pages are rendered and read as images. Figures are compared with what the text claims, including missing error bars, broken axes and color-only encoding.</li>
                   <li><strong>Seven reviewers.</strong> Methodology, statistics, data integrity, the editor's view, equations, literature and numerical realism each read the paper separately.</li>
-                  <li><strong>Reconcile.</strong> Findings are merged, and issues raised by more than one reviewer rank first. A coherence check compares the abstract, hypotheses and results with each other.</li>
-                  <li><strong>Deliver.</strong> A report with a fix-first checklist and an annotated PDF arrives by email. The manuscript is deleted within about a day of your first opening the result, or within 48 hours if you never do.</li>
+                  <li><strong>Reconcile.</strong> Every finding is kept, and issues raised by more than one reviewer come first. A coherence check compares the abstract, hypotheses and results with each other.</li>
+                  <li><strong>Deliver.</strong> The report, with a fix-first checklist, arrives by email. Download the annotated PDF from the results page: it is not in the email. The manuscript and the online results, annotated PDF included, are deleted within about a day of your first opening the result, or within 48 hours if you never do.</li>
                 </ul>
               </div>
               <div>
                 <h3 class="prc-more-h">A chat prompt</h3>
                 <ul>
-                  <li>References are not looked up one by one, so a wrong or invented one can pass.</li>
-                  <li>Retractions are caught only if the model happens to know them.</li>
-                  <li>p-values and means are not recomputed.</li>
-                  <li>One point of view, written in one go.</li>
-                  <li>No marked-up PDF.</li>
+                  <li>References are not looked up one by one unless you ask, so a wrong or invented one can pass.</li>
+                  <li>Retractions are easy to miss unless each reference is looked up.</li>
+                  <li>p-values and means are not recomputed unless you ask.</li>
+                  <li>One point of view, unless you ask for more.</li>
+                  <li>Usually no marked-up PDF.</li>
                   <li>Whether the manuscript is kept or used for training depends on your account settings.</li>
                 </ul>
               </div>
