@@ -69,7 +69,9 @@ def _rate_check(ip: str) -> bool:
     return allowed
 
 
-@app.function(image=tex_image, timeout=90, cpu=1.0, memory=1024, max_containers=3, scaledown_window=30)
+# Modal bills the larger of what is reserved and what is used. This container spends most of its life waiting (cold
+# start, then the scaledown window), so the reservation is small; it is not a cap, and TeX still bursts above it.
+@app.function(image=tex_image, timeout=90, cpu=0.25, memory=512, max_containers=3, scaledown_window=30)
 def compile_tex(source: str, engine: str, bibliography: str | None) -> dict:
     from latextools import compile_job
 
