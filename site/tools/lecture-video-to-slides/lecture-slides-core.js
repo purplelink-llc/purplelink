@@ -142,7 +142,7 @@
     this.kept = []; this.seen = []; // seen also holds the build steps that kept has dropped
     this.merged = 0; this.fallback = false;
     this.moving = 0; this.took = false; // samples in the present unsettled stretch, and whether it gave a picture
-    this.repeats = 0; this.unsettled = 0;
+    this.repeats = 0;
   }
   Detector.prototype.consider = function (gray, at) {
     if (this.last && diffFraction(this.last, gray, this.skip) < this.threshold) return null;
@@ -166,7 +166,7 @@
     if (this.moving >= 4 && (!this.took || (this.last && diffFraction(this.last, gray, this.skip) >= 3 * this.move))) {
       this.took = true;
       var hit = this.consider(gray, t);
-      if (hit) this.unsettled++;
+      if (hit) hit.loose = true; // never stood still
       return hit;
     }
     return null;
@@ -187,7 +187,8 @@
      the interval is stretched and capped is set so the page can say so. */
   function planSamples(from, to, interval, maxSamples) {
     var span = Math.max(0, to - from), step = Math.max(0.25, interval), capped = false;
-    var count = Math.floor(span / step) + 1;
+    var count = Math.floor(span / step + 1e-9) + 1;
+    if (span - (count - 1) * step > 0.25) count++; // the last look is always at the end, however long the step
     var needed = count;
     if (maxSamples && count > maxSamples) { step = span / (maxSamples - 1); count = maxSamples; capped = true; }
     var times = [];

@@ -195,6 +195,11 @@ test("planSamples: the range, the interval and the cap", () => {
   assert.ok(c.interval > 36);
   assert.equal(c.needed, 3601, "how many looks the range asked for");
   assert.deepEqual(L.planSamples(5, 5, 2, 10).times, [5]);
+  assert.deepEqual(L.planSamples(0, 44, 15, 100).times, [0, 15, 30, 44], "the end is looked at too");
+  assert.deepEqual(L.planSamples(0, 30, 15, 100).times, [0, 15, 30]);
+  assert.deepEqual(L.planSamples(0, 30.1, 15, 100).times, [0, 15, 30], "a tenth of a second is not worth a look");
+  const full = L.planSamples(0, 101, 2, 51);
+  assert.deepEqual([full.capped, full.needed, full.times.length, full.times[50]], [true, 52, 51, 101]);
   assert.equal(L.planSamples(0, 10, 0, 100).interval, 0.25, "an interval under a quarter second is raised to it");
 });
 
@@ -308,4 +313,13 @@ test("the page: states the limits and the codec caveat, has no inline styles, an
   assert.ok(/H\.264/.test(html) && /convert/i.test(html), "the codec caveat names H.264 and conversion");
   assert.ok(!html.includes(String.fromCharCode(0x2014)), "no em dashes in the copy");
   assert.ok(/media-src 'self' blob:/.test(readFileSync(join(ROOT, "netlify.toml"), "utf8")), "the CSP lets the page play a local video");
+});
+
+test("a picture from a stretch that never settles is marked, a settled slide is not", () => {
+  const L = load(DIR + "lecture-slides-core.js"), W = 32, H = 18;
+  const noise = (k) => Uint8Array.from({ length: W * H }, (_, i) => ((i * 7919 + k * 104729) % 251));
+  const still = new Uint8Array(W * H).fill(255), det = new L.Detector(), hits = [];
+  for (let t = 0; t < 6; t++) { const h = det.push(t, noise(t)); if (h) hits.push(h); }
+  for (let t = 6; t < 9; t++) { const h = det.push(t, still); if (h) hits.push(h); }
+  assert.deepEqual(hits.map((h) => !!h.loose), [true, false]);
 });
