@@ -9,7 +9,7 @@
   if (!LS || !drop) return;
 
   var MAX_SAMPLES = 5401, MAX_SLIDES = 400, GRAY_W = 320, SEEK_TIMEOUT = 8000, PROBES = 16;
-  var SAME = 0.0001; // two pictures this close are the same to the eye. A single changed digit is more
+  var SAME = 0.0001; // two pictures this close count as the same
   var fileIn = $("ls-file"), work = $("ls-work"), video = $("ls-video"), stage = $("ls-stage"), draw = $("ls-draw"), regionEl = $("ls-region"), cropEl = $("ls-crop"), boxErr = $("ls-box-error");
   var statusEl = $("ls-status"), progWrap = $("ls-progress-wrap"), prog = $("ls-progress"), progText = $("ls-progress-text");
   var runBtn = $("ls-run"), cancelBtn = $("ls-cancel"), scrub = $("ls-scrub"), scrubOut = $("ls-scrub-out"), addBtn = $("ls-add");
@@ -293,7 +293,7 @@
 
   /* t: when the slide was first seen, for its label. from: the moment the picture is taken at, when that is later. */
   function capture(t, from) {
-    var vw = source.w, vh = source.h, area = region ? areaSel.value : "keep";
+    var vw = source.w, vh = source.h, area = region ? areaSel.value : "keep", colors = tint();
     var rect = area === "crop" ? LS.largestClearRect(vw, vh, region) : { x: 0, y: 0, w: vw, h: vh };
     var small = sizeSel.value === "small", scale = small ? Math.min(1, 1280 / rect.w) : 1;
     var cw = Math.max(1, Math.round(rect.w * scale)), ch = Math.max(1, Math.round(rect.h * scale));
@@ -310,7 +310,7 @@
     return new Promise(function (resolve, reject) {
       c.toBlob(function (blob) {
         c.width = c.height = 0;
-        if (blob && blob.type === "image/jpeg") resolve({ t: t, taken: frameTime(from == null ? t : from), blob: blob, thumb: thumb, w: cw, h: ch, keep: true });
+        if (blob && blob.type === "image/jpeg") resolve({ t: t, taken: frameTime(from == null ? t : from), blob: blob, thumb: thumb, w: cw, h: ch, tint: colors, keep: true });
         else reject(new Error("The picture at " + LS.fmtTime(t) + " could not be saved, probably because memory ran out. Choose the smaller slide size and try again."));
       }, "image/jpeg", small ? 0.8 : 0.9);
     });
@@ -336,6 +336,24 @@
     if (gc.width !== GRAY_W || gc.height !== h) { gc.width = GRAY_W; gc.height = h; }
     gx.imageSmoothingQuality = "high"; gx.drawImage(source.el, 0, 0, GRAY_W, h);
     return LS.toGray(gx.getImageData(0, 0, GRAY_W, h).data, GRAY_W, h);
+  }
+
+  /* The grey copy is blind to color, so before two pictures count as the same, a very small color copy is compared too. */
+  var tc80 = document.createElement("canvas"), tx = tc80.getContext("2d", { willReadFrequently: true });
+  function tint() {
+    var w = GRAY_W / 4, h = Math.floor(grayHeight() / 4);
+    if (tc80.width !== w || tc80.height !== h) { tc80.width = w; tc80.height = h; }
+    tx.imageSmoothingQuality = "high"; tx.drawImage(source.el, 0, 0, w, h);
+    return tx.getImageData(0, 0, w, h).data;
+  }
+  function sameTint(a, b, skip) {
+    var w = GRAY_W / 4, off = 0;
+    for (var i = 0; i < a.length; i += 4) {
+      var c = i / 4, x = c % w, y = (c - x) / w;
+      if (skip && skip[(y * 4 + 2) * GRAY_W + x * 4 + 2]) continue;
+      if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > LS.NOISE && ++off > 2) return false;
+    }
+    return true;
   }
 
   async function run() {
@@ -404,7 +422,7 @@
          the visitor's picture takes its place. */
       for (var m = 0; m < mine.length && !cancelled; m++) {
         progText.textContent = "Taking the pictures you added again, " + (m + 1) + " of " + mine.length + ".";
-        var g = await look(mine[m].t), again = await capture(mine[m].t), same = match(found.map(function (o) { return o.mine ? {} : o; }), g, SAME);
+        var g = await look(mine[m].t), again = await capture(mine[m].t), same = match(found.map(function (o) { return o.mine || !sameTint(o.tint, again.tint, skip) ? {} : o; }), g, SAME);
         again.mine = mine[m]; again.keep = mine[m].keep; again.gray = g;
         /* A slide that came back later is a second showing: another slide lies between, so the picture gets its own place. */
         if (same >= 0 && found.some(function (o) { return (o.t - found[same].t) * (o.t - mine[m].t) < 0; })) same = -1;
@@ -451,14 +469,14 @@
     if (slides.some(function (s) { return s.taken === frameTime(t); })) { setStatus("The list already has a slide from " + LS.fmtTime(t) + "."); return; }
     saving = "A picture is being added."; cancelled = false; setBusy(true);
     try {
-      var gray = await look(t), twin = slides.findIndex(function (o) { return o.gray && LS.diffFraction(o.gray, gray, null) <= SAME; });
-      if (twin >= 0) { setStatus("Slide " + (twin + 1) + " already shows that picture."); saving = ""; setBusy(false); addBtn.focus(); return; }
+      var gray = await look(t);
       var shot = await capture(t), entry = added.find(function (o) { return o.t === t; });
       if (!entry) { entry = { t: t, keep: true }; added.push(entry); }
       entry.keep = true; shot.mine = entry; shot.gray = gray;
       if (!slides.length) { outputKey = outputSettings(); partial = ""; }
       var i = insert(slides, shot); dropPdf(); renderResults();
-      setStatus("Added the picture at " + LS.fmtTime(t) + " as slide " + (i + 1) + ".");
+      var twin = slides.findIndex(function (o) { return o !== shot && o.gray && LS.diffFraction(o.gray, gray, null) <= SAME && sameTint(o.tint, shot.tint, null); });
+      setStatus("Added the picture at " + LS.fmtTime(t) + " as slide " + (i + 1) + "." + (twin >= 0 ? " It looks the same as slide " + (twin + 1) + ", so you may want to deselect one." : ""));
     } catch (err) { setStatus(err.at != null ? "The video could not be read at " + LS.fmtTime(t) + "." : err.message); }
     saving = ""; setBusy(false); addBtn.focus();
   });
