@@ -1,6 +1,6 @@
 // Lecture Video to Slides (site/tools/lecture-video-to-slides/): the frame difference, the slide-change rule, the
 // ignored region and crop, time parsing and the PDF writer. The page itself was also run in a browser on a generated
-// lecture video (2026-12-09); video decoding does not run in Node.
+// lecture video (2026-12-24); video decoding does not run in Node.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -30,14 +30,16 @@ function frame(bg, block, level = 255) {
   }
   return g;
 }
-// Run a list of [seconds, frame] through a detector and return the seconds that were kept.
+// Run a list of [seconds, frame] through a detector and return the time of each slide it ends up with.
 function run(samples, opts) {
-  const d = new L.Detector(opts);
-  const kept = [];
-  for (const [t, g] of samples) if (d.push(t, g)) kept.push(t);
-  if (d.finish()) kept.push(samples[samples.length - 1][0]);
+  const d = new L.Detector(opts), kept = [];
+  const take = (hit) => { if (hit) { if (hit.replace) kept.pop(); kept.push(hit.at); } };
+  for (const [t, g] of samples) take(d.push(t, g));
+  take(d.finish());
   return kept;
 }
+// Hold each frame for n one-second samples.
+const hold = (frames, n) => frames.flatMap((g, i) => Array.from({ length: n }, (_, k) => [i * n + k, g]));
 
 test("diffFraction: identical frames, noise and a real change", () => {
   const a = frame(100);
@@ -77,7 +79,7 @@ test("toGray: weights sum to white and black stays black", () => {
 // Six slides of 5 seconds with a one-second fade between them, sampled every second, the shape of the test video.
 function lecture(withWebcam, moving, big, dt = 1) {
   const samples = [];
-  const levels = [40, 200, 90, 240, 20, 150];
+  const levels = [40, 200, 90, 240, 5, 150];
   for (let i = 0; i < 30 / dt; i++) {
     const t = i * dt, slide = Math.floor(t / 5), into = t % 5;
     let bg = levels[slide];
@@ -90,47 +92,82 @@ function lecture(withWebcam, moving, big, dt = 1) {
 }
 
 test("Detector: six slides with fades give six slides, none taken mid-fade", () => {
-  const kept = run(lecture(false), { threshold: 0.02, minGap: 3 });
-  assert.equal(kept.length, 6);
-  assert.deepEqual(kept.map((t) => Math.floor(t / 5)), [0, 1, 2, 3, 4, 5]);
-  for (const t of kept) assert.notEqual(t % 5, 0, "the mid-fade sample must not be the one kept");
+  assert.deepEqual(run(lecture(false)), [0, 6, 11, 16, 21, 26], "each slide is timed from its first settled sample");
 });
 
-test("Detector: a moving webcam corner makes extra slides unless it is ignored", () => {
-  const withCam = run(lecture(true, true, true, 0.5), { threshold: 0.02, minGap: 3 });
-  assert.ok(withCam.length > 6, "unmasked, the moving box is read as change (" + withCam.length + ")");
+test("busyMask: a moving webcam is found, ignored, and no longer makes extra slides", () => {
+  const s = lecture(true, true, true, 0.5);
+  const pairs = []; for (let i = 3; i + 2 < s.length; i += 5) pairs.push([s[i][1], s[i + 2][1]]);
+  const m = L.busyMask(pairs, W, H);
+  assert.ok(m, "the moving corner is found");
+  assert.equal(L.busyMask([[s[0][1], s[0][1]], [s[0][1], s[0][1]], [s[0][1], s[0][1]], [s[0][1], s[0][1]]], W, H), null, "a still picture has no busy part");
   const skip = L.makeSkip(W, H, { x: 0.6, y: 0.55, w: 0.4, h: 0.45 });
-  const masked = run(lecture(true, true, true, 0.5), { threshold: 0.02, minGap: 3, skip });
-  assert.equal(masked.length, 6);
-  assert.equal(run(lecture(true, true), { threshold: 0.02, minGap: 3, skip }).length, 6);
+  assert.equal(run(s, { skip }).length, 6);
+  const all = Array.from({ length: 8 }, () => [frame(40), frame(200)]);
+  assert.deepEqual([L.busyMask(all, W, H).skip, L.busyMask(all, W, H).share], [null, 1], "a picture that moves everywhere is not masked away");
 });
 
-test("Detector: never returns nothing for a video that is always moving", () => {
-  const samples = [];
-  for (let t = 0; t < 12; t++) samples.push([t, frame(t % 2 ? 40 : 200)]);
-  assert.ok(run(samples, { threshold: 0.02, minGap: 1 }).length >= 1);
+test("joinSkip and skipOutside", () => {
+  assert.equal(L.joinSkip(null, null), null);
+  assert.deepEqual([...L.joinSkip(Uint8Array.of(1, 0, 0), Uint8Array.of(0, 0, 1))], [1, 0, 1]);
+  assert.equal(L.skipOutside(4, 2, { x: 0, y: 0, w: 400, h: 200 }, 400, 200), null, "nothing outside, no mask");
+  assert.deepEqual([...L.skipOutside(4, 2, { x: 0, y: 0, w: 300, h: 200 }, 400, 200)], [0, 0, 0, 1, 0, 0, 0, 1]);
 });
 
-test("Detector: min gap holds back a change, and the slide is taken once the gap has passed", () => {
+test("Detector: one added line of text is a new slide, and a build ends as one finished slide", () => {
+  const one = frame(250, [4, 4, 20, 2], 30), two = Uint8Array.from(one), other = frame(250, [30, 20, 25, 2], 30);
+  for (let x = 4; x < 24; x++) two[12 * W + x] = 30; // 20 of 2,304 pixels, under one percent
+  const s = hold([one, two, other], 4);
+  assert.deepEqual(run(s, { builds: "all" }), [0, 4, 8]);
+  assert.deepEqual(run(s, { builds: "last" }), [4, 8]);
+  assert.deepEqual(run(s, { threshold: 0.02, builds: "all" }), [0, 8], "big changes only");
+});
+
+test("isBuild: added text is a build; a new slide, or a new slide under the same big header, is not", () => {
+  const paint = (g, x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) g[j * W + i] = 30; return g; };
+  const base = () => frame(250, [4, 10, 20, 2], 30);
+  assert.equal(L.isBuild(base(), paint(base(), 4, 16, 20, 2)), true);
+  assert.equal(L.isBuild(base(), frame(250, [30, 20, 25, 6], 30)), false);
+  const head = () => frame(250, [0, 0, W, 8], 30);
+  assert.equal(L.isBuild(paint(head(), 4, 12, 20, 2), paint(head(), 30, 20, 25, 2)), false);
+  assert.equal(L.isBuild(frame(250), frame(250, [4, 4, 20, 2], 30)), false, "a blank picture is not the start of a build");
+});
+
+test("Detector: a slide shown again is not kept twice", () => {
+  assert.deepEqual(run(hold([frame(40), frame(200), frame(40), frame(120)], 3)), [0, 3, 9]);
+});
+
+test("Detector: a slide changing behind a moving pointer is still found", () => {
   const s = [];
-  for (let t = 0; t < 10; t++) s.push([t, t < 3 ? frame(40) : frame(200)]);
-  const kept = run(s, { threshold: 0.02, minGap: 5 });
+  for (let t = 0; t < 24; t++) {
+    const g = t < 12 ? frame(250, [4, 4, 20, 2], 30) : frame(250, [30, 20, 25, 6], 30);
+    g[30 * W + (t % 2 ? 5 : 40)] = 0; g[30 * W + (t % 2 ? 6 : 41)] = 0; // two pixels that never stand still
+    s.push([t, g]);
+  }
+  const kept = run(s, { threshold: 0.0004 });
   assert.equal(kept.length, 2);
-  assert.ok(kept[1] - kept[0] >= 5);
+  assert.ok(kept[1] >= 12);
 });
 
-test("Detector: one sample, and a slide that appears in the last sample", () => {
-  assert.deepEqual(run([[0, frame(50)]]), [0]);
-  const s = [[0, frame(50)], [1, frame(50)], [2, frame(50)], [3, frame(220)]];
-  assert.deepEqual(run(s, { minGap: 1 }), [1, 3]);
-  assert.deepEqual(run([]), []);
-});
-
-test("Detector: a bullet appearing is a change at 1 percent and not at 5 percent", () => {
+test("Detector: a film clip gives one picture, not one every few seconds", () => {
   const s = [];
-  for (let t = 0; t < 8; t++) s.push([t, t < 4 ? frame(40) : frame(40, [4, 4, 20, 4], 230)]); // 80 of 2304 pixels, 3.5 percent
-  assert.equal(run(s, { threshold: 0.01, minGap: 1 }).length, 2);
-  assert.equal(run(s, { threshold: 0.05, minGap: 1 }).length, 1);
+  for (let t = 0; t < 40; t++) s.push([t, frame(t % 2 ? 40 : 200)]);
+  assert.equal(run(s).length, 1);
+  assert.deepEqual(run([[0, frame(40)], [1, frame(200)]]), [1], "a very short restless video still gives one picture");
+});
+
+test("Detector: one sample, none, and a change in the last sample, which may be a closing fade", () => {
+  assert.deepEqual(run([[0, frame(50)]]), [0]);
+  assert.deepEqual(run([]), []);
+  assert.deepEqual(run([[0, frame(50)], [1, frame(50)], [2, frame(220)]]), [0]);
+});
+
+test("Detector: a closer look is asked for just after the picture changes, and settles a brief slide", () => {
+  const d = new L.Detector();
+  d.push(0, frame(50)); assert.equal(d.wantsCloser(), false);
+  d.push(2, frame(50)); assert.equal(d.wantsCloser(), false);
+  assert.equal(d.push(4, frame(200)), null); assert.equal(d.wantsCloser(), true);
+  assert.deepEqual(d.push(4.5, frame(200)), { at: 4, replace: false });
 });
 
 test("planSamples: the range, the interval and the cap", () => {
@@ -142,6 +179,7 @@ test("planSamples: the range, the interval and the cap", () => {
   assert.equal(c.capped, true);
   assert.equal(c.times[99], 3600);
   assert.ok(c.interval > 36);
+  assert.equal(c.needed, 3601, "how many looks the range asked for");
   assert.deepEqual(L.planSamples(5, 5, 2, 10).times, [5]);
   assert.equal(L.planSamples(0, 10, 0, 100).interval, 0.25, "an interval under a quarter second is raised to it");
 });
@@ -151,10 +189,11 @@ test("parseTime and fmtTime", () => {
   assert.equal(L.parseTime("1:30"), 90);
   assert.equal(L.parseTime("1:02:03"), 3723);
   assert.equal(L.parseTime(" 0:05.5 "), 5.5);
-  for (const bad of ["", "abc", "1:2:3:4", "-5", "1:", ":30", "1e3"]) assert.ok(Number.isNaN(L.parseTime(bad)), bad);
+  for (const bad of ["", "abc", "1:2:3:4", "-5", "1:", ":30", "1e3", "1:90", "1:75:00"]) assert.ok(Number.isNaN(L.parseTime(bad)), bad);
   assert.equal(L.fmtTime(65), "1:05");
   assert.equal(L.fmtTime(3723), "1:02:03");
   assert.equal(L.fmtTime(-3), "0:00");
+  assert.equal(L.fmtTime(49.8), "0:49", "counts like a video player");
 });
 
 test("largestClearRect: the bigger strip beside or above a corner box", () => {
@@ -249,8 +288,9 @@ test("buildPdf: a real PDF parser (pdf-lib) opens the file with one page per fra
 test("the page: states the limits and the codec caveat, has no inline styles, and its live region exists", () => {
   assert.ok(!/\sstyle="/.test(html), "no inline style attributes");
   assert.ok(!/prefers-color-scheme/.test(read(DIR + "lecture-slides.css")));
-  assert.ok(html.includes('aria-live="polite"'));
+  assert.ok(html.includes('id="ls-status" role="status"'));
   assert.ok(/never uploaded|Nothing is uploaded/i.test(html));
+  assert.ok(html.includes("up to 5,401 times") && read(DIR + "lecture-slides.js").includes("MAX_SAMPLES = 5401, MAX_SLIDES = 400"), "the stated limits are the real ones");
   assert.ok(/H\.264/.test(html) && /convert/i.test(html), "the codec caveat names H.264 and conversion");
   assert.ok(!html.includes(String.fromCharCode(0x2014)), "no em dashes in the copy");
   assert.ok(/media-src 'self' blob:/.test(readFileSync(join(ROOT, "netlify.toml"), "utf8")), "the CSP lets the page play a local video");

@@ -59,62 +59,120 @@
     return used ? moved / used : 0;
   }
 
+  /* ---------- the part of the picture that always moves ---------- */
+
+  var TILE = 10; // grey pixels along one side of a tile
+
+  /* pairs: [[earlier, later], ...], grey frames taken a moment apart at points spread over the video. A slide rarely
+     changes inside such a pair, so a tile that moved in a quarter of them or more is a webcam, a speaker or a ticker.
+     Returns { skip, share }: a mask like makeSkip's (those tiles and their neighbours) and the share of the frame it
+     covers, or null when nothing keeps moving. Over 35 percent it is more than a webcam, and ignoring that much would hide real slides, so skip is null. */
+  function busyMask(pairs, w, h) {
+    var cols = Math.ceil(w / TILE), rows = Math.ceil(h / TILE), hits = new Uint16Array(cols * rows);
+    if (pairs.length < 4) return null;
+    pairs.forEach(function (p) {
+      var n = new Uint16Array(cols * rows);
+      for (var i = 0; i < p[0].length; i++) {
+        if (Math.abs(p[0][i] - p[1][i]) > NOISE) n[Math.floor(Math.floor(i / w) / TILE) * cols + Math.floor((i % w) / TILE)]++;
+      }
+      for (var k = 0; k < n.length; k++) if (n[k] >= 3) hits[k]++;
+    });
+    var need = Math.max(2, Math.ceil(pairs.length / 4)), skip = new Uint8Array(w * h), covered = 0;
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      if (hits[r * cols + c] < need) continue;
+      for (var y = Math.max(0, (r - 1) * TILE); y < Math.min(h, (r + 2) * TILE); y++) {
+        for (var x = Math.max(0, (c - 1) * TILE); x < Math.min(w, (c + 2) * TILE); x++) {
+          if (!skip[y * w + x]) { skip[y * w + x] = 1; covered++; }
+        }
+      }
+    }
+    if (!covered) return null;
+    var share = covered / (w * h);
+    return { skip: share > 0.35 ? null : skip, share: share };
+  }
+
+  /* Two masks as one. Either may be null. */
+  function joinSkip(a, b) {
+    if (!a || !b) return a || b || null;
+    var out = new Uint8Array(a.length);
+    for (var i = 0; i < a.length; i++) out[i] = a[i] || b[i];
+    return out;
+  }
+
   /* ---------- deciding which samples are slides ---------- */
 
-  /* Feed it one sample per call, in time order. push() says whether this sample is a new slide.
+  /* True when b shows everything a shows plus something more, as when a slide builds up a line at a time. "Ink" is any
+     pixel that is not plain background in a. Two tests, because either alone is fooled: little of a's ink may be lost
+     (a new slide loses it), and little of what changed may be lost ink (a new slide under a big template header keeps
+     most of its ink but swaps the rest). */
+  function isBuild(a, b, skip) {
+    var hist = new Uint32Array(256), i;
+    for (i = 0; i < a.length; i++) if (!skip || !skip[i]) hist[a[i]]++;
+    var bg = 0;
+    for (i = 1; i < 256; i++) if (hist[i] > hist[bg]) bg = i;
+    var changed = 0, ink = 0, lost = 0;
+    for (i = 0; i < a.length; i++) {
+      if (skip && skip[i]) continue;
+      var isInk = Math.abs(a[i] - bg) > NOISE, moved = Math.abs(a[i] - b[i]) > NOISE;
+      if (isInk) ink++;
+      if (moved) { changed++; if (isInk) lost++; }
+    }
+    return ink > 0 && changed > 0 && lost / ink <= 0.12 && lost / changed <= 0.2;
+  }
+
+  /* Feed it one sample per call, in time order. push() and finish() return null, or what to do with this sample:
+       { at, replace: false }  a new slide, first seen at that time
+       { at, replace: true }   the last slide with more on it: this picture takes its place (only with builds: "last")
      A sample is a new slide when
-       1. it has settled: it differs from the sample before it by less than the settle level, so a fade or a wipe in
-          progress is skipped;
-       2. it differs from the last kept slide by at least the threshold;
-       3. at least minGap seconds have passed since the last kept slide.
-     The first settled sample is always kept. If a change never settles (something keeps moving that was not masked),
-     the calmest sample out of the last maxWait is taken, so the result is not empty; the page tells people to mask it.
-     finish() says whether the last sample, which has no sample after it to settle against, is a slide too. */
+       1. it has settled: it matches the sample before it, so a fade or a wipe in progress is skipped;
+       2. it differs from the last slide by at least the threshold;
+       3. it is not a slide already kept, shown again (counted in repeats).
+     A stretch that never settles, such as a film clip inside a slide, gives one picture, not one every few seconds. It
+     gives another only when the picture differs from the last one by three times the movement going on, which is a slide
+     changing behind a moving pointer. */
   function Detector(opts) {
     opts = opts || {};
-    this.threshold = opts.threshold == null ? 0.02 : opts.threshold;
-    this.settle = opts.settle == null ? Math.min(this.threshold / 2, 0.01) : opts.settle;
-    this.minGap = opts.minGap == null ? 4 : opts.minGap;
-    this.maxWait = opts.maxWait == null ? 4 : opts.maxWait;
+    this.threshold = opts.threshold == null ? 0.0025 : opts.threshold;
+    this.settle = opts.settle == null ? Math.min(this.threshold * 0.8, 0.01) : opts.settle;
     this.skip = opts.skip || null;
-    this.noise = opts.noise;
-    this.last = null; this.lastT = -Infinity;
-    this.prev = null; this.prevT = null;
-    this.window = []; // samples seen since the last settled one: {t, gray, move}
-    this.lastPushed = null;
-    this.unsettled = 0; // slides taken because nothing settled: something kept moving
+    this.mergeBuilds = opts.builds === "last";
+    this.last = null; this.prev = null; this.prevT = null; this.move = 1;
+    this.kept = [];
+    this.moving = 0; this.took = false; // samples in the present unsettled stretch, and whether it gave a picture
+    this.repeats = 0; this.unsettled = 0;
   }
-  Detector.prototype.differs = function (gray) {
-    return diffFraction(this.last, gray, this.skip, this.noise) >= this.threshold;
-  };
-  Detector.prototype.take = function (t, gray) {
-    this.last = gray; this.lastT = t; this.window = [];
-    return true;
+  Detector.prototype.consider = function (gray, at) {
+    if (this.last && diffFraction(this.last, gray, this.skip) < this.threshold) return null;
+    var same = Math.min(this.threshold / 4, 0.0005);
+    for (var i = 0; i < this.kept.length; i++) {
+      if (diffFraction(this.kept[i], gray, this.skip) <= same) { this.last = gray; this.repeats++; return null; }
+    }
+    var replace = !!(this.mergeBuilds && this.last && this.last === this.kept[this.kept.length - 1] && isBuild(this.last, gray, this.skip));
+    if (replace) this.kept[this.kept.length - 1] = gray; else this.kept.push(gray);
+    this.last = gray;
+    return { at: at, replace: replace };
   };
   Detector.prototype.push = function (t, gray) {
-    var move = this.prev ? diffFraction(this.prev, gray, this.skip, this.noise) : 1;
-    var first = !this.prev;
-    this.prev = gray; this.prevT = t; this.lastPushed = { t: t, gray: gray };
-    this.window.push({ t: t, gray: gray, move: move });
-    if (first) return false;
-    if (this.window.length > this.maxWait) this.window.shift();
-    if (this.last && t - this.lastT < this.minGap) return false;
-    if (move <= this.settle) return (!this.last || this.differs(gray)) ? this.take(t, gray) : false;
-    if (this.window.length >= this.maxWait && (!this.last || this.differs(gray))) {
-      var best = this.window[0];
-      for (var i = 1; i < this.window.length; i++) if (this.window[i].move <= best.move) best = this.window[i];
-      if (best.t === t) { this.unsettled++; return this.take(t, gray); }
+    var before = this.prev, beforeT = this.prevT;
+    this.prev = gray; this.prevT = t;
+    if (!before) return null;
+    this.move = diffFraction(before, gray, this.skip);
+    if (this.move <= this.settle) { this.moving = 0; this.took = false; return this.consider(gray, beforeT); }
+    this.moving++;
+    if (this.moving >= 4 && (!this.took || (this.last && diffFraction(this.last, gray, this.skip) >= 3 * this.move))) {
+      this.took = true;
+      var hit = this.consider(gray, t);
+      if (hit) this.unsettled++;
+      return hit;
     }
-    return false;
+    return null;
   };
-  /* The last sample is a slide when it differs from the last kept one (or when nothing was kept) and it is not
-     mid-change. Returns true or false; the page still holds that frame. */
+  /* True just after the picture first changes. A sample taken a moment later settles a slide that is only shown briefly,
+     instead of waiting for the next regular sample, when it may be gone. */
+  Detector.prototype.wantsCloser = function () { return this.moving === 1; };
+  /* After the last sample. Only a video that gave nothing at all still gets its last frame. */
   Detector.prototype.finish = function () {
-    var p = this.lastPushed;
-    if (!p) return false;
-    if (!this.last) return this.take(p.t, p.gray);
-    if (p.t === this.lastT) return false;
-    return this.differs(p.gray) ? this.take(p.t, p.gray) : false;
+    return this.prev && !this.kept.length ? this.consider(this.prev, this.prevT) : null;
   };
 
   /* ---------- sample times ---------- */
@@ -124,10 +182,11 @@
   function planSamples(from, to, interval, maxSamples) {
     var span = Math.max(0, to - from), step = Math.max(0.25, interval), capped = false;
     var count = Math.floor(span / step) + 1;
+    var needed = count;
     if (maxSamples && count > maxSamples) { step = span / (maxSamples - 1); count = maxSamples; capped = true; }
     var times = [];
     for (var i = 0; i < count; i++) times.push(Math.min(to, from + i * step));
-    return { times: times, interval: step, capped: capped };
+    return { times: times, interval: step, capped: capped, needed: needed };
   }
 
   /* "90", "1:30", "01:02:03", "1:30.5" to seconds. NaN for anything else. */
@@ -135,11 +194,12 @@
     s = String(s == null ? "" : s).trim();
     if (!/^\d+(\.\d+)?$|^\d+(:\d{1,2}){1,2}(\.\d+)?$/.test(s)) return NaN;
     var parts = s.split(":").map(Number), v = 0;
+    for (var k = 1; k < parts.length; k++) if (parts[k] >= 60) return NaN; // 1:90 is a slip, not 2:30
     for (var i = 0; i < parts.length; i++) v = v * 60 + parts[i];
     return v;
   }
   function fmtTime(sec) {
-    sec = Math.max(0, Math.round(sec));
+    sec = Math.max(0, Math.floor(sec + 1e-6)); // like a video player: 0:49 until 0:50 is reached
     var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
     var pad = function (n) { return n < 10 ? "0" + n : String(n); };
     return h ? h + ":" + pad(m) + ":" + pad(s) : m + ":" + pad(s);
@@ -161,6 +221,16 @@
     var best = null;
     options.forEach(function (o) { if (o.w > 0 && o.h > 0 && (!best || o.w * o.h > best.w * best.h)) best = o; });
     return best || full;
+  }
+
+  /* A mask that ignores everything outside rect (in pixels of a W by H frame), for comparing only what the PDF will show. */
+  function skipOutside(w, h, rect, W, H) {
+    var out = new Uint8Array(w * h), n = 0;
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var px = (x + 0.5) * W / w, py = (y + 0.5) * H / h;
+      if (px < rect.x || px >= rect.x + rect.w || py < rect.y || py >= rect.y + rect.h) { out[y * w + x] = 1; n++; }
+    }
+    return n ? out : null;
   }
 
   /* ---------- PDF ---------- */
@@ -251,7 +321,7 @@
     return out;
   }
 
-  return { toGray: toGray, normRect: normRect, makeSkip: makeSkip, diffFraction: diffFraction, Detector: Detector,
+  return { toGray: toGray, busyMask: busyMask, joinSkip: joinSkip, isBuild: isBuild, skipOutside: skipOutside, normRect: normRect, makeSkip: makeSkip, diffFraction: diffFraction, Detector: Detector,
     planSamples: planSamples, parseTime: parseTime, fmtTime: fmtTime, largestClearRect: largestClearRect,
     jpegInfo: jpegInfo, buildPdf: buildPdf, concat: concat, pdfString: pdfString, NOISE: NOISE };
 });

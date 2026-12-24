@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Lecture Video to Slides PDF: Extract Slides From a Video | Purplelink</title>
-    <meta name="description" content="Choose a lecture or webinar recording and get its slides as a PDF. The page finds each slide change in your browser, and the video is never uploaded.">
+    <title>Lecture Video to Slides PDF, Free in Your Browser | Purplelink</title>
+    <meta name="description" content="Get the slides from a lecture or webinar recording as a PDF. The page finds each slide in your browser, and the video is never uploaded.">
     <link rel="canonical" href="https://purplelink.llc/tools/lecture-video-to-slides/">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Lecture Video to Slides PDF">
-    <meta property="og:description" content="Find the slides in a lecture video and save them as a PDF. Free, and the video stays in your browser.">
+    <meta property="og:description" content="Get the slides from a lecture video as a PDF. Free, and the video stays in your browser.">
     <meta property="og:url" content="https://purplelink.llc/tools/lecture-video-to-slides/">
     <meta property="og:image" content="https://purplelink.llc/assets/og/cards/tools-lecture-video-to-slides.jpg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Lecture Video to Slides PDF">
-    <meta name="twitter:description" content="Find the slides in a lecture video and save them as a PDF. Free, and the video stays in your browser.">
+    <meta name="twitter:description" content="Get the slides from a lecture video as a PDF. Free, and the video stays in your browser.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/cards/tools-lecture-video-to-slides.jpg">
     <meta name="twitter:image:alt" content="Lecture Video to Slides PDF">
     <script type="application/ld+json">
@@ -25,10 +25,10 @@
   "@graph": [
     {
       "@type": "WebApplication",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-24",
       "name": "Lecture Video to Slides PDF",
       "url": "https://purplelink.llc/tools/lecture-video-to-slides/",
-      "description": "Choose a lecture or webinar recording and get its slides as a PDF. The page finds each slide change in your browser, and the video is never uploaded.",
+      "description": "Get the slides from a lecture or webinar recording as a PDF. The page finds each slide in your browser, and the video is never uploaded.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Any",
       "offers": {
@@ -36,7 +36,12 @@
         "price": "0",
         "priceCurrency": "USD"
       },
-      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" }
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://purplelink.llc/#organization",
+        "name": "Purplelink LLC",
+        "url": "https://purplelink.llc/"
+      }
     },
     {
       "@type": "HowTo",
@@ -44,28 +49,23 @@
       "step": [
         {
           "@type": "HowToStep",
-          "name": "Add the video",
-          "text": "Choose a video file or drop it on the box. It plays from your disk and is not uploaded. If your browser cannot play it, the page says so."
-        },
-        {
-          "@type": "HowToStep",
-          "name": "Set what to look at",
-          "text": "Pick From and To to skip an intro, draw a box over any webcam or speaker, and leave the rest as it is for a first try."
+          "name": "Choose the video",
+          "text": "Choose a video file or drop it on the page. It plays from your disk and is not uploaded."
         },
         {
           "@type": "HowToStep",
           "name": "Find the slides",
-          "text": "Choose Find slides and watch the count. Frames are taken one by one, so a long video takes a few minutes. You can cancel at any time."
+          "text": "Choose Find slides. The page searches the video and shows the time left. You can cancel at any time."
         },
         {
           "@type": "HowToStep",
-          "name": "Remove what you do not want",
-          "text": "Untick any slide that does not belong, such as a title shown twice. Change the sensitivity and run it again if you got far too many or too few."
+          "name": "Check the slides",
+          "text": "Choose a picture to see it larger, and deselect any you do not want. To add one that was missed, move the preview to it and choose Add this picture."
         },
         {
           "@type": "HowToStep",
           "name": "Save the PDF",
-          "text": "Choose Save PDF. It has one page per slide, each page the size of the frame."
+          "text": "Choose Save PDF. Each page holds one slide."
         }
       ]
     },
@@ -77,7 +77,7 @@
           "name": "Is my video uploaded?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Your browser plays the file from your own disk and the page reads frames from it. There is no upload and no server step. The page only sends an anonymous count that the tool was used."
+            "text": "No. Your browser plays the file from your own disk, and the video and slides stay on your computer. The page sends anonymous counts to purplelink.llc: that the tool was used, and whether the search finished, failed or reached a limit. No file name or picture is sent."
           }
         },
         {
@@ -85,7 +85,7 @@
           "name": "Which video files work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Whatever your browser can play. That is usually MP4 with H.264 video, WebM, and MOV files from a phone or Zoom. HEVC (H.265), AVI, MKV and some screen recorders often do not play in a browser. The page tells you when a file cannot be read. Convert it to MP4 with H.264 video first, for example with HandBrake or ffmpeg, and add the new file."
+            "text": "Any video your browser can play. That usually means MP4 with H.264 video, WebM, and MOV files from a phone or Zoom. HEVC (H.265), AVI and MKV files often do not play in a browser, and the page tells you when that happens. Convert the file to MP4 with H.264 video, for example with HandBrake or ffmpeg, and choose the new file."
           }
         },
         {
@@ -93,23 +93,23 @@
           "name": "How does it find the slides?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It jumps to one frame every few seconds and shrinks each frame to a small grey picture. A frame counts as a new slide when enough of the picture has changed since the last slide you got, and the picture has stopped moving. The second check skips frames in the middle of a fade or a wipe."
+            "text": "It looks at the video every 2 seconds and shrinks each picture to a small grey copy. A picture counts as a new slide when it has stopped changing and differs from the last slide. Parts that move all the time, such as a webcam, are ignored. A slide shown for only a second or two can be missed."
           }
         },
         {
           "@type": "Question",
-          "name": "How long a video can I use?",
+          "name": "How long does it take, and how long a video can I use?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "There is no file size limit, because the video is played from disk and not loaded into memory. The limits are time and slides: at most 3,000 frames per run and 400 slides. At the default of one frame every 2 seconds that is 100 minutes. For a longer lecture, raise the interval or set From and To to run it in parts. In testing, a 720p video was read at about 4 frames a second on a recent Mac, so 1,800 frames take around 8 minutes. A slower computer or 4K video takes longer."
+            "text": "Each run looks at the video up to 5,401 times, which is 3 hours at one look every 2 seconds, and keeps up to 400 slides. The time it takes depends on your computer and the video. The page shows the time left once the search starts. Set Start and End to do a longer recording in parts."
           }
         },
         {
           "@type": "Question",
-          "name": "A speaker or webcam is in a corner. What do I do?",
+          "name": "There is a webcam in the corner. What do I do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Draw a box over it on the preview, or type its position. The box is left out when frames are compared, so a moving speaker does not count as a new slide. Tick the second box to also cut it out of the saved slides. That keeps the largest part of the frame that does not touch the box, so a corner webcam leaves a full-width strip or a full-height strip."
+            "text": "Usually nothing, because a webcam that keeps moving is found and ignored. To take it out of the PDF as well, open Webcam or speaker in the picture, draw a box over it, and choose to cover the box or crop it away. Cropping keeps the largest part of the picture that does not touch the box, so a corner webcam also costs you the strip beside it or below it."
           }
         },
         {
@@ -117,7 +117,7 @@
           "name": "Why did I get too many or too few slides?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Too many usually means something other than the slide is moving (a speaker, a cursor, a ticker) or a slide builds up line by line, which counts each step. Draw a box over the moving part, lower the sensitivity, or remove the extra slides by hand. Too few means the sensitivity is too high or the minimum time between slides is too long for a lecturer who clicks fast."
+            "text": "Extra slides usually come from something that moves now and then, such as a pointer, a film clip or a speaker. Draw a box over it, choose Big changes only, or deselect the extras. If slides are missing, choose Tiny changes too or look more often. For one missing slide, move the preview to it and choose Add this picture."
           }
         },
         {
@@ -125,7 +125,7 @@
           "name": "Does the PDF have searchable text?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Each page is a picture of the slide, taken from the video. The page does not read the text on the slides. A PDF reader with OCR can add that."
+            "text": "No. Each page is a picture of the slide. A PDF reader with text recognition (OCR) can add searchable text."
           }
         },
         {
@@ -133,7 +133,7 @@
           "name": "Is the picture quality the same as the video?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It is a frame from the video, saved as a JPEG at the video's own size, so it is as sharp as the recording is. A lecture recorded at 480p gives 480p slides. The smaller-file option scales frames down to 1280 pixels wide."
+            "text": "Close to it. Each slide is saved as a high-quality JPEG at the size of the video, so a 480p recording gives 480p slides. The smaller size limits the width to 1,280 pixels and compresses more."
           }
         }
       ]
@@ -335,129 +335,150 @@
       <div class="tools-hero">
         <p class="eyebrow">Free web tool</p>
         <h1>Lecture Video to Slides PDF</h1>
-        <p>Choose a lecture or webinar recording. The page finds each point where the slide changes, shows you the slides it found, and saves the ones you keep as a PDF with one slide to a page. <strong>Your browser plays the video from your own disk and it is never uploaded.</strong></p>
-        <p class="page-updated">Updated <time datetime="2026-12-09">December 9, 2026</time></p>
+        <p>Choose a lecture or webinar recording. The page finds the slides, lets you check them, and saves the ones you want as a PDF. <strong>The video never leaves your computer.</strong></p>
+        <p class="page-updated">Updated <time datetime="2026-12-24">December 24, 2026</time></p>
       </div>
 
       <div class="tool-app ls-app">
         <div class="ls-drop" id="ls-drop">
-          <label for="ls-file" class="ls-drop-label"><strong>Choose a video</strong> or drop it here</label>
-          <input id="ls-file" type="file" accept="video/*,.mp4,.m4v,.mov,.webm">
-          <p class="ls-hint">MP4 (H.264), WebM or MOV that your browser can play. Other formats, such as MKV or AVI, usually cannot be read: convert them to MP4 first.</p>
+          <p class="ls-drop-line">
+            <label for="ls-file" class="btn btn-primary ls-small" id="ls-pick">Choose a video</label>
+            <input id="ls-file" class="visually-hidden" type="file" accept="video/*,.mp4,.m4v,.mov,.webm" aria-describedby="ls-formats">
+            <span class="ls-drop-or">or drop it here</span>
+          </p>
+          <p class="ls-file-info" id="ls-file-info"></p>
+          <p class="ls-hint" id="ls-formats">MP4, WebM or MOV. Convert other formats, such as MKV or AVI, to MP4 with H.264 video first.</p>
         </div>
 
         <div class="ls-work" id="ls-work" hidden>
           <section class="ls-box" aria-labelledby="ls-prev-h">
             <h2 id="ls-prev-h">Preview</h2>
-            <p class="ls-hint" id="ls-file-info"></p>
             <div class="ls-stage" id="ls-stage">
               <video id="ls-video" muted playsinline preload="auto" aria-label="Preview of the video"></video>
               <div class="ls-draw" id="ls-draw" aria-hidden="true"><div class="ls-region" id="ls-region" hidden></div></div>
             </div>
             <div class="ls-field">
-              <label for="ls-scrub">Preview position <output id="ls-scrub-out" for="ls-scrub">0:00</output></label>
+              <p class="ls-pair"><label for="ls-scrub">Position</label> <output id="ls-scrub-out" for="ls-scrub">0:00</output></p>
               <input id="ls-scrub" type="range" min="0" max="0" step="1" value="0">
             </div>
-            <p class="ls-hint">Move the slider to a moment when the speaker or webcam is on screen, then drag over it on the picture to leave it out.</p>
+            <div class="ls-row"><button type="button" class="btn btn-ghost ls-small" id="ls-add">Add this picture to the slides</button></div>
           </section>
 
-          <fieldset class="ls-box ls-region-box">
-            <legend>Leave out a webcam or speaker</legend>
-            <p class="ls-hint">This part of the frame is ignored when looking for slide changes. Position and size are percentages of the frame.</p>
-            <div class="ls-grid4">
-              <div class="ls-field"><label for="ls-rx">Left</label><input id="ls-rx" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
-              <div class="ls-field"><label for="ls-ry">Top</label><input id="ls-ry" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
-              <div class="ls-field"><label for="ls-rw">Width</label><input id="ls-rw" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
-              <div class="ls-field"><label for="ls-rh">Height</label><input id="ls-rh" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+          <section class="ls-box" aria-labelledby="ls-find-h">
+            <h2 id="ls-find-h">Search</h2>
+            <div class="ls-grid">
+              <div class="ls-field"><label for="ls-from">Start</label><input id="ls-from" type="text" autocomplete="off" spellcheck="false" value="0:00" aria-describedby="ls-time-hint ls-plan"></div>
+              <div class="ls-field"><label for="ls-to">End</label><input id="ls-to" type="text" autocomplete="off" spellcheck="false" value="0:00" aria-describedby="ls-time-hint ls-plan"></div>
             </div>
-            <div class="ls-row">
-              <button type="button" class="btn btn-ghost ls-small" data-corner="br">Bottom right corner</button>
-              <button type="button" class="btn btn-ghost ls-small" data-corner="bl">Bottom left</button>
-              <button type="button" class="btn btn-ghost ls-small" data-corner="tr">Top right</button>
-              <button type="button" class="btn btn-ghost ls-small" data-corner="tl">Top left</button>
-              <button type="button" class="btn btn-ghost ls-small" id="ls-clear">Clear</button>
-            </div>
-            <label class="ls-check"><input type="checkbox" id="ls-crop"> <span>Also cut this part out of the saved slides</span></label>
-          </fieldset>
+            <p class="ls-hint" id="ls-time-hint">Minutes and seconds, such as 1:30, or hours too, such as 1:02:03.</p>
 
-          <fieldset class="ls-box">
-            <legend>What to look at</legend>
-            <div class="ls-grid4">
-              <div class="ls-field"><label for="ls-from">From</label><input id="ls-from" type="text" inputmode="numeric" autocomplete="off" value="0:00" aria-describedby="ls-time-hint"></div>
-              <div class="ls-field"><label for="ls-to">To</label><input id="ls-to" type="text" inputmode="numeric" autocomplete="off" value="0:00" aria-describedby="ls-time-hint"></div>
-              <div class="ls-field"><label for="ls-interval">Check every (seconds)</label><input id="ls-interval" type="number" min="0.5" max="60" step="0.5" value="2"></div>
-              <div class="ls-field"><label for="ls-gap">Least time between slides (seconds)</label><input id="ls-gap" type="number" min="0" max="600" step="1" value="4"></div>
-            </div>
-            <p class="ls-hint" id="ls-time-hint">Times are minutes and seconds, such as 1:30, or hours too, such as 1:02:03. Set From past the intro.</p>
-            <div class="ls-field">
-              <label for="ls-sens">Sensitivity: a new slide needs <output id="ls-sens-out" for="ls-sens">2%</output> of the picture to change</label>
-              <input id="ls-sens" type="range" min="0.5" max="10" step="0.5" value="2" aria-describedby="ls-sens-hint">
-              <p class="ls-hint" id="ls-sens-hint">Lower finds more, including slides that build up a line at a time. Higher finds only full changes.</p>
-            </div>
-            <div class="ls-field ls-narrow">
-              <label for="ls-size">Slide size</label>
-              <select id="ls-size"><option value="original">The video's own size</option><option value="small">Up to 1280 pixels wide, smaller file</option></select>
-            </div>
-            <p class="ls-note" id="ls-plan" role="note"></p>
+            <details class="ls-more">
+              <summary>Webcam or speaker in the picture</summary>
+              <div class="ls-more-body">
+                <p class="ls-hint">A webcam that keeps moving is ignored without a box. Draw one to take the webcam out of the PDF, or if you get extra slides.</p>
+                <div class="ls-row">
+                  <button type="button" class="btn btn-ghost ls-small" id="ls-draw-btn" aria-pressed="false">Draw a box</button>
+                  <button type="button" class="btn btn-ghost ls-small" id="ls-clear" disabled>Remove the box</button>
+                </div>
+                <fieldset class="ls-exact">
+                  <legend>Or type its position, in percent of the picture</legend>
+                  <div class="ls-grid ls-grid4">
+                    <div class="ls-field"><label for="ls-rx">Left</label><input id="ls-rx" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+                    <div class="ls-field"><label for="ls-ry">Top</label><input id="ls-ry" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+                    <div class="ls-field"><label for="ls-rw">Width</label><input id="ls-rw" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+                    <div class="ls-field"><label for="ls-rh">Height</label><input id="ls-rh" type="number" min="0" max="100" step="1" inputmode="numeric" value="0"></div>
+                  </div>
+                </fieldset>
+                <div class="ls-field ls-narrow">
+                  <label for="ls-area">In the PDF, the box is</label>
+                  <select id="ls-area" disabled><option value="keep">left as it is</option><option value="cover">covered with the slide color</option><option value="crop">cropped away</option></select>
+                </div>
+              </div>
+            </details>
+
+            <details class="ls-more">
+              <summary>More options</summary>
+              <div class="ls-more-body ls-grid">
+                <div class="ls-field">
+                  <label for="ls-sens">What counts as a new slide</label>
+                  <select id="ls-sens"><option value="0.0004">Tiny changes too, such as one number</option><option value="0.0025" selected>A new line of text or more</option><option value="0.02">Big changes only</option></select>
+                </div>
+                <div class="ls-field">
+                  <label for="ls-builds">Slides that build up line by line</label>
+                  <select id="ls-builds"><option value="last" selected>Keep the finished slide</option><option value="all">Keep every step</option></select>
+                </div>
+                <div class="ls-field">
+                  <label for="ls-interval">Seconds between looks</label>
+                  <input id="ls-interval" type="number" min="0.5" max="60" step="0.5" inputmode="decimal" value="2" aria-describedby="ls-plan">
+                </div>
+                <div class="ls-field">
+                  <label for="ls-size">Slide size</label>
+                  <select id="ls-size"><option value="original">Same as the video</option><option value="small">Up to 1,280 pixels wide, smaller file</option></select>
+                </div>
+              </div>
+            </details>
+
             <div class="ls-row">
-              <button type="button" class="btn btn-primary ls-small" id="ls-run">Find slides</button>
+              <button type="button" class="btn btn-primary ls-small" id="ls-run" aria-describedby="ls-plan">Find slides</button>
               <button type="button" class="btn btn-ghost ls-small" id="ls-cancel" hidden>Cancel</button>
+              <p class="ls-hint" id="ls-plan"></p>
             </div>
-          </fieldset>
+          </section>
         </div>
 
         <div class="ls-progress" id="ls-progress-wrap" hidden>
-          <progress id="ls-progress" max="100" value="0" aria-label="Progress"></progress>
+          <progress id="ls-progress" max="100" value="0" aria-label="Search progress"></progress>
+          <p class="ls-hint" id="ls-progress-text"></p>
         </div>
-        <p class="ls-status" id="ls-status" role="status" aria-live="polite"></p>
+        <p class="ls-status" id="ls-status" role="status"></p>
 
         <section class="ls-box" id="ls-results" aria-labelledby="ls-res-h" hidden>
-          <h2 id="ls-res-h">Slides found</h2>
-          <p class="ls-summary" id="ls-count"></p>
-          <div class="ls-row">
-            <button type="button" class="btn btn-ghost ls-small" id="ls-all">Keep all</button>
-            <button type="button" class="btn btn-ghost ls-small" id="ls-none">Remove all</button>
+          <h2 id="ls-res-h" tabindex="-1">Slides</h2>
+          <div class="ls-bar">
+            <p class="ls-summary" id="ls-count" role="status"></p>
+            <div class="ls-row">
+              <button type="button" class="btn btn-ghost ls-small" id="ls-all">Select all</button>
+              <button type="button" class="btn btn-ghost ls-small" id="ls-none">Deselect all</button>
+              <button type="button" class="btn btn-primary ls-small" id="ls-save">Save PDF</button>
+              <a class="btn btn-ghost ls-small" id="ls-link" hidden>Download again</a>
+            </div>
           </div>
+          <p class="ls-hint" id="ls-stale" hidden>You changed the slide size or the box. Choose Find slides again to use the change in the PDF.</p>
           <ul class="ls-thumbs" id="ls-thumbs"></ul>
-          <div class="ls-row">
-            <button type="button" class="btn btn-primary ls-small" id="ls-save">Save PDF</button>
-            <a class="btn btn-ghost ls-small" id="ls-link" hidden>Download again</a>
-          </div>
         </section>
+
+        <dialog class="ls-viewer" id="ls-viewer" aria-labelledby="ls-view-h">
+          <h2 id="ls-view-h">Slide</h2>
+          <canvas id="ls-view-canvas" role="img" aria-label="Slide" width="0" height="0"></canvas>
+          <div class="ls-row">
+            <button type="button" class="btn btn-ghost ls-small" id="ls-view-prev">Previous</button>
+            <button type="button" class="btn btn-ghost ls-small" id="ls-view-next">Next</button>
+            <label class="ls-check"><input type="checkbox" id="ls-view-keep"> <span>In the PDF</span></label>
+            <button type="button" class="btn btn-ghost ls-small ls-push" id="ls-view-close">Close</button>
+          </div>
+        </dialog>
       </div>
 
       <section class="tool-howto">
         <h2>How to get the slides out of a lecture video</h2>
         <ol>
-          <li><strong>Add the video.</strong> Choose a video file or drop it on the box. It plays from your disk and is not uploaded. If your browser cannot play it, the page says so.</li>
-          <li><strong>Set what to look at.</strong> Pick From and To to skip an intro, draw a box over any webcam or speaker, and leave the rest as it is for a first try.</li>
-          <li><strong>Find the slides.</strong> Choose Find slides and watch the count. Frames are taken one by one, so a long video takes a few minutes. You can cancel at any time.</li>
-          <li><strong>Remove what you do not want.</strong> Untick any slide that does not belong, such as a title shown twice. Change the sensitivity and run it again if you got far too many or too few.</li>
-          <li><strong>Save the PDF.</strong> Choose Save PDF. It has one page per slide, each page the size of the frame.</li>
+          <li><strong>Choose the video.</strong> Choose a video file or drop it on the page. It plays from your disk and is not uploaded.</li>
+          <li><strong>Find the slides.</strong> Choose Find slides. The page searches the video and shows the time left. You can cancel at any time.</li>
+          <li><strong>Check the slides.</strong> Choose a picture to see it larger, and deselect any you do not want. To add one that was missed, move the preview to it and choose Add this picture.</li>
+          <li><strong>Save the PDF.</strong> Choose Save PDF. Each page holds one slide.</li>
         </ol>
-      </section>
-
-      <section class="tool-howto" id="ls-limits">
-        <h2>What it can and cannot do</h2>
-        <ul>
-          <li>It reads video your browser can play. Most MP4 files with H.264 video, WebM files and MOV files from a phone or Zoom play. If the browser says it cannot read yours, convert it to MP4 with H.264 video and add that file.</li>
-          <li>It handles up to 3,000 frames and 400 slides in one run. Use From, To and the interval to cover a longer video in parts.</li>
-          <li>The PDF holds pictures of the slides. It has no text layer, because the page does not read the text on them.</li>
-          <li>A slide that builds up a line at a time gives one picture per step. Remove the early ones by hand or raise the sensitivity.</li>
-          <li>It works best on slides shown full frame. A lecturer who moves around the screen, or a video that cuts between several views, needs the box drawn over the moving part, and may still give extra frames.</li>
-        </ul>
       </section>
 
       <section class="tool-faq">
         <h2>Questions</h2>
-        <details><summary>Is my video uploaded?</summary><div class="faq-body">No. Your browser plays the file from your own disk and the page reads frames from it. There is no upload and no server step. The page only sends an anonymous count that the tool was used.</div></details>
-        <details><summary>Which video files work?</summary><div class="faq-body">Whatever your browser can play. That is usually MP4 with H.264 video, WebM, and MOV files from a phone or Zoom. HEVC (H.265), AVI, MKV and some screen recorders often do not play in a browser. The page tells you when a file cannot be read. Convert it to MP4 with H.264 video first, for example with HandBrake or ffmpeg, and add the new file.</div></details>
-        <details><summary>How does it find the slides?</summary><div class="faq-body">It jumps to one frame every few seconds and shrinks each frame to a small grey picture. A frame counts as a new slide when enough of the picture has changed since the last slide you got, and the picture has stopped moving. The second check skips frames in the middle of a fade or a wipe.</div></details>
-        <details><summary>How long a video can I use?</summary><div class="faq-body">There is no file size limit, because the video is played from disk and not loaded into memory. The limits are time and slides: at most 3,000 frames per run and 400 slides. At the default of one frame every 2 seconds that is 100 minutes. For a longer lecture, raise the interval or set From and To to run it in parts. In testing, a 720p video was read at about 4 frames a second on a recent Mac, so 1,800 frames take around 8 minutes. A slower computer or 4K video takes longer.</div></details>
-        <details><summary>A speaker or webcam is in a corner. What do I do?</summary><div class="faq-body">Draw a box over it on the preview, or type its position. The box is left out when frames are compared, so a moving speaker does not count as a new slide. Tick the second box to also cut it out of the saved slides. That keeps the largest part of the frame that does not touch the box, so a corner webcam leaves a full-width strip or a full-height strip.</div></details>
-        <details><summary>Why did I get too many or too few slides?</summary><div class="faq-body">Too many usually means something other than the slide is moving (a speaker, a cursor, a ticker) or a slide builds up line by line, which counts each step. Draw a box over the moving part, lower the sensitivity, or remove the extra slides by hand. Too few means the sensitivity is too high or the minimum time between slides is too long for a lecturer who clicks fast.</div></details>
-        <details><summary>Does the PDF have searchable text?</summary><div class="faq-body">No. Each page is a picture of the slide, taken from the video. The page does not read the text on the slides. A PDF reader with OCR can add that.</div></details>
-        <details><summary>Is the picture quality the same as the video?</summary><div class="faq-body">It is a frame from the video, saved as a JPEG at the video&#x27;s own size, so it is as sharp as the recording is. A lecture recorded at 480p gives 480p slides. The smaller-file option scales frames down to 1280 pixels wide.</div></details>
+        <details><summary>Is my video uploaded?</summary><div class="faq-body">No. Your browser plays the file from your own disk, and the video and slides stay on your computer. The page sends anonymous counts to purplelink.llc: that the tool was used, and whether the search finished, failed or reached a limit. No file name or picture is sent.</div></details>
+        <details><summary>Which video files work?</summary><div class="faq-body">Any video your browser can play. That usually means MP4 with H.264 video, WebM, and MOV files from a phone or Zoom. HEVC (H.265), AVI and MKV files often do not play in a browser, and the page tells you when that happens. Convert the file to MP4 with H.264 video, for example with HandBrake or ffmpeg, and choose the new file.</div></details>
+        <details><summary>How does it find the slides?</summary><div class="faq-body">It looks at the video every 2 seconds and shrinks each picture to a small grey copy. A picture counts as a new slide when it has stopped changing and differs from the last slide. Parts that move all the time, such as a webcam, are ignored. A slide shown for only a second or two can be missed.</div></details>
+        <details><summary>How long does it take, and how long a video can I use?</summary><div class="faq-body">Each run looks at the video up to 5,401 times, which is 3 hours at one look every 2 seconds, and keeps up to 400 slides. The time it takes depends on your computer and the video. The page shows the time left once the search starts. Set Start and End to do a longer recording in parts.</div></details>
+        <details><summary>There is a webcam in the corner. What do I do?</summary><div class="faq-body">Usually nothing, because a webcam that keeps moving is found and ignored. To take it out of the PDF as well, open Webcam or speaker in the picture, draw a box over it, and choose to cover the box or crop it away. Cropping keeps the largest part of the picture that does not touch the box, so a corner webcam also costs you the strip beside it or below it.</div></details>
+        <details><summary>Why did I get too many or too few slides?</summary><div class="faq-body">Extra slides usually come from something that moves now and then, such as a pointer, a film clip or a speaker. Draw a box over it, choose Big changes only, or deselect the extras. If slides are missing, choose Tiny changes too or look more often. For one missing slide, move the preview to it and choose Add this picture.</div></details>
+        <details><summary>Does the PDF have searchable text?</summary><div class="faq-body">No. Each page is a picture of the slide. A PDF reader with text recognition (OCR) can add searchable text.</div></details>
+        <details><summary>Is the picture quality the same as the video?</summary><div class="faq-body">Close to it. Each slide is saved as a high-quality JPEG at the size of the video, so a 480p recording gives 480p slides. The smaller size limits the width to 1,280 pixels and compresses more.</div></details>
       </section>
       <!-- tool-offer -->
       <aside class="tool-offer" aria-label="About ModernPaper" data-offer="modernpaper">
