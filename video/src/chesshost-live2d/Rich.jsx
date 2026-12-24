@@ -6,14 +6,14 @@ import { staticFile } from "remotion";
 import { Board, C, MONO, SANS, scoreText } from "./Dashboard.jsx";
 
 const FILES = "abcdefgh";
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const easeInOut = (x) => { const c = clamp(x); return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2; };
-const easeOut = (x) => 1 - (1 - clamp(x)) ** 3;
-const fade = (t, t0, t1, a = 0.2, b = 0.2) => clamp(Math.min((t - t0) / a, (t1 - t) / b));
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+export const easeInOut = (x) => { const c = clamp(x); return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2; };
+export const easeOut = (x) => 1 - (1 - clamp(x)) ** 3;
+export const fade = (t, t0, t1, a = 0.2, b = 0.2) => clamp(Math.min((t - t0) / a, (t1 - t) / b));
 const tone = (x) => ({ good: C.good, warn: C.warn, bad: "#e07a6b" })[x]; // read at render time: Dashboard.jsx (which defines C) imports this file
 export const GLYPH = { "!!": "#3fb8af", "!": "#7fb88a", "!?": "#e6c75a", "?!": "#e6c75a", "?": "#e8893c", "??": "#e05a4f" };
 
-function Arrow({ p, q, sq, color, alpha, width, draw = 1, dash = null, outline = true }) {
+export function Arrow({ p, q, sq, color, alpha, width, draw = 1, dash = null, outline = true }) {
   const d = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / d, uy = (q.y - p.y) / d;
   const head = sq * 0.36, wid = sq * 0.3 * (width / (sq * 0.15)) ** 0.5, s0x = p.x + ux * sq * 0.28, s0y = p.y + uy * sq * 0.28;
   const tipx = q.x - ux * sq * 0.1, tipy = q.y - uy * sq * 0.1, len = Math.hypot(tipx - s0x, tipy - s0y) * clamp(draw);

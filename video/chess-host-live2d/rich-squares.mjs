@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "..", "..");
 const { Chess } = await import(pathToFileURL(path.join(ROOT, "site/assets/vendor/chessjs/chess-1.4.0.js")).href);
-const [anPath, outPath, depthArg] = process.argv.slice(2);
+const [anPath, outPath, depthArg] = process.argv.slice(2).filter((a, i, all) => a !== "--also" && all[i - 1] !== "--also");
 if (!anPath || !outPath) { console.error("usage: rich-squares.mjs <analysis.json> <out.json> [depth]"); process.exit(2); }
 const an = JSON.parse(fs.readFileSync(anPath, "utf8")), depth = Number(depthArg || an.plies[1]?.depth || 18);
 const dir = path.join(HERE, "..", ".cache", "chess-host-live2d"); fs.mkdirSync(dir, { recursive: true });
@@ -51,5 +51,8 @@ for (let k = 1; k + 1 < an.plies.length; k++) {
   out.plies[k] = { from: mv.from, rows };
   console.log(`ply ${k} ${mv.from}: ${rows.map((r) => `${r.san} ${r.score.mate !== undefined ? "#" + r.score.mate : r.score.cp}`).join(", ")}`);
 }
+// --also uci (rich2): one more move at the puzzle position, the tempting wrong try, scored the same way.
+const also = process.argv.includes("--also") ? process.argv[process.argv.indexOf("--also") + 1] : null;
+if (also) out.also = { uci: also, score: await scoreOf(an.plies[1].fen, also) };
 sf.stdin.end(); sf.kill();
 fs.writeFileSync(outPath, JSON.stringify(out, null, 1));
