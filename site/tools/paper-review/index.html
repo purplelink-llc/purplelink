@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
     <title>Paper Review: AI Manuscript Review and Feedback from $14</title>
-    <meta name="description" content="Paper Review is AI manuscript review and feedback before you submit: seven AI reviewers, references checked against CrossRef, a figure scan. $14, $24 or $39, usually ready in 5 to 15 minutes.">
+    <meta name="description" content="Paper Review is AI manuscript review and feedback before you submit: seven AI reviewers, references checked against CrossRef, a figure scan. $14, $24 or $39, ready in 5 to 12 minutes, Deep Review in 10 to 15.">
     <link rel="canonical" href="https://purplelink.llc/tools/paper-review/">
     <meta property="og:title" content="Paper Review: AI manuscript review and feedback before you submit">
     <meta property="og:description" content="AI pre-submission review for academic manuscripts. Seven AI reviewers, references checked against CrossRef, and a scan of your figures. From $14 per review.">
@@ -172,7 +172,7 @@
                 "name": "How much does Paper Review cost?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "One review costs $14 (Standard), $24 (Standard with the Journal Pack) or $39 (Deep Review). Each is a one-time payment with no subscription. After a revise-and-resubmit, Revision Review checks your fixes for $5, and Response Review checks your response letter for $12 or builds a reply plan and checks it for $24. The Publication Pack bundles a Deep Review, a Revision Review and a Response Review reply plan for $59, which is $9 less than buying them one at a time."
+                  "text": "One review costs $14 (Standard), $24 (Standard + Journal Pack) or $39 (Deep Review). Each is a one-time payment with no subscription. After a revise-and-resubmit, Revision Review checks your fixes for $5, and Response Review checks your response letter for $12 or builds a reply plan and checks it for $24. The Publication Pack bundles a Deep Review, a Revision Review and a Response Review reply plan for $59, which is $9 less than buying them one at a time."
                 }
               },
               {
@@ -600,7 +600,7 @@
       <div class="tools-hero tools-hero-split">
         <p class="tools-kicker">Paper Review</p>
         <h1>AI manuscript review before you submit</h1>
-        <p>Paper Review gives your manuscript written feedback from seven AI reviewers before you submit. They quote the passages they question, so you can check each point and fix problems before a journal reviewer sees them. A standard review is usually ready in 5 to 12 minutes. A Deep Review takes 10 to 15 minutes. Three tiers, $14 to $39, one-time payment, no subscription. When the revision is done, two smaller checks cover the rest of the way to resubmission.</p>
+        <p>Paper Review gives your manuscript written feedback from seven AI reviewers before you submit. They quote the passages they question, so you can check each point and fix problems before a journal reviewer sees them. A Standard review is usually ready in 5 to 12 minutes. A Deep Review takes 10 to 15 minutes. Three tiers, $14 to $39, one-time payment, no subscription. When the revision is done, two smaller checks cover the rest of the way to resubmission.</p>
         <p class="pr-who"><strong>Who runs this.</strong> Built by <a href="/about/">Benjamin Ampel</a>, assistant professor of computer information systems at Georgia State University, with publications in MIS Quarterly and JMIS.</p>
         <p class="pr-proof"><strong>Tested on retracted papers.</strong> In my own test on 23 open-access papers later retracted for a documented error, the review found that error in 14, found part of it in 4, and missed it in 5. An AI model compared each report with the known error. As a check, it was also given reports written about other papers, and it wrongly counted a match in 2 of 46. The counts may change on a rerun. <a href="/guides/retracted-papers-paper-review-test/">Read the method and the limits</a>.</p>
         <p class="pr-policy-line">Elsevier, Springer Nature, Wiley, IEEE, ACM, NeurIPS and others let authors use AI tools on their own manuscripts (see <a href="#faq-policy">the policy question below</a>). The manuscript goes to Anthropic's API, which keeps it up to 30 days and does not train on it. Purplelink deletes it within about a day after you first open the result.</p>
@@ -627,7 +627,7 @@
           <input type="radio" name="tier" data-remember="pr-tier" value="paper-review-journal" checked>
           <span class="pr-tier-content">
             <span class="pr-tier-head"><strong>Standard + Journal Pack</strong> · <em>$24</em></span>
-            <span class="pr-tier-desc">Standard review plus a compliance check against your target journal (27 venues, from NeurIPS and Nature to JAMA, JACS and MIS Quarterly). The full list is in the questions below.</span>
+            <span class="pr-tier-desc">The Standard review plus a check of word and abstract limits, required sections and reference style for your target venue (27 venues, from NeurIPS and Nature to JAMA, JACS and MIS Quarterly). The full list is in the questions below.</span>
           </span>
         </label>
         <label class="pr-tier-option pr-tier-premium">
@@ -646,7 +646,7 @@
             <tbody>
               <tr><th scope="row">Seven reviewers, each reading separately</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
               <tr><th scope="row">References checked against CrossRef, up to 500</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
-              <tr><th scope="row">Up to 40 key claims checked against the abstracts they cite</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+              <tr><th scope="row">Up to 40 key claims checked against the abstracts of the cited papers</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
               <tr><th scope="row">Figure and table scan, first 30 pages</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
               <tr><th scope="row">Anonymity scan for double-blind review</th><td>Yes</td><td>Yes</td><td>Yes</td></tr>
               <tr><th scope="row">Check against one of 27 venues' submission rules</th><td>No</td><td>Yes</td><td>Yes</td></tr>
@@ -656,11 +656,11 @@
           </table>
         </div>
       </details>
-      <p class="pr-limits"><strong>What one review reads.</strong> Up to 80,000 characters of main text (about 12,000 words; in a longer paper the middle is left out), 40,000 characters after the reference list, the first 30 pages as images, and up to 500 references. The report lists anything it did not read.</p>
+      <p class="pr-limits"><strong>What one review reads.</strong> Up to 80,000 characters of main text (about 12,000 words; in a longer paper the middle is left out), 40,000 characters after the reference list, the first 30 pages as images, and up to 500 references, with CrossRef lookups stopping after 5 minutes. The report lists anything it did not read or check.</p>
       <p class="pr-packs-hint">Reviewing more than one manuscript? See <a href="#plans">packs and lab plans</a> below.</p>
 
       <div class="pr-checkout-row">
-        <p class="pr-trust-line"><strong>Only your own work.</strong> Do not upload a manuscript, proposal or application you are reviewing for someone else, anything shared with you in confidence, or identifiable patient data. Export a PDF yourself if layout or figures matter, because a Word file is converted first.</p>
+        <p class="pr-trust-line"><strong>Only your own work.</strong> Do not upload a manuscript, proposal or application you are reviewing for someone else, anything shared with you in confidence, identifiable patient data, data covered by a data use agreement, or export-controlled material. A Word file is converted to PDF first, and a picture the converter cannot place is left out, so export a PDF yourself if layout or figures matter.</p>
         <button type="button" class="btn btn-primary pr-checkout-btn" id="checkout-btn">Start a review, $24</button>
         <p class="pr-ref-note" id="ref-note" hidden>A Purplelink buyer shared this link. Your first Purplelink order gets 20% off at checkout; Stripe shows the discount before you pay.</p>
         <ol class="pr-steps" data-motion="stagger" aria-label="How it works">
@@ -676,7 +676,7 @@
 
       <section class="pr-preview" aria-labelledby="pr-preview-h">
         <h2 id="pr-preview-h">Check your references first, free</h2>
-        <p class="pr-preview-lede">Upload the PDF or Word file to see how many of its references CrossRef or OpenAlex can confirm and whether any cited paper has been retracted. The check quotes up to three findings from your manuscript. No payment, no account.</p>
+        <p class="pr-preview-lede">Upload the PDF or Word file to see how many of its references CrossRef or OpenAlex can confirm and whether any cited paper has been retracted. It shows up to three reference or anonymity problems from your manuscript. No payment, no account.</p>
         <form class="pr-preview-form" id="pr-preview-form" novalidate>
           <label class="pr-field-label" for="pr-preview-file">Manuscript PDF or Word <span class="pr-field-hint">(up to 20 MB)</span></label>
           <div class="pr-preview-row">
@@ -710,7 +710,7 @@
             </ul></div>
             <h3 class="pr-sample-h">Data-to-claim contradictions</h3>
             <div class="sample-report"><ul>
-              <li>Claim: "Our method beats all baselines by a wide margin."<br><span class="sample-lbl">Evidence:</span> Table 2 shows the proposed method tied with Baseline C within reported standard errors on 4 of 7 datasets.</li>
+              <li>Claim: "Our method beats all baselines by a wide margin."<br><span class="sample-lbl">Evidence:</span> Table 2 shows gaps between the proposed method and Baseline C that are smaller than the reported standard errors on 4 of 7 datasets.</li>
             </ul></div>
             <h3 class="pr-sample-h">Rectification checklist</h3>
             <div class="sample-report"><ul class="pr-sample-checklist">
@@ -729,7 +729,7 @@
 
       <section class="wf-steps" id="workflow" aria-labelledby="wf-steps-h">
         <h2 id="wf-steps-h">From first draft to response letter</h2>
-        <p class="wf-steps-lede">Paper Review is the first of five checks on the same manuscript. The first three run together in every review. The last two come after the editor's decision, when you have revised and written the response.</p>
+        <p class="wf-steps-lede">Paper Review is the first of five checks on the same manuscript. The first three run together in every review. The last two are separate: one checks your revision, the other your response to the journal's reviewers.</p>
         <ol class="wf-step-list">
           <li class="wf-step">
             <img class="wf-step-still" src="/assets/img/workflow/station-review.webp" alt="" width="1200" height="675" loading="lazy" decoding="async">
@@ -798,7 +798,7 @@
                 <ul class="prc-groups" data-motion="stagger">
                   <li class="prc-group">
                     <span class="prc-group-h">References</span>
-                    <ul class="prc-chips"><li>CrossRef</li><li>OpenAlex</li><li>Semantic Scholar</li><li>Retractions</li></ul>
+                    <ul class="prc-chips"><li>CrossRef</li><li>Retractions</li><li>Cited abstracts</li></ul>
                   </li>
                   <li class="prc-group">
                     <span class="prc-group-h">Rules, no AI</span>
@@ -834,20 +834,20 @@
               <h3 class="prc-more-h">Paper Review</h3>
               <ul>
                 <li><strong>References.</strong> Up to 500 references are looked up in CrossRef, for at most 5 minutes, and retractions, withdrawals and expressions of concern are flagged. The report says how many references could not be checked, if any. Up to 40 key claims are checked against the cited source's abstract, fetched from OpenAlex, Semantic Scholar or CrossRef.</li>
-                <li><strong>Rules, no AI.</strong> p-values are recomputed from t, F, chi-square, r and z (statcheck), and reported means are tested for consistency (GRIM). In-text citations are matched to the reference list, and figure and table numbering is checked.</li>
+                <li><strong>Rules, no AI.</strong> p-values are recomputed from t, F, chi-square, r and z (statcheck), and reported means are checked against the sample size (GRIM). In-text citations are matched to the reference list, and figure and table numbering is checked.</li>
                 <li><strong>Vision.</strong> The first 30 pages are rendered and read as images. Figures are compared with what the text claims, including missing error bars, broken axes and color-only encoding.</li>
                 <li><strong>Seven reviewers.</strong> Methodology, statistics, data integrity, the editor's view, equations, literature and numerical realism each read the paper separately.</li>
                 <li><strong>Reconcile.</strong> Every finding is kept, and issues raised by more than one reviewer come first. A coherence check compares the abstract, hypotheses and results with each other.</li>
-                <li><strong>Deliver.</strong> The report, with a fix-first checklist, arrives by email. The annotated PDF is on the results page for you to download. The manuscript is deleted within about a day of your first opening the result, or within 48 hours if you never do.</li>
+                <li><strong>Deliver.</strong> The report, with a fix-first checklist, arrives by email. Download the annotated PDF from the results page: it is not in the email. The manuscript is deleted within about a day of your first opening the result, or within 48 hours if you never do.</li>
               </ul>
             </div>
             <div>
               <h3 class="prc-more-h">A chat prompt</h3>
               <ul>
-                <li>References are not looked up one by one unless you ask for it, so a wrong or invented one can pass.</li>
+                <li>References are not looked up one by one unless you ask, so a wrong or invented one can pass.</li>
                 <li>Retractions are easy to miss unless each reference is looked up.</li>
                 <li>p-values and means are not recomputed unless you ask.</li>
-                <li>One point of view, written in one go.</li>
+                <li>One point of view, unless you ask for more.</li>
                 <li>Usually no marked-up PDF.</li>
                 <li>Whether the manuscript is kept or used for training depends on your account settings.</li>
               </ul>
@@ -866,7 +866,7 @@
           <li><span class="pr-persona-mark" aria-hidden="true">DI</span><strong>Data Integrity Officer</strong>Figures, tables and whether the data shown matches the text.</li>
           <li><span class="pr-persona-mark" aria-hidden="true">EC</span><strong>Editor-in-Chief</strong>Novelty, fit, structure and what a desk editor would send back.</li>
           <li><span class="pr-persona-mark" aria-hidden="true">EA</span><strong>Equation Analyst</strong>Units, derivation steps and whether each result follows from its assumptions.</li>
-          <li><span class="pr-persona-mark" aria-hidden="true">LA</span><strong>Literature Auditor</strong>Whether the cited work seems to support the claims, and what prior work is missing.</li>
+          <li><span class="pr-persona-mark" aria-hidden="true">LA</span><strong>Literature Auditor</strong>Whether the cited work seems to support the claims, and what prior work may be missing.</li>
           <li><span class="pr-persona-mark" aria-hidden="true">NR</span><strong>Numerical Realist</strong>Totals, subgroup sizes and whether means, SDs, intervals and test statistics agree.</li>
         </ul>
         <ol class="pr-layer-list" data-motion="stagger">
@@ -945,7 +945,7 @@
           <article class="wf-plan">
             <h3>Lab</h3>
             <p class="wf-plan-price">$199 <span>a month</span></p>
-            <p>20 reviews a month, each with the Journal Pack check and the anonymity check. Every paper reviewed also gets one Revision Review and one Response Review at no extra cost. You can use each month's reviews until the end of the following month. The lab lead shares the individual review links.</p>
+            <p>20 reviews a month, each with the Journal Pack check and the anonymity check. Every paper reviewed also gets one Revision Review and one Response Review (the $12 check) at no extra cost. You can use each month's reviews until the end of the following month. The lab lead shares the individual review links.</p>
             <div class="labs-buy" data-lab-buy>
               <button class="btn btn-primary" type="button" data-lab-product="lab-monthly">Start monthly</button>
               <button class="btn btn-ghost" type="button" data-lab-product="lab-annual">Start yearly, $1,990</button>
@@ -1005,18 +1005,18 @@
       <section class="tool-faq">
         <h2>Frequently asked questions</h2>
         <details><summary>What does the review include?</summary><div class="faq-body">The review has four parts. (1) The figures and tables on the first 30 pages are read as images. (2) Your references, up to 500, are looked up in CrossRef, and the most important claims are checked against the abstracts of the papers they cite. (3) Seven reviewers (Methodology Critic, Statistical Skeptic, Data Integrity Officer, Editor-in-Chief, Equation Analyst, Literature Auditor and Numerical Realist) each read the paper separately. Every finding is kept, and those raised by more than one reviewer come first. In a Deep Review, each reviewer then sees the others' findings and revises its own. (4) A final pass writes the report: critical blind spots, places where the claims and the data disagree, a checklist of what to fix first, and an estimate of how new the work is.</div></details>
-        <details id="faq-price"><summary>How much does Paper Review cost?</summary><div class="faq-body">One review costs $14 (Standard), $24 (Standard with the Journal Pack) or $39 (Deep Review). Each is a one-time payment with no subscription. After a revise-and-resubmit, <a href="/tools/paper-review/revision/">Revision Review</a> checks your fixes for $5, and <a href="/tools/response-review/">Response Review</a> checks your response letter for $12 or builds a reply plan and checks it for $24. The <a href="/publication-suite/#pack">Publication Pack</a> bundles a Deep Review, a Revision Review and a Response Review reply plan for $59, which is $9 less than buying them one at a time.</div></details>
+        <details id="faq-price"><summary>How much does Paper Review cost?</summary><div class="faq-body">One review costs $14 (Standard), $24 (Standard + Journal Pack) or $39 (Deep Review). Each is a one-time payment with no subscription. After a revise-and-resubmit, <a href="/tools/paper-review/revision/">Revision Review</a> checks your fixes for $5, and <a href="/tools/response-review/">Response Review</a> checks your response letter for $12 or builds a reply plan and checks it for $24. The <a href="/publication-suite/#pack">Publication Pack</a> bundles a Deep Review, a Revision Review and a Response Review reply plan for $59, which is $9 less than buying them one at a time.</div></details>
         <details><summary>How long does it take?</summary><div class="faq-body">Usually 5 to 12 minutes, or 10 to 15 for a Deep Review. A long paper or a long reference list takes the most time. You can close the tab: the report is also emailed, and the status page shows it when it is ready.</div></details>
         <details><summary>What about my privacy? Is the manuscript stored?</summary><div class="faq-body">Your manuscript is sent to Anthropic's Claude API for analysis. Anthropic retains inputs for up to 30 days for abuse monitoring, and does not use them for model training. The report is emailed to you as a PDF when the review finishes. The manuscript and the online copy are deleted within about a day after you first open the result, or within 48 hours if you never open it. The email goes through Resend to the address on your Stripe receipt, or to the one you enter at upload. The manuscript is never attached.</div></details>
-        <details id="faq-journals"><summary>Which venues does the Journal Pack check?</summary><div class="faq-body"><p>27 venues. The pack checks word and abstract limits, required sections and reference-style hints against the one you pick at upload.</p><ul class="pr-venue-list"><li><strong>Machine learning:</strong> NeurIPS, ICML, ICLR, AAAI, TMLR, JMLR</li><li><strong>General science:</strong> Nature, Science, Cell, PLOS ONE</li><li><strong>Medicine:</strong> Nature Medicine, JAMA, NEJM, The Lancet, The BMJ</li><li><strong>Psychology and management:</strong> Psychological Science, Journal of Personality and Social Psychology, Cognition, Academy of Management Journal</li><li><strong>Information systems:</strong> MIS Quarterly, Communications of the AIS (CAIS)</li><li><strong>Chemistry and materials:</strong> JACS, Angewandte Chemie, Nature Materials, Nature Chemistry, ACS Nano, Advanced Materials</li></ul><p>Not listed? The Standard tier covers everything except this check. <a href="mailto:ben@purplelink.llc?subject=Journal%20Pack%20venue">Email to ask for a venue</a>.</p></div></details>
-        <details id="faq-cancel"><summary>I have the annual plan. How do I cancel it?</summary><div class="faq-body">Open the plan page from the link in any plan email, or ask for a new link at <a href="/tools/paper-review/plan/">the plan page</a>, then choose Cancel renewal. You can also reply "cancel" to any plan email and it is canceled for you. Canceling stops the next charge; the reviews you have keep working until the year you paid for ends. Changed your mind? The same page turns renewal back on until that date. A refund of the current year is covered by the 14-day refund terms in <a href="/terms/">the terms</a>.</div></details>
-        <details><summary>Is there a referral credit?</summary><div class="faq-body">Yes. Every purchase email and every report carries your own referral link. A friend who makes their first Purplelink purchase through it gets 20% off, and two weeks after their order you get a free Standard Paper Review by email. It counts for orders of $15 or more after the discount, one reward per friend, and the link counts for 30 days in the browser that opened it.</div></details>
+        <details id="faq-journals"><summary>Which venues does the Journal Pack check?</summary><div class="faq-body"><p>27 venues. The pack checks word and abstract limits, required sections and reference-style hints against the one you pick at upload.</p><ul class="pr-venue-list"><li><strong>Machine learning:</strong> NeurIPS, ICML, ICLR, AAAI, TMLR, JMLR</li><li><strong>General science:</strong> Nature, Science, Cell, PLOS ONE</li><li><strong>Medicine:</strong> Nature Medicine, JAMA, NEJM, The Lancet, The BMJ</li><li><strong>Psychology and management:</strong> Psychological Science, Journal of Personality and Social Psychology, Cognition, Academy of Management Journal</li><li><strong>Information systems:</strong> MIS Quarterly, Communications of the AIS (CAIS)</li><li><strong>Chemistry and materials:</strong> JACS, Angewandte Chemie, Nature Materials, Nature Chemistry, ACS Nano, Advanced Materials</li></ul><p>Not listed? The Standard tier is the same review without this check. <a href="mailto:ben@purplelink.llc?subject=Journal%20Pack%20venue">Email to ask for a venue</a>.</p></div></details>
+        <details id="faq-cancel"><summary>I have the annual plan. How do I cancel it?</summary><div class="faq-body">Open the plan page from the link in any plan email, or ask for a new link at <a href="/tools/paper-review/plan/">the plan page</a>, then choose Cancel renewal. You can also reply "cancel" to any plan email and it is canceled for you. Canceling stops the next charge; the reviews you have keep working until the year you paid for ends. Changed your mind? The same page turns renewal back on until that date. A refund of the current year is covered by the <a href="/terms/">14-day refund terms</a>.</div></details>
+        <details><summary>Is there a referral credit?</summary><div class="faq-body">Yes. Every purchase email and every report carries your own referral link. A friend who makes their first Purplelink purchase through it gets 20% off, and if that order comes to $15 or more after the discount, you get a free Standard Paper Review by email two weeks later. One reward per friend. The link counts for 30 days in the browser that opened it.</div></details>
         <details><summary>What domains does it cover?</summary><div class="faq-body">You pick one of five domain profiles at upload: <a href="/tools/paper-review/machine-learning/">Machine Learning</a>, <a href="/tools/paper-review/biomedicine/">Biomedicine</a>, <a href="/tools/paper-review/psychology/">Psychology and Social Science</a>, <a href="/tools/paper-review/chemistry/">Chemistry and Materials</a>, or General. Each profile tells the reviewers which failure modes matter most in that field, and each link lists them.</div></details>
-        <details><summary>How deep is the citation check?</summary><div class="faq-body">Two levels. First, your references are checked for existence against CrossRef (dead DOIs, invented or weakly matched titles). Second, for the most important claims we fetch the cited source's abstract from OpenAlex, Semantic Scholar, or CrossRef and assess whether it supports your claim. This is an abstract-level check: a claim supported only in the full text is marked "not supported by abstract," not wrong. Verify it against the source. When no abstract can be retrieved, the citation is marked "source unavailable" rather than guessed. On citation-heavy papers we audit the most important claims first and tell you how many were not audited. One review reads up to 500 references, 80,000 characters of main text (in a longer paper the middle is left out) and 40,000 characters after the reference list. CrossRef lookups stop after 5 minutes, so a very long reference list may not be finished. The report names anything it did not read or check.</div></details>
+        <details><summary>How deep is the citation check?</summary><div class="faq-body">Two levels. First, your references are looked up in CrossRef to find dead DOIs and titles that do not match. A reference CrossRef does not know is not necessarily wrong. Second, for up to 40 of the most important claims we fetch the cited source's abstract from OpenAlex, Semantic Scholar, or CrossRef and assess whether it supports your claim. This is an abstract-level check: a claim supported only in the full text is marked "not supported by abstract," not wrong. Verify it against the source. When no abstract can be retrieved, the citation is marked "source unavailable" rather than guessed. On citation-heavy papers we audit the most important claims first and tell you how many were not audited. One review reads up to 500 references, 80,000 characters of main text (in a longer paper the middle is left out) and 40,000 characters after the reference list. CrossRef lookups stop after 5 minutes, so a very long reference list may not be finished. The report names anything it did not read or check.</div></details>
         <details id="faq-policy"><summary>Am I allowed to use an AI review on my own manuscript?</summary><div class="faq-body">Yes, under the policies of the major publishers and venues we have checked. Elsevier, Springer Nature, Wiley, Taylor &amp; Francis, IEEE, ACM, ICMJE and NeurIPS let authors use AI tools while preparing a manuscript. The rule against uploading manuscripts to AI is for reviewers, who hold someone else's work. Paper Review writes nothing into your paper, so most disclosure rules (which cover AI-generated text) do not obviously apply. Policies change, so check your venue's current rules on AI tools, confidentiality and disclosure. The <a href="/guides/ai-policy-checking-your-own-manuscript/">policy guide</a> compares ten publishers and venues.</div></details>
         <details><summary>Is this a replacement for peer review?</summary><div class="faq-body">No. Treat it as a first check before you submit. It finds problems worth fixing, but it can miss some, and it can raise points a human reviewer would not. The review is advisory only. You remain responsible for every decision about your manuscript.</div></details>
         <details><summary>What if the review misses something or makes a mistake?</summary><div class="faq-body">AI reviewers can be wrong. The report quotes the manuscript when it questions a claim, so you can check every finding against your text. If the report reads as low quality, email ben@purplelink.llc within 14 days of purchase and it is refunded. One refund per manuscript.</div></details>
-        <details><summary>What file format?</summary><div class="faq-body">PDF or Word (.docx) up to 20 MB. A Word file is converted to PDF before the review. Fonts, page breaks and figure placement therefore differ from Word, and a picture the converter cannot place is left out. Exporting a PDF from Word keeps your own layout. If you're submitting LaTeX, compile to PDF first (our <a href="/tools/latex-to-pdf/">free LaTeX-to-PDF tool</a> works).</div></details>
+        <details><summary>What file format?</summary><div class="faq-body">PDF or Word (.docx) up to 20 MB. A Word file is converted to PDF before the review. Fonts, page breaks and figure placement can differ from Word, and a picture the converter cannot place is left out. Exporting a PDF from Word keeps your own layout. If you're submitting LaTeX, compile to PDF first (our <a href="/tools/latex-to-pdf/">free LaTeX-to-PDF tool</a> works).</div></details>
         <details><summary>What about clinical or patient data?</summary><div class="faq-body">Do not upload identifiable patient data, data covered by a data use agreement, or export-controlled material. The manuscript is sent to Anthropic's API, which keeps it for up to 30 days and does not train on it. For papers containing identifiable health information, redact before upload.</div></details>
       </section>
 
