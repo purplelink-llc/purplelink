@@ -5,6 +5,7 @@ import React from "react";
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { Host } from "./Host.jsx";
 import { RichBoard, RichCorner, RichReadout, richPanelOn, zoomAt, endSwapAt } from "./Rich.jsx";
+import { Tall2 } from "./Rich2.jsx";
 
 export const C = { bg: "#12141a", panel: "#1b1e26", edge: "#2a2f3b", ink: "#e9e6df", mute: "#9aa0ac", dim: "#8c93a1", light: "#c9c2b1", dark: "#6f7f73",
   mark: "#d9a441", good: "#7fb88a", warn: "#d9a441", last: "rgba(217,164,65,0.38)" };
@@ -96,6 +97,12 @@ function chunk(words) {
   if (cur.length) out.push(cur);
   return out;
 }
+function evenChunk(words) {
+  const sents = []; let cur = [];
+  for (const w of words) { cur.push(w); if (/[.!?]$/.test(w.word)) { sents.push(cur); cur = []; } }
+  if (cur.length) sents.push(cur);
+  return sents.flatMap((s) => { const n = Math.ceil(s.length / 11), per = Math.ceil(s.length / n); return Array.from({ length: n }, (_, i) => s.slice(i * per, (i + 1) * per)); });
+}
 // Narration spells moves out for the voice ("knight takes e five"); captions show them in notation ("Nxe5", "e4", "Bc4+").
 // A bare "a" plus a number is left alone unless a piece word or "takes" comes first, so "a five minute game" stays prose.
 const PIECE = { king: "K", queen: "Q", rook: "R", bishop: "B", knight: "N" };
@@ -134,8 +141,8 @@ export function glowAt(words, t) {
   return out;
 }
 
-export function Captions({ words, size, t }) {
-  const chunks = React.useMemo(() => chunk(notate(words)), [words]);
+export function Captions({ words, size, t, balance = false }) { // balance (--rich2): a long sentence splits into even parts, so no word is left alone
+  const chunks = React.useMemo(() => (balance ? evenChunk : chunk)(notate(words)), [words, balance]);
   const c = chunks.find((ch) => t < ch[ch.length - 1].end + 0.35);
   if (!c || t < c[0].start - 0.15) return null;
   return <div style={{ font: `650 ${size}px ${SANS}`, color: C.ink, lineHeight: 1.22, letterSpacing: "-0.012em", textWrap: "pretty" }}>
@@ -171,7 +178,7 @@ export const hookCardOn = (tr, t) => { const h = tr.meta?.hookCard, s = tr.scene
 // Seconds left (3, 2, 1) in the visible countdown right before the first solve scene; 0 outside it.
 export const countdownAt = (tr, t) => { const n = tr.meta?.countdown || 0, r = tr.revealAt || 0;
   return n && t >= r - n && t < r ? Math.ceil(r - t) : 0; };
-const headSize = (h) => { const n = (h || []).join(" ").length; return n <= 34 ? 58 : Math.max(40, Math.floor(980 / (n * 0.5))); }; // one line, always
+export const headSize = (h) => { const n = (h || []).join(" ").length; return n <= 34 ? 58 : Math.max(40, Math.floor(980 / (n * 0.5))); }; // one line, always
 export function Dashboard({ track, lipMode }) {
   const { width, height, fps } = useVideoConfig();
   const t = useCurrentFrame() / fps, tall = height > width;
@@ -213,6 +220,7 @@ export function Dashboard({ track, lipMode }) {
     </div>);
   const board = <Board size={bs} fen={cur.fen} last={cur.last} marks={cur.marks} arrows={cur.arrows} appear={appear} />;
 
+  if (tall && track.rich?.version === 3) return <Tall2 track={track} t={t} cur={cur} lipMode={lipMode} />; // --rich2
   if (tall && meta?.layout === "hosttop") { // host takes the top of the frame; board below; captions between, all clear of the Shorts UI:
     // everything ends above y 1536 (the bottom 20%: title, channel, music) and left of x 900 below y 900 (the like/comment/share rail).
     // Host (bust framing, upper body, no panel: she sits on the page and fades out at the bottom) y 180-790. Slot over her faded lower edge (y 650-790, text shadow) holds the captions, or the hook card while it shows (the captions would only repeat it).

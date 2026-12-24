@@ -29,10 +29,10 @@ export function difficulty(rating) {
 }
 
 export const winPct = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1); // Lichess's published curve
-const cpOf = (s) => (s.mate !== undefined ? (s.mate > 0 ? 10000 : -10000) : s.cp);   // side-to-move view; a mate is +-10000
+export const cpOf = (s) => (s.mate !== undefined ? (s.mate > 0 ? 10000 : -10000) : s.cp);   // side-to-move view; a mate is +-10000
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const material = (fen, color) => { let m = 0; for (const ch of fen.split(" ")[0]) { const l = ch.toLowerCase(); if (VAL[l] !== undefined) m += (ch === l ? (color === "b" ? 1 : -1) : (color === "w" ? 1 : -1)) * VAL[l]; } return m; };
-const PIECE_NAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
+export const material = (fen, color) => { let m = 0; for (const ch of fen.split(" ")[0]) { const l = ch.toLowerCase(); if (VAL[l] !== undefined) m += (ch === l ? (color === "b" ? 1 : -1) : (color === "w" ? 1 : -1)) * VAL[l]; } return m; };
+export const PIECE_NAME = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 const FILES = "abcdefgh";
 const sqXY = (s) => [FILES.indexOf(s[0]), Number(s[1])];
 
@@ -92,7 +92,7 @@ export function whyLabel(plies, themes, Chess, headline = "") {
 
 // What moves on the board for one legal move, read from the move itself: the piece as it leaves its square (a promoting pawn is still a
 // pawn), what it becomes on landing, the captured piece and its square (en passant takes the pawn beside the target), the castling rook.
-function motion(mv) {
+export function motion(mv) {
   const them = mv.color === "w" ? "b" : "w", r = mv.from[1], flags = mv.flags;
   return { piece: { type: mv.piece, color: mv.color }, promo: mv.promotion ? mv.color + mv.promotion.toUpperCase() : null,
     captured: mv.captured ? them + mv.captured.toUpperCase() : null, capSq: mv.captured ? (flags.includes("e") ? mv.to[0] + r : mv.to) : null,

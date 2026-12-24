@@ -19,6 +19,7 @@ import { pathToFileURL } from "node:url";
 import { lipsync } from "./chess-host-live2d/lipsync.mjs";
 import { blinkSchedule } from "./src/chesshost-live2d/motion.js";
 import { buildRich, checkRich, extraHolds } from "./chess-host-live2d/rich.mjs";
+import { buildRich2, checkRich2, budget2, rowsAt, wrongSquares, P2 } from "./chess-host-live2d/rich2.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -69,6 +70,8 @@ const chunks = [sil(LEAD, SR)], hi = [sil(LEAD, OUT_SR)], words = [], cues = [],
 let revealAt = 0;
 let at = LEAD;
 const sceneStarts = [], sceneWordsEnd = [];
+const RICH2 = flag("rich2") && !episode && sb.meta?.solveScene != null; // the second version (RICH2.md); --rich is untouched by it
+if (flag("rich2") && (!RICH2 || flag("rich"))) { console.error("--rich2 needs a puzzle Short storyboard and cannot be combined with --rich"); process.exit(2); }
 const RICH = flag("rich") && !episode && sb.meta?.solveScene != null;
 if (flag("rich") && !RICH) { console.error("--rich needs a puzzle Short storyboard (meta.solveScene)"); process.exit(2); }
 // --rich: extra silent seconds after the solve scenes (the slower playback and the variation beat), within the 52 s cap.
@@ -79,7 +82,21 @@ if (RICH) {
   extra = extraHolds(base, solve);
   say(`rich: base ${base.toFixed(2)}s, extra holds ${JSON.stringify(extra)}`);
 }
+let plan2 = null, squares2 = null;
+if (RICH2) {
+  const decoy = sb.scenes.slice(0, sb.meta.solveScene).flatMap((s) => s.board || []).find((e) => e.play?.length)?.play[0];
+  const f = path.join(ROOT, ".cache", "chess-host-live2d", `rich2-squares-${puzzleId}.json`);
+  const fresh = () => fs.existsSync(f) && (JSON.parse(fs.readFileSync(f, "utf8")).also?.uci ?? undefined) === decoy;
+  if (!fresh()) execFileSync("node", [path.join(ROOT, "chess-host-live2d", "rich-squares.mjs"), analysisPath, f, ...(decoy ? ["--also", decoy] : [])], { stdio: "inherit" });
+  squares2 = JSON.parse(fs.readFileSync(f, "utf8"));
+  const base = LEAD + TAIL + timing.scenes.reduce((n, sc) => n + decode(path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`), SR).length / SR + GAP + (sb.scenes[sc.index].hold || 0), 0);
+  const solve = timing.scenes.map((sc) => sc.index).filter((i) => i >= sb.meta.solveScene && i < sb.scenes.length - 1);
+  plan2 = budget2(base, solve, wrongSquares(rowsAt(analysis.plies, squares2.plies, 1), analysis.plies[1].lines[0].score, analysis.plies[2].move.uci, decoy).length);
+  if (!plan2) { console.error(`rich2: ${base.toFixed(2)}s of voice leaves no room under ${P2.capS}s`); process.exit(3); }
+  extra = plan2.holds; say(`rich2: base ${base.toFixed(2)}s, ${JSON.stringify(plan2)}`);
+}
 for (const sc of timing.scenes) {
+  if (RICH2 && sc.index === sb.meta.solveScene) { revealAt = at; chunks.push(sil(plan2.ghost, SR)); hi.push(sil(plan2.ghost, OUT_SR)); at += plan2.ghost; } // the ghost comparison, before the key move
   sceneStarts[sc.index] = at;
   const mp3 = path.join(ROOT, ".cache", sb.id, "audio", `scene-${sc.index}.mp3`);
   const pcm = decode(mp3, SR);
@@ -100,7 +117,7 @@ for (const sc of timing.scenes) {
     } else if (e.atEnd) rel = sc.words[sc.words.length - 1].end + 0.15;
     boardEv.push({ ...e, t: rel + at });
   }
-  if (sb.meta && sb.meta.solveScene === sc.index) revealAt = at;
+  if (sb.meta && sb.meta.solveScene === sc.index && !RICH2) revealAt = at;
   sceneWordsEnd[sc.index] = (sc.words.length ? sc.words[sc.words.length - 1].end : 0) + at;
   const hold = GAP + (sb.scenes[sc.index].hold || 0) + (extra[sc.index] || 0);
   chunks.push(pcm, sil(hold, SR));
@@ -192,6 +209,16 @@ if (RICH) { // per-square engine search for the readout (same Stockfish and dept
   say(`rich: ${seconds.toFixed(2)}s, stamp ${rich.stamp?.glyph || "none"}, glyphs ${rich.glyphs.map((g) => g.glyph + g.sq).join(" ") || "none"}, ${rich.moves.length} slides, ${rich.arrows.filter((a) => a.kind === "alt").length} faint arrows, ${rich.readouts.length} readouts, variation ${rich.variation ? rich.variation.line : "none"}, zoom ${rich.zoom ? rich.zoom.s.toFixed(2) + "x" : "none"}, decoy ${rich.moves.filter((m) => m.decoy).map((m) => m.from + m.to).join(" ") || "none"}, why ${rich.why ? JSON.stringify(rich.why.title + (rich.why.sub ? ": " + rich.why.sub : "")) : "none"}, sting ${rich.sting ? rich.sting.glyph : "none"}, meter ${rich.meter ? rich.meter.word + " " + rich.meter.rating : "none"}, spoiler check ok`);
   if (Object.keys(extra).length && seconds > capS + 0.05) { console.error(`rich: ${seconds.toFixed(2)}s is over the ${capS}s cap`); process.exit(3); }
 }
+if (RICH2) {
+  const last = sb.scenes.length - 1;
+  rich = buildRich2({ analysis, board, squares: squares2.plies, also: squares2.also, revealAt, ghostT1: revealAt + plan2.ghost, slotS: plan2.slot, end: seconds - 1 / FPS, Chess, themes: analysis.themes || [], headline: (sb.meta.headline || []).join(" "), rating: analysis.rating,
+    scenes: { close: sceneStarts[last], hookUntil: sb.meta.hookCard ? sceneStarts[sb.meta.hookCard.until] : 0 } });
+  for (const n of rich.notes) say(`rich2: ${n}`);
+  const bad = checkRich2(rich, { revealAt, plies: analysis.plies });
+  if (bad.length) { console.error("rich2 spoiler check FAILED:\n  " + bad.join("\n  ")); process.exit(3); }
+  say(`rich2: ${seconds.toFixed(2)}s, reveal ${revealAt.toFixed(2)}, ghost ${rich.ghost.visits.map((v) => `${v.san} (${v.word}, ${v.loss})`).join(", ")}; marks ${rich.marks.map((m) => m.glyph + m.sq).join(" ")}; zoom ${rich.zoom ? rich.zoom.s.toFixed(2) : "none"}; ending ${rich.slot ? `${rich.slot.kind}: ${rich.slot.steps.map((s) => s.san).join(" ")}` : "none"}`);
+  if (seconds > P2.capS + 0.05) { console.error(`rich2: ${seconds.toFixed(2)}s is over the ${P2.capS}s cap`); process.exit(3); }
+}
 const chapters = (sb.chapters || []).map((c) => ({ title: c.title, scene: c.scene, t: Math.round(sceneStarts[c.scene] * 1000) / 1000 }));
 const hostProfile = opt("model-profile", null) ? (([top, size]) => ({ top, size }))(opt("model-profile").split(",").map(Number)) : null; // head top and head height as fractions of the model canvas height
 const hostHide = opt("hide-parts", "") ? opt("hide-parts").split(",") : []; // part ids drawn by default that must stay hidden (sample art, watermarks)
@@ -237,6 +264,17 @@ if (rich?.sting) {
   const pk = Math.max(...bell.map(Math.abs)), at0 = Math.round(rich.sting.t * OUT_SR), amp = 0.14 * 32767;
   for (let i = 0; i < n && at0 + i < track44.length; i++) track44[at0 + i] = Math.max(-32768, Math.min(32767, track44[at0 + i] + Math.round((bell[i] / pk) * amp)));
   say(`sting: ${rich.sting.glyph} at ${rich.sting.t.toFixed(2)}s`);
+}
+// --rich2: a small sound for each thing that happens, all well under the voice and synthesised here. Wrong markers get a low falling pair,
+// ! and !! the bell notes of v1, the ghost a light tick, its best square one bell note, the ending slot the usual wooden clicks.
+if (RICH2 && !flag("no-move-sound")) {
+  const tone = (notes, tau, amp) => ({ notes, tau, amp }), KIT = { tick: tone([[620, 0]], 0.035, 0.1), best: tone([[1046.5, 0]], 0.2, 0.12), "?": tone([[330, 0], [262, 0.11]], 0.13, 0.17), "??": tone([[311, 0], [233, 0.12], [185, 0.24]], 0.15, 0.19),
+    "!": tone([[1046.5, 0], [1318.5, 0.07]], 0.22, 0.14), "!!": tone([[1046.5, 0], [1318.5, 0.07], [1568, 0.14]], 0.22, 0.14), click: tone([[330, 0], [900, 0]], 0.02, 0.2), capture: tone([[190, 0], [520, 0]], 0.04, 0.26) };
+  for (const s of rich.sounds) { const K = KIT[s.kind]; if (!K) continue; const n = Math.round(OUT_SR * (K.tau * 5 + 0.3)), w = new Float32Array(n);
+    for (const [f, d] of K.notes) for (let i = Math.round(d * OUT_SR); i < n; i++) { const x = i / OUT_SR - d; w[i] += Math.min(1, x / 0.004) * Math.exp(-x / K.tau) * Math.sin(2 * Math.PI * f * x); }
+    const pk = w.reduce((a, b) => Math.max(a, Math.abs(b)), 0), i0 = Math.round(s.t * OUT_SR);
+    for (let i = 0; i < n && i0 + i < track44.length; i++) track44[i0 + i] = Math.max(-32768, Math.min(32767, track44[i0 + i] + Math.round((w[i] / pk) * K.amp * 32767))); }
+  say(`rich2 sounds: ${rich.sounds.map((s) => s.kind).join(" ")}`);
 }
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "s16le", "-ar", String(OUT_SR), "-ac", "1", "-i", "-", path.join(stage, "narration-raw.wav")], { input: Buffer.from(track44.buffer) });
 const lufs = opt("lufs", null);
