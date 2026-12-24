@@ -1,65 +1,94 @@
 /* Lecture Video to Slides. External file so the strict CSP permits it. Colors come from the shared tokens. */
 .ls-app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .ls-app [hidden] { display: none; }
-.btn.ls-small { padding: 8px 16px; font-size: 0.9rem; min-height: 40px; }
+.btn.ls-small { padding: 8px 16px; font-size: 0.9rem; min-height: 44px; }
 
 .ls-work { display: grid; gap: 18px; }
 .ls-box { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--panel); display: grid; gap: 10px; min-width: 0; margin: 0; }
 .ls-box h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; }
-fieldset.ls-box > legend { font-family: var(--font-display); font-size: 1.15rem; font-weight: 600; padding: 0 6px; }
-.ls-hint, .ls-note { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
-.ls-note:empty { display: none; }
+.ls-hint { margin: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
 .ls-summary { margin: 0; font-weight: 600; }
-.ls-status { margin: 0; min-height: 1.4em; font-weight: 600; overflow-wrap: anywhere; }
+.ls-status { margin: 0; min-height: 1.5em; font-weight: 600; overflow-wrap: anywhere; }
+
+.ls-hint.is-error { color: var(--ink); font-weight: 600; }
 
 .ls-drop {
-  border: 2px dashed var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; background: var(--panel);
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center;
+  border: 2px dashed var(--field-line); border-radius: 14px; padding: 28px 20px; background: var(--panel);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; justify-items: center; text-align: center;
 }
-.ls-drop:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ls-drop-line { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: center; position: relative; }
+.ls-drop:focus-within .btn { outline: 2px solid var(--purple); outline-offset: 3px; }
 .ls-drop.is-over { border-color: var(--purple); background: var(--purple-xlight); }
-.ls-drop-label { font-size: 1.1rem; cursor: pointer; }
-.ls-drop input[type="file"] { font: inherit; max-width: 100%; min-width: 0; }
+.ls-drop.is-busy .btn { opacity: 0.5; cursor: not-allowed; }
+.ls-file-info { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ls-file-info:empty { display: none; }
+.ls-drop.has-file { padding: 14px; border-width: 1px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; text-align: left; }
+.ls-drop.has-file .ls-drop-line { order: 2; }
+.ls-drop.has-file .ls-drop-or, .ls-drop.has-file .ls-hint { display: none; }
 
-/* The preview. The overlay takes the pointer so a box can be dragged; the numeric fields do the same job by keyboard. */
-.ls-stage { position: relative; background: color-mix(in oklch, var(--ink) 92%, var(--bg)); border-radius: 10px; overflow: hidden; line-height: 0; max-width: 100%; justify-self: start; }
+/* The preview. Dragging a box is a mode: outside it the overlay lets a finger scroll the page. The number fields do the same job by keyboard. */
+.ls-stage { position: relative; background: #000; border-radius: 10px; overflow: hidden; line-height: 0; max-width: 100%; justify-self: start; }
 .ls-stage video { display: block; max-width: 100%; max-height: 52vh; width: auto; height: auto; }
-.ls-draw { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+.ls-draw { position: absolute; inset: 0; pointer-events: none; }
+.ls-stage.is-drawing .ls-draw { pointer-events: auto; cursor: crosshair; touch-action: none; box-shadow: inset 0 0 0 3px var(--purple); }
 .ls-region {
   position: absolute; box-sizing: border-box; pointer-events: none;
-  border: 2px solid var(--purple); background: color-mix(in oklch, var(--purple) 28%, transparent); outline: 1px solid var(--bg);
+  border: 2px solid #fff; background: color-mix(in oklch, var(--purple) 35%, transparent); outline: 2px solid #000;
 }
 
-.ls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.ls-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ls-crop { position: absolute; box-sizing: border-box; pointer-events: none; outline: 2px dashed #fff; outline-offset: -2px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.72); }
+
+.ls-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.ls-pair { margin: 0; display: flex; gap: 8px; }
+.ls-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ls-grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ls-field { display: grid; gap: 6px; min-width: 0; align-content: start; }
-.ls-grid4 .ls-field { align-content: end; }
 .ls-narrow { max-width: 360px; }
-.ls-field label, .ls-field > label { font-weight: 600; font-size: 0.95rem; }
+.ls-field label { font-weight: 600; font-size: 0.95rem; }
 .ls-field input[type="text"], .ls-field input[type="number"], .ls-field select {
-  width: 100%; box-sizing: border-box; font: inherit; font-size: 0.95rem; padding: 9px 12px;
+  width: 100%; box-sizing: border-box; font: inherit; font-size: 1rem; min-height: 44px; padding: 9px 12px;
   border: 1px solid var(--field-line); border-radius: 10px; background: var(--bg); color: var(--ink);
 }
+.ls-field [aria-invalid="true"] { border: 2px solid var(--ink); }
 .ls-field input:focus-visible, .ls-field select:focus-visible { outline: 2px solid var(--purple); outline-offset: 1px; }
-.ls-field input[type="range"] { width: 100%; accent-color: var(--purple); }
+.ls-field input:disabled, .ls-field select:disabled { opacity: 0.6; }
+.ls-field input[type="range"] { width: 100%; min-height: 32px; margin: 0; accent-color: var(--purple); }
 .ls-field output { font-variant-numeric: tabular-nums; }
-.ls-check { display: flex; gap: 8px; align-items: flex-start; font-size: 0.95rem; }
-.ls-check input { margin-top: 0.3em; accent-color: var(--purple); flex: none; }
+.ls-exact { border: 0; margin: 0; padding: 0; min-width: 0; }
+.ls-exact legend { padding: 0; margin-bottom: 8px; color: var(--muted); font-size: 0.9rem; }
+.ls-more { border-top: 1px solid var(--line); }
+.ls-more > summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
+.ls-more > summary:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; border-radius: 6px; }
+.ls-more-body { display: grid; gap: 14px; padding-bottom: 14px; }
+.ls-check { display: flex; gap: 8px; align-items: center; min-height: 44px; font-size: 0.95rem; cursor: pointer; }
+.ls-check input, .ls-card-line input { accent-color: var(--purple); flex: none; width: 1.2rem; height: 1.2rem; margin: 0; }
 
+.ls-progress { display: grid; gap: 6px; }
 .ls-progress progress { width: 100%; height: 10px; accent-color: var(--purple); }
+.ls-progress .ls-hint { font-variant-numeric: tabular-nums; }
 
-.ls-thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+#ls-res-h { justify-self: start; scroll-margin-top: 96px; }
+#ls-res-h:focus { outline: 2px solid var(--purple); outline-offset: 4px; border-radius: 4px; }
+.ls-bar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.ls-thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; }
 .ls-card { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); min-width: 0; }
-.ls-card label { display: grid; gap: 6px; cursor: pointer; padding-bottom: 8px; }
-.ls-card img { display: block; width: 100%; height: auto; background: color-mix(in oklch, var(--ink) 10%, var(--bg)); }
-.ls-card-line { display: flex; gap: 8px; align-items: center; padding: 0 10px; font-size: 0.9rem; }
-.ls-card-line input { accent-color: var(--purple); flex: none; width: 1.1rem; height: 1.1rem; }
-.ls-card:focus-within { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ls-card-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.ls-card-open:focus-visible { outline: 3px solid var(--purple); outline-offset: -3px; }
+.ls-card img { display: block; width: 100%; height: auto; }
+.ls-card-line { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 0 12px; font-size: 0.95rem; cursor: pointer; }
+.ls-card-line input:focus-visible, .ls-check input:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.ls-card-time { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ls-card.is-off img { opacity: 0.35; }
-.ls-card.is-off .ls-card-line span { color: var(--muted); text-decoration: line-through; }
+.ls-card.is-off .ls-card-line { color: var(--muted); }
 
-.tool-howto a, .tool-faq a { color: var(--purple); }
-#ls-limits ul { padding-left: 1.2em; display: grid; gap: 8px; }
+.ls-viewer { margin: auto; width: min(1200px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); box-sizing: border-box; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--ink); }
+.ls-viewer::backdrop { background: rgb(0 0 0 / 0.7); }
+.ls-viewer h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 1.15rem; }
+.ls-viewer canvas { display: block; max-width: 100%; max-height: calc(100dvh - 190px); margin: 0 auto 12px; }
+.ls-push { margin-left: auto; }
 
-@media (max-width: 640px) { .ls-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 380px) { .ls-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .ls-grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ls-more-body.ls-grid { grid-template-columns: minmax(0, 1fr); }
+  .ls-drop.has-file { grid-template-columns: minmax(0, 1fr); }
+}
