@@ -16,6 +16,8 @@
  * engagedTime (never in the default response). Without the filter the response says how many records
  * it left out, in `excludedHosts`. Events from the YouTube link scanner (see youtubeScannerVids) and the LinkedIn link
  * checker (see linkedinCheckerVids) are left out of every count and tallied by event type in `excludedScanner`.
+ * Visitors that look automated only as a crowd (see likelyAutomatedVids) stay in every total and are also counted apart, per
+ * day, in `likelyAutomated` (visitors) and `likelyAutomatedPageviews`, so a reader can take them out of `uniques` and `pageviews`.
  *
  * GET ...stats?section=signals&weeks=8 returns only the count-only answers signal.mjs stores (why-not and
  * trial-download poll), per ISO week, newest first. No analytics records are read for it.
@@ -285,17 +287,19 @@ async function toolsSection(weeks) {
 function newTotals(hostFilter) {
   const t = { pageviews: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, events: 0 };
   if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) t[f] = 0;
+  else { t.likelyAutomated = 0; t.likelyAutomatedPageviews = 0; }
   return t;
 }
 function newDayRow(hostFilter) {
   const r = { pageviews: 0, uniques: 0, toolRuns: 0, checkoutClicks: 0, trialDownloads: 0, ovTrialDownloads: 0, lgTrialDownloads: 0, kfTrialDownloads: 0, tfTrialDownloads: 0, lcbTrialDownloads: 0, neeTrialDownloads: 0, lensesTrialDownloads: 0, mpTrialDownloads: 0, pnTrialDownloads: 0, smTrialDownloads: 0, guideTrialClicks: 0, guidePageClicks: 0, sendToMac: 0, trialNotMac: 0, trialSuspect: 0, extensionPageviews: 0, appTrialBuy: 0, appTrialBuyExpired: 0, appTrialCheckouts: 0, appFirstLaunches: 0, appTrialScreen: 0, appPageviews: 0, appConversions: 0 };
   if (hostFilter) for (const f of Object.values(HOST_EVENT_FIELDS)) r[f] = 0;
+  else { r.likelyAutomated = 0; r.likelyAutomatedPageviews = 0; }
   return r;
 }
 // Plain count maps a day contributes to; merged by adding, in the order their keys first appeared.
 const COUNT_MAPS = ["byPath", "byReferrer", "byUtm", "byHost", "toolRuns", "checkoutByProduct", "checkoutByPath", "otherEvents",
   "otherEventDetail", "guideTrialByPlacement", "guidePageByPlacement", "guideCardClicksByPath", "guidePageviewsByPath", "excludedHosts",
-  "excludedScanner", "appEvents"];
+  "excludedScanner", "likelyAutomatedByCountry", "appEvents"];
 
 // The YouTube link scanner (found 2026-12-09 in the 2026-11-11 to 12-08 events): on the day a video goes up, about four
 // "visitors" from one country follow each link in its description within ten minutes. Each loads one page, and on a
@@ -378,6 +382,40 @@ export function etDate(ts) {
   return ET_FORMAT.format(new Date(ts));
 }
 
+// Automated visits that pass BOT_RE (found 2026-12-24): from 2026-12-22 visitors from Singapore went from about 3 a day to
+// 89 to 133 and from China from about 6 to 60 to 77, nearly all one page, no referrer, no link tag and no action. One such visit
+// proves nothing, so a country's quiet visitors are labelled only on a day when there are at least AUTOMATED_MIN of them
+// and they are at least AUTOMATED_SHARE of that country's visitors. No country is named here. On 2026-12-15 to 12-21 the rule
+// labels nobody. It is a likelihood, not proof: a real reader who typed the address in and only read can be in the
+// crowd. They stay in every total; the label is worked out here on each read and no stored event changes. The
+// extension's own pages are left out, so a reader can subtract extensionPageviews too without removing a view twice.
+export const AUTOMATED_MIN = 15;
+export const AUTOMATED_SHARE = 0.6;
+const AUTOMATED_EVENTS = ["pageview", "chat_shown", "promo_view"];   // what a page sends by itself
+/** Map of visitor id -> country for one UTC day's likely automated visitors. */
+export function likelyAutomatedVids(records, skip = new Set()) {
+  const byVid = new Map();
+  for (const rec of records) {
+    if (!rec || !rec.vid || rec.synthetic || skip.has(rec.vid) || rec.host === "app" || EXTERNAL_HOSTS.includes(normalizeHost(rec.host))) continue;
+    const v = byVid.get(rec.vid) || byVid.set(rec.vid, { cc: "", views: 0, quiet: true }).get(rec.vid);
+    if (!v.cc && /^[A-Z]{2}$/.test(rec.cc || "")) v.cc = rec.cc;
+    if (rec.type === "pageview") v.views++;
+    if (!AUTOMATED_EVENTS.includes(rec.type) || rec.refHost || rec.utm || rec.fc || (rec.ft && rec.ft !== "direct") || isExtensionPage(rec.path)) v.quiet = false;
+  }
+  const byCountry = new Map();
+  for (const [vid, v] of byVid) {
+    if (!v.cc) continue;
+    const c = byCountry.get(v.cc) || byCountry.set(v.cc, { all: 0, quiet: [] }).get(v.cc);
+    c.all++;
+    if (v.quiet && v.views === 1) c.quiet.push(vid);
+  }
+  const out = new Map();
+  for (const [cc, c] of byCountry) {
+    if (c.quiet.length >= AUTOMATED_MIN && c.quiet.length >= AUTOMATED_SHARE * c.all) for (const vid of c.quiet) out.set(vid, cc);
+  }
+  return out;
+}
+
 export function dayPartial(day, records, hostFilter, opts = {}) {
   const p = {
     day, row: newDayRow(hostFilter), totals: newTotals(hostFilter), journeys: null,
@@ -392,6 +430,8 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   const scanner = youtubeScannerVids(records);
   // Found once from the whole day and handed to the ET pieces below: in a piece, "first visitor" could be a reader.
   const checker = opts.checker || linkedinCheckerVids(day, records);
+  // Also from the whole day: an ET piece holds only part of a crowd.
+  const automated = opts.automated || (hostFilter ? new Map() : likelyAutomatedVids(records, new Set([...scanner, ...checker])));
   for (const rec of records) {
     if (!rec || rec.synthetic) continue;   // the end-to-end probe's own records (functions/track.mjs) are never counted
     if (rec.vid && (scanner.has(rec.vid) || checker.has(rec.vid))) { bump(p.excludedScanner, rec.type); continue; }
@@ -422,6 +462,10 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       else if (rec.type === "engaged_time" && ENGAGED_BUCKETS.includes(meta)) p.engagedTime[meta]++;
     }
     p.totals.events++;
+    if (rec.vid && automated.has(rec.vid)) {
+      if (!uniques.has(rec.vid)) { p.totals.likelyAutomated++; p.row.likelyAutomated++; bump(p.likelyAutomatedByCountry, automated.get(rec.vid)); }
+      if (rec.type === "pageview") { p.totals.likelyAutomatedPageviews++; p.row.likelyAutomatedPageviews++; }
+    }
     if (rec.vid) uniques.add(rec.vid);
     if (rec.host) bump(p.byHost, rec.host);
     // Distinct visitors per game per day (games review 2026-12-21): tells many players apart from a few heavy ones.
@@ -607,7 +651,7 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
   }
   p.et = {};
   for (const [d, recs] of byEt) {
-    const q = dayPartial(day, recs, hostFilter, { part: true, checker });
+    const q = dayPartial(day, recs, hostFilter, { part: true, checker, automated });
     p.et[d] = { row: q.row, vids: q.vids };
   }
   p.etNoTime = noTime;
@@ -657,8 +701,8 @@ const READS_PER_DAY = 32;       // blob reads in flight per day: at most 96 in a
 // top-level function or constant named in dayPartial's source is listed here.
 export const FINGERPRINT_PARTS = () => [
   dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
-  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids, linkedinTagDay, linkedinCheckerVids,
-  JSON.stringify({ SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, LINKEDIN_CHECKER_EVENTS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
+  foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids, linkedinTagDay, linkedinCheckerVids, likelyAutomatedVids,
+  JSON.stringify({ AUTOMATED_MIN, AUTOMATED_SHARE, AUTOMATED_EVENTS, SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, LINKEDIN_CHECKER_EVENTS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
   ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
   GAME_PATH_RE.source, sectionOf,
 ].map(String).join("\n");
@@ -885,6 +929,7 @@ export default async function handler(request) {
     ...(errs.days || errs.records ? { readErrors: errs } : {}),
     ...(hostFilter ? { host: hostFilter } : { excludedHosts: s.excludedHosts }),
     excludedScanner: s.excludedScanner,
+    ...(hostFilter ? {} : { likelyAutomatedByCountry: s.likelyAutomatedByCountry }),
     totals: s.totals,
     ...(hostFilter ? {
       byCountry: {
