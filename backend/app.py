@@ -116,7 +116,7 @@ image = (
 opendataloader_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("openjdk-17-jre-headless")
-    .pip_install("opendataloader-pdf>=2.4,<3")
+    .pip_install("opendataloader-pdf==2.4.7")   # exact: a newer release changes the Markdown it writes
     .run_commands(SYSTEM_PATCH)
     .run_commands(
         "java -version",

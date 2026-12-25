@@ -17,3 +17,7 @@ def test_document_images_take_system_updates():
     # Every image that installs document tools or a JRE is patched, after its Python packages.
     assert app.count(".run_commands(SYSTEM_PATCH)") == 2
     assert mcp.count(".run_commands(SYSTEM_PATCH)") == 1
+
+
+def test_the_pdf_structure_converter_is_an_exact_version():
+    assert re.search(r'pip_install\("opendataloader-pdf==[\d.]+"\)', (BACKEND / "app.py").read_text())
