@@ -6215,9 +6215,11 @@ def photo_ledger_by_month(months: list[str]) -> dict[str, dict[str, float]]:
 SRC_EXTENSION = "Chrome extension (ExtensionPay)"
 SRC_ADS = "Ad revenue (est.)"
 SRC_TIKTOK = "TikTok Creator Rewards (est.)"
+SRC_STEAM = "Steam"
 REVENUE_SOURCES = [
     ("sales", "Sales", "var(--purple)"),
     ("appstore", "App Store", "var(--good)"),
+    ("steam", SRC_STEAM, "oklch(72% 0.11 200)"),
     ("photo", "Photo licensing", "oklch(75% 0.14 230)"),
     ("marketplaces", "Etsy, Gumroad, Payhip", "oklch(70% 0.12 280)"),
     ("extpay", SRC_EXTENSION, "oklch(72% 0.13 150)"),
@@ -6408,6 +6410,34 @@ def extension_revenue_by_month(rows: list[dict], months: list[str]) -> dict[str,
     return marketplace_revenue_by_month([r for r in rows if r.get("market") == "extensionpay"], months)
 
 
+STEAM_SALES_PATH = OUT_DIR / "steam_sales.json"
+
+
+def steam_sale_rows(path: Path | None = None) -> list[dict]:
+    """Steam sales as all-sales rows, one per game and day, from record_steam.py's file. `net` is what is kept: after
+    returns, tax and Valve's 30%. A day whose sale Steam later took back stays as a zero row, so the archive follows."""
+    try:
+        games = json.loads((path or STEAM_SALES_PATH).read_text())["games"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    out = []
+    for game, days in games.items():
+        for d, v in days.items():
+            n, back = int(v["units"]), int(v["returned"])
+            item = f"{n} {'copy' if n == 1 else 'copies'}" + (f", {back} returned" if back else "")
+            out.append({"date": d, "source": SRC_STEAM, "detail": game, "item": item,
+                        "gross": _cents(v["netUsd"]), "net": int(v["keptCents"])})
+    return out
+
+
+def steam_revenue_by_month(months: list[str]) -> dict[str, float]:
+    out = {m: 0.0 for m in months}
+    for r in steam_sale_rows():
+        if r["date"][:7] in out:
+            out[r["date"][:7]] += r["net"] / 100.0
+    return out
+
+
 def revenue_series(sales, appstore, market_rows, admob, months: list[str]) -> dict[str, dict[str, float]]:
     rows = market_rows or []
     getty_est = getty_estimate_by_month(months)
@@ -6415,6 +6445,7 @@ def revenue_series(sales, appstore, market_rows, admob, months: list[str]) -> di
     return {
         "sales": sales_revenue_by_month(sales, months),
         "appstore": appstore_revenue_by_month(appstore, months),
+        "steam": steam_revenue_by_month(months),
         "photo": {m: photo.get(m, 0.0) + getty_est.get(m, 0.0) for m in months},
         "marketplaces": marketplace_revenue_by_month([r for r in rows if r.get("market") != "extensionpay"], months),
         "extpay": extension_revenue_by_month(rows, months),
@@ -6826,6 +6857,7 @@ def all_sales_rows(ledger_rows: list[dict], appstore: dict | None, admob: dict |
                    ([f"{o['refunds']} refund(s)"] if o.get("refunds") else [])
             rows.append({"date": d, "source": "App Store", "detail": appstore_other_label(sku, o, appstore),
                          "item": ", ".join(bits) or "proceeds", "gross": None, "net": _cents(ousd)})
+    rows += steam_sale_rows()
     photo = photo_sale_rows()
     rows += photo
     rows += photo_balance_rows(photo, rows, photo_status)
@@ -7191,7 +7223,7 @@ def photo_totals_only_note(listed: list[dict]) -> str:
 
 
 # Chip order for the all-sales list: sold or received sources first, estimates last.
-ALL_SALES_SOURCES = ["Card sales (Stripe)", "Etsy, Gumroad, Payhip", SRC_EXTENSION, "App Store", "Photo licensing", SRC_TIKTOK, SRC_ADS]
+ALL_SALES_SOURCES = ["Card sales (Stripe)", "Etsy, Gumroad, Payhip", SRC_EXTENSION, "App Store", SRC_STEAM, "Photo licensing", SRC_TIKTOK, SRC_ADS]
 
 
 def all_sales_block(ledger_rows: list[dict], appstore: dict | None, admob: dict | None = None,
