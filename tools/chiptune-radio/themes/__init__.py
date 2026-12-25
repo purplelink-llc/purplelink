@@ -5,7 +5,7 @@ synthesised ambience sits under it). A new theme is one small file in this folde
 What a theme provides:
     name, label, thumb_lines, accent       the id, the short title for thumbnails, the thumbnail text and its colour
     music                                  {"modes": {mode: weight}, "eras": [...], "mood": (lo, hi), "sound": {instrument overrides}}
-    music_level, lufs, fade_in             optional sound overrides: music gain, loudness target (chiptune only), seconds of fade-in
+    music_level, lufs, fade_in, limit_db   optional sound overrides: music gain, loudness target (chiptune only), seconds of fade-in
     bed / bed_solo                         ambience layers (see ambience.LAYERS) under music / when there is no music
     frame(t) -> 320x180 RGB image          the picture t seconds in; must be a pure function of t (any frame can be asked for in any order)
     events                                 [(seconds, kind, duration, ...)] the picture and the sound both read, so a hoot is heard when the owl is seen
@@ -52,6 +52,7 @@ class Theme:
     music_level = 1.0              # the music's gain in the mix
     lufs: float | None = None      # loudness target with the chiptune music, or None for that sound's own (sounds.py)
     fade_in: float | None = None   # seconds of audio fade-in, or None for longform's FADE_IN_AUDIO
+    limit_db: float | None = None  # limiter ceiling at the mux, or None for longform's TARGET_TP; lower for sharp crackle that AAC overshoots
     thumb_at = 0.3                 # fraction of the video to take the thumbnail frame from
     is_study = False
     bg_loop: str | None = None     # the name of a pre-rendered background loop (bgloop.py) this theme plays, or None to draw everything in code

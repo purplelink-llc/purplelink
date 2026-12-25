@@ -275,6 +275,8 @@ def audio_stage(theme, tracks, seconds, work: Path, music: bool, workers: int, p
     stats["sound"], stats["target_lufs"] = sound, themes.loudness_target(theme.name, sound)
     meas = measure_loudness(work / "audio.pcm")
     stats["loudnorm"] = meas
+    if theme.limit_db is not None:
+        stats["limit_db"] = theme.limit_db
     (work / "audio.json").write_text(json.dumps(stats, indent=1))
     log(f"audio done: pre-master {meas['input_i']} LUFS, sample peak {stats['peak']:.3f}")
 
@@ -439,7 +441,7 @@ def mux_stage(work: Path, seconds: float, out: Path) -> None:
     vinfo = json.loads(vj.read_text()) if vj.exists() else {}
     loop_s, dark = float(vinfo.get("loop_seconds") or 0), float(vinfo.get("dark_seconds") or 0)
     jobs = [(loop_path(out, loop_s), loop_s, False), (out, seconds, True)] if loop_s else [(out, seconds, False)]
-    limit_db = TARGET_TP
+    limit_db = float(aj.get("limit_db", TARGET_TP))
     for k, (dest, length, fades) in enumerate(jobs):
         part = dest.with_name(dest.stem + ".part" + dest.suffix)
         video_in = None
@@ -449,14 +451,15 @@ def mux_stage(work: Path, seconds: float, out: Path) -> None:
         for _ in range(4):
             subprocess.run(mux_cmd(work, meas, length, part, loop=bool(loop_s), fades=fades, limit_db=limit_db, target=target, video_in=video_in,
                                    fade_in=float(aj.get("fade_in", FADE_IN_AUDIO))), check=True)
-            if k or not loop_s:
+            checked = "limit_db" in aj                                  # a theme with its own ceiling gets every file measured against it
+            if (k or not loop_s) and not checked:
                 break
             # sharp transients (fire crackle) can overshoot the limiter after AAC: measure the loop, pull the limiter down by the excess
             tp = true_peak(part)
-            if tp is None or tp <= TARGET_TP + 0.8:
+            if tp is None or tp <= TARGET_TP + (0.0 if checked else 0.8):
                 break
             limit_db -= tp - TARGET_TP
-            log(f"loop true peak {tp:+.1f} dBTP; limiter lowered to {limit_db:.1f} dB")
+            log(f"true peak {tp:+.1f} dBTP; limiter lowered to {limit_db:.1f} dB")
         part.replace(dest)
 
 

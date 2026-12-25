@@ -46,6 +46,7 @@ class Traveler(Theme):
     music_level = 0.18              # the music against the longform default of 1.0: the fire leads
     lufs = -18.0                    # quieter than the other themes (-14): a resting scene
     fade_in = 1.8                   # seconds
+    limit_db = -4.5                 # the close crackle overshoots about 3 dB in AAC; the mux measures the file and lowers this if needed
 
     def __init__(self, seed, seconds, bpm_at=None, options=None):
         super().__init__(seed, seconds, bpm_at, options)
