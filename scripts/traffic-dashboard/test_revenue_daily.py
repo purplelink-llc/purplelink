@@ -64,6 +64,15 @@ class Archive(unittest.TestCase):
         self.assertEqual({d for d, v in a.items() if td.SRC_ADS in v}, {"2026-10-28"})
         self.assertEqual(a["2026-10-20"], {"App Store": {"received": 100, "estimated": 0}})
 
+    def test_daily_ads_replace_a_month_total_already_archived(self):
+        h = {}
+        td.archive_revenue_daily(h, td.admob_month_rows({"globepin": {"monthly": {"2026-10": 0.05}}}, dt.date(2026, 10, 20)))
+        daily = {"globepin": {"daily": {"2026-10-02": 0.02, "2026-10-09": 0.03}, "monthly": {"2026-10": 0.05}}}
+        for _ in range(2):
+            td.archive_revenue_daily(h, td.admob_month_rows(daily, dt.date(2026, 10, 21)))
+            self.assertEqual({d: v[td.SRC_ADS]["estimated"] for d, v in h["revenueDaily"].items()},
+                             {"2026-10-02": 2, "2026-10-09": 3})
+
     def test_csv(self):
         a = {"2026-10-19": {"Photo licensing": {"received": 200, "estimated": 0}, td.SRC_TIKTOK: {"received": 0, "estimated": 298}}}
         f = Path(TMP) / "revenue_daily.csv"
