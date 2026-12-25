@@ -1,0 +1,224 @@
+{
+  "about": "Dev log episodes: one real fix each. before/after are RubbleFront commits; every number in `say` comes from the named pull request. `at` is the capture frame a beat plays from; `still` is a [first, last] stretch with no menu open, played back and forth, `zoom` is [centre x, centre y, width] in the 1024 px wide capture.",
+  "episodes": [
+    {
+      "id": "plains",
+      "pr": 303,
+      "after": "72290058",
+      "scene": "x2561",
+      "seed": 20801,
+      "accent": "grassland",
+      "hook": "The grass was hiding our soldiers.",
+      "sub": "Dev log: quieter ground",
+      "summary": "Four quieter grass tiles, and the old ones lost 17 percent of their color, so the units stand out.",
+      "beats": [
+        {
+          "view": "before",
+          "at": 95,
+          "zoom": [512, 520, 860],
+          "say": "The grass was hiding our soldiers."
+        },
+        {
+          "view": "before",
+          "still": [12, 40],
+          "zoom": [340, 400, 600],
+          "say": "Every tile was bright green and packed with flowers, tufts and rocks. Teal soldiers blended right in."
+        },
+        {
+          "view": "wipe",
+          "still": [12, 40],
+          "zoom": [340, 400, 600],
+          "say": "So we added four quieter tiles, and took seventeen percent of the color out of the old ones."
+        },
+        {
+          "view": "after",
+          "still": [12, 40],
+          "zoom": [340, 400, 600],
+          "say": "About forty percent of the grass is now nearly empty. You see the units first."
+        },
+        {
+          "view": "after",
+          "at": 199,
+          "zoom": [512, 520, 860],
+          "say": "Same battle. Same dice. Better ground."
+        }
+      ]
+    },
+    {
+      "id": "bases",
+      "pr": 302,
+      "after": "5aa07cd0",
+      "scene": "x2561",
+      "seed": 20801,
+      "accent": "grassland",
+      "hook": "Our soldiers stood on dinner plates.",
+      "sub": "Dev log: grounding the units",
+      "summary": "The big team discs became a thin ring, round for you and a diamond for the enemy, with real ground shadows.",
+      "beats": [
+        {
+          "view": "before",
+          "still": [12, 40],
+          "zoom": [330, 390, 760],
+          "say": "Our soldiers stood on dinner plates."
+        },
+        {
+          "view": "before",
+          "still": [12, 40],
+          "zoom": [330, 390, 560],
+          "say": "A big colored disc under every unit showed its team. It also made them look like board game pieces."
+        },
+        {
+          "view": "wipe",
+          "still": [12, 40],
+          "zoom": [330, 390, 560],
+          "say": "We cut the disc down to a thin ring. Round for you, a diamond for the enemy."
+        },
+        {
+          "view": "after",
+          "still": [12, 40],
+          "zoom": [330, 390, 560],
+          "say": "Then we added a dark shadow under the feet, and a softer one off to the side."
+        },
+        {
+          "view": "after",
+          "at": 199,
+          "zoom": [512, 520, 860],
+          "say": "Same battle. Same dice. Now they stand on the ground."
+        }
+      ]
+    },
+    {
+      "id": "closeups",
+      "pr": 226,
+      "after": "b4c4f303",
+      "scene": "x2961",
+      "seed": 20811,
+      "accent": "desert",
+      "hook": "Our best shots were a number in a box.",
+      "sub": "Dev log: battle close-ups",
+      "summary": "Critical hits and kills now get a close-up of both units, with health bars that count down, and no extra waiting.",
+      "beats": [
+        {
+          "view": "before",
+          "replay": [112, 142],
+          "zoom": [680, 420, 680],
+          "tag_y": 1100,
+          "say": "Our best shots were a number in a box."
+        },
+        {
+          "view": "before",
+          "replay": [112, 142],
+          "zoom": [680, 420, 680],
+          "tag_y": 1100,
+          "say": "You destroy a tank with a critical hit, and the game shows you a dice roll."
+        },
+        {
+          "view": "wipe",
+          "replay": [112, 142],
+          "zoom": [680, 420, 680],
+          "tag_y": 1100,
+          "say": "So the shots that matter now get a close-up. Both units face off, and the health bars count down."
+        },
+        {
+          "view": "after",
+          "replay": [112, 142],
+          "zoom": [680, 420, 680],
+          "tag_y": 1100,
+          "say": "By default you see it on critical hits and kills. It adds no extra waiting, and you can turn it off."
+        },
+        {
+          "view": "after",
+          "at": 199,
+          "zoom": [512, 520, 860],
+          "say": "Same battle. Same dice. Better drama."
+        }
+      ]
+    },
+    {
+      "id": "scrub",
+      "pr": 305,
+      "after": "9caee85c",
+      "scene": "x2961",
+      "seed": 20811,
+      "accent": "desert",
+      "hook": "One bush, copied across a desert.",
+      "sub": "Dev log: desert plants",
+      "summary": "The one repeated desert shrub was retired, and four different ones took its place.",
+      "beats": [
+        {
+          "view": "before",
+          "at": 95,
+          "zoom": [512, 520, 860],
+          "say": "One bush, copied across a desert."
+        },
+        {
+          "view": "before",
+          "still": [12, 40],
+          "zoom": [400, 600, 660],
+          "say": "Same outline, same muddy dark middle, tile after tile. Once you see it, you can't stop seeing it."
+        },
+        {
+          "view": "wipe",
+          "still": [12, 40],
+          "zoom": [400, 600, 660],
+          "say": "So we retired it, and made four new ones. A low thorn bush, a tall dry one, a half green one, and a dead one."
+        },
+        {
+          "view": "after",
+          "still": [12, 40],
+          "zoom": [400, 600, 660],
+          "say": "They cover about forty percent of the sand. The rest stays bare."
+        },
+        {
+          "view": "after",
+          "at": 199,
+          "zoom": [512, 520, 860],
+          "say": "Same battle. Same dice. Better desert."
+        }
+      ]
+    },
+    {
+      "id": "foundations",
+      "pr": 318,
+      "after": "4b294c71",
+      "scene": "x2961",
+      "seed": 20811,
+      "accent": "desert",
+      "hook": "Why is there a lawn in the desert?",
+      "sub": "Dev log: buildings that fit the map",
+      "summary": "Villages, factories and headquarters got desert and snow ground: 18 new versions with the roofs and flags unchanged.",
+      "beats": [
+        {
+          "view": "before",
+          "still": [12, 40],
+          "zoom": [560, 690, 420],
+          "say": "Why is there a lawn in the desert?"
+        },
+        {
+          "view": "before",
+          "still": [12, 40],
+          "zoom": [380, 740, 660],
+          "say": "Every village, factory and headquarters was made on green grass. Then we put them on sand, and on snow."
+        },
+        {
+          "view": "wipe",
+          "still": [12, 40],
+          "zoom": [380, 740, 660],
+          "say": "So we made eighteen new versions. Grass became sand or snow, and the bushes dried out."
+        },
+        {
+          "view": "after",
+          "still": [12, 40],
+          "zoom": [380, 740, 660],
+          "say": "Roofs and flags were copied pixel for pixel, so you can still tell who owns what."
+        },
+        {
+          "view": "after",
+          "at": 199,
+          "zoom": [512, 520, 860],
+          "say": "Same battle. Same dice. No more lawn."
+        }
+      ]
+    }
+  ]
+}
