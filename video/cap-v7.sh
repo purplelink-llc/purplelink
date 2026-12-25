@@ -13,7 +13,7 @@ GARGS=(--path "$WT/game" --write-movie "$O/raw/$out.avi" --fixed-fps 30
   --resolution "${RES:-1920x1080}" res://tools/trailer_runner.tscn -- "--clip=$clip" "$@")
 # With the screen locked, LaunchServices leaves Godot stuck before its first frame (2026-12-25), so start the
 # binary directly; nothing can lose focus then. The movie writer renders normally with the display off.
-if ioreg -n Root -d1 -a | grep -A1 CGSSessionScreenIsLocked | grep -q "<true/>"; then
+if /usr/sbin/ioreg -n Root -d1 -a | grep -A1 CGSSessionScreenIsLocked | grep -q "<true/>"; then
   echo "screen locked: direct launch"
   RUBBLEFRONT_TEST_ID=trailer6 /Applications/Godot.app/Contents/MacOS/Godot "${GARGS[@]}" >"$TL" 2>&1 &
 else
