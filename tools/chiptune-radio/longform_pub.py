@@ -193,15 +193,17 @@ COPY = {
         "category": "Music", "category_solo": "Entertainment", "hashtags": "#runningmusic #chiptune #8bit",
     },
     "traveler": {
-        "scene": "a pixel-art snowy mountain clearing at night: a hooded traveler resting on a log beside a big campfire with a dog asleep next to them, rising embers, falling snow, layered pines, a crescent moon, and now and then a shooting star",
+        "scene": "a pixel-art snowy mountain clearing at night: a hooded traveler resting on a log beside a big campfire with a dog asleep next to them, rising embers, falling snow, layered pines and a crescent moon. Every few minutes the traveler feeds the fire or looks up, and now and then a shooting star crosses",
         "sound_music": "the close crackle of the campfire and a light winter wind, with soft, sparse chiptune music under them",
         "sound_solo": "the close crackle of the campfire and a light winter wind, with no music",
         "use": "sleeping, resting, reading or studying",
         "tags": ["snowy campfire", "campfire ambience", "crackling fire", "winter ambience", "campfire sounds", "snow ambience", "pixel art", "cozy ambience"],
         "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
-        "title_music": "Snowy Campfire with a Sleeping Dog, Soft Chiptune, {dur}",
+        "title_music": "Rest Here, Traveler | Snowy Campfire with Soft Chiptune Music, {dur}",
         "title_solo": "Snowy Campfire Sounds, Crackling Fire and Winter Wind, No Music, {dur}",
         "category": "Music", "category_solo": "Entertainment", "hashtags": "#campfire #winter #ambience",
+        "made": "the fire and wind",
+        "chiptune_keywords": False,      # the shared research is study-music phrases ("1 hour"), not this scene
     },
 }
 

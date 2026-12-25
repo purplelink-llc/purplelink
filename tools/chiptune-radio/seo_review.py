@@ -90,8 +90,13 @@ def _num(v) -> float:
         return 0.0
 
 
+# pairings that do not fit what the picture shows: no rain or thunder over falling snow
+UNFIT = {("traveler", "rain"), ("traveler", "thunderstorm")}
+
+
 def parse_slug(slug: str) -> tuple[str | None, str, float]:
     """(theme, sound, hours) from a folder name such as campfire-brown-10h, winter-rain-3h or campfire-2h (sound chiptune)."""
+    slug = slug.removeprefix("snowy-")           # the Snowy Traveler's folders carry its full name
     theme = next((t for t in themes.names() if slug == t or slug.startswith(t + "-")), None)
     rest = slug[len(theme) + 1:] if theme else slug
     sound = "chiptune"
@@ -197,7 +202,7 @@ def next_videos(rows: list[dict], kw: dict | None, min_impr: float, top: int = 8
     judged = [r for r in rows if r["impressions"] >= min_impr]
     made = {(r["theme"], r["sound"]) for r in rows}
     all_sounds = [n for n in sounds.NAMES]
-    cells = [(t, s) for t in themes.names() for s in all_sounds if (t, s) not in made]
+    cells = [(t, s) for t in themes.names() for s in all_sounds if (t, s) not in made | UNFIT]
     mean_wh = (sum(r["watch_hours"] for r in judged) / len(judged)) if judged else 0.0
     use_data = len(judged) >= 3 and mean_wh > 0
     by_sound, by_theme = _group(judged, "sound"), _group(judged, "theme")

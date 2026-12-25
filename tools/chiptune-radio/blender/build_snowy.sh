@@ -6,7 +6,7 @@ set -e
 set -o pipefail
 TOOL="$(cd "$(dirname "$0")/.." && pwd)"
 LOOPS="${AMBIENT_LOOPS:-/Volumes/Extreme SSD/PurplelinkVideos/ambient/_loops}"
-LAYERS="$LOOPS/snowy-traveler-v1/_layers"
+LAYERS="$LOOPS/snowy-traveler-v2/_layers"
 BLENDER="${BLENDER:-/Applications/Blender.app/Contents/MacOS/Blender}"
 PY="${PYTHON:-python3.12}"
 

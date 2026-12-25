@@ -8,14 +8,17 @@ import pytest
 from PIL import Image
 
 import ambience
+import bgloop
 import chiptune as c
 import longform as lf
 import longform_pub as pub
 import px
+import scenepack
+import seo_review
 import themes
 
 ALL = ["campfire", "halloween", "study", "winter", "racer", "traveler"]
-EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "bats", "ghost", "boost", "rival"}
+EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "tilt", "bats", "ghost", "boost", "rival"}
 
 
 def test_every_theme_is_registered_by_a_small_file():
@@ -456,12 +459,59 @@ def test_seo_review_reads_json_and_the_cli_writes_a_report(tmp_path, capsys):
     assert json.loads(out.read_text())["videos"][0]["sound"] == "synth" and "Per video" in capsys.readouterr().out
 
 
+def test_seo_review_keeps_rain_and_thunder_off_the_snow_scene():
+    assert seo_review.parse_slug("snowy-traveler-3h") == ("traveler", "chiptune", 3.0)
+    cells = {(c["theme"], c["sound"]) for c in seo_review.next_videos([], None, 300.0, top=1000)["next"]}
+    assert not {("traveler", "rain"), ("traveler", "thunderstorm")} & cells
+    assert ("campfire", "rain") in cells and ("traveler", "wind") in cells
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 40, 500])
+def test_traveler_actions_are_occasional_and_irregular(seed):
+    th = themes.get("traveler")(seed=seed, seconds=10800, options={"bg": "code"})
+    at = {k: [s / th.fps for s, kind in th.actions if kind == k] for k in ("feed", "tilt")}
+    gaps = {k: [b - a for a, b in zip(v, v[1:])] for k, v in at.items()}
+    assert 30 < at["feed"][0] < 60 and 240 <= min(gaps["feed"]) and max(gaps["feed"]) <= 540
+    assert len({round(t % 60) for t in at["feed"]}) > 3                     # not on the same second of every minute
+    assert len(at["tilt"]) > len(at["feed"]) and min(gaps["tilt"]) > 150
+    assert min(abs(a - b) for a in at["feed"] for b in at["tilt"]) >= 15
+    assert 3 <= sum(e[1] == "star" for e in th.events) <= 20
+    settles = [e[0] for e in th.audio_events() if e[1] == "settle"]
+    assert settles == [round(t + scenepack.SPARKS_AFTER / th.fps, 2) for t in at["feed"]]
+    spans = [(s, s + scenepack.CLIPS[k][0]) for s, k in th.actions]
+    assert all(a[1] <= b[0] for a, b in zip(spans, spans[1:]))
+    assert all(s % 900 in scenepack.CLIP_STARTS[k] for s, k in th.actions)
+
+
+def test_traveler_description_is_the_approved_one():
+    m = pub.build_metadata("traveler", 10800, "snowy-traveler-3h", True, False, 4)
+    assert m["title"] == "Rest Here, Traveler | Snowy Campfire with Soft Chiptune Music, 3 Hours"
+    text = m["description"] + " ".join(m["tags"])
+    assert "rain" not in re.findall(r"[a-z]+", text.lower()) and "no music" not in text.lower()
+    assert "Christmas" not in text and "\u2014" not in text and "film" not in text.lower()
+
+
+def test_traveler_actions_play_over_the_resting_loop(monkeypatch):
+    monkeypatch.delenv("AMBIENT_BG", raising=False)
+    if not bgloop.exists("snowy-traveler-v2"):
+        pytest.skip("loop not built on this machine")
+    th = themes.get("traveler")(seed=4, seconds=600)
+    start, kind = next(a for a in th.actions if a[1] == "feed")
+    length = scenepack.CLIPS[kind][0]
+
+    def differs(n):
+        img = np.asarray(th.frame(n / th.fps))
+        return float((img != th.loop.rgb(n)).any(2).mean())
+    assert differs(start - 1) == 0 and differs(start + length) == 0         # at rest before and after
+    assert 0.01 < differs(start) < 0.25 and differs(start + 20) > 0.01
+
+
 def test_traveler_sound_overrides_leave_the_other_themes_alone():
     assert themes.loudness_target("traveler", "chiptune") == -18.0
     assert themes.loudness_target("traveler", "brown") == sounds.target_lufs("brown")
     assert themes.loudness_target("campfire", "chiptune") == -14.0
     th = themes.get("traveler")(seed=4, seconds=600)
     assert th.fade_in <= 2.0 and "studio" not in th.music["sound"]
-    assert [e[0] for e in th.audio_events()][:2] == [38.53, 98.53]          # the log settles when the loop shows the stick fed in
+    assert [e[0] for e in th.audio_events()][0] == 38.53                     # the log settles when the stick lands, in the opening minute
     base = themes.get("campfire")
     assert (base.music_level, base.lufs, base.fade_in) == (1.0, None, None)

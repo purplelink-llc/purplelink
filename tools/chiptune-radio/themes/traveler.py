@@ -1,23 +1,30 @@
 """A snowy mountain clearing at night: a hooded traveler rests on a log by a big campfire with a dog asleep beside them, under a crescent
-moon and layered pines. Snow falls, embers rise, the dog breathes, the traveler now and then tilts their head or feeds the fire, and a
-shooting star sometimes crosses. The picture is the Blender loop (blender/snowy_traveler.py, packed by scenepack.py); AMBIENT_BG=code draws
-a much plainer version in code. Sound: a close fire and a light winter wind, with sparse soft synth chiptune well under them."""
+moon and layered pines. Snow falls, embers rise and the dog breathes while the traveler rests. Every few minutes, at seeded times, the
+traveler tilts their head or feeds the fire, and now and then a shooting star crosses while they look up. The picture is the Blender loop
+(blender/snowy_traveler.py, packed by scenepack.py) with the actions pasted over it from the loop's actions.npz; AMBIENT_BG=code draws a
+much plainer version in code, without the actions. Sound: a close fire and a light winter wind, with sparse soft synth chiptune well under them."""
 from __future__ import annotations
 
+import bisect
 import math
 import random
 
 import numpy as np
 from PIL import Image, ImageDraw
 
+import bgloop
 import px
+import scenepack
 import snowfx as fx
-from themes import Theme, register, schedule
+from themes import Theme, register
 
 W, H = px.W, px.H
-# loop frame at which the stick lands on the fire (scenepack.SPARKS_AT): the sound of the log settling goes there, every loop
-FEED_S = 578 / fx.FPS
-LOOP_S = fx.FRAMES / fx.FPS
+# seconds from one feeding to the next, and from one head tilt to the next (a little more often); a shooting star comes with few tilts
+FEED_GAP = (245.0, 535.0)
+TILT_GAP = (170.0, 330.0)
+STAR_CHANCE = 0.2
+OPENING_TILT, OPENING_FEED = 195, 570      # loop frames: 13 s and 38 s, the opening minute the owner approved
+APART = 20.0                               # seconds: a tilt this close to a feeding moves on
 
 
 @register
@@ -28,7 +35,7 @@ class Traveler(Theme):
     accent = (255, 176, 70)
     fps = fx.FPS
     thumb_at = 0.1
-    bg_loop = "snowy-traveler-v1"
+    bg_loop = "snowy-traveler-v2"
     # synth voices only (never a "studio" entry: that would play Apple's sampled instruments)
     music = {"modes": {"major": 3, "dorian": 3, "lydian": 1, "minor": 2}, "eras": ["16bit"], "mood": (0.0, 0.06),
              "sound": {"lead": ["fm_ep", "fm_bell"], "arp": ["pluck", "fm_ep"], "pad": "warm_pad", "bass": "sub_sine", "kit": "lofi", "wet": 0.3,
@@ -42,12 +49,68 @@ class Traveler(Theme):
 
     def __init__(self, seed, seconds, bpm_at=None, options=None):
         super().__init__(seed, seconds, bpm_at, options)
-        stars = schedule(seed, seconds, {"star": (45.0, 1.4)}, margin=5.0)
-        feeds = [(round(FEED_S + LOOP_S * k, 2), "settle", 3.0) for k in range(int(self.seconds // LOOP_S) + 1)
-                 if FEED_S + LOOP_S * k + 3.0 <= self.seconds]
-        self.events = sorted(stars + feeds)
+        self.actions = self._plan(random.Random(seed * 911 + 13))      # [(first frame, kind)], in order
+        self._starts = [a[0] for a in self.actions]
+        stars = random.Random(seed * 911 + 29)
+        events = []
+        for start, kind in self.actions:
+            if kind == "feed":
+                events.append((round((start + scenepack.SPARKS_AFTER) / fx.FPS, 2), "settle", 3.0))
+            else:
+                events.append((round(start / fx.FPS, 2), "tilt", round(scenepack.CLIPS["tilt"][0] / fx.FPS, 2)))
+                if start == OPENING_TILT or stars.random() < STAR_CHANCE:
+                    events.append((round(start / fx.FPS + 0.4, 2), "star", 1.4))
+        self.events = sorted(events)
+        self._clips = None
         self._snapped: dict = {}
         self._code_bg = None
+
+    # ---------------------------------------------------------------- the actions
+    def _snap_start(self, kind: str, t: float) -> int:
+        """The frame nearest t seconds at which a clip of this kind was baked."""
+        f = t * fx.FPS
+        k = int(f // fx.FRAMES)
+        return min((j * fx.FRAMES + s for j in (k - 1, k, k + 1) if j >= 0 for s in scenepack.CLIP_STARTS[kind]), key=lambda x: abs(x - f))
+
+    def _plan(self, rng: random.Random) -> list:
+        def fits(start: int, kind: str) -> bool:
+            return (start + scenepack.CLIPS[kind][0]) / fx.FPS <= self.seconds - 3.0
+
+        feeds, start = [], OPENING_FEED
+        while fits(start, "feed"):
+            feeds.append(start)
+            start = self._snap_start("feed", start / fx.FPS + rng.uniform(*FEED_GAP))
+        tilts, start = [], OPENING_TILT
+        while fits(start, "tilt"):
+            tilts.append(start)
+            t = start / fx.FPS + rng.uniform(*TILT_GAP)
+            while any(abs(t - f / fx.FPS) < APART for f in feeds):
+                t += APART
+            start = self._snap_start("tilt", t)
+        return sorted([(s, "feed") for s in feeds] + [(s, "tilt") for s in tilts])
+
+    def action_at(self, n: int) -> tuple | None:
+        """(kind, first frame) of the action showing at frame n, or None while the traveler rests."""
+        i = bisect.bisect_right(self._starts, n) - 1
+        if i >= 0:
+            start, kind = self.actions[i]
+            if n < start + scenepack.CLIPS[kind][0]:
+                return kind, start
+        return None
+
+    def _act(self, img: np.ndarray, n: int) -> None:
+        hit = self.action_at(n)
+        if hit is None:
+            return
+        kind, start = hit
+        if self._clips is None:
+            path = bgloop.path(self.loop.name) / "actions.npz"
+            if bgloop._sha(path) != self.loop.manifest.get("actions_sha256"):
+                raise ValueError(f"background loop {self.loop.name!r}: actions.npz does not match its manifest's sha256")
+            z = np.load(path)
+            self._clips = {k: z[k] for k in z.files}
+        y0, y1, x0, x1 = self._clips[f"{kind}_box"]
+        img[y0:y1, x0:x1] = self.loop.palette[self._clips[f"{kind}_{start % fx.FRAMES}"][n - start]]
 
     # ---------------------------------------------------------------- shooting star
     def _star(self, img: np.ndarray, t: float, sky: np.ndarray) -> None:
@@ -78,6 +141,7 @@ class Traveler(Theme):
         n = int(round(t * fx.FPS))
         if self.loop is not None:
             img = self.loop.rgb(n).copy()
+            self._act(img, n)
             self._star(img, t, self.loop.sky(n))
             return Image.fromarray(img)
         return self._frame_code(n, t)
