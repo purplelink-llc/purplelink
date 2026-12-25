@@ -6698,7 +6698,8 @@ def _statement_itemised_cents(label: str, listed: list[dict]) -> int:
                and r["detail"].lower().startswith(word) and r["date"] >= first)
 
 
-def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None) -> list[dict]:
+def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None,
+                       status: dict | None = None) -> list[dict]:
     """Sales of photo platforms that only report a balance, as the day-to-day rises of that balance.
 
     Walks every snapshot day with photo-dashboard's platform_money_asof (the carry-forward helper, so a failed
@@ -6706,7 +6707,14 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
     the balance, not negative revenue: the next rise is measured from the new, lower level. Platforms that already have
     a per-sale ledger in `listed` are skipped, except that statements from STATEMENT_ROWS_FROM on count for whatever the
     ledger does not already itemise. The monthly photo figure instead takes the net balance change over the
-    month, so across a month with a payout these rows can add up to more than it; they never add up to less."""
+    month, so across a month with a payout these rows can add up to more than it; they never add up to less.
+
+    `status`, when given, is filled in for archive_revenue_daily: `loaded` (the snapshots were read, so an empty result
+    means no sales and not missing data) and `matched` ({day: cents} of the Etsy rises left out because the order
+    ledger lists them, at the net they would have been booked for)."""
+    matched: dict[str, int] = {}
+    if status is not None:
+        status.update(loaded=False, matched={})
     try:
         pd = _load_photo_dashboard_module()
         data = pd.load()
@@ -6739,13 +6747,14 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
                                     "net": rise - used})
                     continue
                 if rise > 0 and not _photo_platform_has_ledger(label, listed):
-                    if label == "Etsy" and _take_matching_order(etsy_orders, day, rise):
-                        continue
                     if label == "Etsy":
                         # Etsy's figure is the sale price before Etsy's fees (Dot 12-18: a $24.99 sale was counted as
                         # $24.99 net). Keep price less 6.5% transaction + 3% processing + $0.25 per order.
                         n = new_sales or 1
                         kept = max(0, rise - round(rise * 0.095) - 25 * n)
+                        if _take_matching_order(etsy_orders, day, rise):
+                            matched[day] = kept
+                            continue
                         out.append({"date": day, "source": "Photo licensing", "detail": label,
                                     "item": f"Etsy sale{'s' if n != 1 else ''}, ${rise / 100:,.2f} before Etsy fees "
                                             "(6.5% + 3% + $0.25 an order)", "gross": rise, "net": kept})
@@ -6753,13 +6762,16 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
                     out.append({"date": day, "source": "Photo licensing", "detail": label,
                                 "item": "balance rose (sale not itemised by the platform)", "gross": None,
                                 "net": rise})
+        if status is not None and dates:
+            status.update(loaded=True, matched=matched)
         return out
     except (Exception, SystemExit):  # noqa: BLE001 - photo tracking may be absent; the rest of the list must still render
         return []
 
 
 def all_sales_rows(ledger_rows: list[dict], appstore: dict | None, admob: dict | None = None,
-                   today: dt.date | None = None) -> list[dict]:
+                   today: dt.date | None = None, photo_status: dict | None = None) -> list[dict]:
+    """Every sale from every source, newest first. `photo_status` is passed on to photo_balance_rows."""
     rows: list[dict] = []
     for r in ledger_rows:
         # Marketplace and ExtensionPay rows are kind "order"; leaving that out hid every one of them from this list.
@@ -6793,7 +6805,7 @@ def all_sales_rows(ledger_rows: list[dict], appstore: dict | None, admob: dict |
                          "item": ", ".join(bits) or "proceeds", "gross": None, "net": _cents(ousd)})
     photo = photo_sale_rows()
     rows += photo
-    rows += photo_balance_rows(photo, rows)
+    rows += photo_balance_rows(photo, rows, photo_status)
     rows += tiktok_sale_rows()
     rows += admob_month_rows(admob, today)
     rows.sort(key=lambda r: (r["date"], r["source"]), reverse=True)
@@ -6816,7 +6828,7 @@ def all_sales_by_day(rows: list[dict], today: dt.date | None = None, days: int =
 REVENUE_DAILY_CSV = OUT_DIR / "revenue_daily.csv"
 
 
-def archive_revenue_daily(history: dict, rows: list[dict]) -> dict:
+def archive_revenue_daily(history: dict, rows: list[dict], photo_status: dict | None = None) -> dict:
     """Keep every day's revenue, per source, in history["revenueDaily"]: {date: {source: {"received": cents,
     "estimated": cents}}}, built from the all-sales rows (all_sales_rows) so it is the same money as the table.
 
@@ -6827,7 +6839,14 @@ def archive_revenue_daily(history: dict, rows: list[dict]) -> dict:
     A row marked monthTotal (AdMob, admob_month_rows) is the whole month to date, dated the day of the run while the
     month is running. It replaces that source on every other day of its month, so the month is counted once; kept on
     each day, October 2026's $1.36 added up to $7.73. Daily ad rows (adDay) replace their month the same way, so a
-    total archived before daily figures existed does not stay beside its own days."""
+    total archived before daily figures existed does not stay beside its own days.
+
+    `photo_status` (from photo_balance_rows) guards the photo cells, which add up several files (2026-12-24):
+    - Snapshots not loaded: the rows hold only part of the photo money, so a photo cell already archived is left alone
+      (2026-12-22 went from $4.08 to $0.33). A day with no photo cell yet still gets what is known.
+    - Snapshots loaded: a balance rise archived before its Etsy order reached the ledger is removed once the order
+      matches it, or the sale counts twice. Only a cell of exactly that amount goes; any other amount holds money from
+      a photo file that may just be missing this run."""
     fresh: dict[str, dict[str, dict[str, int]]] = {}
     for r in rows:
         if not re.match(r"^\d{4}-\d\d-\d\d$", r.get("date") or ""):
@@ -6835,8 +6854,20 @@ def archive_revenue_daily(history: dict, rows: list[dict]) -> dict:
         cell = fresh.setdefault(r["date"], {}).setdefault(r["source"], {"received": 0, "estimated": 0})
         cell["estimated" if r.get("estimate") else "received"] += int(r.get("net") or 0)
     archive = history.setdefault("revenueDaily", {})
+    photo_src = "Photo licensing"
+    if photo_status is not None and not photo_status.get("loaded"):
+        for day, by_src in fresh.items():
+            if photo_src in archive.get(day, {}):
+                by_src.pop(photo_src, None)
     for day, by_src in fresh.items():
         archive.setdefault(day, {}).update(by_src)
+    if photo_status is not None and photo_status.get("loaded"):
+        for day, cents in photo_status["matched"].items():
+            stale = {"received": cents, "estimated": 0}
+            if photo_src not in fresh.get(day, {}) and archive.get(day, {}).get(photo_src) == stale:
+                del archive[day][photo_src]
+                if not archive[day]:
+                    del archive[day]
     for r in rows:
         if not (r.get("monthTotal") or r.get("adDay")) or r.get("date") not in archive:
             continue
@@ -8914,8 +8945,12 @@ def main() -> int:
     market_rows = [r for r in (history.get("ledger") or {}).values() if r.get("market")]
     # Every source's money per day, kept in the archive so the series outlives any one source file.
     try:
-        revenue_daily = archive_revenue_daily(
-            history, all_sales_rows(list((history.get("ledger") or {}).values()), appstore, history.get("admob")))
+        photo_status: dict = {}
+        sale_rows = all_sales_rows(list((history.get("ledger") or {}).values()), appstore, history.get("admob"),
+                                   photo_status=photo_status)
+        if not photo_status.get("loaded"):
+            print("  ! photo snapshots not loaded: archived photo days are kept as they are", file=sys.stderr)
+        revenue_daily = archive_revenue_daily(history, sale_rows, photo_status)
         if HISTORY_PATH.exists():
             HISTORY_PATH.write_text(json.dumps(history, indent=1, sort_keys=True))
         write_revenue_daily_csv(revenue_daily)
