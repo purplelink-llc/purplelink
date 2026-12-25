@@ -204,7 +204,8 @@
   var TEX = { "\\": "\\textbackslash{}", "{": "\\textbraceleft{}", "}": "\\textbraceright{}", "~": "\\textasciitilde{}",
     "^": "\\textasciicircum{}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_" };
   function tex(s) {
-    return String(s == null ? "" : s).replace(/\s+/g, " ").trim().replace(/[\\{}~^&%$#_]/g, function (c) { return TEX[c]; });
+    // Crossref sends some publisher names with "&amp;" still in them.
+    return String(s == null ? "" : s).replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().replace(/[\\{}~^&%$#_]/g, function (c) { return TEX[c]; });
   }
 
   /* Many styles lower-case titles. Braces keep a word that has a digit or a capital after its first letter (DNA, mRNA,
@@ -230,7 +231,10 @@
   function texName(a) {
     var fam = tex(a.family), giv = tex(a.given), suf = tex(a.suffix);
     if (!giv) return fam ? "{" + fam + "}" + (suf ? ", " + suf + ", {}" : "") : "";
-    if (/,| and /i.test(fam)) fam = "{" + fam + "}";
+    // BibTeX does not see an accented first letter as a capital, and reads "\u00d8deg\u00e5rd-" as a particle like "von",
+    // dropping the hyphen. Braces keep such a surname whole.
+    var particle = fam.split(/[\s-]+/).slice(0, -1).some(function (w) { return /^[^\x00-\x7f]/.test(w); });
+    if (particle || /,| and /i.test(fam)) fam = "{" + fam + "}";
     return fam + ", " + (suf ? suf + ", " : "") + giv;
   }
   function texNames(list) { return (list || []).map(texName).filter(Boolean).join(" and "); }

@@ -345,3 +345,11 @@ test("page: the BibTeX card reuses the Copy button and builds from the record wi
   assert.match(js, /bib\.appendChild\(copyButton\(pre\)\)/);
   assert.doesNotMatch(read(DIR + "pdf-citation-core.js"), /\bfetch\(|XMLHttpRequest|sendBeacon/);
 });
+
+test("BibTeX: an accented double surname stays whole, and a stray &amp; is not written out", () => {
+  const one = (family) => PC.bibtex({ type: "book", authors: [{ family, given: "A" }], title: "T", publisher: "P &amp; Q" });
+  assert.match(one("Ødegård-Łukasiewicz"), /author = \{\{Ødegård-Łukasiewicz\}, A\}/);
+  assert.match(one("von Öttingen"), /author = \{von Öttingen, A\}/);
+  assert.match(one("Bonnefoy-Cudraz"), /author = \{Bonnefoy-Cudraz, A\}/);
+  assert.match(one("X"), /publisher = \{P \\& Q\}/);
+});
