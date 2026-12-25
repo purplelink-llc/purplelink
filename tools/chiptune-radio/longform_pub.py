@@ -42,6 +42,7 @@ THUMB_LAYOUT = {
     "winter": {"x": 0.5, "y": 0.04, "align": "center"},
     "study": {"x": 0.5, "y": 0.05, "align": "center"},
     "racer": {"x": 0.5, "y": 0.05, "align": "center"},
+    "traveler": {"x": 0.5, "y": 0.04, "align": "center"},
 }
 
 
@@ -191,6 +192,17 @@ COPY = {
         "made": "the rush of wind", "chiptune_keywords": False,
         "category": "Music", "category_solo": "Entertainment", "hashtags": "#runningmusic #chiptune #8bit",
     },
+    "traveler": {
+        "scene": "a pixel-art snowy mountain clearing at night: a hooded traveler resting on a log beside a big campfire with a dog asleep next to them, rising embers, falling snow, layered pines, a crescent moon, and now and then a shooting star",
+        "sound_music": "the close crackle of the campfire and a light winter wind, with soft, sparse chiptune music under them",
+        "sound_solo": "the close crackle of the campfire and a light winter wind, with no music",
+        "use": "sleeping, resting, reading or studying",
+        "tags": ["snowy campfire", "campfire ambience", "crackling fire", "winter ambience", "campfire sounds", "snow ambience", "pixel art", "cozy ambience"],
+        "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
+        "title_music": "Snowy Campfire with a Sleeping Dog, Soft Chiptune, {dur}",
+        "title_solo": "Snowy Campfire Sounds, Crackling Fire and Winter Wind, No Music, {dur}",
+        "category": "Music", "category_solo": "Entertainment", "hashtags": "#campfire #winter #ambience",
+    },
 }
 
 DISCLOSURE = {
@@ -204,9 +216,9 @@ DISCLOSURE = {
 }
 
 
-TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway"}
+TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway", "traveler": "Snowy Traveler"}
 SCENE_SHORT = {"campfire": "a pixel-art campfire at night", "halloween": "a pixel-art Halloween porch", "winter": "a pixel-art snowed-in cabin",
-               "study": "a pixel-art study room", "racer": "a pixel-art neon highway at night"}
+               "study": "a pixel-art study room", "racer": "a pixel-art neon highway at night", "traveler": "a pixel-art traveler by a campfire in the snow"}
 # title lead phrases per sound; the first is the default, the others win only if the keyword research ranks them higher
 LEADS = {"brown": ["Brown Noise"], "pink": ["Pink Noise"], "white": ["White Noise"],
          "binaural-alpha": ["Alpha Binaural Beats 10 Hz", "10 Hz Binaural Beats"], "binaural-theta": ["Theta Binaural Beats 6 Hz", "6 Hz Binaural Beats"],
@@ -224,7 +236,7 @@ WHAT_SHORT = {"brown": "Deep, smooth brown noise", "pink": "Smooth pink noise", 
 SOUND_HASH = {"brown": "#brownnoise", "pink": "#pinknoise", "white": "#whitenoise", "binaural-alpha": "#binauralbeats", "binaural-theta": "#binauralbeats",
               "binaural-delta": "#binauralbeats", "synth": "#ambientmusic", "lofi": "#lofi", "rain": "#rainsounds", "thunderstorm": "#thunderstorm",
               "fireplace": "#fireplace", "ocean": "#oceanwaves", "wind": "#windsounds", "fan": "#fansounds", "airplane": "#airplanesounds"}
-THEME_HASH = {"campfire": "#campfire", "halloween": "#halloween", "winter": "#cozycabin", "study": "#studywithme", "racer": "#runningmusic"}
+THEME_HASH = {"campfire": "#campfire", "halloween": "#halloween", "winter": "#cozycabin", "study": "#studywithme", "racer": "#runningmusic", "traveler": "#campfire"}
 LAYER_WORDS = {"fire": "fire crackle", "wind": "wind", "hollow_wind": "a low hollow wind", "muffled_wind": "a muffled wind outside", "crickets": "crickets", "rain": "rain"}
 SLEEP_SOUNDS = {"brown", "pink", "white", "rain", "thunderstorm", "ocean", "fan", "airplane", "wind", "fireplace", "binaural-delta"}
 MAX_TAGS, MAX_TAG_CHARS = 15, 470
@@ -343,7 +355,7 @@ def sound_metadata(theme_name: str, seconds: float, slug: str, pomodoro: bool, s
         "optional_footer": "Typing while you listen? Keyfeel, a Mac app I make, plays real keyboard-switch sounds as you type: https://purplelink.llc/keyfeel/?utm_source=youtube&utm_medium=ambient&utm_campaign=" + slug + "&utm_content=keyfeel-" + slug,
         "tags": tags, "chapters": chapters, "category": "Music", "made_for_kids": False, "altered_or_synthetic_content": DISCLOSURE, "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time", "video_file": slug + ".mp4", "thumbnail_file": slug + "-thumb.jpg",
-        "render": {"theme": theme_name, "seed": seed, "seconds": seconds, "sound": sound, "dark_after_seconds": dark or None, "loudness_target_lufs": sp.lufs,
+        "render": {"theme": theme_name, "seed": seed, "seconds": seconds, "sound": sound, "dark_after_seconds": dark or None, "loudness_target_lufs": themes.loudness_target(theme_name, sound),
                    "loop_minutes": loop_min or None, "keywords_date": (kw or {}).get("date")},
     }
 
@@ -360,7 +372,7 @@ HOLIDAY_SCENE = {
 }
 HOLIDAY_SCENE_SHORT = {("winter", "fireplace"): "a pixel-art Christmas fireplace", ("winter", ""): "a pixel-art Christmas cabin",
                        ("study", ""): "a pixel-art Christmas study room"}
-SCENE_NAME = {"winter": "Snowy Cabin", "study": "Study Room", "campfire": "Crackling Campfire", "halloween": "Halloween Porch", "racer": "Neon Highway"}
+SCENE_NAME = {"traveler": "Snowy Traveler", "winter": "Snowy Cabin", "study": "Study Room", "campfire": "Crackling Campfire", "halloween": "Halloween Porch", "racer": "Neon Highway"}
 
 
 def holiday_lead(cands: list, kind: str, kw: dict | None) -> str:
@@ -526,7 +538,7 @@ def holiday_metadata(theme_name: str, seconds: float, slug: str, music: bool, po
         "tags": tags, "chapters": [], "category": "Music", "made_for_kids": False, "altered_or_synthetic_content": DISCLOSURE, "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time", "video_file": slug + ".mp4", "thumbnail_file": slug + "-thumb.jpg",
         "render": {"theme": theme_name, "seed": seed, "seconds": seconds, "sound": sound, "season": season or None, "view": view or None, "uhd": uhd,
-                   "dark_after_seconds": dark or None, "loudness_target_lufs": sp.lufs, "loop_minutes": loop_min or None, "keywords_date": (kw or {}).get("date")},
+                   "dark_after_seconds": dark or None, "loudness_target_lufs": themes.loudness_target(theme_name, sound), "loop_minutes": loop_min or None, "keywords_date": (kw or {}).get("date")},
     }
 
 
@@ -639,8 +651,8 @@ def size_checks(info: dict) -> dict:
     return {"1080p_or_2160p": wh in SIZES_OK, **({"2160p": True} if wh == (3840, 2160) else {"1080p": wh == (1920, 1080)})}
 
 
-def verify(video: Path, frames_dir: Path | None, slug: str, fade_allowance: float = 12.0, quick: bool = False, sound: str = "chiptune") -> dict:
-    target = sounds.target_lufs(sound)
+def verify(video: Path, frames_dir: Path | None, slug: str, fade_allowance: float = 12.0, quick: bool = False, sound: str = "chiptune", theme: str = "") -> dict:
+    target = themes.loudness_target(theme, sound) if theme else sounds.target_lufs(sound)
     info = probe(video)
     if quick:
         report = {"file": video.name, **info, "quick": True,
@@ -689,6 +701,7 @@ def main(argv=None) -> None:
     m.add_argument("--out", required=True)
     v = sub.add_parser("verify")
     v.add_argument("--video", required=True)
+    v.add_argument("--theme", default="", help="the theme, for one with its own loudness target")
     v.add_argument("--frames-dir")
     v.add_argument("--out")
     v.add_argument("--sound", default="chiptune", choices=sounds.NAMES, help="the sound the video was rendered with: sets the loudness target it is checked against")
@@ -696,7 +709,7 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
     if a.cmd == "verify":
         video = Path(a.video)
-        rep = verify(video, Path(a.frames_dir) if a.frames_dir else None, video.stem, quick=a.quick, sound=a.sound)
+        rep = verify(video, Path(a.frames_dir) if a.frames_dir else None, video.stem, quick=a.quick, sound=a.sound, theme=a.theme)
         text = json.dumps(rep, indent=2)
         if a.out:
             Path(a.out).write_text(text)

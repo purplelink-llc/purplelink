@@ -14,7 +14,7 @@ import longform_pub as pub
 import px
 import themes
 
-ALL = ["campfire", "halloween", "study", "winter", "racer"]
+ALL = ["campfire", "halloween", "study", "winter", "racer", "traveler"]
 EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "bats", "ghost", "boost", "rival"}
 
 
@@ -110,7 +110,7 @@ def test_mode_weights_do_not_change_the_default_plan():
 
 def test_ambience_has_no_seam_between_blocks_and_is_repeatable():
     ev = [(3.0, "owl", 6.0), (9.0, "settle", 2.0)]
-    layers = {"fire": 1, "wind": 1, "hollow_wind": 1, "muffled_wind": 1, "crickets": 1, "rain": 1}
+    layers = {"fire": 1, "crackle": 1, "wind": 1, "hollow_wind": 1, "muffled_wind": 1, "crickets": 1, "rain": 1}
     a = ambience.Bed(layers, 40, seed=4, events=ev, rain=[(2, 30)])
     x = np.concatenate([a.block(44100 * 7), a.block(44100 * 7)], axis=1)
     b = ambience.Bed(layers, 40, seed=4, events=ev, rain=[(2, 30)])
@@ -454,3 +454,14 @@ def test_seo_review_reads_json_and_the_cli_writes_a_report(tmp_path, capsys):
     out = tmp_path / "r.json"
     assert seo_review.main([str(j), "--json", str(out)]) == 0
     assert json.loads(out.read_text())["videos"][0]["sound"] == "synth" and "Per video" in capsys.readouterr().out
+
+
+def test_traveler_sound_overrides_leave_the_other_themes_alone():
+    assert themes.loudness_target("traveler", "chiptune") == -18.0
+    assert themes.loudness_target("traveler", "brown") == sounds.target_lufs("brown")
+    assert themes.loudness_target("campfire", "chiptune") == -14.0
+    th = themes.get("traveler")(seed=4, seconds=600)
+    assert th.fade_in <= 2.0 and "studio" not in th.music["sound"]
+    assert [e[0] for e in th.audio_events()][:2] == [38.53, 98.53]          # the log settles when the loop shows the stick fed in
+    base = themes.get("campfire")
+    assert (base.music_level, base.lufs, base.fade_in) == (1.0, None, None)

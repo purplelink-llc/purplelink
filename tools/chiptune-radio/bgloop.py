@@ -212,15 +212,16 @@ def smooth_bend(bend: np.ndarray, seconds: float = 0.5, fps: int = G.FPS) -> np.
     return c[k:-k].astype(np.float32)
 
 
-def write_loop(dest: Path, idx, palette, depth, road_cx, road_hw, road_dz, bend, horizon: float, meta: dict) -> dict:
-    """Save loop.npz and manifest.json atomically; returns the manifest."""
+def write_loop(dest: Path, idx, palette, depth, road_cx, road_hw, road_dz, bend, horizon: float, meta: dict, fps: int = G.FPS) -> dict:
+    """Save loop.npz and manifest.json atomically; returns the manifest. A scene without a road (scenepack.py) passes None for road_cx,
+    road_hw, road_dz and bend, and they are left out of the file."""
     dest.mkdir(parents=True, exist_ok=True)
     tmp = dest / "loop.tmp.npz"
-    np.savez_compressed(tmp, idx=idx.astype(np.uint8), palette=palette.astype(np.uint8), depth=depth.astype(np.uint8),
-                        road_cx=road_cx.astype(np.float32), road_hw=road_hw.astype(np.float32), road_dz=road_dz.astype(np.float32),
-                        bend=bend.astype(np.float32), horizon=np.float32(horizon))
+    road = {k: v.astype(np.float32) for k, v in (("road_cx", road_cx), ("road_hw", road_hw), ("road_dz", road_dz), ("bend", bend)) if v is not None}
+    np.savez_compressed(tmp, idx=idx.astype(np.uint8), palette=palette.astype(np.uint8), depth=depth.astype(np.uint8), **road,
+                        horizon=np.float32(horizon))
     os.replace(tmp, dest / "loop.npz")
-    man = {"name": dest.name, "frames": int(idx.shape[0]), "fps": G.FPS, "size": [int(idx.shape[2]), int(idx.shape[1])],
+    man = {"name": dest.name, "frames": int(idx.shape[0]), "fps": fps, "size": [int(idx.shape[2]), int(idx.shape[1])],
            "palette": int(len(palette)), "sha256": _sha(dest / "loop.npz"), "built": datetime.date.today().isoformat()}
     man.update(meta)
     (dest / "manifest.json").write_text(json.dumps(man, indent=1) + "\n")
@@ -284,10 +285,10 @@ class Loop:
     idx: np.ndarray
     palette: np.ndarray
     depth: np.ndarray
-    road_cx: np.ndarray
-    road_hw: np.ndarray
-    road_dz: np.ndarray
-    bend: np.ndarray
+    road_cx: np.ndarray | None          # None for a scene without a road, as are road_hw, road_dz and bend
+    road_hw: np.ndarray | None
+    road_dz: np.ndarray | None
+    bend: np.ndarray | None
     horizon: float
     manifest: dict
 
@@ -335,12 +336,13 @@ def load(name: str) -> Loop:
         return _CACHE[key]
     d = path(name)
     if not exists(name):
-        raise FileNotFoundError(f"background loop {name!r} is not built: no {d}/loop.npz (run tools/chiptune-radio/blender/build_loop.sh, or set AMBIENT_BG=code)")
+        raise FileNotFoundError(f"background loop {name!r} is not built: no {d}/loop.npz (run the build_*.sh for it in tools/chiptune-radio/blender, or set AMBIENT_BG=code)")
     man = json.loads((d / "manifest.json").read_text())
     if _sha(d / "loop.npz") != man.get("sha256"):
         raise ValueError(f"background loop {name!r}: loop.npz does not match its manifest's sha256")
     z = np.load(d / "loop.npz")
-    lp = Loop(name, z["idx"], z["palette"], z["depth"], z["road_cx"], z["road_hw"], z["road_dz"], z["bend"], float(z["horizon"]), man)
+    lp = Loop(name, z["idx"], z["palette"], z["depth"], *(z[k] if k in z.files else None for k in ("road_cx", "road_hw", "road_dz", "bend")),
+              float(z["horizon"]), man)
     _CACHE[key] = lp
     return lp
 

@@ -173,7 +173,7 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
                 while nxt < len(tracks) and nxt < i + workers + 1:
                     futs[nxt] = pool.submit(render_track, tracks[nxt], cfg.get("modes"), cfg.get("sound"))
                     nxt += 1
-                a = futs.pop(i).result()
+                a = futs.pop(i).result() * np.float32(theme.music_level)
                 s0 = int(round(spec["start"] * SR))
                 if s0 >= n:
                     break
@@ -235,7 +235,8 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
     if src is not None and pk > 0:                                  # rain drops and thunder are far peakier than music: keep the pre-master out of the soft clip
         gain = min(gain, 0.85 / pk)
     pcm_path = work / "audio.pcm"
-    fi, fo = (0, 0) if loop_tail > 0 else (int(FADE_IN_AUDIO * SR), int(FADE_OUT_AUDIO * SR))
+    fade_in = FADE_IN_AUDIO if theme.fade_in is None else theme.fade_in
+    fi, fo = (0, 0) if loop_tail > 0 else (int(fade_in * SR), int(FADE_OUT_AUDIO * SR))
     peak = 0.0
     with open(pcm_path, "wb") as f:
         for i in range(0, n, step):
@@ -253,7 +254,7 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
             f.write((x.T * 32767.0).astype("<i2").tobytes())
     del mm
     os.remove(mm_path)
-    return {"samples": n, "rms_before": rms, "gain": gain, "peak": peak}
+    return {"samples": n, "rms_before": rms, "gain": gain, "peak": peak, "fade_in": fade_in}
 
 
 def measure_loudness(pcm: Path) -> dict:
@@ -271,7 +272,7 @@ def measure_loudness(pcm: Path) -> dict:
 def audio_stage(theme, tracks, seconds, work: Path, music: bool, workers: int, pomodoro: bool, loop_tail: float = 0.0,
                 sound: str = "chiptune", bed_on: bool = True, seed: int = 1) -> None:
     stats = build_audio(theme, tracks, seconds, work, music, workers, pomodoro, loop_tail, sound, bed_on, seed)
-    stats["sound"], stats["target_lufs"] = sound, sounds.target_lufs(sound)
+    stats["sound"], stats["target_lufs"] = sound, themes.loudness_target(theme.name, sound)
     meas = measure_loudness(work / "audio.pcm")
     stats["loudnorm"] = meas
     (work / "audio.json").write_text(json.dumps(stats, indent=1))
@@ -407,12 +408,13 @@ def true_peak(path: Path) -> float | None:
 
 
 def mux_cmd(work: Path, meas: dict, seconds: float, out: Path, title: str | None = None, loop: bool = False, fades: bool = False,
-            limit_db: float = TARGET_TP, target: float = TARGET_LUFS, video_in: list | None = None) -> list[str]:
+            limit_db: float = TARGET_TP, target: float = TARGET_LUFS, video_in: list | None = None,
+            fade_in: float = FADE_IN_AUDIO) -> list[str]:
     """The finished file. `loop`: repeat loop.mp4 (stream copy) and the PCM loop (raw samples, so the repeats join with no encoder gap) to `seconds`,
     with one AAC encode of the whole length. `fades`: an audio fade in and out at the ends of the full-length file."""
     af = master_af(meas, limit_db, target)
     if fades:
-        af += f",afade=t=in:d={FADE_IN_AUDIO},afade=t=out:st={max(0.0, seconds - FADE_OUT_AUDIO):.3f}:d={FADE_OUT_AUDIO}"
+        af += f",afade=t=in:d={fade_in},afade=t=out:st={max(0.0, seconds - FADE_OUT_AUDIO):.3f}:d={FADE_OUT_AUDIO}"
     rep = ["-stream_loop", "-1"] if loop else []
     video = video_in if video_in is not None else rep + ["-i", str(work / ("loop.mp4" if loop else "video.mp4"))]
     audio = rep + ["-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", str(work / "audio.pcm")]
@@ -445,7 +447,8 @@ def mux_stage(work: Path, seconds: float, out: Path) -> None:
             video_in = (["-f", "concat", "-safe", "0", "-i", str(work / "dark.txt")] if length == seconds
                         else ["-stream_loop", "-1", "-i", str(work / "black.mp4")])
         for _ in range(4):
-            subprocess.run(mux_cmd(work, meas, length, part, loop=bool(loop_s), fades=fades, limit_db=limit_db, target=target, video_in=video_in), check=True)
+            subprocess.run(mux_cmd(work, meas, length, part, loop=bool(loop_s), fades=fades, limit_db=limit_db, target=target, video_in=video_in,
+                                   fade_in=float(aj.get("fade_in", FADE_IN_AUDIO))), check=True)
             if k or not loop_s:
                 break
             # sharp transients (fire crackle) can overshoot the limiter after AAC: measure the loop, pull the limiter down by the excess
