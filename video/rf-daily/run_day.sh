@@ -6,6 +6,8 @@
 # RF_DAILY_STATE overrides the state folder (test batches); RF_NO_POST stops after the edit.
 # Captures with --odds need the RubbleFront checkout at RF_WORKTREE (trailer_runner.gd with --odds).
 set -euo pipefail
+# 2026-12-23 stopped before its first line with nothing in the log; name the step next time.
+trap 'echo "run_day failed at line $LINENO (exit $?)"' ERR
 
 DRY=""
 DAY="$(date +%F)"
