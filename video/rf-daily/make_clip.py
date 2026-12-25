@@ -50,7 +50,7 @@ ACCENTS = {"grassland": (120, 214, 120), "snow": (150, 205, 255), "desert": (255
 AI_LINE = "The art is AI-generated; the game, rules and code are mine."
 AI_LINE_VOICE = "Art and voice are AI-generated; the game, rules and code are mine."
 CTA = "Free demo: link in bio"
-SEASON = "Full game Spring 2027"
+SEASON = "Out now on Steam in Early Access"   # released 2026-12-25
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
