@@ -2176,5 +2176,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-npm-cache-clean-not-working",
+  "app": "legroom",
+  "date": "2026-12-25",
+  "title": "npm cache clean not working on Mac? Free the _cacache space",
+  "long_id": "LE2SOe-rHyk",
+  "short_id": "ZJI-4W82oYg",
+  "link_arm": "A",
+  "link_utm_content": "howto-npm-cache-clean-not-working",
+  "short_utm_content": "howto-npm-cache-clean-not-working-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/npm/cli/issues/7006",
+   "https://dev.to/zeitouncorp/whats-taking-so-much-storage-on-a-dev-computer-and-how-to-fix-it--3il7"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "LE2SOe-rHyk",
+    "caption_id": "AUieDaZvsQ-OrTfEE0lDaGwgZ4wQrZ_tKVGD_1z31amjcBfmczbPJ9Uy"
+   },
+   "short": {
+    "video_id": "ZJI-4W82oYg",
+    "caption_id": "AUieDaYupoWDySfg9tVY3K8XjJ-YRG7GT0jmklZZY3aAgFG38ps8D9KW"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-npm-cache-clean-not-working-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
