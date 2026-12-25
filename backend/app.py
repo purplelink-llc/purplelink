@@ -36,6 +36,16 @@ end
 
 app = modal.App("purplelink-latextools")
 
+# Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
+# apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+SYSTEM_PATCH_DATE = "2026-12-24"
+SYSTEM_PATCH = (
+    f"echo system packages as of {SYSTEM_PATCH_DATE}"
+    " && apt-get update -qq"
+    " && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold"
+    " && rm -rf /var/lib/apt/lists/*"
+)
+
 # Pinned TeX Live + toolchain image.
 image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -60,6 +70,7 @@ image = (
     )
     .apt_install("poppler-utils")
     .apt_install("ghostscript")
+    .run_commands(SYSTEM_PATCH)
     .pip_install(
         # Web stack pinned explicitly so the resolved starlette and multipart are known and scannable
         # (security baseline 2026-10-16: fastapi 0.115.2 forced starlette 0.40.0 with open advisories).
@@ -104,6 +115,7 @@ image = (
 opendataloader_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("openjdk-17-jre-headless")
+    .run_commands(SYSTEM_PATCH)
     .pip_install("opendataloader-pdf>=2.4,<3")
     .run_commands(
         "java -version",

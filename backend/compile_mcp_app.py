@@ -19,6 +19,16 @@ import modal
 
 app = modal.App("purplelink-latex-mcp")
 
+# Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
+# apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+SYSTEM_PATCH_DATE = "2026-12-24"
+SYSTEM_PATCH = (
+    f"echo system packages as of {SYSTEM_PATCH_DATE}"
+    " && apt-get update -qq"
+    " && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold"
+    " && rm -rf /var/lib/apt/lists/*"
+)
+
 web_image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("mcp==1.30.0")
@@ -40,6 +50,7 @@ tex_image = (
         "biber",
         "poppler-utils",
     )
+    .run_commands(SYSTEM_PATCH)
     # Same paranoid hardening as app.py's image, verified at build time (the build fails if it did not take).
     .add_local_file("texmf.cnf", "/etc/texmf/texmf.d/99-hardening.cnf", copy=True)
     .run_commands(
