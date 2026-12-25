@@ -16,9 +16,9 @@
 // and logs why to the console, so a half-filled launch cannot sell anything.
 window.SUMMONLY_LAUNCH = {
   live: true,
-  version: "1.5.1",
-  sizeMb: "5",
-  released: "2026-12-21"
+  version: "1.5.2",
+  sizeMb: "6",
+  released: "2026-12-25"
 };
 
 (function () {
