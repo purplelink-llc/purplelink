@@ -100,26 +100,26 @@
       "beats": [
         {
           "view": "before",
-          "replay": [100, 165],
-          "zoom": [620, 470, 800],
+          "replay": [112, 142],
+          "zoom": [715, 390, 610],
           "say": "Our best shots were a number in a box."
         },
         {
           "view": "before",
-          "replay": [100, 165],
-          "zoom": [620, 470, 800],
+          "replay": [112, 142],
+          "zoom": [715, 390, 610],
           "say": "You destroy a tank with a critical hit, and the game shows you a dice roll."
         },
         {
           "view": "wipe",
-          "replay": [100, 165],
-          "zoom": [620, 470, 800],
+          "replay": [112, 142],
+          "zoom": [715, 390, 610],
           "say": "So the shots that matter now get a close-up. Both units face off, and the health bars count down."
         },
         {
           "view": "after",
-          "replay": [100, 165],
-          "zoom": [620, 470, 800],
+          "replay": [112, 142],
+          "zoom": [715, 390, 610],
           "say": "By default you see it on critical hits and kills. It adds no extra waiting, and you can turn it off."
         },
         {

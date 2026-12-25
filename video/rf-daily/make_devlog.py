@@ -211,7 +211,7 @@ def main() -> int:
             zoom = [zoom[0], zoom[1], zoom[2] * (1 - 0.018 * (now - t0))]
         elif "replay" in beat:
             lo, hi = beat["replay"]
-            n = lo + round((now - t0) * FPS) % (hi - lo)
+            n = lo + round((now - t0) * FPS / 2) % (hi - lo)      # half speed: the moment is about a second long
         img = base.copy()
         side = "after" if beat["view"] == "after" else "before"
         img.paste(game(side, n, zoom), (0, TOP))
