@@ -1195,5 +1195,16 @@
   "started": "2026-12-25",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-25"
+ },
+ {
+  "video": "sL2eTx0twMw",
+  "variants": {
+   "A": "video/out/howto/crop-pdf-margins/crop-pdf-margins-thumb-A.jpg",
+   "B": "video/out/howto/crop-pdf-margins/crop-pdf-margins-thumb-B.jpg",
+   "C": "video/out/howto/crop-pdf-margins/crop-pdf-margins-thumb-C.jpg"
+  },
+  "started": "2026-12-25",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-25"
  }
 ]

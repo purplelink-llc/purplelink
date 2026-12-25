@@ -2208,5 +2208,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-crop-pdf-margins",
+  "app": "modernpaper",
+  "date": "2026-12-25",
+  "title": "Crop PDF margins on Mac when odd and even pages don't match",
+  "long_id": "sL2eTx0twMw",
+  "short_id": "8aeuuGnRzCk",
+  "link_arm": "A",
+  "link_utm_content": "howto-crop-pdf-margins",
+  "short_utm_content": "howto-crop-pdf-margins-short",
+  "affiliate": null,
+  "sources": [
+   "https://forum.keyboardmaestro.com/t/is-it-possible-to-write-a-macro-to-cut-out-the-white-margins-of-a-pdf-document/6230",
+   "https://discuss.logseq.com/t/pdf-custom-viewport-mode-and-adaptive-dpi/2068"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "sL2eTx0twMw",
+    "caption_id": "AUieDabbzbUQ2jWOYYPKPk5LZ-jaYltbWZ5jiYEaKKhXTqtq7-Z8Mb0R"
+   },
+   "short": {
+    "video_id": "8aeuuGnRzCk",
+    "caption_id": "AUieDaZFcML1HUulmf-h5qyo8xJy9slFRFlzMHGlYKSuA1tmPfuoiav9"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-crop-pdf-margins-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
