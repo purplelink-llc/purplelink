@@ -42,6 +42,8 @@ def parse_report(text: str, lo: str, hi: str) -> dict[str, dict[str, dict]]:
     start = next((i for i, ln in enumerate(lines) if ln.replace(" ", "").startswith("Date,")), None)
     if start is None or not any("Steam Sales data" in ln for ln in lines[:start]):
         raise ValueError("not a Steam sales report (a sign-in page?)")
+    if not any(f"{lo} - {hi}" in ln for ln in lines[:start]):
+        raise ValueError(f"the report is for other dates than {lo} to {hi}")
     rows = csv.reader(io.StringIO("\n".join(lines[start:])))
     head = [h.strip() for h in next(rows)]
     missing = [c for c in NEEDED if c not in head]

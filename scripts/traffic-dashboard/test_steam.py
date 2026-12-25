@@ -38,7 +38,8 @@ def test_a_return_on_a_later_day_is_negative_that_day():
 
 
 @pytest.mark.parametrize("text", ["<html>Sign in</html>", "", report(row("2026-12-24")), report(row(LO, game="Other")),
-                                  report(row(LO)).replace("VAT/Tax (USD)", "Tax")])
+                                  report(row(LO)).replace("VAT/Tax (USD)", "Tax"),
+                                  report(row(LO)).replace(f"{LO} - {HI}", f"{LO} - {LO}")])
 def test_bad_reports_are_refused(text):
     with pytest.raises(ValueError):
         rs.parse_report(text, LO, HI)
