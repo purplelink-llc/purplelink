@@ -112,6 +112,19 @@ class AdMobRows(unittest.TestCase):
             self.assertAlmostEqual(r["net"] / 100, series[r["date"][:7]], places=2)
 
 
+    def test_daily_cents_add_up_to_the_month_and_stay_with_their_app(self):
+        gp = {f"2026-10-{d:02d}": 0.004 for d in range(1, 11)}          # 4 cents in all, every day alone rounds to 0
+        admob = {"globepin": {"daily": gp, "monthly": {"2026-09": 0.45, "2026-10": 0.04}},
+                 "circledhoops": {"daily": {"2026-10-16": 0.0593}, "monthly": {"2026-10": 0.0593}}}
+        rows = td.admob_month_rows(admob, self.TODAY)
+        by = {}
+        for r in rows:
+            by[(r["detail"], r["date"][:7])] = by.get((r["detail"], r["date"][:7]), 0) + r["net"]
+        self.assertEqual(by, {("GlobePin", "2026-09"): 45, ("GlobePin", "2026-10"): 4, ("Circled Hoops", "2026-10"): 6})
+        self.assertEqual(round(td.admob_revenue_by_month(admob, ["2026-10"])["2026-10"], 4), 0.0993)
+        self.assertEqual({r["source"] for r in rows}, {td.SRC_ADS})
+
+
 class BalanceRows(unittest.TestCase):
     def data(self):
         # Alamy: 5 -> 7 (rise 2) -> 1 (payout) -> 4 (rise 3, measured from 1). Vecteezy only steps up once.

@@ -304,6 +304,8 @@ ADMOB_TOKEN_PATH = Path.home() / ".config" / "purplelink" / "admob-refresh-token
 ADMOB_APPS = {
     "globepin": {"label": "GlobePin", "publisherId": "pub-6407975157274256",
                  "appId": "ca-app-pub-6407975157274256~3074958691"},
+    "circledhoops": {"label": "Circled Hoops", "publisherId": "pub-6407975157274256",
+                     "appId": "ca-app-pub-6407975157274256~8000821000"},
 }
 ADMOB_DAYS = 7  # matches the Apple Search Ads manual reading, for a fair spend-vs-earnings comparison
 PRODUCT_PAGE_PATHS = {"/moderntex", "/outbound-veil", "/legroom", "/keyfeel", "/tapefolio", "/lenscrib", "/lenses", "/nee", "/panely", "/summonly", "/vitae", "/suite"}
@@ -1795,9 +1797,10 @@ def fetch_admob(app_key: str) -> dict | None:
     except Exception as exc:  # noqa: BLE001 — never let an AdMob hiccup sink the run
         return {"error": str(exc)[:200]}
 
-    # Estimated earnings by calendar month, this month included (through today), for the all-sources revenue view.
-    # Best effort: a failure here leaves the 7-day figures intact.
+    # Estimated earnings per day, this month included (through today), for the all-sources revenue view; the months are
+    # the same days added up. Best effort: a failure here leaves the 7-day figures intact.
     monthly: dict[str, float] = {}
+    daily: dict[str, float] = {}
     try:
         today = dt.datetime.now(dt.timezone.utc).date()
         y, m = today.year, today.month - 5
@@ -1807,7 +1810,7 @@ def fetch_admob(app_key: str) -> dict | None:
         month_body = json.dumps({"reportSpec": {
             "dateRange": {"startDate": {"year": first.year, "month": first.month, "day": 1},
                           "endDate": {"year": today.year, "month": today.month, "day": today.day}},
-            "dimensions": ["MONTH"], "metrics": ["ESTIMATED_EARNINGS"],
+            "dimensions": ["DATE"], "metrics": ["ESTIMATED_EARNINGS"],
             "dimensionFilters": [{"dimension": "APP", "matchesAny": {"values": [app["appId"]]}}]}}).encode()
         month_req = urllib.request.Request(
             f"https://admob.googleapis.com/v1/accounts/{app['publisherId']}/networkReport:generate",
@@ -1818,12 +1821,15 @@ def fetch_admob(app_key: str) -> dict | None:
                 r = item.get("row")
                 if not r:
                     continue
-                ym = str((r.get("dimensionValues") or {}).get("MONTH", {}).get("value", ""))
-                if len(ym) == 6 and ym.isdigit():
+                ymd = str((r.get("dimensionValues") or {}).get("DATE", {}).get("value", ""))
+                if len(ymd) == 8 and ymd.isdigit():
                     micros = int((r.get("metricValues") or {}).get("ESTIMATED_EARNINGS", {}).get("microsValue", 0) or 0)
-                    monthly[f"{ym[:4]}-{ym[4:]}"] = round(micros / 1_000_000, 4)
+                    daily[f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}"] = micros / 1_000_000
+        for day, usd in daily.items():
+            monthly[day[:7]] = monthly.get(day[:7], 0.0) + usd
+        monthly = {m: round(v, 4) for m, v in monthly.items()}
     except Exception:  # noqa: BLE001
-        monthly = {}
+        monthly, daily = {}, {}
 
     earnings_micros = impressions = clicks = matched = 0
     for item in rows:
@@ -1846,6 +1852,7 @@ def fetch_admob(app_key: str) -> dict | None:
         "clicks": clicks,
         "matchedRequests": matched,
         "monthly": monthly,
+        "daily": {d: round(v, 6) for d, v in sorted(daily.items()) if v},
         "fetchedAt": dt.datetime.now(dt.timezone.utc).isoformat(),
     }
 
@@ -6361,9 +6368,9 @@ def tiktok_rewards_by_month(months: list[str], path: Path | None = None, api_pat
 
 
 def admob_revenue_by_month(admob: dict | None, months: list[str]) -> dict[str, float]:
-    """AdMob's estimated earnings by month, from the monthly report stored with the 7-day one."""
-    monthly = (((admob or {}).get("globepin") or {}).get("monthly")) or {}
-    return {m: float(monthly.get(m, 0.0) or 0.0) for m in months}
+    """AdMob's estimated earnings by month, every app that shows ads added up."""
+    apps = [((admob or {}).get(k) or {}).get("monthly") or {} for k in ADMOB_APPS]
+    return {m: sum(float(a.get(m, 0.0) or 0.0) for a in apps) for m in months}
 
 
 def extension_revenue_by_month(rows: list[dict], months: list[str]) -> dict[str, float]:
@@ -6603,24 +6610,41 @@ def tiktok_month_note(rows: list[dict], path: Path | None = None) -> str:
 
 
 def admob_month_rows(admob: dict | None, today: dt.date | None = None) -> list[dict]:
-    """AdMob only gives us monthly earnings (fetch_admob stores {YYYY-MM: dollars} next to the 7-day report, whose own
-    days are not kept), so each month with earnings is one estimate row, dated its last day with data: the month's
-    end, or today for the month still running."""
+    """AdMob's estimated earnings as sales rows, one app at a time, so the money sits with the app that showed the ad.
+
+    With daily earnings stored, each day gets the cents by which the month's running total grew: most days earn a
+    fraction of a cent, so rounding every day alone would lose the money, while these add up to the rounded month.
+    A reading from before daily figures were stored (2026-12-24) is one row per month, dated its last day with data."""
     today = today or dt.datetime.now(dt.timezone.utc).date()
     out = []
-    monthly = (((admob or {}).get("globepin") or {}).get("monthly")) or {}
-    for ym, usd in sorted(monthly.items()):
-        try:
-            first = dt.date.fromisoformat(ym + "-01")
-            cents = _cents(usd)
-        except ValueError:
-            continue
-        if cents <= 0 or first > today:
-            continue
-        end = (first.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
-        out.append({"date": min(end, today).isoformat(), "source": SRC_ADS, "detail": "GlobePin (AdMob)",
-                    "item": f"AdMob estimate, month total for {first.strftime('%B %Y')}", "gross": None,
-                    "net": cents, "estimate": True, "monthTotal": True})
+    for key, app in ADMOB_APPS.items():
+        rec = (admob or {}).get(key) or {}
+        base = {"source": SRC_ADS, "detail": app["label"], "gross": None, "estimate": True}
+        by_month: dict[str, list[tuple[str, float]]] = {}
+        for day, usd in sorted((rec.get("daily") or {}).items()):
+            if day <= today.isoformat():
+                by_month.setdefault(day[:7], []).append((day, float(usd or 0)))
+        for days in by_month.values():
+            run, booked = 0.0, 0
+            for day, usd in days:
+                run += usd
+                cents = _cents(run) - booked
+                if cents:
+                    booked += cents
+                    out.append({**base, "date": day, "item": "Ads (AdMob estimate)", "net": cents, "adDay": True})
+        for ym, usd in sorted((rec.get("monthly") or {}).items()):
+            if ym in by_month:
+                continue
+            try:
+                first = dt.date.fromisoformat(ym + "-01")
+                cents = _cents(usd)
+            except ValueError:
+                continue
+            if cents <= 0 or first > today:
+                continue
+            end = (first.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - dt.timedelta(days=1)
+            out.append({**base, "date": min(end, today).isoformat(), "net": cents, "monthTotal": True,
+                        "item": f"AdMob estimate, month total for {first.strftime('%B %Y')}"})
     return out
 
 
@@ -6791,7 +6815,8 @@ def archive_revenue_daily(history: dict, rows: list[dict]) -> dict:
 
     A row marked monthTotal (AdMob, admob_month_rows) is the whole month to date, dated the day of the run while the
     month is running. It replaces that source on every other day of its month, so the month is counted once; kept on
-    each day, October 2026's $1.36 added up to $7.73."""
+    each day, October 2026's $1.36 added up to $7.73. Daily ad rows (adDay) replace their month the same way, so a
+    total archived before daily figures existed does not stay beside its own days."""
     fresh: dict[str, dict[str, dict[str, int]]] = {}
     for r in rows:
         if not re.match(r"^\d{4}-\d\d-\d\d$", r.get("date") or ""):
@@ -6802,9 +6827,9 @@ def archive_revenue_daily(history: dict, rows: list[dict]) -> dict:
     for day, by_src in fresh.items():
         archive.setdefault(day, {}).update(by_src)
     for r in rows:
-        if not r.get("monthTotal") or r.get("date") not in archive:
+        if not (r.get("monthTotal") or r.get("adDay")) or r.get("date") not in archive:
             continue
-        for day in [d for d in archive if d[:7] == r["date"][:7] and d != r["date"]]:
+        for day in [d for d in archive if d[:7] == r["date"][:7] and r["source"] not in fresh.get(d, {})]:
             archive[day].pop(r["source"], None)
             if not archive[day]:
                 del archive[day]
@@ -7023,14 +7048,19 @@ def revenue_chart_data(archive: dict | None, today: dt.date | None = None) -> di
     forecast: dict = {}
     try:
         complete = slice(max(0, n - 1 - FC_WINDOW), n - 1)       # today is still running: leave it out of the fit
-        # AdMob arrives as one month-to-date total on one day (admob_month_rows); for the fit, spread each total
-        # evenly over its month's days up to that day, so it is neither a one-day spike nor (running month, dated
-        # today) left out entirely. The bars still draw the archive as stored.
+        # A month of AdMob stored as one total on one day (readings before daily figures, admob_month_rows) is spread
+        # evenly over its month's days up to that day for the fit, so it is neither a one-day spike nor left out.
+        # Months stored day by day are used as they are. The bars still draw the archive as stored.
         fit_e = {k: list(v["e"]) for k, v in srcs.items()}
         if SRC_ADS in fit_e:
             spread = [0.0] * n
+            per_month: dict[str, int] = {}
             for i, c in enumerate(srcs[SRC_ADS]["e"]):
-                if c:
+                per_month[days[i][:7]] = per_month.get(days[i][:7], 0) + bool(c)
+            for i, c in enumerate(srcs[SRC_ADS]["e"]):
+                if c and per_month[days[i][:7]] > 1:
+                    spread[i] += c
+                elif c:
                     j0 = max(0, i - (dt.date.fromisoformat(days[i]).day - 1))
                     for j in range(j0, i + 1):
                         spread[j] += c / (i + 1 - j0)
@@ -8724,19 +8754,26 @@ def main() -> int:
                       f"{sm['allTime']['downloads']} since launch, {sm['allTime']['proUnits']} paid Pro"
                       f"{' (' + str(app['fetchedDays']) + ' day(s) fetched)' if app.get('fetchedDays') else ''}")
 
-        # AdMob (GlobePin in-app ad earnings): no auth setup means no card,
+        # AdMob (in-app ad earnings, one reading per app): no auth setup means no card,
         # same degrade-quietly contract as everything else here.
-        try:
-            admob = fetch_admob("globepin")
-        except Exception as exc:  # noqa: BLE001 — never let this sink the run
-            print(f"  ! admob unavailable: {str(exc)[:100]}", file=sys.stderr)
-            admob = None
-        if admob:
-            history.setdefault("admob", {})["globepin"] = admob
+        for ad_key, ad_app in ADMOB_APPS.items():
+            try:
+                admob = fetch_admob(ad_key)
+            except Exception as exc:  # noqa: BLE001 — never let this sink the run
+                print(f"  ! admob unavailable ({ad_app['label']}): {str(exc)[:100]}", file=sys.stderr)
+                admob = None
+            if not admob:
+                continue
+            store = history.setdefault("admob", {})
             if admob.get("error"):
-                print(f"  ! AdMob (GlobePin): {admob['error']}", file=sys.stderr)
+                # Keep the last good earnings beside the error: dropping them would take booked money out of the totals.
+                store[ad_key] = {**(store.get(ad_key) or {}), "error": admob["error"]}
+                print(f"  ! AdMob ({ad_app['label']}): {admob['error']}", file=sys.stderr)
             else:
-                print(f"  ok AdMob (GlobePin): ${admob['earnings']:.2f} earned in {admob['days']}d, "
+                if not admob.get("daily") and (store.get(ad_key) or {}).get("daily"):   # the per-day report alone failed
+                    admob = {**admob, "daily": store[ad_key]["daily"], "monthly": store[ad_key].get("monthly") or {}}
+                store[ad_key] = admob
+                print(f"  ok AdMob ({ad_app['label']}): ${admob['earnings']:.2f} earned in {admob['days']}d, "
                       f"{admob['impressions']:,} impressions")
 
         # Costs for the profit view: Modal compute per app, and the Claude API
