@@ -14,6 +14,6 @@ def test_document_images_take_system_updates():
     app, mcp = (BACKEND / "app.py").read_text(), (BACKEND / "compile_mcp_app.py").read_text()
     assert _block(app) == _block(mcp)
     assert "apt-get upgrade -y" in _block(app)
-    # Every image that installs document tools or a JRE is patched right after it.
+    # Every image that installs document tools or a JRE is patched, after its Python packages.
     assert app.count(".run_commands(SYSTEM_PATCH)") == 2
     assert mcp.count(".run_commands(SYSTEM_PATCH)") == 1

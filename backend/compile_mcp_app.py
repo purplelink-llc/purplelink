@@ -21,6 +21,7 @@ app = modal.App("purplelink-latex-mcp")
 
 # Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
 # apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+# It goes after pip_install: a layer placed before it would reinstall the Python packages, and loose pins would move.
 SYSTEM_PATCH_DATE = "2026-12-24"
 SYSTEM_PATCH = (
     f"echo system packages as of {SYSTEM_PATCH_DATE}"
