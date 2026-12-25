@@ -309,7 +309,7 @@
       "shown": "Under $600",
       "kind": "page_contains",
       "url": "https://arxiv.org/abs/2603.12120",
-      "expect": "600",
+      "expect": "under $600",
       "checked": "2026-12-25"
     },
     {
