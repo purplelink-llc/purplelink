@@ -26,6 +26,14 @@ STATE="${RF_DAILY_STATE:-$HOME/.purplelink/rubblefront-daily}"
 OUT="$STATE/$DAY"
 [ -f "$STATE/PAUSE" ] && { echo "paused: $STATE/PAUSE"; exit 0; }
 
+# Dev log days (Tuesday, Saturday): post the next finished episode from the shelf (shelf.py) in the same slot.
+# No episode, or not a dev log day: carry on with the battle clip.
+if python3 "$HERE/shelf.py" take --day "$DAY" --out "$OUT"; then
+  [ -n "${RF_NO_POST:-}" ] && { echo "RF_NO_POST set: post step skipped"; exit 0; }
+  python3 "$HERE/post_daily.py" "$OUT" $DRY
+  exit 0
+fi
+
 # Own detached worktree at origin/main: the main checkout has no Godot import cache, so its
 # class_name scripts do not resolve. Refresh and re-import (seconds when cached) before each capture.
 export RF_WORKTREE="${RF_WORKTREE:-/Volumes/Extreme SSD/_worktrees/RubbleFront/daily-capture}"
