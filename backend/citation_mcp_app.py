@@ -22,6 +22,7 @@ image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(
         "mcp==1.30.0",
+        "starlette==1.11.0",   # mcp leaves it open; same pin as app.py
         "httpx==0.27.2",
         "bibtexparser==1.4.4",
     )
