@@ -1210,6 +1210,13 @@
   status = 200
   force = true
 
+# The Self-Running Garden, a free book on the unlisted page /garden/. garden-download streams the files from Blobs.
+[[redirects]]
+  from = "/garden/files/*"
+  to = "/.netlify/functions/garden-download?file=:splat"
+  status = 200
+  force = true
+
 # Public image host for the social poster (Threads fetches images from a public URL). Read-only, served from the
 # dedicated social-media Blobs store by social-media.mjs; only <40 hex>.png|jpg|jpeg keys resolve.
 [[redirects]]

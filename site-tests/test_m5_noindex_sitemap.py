@@ -3,7 +3,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from common import SITE, ORIGIN, read_site, has_noindex, sitemap_locs, sitemap_paths
 
-HIDDEN = ["/binnacle/", "/binnacle/terms/"]
+HIDDEN = ["/binnacle/", "/binnacle/terms/", "/garden/"]
 
 
 class HiddenPages(unittest.TestCase):
