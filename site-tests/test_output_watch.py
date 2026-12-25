@@ -103,6 +103,24 @@ class OutputWatch(unittest.TestCase):
         rows = ow.run_checks({"checks": [YT]}, NOW, fetch=fetch)
         self.assertEqual(rows[0]["status"], "ok")
 
+    def test_file_age(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "state.json"
+            c = {"key": "local:x", "kind": "file_age", "path": str(p), "label": "X", "max_hours": 2}
+            self.assertEqual(ow.run_checks({"checks": [c]}, NOW)[0]["status"], "stale")  # missing
+            p.write_text("{}")
+            import os
+            for hours, want in ((1, "ok"), (3, "stale")):
+                t = NOW.timestamp() - hours * 3600
+                os.utime(p, (t, t))
+                self.assertEqual(ow.run_checks({"checks": [c]}, NOW)[0]["status"], want)
+
+    def test_registry_watches_every_daily_video_channel(self):
+        # Lift While You Lose missed four days in December 2026 and nothing noticed: it was not in the registry.
+        reg = json.loads((ROOT / "scripts" / "output-watch-registry.json").read_text())
+        keys = {c["key"] for c in reg["checks"]}
+        self.assertLessEqual({"yt:liftwhileyoulose", "yt:longdiagonal", "local:storage-check"}, keys)
+
     def test_registry_does_not_track_aita(self):
         # AITA was killed (2026-12-17); the live registry dropped it, so the repo copy must not bring it back.
         reg = (ROOT / "scripts" / "output-watch-registry.json").read_text().lower()
