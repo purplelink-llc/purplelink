@@ -469,6 +469,28 @@ def test_funnel_step_survives_every_block_failing_and_stays_json_safe(monkeypatc
     assert isinstance(fh["lines"], list)
 
 
+def test_the_order_check_and_probe_run_before_the_heavy_event_read(monkeypatch):
+    # 2026-12-23 and 2026-12-25: the event read ended in a connection reset and the next calls were refused
+    ran = []
+
+    def fake(name):
+        def run(*a, **k):
+            ran.append(name)
+            if name != "events" and "events" in ran:
+                raise OSError("connection refused")
+            if name == "events":
+                raise OSError("connection reset")
+            return {"status": "ok"}
+        return run
+
+    monkeypatch.setattr(td, "update_consent_split", fake("events"))
+    monkeypatch.setattr(td, "run_reconciliation", fake("orders"))
+    monkeypatch.setattr(td, "run_synthetic_probe", fake("probe"))
+    fh = td.funnel_step({}, {td.SALES_TOKEN_ENV: "tok"}, D(2026, 12, 25), post_ok=False)
+    assert ran == ["orders", "probe", "events"]
+    assert fh["reconcile"]["status"] == fh["probe"]["status"] == "ok" and fh["consentSplitRead"]["status"] == "error"
+
+
 def test_funnel_step_before_the_site_is_live_says_not_live_yet_and_does_not_fail(monkeypatch):
     # the site as deployed today: order-ledger and heartbeat do not exist (404); /track answers a GET with 405
     monkeypatch.setattr(td, "_http_raw", lambda m, u, *a, **k: (405, b"") if "/track" in u else (404, b""))
