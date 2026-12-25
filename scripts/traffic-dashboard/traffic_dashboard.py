@@ -6045,9 +6045,8 @@ def print_profit(p: dict | None, ch: dict | None, tax: dict | None = None) -> No
 # Try the sibling-relative path first (correct when run from the repo), then
 # fall back to the canonical absolute repo path (correct when run from the
 # local cache with the SSD mounted). If neither exists -- SSD truly
-# unmounted -- _load_photo_dashboard_module's caller already degrades to
-# $0 for photo revenue that day, the same honest fallback every other
-# source here already has for its own outages.
+# unmounted -- _load_photo_data prints a warning and photo revenue falls
+# back to the per-sale ledgers that day.
 _PHOTO_DASHBOARD_CANDIDATES = [
     Path(__file__).resolve().parent.parent / "photo-dashboard.py",
     Path("/Volumes/Extreme SSD/Purplelink LLC/scripts/photo-dashboard.py"),
@@ -6067,7 +6066,36 @@ def _load_photo_dashboard_module():
     spec = importlib.util.spec_from_file_location("photo_dashboard", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    # Code comes from this checkout, data may not: photo-licensing-workspace is git-ignored, so a worktree (the daily
+    # update runs from jobs-ro) has none and photo revenue vanished from the page (2026-12-24). Read the shared
+    # checkout's data then. All paths move together: platform_money_asof also reads FAA_LEDGER.
+    if not module.SNAPSHOTS.exists():
+        for name in ("SNAPSHOTS", "FAA_LEDGER", "PAGE", "SUMMARY"):
+            setattr(module, name, PHOTO_AN / getattr(module, name).name)
+        module.AN = PHOTO_AN
     return module
+
+
+_photo_warned = False
+
+
+def _load_photo_data():
+    """(photo-dashboard module, its snapshots by date), or None when the snapshots cannot be read. None prints one
+    warning per run, because every caller carries on with a smaller photo figure."""
+    global _photo_warned
+    try:
+        pd = _load_photo_dashboard_module()
+        data = pd.load()   # sys.exit()s when there is no snapshots.csv
+        if data:
+            return pd, data
+        why = "snapshots.csv has no rows"
+    except (Exception, SystemExit) as exc:  # noqa: BLE001 - the rest of the page must still render
+        why = str(exc) or type(exc).__name__
+    if not _photo_warned:
+        _photo_warned = True
+        print(f"  ! photo balances unavailable, so photo revenue counts only the per-sale ledgers and may read low: "
+              f"{why[:300]}", file=sys.stderr)
+    return None
 
 
 def recent_months(n: int, today: dt.date | None = None) -> list[str]:
@@ -6147,18 +6175,10 @@ def photo_revenue_by_month(months: list[str], market_rows: list[dict] | None = N
     etsy_orders = [(dt.date.fromtimestamp(r["ts"]).isoformat(), r["gross"]) for r in (market_rows or [])
                    if r.get("market") == "etsy"]
     ledger_only = {m: round(sum(v.get(m, 0.0) for v in ledgers.values()), 2) for m in months}
-    try:
-        pd = _load_photo_dashboard_module()
-    except Exception as exc:
-        print(f"  ! photo revenue unavailable: {str(exc)[:100]}", file=sys.stderr)
+    loaded = _load_photo_data()
+    if loaded is None:
         return ledger_only
-    try:
-        data = pd.load()
-    except SystemExit:
-        # pd.load() itself sys.exit()s if snapshots.csv doesn't exist yet --
-        # a real, expected state (photo tracking not set up at all), not an
-        # error worth a stack trace.
-        return ledger_only
+    pd, data = loaded
     dates = sorted(data)
 
     def balances_asof(asof: str) -> dict[str, float]:
@@ -6707,9 +6727,11 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
     a per-sale ledger in `listed` are skipped, except that statements from STATEMENT_ROWS_FROM on count for whatever the
     ledger does not already itemise. The monthly photo figure instead takes the net balance change over the
     month, so across a month with a payout these rows can add up to more than it; they never add up to less."""
+    loaded = _load_photo_data()
+    if loaded is None:
+        return []
     try:
-        pd = _load_photo_dashboard_module()
-        data = pd.load()
+        pd, data = loaded
         dates = sorted(data)
         out: list[dict] = []
         prev: dict[str, float] = {}
@@ -6754,7 +6776,8 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
                                 "item": "balance rose (sale not itemised by the platform)", "gross": None,
                                 "net": rise})
         return out
-    except (Exception, SystemExit):  # noqa: BLE001 - photo tracking may be absent; the rest of the list must still render
+    except Exception as exc:  # noqa: BLE001 - the rest of the list must still render
+        print(f"  ! photo balance rises left out of the sales list: {type(exc).__name__}: {str(exc)[:100]}", file=sys.stderr)
         return []
 
 
@@ -7116,12 +7139,14 @@ def daily_revenue_block(archive: dict | None, today: dt.date | None = None) -> s
 def photo_totals_only_note(listed: list[dict]) -> str:
     """Platforms that report a sales count and balance but no per-sale rows. Their balance rises are listed
     as photo rows (photo_balance_rows), so this names them and says how many sales the platform counts."""
+    loaded = _load_photo_data()
+    if loaded is None:
+        return ""
     try:
-        pd = _load_photo_dashboard_module()
-        data = pd.load()
+        pd, data = loaded
         dates = sorted(data)
         _t, _s, money_rows = pd.platform_money_asof(data, dates, dates[-1])
-    except (Exception, SystemExit):  # noqa: BLE001 - this note is a convenience; pd.load() exits when photo tracking has no snapshots yet
+    except Exception:  # noqa: BLE001 - this note is a convenience
         return ""
     ledger_labels = [r for r in listed if r["source"] == "Photo licensing" and not r["item"].startswith("balance rose")]
     bits = []

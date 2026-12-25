@@ -6,11 +6,17 @@ test_marketplaces wrote its invented orders into the real marketplaces.json (202
 """
 import os
 import tempfile
+from pathlib import Path
 
 os.environ.setdefault("PURPLELINK_TRAFFIC_DIR", tempfile.mkdtemp(prefix="traffic-test-"))
 
 
 import pytest  # noqa: E402
+
+import traffic_dashboard  # noqa: E402
+
+# The photo data falls back to the shared checkout by absolute path; tests must never read the real sales there.
+traffic_dashboard.PHOTO_AN = Path(tempfile.mkdtemp(prefix="photo-test-"))
 
 
 @pytest.fixture(autouse=True)
