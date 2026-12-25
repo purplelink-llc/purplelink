@@ -199,6 +199,105 @@
     return { title: title, authors: authors, year: year, container: container };
   }
 
-  return { findIds: findIds, trimDoi: trimDoi, joinBroken: joinBroken, isbnOk: isbnOk, arxivFromDoi: arxivFromDoi,
+  /* A BibTeX entry from the record the page already has. Text fields are escaped for LaTeX and keep their accents;
+     doi, url and eprint are written as they are. */
+  var TEX = { "\\": "\\textbackslash{}", "{": "\\textbraceleft{}", "}": "\\textbraceright{}", "~": "\\textasciitilde{}",
+    "^": "\\textasciicircum{}", "&": "\\&", "%": "\\%", "$": "\\$", "#": "\\#", "_": "\\_" };
+  function tex(s) {
+    return String(s == null ? "" : s).replace(/\s+/g, " ").trim().replace(/[\\{}~^&%$#_]/g, function (c) { return TEX[c]; });
+  }
+
+  /* Many styles lower-case titles. Braces keep a word that has a digit or a capital after its first letter (DNA, mRNA,
+     p53), the words MLA and Chicago title-casing also leaves alone, and a lone capital ("vitamin C"). A group that
+     opens with a backslash is read by BibTeX as one accented letter and re-cased, so it gets a second pair. */
+  function texTitle(s) {
+    var words = String(s || "").replace(/\s+/g, " ").trim().split(" ");
+    return words.map(function (w, i) {
+      var m = /^([("'\u201c\u2018\[]*)([\s\S]*?)([.,:;!?)"'\u201d\u2019\]]*)$/.exec(w), core = m[2];
+      var starts = i === 0 || /[:.?!]$/.test(words[i - 1]);
+      var keep = /\d/.test(core) || /^[\s\S]+\p{Lu}/u.test(core) || (/^\p{Lu}$/u.test(core) && !(core === "A" && starts));
+      if (!keep) return tex(w);
+      // A bracket split from its partner ("p(x)") stays inside the braces with the rest of the word.
+      var lead = m[1], tail = m[3];
+      if ((core.match(/\(/g) || []).length !== (core.match(/\)/g) || []).length) { core += tail; tail = ""; }
+      var t = tex(core);
+      return tex(lead) + (t.charAt(0) === "\\" ? "{{" + t + "}}" : "{" + t + "}") + tex(tail);
+    }).join(" ");
+  }
+
+  // "Family, Given" or "Family, Jr., Given". A name with no given part is an organization or a single name: braces
+  // keep BibTeX from splitting or abbreviating it.
+  function texName(a) {
+    var fam = tex(a.family), giv = tex(a.given), suf = tex(a.suffix);
+    if (!giv) return fam ? "{" + fam + "}" + (suf ? ", " + suf + ", {}" : "") : "";
+    if (/,| and /i.test(fam)) fam = "{" + fam + "}";
+    return fam + ", " + (suf ? suf + ", " : "") + giv;
+  }
+  function texNames(list) { return (list || []).map(texName).filter(Boolean).join(" and "); }
+
+  // Letters that NFD leaves whole.
+  var PLAIN = { "\u00f8": "o", "\u00d8": "O", "\u00df": "ss", "\u1e9e": "SS", "\u0142": "l", "\u0141": "L", "\u00e6": "ae", "\u00c6": "AE",
+    "\u0153": "oe", "\u0152": "OE", "\u0111": "d", "\u0110": "D", "\u00f0": "d", "\u00d0": "D", "\u00fe": "th", "\u00de": "Th",
+    "\u0131": "i", "\u0127": "h", "\u0126": "H" };
+  function bibKey(d) {
+    var first = (d.authors || []).filter(function (a) { return a.family || a.given; })[0];
+    var name = first ? String(first.family || first.given) : "";
+    name = name.replace(/[^\x00-\x7f]/g, function (c) { return PLAIN[c] || c; }).normalize("NFD")
+      .replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+    // A name with no Latin letters (Chinese, Cyrillic) leaves nothing, so it is keyed like a missing author.
+    return (name || "anon") + String(d.year || "").replace(/\D/g, "");
+  }
+
+  function bibType(d) {
+    if (d.arxivId) return "misc";
+    var t = d.crType;
+    if (t) {
+      if (t === "journal-article") return "article";
+      if (t === "proceedings-article") return "inproceedings";
+      if (/^(book-chapter|book-section|book-part)$/.test(t)) return "incollection";
+      if (/^(book|monograph|edited-book)$/.test(t)) return "book";
+      return "misc";
+    }
+    // No Crossref type: an Open Library book, or the typed form.
+    if (d.type === "book") return "book";
+    return d.type === "article" && d.container ? "article" : "misc";
+  }
+
+  function bibtex(d) {
+    var type = bibType(d), fields = [];
+    var add = function (name, value) { if (value) fields.push("  " + name + " = {" + value + "}"); };
+    var pages = tex(String(d.pages || d.articleNumber || "").replace(/\s*[-\u2013\u2014]+\s*/g, "--"));
+    var authors = texNames(d.authors);
+    add("author", authors);
+    if (type === "incollection" || (type === "book" && !authors)) add("editor", texNames(d.editors));
+    add("title", texTitle(d.title));
+    if (type === "article") {
+      add("journal", tex(d.container));
+      add("volume", tex(d.volume));
+      add("number", tex(d.issue));
+      add("pages", pages);
+    } else if (type === "inproceedings" || type === "incollection") {
+      add("booktitle", tex(d.container));
+      add("volume", tex(d.volume));
+      add("pages", pages);
+      add("publisher", tex(d.publisher));
+    } else if (type === "book") {
+      add("publisher", tex(d.publisher));
+      add("volume", tex(d.volume));
+    } else if (!d.arxivId) {
+      add("howpublished", tex(d.container || d.publisher));
+    }
+    add("year", tex(d.year));
+    if (d.arxivId) {
+      add("eprint", d.arxivId);
+      add("archivePrefix", "arXiv");
+    }
+    add("doi", d.doi);
+    // A doi.org link repeats the doi field.
+    if (d.url && (d.arxivId || !d.doi || !/^https?:\/\/(dx\.)?doi\.org\//i.test(d.url))) add("url", String(d.url).replace(/\s/g, "%20").replace(/\{/g, "%7B").replace(/\}/g, "%7D"));
+    return "@" + type + "{" + bibKey(d) + ",\n" + fields.join(",\n") + "\n}";
+  }
+
+  return { bibtex: bibtex, bibKey: bibKey, findIds: findIds, trimDoi: trimDoi, joinBroken: joinBroken, isbnOk: isbnOk, arxivFromDoi: arxivFromDoi,
     fromMetadata: fromMetadata, splitAuthors: splitAuthors, pdfYear: pdfYear, usableTitle: usableTitle, xmpField: xmpField };
 });

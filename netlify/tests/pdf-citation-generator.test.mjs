@@ -252,3 +252,96 @@ test("names with a suffix (Jr., III) are not read as family, given, and each sty
     assert.match(C.formatAPA({ ...d, authors: [{ family: "World Health Organization", given: "" }] }), /^World Health Organization\. \(1964\)/);
   } finally { globalThis.fetch = realFetch; }
 });
+
+// ---------- BibTeX ----------
+
+const REC = { type: "article", authors: [{ family: "Müller", given: "Jörg" }, { family: "Smith", given: "John", suffix: "Jr." }],
+  title: "The role of DNA & mRNA in p53_binding: 100% of $5 #tags", container: "Journal of R&D", volume: "5", issue: "2",
+  pages: "10-19", year: "2020", doi: "10.1000/a_b%c#d", url: "https://doi.org/10.1000/a_b%c#d", publisher: "ACME", crType: "journal-article" };
+
+test("BibTeX: a journal article, with text escaped, doi left as it is and capitals braced", () => {
+  assert.equal(PC.bibtex(REC), [
+    "@article{muller2020,",
+    "  author = {Müller, Jörg and Smith, Jr., John},",
+    "  title = {The role of {DNA} \\& {mRNA} in {p53\\_binding}: {100\\%} of {{\\$5}} \\#tags},",
+    "  journal = {Journal of R\\&D},",
+    "  volume = {5},",
+    "  number = {2},",
+    "  pages = {10--19},",
+    "  year = {2020},",
+    "  doi = {10.1000/a_b%c#d}",
+    "}",
+  ].join("\n"));
+});
+
+test("BibTeX: Crossref's work type picks the entry type and its fields", () => {
+  const type = (crType, t = "article") => PC.bibtex({ ...REC, crType, type: t }).match(/^@(\w+)/)[1];
+  for (const t of ["book-chapter", "book-section", "book-part"]) assert.equal(type(t), "incollection", t);
+  for (const t of ["book", "monograph", "edited-book"]) assert.equal(type(t), "book", t);
+  for (const t of ["posted-content", "report", "dissertation", "dataset", "reference-entry"]) assert.equal(type(t), "misc", t);
+  const paper = PC.bibtex({ ...REC, crType: "proceedings-article" });
+  assert.match(paper, /^@inproceedings\{/);
+  assert.match(paper, /booktitle = \{Journal of R\\&D\}/);
+  assert.doesNotMatch(paper, /journal =/);
+  const chapter = PC.bibtex({ ...REC, crType: "book-chapter", editors: [{ family: "Tubaro", given: "Marco" }] });
+  assert.match(chapter, /editor = \{Tubaro, Marco\}/);
+  assert.match(chapter, /publisher = \{ACME\}/);
+});
+
+test("BibTeX: arXiv is @misc with eprint, archivePrefix and url", () => {
+  const out = PC.bibtex({ type: "article", authors: [{ family: "Vaswani", given: "Ashish" }], title: "Attention Is All You Need",
+    container: "arXiv preprint arXiv:1706.03762v7", year: "2017", doi: "", url: "https://arxiv.org/abs/1706.03762v7", arxivId: "1706.03762" });
+  assert.match(out, /^@misc\{vaswani2017,/);
+  assert.match(out, /eprint = \{1706\.03762\},\n  archivePrefix = \{arXiv\},\n  url = \{https:\/\/arxiv\.org\/abs\/1706\.03762v7\}/);
+  assert.doesNotMatch(out, /howpublished|journal|doi =/);
+});
+
+test("BibTeX: the typed form has no Crossref type, and writes the one publisher-or-journal field once", () => {
+  const typed = { authors: [], title: "Notes", container: "Acme", publisher: "Acme", volume: "", issue: "", pages: "", year: "", doi: "", url: "" };
+  assert.equal(PC.bibtex({ ...typed, type: "article" }), "@article{anon,\n  title = {Notes},\n  journal = {Acme}\n}");
+  assert.equal(PC.bibtex({ ...typed, type: "book" }), "@book{anon,\n  title = {Notes},\n  publisher = {Acme}\n}");
+  assert.equal(PC.bibtex({ ...typed, type: "website", url: "https://example.org/a_b" }),
+    "@misc{anon,\n  title = {Notes},\n  howpublished = {Acme},\n  url = {https://example.org/a_b}\n}");
+  assert.match(PC.bibtex({ ...typed, type: "article", container: "", publisher: "" }), /^@misc\{/);
+});
+
+test("BibTeX: keys transliterate accents and letters NFD leaves whole; corporate authors are braced", () => {
+  const key = (family, year = "2001") => PC.bibKey({ authors: [{ family, given: "A" }], year });
+  assert.equal(key("Sørensen"), "sorensen2001");
+  assert.equal(key("Weiß"), "weiss2001");
+  assert.equal(key("Łukasiewicz"), "lukasiewicz2001");
+  assert.equal(key("Van der Æsir-O'Neil"), "vanderaesironeil2001");
+  assert.equal(key("Müller", ""), "muller");
+  assert.equal(key("王"), "anon2001");
+  assert.equal(PC.bibKey({ authors: [], year: "2001" }), "anon2001");
+  const out = PC.bibtex({ type: "article", authors: [{ family: "Food and Drug Administration", given: "" }], title: "X", year: "2001" });
+  assert.match(out, /^@misc\{foodanddrugadministration2001,\n  author = \{\{Food and Drug Administration\}\},/);
+});
+
+test("BibTeX: braces and backslashes in a title cannot unbalance the entry", () => {
+  const out = PC.bibtex({ type: "article", authors: [], title: "Sets {a, b} and \\n ~ ^ {X", year: "1" });
+  assert.equal((out.match(/\{/g) || []).length, (out.match(/\}/g) || []).length);
+  assert.match(out, /\\textbraceleft\{\}a, b\\textbraceright\{\} and \\textbackslash\{\}n \\textasciitilde\{\} \\textasciicircum\{\}/);
+});
+
+test("BibTeX: the lookups carry Crossref's type and the bare arXiv ID", async () => {
+  const realFetch = globalThis.fetch, RealParser = globalThis.DOMParser;
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ message: { type: "proceedings-article", DOI: "10.1/a", title: ["A"] } }) });
+  try {
+    assert.equal((await C.fetchDOI("10.1/a")).crType, "proceedings-article");
+    const text = { id: "http://arxiv.org/abs/hep-th/9901001v3", title: "T", published: "1999-01-01" };
+    globalThis.fetch = async () => ({ ok: true, status: 200, text: async () => "" });
+    globalThis.DOMParser = class { parseFromString() {
+      const entry = { querySelector: (s) => (text[s] ? { textContent: text[s] } : null), querySelectorAll: () => [], getElementsByTagName: () => [] };
+      return { querySelector: () => entry };
+    } };
+    assert.equal((await C.fetchArxiv("hep-th/9901001v3")).arxivId, "hep-th/9901001");
+  } finally { globalThis.fetch = realFetch; globalThis.DOMParser = RealParser; }
+});
+
+test("page: the BibTeX card reuses the Copy button and builds from the record with no other request", () => {
+  const js = read(DIR + "pdf-citation.js");
+  assert.match(js, /el\("pre", "pc-bibtex", PC\.bibtex\(d\)\)/);
+  assert.match(js, /bib\.appendChild\(copyButton\(pre\)\)/);
+  assert.doesNotMatch(read(DIR + "pdf-citation-core.js"), /\bfetch\(|XMLHttpRequest|sendBeacon/);
+});
