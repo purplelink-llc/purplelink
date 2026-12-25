@@ -30,3 +30,11 @@ def test_every_web_image_pins_the_tested_starlette():
     tested = re.search(r"^starlette==(\S+)$", (BACKEND / "requirements-dev.txt").read_text(), re.M).group(1)
     for name in ("app.py", "citation_mcp_app.py", "compile_mcp_app.py"):
         assert re.findall(r'"starlette==([^"]+)"', (BACKEND / name).read_text()) == [tested], name
+
+
+def test_a_field_name_ending_in_a_backslash_keeps_the_filename_after_it():
+    from python_multipart.multipart import parse_options_header
+
+    value, params = parse_options_header(rb'form-data; name="a\\"; filename="paper.tex"')
+    assert value == b"form-data"
+    assert params[b"filename"] == b"paper.tex"
