@@ -25,8 +25,8 @@ image = (
         "httpx==0.27.2",
         "bibtexparser==1.4.4",
     )
-    # mcp leaves starlette open; same pin as app.py. Its own layer, so the packages above stay as they are.
-    .pip_install("starlette==1.11.2")
+    # mcp leaves these open; same pins as app.py. Its own layer, so the packages above stay as they are.
+    .pip_install("starlette==1.11.2", "python-multipart==0.0.35")
     .add_local_python_source("latextools")
 )
 
