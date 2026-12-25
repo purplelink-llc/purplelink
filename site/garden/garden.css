@@ -1,0 +1,25 @@
+/* The Self-Running Garden (/garden/): an unlisted download page. Uses the site tokens in /styles.css. */
+.gb { max-width: 1040px; margin: 0 auto; padding: clamp(20px, 4vw, 48px) var(--gutter, 20px) clamp(56px, 8vw, 104px); line-height: 1.6; }
+.gb-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
+.gb-hero h1 { margin: 0 0 8px; text-wrap: balance; }
+.gb-hero img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 18px 40px oklch(0% 0 0 / 0.22); }
+.gb-sub { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.35; margin: 0 0 18px; }
+.gb-actions { margin: 22px 0; }
+.gb-note { font-size: 0.94rem; color: var(--muted); margin: 0; }
+.gb section + section { margin-top: clamp(36px, 5vw, 60px); }
+.gb section + section > p, .gb-list { max-width: 44rem; }
+.gb section > p { margin: 0 0 12px; }
+.gb h2 { font-family: var(--font-display); font-weight: 500; font-size: 1.6rem; margin: 0 0 12px; }
+.gb-list { padding-left: 20px; margin: 0 0 24px; }
+.gb-list li { margin: 0 0 6px; }
+.gb-pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 2vw, 22px); margin: 0 0 24px; }
+.gb-pages img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; }
+.gb-warn { padding: 20px 24px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.gb table { border-collapse: collapse; width: 100%; max-width: 44rem; }
+.gb th, .gb td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 720px) {
+  .gb-hero { grid-template-columns: 1fr; }
+  .gb-hero img { max-width: 320px; margin: 0 auto; }
+  .gb-pages { grid-template-columns: 1fr 1fr; }
+  .gb-pages img:last-child { display: none; }
+}
