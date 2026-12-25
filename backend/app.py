@@ -77,7 +77,7 @@ image = (
         "pdfplumber==0.11.11",
         "pdf2image==1.17.1",
         "pillow>=13.0.0,<14",
-        "pypdf==6.21.4",   # PDF annotation rendering
+        "pypdf==7.4.2",   # PDF annotation rendering
     )
     # Append paranoid hardening to the texmf config via the Debian texmf.d
     # mechanism, then verify it took effect at build time (fail the build if not).
