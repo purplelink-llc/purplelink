@@ -18,6 +18,17 @@ import modal
 
 app = modal.App("purplelink-citation-mcp")
 
+# Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
+# apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+# It goes after pip_install: a layer placed before it would reinstall the Python packages, and loose pins would move.
+SYSTEM_PATCH_DATE = "2026-12-24"
+SYSTEM_PATCH = (
+    f"echo system packages as of {SYSTEM_PATCH_DATE}"
+    " && apt-get update -qq"
+    " && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold"
+    " && rm -rf /var/lib/apt/lists/*"
+)
+
 image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(
@@ -27,6 +38,7 @@ image = (
     )
     # mcp leaves these open; same pins as app.py. Its own layer, so the packages above stay as they are.
     .pip_install("starlette==1.11.2", "python-multipart==0.0.35")
+    .run_commands(SYSTEM_PATCH)
     .add_local_python_source("latextools")
 )
 

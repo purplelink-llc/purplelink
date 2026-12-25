@@ -35,6 +35,7 @@ web_image = (
     .pip_install("mcp==1.30.0")
     # mcp leaves these open; same pins as app.py. Its own layer, so the packages above stay as they are.
     .pip_install("starlette==1.11.2", "python-multipart==0.0.35")
+    .run_commands(SYSTEM_PATCH)
     .add_local_python_source("latextools")
 )
 
