@@ -111,13 +111,13 @@ def chunks(text: str, room: int = 76) -> list[str]:
     return out
 
 
-def label(img: Image.Image, text: str, x: int, fill, right: bool = False) -> None:
+def label(img: Image.Image, text: str, x: int, fill, right: bool = False, y: int = 150) -> None:
     d = ImageDraw.Draw(img)
     f = font("PlusJakartaSans-Bold.ttf", 40)
     w = d.textlength(text, font=f) + 48
     x0 = x - w if right else x
-    d.rounded_rectangle((x0, TOP + 150, x0 + w, TOP + 218), radius=16, fill=fill)
-    d.text((x0 + 24, TOP + 158), text, font=f, fill=BG)
+    d.rounded_rectangle((x0, TOP + y, x0 + w, TOP + y + 68), radius=16, fill=fill)
+    d.text((x0 + 24, TOP + y + 8), text, font=f, fill=BG)
 
 
 def main() -> int:
@@ -214,6 +214,7 @@ def main() -> int:
             n = lo + round((now - t0) * FPS / 2) % (hi - lo)      # half speed: the moment is about a second long
         img = base.copy()
         side = "after" if beat["view"] == "after" else "before"
+        tag_y = beat.get("tag_y", 150)      # lower the BEFORE/AFTER tag when it would cover the thing being shown
         img.paste(game(side, n, zoom), (0, TOP))
         if beat["view"] == "wipe":
             # hold the old picture briefly, then sweep the new one in from the left
@@ -223,11 +224,11 @@ def main() -> int:
                 img.paste(game("after", n, zoom).crop((0, 0, x, GAME_H)), (0, TOP))
                 ImageDraw.Draw(img).rectangle((x - 4, TOP, x + 4, TOP + GAME_H), fill=INK)
             if x > 230:
-                label(img, "AFTER", 32, accent)
+                label(img, "AFTER", 32, accent, y=tag_y)
             if x < W - 270:
-                label(img, "BEFORE", W - 32, MUTED, right=True)
+                label(img, "BEFORE", W - 32, MUTED, right=True, y=tag_y)
         else:
-            label(img, side.upper(), 32, accent if side == "after" else MUTED)
+            label(img, side.upper(), 32, accent if side == "after" else MUTED, y=tag_y)
         if i >= len(ep["beats"]):
             img.paste(cta_img, (0, 0), cta_img)
         else:
