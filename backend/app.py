@@ -64,7 +64,7 @@ image = (
         # Web stack pinned explicitly so the resolved starlette and multipart are known and scannable
         # (security baseline 2026-10-16: fastapi 0.115.2 forced starlette 0.40.0 with open advisories).
         "fastapi[standard]==0.143.3",
-        "starlette==1.11.0",
+        "starlette==1.11.2",
         "python-multipart==0.0.32",
         "anyio>=4.14.2",
         "idna>=3.15",
