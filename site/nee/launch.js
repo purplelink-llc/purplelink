@@ -17,9 +17,9 @@
 // and logs why to the console, so a half-filled launch cannot sell anything.
 window.NEE_LAUNCH = {
   live: true,
-  version: "1.0.1",
+  version: "1.0.2",
   sizeMb: "5",
-  released: "2026-12-21"
+  released: "2026-12-25"
 };
 
 (function () {

@@ -16,9 +16,9 @@
 // and logs why to the console, so a half-filled launch cannot sell anything.
 window.PANELY_LAUNCH = {
   live: true,
-  version: "1.2.1",
-  sizeMb: "4",
-  released: "2026-11-04"
+  version: "1.2.2",
+  sizeMb: "7",
+  released: "2026-12-25"
 };
 
 (function () {
