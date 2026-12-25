@@ -8420,12 +8420,14 @@ def funnel_step(history: dict, cfg: dict, today: dt.date | None = None, post_ok:
             fh[name] = {"status": "error", "detail": f"{type(exc).__name__}: {str(exc)[:80]}"}
             print(f"  ! funnel {name}: {type(exc).__name__}: {str(exc)[:80]}", file=sys.stderr)
 
-    block("consentSplitRead", lambda: {"status": "ok", "days": len(update_consent_split(history, today))})
+    # Small checks first (2026-12-25): the consent split reads every raw event of a day over 16 threads. On 2026-12-23 and
+    # 2026-12-25 that burst ended in a connection reset, and the paid-order check and probe right after it were refused.
     if token:
         block("reconcile", lambda: run_reconciliation(history, token, post_ok))
     else:
         fh["reconcile"] = {"status": "error", "detail": f"{SALES_TOKEN_ENV} not set"}
     block("probe", lambda: run_synthetic_probe(read_synthetic_secret(), post_ok))
+    block("consentSplitRead", lambda: {"status": "ok", "days": len(update_consent_split(history, today))})
     block("launchToDeliveryRun", lambda: {"status": "ok", "apps": len(update_launch_health(history, today))})
     fh["lines"] = funnel_observations(history)
     return fh
