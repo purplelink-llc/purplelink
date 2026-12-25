@@ -48,7 +48,7 @@ import { createHash } from "node:crypto";
 import { ownerToken, safeEqual } from "../lib/auth.mjs";
 import { readSignals, recentWeeks, isoWeek } from "../lib/signals.mjs";
 import { TOOL_SLUGS, COUNT_FIELDS, emptyCounts, readToolCounts } from "../lib/tool-counts.mjs";
-import { APP_SLUGS_ALL, readEventsV2, LATE_ARRIVAL_DAYS } from "../lib/app-events.mjs";
+import { APP_SLUGS_ALL, GLOBEPIN_EVENTS, readEventsV2, LATE_ARRIVAL_DAYS } from "../lib/app-events.mjs";
 import { STORE as BX_STORE, readBehaviour, reportPages, GRID_COLS, GRID_ROWS, TTFC_BUCKETS } from "../lib/behaviour.mjs";
 import { journeyReport } from "../lib/journeys.mjs";
 
@@ -147,7 +147,7 @@ export const isExtensionPage = (path) => EXTENSION_PAGE_RE.test(path || "");
 export const APP_EVENT_FIELDS = { app_first_launch: "appFirstLaunches", app_trial_screen: "appTrialScreen" };
 // Every app count, per app and event ("<app>:<event>", e.g. "modernpaper:app_first_launch"), in the appEvents count map
 // and per UTC day in appEventsByDay. appFirstLaunches and appTrialScreen above stay ModernTex-only, as they were.
-export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click", "app_active_day"];
+export const APP_COUNT_EVENTS = ["app_first_launch", "app_trial_end", "app_trial_screen", "app_locked", "app_buy_click", "app_active_day", ...GLOBEPIN_EVENTS];
 export const APP_COUNT_META_RE = /^([a-z-]{1,24}):[A-Za-z0-9.-]{1,24}$/;
 export const APP_SELFTEST_META = "moderntex:0.0.0";
 export const APP_LANDING_RE = /^\/moderntex\/(?:buy\/)?$/;
