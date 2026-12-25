@@ -22,6 +22,8 @@ app = modal.App("purplelink-latex-mcp")
 web_image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install("mcp==1.30.0")
+    # mcp leaves starlette open; same pin as app.py. Its own layer, so the packages above stay as they are.
+    .pip_install("starlette==1.11.2")
     .add_local_python_source("latextools")
 )
 
