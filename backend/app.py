@@ -36,6 +36,17 @@ end
 
 app = modal.App("purplelink-latextools")
 
+# Debian security fixes for packages that come with Modal's base image (libpng, expat, freetype, zlib, OpenSSL ...):
+# apt_install only fetches the packages it names. Modal caches a layer by its text, so change the date to refresh it.
+# It goes after pip_install: a layer placed before it would reinstall the Python packages, and loose pins would move.
+SYSTEM_PATCH_DATE = "2026-12-24"
+SYSTEM_PATCH = (
+    f"echo system packages as of {SYSTEM_PATCH_DATE}"
+    " && apt-get update -qq"
+    " && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold"
+    " && rm -rf /var/lib/apt/lists/*"
+)
+
 # Pinned TeX Live + toolchain image.
 image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -79,6 +90,7 @@ image = (
         "pillow>=13.0.0,<14",
         "pypdf==7.4.2",   # PDF annotation rendering
     )
+    .run_commands(SYSTEM_PATCH)
     # Append paranoid hardening to the texmf config via the Debian texmf.d
     # mechanism, then verify it took effect at build time (fail the build if not).
     .add_local_file("texmf.cnf", "/etc/texmf/texmf.d/99-hardening.cnf", copy=True)
@@ -104,7 +116,8 @@ image = (
 opendataloader_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("openjdk-17-jre-headless")
-    .pip_install("opendataloader-pdf>=2.4,<3")
+    .pip_install("opendataloader-pdf==2.4.7")   # exact: a newer release changes the Markdown it writes
+    .run_commands(SYSTEM_PATCH)
     .run_commands(
         "java -version",
         # Fail the build loudly if the bundled JAR is missing.
