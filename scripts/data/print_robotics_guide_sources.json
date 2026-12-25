@@ -9,7 +9,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md",
       "expect": "PLA+",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "so101-gauges",
@@ -18,7 +18,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md",
       "expect": "Gauge_tight_1.STL",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "sts3215-stall",
@@ -27,7 +27,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md",
       "expect": "16.5kg.cm",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "sts3215-temp",
@@ -35,7 +35,15 @@
       "shown": "Up to 60 °C",
       "kind": "manual",
       "url": "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "sts3215-rated",
+      "label": "STS3215 7.4 V rated torque",
+      "shown": "4 kg·cm at 6 V",
+      "kind": "manual",
+      "url": "https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf",
+      "checked": "2026-12-25"
     },
     {
       "id": "compliant-gripper",
@@ -44,7 +52,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/Optional/Compliant_Gripper/README.md",
       "expect": "95A",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "lekiwi-print-time",
@@ -53,7 +61,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/SIGRobotics-UIUC/LeKiwi/main/3DPrinting.md",
       "expect": "34 hours",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "lekiwi-bom",
@@ -62,7 +70,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/SIGRobotics-UIUC/LeKiwi/main/BOM.md",
       "expect": "482",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "xlerobot-cost",
@@ -71,7 +79,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/Vector-Wangel/XLeRobot/main/README.md",
       "expect": "660",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "so101-bom",
@@ -80,7 +88,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/TheRobotStudio/SO-ARM100/main/README.md",
       "expect": "229.88",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "bhl-cost",
@@ -89,7 +97,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/HybridRobotics/berkeley-humanoid-lite/main/README.md",
       "expect": "sub-$5,000",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "bhl-licence",
@@ -98,7 +106,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/HybridRobotics/berkeley-humanoid-lite/main/README.md",
       "expect": "Attribution-ShareAlike 4.0",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "toddlerbot-licence",
@@ -107,7 +115,25 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/hshi74/toddlerbot/main/README.md",
       "expect": "CC%20BY--NC--SA",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "lerobot-humanoid-cost",
+      "label": "LeRobot Humanoid parts",
+      "shown": "$2,635.84",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/huggingface/lerobot-humanoid-hardware/main/README.md",
+      "expect": "2635.84",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "lerobot-humanoid-licence",
+      "label": "LeRobot Humanoid licence",
+      "shown": "Apache-2.0",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/huggingface/lerobot-humanoid-hardware/main/LICENSE",
+      "expect": "Apache License",
+      "checked": "2026-12-25"
     },
     {
       "id": "openarm-price",
@@ -116,7 +142,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/enactic/openarm/main/README.md",
       "expect": "6,500",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "openarm-hw-licence",
@@ -125,7 +151,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/enactic/openarm_hardware/main/README.md",
       "expect": "Strongly Reciprocal",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "asimov-kit",
@@ -134,7 +160,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/asimovinc/asimov-1/main/README.md",
       "expect": "20,000",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "reachy-mini",
@@ -143,7 +169,7 @@
       "kind": "page_contains",
       "url": "https://www.pollen-robotics.com/reachy-mini/",
       "expect": "399",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "p2s-spec",
@@ -151,7 +177,7 @@
       "shown": "Hardened steel, 0.4 mm",
       "kind": "manual",
       "url": "https://store.bblcdn.com/s7/default/2d1a01cd2dca425eb071ccc28c26c9fa/spec.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "p2s-volume",
@@ -159,7 +185,7 @@
       "shown": "256 mm cube",
       "kind": "manual",
       "url": "https://us.store.bambulab.com/products/p2s",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "tds-pla",
@@ -167,7 +193,7 @@
       "shown": "57 °C",
       "kind": "manual",
       "url": "https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "tds-petg",
@@ -175,7 +201,7 @@
       "shown": "71 °C",
       "kind": "manual",
       "url": "https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "tds-petg-cf",
@@ -183,7 +209,7 @@
       "shown": "74 °C",
       "kind": "manual",
       "url": "https://store.bblcdn.com/626e4f424bf345ae965ad0ddfcaf2459.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "tds-abs",
@@ -191,7 +217,7 @@
       "shown": "87 °C",
       "kind": "manual",
       "url": "https://store.bblcdn.com/s7/default/23b4cf2b83d5470bb96d19970b5f3ae8/Bambu_ABS_Technical_Data_Sheet_V3.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "tds-asa",
@@ -199,7 +225,7 @@
       "shown": "100 °C",
       "kind": "manual",
       "url": "https://store.bblcdn.com/ad7b08230c164e72856cffbe06bb7dc9.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "tds-paht-cf",
@@ -207,7 +233,7 @@
       "shown": "194 °C",
       "kind": "manual",
       "url": "https://store.bblcdn.com/7166b20bc68f4c87b32c972b856eeb4b.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "tds-tpu",
@@ -215,7 +241,7 @@
       "shown": "27 / 22 MPa",
       "kind": "manual",
       "url": "https://store.bblcdn.com/58df32731eab4c90a7dac9b12e13ba88.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "pla-heat",
@@ -224,7 +250,7 @@
       "kind": "page_contains",
       "url": "https://wiki.bambulab.com/en/general/filament-guide-material-table",
       "expect": "about 50",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "insert-temp",
@@ -232,7 +258,7 @@
       "shown": "10 to 15 °C over print temp",
       "kind": "manual",
       "url": "https://www.ruthex.de/en/products/ruthex-m2-m3-m4-m5-gewindeeinsatze-sortimentskasten-lotspitzen-set-70-100-50-50-stuck-gewindebuchsen-aus-messing",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "tds-pla-modulus",
@@ -240,7 +266,7 @@
       "shown": "2,750 MPa",
       "kind": "manual",
       "url": "https://store.bblcdn.com/s1/default/58b85d0f3db94878854a28fdb8a0006e/Bambu_PLA_Basic_Technical_Data_Sheet.pdf",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "prusa-insert",
@@ -248,7 +274,7 @@
       "shown": "10 to 20 °C over print temp",
       "kind": "manual",
       "url": "https://www.prusa3d.com/en/product/heat-set-inserts-m3-standard-100-pcs/",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "odri-ratio",
@@ -257,7 +283,7 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/open-dynamic-robot-initiative/open_robot_actuator_hardware/master/mechanics/actuator_module_v1/README.md",
       "expect": "9:1",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "leap-licence",
@@ -266,7 +292,43 @@
       "kind": "page_contains",
       "url": "https://raw.githubusercontent.com/leap-hand/LEAP_Hand_API/main/LICENSE",
       "expect": "NonCommercial 4.0",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "craft-licence",
+      "label": "CRAFT Hand print files",
+      "shown": "MIT",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/craft-hand/CRAFT-hand-3d-print-files/main/LICENSE",
+      "expect": "MIT License",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "craft-cost",
+      "label": "CRAFT Hand cost",
+      "shown": "Under $600",
+      "kind": "page_contains",
+      "url": "https://arxiv.org/abs/2603.12120",
+      "expect": "600",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "amazing-hand-licence",
+      "label": "Amazing Hand design licence",
+      "shown": "CC BY 4.0",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/pollen-robotics/AmazingHand/main/README.md",
+      "expect": "Creative Commons Attribution 4.0",
+      "checked": "2026-12-25"
+    },
+    {
+      "id": "amazing-hand-cost",
+      "label": "Amazing Hand cost",
+      "shown": "Under €200",
+      "kind": "page_contains",
+      "url": "https://raw.githubusercontent.com/pollen-robotics/AmazingHand/main/README.md",
+      "expect": "200€",
+      "checked": "2026-12-25"
     },
     {
       "id": "onshape-to-robot",
@@ -275,16 +337,16 @@
       "kind": "pypi",
       "package": "onshape-to-robot",
       "url": "https://pypi.org/project/onshape-to-robot/",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "robotcad",
       "label": "RobotCAD",
-      "shown": "12.11.1",
+      "shown": "12.11.2",
       "kind": "github_release",
       "repo": "drfenixion/freecad.robotcad",
       "url": "https://github.com/drfenixion/freecad.robotcad/releases",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "phobos",
@@ -293,7 +355,7 @@
       "kind": "github_release",
       "repo": "dfki-ric/phobos",
       "url": "https://github.com/dfki-ric/phobos/releases",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "sw2urdf",
@@ -302,7 +364,7 @@
       "kind": "github_release",
       "repo": "ros/solidworks_urdf_exporter",
       "url": "https://github.com/ros/solidworks_urdf_exporter/releases",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     },
     {
       "id": "onshape-free",
@@ -310,7 +372,7 @@
       "shown": "Public documents only",
       "kind": "manual",
       "url": "https://www.onshape.com/en/pricing",
-      "checked": "2026-12-18"
+      "checked": "2026-12-25"
     }
   ],
   "watch": {
@@ -322,7 +384,10 @@
       "Rhoban/onshape-to-robot",
       "drfenixion/freecad.robotcad",
       "enactic/openarm",
-      "asimovinc/asimov-1"
+      "asimovinc/asimov-1",
+      "huggingface/lerobot-humanoid-hardware",
+      "craft-hand/CRAFT-hand-3d-print-files",
+      "pollen-robotics/AmazingHand"
     ]
   }
 }
