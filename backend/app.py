@@ -6932,7 +6932,7 @@ def _sessions_with_later_purchase(entries) -> set:
 
 
 @app.function(
-    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").add_local_python_source("latextools").add_local_python_source("stripe_account"),
+    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").run_commands(SYSTEM_PATCH).add_local_python_source("latextools").add_local_python_source("stripe_account"),
     timeout=900,
     secrets=[stripe_secret, stripe_secret_new, subscribe_secret],
 )
@@ -6977,7 +6977,7 @@ def backfill_buyer_ledger(max_pages: int = 200) -> dict:
 
 
 @app.function(
-    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").add_local_python_source("latextools").add_local_python_source("stripe_account"),
+    image=modal.Image.debian_slim(python_version="3.11").pip_install("httpx").run_commands(SYSTEM_PATCH).add_local_python_source("latextools").add_local_python_source("stripe_account"),
     schedule=modal.Cron("0 14 * * *"),  # daily, 14:00 UTC — mid-morning US
     timeout=600,
     secrets=[resend_secret, subscribe_secret, stripe_secret, stripe_secret_new],
