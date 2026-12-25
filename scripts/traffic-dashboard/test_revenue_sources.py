@@ -80,7 +80,7 @@ class Sources(unittest.TestCase):
         # revenue_series reads one thing that is not passed in: real photo-licensing revenue, from the live
         # photo-licensing-workspace snapshots. Pin it so every figure below comes from what the test supplies and the
         # test cannot drift as that data changes. (TikTok is pointed at a temp CSV inside the test that needs it.)
-        patcher = mock.patch.object(td, "photo_revenue_by_month", lambda months: {m: 0.0 for m in months})
+        patcher = mock.patch.object(td, "photo_revenue_by_month", lambda months, market_rows=None: {m: 0.0 for m in months})
         patcher.start()
         self.addCleanup(patcher.stop)
         # Same for the Getty estimate, which reads the live download ledger.
@@ -164,7 +164,7 @@ class GettyEstimate(unittest.TestCase):
             self.assertEqual(td.photo_sale_rows(), [])
         # grouped into Photo licensing, not a source of its own, but still named as an estimate
         self.assertNotIn("getty_est", [k for k, _l, _c in td.REVENUE_SOURCES])
-        with mock.patch.object(td, "photo_revenue_by_month", lambda months: {m: 5.0 for m in months}), \
+        with mock.patch.object(td, "photo_revenue_by_month", lambda months, market_rows=None: {m: 5.0 for m in months}), \
              mock.patch.object(td, "getty_estimate_by_month", lambda months: {m: 1.6 for m in months}):
             s = td.revenue_series(None, None, [], None, [THIS])
         self.assertAlmostEqual(s["photo"][THIS], 6.6)
@@ -204,6 +204,33 @@ class FaaLedgerTest(unittest.TestCase):
             got = td.photo_revenue_by_month(["2026-10"])
         # FAA: max(1.60 balance, 46.00 ledger) = 46.00, plus Adobe's 3.00; never 1.60 + 46.00
         self.assertAlmostEqual(got["2026-10"], 49.0)
+
+    def test_an_etsy_order_counts_once_across_all_sources(self):
+        # 2026-12-25: two $24.99 orders sat in both the marketplace orders and the shop's running total.
+        class FakePD:
+            SNAP = {"2026-11-29": {"Etsy": 0.0, "Adobe Stock": 1.0}, "2026-11-30": {"Etsy": 0.0, "Adobe Stock": 1.0},
+                    "2026-12-01": {"Etsy": 24.99, "Adobe Stock": 1.0}, "2026-12-24": {"Etsy": 49.98, "Adobe Stock": 1.33}}
+
+            def load(self):
+                return {d: {} for d in self.SNAP}
+
+            def platform_money_asof(self, data, dates, asof):
+                day = max((d for d in self.SNAP if d <= asof), default=None)
+                return 0, 0, [(k, v) for k, v in self.SNAP.get(day, {}).items()]
+
+        def order(day, market="etsy"):
+            return {"market": market, "gross": 2499, "ts": dt.datetime.fromisoformat(day + "T12:00").timestamp()}
+
+        months = ["2026-11", "2026-12"]
+        with mock.patch.object(td, "_read_photo_csv", lambda name: []), \
+             mock.patch.object(td, "_load_photo_dashboard_module", lambda: FakePD()):
+            both = [order("2026-11-30"), order("2026-12-23")]   # the first reaches the running total a day later, in December
+            got = td.photo_revenue_by_month(months, both)
+            self.assertEqual(got, {"2026-11": 1.0, "2026-12": 0.33})
+            self.assertEqual(td.marketplace_revenue_by_month(both, months), {"2026-11": 24.99, "2026-12": 24.99})
+            # an order the reader has not seen still counts here, and another market's order takes nothing off
+            self.assertEqual(td.photo_revenue_by_month(months, [order("2026-11-30"), order("2026-12-02", "payhip")])["2026-12"], 25.32)
+            self.assertEqual(td.photo_revenue_by_month(months)["2026-12"], 50.31)   # no order list: as before
 
     def test_faa_row_counts_paid_orders_and_takes_the_larger_total(self):
         # The control panel gives FAA a balance but no order count, so its row said 0 sales (2026-10-20).

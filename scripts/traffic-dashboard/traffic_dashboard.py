@@ -6126,7 +6126,7 @@ def marketplace_revenue_by_month(rows: list[dict], months: list[str]) -> dict[st
     return out
 
 
-def photo_revenue_by_month(months: list[str]) -> dict[str, float]:
+def photo_revenue_by_month(months: list[str], market_rows: list[dict] | None = None) -> dict[str, float]:
     """This month's real photo-licensing revenue, derived by diffing
     per-platform balances at each month's start and end (via the shared
     platform_money_asof helper) rather than reporting the running balance
@@ -6136,8 +6136,16 @@ def photo_revenue_by_month(months: list[str]) -> dict[str, float]:
     payout cleared it is 0 new revenue that period, not negative revenue.
     A platform with a per-sale ledger (photo_ledger_by_month) counts the
     larger of its balance diff and its ledger total for the month.
+
+    Etsy (2026-12-25): the shop's running total also holds every order already in market_rows, which the "Etsy,
+    Gumroad, Payhip" source counts, so December 2026 read $49.98 too high. Listed orders are taken off the running
+    total as of each date (not per month, because an order can come a day before the total moves). What is left is an
+    Etsy sale the order reader has not seen, the same rule as photo_balance_rows.
     """
     ledgers = photo_ledger_by_month(months)
+    etsy_label = MARKETPLACE_LABELS["etsy"]
+    etsy_orders = [(dt.date.fromtimestamp(r["ts"]).isoformat(), r["gross"]) for r in (market_rows or [])
+                   if r.get("market") == "etsy"]
     ledger_only = {m: round(sum(v.get(m, 0.0) for v in ledgers.values()), 2) for m in months}
     try:
         pd = _load_photo_dashboard_module()
@@ -6155,7 +6163,10 @@ def photo_revenue_by_month(months: list[str]) -> dict[str, float]:
 
     def balances_asof(asof: str) -> dict[str, float]:
         _total_money, _total_sales, rows = pd.platform_money_asof(data, dates, asof)
-        return {label: (bal or 0.0) for label, bal, *_rest in rows}
+        got = {label: (bal or 0.0) for label, bal, *_rest in rows}
+        if etsy_label in got:
+            got[etsy_label] = max(0.0, got[etsy_label] - sum(g for d, g in etsy_orders if d <= asof) / 100.0)
+        return got
 
     out = {}
     for month in months:
@@ -6380,7 +6391,7 @@ def extension_revenue_by_month(rows: list[dict], months: list[str]) -> dict[str,
 def revenue_series(sales, appstore, market_rows, admob, months: list[str]) -> dict[str, dict[str, float]]:
     rows = market_rows or []
     getty_est = getty_estimate_by_month(months)
-    photo = photo_revenue_by_month(months)
+    photo = photo_revenue_by_month(months, rows)
     return {
         "sales": sales_revenue_by_month(sales, months),
         "appstore": appstore_revenue_by_month(appstore, months),
