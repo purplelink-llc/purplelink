@@ -61,10 +61,14 @@ from rf_voice import OUTRO, make_voice, spoken_intro  # noqa: E402
 SHOT_RE = re.compile(
     r"^LOG Your (?P<unit>[\w ]+?) fires at the enemy (?P<target>[\w ]+?) \((?P<pct>\d+)%\): "
     r"(?P<result>.+?)\.$")
+# Only the target's own cover counts. In generated battles the shooters stand on open ground, so every cover
+# line after a shot is the target's; elsewhere a shot that drew return fire is skipped, since that line may be ours.
+COVER_RE = re.compile(r"^LOG The (?P<what>walls|forest|sandbags) at .+ (?:reduced to rubble|are destroyed)\.$")
+COVER_WORD = {"walls": "wall", "forest": "tree cover", "sandbags": "sandbag cover"}
 MARK_RE = re.compile(r"^MARK (?P<name>\S+) frame (?P<frame>\d+)")
 
 
-def parse_log(path: Path) -> tuple[list[dict], dict[str, list[int]]]:
+def parse_log(path: Path, gen: bool = False) -> tuple[list[dict], dict[str, list[int]]]:
     shots, marks = [], {}
     fire_frames: list[int] = []
     for line in path.read_text(errors="replace").splitlines():
@@ -73,6 +77,10 @@ def parse_log(path: Path) -> tuple[list[dict], dict[str, list[int]]]:
             marks.setdefault(m["name"], []).append(int(m["frame"]))
             if m["name"] == "fire":
                 fire_frames.append(int(m["frame"]))
+            continue
+        m = COVER_RE.match(line.strip())
+        if m and shots and (gen or "fires back" not in shots[-1]["result"]):
+            shots[-1]["broke"] = COVER_WORD[m["what"]]
             continue
         m = SHOT_RE.match(line.strip())
         if m:
@@ -83,6 +91,7 @@ def parse_log(path: Path) -> tuple[list[dict], dict[str, list[int]]]:
                 "hit": not res.startswith("miss"),
                 "crit": "critical" in res,
                 "kill": "destroyed" in res,
+                "broke": None,
                 "fire_frame": fire_frames[-1] if fire_frames else None,
             })
     return shots, marks
@@ -107,7 +116,22 @@ def hook_options(shots: list[dict]) -> list[tuple[str, str]]:
     low = min(shots, key=lambda s: s["pct"])
     shot_w = "shot" if n == 1 else "shots"
     kill_w = "kill" if kills == 1 else "kills"
+    # Cover first (2026-12-25): when a shot brought the target's cover down, the hook is about that.
     opts: list[tuple[str, str]] = []
+    fell = next((s for s in shots if s["broke"] and not s["hit"]), None)
+    if fell:
+        after = shots[shots.index(fell) + 1:]
+        opts.append(("A miss can still break their cover.", f"{fell['pct']}% shot. Watch the {fell['broke']}."))
+        opts.append((f"Missed the {fell['target']}. Took the {fell['broke']}.", pcts))
+        if after and after[0]["hit"] and after[0]["target"] == fell["target"]:
+            opts.append(("The first shot missed. It still mattered." if shots[0] is fell
+                         else "That miss still mattered.", pcts))
+        return opts
+    fell = next((s for s in shots if s["broke"]), None)
+    if fell:
+        opts.append(("Cover, until it stops being cover.", pcts))
+        opts.append((f"Down goes the {fell['target']}'s {fell['broke']}.", pcts))
+        return opts
     if kills and kills == n:
         opts.append(("One shot. One kill." if n == 1 else f"{words(n)} shots. {words(kills)} kills.", pcts))
     elif kills:
@@ -144,7 +168,7 @@ def make_hook(shots: list[dict], pick: int = 0) -> tuple[str, str]:
 
 def stamp(s: dict) -> str:
     if not s["hit"]:
-        return "MISS"
+        return "COVER GONE" if s["broke"] else "MISS"
     if s["kill"]:
         return "DESTROYED"
     return "CRITICAL HIT" if s["crit"] else "HIT"
@@ -157,6 +181,8 @@ def shot_caption(s: dict) -> str:
         out = "critical, destroyed" if s["crit"] else "destroyed"
     else:
         out = "critical hit" if s["crit"] else "hit"
+    if s["broke"]:
+        out += f", but the {s['broke']} is down" if not s["hit"] else f", {s['broke']} down"
     return f"{s['unit']} at {s['target']}, {s['pct']}%: {out}"
 
 
@@ -260,7 +286,7 @@ def main() -> int:
     accent = ACCENTS.get(a.accent) or tuple(int(v) for v in a.accent.split(","))
     design = json.loads(a.design)
 
-    shots, marks = parse_log(a.log)
+    shots, marks = parse_log(a.log, gen=design.get("mode") == "gen")
     if not shots or not any(s["hit"] for s in shots):
         print("GATE: the log has no landed shot; no clip today", file=sys.stderr)
         return 3
@@ -322,8 +348,9 @@ def main() -> int:
         cap = shot_caption(s)
         if a.format == "bigodds":
             pair = (("a", f"{s['unit']} at {s['target']}", (f"{s['pct']}%", INK)),
-                    ("r", f"{s['unit']} at {s['target']}, {s['pct']}%",
-                     (stamp(s), ORANGE if s["kill"] else accent if s["hit"] else MUTED)))
+                    ("r", f"{s['unit']} at {s['target']}, {s['pct']}%"
+                     + (": missed" if s["broke"] and not s["hit"] else ""),
+                     (stamp(s), ORANGE if s["kill"] or s["broke"] else accent if s["hit"] else MUTED)))
         else:
             pair = (("a", aim_cap, None), ("r", cap, None))
         caps += [c for _, c, _ in pair] + [b[0] for _, _, b in pair if b]
