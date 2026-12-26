@@ -369,7 +369,7 @@ test("every shared footer that links Keyfeel also links Tapefolio, and the layou
 test("the home page dock has a tile for Tapefolio with its icon, and the dock CSS groups the tiles by platform and lays up to five in a row", () => {
   const home = read("index.html");
   const tiles = [...home.matchAll(/<a class="dock-app" href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tiles, ["/moderntex/", "/outbound-veil/", "/legroom/", "/keyfeel/", "/tapefolio/", "/panely/", "/summonly/", "/nee/", "/lenses/", "/modernpaper/", "/lenscrib/", "/vitae/", "/globepin/", "/circled-hoops/", "/haea/", "/scholar-utility-belt/"]);
+  assert.deepEqual(tiles, ["/moderntex/", "/penpause/", "/legroom/", "/keyfeel/", "/tapefolio/", "/panely/", "/summonly/", "/nee/", "/lenses/", "/modernpaper/", "/lenscrib/", "/vitae/", "/globepin/", "/circled-hoops/", "/haea/", "/scholar-utility-belt/"]);
   assert.match(home, /<a class="dock-app" href="\/tapefolio\/" data-track="home_cta" data-track-meta="dock-tapefolio">\s*<span class="dock-art"><img src="\/assets\/dock\/tapefolio-icon\.webp" alt="" width="96" height="96"(?: loading="lazy")? decoding="async"><\/span>\s*<strong class="dock-name">Tapefolio<\/strong>/);
   assert.match(home, /Free for 7 days, \$29\.99/);
   const css = read("home.css");
@@ -398,7 +398,7 @@ test("the Terms carry Tapefolio's own section: price, refund, two Macs, drafts, 
   assert.match(section, /does not anonymize a transcript/);
   assert.match(section, /Consent/);
   assert.match(section, /Liability cap for Tapefolio/);
-  assert.match(html, /the ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Lenscrib, Née, Panely and Summonly Mac apps/);
+  assert.match(html, /the ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Lenscrib, Née, Panely and Summonly Mac apps/);
 });
 
 test("the Privacy page says what Tapefolio sends and does not send, and names its trial emails and recovery", () => {
@@ -489,7 +489,7 @@ test("the Suite page lists Tapefolio with its own price and card, keeps the $99.
 });
 
 test("every page that names the Suite's contents names Tapefolio, and none still says the old total or app count", () => {
-  for (const p of ["suite/index.html", "terms/index.html", "llms.txt", "index.html", "products/index.html", "site.js", "vitae/plus/index.html", "outbound-veil/index.html", "outbound-veil/start/index.html", "moderntex/index.html", "legroom/index.html", "keyfeel/index.html", "tapefolio/index.html"]) {
+  for (const p of ["suite/index.html", "terms/index.html", "llms.txt", "index.html", "products/index.html", "site.js", "vitae/plus/index.html", "penpause/index.html", "penpause/start/index.html", "moderntex/index.html", "legroom/index.html", "keyfeel/index.html", "tapefolio/index.html"]) {
     const src = read(p);
     for (const m of src.matchAll(/[^.<>]{0,120}Keyfeel[^.<>]{0,40}Vitae[^.<>]{0,40}/g)) {
       assert.match(m[0], /Tapefolio/, `${p}: ${m[0].trim()}`);

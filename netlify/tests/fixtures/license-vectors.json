@@ -1,5 +1,5 @@
 {
-  "note": "TEST key only. Never matches production. Scheme PurplelinkLicenseV1 (Outbound Veil, Legroom); see netlify/lib/license.mjs.",
+  "note": "TEST key only. Never matches production. Scheme PurplelinkLicenseV1 (Penpause, Legroom); see netlify/lib/license.mjs.",
   "testPublicKeyBase64": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=",
   "domainFormat": "PurplelinkLicenseV1|<slug>|",
   "valid": [
@@ -16,7 +16,7 @@
     {
       "slug": "legroom",
       "key": "OV1-5VFCB-N7ZXE-RYFWQ-SMY71-2EBDX-XX4AA-7YEH3-FAHVJ-HKF9R-WA726-BTTSZ-9TND9-BHCMN-53F17-VYKME-Z1KPH-ZAC7P-QSMW3-Y5QHY-D66M3-A65CD-WN0E",
-      "why": "an Outbound Veil key must not unlock Legroom"
+      "why": "a Penpause key must not unlock Legroom"
     },
     {
       "slug": "outbound-veil",

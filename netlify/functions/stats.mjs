@@ -125,12 +125,14 @@ const zeroed = (keys) => Object.fromEntries(keys.map((k) => [k, 0]));
 // anything else, how many viewed a product page later that day, and which one. Built from the daily-salted visitor
 // hash already on every record, so a journey never spans two days and nothing new is stored.
 export const PRODUCT_PAGES = ["moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "lenscrib", "lenses", "nee", "modernpaper", "panely", "summonly", "suite", "vitae", "batterymeter"];
-const PRODUCT_RE = new RegExp(`^/(${PRODUCT_PAGES.join("|")})/`);
+// Penpause was Penpause until its rename. Its page moved to /penpause/; its count keeps the old key.
+const PAGE_KEYS = { penpause: "outbound-veil" };
+const PRODUCT_RE = new RegExp(`^/(${[...PRODUCT_PAGES, ...Object.keys(PAGE_KEYS)].join("|")})/`);
 export const entryKind = (path) => (/^\/guides\//.test(path) ? "guide" : /^\/tools\//.test(path) ? "tool" : PRODUCT_RE.test(path) ? "product" : "other");
-export const productOf = (path) => { const m = PRODUCT_RE.exec(path || ""); return m ? m[1] : ""; };
+export const productOf = (path) => { const m = PRODUCT_RE.exec(path || ""); return m ? PAGE_KEYS[m[1]] || m[1] : ""; };
 // The ten paid Mac-app pages where the Buddy chat holdout is read (docs/designs/buddy-chat.md, "Conversion pass",
 // section 3): the page itself, localized or not, and not its success or buy subpages.
-const CHAT_APP_PAGE_RE = /^\/(?:(?:de|fr|ja|pt-br|zh-cn)\/)?(?:moderntex|outbound-veil|legroom|keyfeel|tapefolio|panely|summonly|lenscrib|lenses|nee|modernpaper|suite)\/?$/;
+const CHAT_APP_PAGE_RE = /^\/(?:(?:de|fr|ja|pt-br|zh-cn)\/)?(?:moderntex|penpause|outbound-veil|legroom|keyfeel|tapefolio|panely|summonly|lenscrib|lenses|nee|modernpaper|suite)\/?$/;
 export const isChatAppPage = (path) => CHAT_APP_PAGE_RE.test(path || "");
 // Pages the Scholar Belt Chrome extension opens by itself on install and uninstall (mostly Windows Chrome). They stay
 // in pageviews; extensionPageviews lets a reader take them back out of site traffic, per day.
@@ -543,11 +545,11 @@ export function dayPartial(day, records, hostFilter, opts = {}) {
       // measure is trial_download -> checkout_click -> a paid session.
       p.totals.trialDownloads++; p.row.trialDownloads++;
     } else if (rec.type === "ov_trial_download") {
-      // Outbound Veil trial DMG downloads (2026-10-04). A separate event type, not a second meta on
+      // Penpause trial DMG downloads (2026-10-04). A separate event type, not a second meta on
       // trial_download, so the ModernTex trial funnel above keeps counting only ModernTex.
       p.totals.ovTrialDownloads++; p.row.ovTrialDownloads++;
     } else if (rec.type === "lg_trial_download") {
-      // Legroom trial DMG downloads. Its own event type for the same reason as Outbound Veil'p.
+      // Legroom trial DMG downloads. Its own event type for the same reason as Penpause'p.
       p.totals.lgTrialDownloads++; p.row.lgTrialDownloads++;
     } else if (rec.type === "kf_trial_download") {
       // Keyfeel trial DMG downloads. Its own event type, for the same reason.
@@ -686,7 +688,7 @@ export const FINGERPRINT_PARTS = () => [
   dayPartial, etDate, JSON.stringify(ET_FORMAT.resolvedOptions()), newTotals, newDayRow, journeysOf, entryKind, productOf, isChatAppPage, isExtensionPage, appTrialSource, normalizeHost,
   foldSource, foldChannel, isLinkedin, socialChannel, toolChannel, freeApp, toolName, bump, zeroed, youtubeScannerVids, linkedinTagDay, linkedinCheckerVids, quietVisits,
   JSON.stringify({ QUIET_EVENTS, SCANNER_WINDOW_MS, SCANNER_MAX_SPAN_MS, SCANNER_SPARED_OS, LINKEDIN_CHECKER_EVENTS, COUNT_MAPS, EXTERNAL_HOSTS, HOST_EVENT_FIELDS, APP_EVENT_FIELDS, APP_COUNT_EVENTS, APP_SELFTEST_META, DEVICE_CLASSES, SCROLL_BUCKETS, ENGAGED_BUCKETS, PRODUCT_PAGES }),
-  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
+  ...SOCIAL.map(([n, re]) => `${n}:${re.source}`), PRODUCT_RE.source, JSON.stringify(PAGE_KEYS), APP_COUNT_META_RE.source, CHAT_APP_PAGE_RE.source, EXTENSION_PAGE_RE.source, APP_LANDING_RE.source,
   GAME_PATH_RE.source, sectionOf,
 ].map(String).join("\n");
 let fingerprint = "";

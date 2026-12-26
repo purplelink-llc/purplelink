@@ -1,4 +1,4 @@
-// Outbound Veil: after someone clicks a trial download, offer (never require) a setup email and one reminder
+// Penpause: after someone clicks a trial download, offer (never require) a setup email and one reminder
 // before the trial ends. The download itself is never blocked or delayed. See
 // netlify/functions/outbound-veil-reminder.mjs for what is stored and for how long.
 (function () {

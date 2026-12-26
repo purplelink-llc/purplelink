@@ -53,7 +53,7 @@ const MAX_BODY_CHARS = 20000;
 export const TOPICS = {
   general: "General",
   moderntex: "ModernTex",
-  "outbound-veil": "Outbound Veil",
+  "outbound-veil": "Penpause",
   legroom: "Legroom",
   keyfeel: "Keyfeel",
   tapefolio: "Tapefolio",

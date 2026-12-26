@@ -13,6 +13,7 @@ import tool_offers as T  # noqa: E402
 
 TOOL_DIRS = sorted(p.parent.name for p in (SITE / "tools").glob("*/index.html"))
 APPS = {"moderntex", "tapefolio", "outbound-veil", "vitae", "modernpaper", "lenscrib"}
+PAGE = {"outbound-veil": "penpause"}   # the product key kept its old name when the app was renamed
 FORBIDDEN = ("/keyfeel/", "/legroom/", "/panely/", "/summonly/", "/batterymeter/")
 CARD = re.compile(r'<aside class="tool-offer"[^>]*>.*?</aside>', re.S)
 
@@ -86,7 +87,7 @@ class ToolOffers(unittest.TestCase):
             "lenscrib": ["$19.99", "7 days", "macOS 14 or later", "Apple silicon", "visible text", "model release"],
         }
         for app, phrases in must.items():
-            page = text_of(f"{app}/index.html")
+            page = text_of(f"{PAGE.get(app, app)}/index.html")
             for p in phrases:
                 self.assertIn(p, page, f"{app}: {p}")
 
@@ -119,7 +120,7 @@ class ToolOffers(unittest.TestCase):
         }
         self.assertEqual(set(evidence), set(T.OFFERS))
         for slug, (app, phrases) in evidence.items():
-            page = text_of(f"{app}/index.html")
+            page = text_of(f"{PAGE.get(app, app)}/index.html")
             for p in phrases:
                 self.assertIn(p.lower(), page.lower(), f"{slug}: {p}")
 

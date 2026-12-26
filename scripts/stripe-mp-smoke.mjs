@@ -14,7 +14,7 @@
 // Usage:
 //   node --experimental-test-module-mocks scripts/stripe-mp-smoke.mjs [product ...]
 // Default products: the inline-priced Mac apps (moderntex keyfeel tapefolio panely summonly app-suite bundle-2
-// moderntex-seats). Outbound Veil and Legroom sell through live Stripe Price ids that do not exist in test mode.
+// moderntex-seats). Penpause and Legroom sell through live Stripe Price ids that do not exist in test mode.
 //
 // It refuses any key that is not sk_test_ or rk_test_, so it can never create a live session.
 

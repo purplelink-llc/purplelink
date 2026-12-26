@@ -1,5 +1,5 @@
 /**
- * Purplelink license keys for Outbound Veil, Legroom, Née, Lenses and ModernPaper (scheme "PurplelinkLicenseV1").
+ * Purplelink license keys for Penpause, Legroom, Née, Lenses and ModernPaper (scheme "PurplelinkLicenseV1").
  * Keyfeel has its own, older scheme (KFL1, netlify/lib/keyfeel-license.mjs) and ModernTex has MTX1.
  *
  * A key is  <PREFIX>-  +  Crockford-Base32( nonce[4] ‖ Ed25519 signature[64] ),  split into groups of 5.
@@ -22,7 +22,7 @@ export const LICENSE_SCHEME = "PurplelinkLicenseV1";
 export const PURPLELINK_LICENSE_PUBLIC_KEY_B64 = "d8gyRHTJVAivaL2wx4m1dQTLxrfE2htFhxzNDF8dFs4=";
 
 export const LICENSED_PRODUCTS = {
-  "outbound-veil": { prefix: "OV1", label: "Outbound Veil", appPath: "/outbound-veil/" },
+  "outbound-veil": { prefix: "OV1", label: "Penpause", appPath: "/penpause/" },
   legroom: { prefix: "LG1", label: "Legroom", appPath: "/legroom/" },
   // Née (NEE1) is in the Mac Suite since its launch (Ben, 2026-11-02): see docs/products/nee.md, "Suite gate".
   // `inSuite: false` is still honoured by suiteIncludes() for any future product that launches hidden.

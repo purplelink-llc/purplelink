@@ -3,8 +3,8 @@
  "app": "outbound-veil",
  "title": "grep: invalid option -- P on Mac (find phone numbers with grep -E)",
  "short_title": "grep -P fails on Mac: find phone numbers in a note with grep -E",
- "url": "purplelink.llc/outbound-veil",
- "page": "https://purplelink.llc/outbound-veil/",
+ "url": "purplelink.llc/penpause",
+ "page": "https://purplelink.llc/penpause/",
  "voice": "en-GB-SoniaNeural",
  "rate": "-4%",
  "sources": [
@@ -99,12 +99,12 @@
   },
   {
    "type": "app",
-   "name": "Outbound Veil",
+   "name": "Penpause",
    "line": "Checks the text field you are typing in for phone numbers and other personal details, on your Mac.",
-   "url": "purplelink.llc/outbound-veil",
+   "url": "purplelink.llc/penpause",
    "img": "site/assets/outbound-veil-screens/redacted.webp",
    "icon": "site/assets/outbound-veil-icon.webp",
-   "narration": "Outbound Veil checks the text field you are typing in, on your Mac, for phone numbers, names and email addresses. Redact all swaps each one for a labelled placeholder. It will miss some things, so read before you send."
+   "narration": "Penpause checks the text field you are typing in, on your Mac, for phone numbers, names and email addresses. Redact all swaps each one for a labelled placeholder. It will miss some things, so read before you send."
   }
  ],
  "thumbs": {
@@ -126,7 +126,7 @@
   },
   "C": {
    "kind": "product",
-   "name": "Outbound Veil",
+   "name": "Penpause",
    "line": "Find phone numbers before you send",
    "img": "site/assets/outbound-veil-screens/redacted.webp",
    "icon": "site/assets/outbound-veil-icon.webp",

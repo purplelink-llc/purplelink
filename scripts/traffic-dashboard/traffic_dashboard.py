@@ -141,7 +141,7 @@ SITES = [
                         ("haeaSignups", "haea waitlist signups"),
                         ("moderntexReleaseSignups", "ModernTex release-notes signups"),
                         ("trialDownloads", "trial downloads"),
-                        ("ovTrialDownloads", "Outbound Veil trial downloads"),
+                        ("ovTrialDownloads", "Penpause trial downloads"),
                         ("lgTrialDownloads", "Legroom trial downloads"),
                         ("kfTrialDownloads", "Keyfeel trial downloads"),
                         ("tfTrialDownloads", "Tapefolio trial downloads"),
@@ -183,8 +183,8 @@ SITES = [
             # weekly pageviews were silently excluded from the denominator the
             # whole time, so the site-wide checkout rate was overstated.
             "/moderntex/",
-            # Outbound Veil: buy button (pr-checkout-btn, data-product="outbound-veil"), added 2026-10-04.
-            "/outbound-veil/",
+            # Penpause: buy button (pr-checkout-btn, data-product="outbound-veil"), added 2026-10-04.
+            "/penpause/",
             # Legroom: buy button (pr-checkout-btn, data-product="legroom").
             "/legroom/",
             # Keyfeel: buy button (pr-checkout-btn, data-product="keyfeel").
@@ -308,7 +308,7 @@ ADMOB_APPS = {
                      "appId": "ca-app-pub-6407975157274256~8000821000"},
 }
 ADMOB_DAYS = 7  # matches the Apple Search Ads manual reading, for a fair spend-vs-earnings comparison
-PRODUCT_PAGE_PATHS = {"/moderntex", "/outbound-veil", "/legroom", "/keyfeel", "/tapefolio", "/lenscrib", "/lenses", "/nee", "/panely", "/summonly", "/vitae", "/suite"}
+PRODUCT_PAGE_PATHS = {"/moderntex", "/penpause", "/legroom", "/keyfeel", "/tapefolio", "/lenscrib", "/lenses", "/nee", "/panely", "/summonly", "/vitae", "/suite"}
 AD_FUNNEL_DAYS = 7  # window for the first-touch channel funnel (adFunnel in history.json)
 
 
@@ -1039,7 +1039,7 @@ def buddy_github_summary(entry: dict | None, today: dt.date | None = None) -> di
 SITE_DOWNLOAD_METRICS = {"moderntex": "trialDownloads", "outbound-veil": "ovTrialDownloads", "legroom": "lgTrialDownloads",
                          "keyfeel": "kfTrialDownloads", "tapefolio": "tfTrialDownloads", "lenscrib": "lcbTrialDownloads", "nee": "neeTrialDownloads", "lenses": "lensesTrialDownloads", "modernpaper": "mpTrialDownloads", "panely": "pnTrialDownloads",
                          "summonly": "smTrialDownloads", "vitae": "vitaeDownloads"}
-APP_LABELS = {"moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
+APP_LABELS = {"moderntex": "ModernTex", "outbound-veil": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel",
               "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "vitae": "Vitae",
               "modernpaper": "ModernPaper", "barroom": "Barroom"}
 
@@ -3615,7 +3615,7 @@ def site_card(s: dict) -> str:
 
 
 PRODUCT_LABELS = {
-    "scholar-belt": "Scholar Utility Belt Pro", "moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel", "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "rubblefront": "RubbleFront", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "freeboard": "Legroom", "app-suite": "Mac Suite", "bundle-2": "Mac Suite bundle (any 2)", "bundle-3": "Mac Suite bundle (any 3)", "cover-letter": "Cover letter", "anonymity-check": "Anonymity check",
+    "scholar-belt": "Scholar Utility Belt Pro", "moderntex": "ModernTex", "outbound-veil": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel", "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "rubblefront": "RubbleFront", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "freeboard": "Legroom", "app-suite": "Mac Suite", "bundle-2": "Mac Suite bundle (any 2)", "bundle-3": "Mac Suite bundle (any 3)", "cover-letter": "Cover letter", "anonymity-check": "Anonymity check",
     "citation-gap": "Citation gap", "revision-review": "Revision review",
     "response-review": "Response review", "resume-review": "Resume review",
     "kit-bundle": "Kit bundle", "kit-clip": "Clip pipeline kit",
@@ -4266,7 +4266,7 @@ METRICS_DAYS = 28
 PRODUCT_GROUPS = [
     ("ModernTex", "var(--purple)"),
     ("ModernPaper", "oklch(80% 0.11 0)"),
-    ("Outbound Veil", "oklch(66% 0.2 300)"),
+    ("Penpause", "oklch(66% 0.2 300)"),
     ("Scholar Utility Belt Pro", "oklch(72% 0.13 150)"),
     ("Legroom", "oklch(72% 0.14 215)"),
     ("Keyfeel", "oklch(74% 0.13 190)"),
@@ -4313,7 +4313,7 @@ def product_group(row: dict) -> str:
     if product == "modernpaper":
         return "ModernPaper"
     if product == "outbound-veil":
-        return "Outbound Veil"
+        return "Penpause"
     if product == "scholar-belt":
         return "Scholar Utility Belt Pro"
     if product in ("legroom", "freeboard"):  # Freeboard was its working name; Stripe still says so
@@ -5436,8 +5436,8 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
 
 
 def outbound_veil_report(history: dict) -> dict | None:
-    """Outbound Veil: counted since 2026-10-04. `server` holds the download function's counters (from 2026-12-02)."""
-    r = app_funnel_report(history, page="/outbound-veil", metric="ovTrialDownloads", since="2026-10-04",
+    """Penpause: counted since 2026-10-04. `server` holds the download function's counters (from 2026-12-02)."""
+    r = app_funnel_report(history, page="/penpause", metric="ovTrialDownloads", since="2026-10-04",
                           checkout_keys=("outbound-veil",),
                           ledger_match=lambda r: r.get("product") == "outbound-veil" and r.get("kind") == "purchase")
     if r is not None:
@@ -5525,7 +5525,7 @@ def print_app_funnel(o: dict | None, title: str, page: str, *, start_note: str =
 
 
 def print_outbound_veil(o: dict | None) -> None:
-    print_app_funnel(o, "Outbound Veil (Mac app, $29.99, 7-day trial)", "/outbound-veil/", start_note="start")
+    print_app_funnel(o, "Penpause (Mac app, $29.99, 7-day trial)", "/penpause/", start_note="start")
     print_app_server_counts(o)
     if o:
         print("   Not measured: trial-to-paid by email")
@@ -5612,7 +5612,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "ModernPaper", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "ModernPaper", "Penpause", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "RubbleFront", "Other App Store apps", "Company"]
 
 

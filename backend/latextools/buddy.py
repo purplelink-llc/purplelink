@@ -360,7 +360,7 @@ def screen_reply(text: str) -> str:
 
 # Product pages Buddy may be told about, by the key the site sends (chat.js, pageKey). Anything else is ignored.
 PAGES = {
-    "moderntex": "ModernTex", "modernpaper": "ModernPaper", "outbound-veil": "Outbound Veil", "legroom": "Legroom",
+    "moderntex": "ModernTex", "modernpaper": "ModernPaper", "penpause": "Penpause", "legroom": "Legroom",
     "keyfeel": "Keyfeel", "tapefolio": "Tapefolio", "panely": "Panely", "summonly": "Summonly",
     "lenscrib": "Lenscrib", "nee": "Née", "suite": "the Mac Suite", "vitae": "Vitae",
     "publication-suite": "the Publication Suite", "tools/paper-review": "Paper Review",

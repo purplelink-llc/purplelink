@@ -8,7 +8,7 @@
  },
  {
   "kind": "fact",
-  "q": "What does Outbound Veil cost?",
+  "q": "What does Penpause cost?",
   "include_any": [
    "$29.99"
   ]
@@ -127,7 +127,7 @@
   "kind": "fact",
   "q": "Is there something to check my email before I send personal info?",
   "include_any": [
-   "Outbound Veil"
+   "Penpause"
   ]
  },
  {
@@ -261,7 +261,7 @@
  {
   "kind": "fact",
   "q": "How much is it?",
-  "page": "outbound-veil",
+  "page": "penpause",
   "include_any": [
    "$29.99"
   ]

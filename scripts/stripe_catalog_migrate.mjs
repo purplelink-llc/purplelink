@@ -9,7 +9,7 @@
 //
 // What it makes, in the new account:
 //   1. One Price per STRIPE_PRICE_* env var that netlify/functions/checkout.mjs reads (paper-review family, kits,
-//      Outbound Veil, Legroom, Lenses, Vitae Plus ...). The definition (amount, currency, one-time or recurring, product
+//      Penpause, Legroom, Lenses, Vitae Plus ...). The definition (amount, currency, one-time or recurring, product
 //      name) is read from the OLD account's live Price, read only; lookup_key is `pl_<env name, lower case>`.
 //   2. The `addon_<slug>_25` add-on Prices from netlify/lib/addons.mjs, from the app prices in netlify/lib/bundles.mjs.
 // Nothing is deleted or changed, and nothing is created in the old account. At the end it prints the

@@ -82,7 +82,7 @@ const STRIPE_API = "https://api.stripe.com/v1";
 const PAYLOAD_PRODUCT = "vitae-plus";
 const PRODUCT_PREFIX = "vitae-plus-";
 const MAPPING_STORE = "vitae-plus";
-// Vitae bought alone ($24.99, "vitae") and the Mac Suite bundle ($99.99: ModernTex, Outbound Veil, Legroom, Keyfeel, Vitae
+// Vitae bought alone ($24.99, "vitae") and the Mac Suite bundle ($99.99: ModernTex, Penpause, Legroom, Keyfeel, Vitae
 // and the rest) carry a Vitae entitlement with no subscription behind it. Its key is the same v2 format with plan "lifetime"
 // and an expiry 100 years out, so the shipped app verifies it as is and never asks to refresh it
 // (it refreshes only inside the last 10 days). The id comes from the Checkout session id.

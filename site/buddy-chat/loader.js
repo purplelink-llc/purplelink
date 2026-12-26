@@ -41,7 +41,7 @@
   // Words on the button (2026-12-22): a face alone does not say what it opens. An app's own page names the app; pages
   // in other languages get the short form, since only the English is written.
   var APPS = {
-    "moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
+    "moderntex": "ModernTex", "penpause": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel",
     "tapefolio": "Tapefolio", "panely": "Panely", "summonly": "Summonly", "lenscrib": "Lenscrib", "nee": "Née",
     "modernpaper": "ModernPaper", "suite": "the Mac Suite"
   };
