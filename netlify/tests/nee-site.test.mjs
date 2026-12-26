@@ -58,11 +58,11 @@ test("the page is wired to the delivery and checkout functions and carries the s
 
 test("the page has every section the brief asks for", () => {
   const html = read("nee/index.html");
-  for (const id of ["how-h", "tour-h", "does-h", "shots-h", "not-h", "privacy-h", "price-h", "req-h", "faq-heading"]) {
+  for (const id of ["ways-h", "tour-h", "compare-h", "privacy-h", "faq-heading", "does-h", "bundle-h"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
   const text = visibleText(html);
-  for (const heading of ["How it works", "What it does", "What it will not do", "Privacy and permissions", "Price and trial", "System requirements", "Frequently asked questions"]) {
+  for (const heading of ["The ring changes with the file", "How it compares", "What it does", "What it will not do", "Privacy and permissions", "Frequently asked questions"]) {
     assert.ok(text.includes(heading), heading);
   }
 });
@@ -380,17 +380,17 @@ test("the /aka/ redirects come before the catch-all 404, so Netlify reaches them
   assert.ok(!toml.slice(catchAll).includes("[[redirects]]"), "the catch-all 404 is the last redirect rule");
 });
 
-test("the hero window plays the YouTube spot: nocookie, muted autoplay loop, a poster and link for reduced motion", () => {
+test("the hero plays its own short loop: a poster first, a pause button, both formats, and no third-party player", () => {
   const html = read("nee/index.html");
-  const hero = html.slice(html.indexOf('<figure class="app-hero-window nee-hero-window">'), html.indexOf("</figure>", html.indexOf("nee-hero-window")));
-  const box = hero.match(/<div class="yt-embed[^"]*" data-motion="youtube" data-youtube-id="([^"]*)" data-youtube-title="([^"]+)">/);
-  assert.ok(box, "the hero window holds a data-motion=youtube embed with a title for the iframe");
-  const id = box[1];
-  assert.match(id, /^[\w-]{11}$/, "data-youtube-id is a real YouTube id (replace the NEE_YT_ID placeholder after the upload)");
-  assert.ok(hero.includes(`href="https://www.youtube.com/watch?v=${id}"`), "the play link opens the same video");
-  const poster = hero.match(/<img class="yt-poster" src="\/([^"]+)" alt="[^"]+" width="1920" height="1080"/);
-  assert.ok(poster && existsSync(join(SITE, poster[1])), "a 16:9 poster with alt text, served from the site");
+  const hero = html.slice(html.indexOf('<figure class="app-hero-window nee-hero-shot">'), html.indexOf("</figure>", html.indexOf('<figure class="app-hero-window nee-hero-shot">')));
+  assert.match(hero, /data-motion="video"/);
+  assert.match(hero, /<img src="\/nee\/media\/nee-hero-poster\.webp" alt="[^"]{40,}" width="1280" height="720"/, "a poster with alt text");
+  assert.match(hero, /<video muted loop playsinline preload="none"/, "nothing loads until the page asks for it");
+  assert.match(hero, /data-motion-toggle/, "a pause button");
+  for (const f of ["nee-hero-poster.webp", "nee-hero.webm", "nee-hero.mp4"]) assert.ok(hero.includes(`/nee/media/${f}`) && existsSync(join(SITE, "nee/media", f)), f);
+  assert.doesNotMatch(html, /youtube/i, "the page loads nothing from YouTube");
   assert.doesNotMatch(html, /\sstyle="/, "no inline styles (CSP)");
+  // The YouTube player is still used on other pages; these keep it private and still with reduced motion.
   const motion = read("motion.js");
   assert.match(motion, /youtube-nocookie\.com\/embed\//, "the player is the privacy-enhanced one");
   assert.match(motion, /autoplay=1&mute=1&loop=1&playlist=' \+ id \+ '&playsinline=1&rel=0/, "muted autoplay, looping, inline, no related videos");

@@ -13,27 +13,39 @@
 [data-nee-pre-only][hidden] { display: none !important; }
 .product-status-soon { color: var(--muted); }
 
-/* The hero is the app icon beside the copy, like the other app pages (.app-hero is two columns, and one on a phone).
-   A picture goes in a <figure class="app-hero-window nee-hero-window"> after .app-hero-copy and takes a row of its own
-   (see docs/products/nee.md). */
-.nee-hero:has(.nee-hero-window) .nee-hero-window { grid-column: 1 / -1; }
-@media (min-width: 1100px) {
-  /* Wide enough for the icon, the copy and the picture side by side. */
-  .nee-hero:has(.nee-hero-window) { grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr); }
-  .nee-hero:has(.nee-hero-window) .nee-hero-window { grid-column: auto; }
-}
-.nee-hero-window { margin: 0; }
-.nee-hero-window .frame-soft { max-width: 760px; margin-inline: auto; }
-/* The hero plays the YouTube spot through motion.js (data-motion="youtube"); a 16:9 frame, not the square ring still. */
-.nee-hero-window .nee-hero-video { max-width: 760px; box-shadow: var(--elev-2); }
-.nee-hero-window figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+/* Hero: the headline is a sentence, so the icon sits beside the name and the picture gets the wider column. */
+.nee-hero { grid-template-columns: minmax(0, 1fr); padding-top: clamp(20px, 3vw, 40px); gap: clamp(28px, 4vw, 56px); }
+.nee-hero .app-hero-copy { max-width: 620px; }
+.nee-icon { width: 44px; height: 44px; border-radius: 10px; }
+.nee-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--ink); }
+.nee-headline { font-size: clamp(2.1rem, 3.7vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.nee-hero .app-hero-tagline { margin-bottom: 24px; }
+.nee-hero .buy-assurance { margin-top: 12px; }
+.nee-hero .tool-status { margin: 0; min-height: 0; }
+.nee-hero .tool-status:not(:empty) { margin-top: 12px; }
+.nee-hero-shot { margin: 0; min-width: 0; max-width: 820px; }
+.nee-hero-shot figcaption,
+.nee-use-shot figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); max-width: 52ch; }
+@media (min-width: 1000px) { .nee-hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } .nee-hero-shot { max-width: none; } }
 
-/* Screenshots, when there are some: <section class="screenshots-section"> with a .nee-shots grid of
-   <figure class="nee-shot"> holding an <img> with width, height and alt text, and a <figcaption>. */
-.nee-shots { display: grid; gap: clamp(20px, 3vw, 32px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
-.nee-shot { margin: 0; display: grid; gap: 10px; align-content: start; }
-.nee-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
-.nee-shot figcaption { color: var(--muted); font-size: 0.9rem; max-width: 56ch; }
+/* Three uses: text beside its picture, stacked on narrow screens. */
+.nee-uses-section { padding: clamp(48px, 7vw, 88px) clamp(24px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+.nee-uses-section h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0; }
+.nee-uses { list-style: none; margin: 36px 0 0; padding: 0; display: grid; gap: clamp(36px, 5vw, 56px); max-width: 1120px; }
+.nee-use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.nee-use h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.nee-use p { margin: 0; color: var(--muted); max-width: 52ch; }
+.nee-use-shot { margin: 0; }
+.nee-use-shot img { display: block; width: 100%; height: auto; }
+.nee-also { margin: 36px 0 0; color: var(--muted); max-width: 64ch; }
+@media (max-width: 760px) { .nee-use { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+
+/* Folded reference: the long tables open on demand. */
+.nee-reference summary { cursor: pointer; font-weight: 700; padding-block: 12px; color: var(--ink); }
+.nee-reference summary:hover { color: var(--purple); }
+.nee-reference { border-top: 1px solid var(--line); max-width: 1000px; }
+.nee-reference:last-of-type { border-bottom: 1px solid var(--line); }
+.nee-bundle .buy-bundle { max-width: 64ch; }
 
 /* Measured results and download sizes: plain tables, numbers aligned. */
 .nee-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -45,10 +57,23 @@
 .compare-table.u-table-wide tbody th { min-width: 7.5rem; }
 .compare-table.u-table-wide td { min-width: 10rem; }
 
-/* Screenshots are captures at their own pixel size, so they are capped there rather than stretched. */
-.nee-shots { display: grid; gap: clamp(20px, 3vw, 32px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
-.nee-shot { max-width: 640px; }
-.nee-hero-window .frame-soft { max-width: 420px; }
 .nee-note { max-width: 64ch; color: var(--muted); margin-top: 20px; }
 .nee-video { max-width: 960px; }
 .nee-video video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 1px solid var(--line); border-radius: 12px; background: #000; }
+.nee-use-shot--tall { justify-self: center; max-width: 340px; }
+.nee-compare { min-width: 760px; }
+/* The shared .app-hero-window rules expect an icon column before the text. This hero has no such column. */
+.app-hero.nee-hero:has(.nee-hero-shot) { grid-template-columns: minmax(0, 1fr); }
+.app-hero.nee-hero:has(.nee-hero-shot) .nee-hero-shot { grid-column: auto; max-width: 820px; }
+.nee-hero .nee-hero-shot .frame-soft { transform: none; }
+@media (min-width: 1000px) {
+  .app-hero.nee-hero:has(.nee-hero-shot) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; }
+  .app-hero.nee-hero:has(.nee-hero-shot) .nee-hero-shot { max-width: none; }
+}
+/* On phones the loop comes right after the buttons, ahead of the email form. The figure holds no link or field. */
+@media (max-width: 720px) {
+  .app-hero.nee-hero:has(.nee-hero-shot) { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .nee-hero .app-hero-copy { display: contents; }
+  .nee-hero .nee-hero-shot { order: 1; margin: 24px 0; }
+  .nee-hero .buy-assurance ~ * { order: 2; }
+}
