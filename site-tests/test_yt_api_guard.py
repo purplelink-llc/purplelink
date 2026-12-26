@@ -67,6 +67,7 @@ class FakeService:
         self.thumbs = []
         self.privacy = "public"      # what videos.list reports; insert and update change it
         self.update_errors = []      # raised by videos.update, one per call, before it succeeds
+        self.kept = {"embeddable": True, "publicStatsViewable": True, "license": "youtube"}
 
     def channels(self):
         svc = self
@@ -96,6 +97,7 @@ class FakeService:
                 svc.calls.append(("videos.insert", kw))
                 svc.inserts.append(kw)
                 svc.privacy = kw["body"]["status"]["privacyStatus"]
+                svc.kept.update({k: v for k, v in kw["body"]["status"].items() if k in svc.kept})
                 if svc.insert_error:
                     raise svc.insert_error
                 return Request(svc, kw["body"], kw["media_body"])
@@ -105,7 +107,7 @@ class FakeService:
                 return Exec(lambda: {"items": [{
                     "id": kw["id"],
                     "snippet": {"channelId": svc.landed, "channelTitle": "Whoever"},
-                    "status": {"privacyStatus": svc.privacy, "selfDeclaredMadeForKids": False,
+                    "status": {"privacyStatus": svc.privacy, "selfDeclaredMadeForKids": False, **svc.kept,
                                "uploadStatus": "uploaded", "publishAt": "2026-12-01T00:00:00Z"}}]})
 
             def update(self, **kw):
@@ -115,7 +117,12 @@ class FakeService:
                 def run():
                     if svc.update_errors:
                         raise svc.update_errors.pop(0)
-                    svc.privacy = kw["body"]["status"]["privacyStatus"]
+                    st = kw["body"]["status"]
+                    svc.privacy = st["privacyStatus"]
+                    # as the real API does: a status update resets these three when they are left out
+                    svc.kept = {"embeddable": st.get("embeddable", False),
+                                "publicStatsViewable": st.get("publicStatsViewable", False),
+                                "license": st.get("license", "youtube")}
                     return {}
                 return Exec(run)
         return V()
@@ -316,6 +323,24 @@ class Uploading(GuardCase):
         self.assertEqual(svc.updates[-1]["body"]["status"]["privacyStatus"], "public")
         self.assertNotIn("publishAt", svc.updates[-1]["body"]["status"])
         self.assertEqual(r["privacy"], "public")
+
+    def test_public_upload_stays_embeddable_with_public_stats(self):
+        # videos.update turns both off when they are omitted, which hid public API uploads from embeds until 2026-12-26
+        svc = FakeService()
+        self.up(svc, privacy="public")
+        self.assertIs(svc.inserts[0]["body"]["status"]["embeddable"], True)
+        self.assertEqual(svc.kept, {"embeddable": True, "publicStatsViewable": True, "license": "youtube"})
+
+    def test_making_an_existing_video_public_keeps_its_own_settings(self):
+        import datetime
+        now = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+        svc = FakeService(recent=[{"snippet": {"title": "A title", "publishedAt": now,
+                                               "resourceId": {"videoId": "EXISTING001"}}}])
+        svc.privacy = "private"
+        svc.kept = {"embeddable": False, "publicStatsViewable": True, "license": "creativeCommon"}
+        r = self.up(svc, privacy="public")
+        self.assertEqual((r["privacy"], svc.inserts), ("public", []))
+        self.assertEqual(svc.kept, {"embeddable": False, "publicStatsViewable": True, "license": "creativeCommon"})
 
     def test_wrong_channel_is_never_made_public(self):
         svc = FakeService(landed=PL)
