@@ -73,9 +73,9 @@ test("the page has every section the brief asks for", () => {
 test("LAUNCHED: launch.js ships live with valid facts, and the static page already says the live wording", () => {
   const src = read("tapefolio/launch.js");
   assert.match(src, /live: true,/);
-  assert.match(src, /version: "1\.7\.2",/);
-  assert.match(src, /sizeMb: "44",/);
-  assert.match(src, /released: "2026-12-25"/);
+  assert.match(src, /version: "1\.8\.0",/);
+  assert.match(src, /sizeMb: "45",/);
+  assert.match(src, /released: "2026-12-26"/);
   const cfg = JSON.parse(src.match(/window\.TAPEFOLIO_LAUNCH = (\{[\s\S]*?\});/)[1].replace(/(\w+):/g, '"$1":'));
   assert.equal(cfg.live, true);
   assert.match(cfg.version, /^\d+\.\d+\.\d+$/);
@@ -92,14 +92,14 @@ test("LAUNCHED: launch.js ships live with valid facts, and the static page alrea
   assert.match(html, /id="checkout-btn" data-product="tapefolio"[^>]*>Buy Tapefolio, \$29\.99<\/button>/);
   assert.doesNotMatch(html, /Not released yet|opens at release|are listed here when|data-tf-pre-only/);
   assert.doesNotMatch(html, /data-tf-live-only hidden/);
-  assert.match(html, /<span data-tf-facts>Version 1\.7\.2, released December 25, 2026\. 44 MB disk image\.<\/span>/);
+  assert.match(html, /<span data-tf-facts>Version 1\.8\.0, released December 26, 2026\. 45 MB disk image\.<\/span>/);
   assert.equal([...html.matchAll(/>Try it free for 7 days<\/a>/g)].length, 2);
   // What launch.js would write into the page is exactly what the static page already says.
-  assert.equal(`Version ${cfg.version}, released December 25, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.7.2, released December 25, 2026. 44 MB disk image.");
-  // The size is the published DMG's: 1.7.2 is 44,333,702 bytes, 44 MB to the nearest whole megabyte.
-  assert.equal(Math.round(44333702 / 1e6), Number(cfg.sizeMb));
+  assert.equal(`Version ${cfg.version}, released December 26, 2026. ${cfg.sizeMb} MB disk image.`, "Version 1.8.0, released December 26, 2026. 45 MB disk image.");
+  // The size is the published DMG's: 1.8.0 is 44,510,669 bytes, 45 MB to the nearest whole megabyte.
+  assert.equal(Math.round(44510669 / 1e6), Number(cfg.sizeMb));
   const llms = read("llms.txt");
-  assert.match(llms.slice(llms.indexOf("### Tapefolio")), /\*\*Status:\*\* Shipping, version 1\.7\.2/);
+  assert.match(llms.slice(llms.indexOf("### Tapefolio")), /\*\*Status:\*\* Shipping, version 1\.8\.0/);
   assert.doesNotMatch(llms, /Not yet released/);
   const log = read("changelog/index.html");
   assert.match(log, /<span class="changelog-date">October 20, 2026<\/span>\s*<div class="changelog-content">\s*<span class="changelog-tag tag-update">Update<\/span>\s*<h2>Tapefolio 1\.1\.0<\/h2>/);
@@ -153,7 +153,7 @@ function runLaunch(config) {
 }
 
 test("with live false the gated controls stay dead and the sticky bar is removed", () => {
-  const { els } = runLaunch({ live: false, version: "1.0.0", sizeMb: "140", released: "2026-10-20" });
+  const { els } = runLaunch({ live: false, version: "1.0.0", sizeMb: "45", released: "2026-10-20" });
   assert.equal(els.trial.getAttribute("href"), null);
   assert.equal(els.trial.getAttribute("aria-disabled"), "true");
   assert.equal(els.buy.disabled, true);
@@ -162,7 +162,7 @@ test("with live false the gated controls stay dead and the sticky bar is removed
 });
 
 test("live true with every fact valid enables the trial link and Buy button and fills in the facts", () => {
-  const { els } = runLaunch({ live: true, version: "1.0.0", sizeMb: "140", released: "2026-10-20" });
+  const { els } = runLaunch({ live: true, version: "1.0.0", sizeMb: "45", released: "2026-10-20" });
   assert.equal(els.trial.getAttribute("href"), "/.netlify/functions/tapefolio-download?download=1");
   assert.equal(els.trial.getAttribute("aria-disabled"), null);
   assert.equal(els.trial.textContent, "Try it free for 7 days");
@@ -170,19 +170,19 @@ test("live true with every fact valid enables the trial link and Buy button and 
   assert.equal(els.buy.textContent, "Buy Tapefolio");
   assert.equal(els.live.hidden, false);
   assert.equal(els.pre.hidden, true);
-  assert.equal(els.facts.textContent, "Version 1.0.0, released October 20, 2026. 140 MB disk image.");
+  assert.equal(els.facts.textContent, "Version 1.0.0, released October 20, 2026. 45 MB disk image.");
   assert.ok(!els.sticky.removed);
 });
 
 test("live true with a missing or malformed fact stays switched off and says why", () => {
   for (const bad of [
-    { live: true, version: "", sizeMb: "140", released: "2026-10-20" },
-    { live: true, version: "1.0", sizeMb: "140", released: "2026-10-20" },
+    { live: true, version: "", sizeMb: "45", released: "2026-10-20" },
+    { live: true, version: "1.0", sizeMb: "45", released: "2026-10-20" },
     { live: true, version: "1.0.0", sizeMb: "", released: "2026-10-20" },
     { live: true, version: "1.0.0", sizeMb: "140 MB", released: "2026-10-20" },
-    { live: true, version: "1.0.0", sizeMb: "140", released: "" },
-    { live: true, version: "1.0.0", sizeMb: "140", released: "20 Oct 2026" },
-    { live: "true", version: "1.0.0", sizeMb: "140", released: "2026-10-20" },
+    { live: true, version: "1.0.0", sizeMb: "45", released: "" },
+    { live: true, version: "1.0.0", sizeMb: "45", released: "20 Oct 2026" },
+    { live: "true", version: "1.0.0", sizeMb: "45", released: "2026-10-20" },
   ]) {
     const { els, warnings } = runLaunch(bad);
     assert.equal(els.trial.getAttribute("href"), null, JSON.stringify(bad));
