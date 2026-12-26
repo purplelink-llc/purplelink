@@ -806,6 +806,7 @@ class Office:
         self.draining = None                # {t, to}: new office code is waiting; nothing new starts
         self.pull_t = 0                     # when repo-ro.sh update last ran
         self.exit_fn = lambda: os._exit(0)  # launchd (KeepAlive) starts the new code
+        self.idle_told = None               # the quiet stretch (its last run's end) Ben was already told about
         self.hourly_last = None             # the last hour key the hourly digest looked at
         self.manager_proc = None
         self.seen = {"seeded": {}, "keys": {}}
@@ -903,6 +904,7 @@ class Office:
         self.self_last = st.get("self_last") or {}
         self.self_any = st.get("self_any") or 0
         self.digest = st.get("digest")
+        self.idle_told = st.get("idle_told")
         self.hourly_last = st.get("hourly_last")     # the last hour key the hourly digest looked at
         self.signed_out = st.get("signed_out")
         self.signout_push_t = st.get("signout_push_t") or 0
@@ -942,7 +944,7 @@ class Office:
                 "ask_kind": w.ask_kind, "ask_t": w.ask_t, "auto_perms": list(w.auto_perms)} for rid, w in self.workers.items()},
                 "done": list(self.done), "proposals": list(self.proposals), "jobs": self.jobs,
                 "unowned": list(self.unowned), "counts": self.counts, "self_last": self.self_last,
-                "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "links": list(self.links), "ideas": list(self.ideas),
+                "self_any": self.self_any, "digest": self.digest, "hourly_last": self.hourly_last, "idle_told": self.idle_told, "links": list(self.links), "ideas": list(self.ideas),
                 "auto_recent": list(self.auto_recent), "swarms": self.swarms[-30:], "meter": self.meter,
                 "recent": self.recent, "cool": self.cool, "pace_base": self.pace_base, "roots": self.lin.dump(),
                 "signed_out": self.signed_out, "signout_push_t": self.signout_push_t,
@@ -3599,7 +3601,40 @@ class Office:
             live.add("sys:signed-out:office")
         if self.out_of_usage:
             live.add("sys:out-of-usage:office")
+        if self.idle_told:
+            live.add(f"sys:idle:{self.idle_told}")
         return live
+
+    def idle_tick(self):
+        """One push per quiet stretch, by day: nothing has run for idle_alarm_h, or for 3 h while a task was ready. A
+        pause, a sign-out and spent usage have their own notices. (2026-12-26: two days with 14 runs went unnoticed.)"""
+        hours = float(self.cfg.get("idle_alarm_h") or 0)
+        with self.lock:
+            last = max((w.last_end or 0 for w in self.workers.values()), default=0)
+            busy = any(w.running for w in self.workers.values())
+            if self.idle_told and (busy or str(int(last)) != self.idle_told):
+                self.idle_told = None
+            if not hours or not last or busy or self.idle_told or self.paused() or self.draining or self.signed_out \
+                    or self.out_of_usage or not 8 <= time.localtime(now()).tm_hour < 22:
+                return None
+            quiet_h = (now() - last) / 3600
+            ready = [w.role["name"] for w in self.workers.values() if not w.held
+                     and (w.inbox or any(self._ready(w.role["id"], x) and self.lin.can_run(x.get("root"))
+                                         for x in self.backlog(w.role["id"])))]
+            if quiet_h < (min(3, hours) if ready else hours):
+                return None
+            stuck = [w.role["name"] for w in self.workers.values() if w.held and w.inbox]
+            self.idle_told = key = str(int(last))
+        why = [f"Ready but not started: {', '.join(ready[:5])}."] if ready else []
+        why += [f"On hold with a message waiting: {', '.join(stuck[:5])}."] if stuck else []
+        if not self.cfg["self_start"] or (self.home / "NO_SELF_START").exists():
+            why.append("Self-starts are off.")
+        why += [r["text"] for r in ((self.snapshot().get("overview") or {}).get("idle_reasons") or [])
+                if r.get("code") != "starting"]
+        text = " ".join(why)[:500] or "No reason found: look at the office log."
+        self.log(ev="idle-alarm", hours=round(quiet_h, 1), ready=len(ready), why=text[:300])
+        self.save()
+        return self.broker.urgent("idle", key, f"Office: nothing has run for {int(quiet_h)} hours", text)
 
     def attn_tick(self):
         """Every minute: register questions found open after an upgrade or restart, resolve the ones that are gone,
@@ -5083,6 +5118,12 @@ class Office:
                 text = (head + "\n\n**" + SIGNOUT_TEXT + "** (since "
                         + time.strftime("%a %H:%M", time.localtime(self.signed_out["since"])) + "; "
                         + self.signed_out["why"] + "). Nothing has run since.\n" + rest)
+            if lt.tm_wday == 0:       # Mondays: the week's scorecard, for Ben only (the digest never leaves this Mac)
+                try:
+                    text += "\n\n## Scorecard\n\n" + metrics.render_card(
+                        metrics.scorecard(metrics.read_log(self.log_path), now())) + "\n"
+                except Exception as ex:                 # a bad log line must never cost him the digest
+                    self.log(ev="work-error", job="scorecard", error=str(ex)[:200])
             self.digest = {"date": today, "t": now(), "text": text}
         d = self.home / "digest"
         d.mkdir(exist_ok=True)
@@ -5687,11 +5728,11 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "attn": 60, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "attn": 60, "idle": 300, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
-           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks, "attn": office.attn_tick,
+           "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks, "attn": office.attn_tick, "idle": office.idle_tick,
            "holds": office.release_auth_holds, "perms": office.review_pending_perms,
            "account": office.check_account, "hourly": office.hourly_tick, "update": office.update_tick,
            "drain": office.drain_tick, "swarm": office.swarm_tick}

@@ -139,6 +139,31 @@ class LogFieldTests(T.Base):
         self.assertEqual([e["kind"] for e in self.log() if e["ev"] == "done"][-1], "waiting")
 
 
+class ScorecardTests(unittest.TestCase):
+    def test_this_week_beside_the_one_before(self):
+        day = 86400
+        e = [ev("start", "a", origin="self"), ev("start", "a", dt=-3 * day), ev("start", "a", dt=-10 * day),
+             ev("result", "a", run_cost=3.0, kind="delivered"), ev("result", "a", run_cost=1.0, kind="waiting"),
+             ev("done", "a", kind="delivered"), ev("done", "a", dt=1, kind="delivered"),
+             ev("manager-review", None, job="1", state="push"), ev("manager-review", None, job="2", state="rejected"),
+             ev("manager-review", None, job="3", state="blocked"), ev("manager-precheck", None, job="4"),
+             ev("manager-pr", None, job="1", state="blocked", why="merge conflict with main"),
+             ev("manager-pr", None, job="1", state="merged", why=""), ev("manager-pr", None, job="1", state="merged", why=""),
+             ev("result", "a", dt=-8 * day, run_cost=5.0, kind="waiting")]
+        c = metrics.scorecard(e, now=NOW)
+        n, b = c["now"], c["before"]
+        self.assertEqual((n["runs"], n["usage"], n["delivered"], n["merged"], n["usage_per_delivered"], n["nothing_new_pct"]),
+                         (2, 4.0, 2, 1, 2.0, 25))
+        self.assertEqual((n["reviews"], n["rejected"], n["returned_unreviewed"], n["conflicts"], n["conflicts_merged"], n["self_starts"]),
+                         (2, 1, 1, 1, 1, 1))
+        self.assertAlmostEqual(n["longest_quiet_h"], 96, delta=0.5)
+        self.assertEqual((b["nothing_new_pct"], b["usage_per_delivered"]), (100, None))
+        card = metrics.render_card(c)
+        self.assertIn("| PRs merged | 1 | 0 |", card)
+        self.assertIn("| Usage per delivered task | 2 | - |", card)
+        metrics.render_card(metrics.scorecard([], now=NOW))        # an empty log still renders
+
+
 class SessionSizeTests(T.Base):
     WAIT = "Publish it once the audit closes"
 

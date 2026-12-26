@@ -41,6 +41,7 @@ DEFAULTS = {
     "private_paths": ["Outreach/", "docs/growth-briefs/", "docs/organic-traffic/", "docs/photo-licensing/",
                       "site/search-index.json", "site/llms-full.txt", ".env", "credentials", ".claude/settings.local.json"],
     "digest_hour": 8,
+    "idle_alarm_h": 12,            # one push when nothing has run for this long (3 h when work was ready); 0 = off
     "ask_autoresolve_min": 20,     # a routine ask with a RECOMMEND is answered "go with it" after this many minutes
     "auto_perm": True,             # the office answers routine permission requests itself (Ben 2026-12-13)
     "worktree_dirs": ["/Volumes/Extreme SSD/_worktrees"],   # extra working dirs for every worker run (--add-dir)

@@ -398,6 +398,14 @@ worktree (only when the worker is idle and nothing is uncommitted there). A clea
 in the files for the worker, who settles them and commits (a `conflict:` item). The new commit is reviewed again before it is
 pushed, and nothing is rebased or force-pushed.
 
+**Quiet alarm (2026-12-26).** One push when nothing has run for 12 hours (`idle_alarm_h`; 0 turns it off), or for 3 hours
+while a task was ready, between 08:00 and 22:00. It names what is in the way: workers on hold with a message waiting, the
+usage gate, self-starts off, every task waiting. Once per quiet stretch; silent under a pause, a sign-out or spent usage.
+
+**Scorecard.** Monday's digest ends with the last 7 days beside the 7 before: tasks delivered, PRs merged, usage per
+delivered task, the share of usage spent on checks that found nothing, reviews and rejections, conflicts and how many merged,
+self-starts and the longest quiet stretch. Any time: `python3 scripts/office/metrics.py --scorecard [--days 7]`.
+
 **Morning digest.** At 08:00 (or at start-up if 08:00 has passed and today's is missing): what ran since the last
 digest, what waits on Ben, office PRs in flight, unowned events and plan usage. In the page's inbox panel, in
 `~/.purplelink/office/digest-latest.md` and `digest/<date>.md`, and through `office_digest`.
@@ -686,7 +694,7 @@ healthy. The seven illustrated floors are unchanged and one click away (`#hq`, `
 work; `#inbox`, `#dog=<role>` and `#perms` still open their sheet, over the Overview).
 
 - `overview.py` builds `state["overview"]` for `/api/state`. It is deterministic and makes no model calls: it only reads
-  the same snapshot the page already gets. It holds: Needs you (decisions, missing inputs, outward drafts grouped by
+  the same snapshot the page already gets. It holds: Needs you (decisions, missing inputs (one row per worker, oldest wait first), outward drafts grouped by
   channel, permissions), Running (busy of cap), idle reasons (paused, update drain, signed out, out of usage, a shared
   incident, a closed plan gate, cooldowns, a swarm holding desks, every backlog waiting, nothing queued; several can
   apply at once), Ready / Blocked / Held counts with the roles and tasks behind them, unhealthy workers (held, help

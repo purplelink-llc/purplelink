@@ -2,6 +2,7 @@
 """Office accounting: an offline report from log.jsonl, and the one rule that labels a finished run.
 
   python3 scripts/office/metrics.py --hours 72 [--log PATH] [--roles DIR ...] [--json]
+  python3 scripts/office/metrics.py --scorecard [--days 7] [--json]      this period beside the one before it
 
 Per role (every role file, zero-activity roles included): top-level starts, swarm-member starts and results counted
 separately, ok/failed, instant failures (under 1 s, no output tokens), waiting and unchanged results, NEEDS BEN,
@@ -180,13 +181,62 @@ def render(rows, hours):
     return "\n".join(lines)
 
 
+def scorecard(events, now=None, days=7.0):
+    """Two columns, the last `days` and the `days` before them: what the office finished and what that used. Usage is
+    the CLI's cost figure, a measure of plan use and not a bill."""
+    now = time.time() if now is None else now
+    out = []
+    for hi in (now, now - days * 86400):
+        lo = hi - days * 86400
+        evs = [e for e in events if _num(e.get("t")) is not None and lo <= e["t"] < hi]
+        of = lambda *names: [e for e in evs if e.get("ev") in names]
+        res = of("result")
+        cost = sum(_num(e.get("run_cost")) or 0 for e in res)
+        idle = sum(_num(e.get("run_cost")) or 0 for e in res if e.get("kind") in ("waiting", "nothing"))
+        rev = [e for e in of("manager-review") if e.get("state") in ("push", "rejected")]
+        merged = {e.get("job") for e in of("manager-pr") if e.get("state") == "merged"}
+        conflict = {e.get("job") for e in of("manager-pr") if "merge conflict" in str(e.get("why"))}
+        starts = sorted(e["t"] for e in of("start"))
+        gaps = [b - a for a, b in zip([lo] + starts, starts + [hi])]
+        delivered = sum(1 for e in of("done") if e.get("kind") == "delivered")
+        out.append({"runs": len(res), "usage": round(cost, 1), "delivered": delivered, "merged": len(merged),
+                    "usage_per_delivered": round(cost / delivered, 2) if delivered else None,
+                    "nothing_new_pct": round(100 * idle / cost) if cost else None,
+                    "reviews": len(rev), "rejected": sum(1 for e in rev if e["state"] == "rejected"),
+                    "returned_unreviewed": len(of("manager-precheck")),
+                    "conflicts": len(conflict), "conflicts_merged": len(conflict & merged),
+                    "self_starts": sum(1 for e in of("start") if e.get("origin") == "self"),
+                    "longest_quiet_h": round(max(gaps) / 3600, 1)})
+    return {"now": out[0], "before": out[1], "days": days}
+
+
+CARD = (("Tasks delivered", "delivered"), ("PRs merged", "merged"), ("Usage per delivered task", "usage_per_delivered"),
+        ("Usage on checks that found nothing, %", "nothing_new_pct"), ("Usage, all runs", "usage"), ("Runs", "runs"),
+        ("Reviews", "reviews"), ("Rejected by the review", "rejected"), ("Stopped before a review", "returned_unreviewed"),
+        ("PRs that hit a conflict", "conflicts"), ("Of those, merged", "conflicts_merged"),
+        ("Self-started tasks", "self_starts"), ("Longest quiet stretch, h", "longest_quiet_h"))
+
+
+def render_card(c):
+    """Markdown rows for the digest and the terminal."""
+    show = lambda v: "-" if v is None else f"{v:g}"
+    return "\n".join([f"| Last {c['days']:g} days | Now | Before |", "|---|---|---|"]
+                     + [f"| {label} | {show(c['now'][k])} | {show(c['before'][k])} |" for label, k in CARD])
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--hours", type=float, default=72)
     ap.add_argument("--log", default=str(HOME / "log.jsonl"))
     ap.add_argument("--roles", action="append", help="a role folder (repeatable); default: repo roles + home roles")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--scorecard", action="store_true", help="this period beside the one before it")
+    ap.add_argument("--days", type=float, default=7)
     a = ap.parse_args(argv)
+    if a.scorecard:
+        c = scorecard(read_log(a.log), days=a.days)
+        print(json.dumps(c, indent=1) if a.json else render_card(c))
+        return 0
     rows = build(read_log(a.log), role_ids(a.roles), a.hours)
     print(json.dumps(rows, indent=1, sort_keys=True) if a.json else render(rows, a.hours))
     return 0

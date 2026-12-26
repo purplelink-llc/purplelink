@@ -375,6 +375,56 @@ class OfficeWiringTests(Base):
         self.assertEqual(len(o.attn["items"]), 1)
         self.assertEqual(self.pushed, [])
 
+    def quiet(self, hours, at=13):
+        """The last run ended `hours` ago and it is `at` o'clock now."""
+        lt = list(time.localtime())
+        lt[3:6], t = [at, 0, 0], None
+        t = time.mktime(tuple(lt[:8]) + (-1,))
+        real, office.now = office.now, lambda: t
+        self.addCleanup(setattr, office, "now", real)
+        for w in self.o.workers.values():
+            w.last_end = t - hours * 3600
+        return t
+
+    def test_a_long_quiet_stretch_is_told_once_with_the_reason(self):
+        self.o.cfg["self_start"] = False
+        t = self.quiet(11)
+        self.assertIsNone(self.o.idle_tick())
+        self.quiet(13, at=3)
+        self.assertIsNone(self.o.idle_tick())                      # never at night
+        self.quiet(13)
+        self.o.workers["beta"].held = True
+        self.o.workers["beta"].inbox.append("what are you on hold for?")
+        self.o.idle_tick()
+        self.assertEqual(len(self.pushed), 1)
+        self.assertIn("nothing has run for 13 hours", self.pushed[0][0])
+        self.assertIn("On hold with a message waiting", self.pushed[0][1])
+        self.assertIn("Self-starts are off", self.pushed[0][1])
+        self.o.idle_tick()
+        self.assertEqual(len(self.pushed), 1)
+        o2 = office.Office(self.o.roles, home=self.o.home)         # a restart does not tell him again
+        self.assertEqual(o2.idle_told, self.o.idle_told)
+        for w in self.o.workers.values():                          # something ran: the next stretch is a new one
+            w.last_end = office.now() - 60
+        self.o.idle_tick()
+        self.assertIsNone(self.o.idle_told)
+
+    def test_ready_work_that_does_not_start_is_told_after_three_hours(self):
+        self.quiet(4)
+        self.assertIsNone(self.o.idle_tick())
+        self.o.backlog_add("alpha", "Draw the map")
+        self.o.idle_tick()
+        self.assertIn("Ready but not started", self.pushed[0][1])
+
+    def test_a_pause_or_a_zero_setting_is_not_an_alarm(self):
+        self.quiet(50)
+        self.o.cfg["idle_alarm_h"] = 0
+        self.assertIsNone(self.o.idle_tick())
+        self.o.cfg["idle_alarm_h"] = 12
+        (self.o.home / "PAUSE").write_text("")
+        self.assertIsNone(self.o.idle_tick())
+        self.assertEqual(self.pushed, [])
+
     def test_snapshot_has_attn(self):
         snap = self.o.snapshot()
         self.assertEqual(snap["attn"]["open"]["digest"], 0)
