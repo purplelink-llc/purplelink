@@ -2240,5 +2240,38 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-grep-invalid-option-p-find-phone-numbers",
+  "app": "outbound-veil",
+  "date": "2026-12-26",
+  "title": "grep: invalid option -- P on Mac (find phone numbers with grep -E)",
+  "long_id": "KR9MGJmZq4o",
+  "short_id": "Z996rku8UeM",
+  "link_arm": "A",
+  "link_utm_content": "howto-grep-invalid-option-p-find-phone-numbers",
+  "short_utm_content": "howto-grep-invalid-option-p-find-phone-numbers-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/parca-dev/parca-demo/issues/14",
+   "https://github.com/mkordas/hamcrest-to-assertj/issues/5",
+   "https://github.com/openziti/ziti/issues/1775"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "KR9MGJmZq4o",
+    "caption_id": "AUieDaZfpE35PRDoRLdaciy_ZVvnQ7l-gtnll1D8hLbEGS3ckM2YGxqB"
+   },
+   "short": {
+    "video_id": "Z996rku8UeM",
+    "caption_id": "AUieDabu7uG-CilmR6lm48iq6LbWEgbcnjBqTLmsmVFQlTURO5DvHJm0"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-grep-invalid-option-p-find-phone-numbers-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
