@@ -2,7 +2,7 @@
 """Upload the free book's files to the private `garden-files` Blobs store, which netlify/functions/garden-download.mjs serves at
 /garden/files/. An upload is live within five minutes and needs no build.
 
-  python3 scripts/garden_book_upload.py BOOK.pdf garden-brain.yaml
+  python3 scripts/garden_book_upload.py BOOK.pdf BOOK.epub garden-brain.yaml
 """
 import json
 import os
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from photo_wallpapers import ROOT, SITE_ID, netlify_token
 
-KEYS = {".pdf": "the-self-running-garden.pdf", ".yaml": "garden-brain.yaml"}
+KEYS = {".pdf": "the-self-running-garden.pdf", ".epub": "the-self-running-garden.epub", ".yaml": "garden-brain.yaml"}
 SCRIPT = """
 const { createRequire } = await import("node:module");
 const { readFile } = await import("node:fs/promises");
