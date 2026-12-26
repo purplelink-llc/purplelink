@@ -1112,20 +1112,35 @@ class Office:
     def _cwd_of(self, rid):
         return Path(os.path.expanduser(self.roles[rid].get("cwd") or str(self.home / rid))) if rid in self.roles else self.home
 
+    def _wait_files(self, rid, spec):
+        """The files a wait names as (label, stat or None while missing). A folder stands for the files directly in it,
+        without the office's own (qt.own_file): its mtime moves each time the office rewrites a backlog there."""
+        cwd, out = self._cwd_of(rid), []
+        for p in spec.get("paths") or []:
+            f = Path(os.path.expanduser(p))
+            f = f if f.is_absolute() else cwd / f
+            try:
+                if not f.is_dir():
+                    out.append((p, f.stat()))
+                    continue
+                names = sorted(x.name for x in f.iterdir() if not qt.own_file(x.name))
+            except OSError:
+                out.append((p, None))
+                continue
+            out.append((f"{p}:{len(names)} files", None))     # so an empty folder is not the same as a missing one
+            for n in names:
+                try:
+                    out.append((f"{p}/{n}", (f / n).stat()))
+                except OSError:
+                    pass                                      # gone between the listing and the stat
+        return out
+
     def _fingerprint(self, rid, spec):
         """A short token for the files a wait names (size and mtime; 'none' while missing); '' when it names none."""
         if not spec.get("paths"):
             return ""
-        cwd, parts = self._cwd_of(rid), []
-        for p in spec["paths"]:
-            f = Path(os.path.expanduser(p))
-            f = f if f.is_absolute() else cwd / f
-            try:
-                st = f.stat()
-                parts.append(f"{p}:{st.st_mtime_ns}:{st.st_size}")
-            except OSError:
-                parts.append(f"{p}:none")
-        return qt.sig("|".join(parts))
+        return qt.sig("|".join(f"{p}:{st.st_mtime_ns}:{st.st_size}" if st else f"{p}:none"
+                               for p, st in self._wait_files(rid, spec)))
 
     def _ready(self, rid, it):
         """A waiting item may run: something woke it, its date came, or its kind's own rule says so. Structured waits
@@ -1138,14 +1153,8 @@ class Office:
             spec = self._wait_spec(rid, it)
             fp = self._fingerprint(rid, spec)
             if spec["paths"] and not it.get("wfp"):      # no baseline (an old item): a file newer than the last check
-                since, changed = float(it.get("wait") or it.get("t") or 0), False
-                cwd = self._cwd_of(rid)
-                for p in spec["paths"]:
-                    f = Path(os.path.expanduser(p))
-                    try:
-                        changed = changed or (f if f.is_absolute() else cwd / f).stat().st_mtime > since
-                    except OSError:
-                        pass
+                since = float(it.get("wait") or it.get("t") or 0)
+                changed = any(st and st.st_mtime > since for _, st in self._wait_files(rid, spec))
             else:
                 changed = bool(fp) and fp != it.get("wfp")
             return qt.ready(spec, it, now(), changed)

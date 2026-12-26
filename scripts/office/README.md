@@ -552,7 +552,10 @@ WAIT_CHECK prompt when it does run, and still ends `WAITING: <what is missing>` 
   re-check, never because another role finished.
 - `handoff` (names a role or worker: "the tester's handoff", "Mika answers"): wakes only when that role sends this
   role a handoff, ask or reply, or finishes a task whose result mentions the item's key words.
-- `file` (a path): wakes when the file's fingerprint (size and mtime) changes.
+- `file` (a path): wakes when the file's fingerprint (size and mtime) changes. A folder stands for the files directly in
+  it, except the office's own bookkeeping there (`backlog.md`, `notes.md`, dotfiles, `.tmp`, `.bak`).
+- After 5 checks in a row that found nothing, a changed file wakes an item at most once a day. Ben's message still
+  wakes it at once.
 - `unknown`: re-checked after 6 h, 24 h and 72 h, then parked (log `wait-park`, shown as parked on the page). Only
   Ben's message, a co-worker's handoff or an edit of the item's text wakes a parked item.
 
