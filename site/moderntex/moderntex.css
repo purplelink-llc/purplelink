@@ -1,0 +1,54 @@
+/* /moderntex/ page. External file so the strict CSP permits it. */
+
+/* The name leads; what it is follows on its own line. */
+.mtx-kind { display: block; margin-top: 8px; font-size: 0.5em; line-height: 1.2; letter-spacing: -0.01em; color: var(--purple); }
+
+.mtx-section { padding: clamp(48px, 7vw, 88px) clamp(24px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+.mtx-section > * { max-width: 1240px; margin-inline: auto; }
+.mtx-section h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; margin-top: 0; margin-bottom: 24px; text-wrap: balance; }
+.mtx-lede > code, .mtx-section figcaption code { font-size: 0.95em; }
+.mtx-section > .mtx-lede, .mtx-section > .mtx-note { margin-block: 0; }
+.mtx-lede, .mtx-note { text-wrap: pretty; }
+.mtx-section > .mtx-lede::after, .mtx-section > .mtx-note::after { content: none; }
+.mtx-note { color: var(--muted); font-size: 0.9rem; }
+.mtx-section > * + .mtx-lede, .mtx-section > * + .mtx-note { margin-top: 20px; }
+.mtx-section > h2 + .mtx-lede, .mtx-section > h3 + .mtx-lede { margin-top: 0; }
+.mtx-also { font-size: 1.25rem; margin-block: 40px 20px; }
+
+/* The real window, large enough to read. */
+.mtx-window { margin-block: 0; }
+.mtx-window img, .mtx-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--field-line); border-radius: 14px; }
+.mtx-window figcaption, .mtx-shot figcaption { margin-top: 10px; color: var(--muted); font-size: 0.9rem; max-width: 64ch; }
+.mtx-shot figcaption strong { color: var(--ink); }
+
+.mtx-facts { margin-block: 36px 0; display: grid; gap: 28px clamp(28px, 4vw, 56px); }
+@media (min-width: 700px) {
+  .mtx-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mtx-facts--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.mtx-also + .mtx-facts { margin-top: 0; }
+.mtx-facts dt { font-weight: 700; color: var(--ink); }
+.mtx-facts dd { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+
+.mtx-split { display: grid; gap: clamp(28px, 4vw, 64px); align-items: start; }
+.mtx-split > *, .mtx-pair > * { min-width: 0; margin: 0; }
+@media (min-width: 860px) { .mtx-split { grid-template-columns: minmax(0, 1fr) minmax(0, 565px); } }
+.mtx-text h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.mtx-text p { margin: 0; color: var(--muted); max-width: 56ch; }
+.mtx-text p + h3 { margin-top: 28px; }
+.mtx-text p + p { margin-top: 20px; }
+
+.mtx-pair { display: grid; gap: clamp(28px, 4vw, 48px); margin-top: 32px; align-items: start; }
+@media (min-width: 860px) { .mtx-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Folded material opens on demand. */
+.mtx-reference { border-block: 1px solid var(--line); margin-top: 32px; }
+.mtx-reference summary { cursor: pointer; font-weight: 700; padding-block: 12px; color: var(--ink); }
+.mtx-reference summary:hover { color: var(--purple); }
+
+.mtx-compare tbody th { min-width: 9rem; }
+.mtx-compare td { min-width: 10rem; }
+
+/* Room between the two buttons, the terms and the quote. */
+.app-hero .buy-assurance { margin-top: 16px; }
+.app-hero .buy-proof { margin-top: 16px; }
