@@ -485,6 +485,7 @@ def test_traveler_actions_are_occasional_and_irregular(seed):
 
 def test_traveler_description_is_the_approved_one():
     m = pub.build_metadata("traveler", 10800, "snowy-traveler-3h", True, False, 4)
+    assert "built in Blender" in m["description"] and "draws the picture" not in m["description"]
     assert m["title"] == "Rest Here, Traveler | Snowy Campfire with Soft Chiptune Music, 3 Hours"
     text = m["description"] + " ".join(m["tags"])
     assert "rain" not in re.findall(r"[a-z]+", text.lower()) and "no music" not in text.lower()

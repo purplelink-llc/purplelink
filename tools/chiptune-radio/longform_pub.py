@@ -196,6 +196,7 @@ COPY = {
         "scene": "a pixel-art snowy mountain clearing at night: a hooded traveler resting on a log beside a big campfire with a dog asleep next to them, rising embers, falling snow, layered pines and a crescent moon. Every few minutes the traveler feeds the fire or looks up, and now and then a shooting star crosses",
         "sound_music": "the close crackle of the campfire and a light winter wind, with soft, sparse chiptune music under them",
         "sound_solo": "the close crackle of the campfire and a light winter wind, with no music",
+        "picture": "The picture is an original 3D scene, built in Blender and turned into animated pixel art.",
         "use": "sleeping, resting, reading or studying",
         "tags": ["snowy campfire", "campfire ambience", "crackling fire", "winter ambience", "campfire sounds", "snow ambience", "pixel art", "cozy ambience"],
         "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
@@ -569,8 +570,8 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
                   "voices and partly on instruments from Apple's GarageBand and Logic sound library. The same program draws the picture "
                   f"and synthesises {cp.get('made', 'the fire, wind and rain')}. No existing music, loops or recordings are used.", ""]
     elif music:
-        lines += ["The music is original. A program composes every track from a random seed (melody, chords, bass and drums), and the same program draws the picture "
-                  f"and synthesises {cp.get('made', 'the fire, wind and rain')}. Nothing in this video is sampled, recorded, or taken from a music, sound or image library.", ""]
+        lines += [f"The music is original. A program composes every track from a random seed (melody, chords, bass and drums), and the same program {'' if cp.get('picture') else 'draws the picture and '}"
+                  f"synthesises {cp.get('made', 'the fire, wind and rain')}. {cp['picture'] + ' ' if cp.get('picture') else ''}Nothing in this video is sampled, recorded, or taken from a music, sound or image library.", ""]
     else:
         lines += ["There is no music. A program synthesises every sound (fire, wind, crickets) from noise and sine waves and draws the picture. "
                   "Nothing in this video is sampled, recorded, or taken from a sound or image library.", ""]
