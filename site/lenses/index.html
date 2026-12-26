@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Lenses - Sharper Text and Black Edges for AR Glasses on Mac</title>
-    <meta name="description" content="Lenses is a Mac menu-bar app for AR glasses. Plug them in and it applies a profile: sharp display, 120 Hz, night tint. 7-day trial, then $4.99.">
+    <title>Lenses: Set Up AR Glasses on Your Mac Automatically</title>
+    <meta name="description" content="Lenses sets up AR glasses when you plug them into a Mac: sharp text, up to 120 Hz, black edges and a night tint. Tested on RayNeo Air. $4.99 after a trial.">
     <link rel="canonical" href="https://purplelink.llc/lenses/">
-    <meta property="og:title" content="Lenses - Set Up AR Glasses on Your Mac">
-    <meta property="og:description" content="Lenses is a Mac menu-bar app for AR glasses. Plug them in and it applies a profile: sharp display, 120 Hz, night tint. 7-day trial, then $4.99.">
+    <meta property="og:title" content="Lenses: Set Up AR Glasses on Your Mac Automatically">
+    <meta property="og:description" content="Lenses sets up AR glasses when you plug them into a Mac: sharp text, up to 120 Hz, black edges and a night tint. Tested on RayNeo Air. $4.99 after a trial.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/lenses.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/lenses/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Lenses - Set Up AR Glasses on Your Mac">
-    <meta name="twitter:description" content="Lenses is a Mac menu-bar app for AR glasses. Plug them in and it applies a profile: sharp display, 120 Hz, night tint. 7-day trial, then $4.99.">
+    <meta name="twitter:title" content="Lenses: Set Up AR Glasses on Your Mac Automatically">
+    <meta name="twitter:description" content="Lenses sets up AR glasses when you plug them into a Mac: sharp text, up to 120 Hz, black edges and a night tint. Tested on RayNeo Air. $4.99 after a trial.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/lenses.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
@@ -56,7 +56,7 @@
         "See-Through Mode: Dark Mode, a black desktop and an edge margin, so the room shows around your windows",
         "Seven profiles",
         "Optional sound through the glasses, and open at login",
-        "Recognises XREAL and VITURE glasses by display name; any other glasses through Use this display as my glasses",
+        "Recognizes XREAL and VITURE glasses by display name; any other glasses through Use this display as my glasses",
         "Collects nothing apart from trial counts; the only other network request is the update check"
       ],
       "offers": {
@@ -87,7 +87,7 @@
           "name": "What glasses does it work with?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tested on RayNeo Air. It also recognises XREAL and VITURE glasses by their display name, but I have not tested it on them. For any other glasses, choose Use this display as my glasses from the menu."
+            "text": "Tested on RayNeo Air. It also recognizes XREAL and VITURE glasses by their display name, but I have not tested it on them. For any other glasses, choose Use this display as my glasses from the menu."
           }
         },
         {
@@ -95,7 +95,7 @@
           "name": "What does it need to run?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "macOS 14 Sonoma or later, on an Apple silicon Mac."
+            "text": "macOS 14 Sonoma or later, an Apple silicon Mac and glasses that connect as a display over USB-C."
           }
         },
         {
@@ -111,7 +111,7 @@
           "name": "What does the edge margin do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It shrinks the picture to 95%, 90% or 85% of the screen so the soft, blurry edges of the lenses show black. Black pixels are switched off, so nothing is lit there. This is underscan, and System Settings does not offer it for these glasses."
+            "text": "It shrinks the picture to 95%, 90% or 85% of the screen and the soft, blurry edges of the lenses show black, with nothing lit there. This is called underscan, and System Settings does not offer it for these glasses."
           }
         },
         {
@@ -184,7 +184,7 @@
     {
       "@type": "VideoObject",
       "name": "AR glasses on a Mac: seven settings, before and after",
-      "description": "Seven settings for AR and VR display glasses on a Mac, each shown before and after: sharp text with a HiDPI size, 60 Hz against 120 Hz slowed 4x, an edge margin, night colour, Dark Mode, See-Through Mode and pointer size. Views through the glasses are simulated from real Mac screens.",
+      "description": "Seven settings for AR and VR display glasses on a Mac, each shown before and after: sharp text with a HiDPI size, 60 Hz against 120 Hz slowed 4x, an edge margin, night color, Dark Mode, See-Through Mode and pointer size. Views through the glasses are simulated from real Mac screens.",
       "thumbnailUrl": [
         "https://purplelink.llc/assets/video/lenses-poster.webp"
       ],
@@ -223,199 +223,219 @@
     <div class="app-hero lenses-hero">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
+          <img class="lenses-icon" src="/assets/lenses-icon-128.webp" width="44" height="44" alt="">
+          <span class="lenses-brand">Lenses</span>
           <span class="platform-tag platform-macos">macOS 14 &middot; Apple silicon</span>
           <span class="product-status product-status-live">Free 7-day trial &middot; <span id="price">$4.99</span> to keep</span>
         </div>
-        <h1 class="app-hero-name">Lenses</h1>
-        <p class="app-hero-tagline">Lenses is a menu-bar app for AR glasses plugged into a Mac. When the glasses connect, it applies the profile you chose: a sharp display mode, 120 Hz, a black margin around the picture, a night tint, Dark Mode and a bigger pointer. When you unplug them, it puts the Mac back.</p>
+        <h1 class="app-hero-name lenses-headline">Plug in your AR glasses, and your Mac sets them up.</h1>
+        <p class="app-hero-tagline">Lenses is a menu-bar app. When the glasses connect, it applies the profile you chose, with sharp text, up to 120 Hz and a black margin around the picture. When you unplug them, your Mac goes back to how it was.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" href="/.netlify/functions/lenses-download?trial=1">Try it free for 7 days</a>
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="lenses">Buy Lenses, $4.99</button>
         </div>
-        <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase.</p>
-        <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=lenses#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
-        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=lenses-desk" data-track="home_cta" data-track-meta="pairs-lenses-desk">Mac desk set</a>: Panely, Summonly and Keyfeel, 30% off all three.</p><!-- pairs-well:end -->
+        <p class="buy-assurance">One payment, updates included. Refunded if you email within 14 days of purchase. <strong>Tested on RayNeo Air.</strong> See <a href="#glasses">which glasses work</a>.</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <details class="hero-fine">
           <summary>Trial, license, refunds and requirements</summary>
-          <p class="waitlist-fine-print"><strong>Tested on RayNeo Air.</strong> It also recognises XREAL and VITURE glasses by name, which I have not tested. For any other glasses, choose &ldquo;Use this display as my glasses&rdquo; from the menu.</p>
           <p class="waitlist-fine-print">Needs macOS 14 Sonoma or later and an Apple silicon Mac. The trial is the complete app for seven days from the first time you open it, with no account. Buying is one $4.99 payment with every update included, and you can ask for a full refund within 14 days. The license key arrives by email and on the page after you pay.</p>
           <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=lenses-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
-          <p class="waitlist-fine-print">Lenses collects nothing apart from the <a href="/privacy/#app-trial-counts">trial counts</a>. The only other network request it makes is the update check. Its settings stay on your Mac.</p>
-          <p class="waitlist-fine-print">New to AR glasses on a Mac? Read <a href="/guides/ar-glasses-mac-setup/">Setting up your new VR/AR glasses with a Mac</a>. It covers each setting by hand, and says where macOS cannot do it. To judge the result on your glasses, open the free <a href="/tools/ar-glasses-text-test/">AR glasses text test</a> in your browser.</p>
         </details>
       </div>
-      <figure class="lenses-figure">
-        <img class="lenses-pair" src="/assets/lenses/lenses-edges-pair.webp" alt="Before: the picture runs into the blurry edges of the lenses. After: with a 90% edge margin, the picture sits inside a black border and the edges show nothing." width="1600" height="628" decoding="async" fetchpriority="high">
-        <figcaption>Edge margin at 90%. A simulated view through the glasses, made from real Mac screens.</figcaption>
+      <figure class="app-hero-window lenses-hero-shot">
+        <div class="frame-soft hero-media" data-motion="video">
+          <img src="/lenses/media/lenses-hero-poster.webp" alt="A view through AR glasses in a library, split in two. On the right a light Mac screen covers the room. On the left, with See-Through Mode, the bookshelves show around the dark window." width="1280" height="720" fetchpriority="high" decoding="async">
+          <video muted loop playsinline preload="none" poster="/lenses/media/lenses-hero-poster.webp" aria-hidden="true" tabindex="-1" disablepictureinpicture>
+            <source data-src="/lenses/media/lenses-hero.webm" type="video/webm">
+            <source data-src="/lenses/media/lenses-hero.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="motion-toggle" data-motion-toggle hidden>Pause video</button>
+        </div>
+        <figcaption>A simulated view through the glasses, from real Mac screens and a photo of a library.</figcaption>
       </figure>
     </div>
 
+    <section class="specs-section" id="glasses" aria-labelledby="glasses-h">
+      <h2 id="glasses-h">Will it work with my glasses?</h2>
+      <dl class="lenses-glasses">
+        <div><dt>RayNeo Air: tested</dt><dd>Tested on RayNeo Air. Lenses finds them by itself.</dd></div>
+        <div><dt>XREAL and VITURE: not tested</dt><dd>Lenses recognizes them by their display name. I have not tested it on them.</dd></div>
+        <div><dt>Other display glasses: not tested</dt><dd>Plug them in, open the Lenses menu and choose &ldquo;Use this display as my glasses&rdquo;.</dd></div>
+      </dl>
+      <p class="lenses-note">The free trial is the complete app and needs no account, and you can check your glasses before you pay. If you try it on XREAL or VITURE, I would like to hear how it goes: <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>.</p>
+    </section>
+
+    <!-- The slider styles load here, not in the head: nothing above this needs them, so they do not hold up the first paint. -->
+    <link rel="stylesheet" href="/product-flair.css">
+    <section class="lenses-uses-section" aria-labelledby="ba-h">
+      <h2 id="ba-h">What changes in the glasses</h2>
+      <p class="lenses-lead">Drag the line on each picture to compare. A camera cannot capture what you see in the lenses, and these views are simulated from real Mac screens.</p>
+      <ol class="lenses-uses">
+        <li class="lenses-use">
+          <div class="lenses-use-text">
+            <h3>Black edges instead of blurry ones</h3>
+            <p>The outer edges of the lenses are soft. The edge margin shrinks the picture to 95%, 90% or 85% of its size, and the soft area stays black. System Settings has no such setting for these glasses.</p>
+          </div>
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-edges-before-640.avif 640w, /assets/lenses/lenses-edges-before-1040.avif 1040w, /assets/lenses/lenses-edges-before.avif 1600w" sizes="(min-width: 1100px) 600px, 94vw">
+              <img src="/assets/lenses/lenses-edges-before-1040.webp" srcset="/assets/lenses/lenses-edges-before-640.webp 640w, /assets/lenses/lenses-edges-before-1040.webp 1040w, /assets/lenses/lenses-edges-before.webp 1600w" sizes="(min-width: 1100px) 600px, 94vw" alt="Before: the picture runs into the blurry edges of the lenses." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-edges-after-640.avif 640w, /assets/lenses/lenses-edges-after-1040.avif 1040w, /assets/lenses/lenses-edges-after.avif 1600w" sizes="(min-width: 1100px) 600px, 94vw">
+              <img src="/assets/lenses/lenses-edges-after-1040.webp" srcset="/assets/lenses/lenses-edges-after-640.webp 640w, /assets/lenses/lenses-edges-after-1040.webp 1040w, /assets/lenses/lenses-edges-after.webp 1600w" sizes="(min-width: 1100px) 600px, 94vw" alt="After: with a 90% edge margin, the picture sits inside a black border." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare<span class="visually-hidden">: black edges</span> <input type="range" min="0" max="100" value="50" step="1"></label>
+          <figcaption>The margin at 90%. Simulated view.</figcaption>
+        </figure>
+        </li>
+        <li class="lenses-use">
+          <div class="lenses-use-text">
+            <h3>Sharp text at up to 120 Hz</h3>
+            <p>Lenses picks a HiDPI mode, which draws text at twice the size and scales it down. Where the glasses offer 120 Hz, it picks that too, and motion moves in steps half the size.</p>
+          </div>
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-hidpi-zoom-before-640.avif 640w, /assets/lenses/lenses-hidpi-zoom-before-1040.avif 1040w, /assets/lenses/lenses-hidpi-zoom-before.avif 1600w" sizes="(min-width: 1100px) 600px, 94vw">
+              <img src="/assets/lenses/lenses-hidpi-zoom-before-1040.webp" srcset="/assets/lenses/lenses-hidpi-zoom-before-640.webp 640w, /assets/lenses/lenses-hidpi-zoom-before-1040.webp 1040w, /assets/lenses/lenses-hidpi-zoom-before.webp 1600w" sizes="(min-width: 1100px) 600px, 94vw" alt="Before: text drawn at low resolution looks soft and blocky." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-hidpi-zoom-after-640.avif 640w, /assets/lenses/lenses-hidpi-zoom-after-1040.avif 1040w, /assets/lenses/lenses-hidpi-zoom-after.avif 1600w" sizes="(min-width: 1100px) 600px, 94vw">
+              <img src="/assets/lenses/lenses-hidpi-zoom-after-1040.webp" srcset="/assets/lenses/lenses-hidpi-zoom-after-640.webp 640w, /assets/lenses/lenses-hidpi-zoom-after-1040.webp 1040w, /assets/lenses/lenses-hidpi-zoom-after.webp 1600w" sizes="(min-width: 1100px) 600px, 94vw" alt="After: in HiDPI mode the same text is crisp." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare<span class="visually-hidden">: Sharp text at up to 120 Hz</span> <input type="range" min="0" max="100" value="50" step="1"></label>
+          <figcaption>Zoomed in on the same words. Simulated view.</figcaption>
+        </figure>
+        </li>
+        <li class="lenses-use">
+          <div class="lenses-use-text">
+            <h3>A tint for the evening</h3>
+            <p>Night Shift does not reach the glasses. Whenever it is on, Lenses gives them a matching warm tint. You can also choose Warm, Night or Candle, or have it start at 9 PM and end at 7 AM.</p>
+          </div>
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-night-before-640.avif 640w, /assets/lenses/lenses-night-before-1040.avif 1040w, /assets/lenses/lenses-night-before.avif 1600w" sizes="(min-width: 1100px) 600px, 94vw">
+              <img src="/assets/lenses/lenses-night-before-1040.webp" srcset="/assets/lenses/lenses-night-before-640.webp 640w, /assets/lenses/lenses-night-before-1040.webp 1040w, /assets/lenses/lenses-night-before.webp 1600w" sizes="(min-width: 1100px) 600px, 94vw" alt="Before: a white page on the glasses at night." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-night-after-640.avif 640w, /assets/lenses/lenses-night-after-1040.avif 1040w, /assets/lenses/lenses-night-after.avif 1600w" sizes="(min-width: 1100px) 600px, 94vw">
+              <img src="/assets/lenses/lenses-night-after-1040.webp" srcset="/assets/lenses/lenses-night-after-640.webp 640w, /assets/lenses/lenses-night-after-1040.webp 1040w, /assets/lenses/lenses-night-after.webp 1600w" sizes="(min-width: 1100px) 600px, 94vw" alt="After: the same page with a warm tint." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare<span class="visually-hidden">: A tint for the evening</span> <input type="range" min="0" max="100" value="50" step="1"></label>
+          <figcaption>A warm tint on a white page. Simulated view.</figcaption>
+        </figure>
+        </li>
+        <li class="lenses-use">
+          <div class="lenses-use-text">
+            <h3>See the room around your work</h3>
+            <p>Black is clear on these displays. See-Through Mode turns on Dark Mode, makes the desktop black and adds an edge margin. Your windows light up, and you see the room around them.</p>
+          </div>
+        <figure class="lenses-ba flair-compare" data-flair="compare">
+          <div class="flair-compare-frame">
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-seethrough-before-640.avif 640w, /assets/lenses/lenses-seethrough-before-1040.avif 1040w, /assets/lenses/lenses-seethrough-before.avif 1600w" sizes="(min-width: 1100px) 600px, 94vw">
+              <img src="/assets/lenses/lenses-seethrough-before-1040.webp" srcset="/assets/lenses/lenses-seethrough-before-640.webp 640w, /assets/lenses/lenses-seethrough-before-1040.webp 1040w, /assets/lenses/lenses-seethrough-before.webp 1600w" sizes="(min-width: 1100px) 600px, 94vw" alt="Before: a Mac as it ships, with a light window and wallpaper, covers a library reading room." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">Before</span>
+            </div>
+            <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/lenses/lenses-seethrough-after-640.avif 640w, /assets/lenses/lenses-seethrough-after-1040.avif 1040w, /assets/lenses/lenses-seethrough-after.avif 1600w" sizes="(min-width: 1100px) 600px, 94vw">
+              <img src="/assets/lenses/lenses-seethrough-after-1040.webp" srcset="/assets/lenses/lenses-seethrough-after-640.webp 640w, /assets/lenses/lenses-seethrough-after-1040.webp 1040w, /assets/lenses/lenses-seethrough-after.webp 1600w" sizes="(min-width: 1100px) 600px, 94vw" alt="After: in See-Through Mode only the dark window lights up and the bookshelves and windows of the room show around it." width="1600" height="900" loading="lazy" decoding="async">
+            </picture>
+              <span class="flair-compare-tag" aria-hidden="true">After</span>
+            </div>
+          </div>
+          <label class="flair-compare-control" hidden>Drag to compare<span class="visually-hidden">: See the room around your work</span> <input type="range" min="0" max="100" value="50" step="1"></label>
+          <figcaption>The room is a real photograph, and the view through the glasses is simulated.</figcaption>
+        </figure>
+        </li>
+      </ol>
+    </section>
+
     <section class="screenshots-section tour-section" aria-labelledby="tour-h">
-      <h2 id="tour-h">See it work</h2>
-      <p class="section-intro">The glasses are plugged in, Lenses applies a profile, and the display changes while you watch. The video loads from YouTube only when you press play.</p>
+      <h2 id="tour-h">Seven settings in under three minutes</h2>
+      <p class="section-intro">The video shows each setting before and after, with the pointer and Dark Mode as well. It loads from YouTube only when you press play.</p>
       <div class="yt-embed" data-motion="youtube" data-youtube-id="7adUN-Zv-6M" data-youtube-title="AR glasses on a Mac: seven settings, before and after">
         <img class="yt-poster" src="/assets/video/lenses-poster.webp" alt="" width="1280" height="720" loading="lazy" decoding="async">
         <a class="yt-play" href="https://www.youtube.com/watch?v=7adUN-Zv-6M" rel="noopener">Play the video on YouTube</a>
       </div>
     </section>
 
-    <!-- The slider styles load here, not in the head: nothing above this needs them, so they do not hold up the first paint. -->
-    <link rel="stylesheet" href="/product-flair.css">
-    <section class="specs-section lenses-ba-section" aria-labelledby="ba-h">
-      <h2 id="ba-h">Before and after</h2>
-      <p class="section-intro">Each pair shows one setting: drag the line to compare. These are simulated views through the glasses, made from real Mac screens; a camera cannot capture what you see in the lenses.</p>
-      <div class="lenses-ba-grid" data-motion="stagger">
-        <figure class="lenses-ba flair-compare" data-flair="compare">
-          <div class="flair-compare-frame">
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-hz-before-640.avif 640w, /assets/lenses/lenses-hz-before-1040.avif 1040w, /assets/lenses/lenses-hz-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-hz-before-1040.webp" srcset="/assets/lenses/lenses-hz-before-640.webp 640w, /assets/lenses/lenses-hz-before-1040.webp 1040w, /assets/lenses/lenses-hz-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: at 60 Hz the pointer jumps in large steps and leaves a wide smear." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">Before</span>
-            </div>
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-hz-after-640.avif 640w, /assets/lenses/lenses-hz-after-1040.avif 1040w, /assets/lenses/lenses-hz-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-hz-after-1040.webp" srcset="/assets/lenses/lenses-hz-after-640.webp 640w, /assets/lenses/lenses-hz-after-1040.webp 1040w, /assets/lenses/lenses-hz-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: at 120 Hz it moves in steps half the size and text stays clearer while it scrolls." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">After</span>
-            </div>
-          </div>
-          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-          <figcaption><strong>60 Hz and 120 Hz.</strong> Where the glasses offer 120 Hz, Lenses picks it. Motion moves in steps half the size.</figcaption>
-        </figure>
-        <figure class="lenses-ba flair-compare" data-flair="compare">
-          <div class="flair-compare-frame">
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-hidpi-zoom-before-640.avif 640w, /assets/lenses/lenses-hidpi-zoom-before-1040.avif 1040w, /assets/lenses/lenses-hidpi-zoom-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-hidpi-zoom-before-1040.webp" srcset="/assets/lenses/lenses-hidpi-zoom-before-640.webp 640w, /assets/lenses/lenses-hidpi-zoom-before-1040.webp 1040w, /assets/lenses/lenses-hidpi-zoom-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: text drawn at low resolution looks soft and blocky." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">Before</span>
-            </div>
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-hidpi-zoom-after-640.avif 640w, /assets/lenses/lenses-hidpi-zoom-after-1040.avif 1040w, /assets/lenses/lenses-hidpi-zoom-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-hidpi-zoom-after-1040.webp" srcset="/assets/lenses/lenses-hidpi-zoom-after-640.webp 640w, /assets/lenses/lenses-hidpi-zoom-after-1040.webp 1040w, /assets/lenses/lenses-hidpi-zoom-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: in HiDPI mode the same text is crisp." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">After</span>
-            </div>
-          </div>
-          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-          <figcaption><strong>Sharp text.</strong> HiDPI mode draws text at twice the size, then scales it down. Shown zoomed to the same words.</figcaption>
-        </figure>
-        <figure class="lenses-ba flair-compare" data-flair="compare">
-          <div class="flair-compare-frame">
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-night-before-640.avif 640w, /assets/lenses/lenses-night-before-1040.avif 1040w, /assets/lenses/lenses-night-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-night-before-1040.webp" srcset="/assets/lenses/lenses-night-before-640.webp 640w, /assets/lenses/lenses-night-before-1040.webp 1040w, /assets/lenses/lenses-night-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: a white page on the glasses at night." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">Before</span>
-            </div>
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-night-after-640.avif 640w, /assets/lenses/lenses-night-after-1040.avif 1040w, /assets/lenses/lenses-night-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-night-after-1040.webp" srcset="/assets/lenses/lenses-night-after-640.webp 640w, /assets/lenses/lenses-night-after-1040.webp 1040w, /assets/lenses/lenses-night-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: the same page with a warm tint." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">After</span>
-            </div>
-          </div>
-          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-          <figcaption><strong>Night tint.</strong> Night Shift does not reach the glasses, so Lenses tints them to match.</figcaption>
-        </figure>
-        <figure class="lenses-ba flair-compare" data-flair="compare">
-          <div class="flair-compare-frame">
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-dark-before-640.avif 640w, /assets/lenses/lenses-dark-before-1040.avif 1040w, /assets/lenses/lenses-dark-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-dark-before-1040.webp" srcset="/assets/lenses/lenses-dark-before-640.webp 640w, /assets/lenses/lenses-dark-before-1040.webp 1040w, /assets/lenses/lenses-dark-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: a light Mac window covers the room." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">Before</span>
-            </div>
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-dark-after-640.avif 640w, /assets/lenses/lenses-dark-after-1040.avif 1040w, /assets/lenses/lenses-dark-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-dark-after-1040.webp" srcset="/assets/lenses/lenses-dark-after-640.webp 640w, /assets/lenses/lenses-dark-after-1040.webp 1040w, /assets/lenses/lenses-dark-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: in Dark Mode the black parts are see-through on these displays." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">After</span>
-            </div>
-          </div>
-          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-          <figcaption><strong>Dark Mode.</strong> On these displays, black is see-through, so Dark Mode lets you see the room.</figcaption>
-        </figure>
-        <figure class="lenses-ba flair-compare" data-flair="compare">
-          <div class="flair-compare-frame">
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-seethrough-before-640.avif 640w, /assets/lenses/lenses-seethrough-before-1040.avif 1040w, /assets/lenses/lenses-seethrough-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-seethrough-before-1040.webp" srcset="/assets/lenses/lenses-seethrough-before-640.webp 640w, /assets/lenses/lenses-seethrough-before-1040.webp 1040w, /assets/lenses/lenses-seethrough-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: a Mac as it ships, with a light window and wallpaper, covers a library reading room." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">Before</span>
-            </div>
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-seethrough-after-640.avif 640w, /assets/lenses/lenses-seethrough-after-1040.avif 1040w, /assets/lenses/lenses-seethrough-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-seethrough-after-1040.webp" srcset="/assets/lenses/lenses-seethrough-after-640.webp 640w, /assets/lenses/lenses-seethrough-after-1040.webp 1040w, /assets/lenses/lenses-seethrough-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: in See-Through Mode only the dark window lights up and the bookshelves and windows of the room show around it." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">After</span>
-            </div>
-          </div>
-          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-          <figcaption><strong>See-Through Mode.</strong> Dark Mode, a black desktop and an edge margin in one switch. The room is a real photograph; the view through the glasses is simulated.</figcaption>
-        </figure>
-        <figure class="lenses-ba flair-compare" data-flair="compare">
-          <div class="flair-compare-frame">
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-pointer-zoom-before-640.avif 640w, /assets/lenses/lenses-pointer-zoom-before-1040.avif 1040w, /assets/lenses/lenses-pointer-zoom-before.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-pointer-zoom-before-1040.webp" srcset="/assets/lenses/lenses-pointer-zoom-before-640.webp 640w, /assets/lenses/lenses-pointer-zoom-before-1040.webp 1040w, /assets/lenses/lenses-pointer-zoom-before.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="Before: the standard pointer is hard to find." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">Before</span>
-            </div>
-            <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/lenses/lenses-pointer-zoom-after-640.avif 640w, /assets/lenses/lenses-pointer-zoom-after-1040.avif 1040w, /assets/lenses/lenses-pointer-zoom-after.avif 1600w" sizes="(min-width: 1040px) 960px, 94vw">
-              <img src="/assets/lenses/lenses-pointer-zoom-after-1040.webp" srcset="/assets/lenses/lenses-pointer-zoom-after-640.webp 640w, /assets/lenses/lenses-pointer-zoom-after-1040.webp 1040w, /assets/lenses/lenses-pointer-zoom-after.webp 1600w" sizes="(min-width: 1040px) 960px, 94vw" alt="After: a larger pointer is easy to spot." width="1600" height="900" loading="lazy" decoding="async">
-            </picture>
-              <span class="flair-compare-tag" aria-hidden="true">After</span>
-            </div>
-          </div>
-          <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-          <figcaption><strong>A bigger pointer.</strong> The Mirror 70% profile makes the pointer bigger, then puts it back.</figcaption>
-        </figure>
+    <section class="specs-section" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">System Settings or Lenses</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="System Settings and Lenses compared">
+      <table class="compare-table lenses-compare">
+        <thead><tr><th scope="col">Setting</th><th scope="col">System Settings, by hand</th><th scope="col">Lenses</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Mirror, or place the glasses above or beside the laptop</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">A sharp HiDPI size and 120 Hz</th><td>Yes, where macOS lists the size</td><td>Yes, it picks the nearest size the glasses offer</td></tr>
+          <tr><th scope="row">A margin around the soft edges</th><td>No</td><td>95%, 90% or 85%</td></tr>
+          <tr><th scope="row">Night Shift on the glasses</th><td>No</td><td>A matching tint</td></tr>
+          <tr><th scope="row">A black desktop and Dark Mode for see-through</th><td>Yes, two separate settings</td><td>One switch</td></tr>
+          <tr><th scope="row">Apply it all when the glasses connect</th><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Put it all back when you unplug</th><td>No</td><td>Yes</td></tr>
+        </tbody>
+      </table>
       </div>
+      <p class="lenses-note">You can do much of this without Lenses. The <a href="/guides/ar-glasses-mac-setup/">guide to AR glasses on a Mac</a> explains each setting by hand. The free <a href="/tools/ar-glasses-text-test/">AR glasses text test</a> shows how sharp text is on yours.</p>
     </section>
 
-    <section class="features-section" aria-labelledby="why-h">
+    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
       <div class="features-header">
-        <h2 id="why-h">Why an app, when System Settings has a Displays pane</h2>
+        <h2 id="privacy-h">Privacy</h2>
       </div>
-      <div class="features-grid" data-motion="stagger">
-        <div class="feature-item">
-          <h3>Three things System Settings cannot do for these glasses</h3>
-          <p>It has no edge margin, so the soft edges of the lenses always show picture. Night Shift does not reach the glasses. And nothing applies your settings when the glasses connect or puts them back when you unplug. The other settings, such as the sharp mode and Dark Mode, you can set by hand, and the guide below shows how.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Plug in, and it is set up</h3>
-          <p>Choose a profile once. Each time the glasses connect, Lenses applies it. When they disconnect, or when you quit Lenses, it puts the Mac back as it was.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Free tips first</h3>
-          <p>Each setting is explained in <a href="/guides/ar-glasses-mac-setup/">a guide to setting up VR and AR glasses with a Mac</a>, with the by-hand version where macOS allows one. You can do much of it without Lenses.</p>
-        </div>
-      </div>
+      <p class="lenses-privacy">Lenses collects nothing apart from the <a href="/privacy/#app-trial-counts">trial counts</a>. The only other network request it makes is the update check, once a day, which carries the app version and nothing about your displays. There is no account. Your settings stay on your Mac, and your license is checked there.</p>
     </section>
 
     <section class="specs-section" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <table class="compare-table specs-table lenses-table" data-motion="rows">
+      <h2 id="does-h">Profiles and settings</h2>
+      <details class="lenses-reference">
+        <summary>The seven profiles</summary>
+        <table class="compare-table specs-table lenses-table">
+          <tbody>
+            <tr><th scope="row">Optimal</th><td>The glasses above the laptop screen, 1920 by 1080 HiDPI, 120 Hz.</td></tr>
+            <tr><th scope="row">Mirror</th><td>The same picture on both screens, 1920 by 1080 HiDPI, 60 Hz.</td></tr>
+            <tr><th scope="row">Mirror, Big Text</th><td>The same picture on both screens, 1600 by 900 HiDPI, 120 Hz.</td></tr>
+            <tr><th scope="row">Big Text</th><td>The glasses above the laptop screen, 1600 by 900 HiDPI, 120 Hz.</td></tr>
+            <tr><th scope="row">Side by Side</th><td>The glasses beside the laptop screen, 1920 by 1080 HiDPI, 120 Hz.</td></tr>
+            <tr><th scope="row">Cinema</th><td>The same picture at native 1080p, 120 Hz, with the laptop screen dark.</td></tr>
+            <tr><th scope="row">Mirror, 70%</th><td>The picture at 70%, with Dark Mode and a bigger pointer.</td></tr>
+          </tbody>
+        </table>
+      </details>
+      <details class="lenses-reference">
+        <summary>Every setting</summary>
+        <table class="compare-table specs-table lenses-table">
         <tbody>
           <tr><th scope="row">Sharp mode</th><td>A HiDPI mode, where text is drawn at 2x and scaled down, and 120 Hz where the glasses offer it. If a profile&rsquo;s exact size is not offered by the glasses, Lenses picks the nearest HiDPI size.</td></tr>
           <tr><th scope="row">Layout</th><td>Mirror the laptop, put the glasses above the laptop, or place them side by side.</td></tr>
-          <tr><th scope="row">Edge margin</th><td>Shrinks the picture to 95%, 90% or 85%, or leaves it off, so the soft edges of the lenses show black with the pixels off. This is underscan, which System Settings does not offer for these glasses.</td></tr>
+          <tr><th scope="row">Edge margin</th><td>Shrinks the picture to 95%, 90% or 85%, or leaves it off, which keeps the soft edges of the lenses black. This is called underscan.</td></tr>
           <tr><th scope="row">Night tint</th><td>Off, Warm, Night or Candle, with an automatic setting from 9 PM to 7 AM. Whenever macOS Night Shift is on, the glasses get a matching warm tint, because Night Shift itself does not reach them.</td></tr>
           <tr><th scope="row">Dark Mode and pointer</th><td>While the Mirror 70% profile is on, Lenses turns on Dark Mode and a bigger pointer, then puts both back afterwards.</td></tr>
           <tr><th scope="row">See-Through Mode</th><td>A switch in the menu. Black is clear on these glasses, so Lenses turns on Dark Mode, makes the desktop black and keeps an edge margin of at least 10%. Only your windows light up, and you see the room around them. Your desktop picture comes back when you unplug.</td></tr>
@@ -424,53 +444,7 @@
           <tr><th scope="row">Open at login</th><td>A switch in its settings.</td></tr>
         </tbody>
       </table>
-    </section>
-
-    <section class="specs-section" aria-labelledby="profiles-h">
-      <h2 id="profiles-h">Seven profiles</h2>
-      <ul class="lenses-profile-list">
-        <li><strong>Optimal.</strong> 1920 by 1080 HiDPI, glasses above the laptop, 120 Hz.</li>
-        <li><strong>Mirror.</strong> 1920 by 1080 HiDPI, 60 Hz.</li>
-        <li><strong>Mirror Big Text.</strong> 1600 by 900 HiDPI, 120 Hz.</li>
-        <li><strong>Big Text.</strong> 1600 by 900 HiDPI, glasses above the laptop.</li>
-        <li><strong>Side by Side.</strong> The glasses placed beside the laptop screen.</li>
-        <li><strong>Cinema.</strong> Native 1080p at 120 Hz, with the laptop screen dark.</li>
-        <li><strong>Mirror 70%.</strong> The picture at 70%, with Dark Mode and a bigger pointer.</li>
-      </ul>
-    </section>
-
-    <section class="specs-section" aria-labelledby="glasses-h">
-      <h2 id="glasses-h">Which glasses</h2>
-      <p class="specs-more"><strong>Tested on RayNeo Air.</strong> Lenses also recognises XREAL and VITURE glasses by their display name, so it should find them on its own, but I have not tested it on them. XREAL AURA works as a plain external display over a video-capable USB-C cable, so Lenses should handle it through &ldquo;Use this display as my glasses&rdquo;; I have not tried it. If your glasses are something else, or Lenses does not spot them, open its menu while they are plugged in and choose &ldquo;Use this display as my glasses&rdquo;. If you try it on XREAL or VITURE, I would like to hear how it goes: <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>.</p>
-    </section>
-
-    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
-      <div class="features-header">
-        <h2 id="privacy-h">Privacy</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Collects nothing but trial counts</h3>
-          <p>Lenses collects nothing apart from the <a href="/privacy/#app-trial-counts">trial counts</a>. There is no account, and its settings stay on your Mac. Checking your license happens on the Mac, with no request to us.</p>
-        </div>
-        <div class="feature-item">
-          <h3>One other network request</h3>
-          <p>Lenses checks once a day for a new version and asks before installing one. That request carries the app version and nothing about your displays.</p>
-        </div>
-      </div>
-      <p>Details are on the <a href="/privacy/">privacy page</a>.</p>
-    </section>
-
-    <section class="specs-section" aria-labelledby="not-h">
-      <h2 id="not-h">What it is not</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">A Mac App Store app</th><td>It uses private macOS display calls, which the Mac App Store does not allow. It is a notarized direct download.</td></tr>
-          <tr><th scope="row">Tested everywhere</th><td>Tested on RayNeo Air only. XREAL and VITURE are recognised by name and untested.</td></tr>
-          <tr><th scope="row">Part of the Mac Suite</th><td>Yes. Lenses is also in the Mac Suite, at no extra cost.</td></tr>
-          <tr><th scope="row">Cross-platform</th><td>Mac only, on Apple silicon.</td></tr>
-        </tbody>
-      </table>
+      </details>
     </section>
 
     <section class="faq-section" id="faq" aria-labelledby="faq-heading">
@@ -478,11 +452,11 @@
       <div class="faq-list" data-motion="stagger">
         <details class="faq-item">
           <summary>What glasses does it work with?</summary>
-          <div class="faq-body">Tested on RayNeo Air. It also recognises XREAL and VITURE glasses by their display name, but I have not tested it on them. For any other glasses, choose Use this display as my glasses from the menu.</div>
+          <div class="faq-body">Tested on RayNeo Air. It also recognizes XREAL and VITURE glasses by their display name, but I have not tested it on them. For any other glasses, choose Use this display as my glasses from the menu.</div>
         </details>
         <details class="faq-item">
           <summary>What does it need to run?</summary>
-          <div class="faq-body">macOS 14 Sonoma or later, on an Apple silicon Mac.</div>
+          <div class="faq-body">macOS 14 Sonoma or later, an Apple silicon Mac and glasses that connect as a display over USB-C.</div>
         </details>
         <details class="faq-item">
           <summary>Why is it not in the Mac App Store?</summary>
@@ -490,7 +464,7 @@
         </details>
         <details class="faq-item">
           <summary>What does the edge margin do?</summary>
-          <div class="faq-body">It shrinks the picture to 95%, 90% or 85% of the screen so the soft, blurry edges of the lenses show black. Black pixels are switched off, so nothing is lit there. This is underscan, and System Settings does not offer it for these glasses.</div>
+          <div class="faq-body">It shrinks the picture to 95%, 90% or 85% of the screen and the soft, blurry edges of the lenses show black, with nothing lit there. This is called underscan, and System Settings does not offer it for these glasses.</div>
         </details>
         <details class="faq-item">
           <summary>Does Night Shift work on my glasses?</summary>
@@ -542,8 +516,15 @@
       <p class="support-box-fine">Prefer your own mail app? Write to <a href="mailto:ben@purplelink.llc?subject=Support%3A%20Lenses">ben@purplelink.llc</a>. The form delivers your message by email through Resend and does not store it on this site. <a href="/privacy/#support-form">Privacy</a>.</p>
     </section>
     <!-- support-box:end -->
+    <section class="specs-section lenses-bundle" aria-labelledby="bundle-h">
+      <h2 id="bundle-h">Buying more than one app?</h2>
+      <!-- bundle-lines:here -->
+      <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=lenses#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+      <!-- pairs-well:start --><p class="buy-bundle">Pairs well with the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=lenses-desk" data-track="home_cta" data-track-meta="pairs-lenses-desk">Mac desk set</a>: Panely, Summonly and Keyfeel, 30% off all three.</p><!-- pairs-well:end -->
+    </section>
+
     <section class="closing-cta" data-motion="reveal" aria-labelledby="closing-cta-heading">
-      <h2 id="closing-cta-heading">Plug in and read.</h2>
+      <h2 id="closing-cta-heading">Try it on your own glasses.</h2>
       <p>Seven days free, then one payment of $4.99 and a 14-day refund.</p>
       <div class="closing-cta-actions">
         <a class="btn btn-primary" href="/.netlify/functions/lenses-download?trial=1">Try it free for 7 days</a>
