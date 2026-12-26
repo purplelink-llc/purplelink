@@ -9,6 +9,7 @@ from __future__ import annotations
 
 FPS = 15
 GLASS, RIM = (0.9424, 0.3535, 0.0503), (0.4146, 0.1245, 0.0175)     # the glass of tea, unlit, in the renderer's linear values
+SIP_TILT, GAZE_TIP = 58.0, 30.0             # degrees: the glass at the lips; the head, on top of its tip at rest
 STEP = 3                                    # frames a pose is held
 BREATHS = 2
 BREATH_FRAMES = {"who": 75, "camel": 90}    # both divide the 900-frame loop
@@ -40,6 +41,11 @@ def pose(kind: str, k: int) -> dict:
     f = 0.0 if f1 == f0 else (k - f0) / (f1 - f0)
     f = f * f * (3 - 2 * f)
     return {key: a[key] if key in STEPPED else a[key] + (b[key] - a[key]) * f for key in base}
+
+
+def drink(p: dict) -> float:
+    """0..1 over the last part of the way to the mouth, where the glass and the head tip."""
+    return max(0.0, (p["sip"] - 0.7) / 0.3)
 
 
 def idle(group: str, n: int) -> dict:

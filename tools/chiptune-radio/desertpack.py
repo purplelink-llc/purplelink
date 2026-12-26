@@ -120,6 +120,28 @@ def mesa(img: np.ndarray, comp: dict) -> None:
 
 
 GLASS_AREA = (150, 215, 102, 142)     # art pixels: x from, x to, y from, y to
+OUTLINE_FROM = 0.5
+GLASS_LIP, GLASS_EDGE = (246.0, 226.0, 176.0), (74.0, 30.0, 18.0)
+
+
+def largest(mask: np.ndarray) -> np.ndarray:
+    """The biggest 4-connected patch of a mask."""
+    left, best = set(zip(*np.nonzero(mask))), set()
+    while left:
+        patch, todo = set(), [left.pop()]
+        while todo:
+            y, x = todo.pop()
+            patch.add((y, x))
+            for n in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if n in left:
+                    left.remove(n)
+                    todo.append(n)
+        if len(patch) > len(best):
+            best = patch
+    out = np.zeros_like(mask)
+    for y, x in best:
+        out[y, x] = True
+    return out
 
 
 class Layers:
@@ -163,6 +185,29 @@ class Layers:
         out[y0:y1, x0:x1] = ((hit[0] | hit[1]) & (layer[..., 3] > 0.97))[y0:y1, x0:x1]
         return out
 
+    def _edges(self, layer: np.ndarray, haze: np.ndarray, p: dict) -> np.ndarray:
+        """A lifted glass crosses the face and the collar: one art pixel of pale rim at its top and a dark edge round the rest, so it
+        still reads as a glass there. Returns the pixels that are the glass and its rim."""
+        glass = self._glass(layer)
+        if not glass.any():
+            return glass
+        body = largest(glass)                                       # a stray pixel of the same colour gets no outline
+        t = math.radians(desertpose.SIP_TILT) * desertpose.drink(p)
+        yy, xx = np.mgrid[0:H, 0:W]
+        along = xx * math.sin(t) - yy * math.cos(t)                  # towards the mouth of the glass, which leans to the drinker
+        top = along[body].max()
+        rim = body & (along > top - 1.0)
+        near = np.zeros_like(body)
+        near[1:] |= body[:-1]
+        near[:-1] |= body[1:]
+        near[:, 1:] |= body[:, :-1]
+        near[:, :-1] |= body[:, 1:]
+        edge = near & ~body & (along <= top - 1.0)                  # not between the rim and the lips
+        for where, colour in ((rim, GLASS_LIP), (edge, GLASS_EDGE)):
+            layer[where] = colour + (1.0,)
+            haze[where] = 0.0
+        return glass
+
     def pose(self, group: str, p: dict) -> np.ndarray:
         """What this pose changes against the rest of the scene."""
         name = desertpose.name(group, p)
@@ -186,6 +231,8 @@ class Layers:
             figure = (np.abs(layer - self.bare) * np.array((1.0, 1.0, 1.0, 255.0))).max(-1) > POSE_FLOOR
             haze[moved & figure] = 0.0
             haze[moved & ~figure] = self.haze_bare[moved & ~figure]
+        lifted = who is not None and who["sip"] > OUTLINE_FROM       # past halfway up, so the knee pose stays as it was
+        held = self._edges(layer, haze, who) if lifted else self._glass(layer)
         a = np.clip(layer[..., 3:], 0.0, 1.0)
         rgb = np.clip(layer[..., :3], 0.0, 255.0 * a) / np.maximum(a, 1e-6)
         rgb = rgb * (1 - haze) + HAZE * haze
@@ -196,7 +243,7 @@ class Layers:
         cx, base, height, hw = self.fire
         flick = 1.0 + 0.08 * math.sin(2 * math.pi * 97 * n / fx.FRAMES) + 0.05 * math.sin(2 * math.pi * 211 * n / fx.FRAMES)
         glow = self.glow.copy()
-        glow[self._glass(layer)] = self.glass_glow                      # held in the hand: the same colour wherever it is
+        glow[held] = self.glass_glow                      # held in the hand: the same colour wherever it is
         img += glow * np.array((40.0, 19.0, 2.0)) * flick
         fx.embers(img, n, cx, base - 6)
         flame_rgb, flame_a = fx.flame(n, cx, base, height, hw)

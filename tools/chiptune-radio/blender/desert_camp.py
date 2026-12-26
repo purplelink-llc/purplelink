@@ -211,8 +211,9 @@ def build_wall(comp: dict) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ traveller
-def head(P, R, s: int, g: str, x: float, y: float, tip: float, watching: bool = False) -> None:
-    """A calm face, eyes closed (open when watching the sky), under a wound headcloth with its end down the back. tip: degrees the head lies back."""
+def head(P, R, s: int, g: str, x: float, y: float, tip: float, watching: bool = False, collar: tuple | None = None) -> None:
+    """A calm face, eyes closed (the lids curved upwards when watching the sky), under a wound headcloth with its end down the back.
+    tip: degrees the head lies back. collar: (x, y, tip) of the neckcloth when it stays down while the head goes back."""
     HEAD = 8.6
     centre = P(x, y, -0.12)
     fwd = Vector((s * math.cos(YAW), -math.sin(YAW), 0.0))
@@ -228,12 +229,14 @@ def head(P, R, s: int, g: str, x: float, y: float, tip: float, watching: bool = 
     blob("nose", S(2, -8, 0.3), R(1.6), R(1.6), R(1.8), M["skin"], g, sub=2)
     for k, phi in enumerate((-24, 27)):
         if watching:
-            blob(f"eye{k}", S(phi, 1.0, 0.4), R(0.95), R(0.95), R(1.25), M["dark"], g, sub=2)
+            tube(f"eye{k}", [S(phi - 12, -1.0, 0.5), S(phi - 4, 3.5, 0.6), S(phi + 4, 3.5, 0.6), S(phi + 12, -1.0, 0.5)],
+                 [R(0.45), R(0.65), R(0.65), R(0.45)], M["dark"], g, sides=8)          # lids curved upwards: content, not staring
         else:
             tube(f"eye{k}", [S(phi - 12, 3, 0.5), S(phi - 4, -1.5, 0.6), S(phi + 4, -1.5, 0.6), S(phi + 12, 3, 0.5)],
                  [R(0.5), R(0.75), R(0.75), R(0.5)], M["dark"], g, sides=8)
         tube(f"brow{k}", [S(phi - 12, 13, 0.4), S(phi + 1, 16, 0.5), S(phi + 12, 12, 0.4)], [R(0.45), R(0.6), R(0.45)], M["lip"], g, sides=6)
-    tube("mouth", [S(-10, -27, 0.3), S(1, -31, 0.45), S(12, -27, 0.3)], [R(0.3), R(0.45), R(0.3)], M["lip"], g, sides=8)
+    wide, up = (4, 2) if watching else (0, 0)             # the smile under the stars is a little wider
+    tube("mouth", [S(-10 - wide, -27 + up, 0.3), S(1, -31, 0.45), S(12 + wide, -27 + up, 0.3)], [R(0.3), R(0.45), R(0.3)], M["lip"], g, sides=8)
     # the headcloth: a low dome and two windings, pushed a little back from the brow
     tube("turban", [K(-0.6, 0, 3.6), K(-1.4, 0, 8.0), K(-2.6, 0, 11.6)], [R(9.6), R(8.8), R(4.0)], M["wrap"], g, sides=28)
     for k, (up, tilt, rad) in enumerate(((5.0, 1.6, 9.3), (7.8, -1.4, 8.4))):
@@ -242,13 +245,19 @@ def head(P, R, s: int, g: str, x: float, y: float, tip: float, watching: bool = 
         tube(f"wind{k}", ring, [R(1.7)] * len(ring), M["wrap" if k else "wrapshade"], g, sides=10)
     tube("tail", [K(-7.5, -2, 6), K(-9.8, -1, -1), K(-10.5, 1, -9), K(-9.0, 2, -17)], [R(4.6), R(4.6), R(4.0), R(2.4)], M["wrap"], g,
          sides=18, fold=0.18, folds=5, depth=0.8)
-    tube("neckcloth", [K(1.5, -6.5, -6.5), K(5.0, 0, -8.6), K(1.5, 6.5, -6.5)], [R(2.4), R(3.2), R(2.4)], M["robeshade"], g, sides=12)
-    if tip:
-        up = Vector((0, 0, 1))
-        neck = P(x, y - 7, -0.12)
-        move = Matrix.Translation(neck) @ Matrix.Rotation(math.radians(tip), 4, fwd.cross(up)) @ Matrix.Translation(-neck)
-        for o in set(coll(g).objects) - before:
+    def lean(objects, ax: float, ay: float, degrees: float) -> None:
+        neck = P(ax, ay - 7, -0.12)
+        move = Matrix.Translation(neck) @ Matrix.Rotation(math.radians(degrees), 4, fwd.cross(Vector((0, 0, 1)))) @ Matrix.Translation(-neck)
+        for o in objects:
             o.data.transform(move)
+
+    if tip:
+        lean(set(coll(g).objects) - before, x, y, tip)
+    cx, cy, ctip = collar or (x, y, tip)
+    centre = P(cx, cy, -0.12)                           # K is about this point from here on
+    cloth = tube("neckcloth", [K(1.5, -6.5, -6.5), K(5.0, 0, -8.6), K(1.5, 6.5, -6.5)], [R(2.4), R(3.2), R(2.4)], M["robeshade"], g, sides=12)
+    if ctip:
+        lean([cloth], cx, cy, ctip)
 
 
 def hand(P, R, g: str, x: float, y: float, dy: float, name: str) -> None:
@@ -311,10 +320,10 @@ def build_traveller(comp: dict, pose: dict | None = None) -> None:
         sh = (-18, 38 + lift)
         elbow = go((-14, 27), (-10, 28.5))
         fore = go((-8, 19), (-2, 27), (1.0, 0.0))
-        wrist = go((3, 22), (-3.8, 36), (5.0, 0.0))
-        cuff = go((13, 27), (-6.4, 41.4), (6.0, 0.0))
-        palm = go((16.6, 28.6), (-9.2, 43.8), (6.5, 0.0))
-        cup = go((19.6, 27.6), (-13.0, 44.2), (6.0, 0.0))
+        wrist = go((3, 22), (-2.6, 36), (5.0, 0.0))
+        cuff = go((13, 27), (-4.8, 41.7), (6.0, 0.0))
+        palm = go((16.6, 28.6), (-7.6, 44.1), (6.5, 0.0))
+        cup = go((19.6, 27.6), (-11.4, 44.5), (6.0, 0.0))
         arm = tube("arm", [P(*sh, -0.3), P(*elbow, -0.5), P(*fore, -0.56), P(*wrist, -0.52), P(*cuff, -0.42)],
                    [R(5.6), R(5.4), R(5.0), R(4.4), R(3.4)], M["robeshade"], g, sides=20)
         merge("sleeve", [arm], M["robe"], g, voxel=0.018, smooth=6)
@@ -322,9 +331,10 @@ def build_traveller(comp: dict, pose: dict | None = None) -> None:
         tube("cuff", [P(cuff[0] - along.x, cuff[1] - along.y, -0.43), P(cuff[0] + 1.4 * along.x, cuff[1] + 1.4 * along.y, -0.42)], [R(3.6)] * 2,
              M["sash"], g, sides=14, smooth=False)
         hand(P, R, g, palm[0], palm[1], -0.44, "near")
-        drink = max(0.0, (u - 0.7) / 0.3)
-        teaglass(P, R, g, cup[0], cup[1], -0.52 - 0.3 * u, math.radians(34) * drink)     # nearer as it rises: the whole glass stays clear of the collar
-        head(P, R, s, g, -21.5 - 1.0 * q["gaze"], 51 + lift + 1.0 * q["gaze"], 6.0 + 8.0 * drink + 36.0 * q["gaze"], q["gaze"] > 0.4)
+        drink = desertpose.drink(q)
+        teaglass(P, R, g, cup[0], cup[1], -0.52 - 0.3 * u, math.radians(desertpose.SIP_TILT) * drink)     # nearer as it rises: the whole glass stays clear of the collar
+        at = (-21.5 - 1.0 * q["gaze"], 51 + lift + 1.0 * q["gaze"])
+        head(P, R, s, g, *at, 6.0 + 8.0 * drink + desertpose.GAZE_TIP * q["gaze"], q["gaze"] > 0.4, collar=(-21.5, 51 + lift, 6.0))
     else:
         # cross-legged and upright on a rug, both hands round a glass of tea
         merge("robe", [
@@ -522,7 +532,16 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--samples", type=int, default=32)
     ap.add_argument("--poses", action="store_true", help="also one picture for every pose in desertpose.py")
+    ap.add_argument("--redo", metavar="KIND[:FRAME],...", help="only the pose pictures of these actions; the other layers stay as they are")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
+    redo = set()
+    for item in filter(None, (a.redo or "").split(",")):
+        kind, _, k = item.partition(":")
+        group, length, _ = desertpose.ACTIONS[kind]
+        for f in [int(k)] if k else range(0, length, desertpose.STEP):
+            p = desertpose.pose(kind, f)
+            if p != desertpose.REST[group]:
+                redo.add(desertpose.name(group, p))
     comp = desertcomps.COMPS[a.comp]
     t0 = time.time()
     os.makedirs(a.out, exist_ok=True)
@@ -556,24 +575,27 @@ def main() -> None:
         os.replace(os.path.join(a.out, name + ".tmp.npz"), os.path.join(a.out, name + ".npz"))
         print(f"DONE {name} {time.time() - t0:.1f}s", flush=True)
 
-    st.show("static", "who", "camel")
-    save("env", rgba=st.render(tmp).astype(np.float16))
-    st.show("front")
-    save("front", rgba=st.render(tmp).astype(np.float16))
-    st.show("static", "who", "camel")                    # characters too, so no haze is laid over them
-    bpy.context.view_layer.material_override = st.depth_material()
-    z = st.render(tmp)
-    save("depth", z=np.where(z[..., 3] > 0.5, z[..., 0], np.inf).astype(np.float32))
-    bpy.context.view_layer.material_override = None
-    st.show("static")                                   # without the two who move: what is behind them, and its distance
-    save("bare", rgba=st.render(tmp).astype(np.float16))
-    bpy.context.view_layer.material_override = st.depth_material()
-    z = st.render(tmp)
-    save("depthbare", z=np.where(z[..., 3] > 0.5, z[..., 0], np.inf).astype(np.float32))
-    bpy.context.view_layer.material_override = None
-    if a.poses:
+    if not redo:
+        st.show("static", "who", "camel")
+        save("env", rgba=st.render(tmp).astype(np.float16))
+        st.show("front")
+        save("front", rgba=st.render(tmp).astype(np.float16))
+        st.show("static", "who", "camel")                    # characters too, so no haze is laid over them
+        bpy.context.view_layer.material_override = st.depth_material()
+        z = st.render(tmp)
+        save("depth", z=np.where(z[..., 3] > 0.5, z[..., 0], np.inf).astype(np.float32))
+        bpy.context.view_layer.material_override = None
+        st.show("static")                                   # without the two who move: what is behind them, and its distance
+        save("bare", rgba=st.render(tmp).astype(np.float16))
+        bpy.context.view_layer.material_override = st.depth_material()
+        z = st.render(tmp)
+        save("depthbare", z=np.where(z[..., 3] > 0.5, z[..., 0], np.inf).astype(np.float32))
+        bpy.context.view_layer.material_override = None
+    if a.poses or redo:
         dirty = None
         for name, (group, pose) in sorted(desertpose.every_pose().items(), key=lambda kv: kv[1][0]):
+            if redo and name not in redo:
+                continue
             if dirty and dirty != group:        # the other one goes back to rest
                 st.clear(dirty)
                 builders[dirty](comp)
@@ -583,7 +605,8 @@ def main() -> None:
             relight()
             st.show("static", "who", "camel")
             save(name, rgba=st.render(tmp).astype(np.float16))
-    os.remove(tmp)
+    if os.path.exists(tmp):
+        os.remove(tmp)
 
 
 if __name__ == "__main__":
