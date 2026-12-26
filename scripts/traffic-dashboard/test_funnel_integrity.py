@@ -196,6 +196,63 @@ def test_consent_split_reads_closed_days_once_oldest_first_and_not_before_golive
     assert got[3:] == ["2026-12-25", "2026-12-26", "2026-12-27"]
 
 
+class _Conn:
+    """A fake HTTPSConnection: `drops` maps a key to how many times its connection is reset before it answers."""
+    opened, drops, statuses = 0, {}, {}
+
+    def __init__(self, host, **kw):
+        assert host == "api.netlify.com"
+        self.up = False
+
+    def request(self, method, path, headers):
+        assert method == "GET" and headers["Authorization"] == "Bearer t"
+        self.key = path.rsplit("/", 1)[1]
+        if not self.up:
+            self.up, _Conn.opened = True, _Conn.opened + 1
+        if self.drops.get(self.key, 0) > 0:
+            self.drops[self.key] -= 1
+            raise ConnectionResetError(54, "Connection reset by peer")
+
+    def getresponse(self):
+        r = type("R", (), {})()
+        r.status = self.statuses.get(self.key, 200)
+        r.read = lambda: json.dumps({"k": self.key}).encode()
+        return r
+
+    def close(self):
+        self.up = False
+
+
+def _fake_conn(monkeypatch, drops=None, statuses=None):
+    _Conn.opened, _Conn.drops, _Conn.statuses = 0, dict(drops or {}), dict(statuses or {})
+    monkeypatch.setattr(td.http.client, "HTTPSConnection", _Conn)
+    monkeypatch.setattr(td, "_netlify_token", lambda: "t")
+    monkeypatch.setattr(td.time, "sleep", lambda s: None)
+
+
+def test_many_blobs_are_read_in_order_over_one_connection(monkeypatch):
+    _fake_conn(monkeypatch, statuses={"k5": 404})
+    got = td.blobs_json_many("analytics", [f"k{i}" for i in range(900)])
+    assert _Conn.opened == 1 and len(got) == 900 and got[5] is None and got[899] == {"k": "k899"}
+
+
+def test_a_dropped_connection_is_reopened_and_a_lasting_fault_fails_the_read(monkeypatch):
+    _fake_conn(monkeypatch, drops={"k1": 2})
+    assert td.blobs_json_many("analytics", ["k0", "k1", "k2"]) == [{"k": "k0"}, {"k": "k1"}, {"k": "k2"}] and _Conn.opened == 3
+    _fake_conn(monkeypatch, drops={"k1": 3})
+    with pytest.raises(ConnectionResetError):
+        td.blobs_json_many("analytics", ["k0", "k1", "k2"])
+    _fake_conn(monkeypatch, statuses={"k1": 500})
+    with pytest.raises(OSError, match="HTTP 500"):
+        td.blobs_json_many("analytics", ["k0", "k1", "k2"])
+
+
+def test_a_failed_consent_read_is_named_and_not_called_not_live():
+    lines = td.funnel_observations({"funnelHealth": {"consentSplitRead": {"status": "error", "detail": "URLError: reset"}}})
+    assert any("consent split could not be read (URLError: reset)" in ln for ln in lines)
+    assert not any("not live yet" in ln and "consent split" in ln for ln in lines)
+
+
 # ---------------------------------------------------------------- reconciliation
 
 NOW = dt.datetime(2026, 12, 24, 12, tzinfo=dt.timezone.utc).timestamp()
