@@ -90,7 +90,7 @@
             {
               "@type": "Question",
               "name": "Does Keyfeel read what I type?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. While you type in a standard password field, macOS hides the key presses from it." }
+              "acceptedAnswer": { "@type": "Answer", "text": "No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. When macOS protects a password field with Secure Input, Keyfeel receives no key presses." }
             },
             {
               "@type": "Question",
@@ -304,7 +304,7 @@
       <p class="kf-lede">Keyfeel reads the key code, not the character. A key code is the number of the key you pressed, and Keyfeel uses it to choose a sound. It does not record which keys you pressed or send them anywhere.</p>
       <dl class="kf-facts kf-facts--after">
         <div><dt>The Input Monitoring permission</dt><dd>macOS asks you to allow it the first time you open Keyfeel. Any app needs it to be told about key presses in other apps, and Keyfeel is silent without it. You can turn it off again in System Settings, Privacy &amp; Security.</dd></div>
-        <div><dt>Password fields</dt><dd>While you type in a standard password field, macOS hides the key presses from apps like Keyfeel. It makes no sound there.</dd></div>
+        <div><dt>Password fields</dt><dd>When macOS protects a password field with Secure Input, Keyfeel receives no key presses and makes no sound.</dd></div>
         <div><dt>The optional Accessibility permission</dt><dd>Two features ask for it: stopping scroll sounds at the end of a page, and sounds for Mission Control, Application windows and Show Desktop. The rest works without it.</dd></div>
         <div><dt>The internet</dt><dd>Keyfeel works offline and has no account. It goes online to check for a new version (with the app's name and version), to send the anonymous <a href="/privacy/#app-trial-counts">trial counts</a>, and to download a sound pack when you import one from a link.</dd></div>
       </dl>
@@ -361,7 +361,7 @@
       <div class="faq-list" data-motion="stagger">
         <details class="faq-item">
           <summary>Does Keyfeel read what I type?</summary>
-          <div class="faq-body">No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. While you type in a standard password field, macOS hides the key presses from it.</div>
+          <div class="faq-body">No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. When macOS protects a password field with Secure Input, Keyfeel receives no key presses.</div>
         </details>
         <details class="faq-item">
           <summary>Will people on a call hear my typing sounds?</summary>
