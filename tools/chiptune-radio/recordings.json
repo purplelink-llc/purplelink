@@ -76,6 +76,30 @@
     ]
    ],
    "source": "https://freesound.org/s/457534/ (Jonas_Jocys, CC0 1.0; channels 1 and 2)"
+  },
+  "rain-forest": {
+   "file": "originals/536843__garuda1982__rain-in-the-forest-atmo-field-recording.wav",
+   "sha256": "fb24efbf9a80de84a9a41c0b6dbfd68d97d922b74d9aef9c67f2783e2a0f5505",
+   "highpass": 60,
+   "regions": [
+    [
+     1.0,
+     156.0
+    ]
+   ],
+   "source": "https://freesound.org/s/536843/ (CC0; the file is one 156.24 s take repeated, so only the first pass is used)"
+  },
+  "rain-close": {
+   "file": "originals/736845__brunoauzet__drops-rain-close-up-on-yurt.wav",
+   "sha256": "bfdbfcf95947f6c66d338810a1c6e0c391145c85741acca3bae3fa008521b4ff",
+   "highpass": 60,
+   "regions": [
+    [
+     185.0,
+     764.0
+    ]
+   ],
+   "source": "https://freesound.org/s/736845/ (CC0; the first three minutes are much quieter)"
   }
  }
 }

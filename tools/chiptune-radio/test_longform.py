@@ -14,12 +14,13 @@ import chiptune as c
 import longform as lf
 import longform_pub as pub
 import px
+import recbed
 import scenepack
 import seo_review
 import themes
 
-ALL = ["campfire", "halloween", "study", "winter", "racer", "traveler", "keeper"]
-EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "tilt", "bats", "ghost", "boost", "rival", "sip", "look", "flick", "ship"}
+ALL = ["campfire", "halloween", "study", "winter", "racer", "traveler", "keeper", "rain"]
+EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "tilt", "bats", "ghost", "boost", "rival", "sip", "look", "flick", "ship", "ear", "wake", "strum"}
 
 
 def test_every_theme_is_registered_by_a_small_file():
@@ -606,3 +607,32 @@ def test_keeper_actions_play_over_the_resting_loop(monkeypatch):
         assert any(differs(start + k) > 0.0005 for k in range(length)), wanted
     assert th.frame(50.0).size == (320, 180)
 
+
+
+@pytest.mark.parametrize("seed", [1, 7, 20])
+def test_rain_actions_are_irregular_and_never_overlap_for_the_same_one(seed):
+    th = themes.get("rain")(seed=seed, seconds=10800, options={"bg": "code"})
+    lanes = themes.rain.LANES
+    for lane in lanes:
+        spans = sorted((s, s + themes.rain.rainpack.CLIPS[k][0]) for s, k in th.actions if k in lane)
+        assert all(a[1] < b[0] for a, b in zip(spans, spans[1:]))
+    for kind in themes.rain.GAPS:
+        starts = [s for s, k in th.actions if k == kind]
+        assert starts and starts[0] == themes.rain.OPENING[kind]
+        assert all(s % 900 in themes.rain.rainpack.CLIP_STARTS[kind] for s in starts)
+        if len(starts) > 3:
+            assert len({b - a for a, b in zip(starts, starts[1:])}) > 1
+    assert {k for k, _ in th.actions_at(620)} == {"look", "ear"}
+
+
+def test_rain_slug_and_title():
+    assert seo_review.parse_slug("rain-musician-3h") == ("rain", "chiptune", 3.0)
+    m = pub.build_metadata("rain", 10800, "rain-musician-3h", True, False, 4)
+    assert m["title"].startswith("Come In Out of the Rain | Cozy Campfire Under the Rocks with Soft Chiptune, 3 Hours")
+
+
+def test_rain_names_its_four_recordings():
+    layers = themes.get("rain").recorded
+    assert [(x.recording, x.lufs) for x in layers] == [("fire-close", -21.0), ("campfire", -21.0), ("rain-forest", -24.0), ("rain-close", -25.0)]
+    for layer in layers:
+        recbed.entry(layer.recording)

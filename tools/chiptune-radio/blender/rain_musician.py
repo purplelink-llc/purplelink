@@ -10,6 +10,7 @@ distance in metres.
 from __future__ import annotations
 
 import argparse
+import time
 import math
 import os
 import random
@@ -20,6 +21,8 @@ import numpy as np
 from mathutils import Matrix, Vector, noise as bnoise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(1, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))     # for rainpose.py
+import rainpose  # noqa: E402
 import snowy_traveler as st  # noqa: E402
 from snowy_traveler import F, HORIZON, blob, coll, mat, mesh, pine, px, tube, world  # noqa: E402
 
@@ -44,6 +47,7 @@ COMP = dict(
 SIZE = 1.43                                       # the musician and the pack, so they hold up at thumbnail size beside scenes 1 and 2
 LUTE_SIZE = 1.3
 HEAD = 10.0                                       # head radius, art px before SIZE
+FACE = ("head", "nose")                           # left out of the cool rim light
 HAND = 0.70                                       # the hand on the mug, against the size it was first drawn
 YAW = math.radians(55)                            # the head turned from profile towards the viewer
 
@@ -230,14 +234,23 @@ def build_fire(comp: dict) -> None:
     blob("coals", fire + Vector((0, 0, 0.02)), px(27 * s, fd), 0.36, 0.075, M["ember"], "static", sub=3, jitter=0.4, seed=5)
 
 
+def build_sticks(comp: dict) -> None:
+    """A few sticks laid by for the fire, just in front of where the musician sits."""
+    hc, hd, hs = comp["who"]
+    for k, (x0, y0, x1, y1, dy) in enumerate(((3, 3, 24, 6, -0.90), (5, 7, 23, 2, -0.95), (8, 2, 22, 3, -1.02))):
+        tube(f"pile{k}", [world(hc + hs * x0 * SIZE, ground_row(hd) - y0 * SIZE, hd + dy), world(hc + hs * x1 * SIZE, ground_row(hd) - y1 * SIZE, hd + dy)],
+             [px(1.5 * SIZE, hd), px(1.2 * SIZE, hd)], M["frontlog"], "static", sides=8, smooth=False)
+
+
 # ------------------------------------------------------------------------------------------------ musician, lute, fox
-def build_musician(comp: dict) -> None:
+def build_musician(comp: dict, p: dict) -> None:
     """Sat against the pack with a mug on the knees: a violet cloak, ochre sleeves, a braid, a feathered hat and a quiet smile."""
     hip_col, d, s = comp["who"]
     g = "who"
     base = ground_row(d)
     P = lambda x, y, dy=0.0: world(hip_col + s * x * SIZE, base - y * SIZE, d + dy)   # x: art px towards the fire, y: up from the ground
     R = lambda n: px(n * SIZE, d)
+    lift = math.sin(2 * math.pi * p["breath"] / rainpose.BREATHS) * 0.45                # breathing raises the head and shoulders a little
 
     pc, pr = -30, 17
     blob("pack", P(pc, pr, 0.42), R(15), R(11), R(17), M["pack"], g, sub=3, jitter=0.14, seed=3)
@@ -272,21 +285,22 @@ def build_musician(comp: dict) -> None:
     for k, (x0, x1, x2) in enumerate(((-13, -17, -18), (-17, -22, -26))):
         tube(f"crease{k}", [P(x0, 22, -0.42), P(x1, 12, -0.45), P(x2, 2, -0.40)], [R(0.7), R(1.7), R(0.9)], M["coatshade"], g, sides=8)
 
-    # knees up, both hands round a mug resting on them
-    mx, my = 20.0, 44.0
-    for name, sh, el, hand, dy, m in (("far", (-3, 40), (7, 30), (20, 42), -0.02, "tunic"), ("near", (-9, 39), (1, 27), (15, 42), -0.44, "tunic")):
+    # knees up, both hands round a mug resting on them; the actions move the arms, the mug and a stick for the fire
+    mx, my, mdy = p["mug"]
+    arms = (("far", (-3, 40 + lift), p["fel"], p["fhand"], p["fdy"]), ("near", (-9, 39 + lift), p["nel"], p["nhand"], p["ndy"]))
+    for name, sh, el, hand, dy in arms:
         tube(f"arm{name}", [P(*sh, dy * 0.5), P((sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, dy), P(*el, dy), P((el[0] + hand[0]) / 2, (el[1] + hand[1]) / 2, dy),
-                            P(*hand, dy)], [R(5.6), R(5.4), R(5.0), R(4.6), R(3.6)], M[m], g, sides=18, fold=0.10, folds=5)
+                            P(*hand, dy)], [R(5.6), R(5.4), R(5.0), R(4.6), R(3.6)], M["tunic"], g, sides=18, fold=0.10, folds=5)
         dx, dz = hand[0] - el[0], hand[1] - el[1]
         n = math.hypot(dx, dz)
         ux, uz = dx / n, dz / n
         tube(f"cuff{name}", [P(hand[0] - ux * 3.6, hand[1] - uz * 3.6, dy), P(hand[0] - ux * 0.8, hand[1] - uz * 0.8, dy)], [R(4.4)] * 2, M["coatshade"], g,
              smooth=False)
-    tube("mug", [P(mx, my - 5, -0.42), P(mx, my + 5, -0.42)], [R(4.8)] * 2, M["mug"], g, sides=18, smooth=False)
-    tube("mugrim", [P(mx, my + 4.6, -0.425), P(mx, my + 5.6, -0.425)], [R(5.1)] * 2, M["hatband"], g, sides=18, smooth=False)
-    tube("handle", [P(mx + 4, my + 3, -0.42), P(mx + 8.4, my + 2, -0.42), P(mx + 8.4, my - 2, -0.42), P(mx + 4, my - 3, -0.42)], [R(1.2)] * 4,
-         M["mug"], g, sides=8)
-    H = lambda x, y, dy: P(15.0 + (x - 15.0) * HAND, 42.0 + (y - 42.0) * HAND, dy)    # the near hand, drawn small round its wrist
+    tube("mug", [P(mx, my - 5, mdy), P(mx, my + 5, mdy)], [R(4.8)] * 2, M["mug"], g, sides=18, smooth=False)
+    tube("mugrim", [P(mx, my + 4.6, mdy - 0.005), P(mx, my + 5.6, mdy - 0.005)], [R(5.1)] * 2, M["hatband"], g, sides=18, smooth=False)
+    tube("handle", [P(mx + 4, my + 3, mdy), P(mx + 8.4, my + 2, mdy), P(mx + 8.4, my - 2, mdy), P(mx + 4, my - 3, mdy)], [R(1.2)] * 4, M["mug"], g, sides=8)
+    nx, ny = p["nhand"]
+    H = lambda x, y, dy: P(nx + (x - 15.0) * HAND, ny + (y - 42.0) * HAND, dy + p["ndy"] + 0.44)    # the near hand, drawn small round its wrist
     h = lambda n: R(n * HAND)
     blob("palm", H(14.8, 42, -0.50), h(3.4), h(3.0), h(4.2), M["skin"], g)
     for k, y in enumerate((45.2, 41.9, 38.6)):                              # fingers wrapped round the near side of the mug
@@ -295,10 +309,16 @@ def build_musician(comp: dict) -> None:
         tube(f"gap{k}", [H(16.5, y, -0.66), H(19.5, y + 0.2, -0.69), H(23.0, y - 0.3, -0.64)], [h(0.45)] * 3, M["crease"], g, sides=6)
     tube("thumbgap", [H(15.6, 46.7, -0.66), H(20.0, 47.2, -0.64)], [h(0.5)] * 2, M["crease"], g, sides=6)
     tube("thumb", [H(14.5, 45, -0.54), H(16.5, 49, -0.54), H(19.5, 50, -0.50)], [h(1.8), h(1.5), h(1.1)], M["skin"], g, sides=8)
-    blob("farhand", P(24.2, 42.5, -0.20), R(2.1), R(2.0), R(3.0), M["skin"], g)
+    blob("farhand", P(p["fhand"][0] + 4.2, p["fhand"][1] + 0.5, p["fdy"] - 0.18), R(2.1), R(2.0), R(3.0), M["skin"], g)
+
+    if p["stick"][4]:
+        sx, sy, sdy, ang = p["stick"][:4]
+        ux, uy = math.cos(math.radians(ang)) * 11.0, math.sin(math.radians(ang)) * 11.0
+        tube("stick", [P(sx - ux, sy - uy, sdy), P(sx + ux, sy + uy, sdy)], [R(1.5), R(1.2)], M["frontlog"], g, sides=8, smooth=False)
 
     # the head, turned towards the viewer: K(forward, side, up), S(angle from the nose, elevation) on its surface
-    hx, hy = -4.0, 55.0
+    hx, hy = -4.0, 55.0 + lift
+    before = set(coll(g).objects)
     centre = P(hx, hy, -0.10)
     fwd = Vector((s * math.cos(YAW), -math.sin(YAW), 0.0))
     side = Vector((-s * math.sin(YAW), -math.cos(YAW), 0.0))
@@ -314,8 +334,12 @@ def build_musician(comp: dict) -> None:
     ball("head", centre, HEAD, "skin", sub=4)
     ball("nose", S(2, -9, 0.3), 1.7, "skin", sub=2)
     for k, phi in enumerate((-24, 27)):                                      # closed, content eyes
+        if p["eyes"]:
+            ball(f"eye{k}", S(phi, -1, 0.1), 1.25, "dark", sub=2)
+            continue
         tube(f"eye{k}", [S(phi - 12, 2, 0.45), S(phi - 5, -2.5, 0.55), S(phi + 5, -2.5, 0.55), S(phi + 12, 2, 0.45)], [R(0.55), R(0.8), R(0.8), R(0.55)],
              M["dark"], g, sides=8)
+    for k, phi in enumerate((-24, 27)):
         ball(f"blush{k}", S(phi * 1.5, -19, -1.7), 2.3, "blush", sub=2)
     tube("mouth", [S(-14, -25, 0.3), S(-6, -31, 0.45), S(8, -31, 0.45), S(16, -25, 0.3)], [R(0.25), R(0.4), R(0.4), R(0.25)], M["crease"], g, sides=8)
 
@@ -325,6 +349,8 @@ def build_musician(comp: dict) -> None:
     for name, n in (("lockn", 1.0), ("lockf", -1.0)):
         tube(name, [K(2.5, 8.2 * n, 5), K(0.5, 10.0 * n, -2), K(-1.0, 9.6 * n, -9), K(-0.5, 8.0 * n, -14)], [R(3.0), R(3.2), R(2.6), R(0.8)], M["hair"], g)
     tube("hairback", [K(-5.0, 0, 2), K(-7.5, 0, -6), K(-7.5, 0, -13), K(-6.5, 0, -18)], [R(8.6), R(8.2), R(6.0), R(1.5)], M["hair"], g, sides=20, fold=0.10, folds=6)
+    headparts = set(coll(g).objects) - before
+    before = set(coll(g).objects)
     braid = ((-10.8, 49.0), (-10.9, 43.0), (-10.4, 37.0), (-9.6, 32.0), (-9.2, 28.0))       # the braid over her shoulder: one plait,
     tube("braid", [P(x, y, -0.96) for x, y in braid], [R(r) for r in (2.9, 2.8, 2.5, 2.1, 1.6)], M["hair"], g, sides=16)
     for k, y in enumerate((45.5, 41.5, 37.5, 33.8, 30.4)):                        # its strands crossing: shallow chevrons, not beads
@@ -333,6 +359,7 @@ def build_musician(comp: dict) -> None:
     ball("tie", P(-9.2, 26.8, -0.98), 1.9, "hatband", sub=2)
     tube("tassel", [P(-9.1, 25.6, -0.98), P(-8.8, 21.6, -0.98)], [R(1.8), R(0.4)], M["hair"], g, sides=8)
 
+    before = set(coll(g).objects)
     # the wide hat, pushed back off the face, with a long pale feather
     rot = Matrix.Rotation(math.radians(13), 3, fwd.cross(Vector((0, 0, 1))))
     U = lambda f, n, u: centre + rot @ (K(f, n, u) - centre)
@@ -341,17 +368,31 @@ def build_musician(comp: dict) -> None:
     tube("hatband", [U(-2.1, 0, 10), U(-2.4, 0, 12.8)], [R(9.9)] * 2, M["hatband"], g, sides=24, smooth=False)
     tube("feather", [P(hx - 6, hy + 12, -0.62), P(hx - 14, hy + 20, -0.62), P(hx - 23, hy + 24, -0.62), P(hx - 31, hy + 23, -0.62)],
          [R(0.7), R(3.0), R(2.5), R(0.3)], M["cream"], g, sides=8, depth=0.3)
+    hat = set(coll(g).objects) - before
+    # turn and tip the head about the neck (the hat goes with it), then push the hat back further by the hand
+    up = Vector((0, 0, 1))
+    neck = P(hx, hy - 8, -0.10)
+    turn = Matrix.Rotation(math.radians(-s * (p["yaw"] - math.degrees(YAW))), 4, up)
+    look = turn.to_3x3() @ fwd
+    move = Matrix.Translation(neck) @ Matrix.Rotation(math.radians(p["pitch"]), 4, look.cross(up)) @ turn @ Matrix.Translation(-neck)
+    top = move @ U(-2.0, 0, 9.0)
+    push = Matrix.Translation(top) @ Matrix.Rotation(math.radians(p["hat"]), 4, look.cross(up)) @ Matrix.Translation(-top)
+    for o in headparts:
+        o.data.transform(move)
+    for o in hat:
+        o.data.transform(push @ move)
 
 
-def build_lute(comp: dict) -> None:
-    """A lute stood on the ground, its neck leaning in to rest against the pack."""
-    col, d = comp["lute"]
+def build_lute(comp: dict, p: dict) -> None:
+    """A lute, stood with its neck against the pack or, in the strum, in the musician's lap."""
+    col, up, ddy, tilt = p["lute"]
+    d = comp["who"][1] + ddy
     s = comp["who"][2]
-    base = ground_row(d)
+    base = ground_row(comp["lute"][1]) - up
     P = lambda x, y, dy=0.0: world(col + s * x * LUTE_SIZE, base - y * LUTE_SIZE, d + dy)    # x: towards the pack's owner
     R = lambda n: px(n * LUTE_SIZE, d)
     g = "who"
-    lean = math.radians(comp["lean"])
+    lean = math.radians(tilt)
     ax, ay = math.sin(lean), math.cos(lean)
     A = lambda u, side=0.0, dy=0.0: P(u * ax + side * ay, u * ay - side * ax, dy)   # u: up the lute's length
     tube("bowl", [A(1, 0, 0.02), A(6, 0, 0), A(13, 0), A(20, 0), A(26, 0), A(30, 0)], [R(4), R(10.5), R(13), R(11), R(6.5), R(3.2)], M["luterim"], g,
@@ -370,30 +411,39 @@ def build_lute(comp: dict) -> None:
         tube(f"string{k}", [A(8, side * 1.3, -0.27), A(27, side, -0.27), A(54, side, -0.23)], [R(0.3)] * 3, M["string"], g, sides=5)
 
 
-def build_fox(comp: dict) -> None:
+def build_fox(comp: dict, p: dict) -> None:
     """A fox curled asleep: big upright ears, white cheeks, black socks, a white-tipped brush wrapped round its nose side."""
     col, d, s = comp["fox"]
-    g = "who"
+    g = "fox"
     base = ground_row(d)
     P = lambda x, y, dy=0.0: world(col + s * x, base - y, d + dy)            # x: towards the fire
     R = lambda n: px(n, d)
-    blob("body", P(-6, 13), R(19), R(13), R(11.5), M["fox"], g, sub=4)
+    swell = math.sin(2 * math.pi * p["breath"] / rainpose.BREATHS)
+    blob("body", P(-6, 13 + 0.4 * swell), R(19), R(13), R(11.5 + 0.7 * swell), M["fox"], g, sub=4)
     blob("haunch", P(-16, 11.5, -0.10), R(11), R(11), R(10), M["fox"], g)
-    hx, hy = 12.0, 14.0
-    blob("head", P(hx, hy, -0.32), R(9.4), R(8.4), R(8.0), M["fox"], g, sub=4)
+    hx, hy = 12.0 + 2.0 * p["lift"], 14.0 + 9.0 * p["lift"]
+    blob("foxhead", P(hx, hy, -0.32), R(9.4), R(8.4), R(8.0), M["fox"], g, sub=4)
     for side in (-1, 1):
         blob(f"cheek{side}", P(hx + side * 4.4 + 1, hy - 3.2, -0.42), R(5.0), R(3.6), R(3.6), M["foxwhite"], g)
         base_x = hx + side * 5.4
-        tube(f"ear{side}", [P(base_x, hy + 4, -0.34), P(base_x + side * 2.0, hy + 11, -0.36), P(base_x + side * 3.6, hy + 18, -0.36)],
+        lean = side * (1.0 - 1.9 * (p["ear"] if side == -1 else 0.3 * p["ear"]))          # a flick swings the near ear over
+        tube(f"ear{side}", [P(base_x, hy + 4, -0.34), P(base_x + lean * 2.0, hy + 11, -0.36), P(base_x + lean * 3.6, hy + 18 - abs(lean - side), -0.36)],
              [R(4.6), R(2.8), R(0.2)], M["fox"], g, sides=8, depth=0.5)
-        tube(f"inner{side}", [P(base_x + side * 0.4, hy + 5.5, -0.46), P(base_x + side * 1.9, hy + 11, -0.47)], [R(2.2), R(0.6)], M["foxwhite"], g,
+        tube(f"inner{side}", [P(base_x + lean * 0.4, hy + 5.5, -0.46), P(base_x + lean * 1.9, hy + 11, -0.47)], [R(2.2), R(0.6)], M["foxwhite"], g,
              sides=6, depth=0.3)
-        tube(f"eartip{side}", [P(base_x + side * 2.7, hy + 14, -0.40), P(base_x + side * 3.7, hy + 18.6, -0.40)], [R(1.9), R(0.2)], M["foxblack"], g,
+        tube(f"eartip{side}", [P(base_x + lean * 2.7, hy + 14 - abs(lean - side), -0.40), P(base_x + lean * 3.7, hy + 18.6 - abs(lean - side), -0.40)], [R(1.9), R(0.2)], M["foxblack"], g,
              sides=8, depth=0.5)
-        tube(f"eye{side}", [P(hx + side * 6.8 + 1, hy + 1.6, -0.70), P(hx + side * 4.4 + 1, hy - 0.2, -0.72), P(hx + side * 1.8 + 1, hy + 0.9, -0.70)],
-             [R(0.75), R(0.95), R(0.75)], M["foxblack"], g, sides=6)
-    tube("muzzle", [P(hx + 1, hy - 2.2, -0.45), P(hx + 2.6, hy - 5.6, -0.66)], [R(4.0), R(2.0)], M["foxwhite"], g)
-    blob("nose", P(hx + 2.9, hy - 5.6, -0.73), R(1.7), R(1.6), R(1.5), M["foxblack"], g, sub=2)
+        if p["eyes"]:
+            blob(f"eye{side}", P(hx + side * 4.4 + 1, hy + 0.8, -0.74), R(1.3), R(1.0), R(0.8 if p["eyes"] == 1 else 1.5), M["foxblack"], g, sub=2)
+        else:
+            tube(f"eye{side}", [P(hx + side * 6.8 + 1, hy + 1.6, -0.70), P(hx + side * 4.4 + 1, hy - 0.2, -0.72), P(hx + side * 1.8 + 1, hy + 0.9, -0.70)],
+                 [R(0.75), R(0.95), R(0.75)], M["foxblack"], g, sides=6)
+    tube("muzzle", [P(hx + 1, hy - 2.2, -0.45), P(hx + 2.6, hy - 5.6 + 1.5 * p["yawn"], -0.66)], [R(4.0), R(2.0)], M["foxwhite"], g)
+    blob("foxnose", P(hx + 2.9, hy - 5.6 + 1.5 * p["yawn"], -0.73), R(1.7), R(1.6), R(1.5), M["foxblack"], g, sub=2)
+    if p["yawn"] > 0.05:                                                     # the mouth opens under the muzzle
+        gape = p["yawn"]
+        blob("gape", P(hx + 2.4, hy - 6.2 - 1.6 * gape, -0.70), R(2.4), R(1.6), R(0.6 + 2.4 * gape), M["crease"], g, sub=2)
+        tube("jaw", [P(hx + 0.6, hy - 5.0 - 3.0 * gape, -0.50), P(hx + 2.4, hy - 7.0 - 3.6 * gape, -0.68)], [R(2.4), R(1.0)], M["foxwhite"], g)
     for k, (y, end, dy) in enumerate(((6.4, 33.0, -0.40), (2.4, 30.0, -0.80))):   # forelegs stretched out past the chin, dark stockings at the ends
         tube(f"foreleg{k}", [P(2, 9, dy + 0.1), P(11, y + 0.6, dy), P(end - 3.5, y, dy)], [R(4.4), R(2.9), R(2.4)], M["fox"], g, sides=12)
         tube(f"sock{k}", [P(end - 4.4, y, dy), P(end - 2, y - 0.1, dy), P(end + 0.6, y - 0.3, dy - 0.02)], [R(2.45), R(2.3), R(2.5)], M["sock"], g, sides=12)
@@ -403,7 +453,8 @@ def build_fox(comp: dict) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ lights
-def lights(comp: dict) -> None:
+def lights(comp: dict) -> dict:
+    """Returns {receiver list: whose new objects join it}, for re-linking rebuilt characters."""
     def light(name, kind, loc, colour, energy, radius=None, rot=None, only=None):
         la = bpy.data.lights.new(name, kind)
         la.color, la.energy = colour, energy
@@ -426,11 +477,11 @@ def lights(comp: dict) -> None:
     light("fire_high", "POINT", fire + Vector((0, -0.30, 1.30)), (1.0, 0.54, 0.18), 80.0, 0.45)
     light("fire_front", "POINT", fire + Vector((0.3 * comp["who"][2], -1.0, 0.8)), (1.0, 0.60, 0.28), 16.0, 0.35)
     light("sky", "SUN", (0, 0, 20), (0.30, 0.66, 0.72), 0.75, rot=(math.radians(46), math.radians(34), 0))
-    lit = [o for o in bpy.context.scene.collection.all_objects if o.type == "MESH" and o.name not in ("head", "nose")]
+    lit = [o for o in bpy.context.scene.collection.all_objects if o.type == "MESH" and o.name not in FACE]
     light("rim", "SUN", (0, 0, 20), (0.32, 0.80, 0.82), 1.1, rot=(math.radians(-55), math.radians(-30), 0), only=lit)   # not on the face
     hc, hd, hs = comp["who"]
     xc, xd, xs = comp["fox"]
-    people = list(coll("who").objects)
+    people = list(coll("who").objects) + list(coll("fox").objects)
     light("fill", "POINT", world(hc + hs * 56, ground_row(hd) - 70, hd - 1.4), (1.0, 0.70, 0.46), 62.0, 0.9, only=people)
     light("glow", "POINT", world(hc + hs * 62, ground_row(hd) - 58, hd - 0.55), (1.0, 0.52, 0.18), 24.0, 0.5, only=people)
     light("fill_fox", "POINT", world(xc + xs * 24, ground_row(xd) - 40, xd - 1.2), (1.0, 0.70, 0.46), 12.0, 0.6, only=people)
@@ -442,44 +493,78 @@ def lights(comp: dict) -> None:
     bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs["Color"].default_value = st.lin((34, 92, 100))
     bg.inputs["Strength"].default_value = 0.70
+    return {n: bpy.data.collections[n + "_receivers"] for n in ("rim", "fill", "glow", "fill_fox")}
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--samples", type=int, default=32)
+    ap.add_argument("--only", default="", help="comma list of pose file names (rainpose.name) instead of all of them; for quick looks")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     comp = COMP
+    t0 = time.time()
     os.makedirs(a.out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials()
-    for g in ("static", "front", "who"):
+    for g in ("static", "front", "who", "fox"):
         coll(g)
     build_ground(comp)
     build_rock(comp)
     build_forest(comp)
     build_fire(comp)
-    build_musician(comp)
-    build_lute(comp)
-    build_fox(comp)
-    lights(comp)
+    build_sticks(comp)
+
+    def who(p: dict) -> None:
+        build_musician(comp, p)
+        build_lute(comp, p)
+
+    def fox(p: dict) -> None:
+        build_fox(comp, p)
+
+    build = {"who": who, "fox": fox}
+    idle = {"who": rainpose.WHO, "fox": rainpose.FOX}
+    who(idle["who"])
+    fox(idle["fox"])
+    receivers = lights(comp)
     st.camera(a.samples)
     tmp = os.path.join(a.out, "_pass.exr")
 
-    def save(name: str, rgba: np.ndarray) -> None:
-        np.savez_compressed(os.path.join(a.out, name + ".npz"), rgba=rgba.astype(np.float16))
-        print(f"DONE {name}", flush=True)
+    def put(group: str, p: dict) -> None:
+        st.clear(group)
+        build[group](p)
+        for name, c in receivers.items():
+            for o in coll(group).objects:
+                if (name != "rim" or o.name not in FACE) and o.name not in c.objects:
+                    c.objects.link(o)
 
-    st.show("static", "who")
-    save("env", st.render(tmp))
+    def save(name: str, **arrays) -> None:
+        np.savez_compressed(os.path.join(a.out, name + ".tmp.npz"), **arrays)
+        os.replace(os.path.join(a.out, name + ".tmp.npz"), os.path.join(a.out, name + ".npz"))
+        print(f"DONE {name} {time.time() - t0:.1f}s", flush=True)
+
+    st.show("static", "who", "fox")
+    save("env", rgba=st.render(tmp).astype(np.float16))
     st.show("front")
-    save("front", st.render(tmp))
-    st.show("static", "who")
+    save("front", rgba=st.render(tmp).astype(np.float16))
+    todo = rainpose.every_pose()
+    if a.only:
+        todo = {k: todo[k] for k in a.only.split(",")}
+    for name, (group, p) in todo.items():
+        put(group, p)
+        st.show("static", "who", "fox")
+        bpy.context.scene.eevee.taa_render_samples = a.samples
+        rgba = st.render(tmp).astype(np.float16)
+        st.show(group)                                     # alone, for where the rain may not be drawn
+        bpy.context.scene.eevee.taa_render_samples = 8
+        save(name, rgba=rgba, alpha=(np.clip(st.render(tmp)[..., 3], 0, 1) * 255).astype(np.uint8))
+        put(group, idle[group])
+    st.show("static")                                       # last: it replaces every material
     bpy.context.view_layer.material_override = st.depth_material()
     z = st.render(tmp)
-    np.savez_compressed(os.path.join(a.out, "depth.npz"), z=np.where(z[..., 3] > 0.5, z[..., 0], np.inf).astype(np.float32))
-    print("DONE depth", flush=True)
+    save("depth", z=np.where(z[..., 3] > 0.5, z[..., 0], np.inf).astype(np.float32))
     os.remove(tmp)
+    print(f"DONE all {len(todo)} poses {time.time() - t0:.1f}s", flush=True)
 
 
 if __name__ == "__main__":
