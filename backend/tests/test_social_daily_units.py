@@ -759,7 +759,7 @@ def test_llms_apps_takes_only_paid_one_time_apps_with_a_root_page():
 def test_the_real_llms_txt_yields_every_paid_app():
     from socialpost import paths
     slugs = {a["slug"] for a in cand.llms_apps((paths.repo_root() / "site" / "llms.txt").read_text(encoding="utf-8"))}
-    assert {"moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "nee", "lenses",
+    assert {"moderntex", "penpause", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "nee", "lenses",
             "modernpaper", "lenscrib"} <= slugs
     assert not slugs & {"vitae", "batterymeter", "buddy", "suite", "binnacle"}
 

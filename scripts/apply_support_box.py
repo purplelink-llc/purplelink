@@ -31,7 +31,7 @@ SCRIPT = '<script src="/support-box.js" defer></script>'
 TOPICS = {
     "general": "General",
     "moderntex": "ModernTex",
-    "outbound-veil": "Outbound Veil",
+    "outbound-veil": "Penpause",
     "legroom": "Legroom",
     "keyfeel": "Keyfeel",
     "tapefolio": "Tapefolio",
@@ -54,7 +54,7 @@ TOPICS = {
 PAGES = {
     "support/index.html": ("general", "page"),
     "moderntex/index.html": ("moderntex", "compact"),
-    "outbound-veil/index.html": ("outbound-veil", "compact"),
+    "penpause/index.html": ("outbound-veil", "compact"),
     "legroom/index.html": ("legroom", "compact"),
     "keyfeel/index.html": ("keyfeel", "compact"),
     "tapefolio/index.html": ("tapefolio", "compact"),

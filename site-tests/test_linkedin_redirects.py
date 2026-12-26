@@ -8,7 +8,7 @@ from common import ROOT, SITE, page_of, read
 EXPECTED = {
     "/li/moderntex": "/moderntex/",
     "/li/vitae": "/vitae/",
-    "/li/outbound-veil": "/outbound-veil/",
+    "/li/outbound-veil": "/penpause/",
     "/li/tapefolio": "/tapefolio/",
     "/li/paper-review": "/tools/paper-review/",
     "/li/legroom": "/legroom/",

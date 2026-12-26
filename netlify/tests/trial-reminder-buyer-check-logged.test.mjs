@@ -1,6 +1,6 @@
 // When the buyer check cannot be made (Stripe 5xx or unreachable), the reminder is deferred as before (a buyer is never
 // nudged), but now logged: an outage lasting past the keep time used to age records out unsent with nothing in the
-// log. Shared lib (Keyfeel stands in for Legroom, Lenscrib, Nee, Tapefolio) and Outbound Veil's own copy.
+// log. Shared lib (Keyfeel stands in for Legroom, Lenscrib, Nee, Tapefolio) and Penpause's own copy.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/trial-reminder-buyer-check-logged.test.mjs
 

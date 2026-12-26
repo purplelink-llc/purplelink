@@ -154,7 +154,7 @@
   // Pre-sale buttons on the paid Mac-app pages (design doc, "Conversion pass", section 2), keyed by the first path
   // segment after any locale prefix.
   var APPS = {
-    "moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
+    "moderntex": "ModernTex", "penpause": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel",
     "tapefolio": "Tapefolio", "panely": "Panely", "summonly": "Summonly", "lenscrib": "Lenscrib", "nee": "N\u00e9e",
     "modernpaper": "ModernPaper", "suite": "the Mac Suite"
   };

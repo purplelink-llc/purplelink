@@ -28,7 +28,7 @@ const call = async () =>
 beforeEach(() => { store.clear(); n = 0; });
 
 test("only the ten Mac-app pages themselves count, localized or not", () => {
-  for (const p of ["/moderntex/", "/moderntex", "/de/moderntex/", "/zh-cn/moderntex/", "/nee/", "/suite/", "/outbound-veil/"]) {
+  for (const p of ["/moderntex/", "/moderntex", "/de/moderntex/", "/zh-cn/moderntex/", "/nee/", "/suite/", "/penpause/"]) {
     assert.ok(isChatAppPage(p), p);
   }
   for (const p of ["/legroom/success/", "/moderntex/buy/", "/guides/moderntex/", "/vitae/", "/batterymeter/", "/", "", null]) {

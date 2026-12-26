@@ -1,4 +1,4 @@
-// Purchase emails carry the license keys: Outbound Veil, Legroom and Keyfeel get their own PurplelinkLicenseV1
+// Purchase emails carry the license keys: Penpause, Legroom and Keyfeel get their own PurplelinkLicenseV1
 // key, the Suite gets one per app, and the same purchase always yields the same key. Stripe, Resend and Blobs
 // are stubbed; the signing keypair is a throwaway test pair (never the production key).
 //
@@ -55,7 +55,7 @@ const completed = (product, sessionId, eventId) => ({
 const sentMail = () => JSON.parse(calls.find((c) => c.url.startsWith("https://api.resend.com/")).opts.body);
 const keyIn = (text, prefix) => text.match(new RegExp(`${prefix}-(?:[0-9A-Z]{5}-){21}[0-9A-Z]{4}`))?.[0];
 
-test("an Outbound Veil purchase emails an OV1 key that verifies for Outbound Veil only", async () => {
+test("a Penpause purchase emails an OV1 key that verifies for Penpause only", async () => {
   await handler(signed(completed("outbound-veil", "cs_live_ov_0123456789", "evt_ov")));
   const mail = sentMail();
   const key = keyIn(mail.text, "OV1");
@@ -97,7 +97,7 @@ test("the Suite email lists a key for each app on the shared scheme", async () =
     assert.ok(key, `${prefix} present`);
     assert.equal(verifyLicense(slug, key, { publicB64: TEST_PUBLIC }), true);
   }
-  assert.match(text, /Outbound Veil: OV1-/);
+  assert.match(text, /Penpause: OV1-/);
   assert.match(text, /Your license keys/);
 });
 
@@ -129,7 +129,7 @@ function stripeSession(session, status = 200) {
 const licenseCall = (sessionId, headers = {}) =>
   licenseHandler(new Request(`https://purplelink.llc/.netlify/functions/purchase-license?session_id=${sessionId}`, { headers }));
 
-test("a paid Outbound Veil session returns its key, and it is the key the email carried", async () => {
+test("a paid Penpause session returns its key, and it is the key the email carried", async () => {
   stripeSession({ id: "cs_live_ov_0123456789", payment_status: "paid", metadata: { product: "outbound-veil" } });
   const res = await licenseCall("cs_live_ov_0123456789");
   assert.equal(res.status, 200);

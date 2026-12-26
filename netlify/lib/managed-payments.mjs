@@ -9,7 +9,7 @@
 //     (test and live are separate). Without that Stripe rejects the session and checkout returns 502.
 //   - API version 2025-03-31.basil or later (the account default was 2026-06-24.dahlia on 2026-10-14).
 //   - Every product has an eligible tax code. Inline prices get it here; products sold through a Stripe Price
-//     (Outbound Veil, Legroom) need it set on the Stripe product once per mode: scripts/stripe_catalog_migrate.mjs --tax-codes.
+//     (Penpause, Legroom) need it set on the Stripe product once per mode: scripts/stripe_catalog_migrate.mjs --tax-codes.
 //   - These Checkout parameters are not allowed and are removed: payment_method_types (Stripe picks the methods),
 //     automatic_tax, tax_id_collection, invoice_creation, custom_text (live error 2026-11-06: "You cannot use
 //     custom_text with Managed Payments"), payment_intent_data.receipt_email and statement descriptors.

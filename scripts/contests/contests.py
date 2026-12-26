@@ -1065,13 +1065,13 @@ def resize_copy(dest: Path, long_edge, lib: Path, grey: bool = False) -> None:
 
 
 # ---------------------------------------------------------------- product materials
-PRODUCT_PAGES = {"outbound-veil": "outbound-veil", "batterymeter": "batterymeter"}
+PRODUCT_PAGES = {"outbound-veil": "penpause", "batterymeter": "batterymeter"}
 
 
 def product_section(site: Path, product: str) -> tuple:
     """(heading, paragraph text) for a product from site/llms.txt."""
     txt = (site / "llms.txt").read_text() if (site / "llms.txt").exists() else ""
-    want = product.replace("-", " ").lower()
+    want = {"outbound-veil": "penpause"}.get(product, product).replace("-", " ").lower()
     for m in re.finditer(r"^### (.+?)\n(.*?)(?=^###? |\Z)", txt, re.M | re.S):
         if m.group(1).lower().startswith(want):
             return m.group(1).strip(), m.group(2).strip()

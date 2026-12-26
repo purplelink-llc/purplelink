@@ -10,7 +10,7 @@ Idempotent: it removes the old generic ModernTex block and any earlier offer car
 card for the tools listed here. It touches nothing else on a page.
 
 Rules (docs/growth-briefs/delphi-2026-10/FINAL-REPORT.md, section 6): no discounts, bundles or
-education pricing, no social proof, no compliance claims. Only ModernTex, Tapefolio, Outbound Veil,
+education pricing, no social proof, no compliance claims. Only ModernTex, Tapefolio, Penpause,
 Vitae, ModernPaper and Lenscrib are ever offered from a tool page.
 """
 import re
@@ -35,8 +35,8 @@ APPS = {
         "meta": "Free for 7 days, then $29.99 once. Needs macOS 26 or later on a Mac with Apple silicon.",
     },
     "outbound-veil": {
-        "name": "Outbound Veil",
-        "href": "/outbound-veil/",
+        "name": "Penpause",
+        "href": "/penpause/",
         "meta": "Free for 7 days, then $29.99 once. Needs macOS 14 or later.",
     },
     "lenscrib": {
@@ -156,17 +156,17 @@ OFFERS = {
     "metadata-cleaner": (
         "outbound-veil",
         "This cleans files and pasted text that you hand to it. It does not watch what you type.",
-        "Outbound Veil checks what you type for personal information, such as names, phone numbers and card numbers, before you send it or paste it into ChatGPT or claude.ai in Chrome. The check runs on your Mac. It will miss some things, and it is not a compliance product.",
+        "Penpause checks what you type for personal information, such as names, phone numbers and card numbers, before you send it or paste it into ChatGPT or claude.ai in Chrome. The check runs on your Mac. It will miss some things, and it is not a compliance product.",
     ),
     "pii-checker": (
         "outbound-veil",
         "This checks text you paste in, and it does not find names.",
-        "Outbound Veil checks what you type for personal information, including names, before you send it. It runs in the Mac menu bar and checks on your Mac, in places such as the ChatGPT and claude.ai prompt boxes in Chrome. It will miss some things, and it is not a compliance product.",
+        "Penpause checks what you type for personal information, including names, before you send it. It runs in the Mac menu bar and checks on your Mac, in places such as the ChatGPT and claude.ai prompt boxes in Chrome. It will miss some things, and it is not a compliance product.",
     ),
     "anonymity-check": (
         "outbound-veil",
         "This reads a finished manuscript PDF for leaks in a blind submission.",
-        "Outbound Veil is a different check. It marks names, contact details and ID numbers in the text you are typing, before you send it. It is not a manuscript leak scan, it will miss some things, and it is not a compliance product.",
+        "Penpause is a different check. It marks names, contact details and ID numbers in the text you are typing, before you send it. It is not a manuscript leak scan, it will miss some things, and it is not a compliance product.",
     ),
     "academic-email-signature": (
         "vitae",

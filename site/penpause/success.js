@@ -1,4 +1,4 @@
-// /outbound-veil/success/ — turn a paid Stripe session into download links.
+// /penpause/success/ — turn a paid Stripe session into download links.
 // Calls outbound-veil-download in list mode, then renders one button per entitled file.
 (function () {
   var box = document.getElementById("downloads");

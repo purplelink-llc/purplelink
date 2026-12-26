@@ -35,7 +35,7 @@ END = "<!-- bundle-nudge:end -->"
 # page slug -> part key (every app page in the Suite)
 PAGES = {
     "moderntex": "moderntex",
-    "outbound-veil": "outbound-veil",
+    "penpause": "outbound-veil",
     "legroom": "legroom",
     "keyfeel": "keyfeel",
     "tapefolio": "tapefolio",
@@ -56,10 +56,10 @@ SETS = {
     "private-ai": ("Private AI set", ["outbound-veil", "tapefolio"]),
 }
 NAMES = {"moderntex": "ModernTex", "modernpaper": "ModernPaper", "tapefolio": "Tapefolio", "panely": "Panely",
-         "summonly": "Summonly", "keyfeel": "Keyfeel", "outbound-veil": "Outbound Veil"}
+         "summonly": "Summonly", "keyfeel": "Keyfeel", "outbound-veil": "Penpause"}
 PAIRS = {
     "moderntex": ["academic"], "modernpaper": ["academic"], "tapefolio": ["academic", "private-ai"],
-    "outbound-veil": ["private-ai"], "panely": ["desk"], "summonly": ["desk"], "keyfeel": ["desk"],
+    "penpause": ["private-ai"], "panely": ["desk"], "summonly": ["desk"], "keyfeel": ["desk"],
     "legroom": ["desk"], "nee": ["desk"], "lenses": ["desk"],
 }
 

@@ -144,7 +144,7 @@ test("the initials answer links its two sources and nothing else", () => {
   ]);
 });
 
-test("copy rules: no emoji, no em dash, none of the banned words, Outbound Veil only where the offer and the names answer need it", () => {
+test("copy rules: no emoji, no em dash, none of the banned words, Penpause only where the offer and the names answer need it", () => {
   for (const f of FILES) {
     const t = read(f);
     assert.doesNotMatch(t, /\p{Extended_Pictographic}/u, f + " has an emoji");
@@ -157,7 +157,7 @@ test("copy rules: no emoji, no em dash, none of the banned words, Outbound Veil 
   const outsideInitials = stripTags(body.replace(INITIALS_ANSWER, ""));
   assert.doesNotMatch(outsideInitials, /\b(HIPAA|GDPR|compliant with|guarantee)\b/);
   assert.doesNotMatch(INITIALS_ANSWER, /\b(GDPR|compliant|guarantee)\b/);
-  // Outbound Veil appears in the footer list, its one offer card, the tool rail's app card and the answer about names,
+  // Penpause appears in the footer list, its one offer card, the tool rail's app card and the answer about names,
   // and nowhere else.
   const rest = html.replace(/<footer class="footer">[\s\S]*?<\/footer>/, "").replace(/<!-- tool-offer -->[\s\S]*?<!-- \/tool-offer -->/, "").replace(/<!-- tools-rail -->[\s\S]*?<!-- \/tools-rail -->/, "")
     .replace(/<details><summary>Why does it not find names\?<\/summary>[\s\S]*?<\/details>/, "")

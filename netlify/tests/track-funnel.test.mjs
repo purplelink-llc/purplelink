@@ -33,7 +33,7 @@ test("funnel events carry the first-touch channel and stats groups them", async 
   await post({ t: "pageview", p: "/moderntex/", h: "purplelink.llc", ft: "paid:google" });
   await post({ t: "pageview", p: "/moderntex/", h: "purplelink.llc", ft: "direct" });
   await post({ t: "trial_download", p: "/moderntex/", h: "purplelink.llc", m: "moderntex", ft: "paid:google" });
-  await post({ t: "ov_trial_download", p: "/outbound-veil/", h: "purplelink.llc", m: "outbound-veil", ft: "reddit.com" });
+  await post({ t: "ov_trial_download", p: "/penpause/", h: "purplelink.llc", m: "outbound-veil", ft: "reddit.com" });
   await post({ t: "checkout_click", p: "/moderntex/", h: "purplelink.llc", m: "moderntex", ft: "paid:google" });
   const out = await read();
   const g = out.funnelByChannel["paid:google"];

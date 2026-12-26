@@ -10,7 +10,7 @@ from common import SITE, jsonld_blocks, read_site, walk
 # product page slug -> name of its "### <name> (...)" section in llms.txt
 PRODUCTS = {
     "moderntex": "ModernTex",
-    "outbound-veil": "Outbound Veil",
+    "penpause": "Penpause",
     "legroom": "Legroom",
     "keyfeel": "Keyfeel",
     "tapefolio": "Tapefolio",
@@ -25,7 +25,7 @@ PRODUCTS = {
 }
 
 # Mac apps sold or given away from purplelink.llc that need a row in pricing.md
-PRICING_ROWS = ["ModernTex", "Outbound Veil", "Legroom", "Keyfeel", "Tapefolio", "Panely", "Summonly", "ModernPaper", "BatteryMeter", "Mac Suite", "Vitae"]
+PRICING_ROWS = ["ModernTex", "Penpause", "Legroom", "Keyfeel", "Tapefolio", "Panely", "Summonly", "ModernPaper", "BatteryMeter", "Mac Suite", "Vitae"]
 
 
 def page_version(slug):

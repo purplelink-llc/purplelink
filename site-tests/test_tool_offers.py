@@ -13,6 +13,7 @@ import tool_offers as T  # noqa: E402
 
 TOOL_DIRS = sorted(p.parent.name for p in (SITE / "tools").glob("*/index.html"))
 APPS = {"moderntex", "tapefolio", "outbound-veil", "vitae", "modernpaper", "lenscrib"}
+PAGE = {"outbound-veil": "penpause"}   # the product key kept its old name when the app was renamed
 FORBIDDEN = ("/keyfeel/", "/legroom/", "/panely/", "/summonly/", "/batterymeter/")
 CARD = re.compile(r'<aside class="tool-offer"[^>]*>.*?</aside>', re.S)
 
@@ -86,7 +87,7 @@ class ToolOffers(unittest.TestCase):
             "lenscrib": ["$19.99", "7 days", "macOS 14 or later", "Apple silicon", "visible text", "model release"],
         }
         for app, phrases in must.items():
-            page = text_of(f"{app}/index.html")
+            page = text_of(f"{PAGE.get(app, app)}/index.html")
             for p in phrases:
                 self.assertIn(p, page, f"{app}: {p}")
 
@@ -111,7 +112,7 @@ class ToolOffers(unittest.TestCase):
             "camera-ready-checker": ("moderntex", ["looks at anonymity, page limits, references and figures", "Project as ZIP collects the main file"]),
             "submission-checklist": ("moderntex", ["looks at anonymity, page limits, references and figures", "Project as ZIP collects the main file"]),
             "transcript-cleaner": ("tapefolio", ["transcribes interview and meeting recordings on your Mac", "labels the speakers", "replace names and other identifiers", "Your files are not uploaded", "It will mishear words"]),
-            "metadata-cleaner": ("outbound-veil", ["checks what you type for personal information", "Names, street addresses, phone numbers", "Card numbers", "ChatGPT and claude.ai prompt boxes in Chrome", "the text never leaves it"]),
+            "metadata-cleaner": ("outbound-veil", ["checks what you type for personal information", "Names, street addresses, phone numbers", "Card numbers", "ChatGPT and claude.ai prompt boxes in Chrome", "Penpause never sends that text anywhere"]),
             "anonymity-check": ("outbound-veil", ["checks what you type for personal information", "Names, street addresses, phone numbers", "Government and tax"]),
             "pii-checker": ("outbound-veil", ["checks what you type for personal information", "It runs in the Mac menu bar", "Names, street addresses", "ChatGPT and claude.ai prompt boxes in Chrome", "It will miss some things"]),
             "academic-email-signature": ("vitae", ["your CV fills itself from your records"]),
@@ -119,7 +120,7 @@ class ToolOffers(unittest.TestCase):
         }
         self.assertEqual(set(evidence), set(T.OFFERS))
         for slug, (app, phrases) in evidence.items():
-            page = text_of(f"{app}/index.html")
+            page = text_of(f"{PAGE.get(app, app)}/index.html")
             for p in phrases:
                 self.assertIn(p.lower(), page.lower(), f"{slug}: {p}")
 
