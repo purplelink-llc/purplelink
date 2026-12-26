@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Summonly: File Search, Launcher, Clipboard History for Mac</title>
-    <meta name="description" content="A Mac menu-bar app that finds files, apps and clipboard history from one box. Press Option-Space, type, press Return. Private local index. Free 7 days.">
+    <title>Summonly: Search Inside Files and PDFs on Your Mac</title>
+    <meta name="description" content="Find a file on your Mac by its name or by the words inside it, with the matching passage and PDF page. The index stays on your Mac. Free for 7 days, then $9.99 once.">
     <link rel="canonical" href="https://purplelink.llc/summonly/">
-    <meta property="og:title" content="Summonly - Fast File Search, Launcher and Clipboard History for Mac">
-    <meta property="og:description" content="A Mac menu-bar app that finds files, apps and clipboard history from one box. Press Option-Space, type, press Return. Private local index. Free 7 days.">
+    <meta property="og:title" content="Summonly: Search Inside Files and PDFs on Your Mac">
+    <meta property="og:description" content="Find a file on your Mac by its name or by the words inside it, with the matching passage and PDF page. The index stays on your Mac. Free for 7 days, then $9.99 once.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/summonly.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/summonly/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Summonly - Fast File Search, Launcher and Clipboard History for Mac">
-    <meta name="twitter:description" content="A Mac menu-bar app that finds files, apps and clipboard history from one box. Press Option-Space, type, press Return. Private local index. Free 7 days.">
+    <meta name="twitter:title" content="Summonly: Search Inside Files and PDFs on Your Mac">
+    <meta name="twitter:description" content="Find a file on your Mac by its name or by the words inside it, with the matching passage and PDF page. The index stays on your Mac. Free for 7 days, then $9.99 once.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/summonly.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
@@ -48,7 +48,7 @@
           "operatingSystem": "macOS 14+",
           "url": "https://purplelink.llc/summonly/",
           "image": "https://purplelink.llc/assets/og/summonly.png",
-          "description": "Summonly finds files, apps and clipboard history from one box. Press Option-Space, type a few letters and press Return. It keeps a small index of your folders on your Mac, answers sums and unit conversions, and runs web searches from a keyword.",
+          "description": "Summonly finds files on a Mac by name or by the words inside them. Ask which file mentions something and it shows the file, the passage and, for a PDF, the page. It also opens apps, keeps an optional clipboard history, and answers sums and unit conversions. The index stays on the Mac.",
           "softwareRequirements": "macOS 14 (Sonoma) or later. macOS asks permission to read the Desktop, Documents and Downloads folders.",
           "featureList": [
             "Finds files, folders and apps by name, and by the start of text, code and Markdown files, RTF files and the first pages of PDFs",
@@ -88,81 +88,53 @@
           "mainEntity": [
             {
               "@type": "Question",
+              "name": "How does question search work?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Type a question such as which file mentions the refund policy. Summonly shows the file and the passage, with the page number for a PDF, and Return opens the file. It matches the words you use, so a question worded very differently from the document is found less often. Question search is off until you turn it on in the first-run window or in Settings." }
+            },
+            {
+              "@type": "Question",
               "name": "What does it need to run?",
-              "acceptedAnswer": { "@type": "Answer", "text": "macOS 14 (Sonoma) or later. macOS asks permission before Summonly can read your Desktop, Documents and Downloads folders." }
+              "acceptedAnswer": { "@type": "Answer", "text": "macOS 14 (Sonoma) or later. macOS asks permission before Summonly can read your Desktop, Documents and Downloads folders, and once before it can read an external drive. It does not need Full Disk Access." }
             },
             {
               "@type": "Question",
               "name": "How is it different from Spotlight?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Summonly searches the folders you choose, ranks by name and by what you open, answers sums and unit conversions, keeps a clipboard history that skips secrets, and runs web searches from a keyword. Spotlight also searches Mail, Messages and other content that Summonly does not." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Spotlight is free, already on your Mac, and searches Mail, Messages and other content that Summonly does not. Summonly covers the folders you choose. If you turn on question search, it also shows the passage that matches your question and the page number for a PDF." }
+            },
+            {
+              "@type": "Question",
+              "name": "Which documents can it read inside?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Ordinary search reads the text of Word, Excel, PowerPoint and OpenDocument files, the start of text, code, Markdown and RTF files, and the first pages of PDFs. Question search reads whole documents once you turn it on. Pages and Keynote files are found by name only." }
             },
             {
               "@type": "Question",
               "name": "Does it send my files or searches anywhere?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. The index and the clipboard history stay on your Mac. Web searches open in your browser, and then your browser sends them." }
-            },
-            {
-              "@type": "Question",
-              "name": "What does Find by meaning do?",
-              "acceptedAnswer": { "@type": "Answer", "text": "It suggests documents on the same subject, using a small English-language model that is part of macOS. It is optional, indexes in the background, and is helpful rather than exact." }
+              "acceptedAnswer": { "@type": "Answer", "text": "No. The index and the clipboard history stay on your Mac, and searching them needs no connection. A web or assistant row opens in your browser when you press Return on it, and your words then go to that site. Summonly also checks for new versions, sends anonymous trial counts, and downloads an optional 76 MB search model if you start that in Settings." }
             },
             {
               "@type": "Question",
               "name": "Does it record passwords I copy?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Not from a password manager, and not text that looks like a card number, a one-time code, an access token, a long key, or a password with upper and lower case letters, a digit and a symbol. The check is a set of rules, so a password made only of letters, or any other unusual secret, can be recorded. It is cautious but not perfect, so you can also turn clipboard history off or keep it in memory only." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Clipboard history is off until you turn it on. It then skips password managers and text that looks like a card number, a one-time code, an access token, a long key, or a password with upper and lower case letters, a digit and a symbol. These rules can miss an unusual secret, for example a password made only of letters. You can keep the history in memory only." }
             },
             {
               "@type": "Question",
-              "name": "Can I change the shortcut?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Summonly opens with Option-Space, and clipboard history with Option-Shift-V. You can record different shortcuts in Settings." }
-            },
-            {
-              "@type": "Question",
-              "name": "Can it search inside Word documents?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. It reads the text of Word, Excel, PowerPoint and OpenDocument files, the start of text, code and Markdown files and RTF files, and the first pages of PDFs for ordinary search. If you turn on question search it reads whole documents. Pages and Keynote files are found by name only." }
-            },
-    {
-      "@type": "Question",
-      "name": "Can it search an external SSD or a USB drive?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes. Connected drives are searched by file and folder name, and files on a drive are not opened unless you add a folder on it in Settings. Network drives, app installers and Time Machine backups are left out. macOS asks once before Summonly can read a removable drive. You can leave folders on a drive out, or turn drives off, in Settings."
-      }
-    },
-            {
-              "@type": "Question",
-              "name": "Does one license work on more than one Mac?",
-              "acceptedAnswer": { "@type": "Answer", "text": "One license key works on two of your Macs. Paste the same key into Summonly on each one." }
-            },
-            {
-              "@type": "Question",
-              "name": "Are updates included?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, all of them. The price is a single payment, for life. Summonly checks for a new version and offers to install it in place." }
+              "name": "Can it search an external SSD or a USB drive?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes, by file and folder name. Files on a drive are opened only if you add a folder on it in Settings. Network drives, app installers and Time Machine backups are left out." }
             },
             {
               "@type": "Question",
               "name": "What happens when the trial ends?",
-              "acceptedAnswer": { "@type": "Answer", "text": "The trial is the complete app for seven days from the first time you open it, with no account. To keep using Summonly after that, buy it. You get a license key by email and on the page after you pay. Choose Enter License Key from the menu bar and paste it. It works offline." }
+              "acceptedAnswer": { "@type": "Answer", "text": "The trial is the complete app for seven days from the first time you open it, with no account. After that Summonly asks for a license key. You get the key by email and on the page after you pay, and it works offline." }
+            },
+            {
+              "@type": "Question",
+              "name": "Does one license work on more than one Mac?",
+              "acceptedAnswer": { "@type": "Answer", "text": "One key works on two of your Macs. Updates are included." }
             },
             {
               "@type": "Question",
               "name": "Can I get a refund?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Email ben@purplelink.llc within 14 days of purchase. See the terms." }
-            },
-            {
-              "@type": "Question",
-              "name": "How do I get help?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Email ben@purplelink.llc. If you lose your download link, the Find a purchase page emails it again to the address you paid with." }
-            },
-            {
-              "@type": "Question",
-              "name": "Why not Alfred or Raycast?",
-              "acceptedAnswer": { "@type": "Answer", "text": "If you want workflows, extensions or built-in AI, use one of them. Summonly has none of those in this version. It is for finding files in the folders you choose, opening apps, doing sums and unit conversions, and keeping a clipboard history, and it costs $9.99 once after a 7-day trial. Alfred has a free core and a paid Powerpack. Raycast has a free plan and a Pro plan at $10 a month or $96 a year." }
-            },
-            {
-              "@type": "Question",
-              "name": "Does it work offline?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. The file index and the clipboard history are kept on your Mac, and searching them needs no connection. Web searches and the Claude, ChatGPT and Perplexity rows open in your browser, which needs a connection. Pasting a license key works offline. The optional question search needs a one-time download of a search model, about 76 MB, from purplelink.llc, which you start in Settings. Opening Settings first fetches a small signed description of the model so it can show the size." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Email ben@purplelink.llc within 14 days of purchase. See the terms. If you lose your download link, the Find a purchase page emails it again." }
             }
           ]
         },
@@ -199,162 +171,171 @@
 
     <a class="back-link" href="/#show-summonly">&larr; All apps</a>
 
-    <div class="app-hero">
-      <img class="app-hero-icon" src="/assets/summonly-icon.webp" width="120" height="120" fetchpriority="high" alt="Summonly app icon">
+    <div class="app-hero sm-hero">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
-          <span class="platform-tag platform-macos">macOS</span>
+          <img class="sm-icon" src="/assets/summonly-icon-128.webp" width="44" height="44" alt="">
+          <span class="sm-brand">Summonly</span>
+          <span class="platform-tag platform-macos">macOS 14+</span>
           <span class="product-status product-status-live" data-lf-live-only>Free 7-day trial &middot; <span id="price">$9.99</span> to keep</span>
         </div>
-        <h1 class="app-hero-name">Summonly</h1>
-        <p class="app-hero-tagline">Summonly finds files, apps and clipboard history from one box. Press Option-Space, type a few letters and press Return. It keeps a small index of your folders on your Mac, answers sums and unit conversions, and runs web searches from a keyword.</p>
+        <h1 class="app-hero-name sm-headline">Find the file you remember, even if you forgot its name.</h1>
+        <p class="app-hero-tagline">Press Option-Space and type what you remember. Summonly searches file names, the text in your files and the first pages of PDFs. Turn on question search and it also shows the matching passage, with the page number for a PDF.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" data-lf-gated data-lf-href="/.netlify/functions/summonly-download?download=1" data-lf-live-text="Try it free for 7 days" href="/.netlify/functions/summonly-download?download=1">Try it free for 7 days</a>
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="summonly" data-lf-gated data-lf-live-text="Buy Summonly, $9.99">Buy Summonly, $9.99</button>
         </div>
-        <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase.</p>
-        <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=summonly#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
-        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with Panely and Keyfeel in the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=summonly-desk" data-track="home_cta" data-track-meta="pairs-summonly-desk">Mac desk set</a>, 30% off all three.</p><!-- pairs-well:end -->
+        <p class="buy-assurance">One payment, updates included. Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase.</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <details class="hero-fine">
-          <summary>Trial, license, refunds and requirements</summary>
+          <summary>Trial, license and requirements</summary>
           <p class="waitlist-fine-print" data-lf-facts>Version 1.5.2, released December 25, 2026. 6 MB disk image.</p>
-          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $9.99 payment, for life, with every update included. You get a license key by email and on the page after you pay.</p>
-          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=summonly-buy">Mac Suite</a>, $99.99 once.</p>
-          <p class="waitlist-fine-print">If Spotlight is missing files, <a href="/guides/find-files-on-mac-when-spotlight-cant/">How to find files on a Mac when Spotlight cannot</a> covers the usual causes and how to check each one.</p>
+          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it. When you buy, the license key arrives by email and on the page after you pay. It works on two of your Macs.</p>
+          <p class="waitlist-fine-print">Summonly needs macOS 14 or later. There is no account to create.</p>
         </details>
       </div>
-      <figure class="app-hero-window lf-hero-window">
-        <div class="frame-soft hero-media" data-motion="video">
-          <img src="/summonly/img/panel.webp" alt="The Summonly search box with the word report typed in. Below it, a calculator answer, three files and a web search row." width="1600" height="900" fetchpriority="high" decoding="async">
-          <video muted loop playsinline preload="none" poster="/summonly/img/panel.webp" aria-hidden="true" tabindex="-1" disablepictureinpicture>
-            <source data-src="/summonly/media/summonly-hero.mp4" type="video/mp4">
-            <source data-src="/summonly/media/summonly-hero.webm" type="video/webm">
-          </video>
-          <button type="button" class="motion-toggle" data-motion-toggle hidden>Pause video</button>
+      <figure class="sm-hero-shot">
+        <div class="frame-soft">
+          <img src="/summonly/img/panel-question-hero.webp" alt="The Summonly search box with the question which file mentions the refund policy typed in. The first answer is Customer terms.pdf, marked page 3, with the start of its refund policy passage. The second is a notes file with a matching passage." width="1420" height="600" fetchpriority="high" decoding="async">
         </div>
-        <figcaption>The search panel with sample results. These are not real files.</figcaption>
+        <figcaption>The app's own window, answering from sample documents. They are not real files.</figcaption>
       </figure>
     </div>
 
     <section class="screenshots-section tour-section sm-tour" aria-labelledby="tour-h">
-      <p class="eyebrow">Watch it work</p>
-      <h2 id="tour-h">A search, a question and clipboard history</h2>
-      <p class="section-intro">Twenty-eight seconds with narration and captions. Every screen is the app's own window drawn on invented sample files, not a recording of a real Mac.</p>
-      <video class="sm-video" controls preload="none" playsinline poster="/summonly/media/summonly-poster.webp" width="1920" height="1080">
+      <h2 id="tour-h">See it work in 28 seconds</h2>
+      <p class="section-intro">The video shows a search, a question and clipboard history, with narration and captions. It uses the app's own window and invented sample files.</p>
+      <video class="sm-video" controls preload="none" playsinline poster="/summonly/media/summonly-poster-search.webp" width="1920" height="1080">
         <source src="/summonly/media/summonly-promo.mp4" type="video/mp4">
         <track kind="captions" src="/summonly/media/summonly-promo.vtt" srclang="en" label="English" default>
         Your browser cannot play this video. The transcript below says what it shows.
       </video>
-      <p><a href="https://youtu.be/KYsSXIWI3Ak" rel="noopener">Watch on YouTube</a></p>
-      <div class="sm-transcript">
-        <h3>What the video says and shows</h3>
+      <details class="sm-transcript">
+        <summary>Read the transcript</summary>
         <p>Press Option-Space, type a few letters, and press Return. The search box lists folders and files that match, then rows to search Google, Claude or ChatGPT.</p>
         <p>Ask a question, and it shows the passage and the page. It matches the words you use. The answer is the file, with the passage and, for a PDF, the page number.</p>
         <p>Clipboard history keeps what you copy. It is off until you turn it on, and it skips password managers. The first-run window shows the choice, left unticked.</p>
         <p>Nine ninety-nine, once, with a seven day free trial.</p>
-      </div>
+      </details>
     </section>
 
-    <section class="features-section" aria-labelledby="how-h">
+    <section class="sm-uses-section" id="search-box" aria-labelledby="box-h">
+      <h2 id="box-h">More than file names</h2>
+      <ol class="sm-uses">
+        <li class="sm-use">
+          <div class="sm-use-text">
+            <h3>Narrow a long list</h3>
+            <p>Type invoice -draft to leave out drafts. Add kind:pdf, in:Documents or modified:week to narrow further, or use plain words such as invoice yesterday.</p>
+          </div>
+          <figure class="sm-use-shot">
+            <div class="frame-soft"><img src="/summonly/img/panel-operators.webp" alt="The Summonly search box with invoice -draft typed in. Two invoice PDFs are listed, Invoice 1043 and Invoice 1042. The file named Invoice 1043 draft is not listed." width="1600" height="900" loading="lazy" decoding="async"></div>
+          </figure>
+        </li>
+        <li class="sm-use">
+          <div class="sm-use-text">
+            <h3>Get back something you copied</h3>
+            <p>Press Option-Shift-V, or type clip, and pick an earlier item. You can pin the ones you reuse. Clipboard history is off until you turn it on, and it skips password managers.</p>
+          </div>
+          <figure class="sm-use-shot">
+            <div class="frame-soft"><img src="/summonly/img/panel-clipboard.webp" alt="Clipboard history opened by typing clip: one pinned item, then five recent items such as a link, a short note and an invoice total, each with how long ago it was copied." width="1600" height="900" loading="lazy" decoding="async"></div>
+          </figure>
+        </li>
+      </ol>
+      <p class="sm-also">Summonly also opens apps, works out sums and unit conversions, saves text snippets, and runs your own scripts and Apple Shortcuts.</p>
+    </section>
+
+    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
       <div class="features-header">
-        <h2 id="how-h">How it works</h2>
+        <h2 id="privacy-h">Your files stay on your Mac</h2>
       </div>
-      <div class="features-grid" data-motion="stagger">
+      <div class="features-grid">
         <div class="feature-item">
-          <h3>It indexes in the background</h3>
-          <p>Summonly reads file names, and the start of text files, PDFs and Office documents, in the folders you choose, and keeps a small searchable index on your Mac. If you turn on question search it also reads whole documents. macOS tells it when files change, so the index stays current.</p>
+          <h3>You choose the folders</h3>
+          <p>Summonly starts with Desktop, Documents, Downloads and your apps. Add or remove folders in Settings. macOS asks before it reads each one, and it does not need Full Disk Access.</p>
         </div>
         <div class="feature-item">
-          <h3>You open it and type</h3>
-          <p>Press Option-Space. Results appear as you type. A quick answer comes first if the text is a sum, a unit conversion or one of the quick tools. Files and apps follow, ranked by how well the name matches and how often you open them.</p>
+          <h3>The index is a local file</h3>
+          <p>It sits in Summonly&#x27;s own folder in Application Support, where you can rebuild it or delete it. The first index of a large folder can take a few minutes and runs in the background.</p>
         </div>
         <div class="feature-item">
-          <h3>You act on a result</h3>
-          <p>Return opens it. Command-Return shows it in Finder. Option-Return copies its path. A calculation, snippet or clipboard item is copied.</p>
+          <h3>What uses the network</h3>
+          <p>Summonly checks for new versions and sends anonymous trial counts. Question search works without a download, and an optional 76 MB model helps when your words differ from the document's. If you choose a web or assistant row, your words go to that site through your browser.</p>
         </div>
       </div>
+      <p>Details are on the <a href="/privacy/">privacy page</a>.</p>
     </section>
 
-    <section class="flair-scene flair-scene--swap" id="search-box" data-flair="steps" aria-labelledby="box-h">
-      <div class="flair-track" data-flair-track>
-        <div class="flair-stage">
-          <div class="flair-head">
-            <h2 id="box-h">Files, questions and the clipboard</h2>
-            <p>Each picture is the app's own interface, drawn on invented sample files in a throwaway home folder. None of it is from a real Mac.</p>
-          </div>
-          <div class="flair-steps-wrap">
-            <ol class="flair-steps flair-steps--tour">
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Ask a question</h3>
-                  <p>Optional, and off until you turn it on. Summonly shows the file and the passage, with the page number for a PDF. It finds the words you use, so a question worded very differently from the document is found less often.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/summonly/img/panel-question.webp" alt="The Summonly search box with the question which file mentions the refund policy typed in. The first answer is Customer terms.pdf, marked page 3, with the start of its refund policy passage. The second is a notes file with a matching passage." width="1600" height="900" loading="lazy" decoding="async">
-                  <figcaption>Sample data.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Leave words out</h3>
-                  <p>A minus sign before a word leaves out files that contain it. Here invoice -draft lists two invoices and not the draft.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/summonly/img/panel-operators.webp" alt="The Summonly search box with invoice -draft typed in. Two invoice PDFs are listed, Invoice 1043 and Invoice 1042. The file named Invoice 1043 draft is not listed." width="1600" height="900" loading="lazy" decoding="async">
-                  <figcaption>Sample data.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Clipboard history</h3>
-                  <p>Press Option-Shift-V, or type clip. A pinned item comes first, then recent ones with how long ago you copied them. History is off until you turn it on.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/summonly/img/panel-clipboard.webp" alt="Clipboard history opened by typing clip: one pinned item, then five recent items such as a link, a short note and an invoice total, each with how long ago it was copied." width="1600" height="900" loading="lazy" decoding="async">
-                  <figcaption>Sample data.</figcaption>
-                </figure>
-              </li>
-            </ol>
-          </div>
+    <section class="specs-section" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">Summonly or something you already have?</h2>
+      <p class="specs-more">Spotlight is free and already on your Mac. Check it first if you mostly open apps and do sums. Alfred and Raycast suit you better if you want workflows or extensions. Choose Summonly to find the matching passage in your own documents and the PDF page it is on.</p>
+        <div class="u-scroll-x" role="region" tabindex="0" aria-label="Summonly compared with Spotlight, Alfred and Raycast">
+          <table class="compare-table u-table-wide">
+            <caption class="visually-hidden">Summonly compared with Spotlight, Alfred and Raycast</caption>
+            <thead>
+              <tr><th scope="col"><span class="visually-hidden">Topic</span></th><th scope="col">Summonly</th><th scope="col">Spotlight</th><th scope="col">Alfred</th><th scope="col">Raycast</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Price</th><td>$9.99 once, after a 7-day trial.</td><td>Included with macOS.</td><td>Free core. The Powerpack is &pound;40, or &pound;70 with lifetime upgrades.</td><td>Free plan. Pro is $10 a month or $96 a year.</td></tr>
+              <tr><th scope="row">Words inside files</th><td>Yes. Question search shows the passage and the PDF page.</td><td>Searches files, emails and messages.</td><td>Yes, with the in keyword.</td><td>Yes, after you turn on Content Search.</td></tr>
+              <tr><th scope="row">Clipboard history</th><td>Yes, off until you turn it on. Works on macOS 14 and later.</td><td>Yes, on macOS 26 (Tahoe) and later.</td><td>Yes, with the Powerpack.</td><td>Yes. 3 months on the free plan.</td></tr>
+              <tr><th scope="row">Extensions</th><td>None. It runs your scripts and Apple Shortcuts.</td><td>Quick Actions.</td><td>Workflows, with the Powerpack.</td><td>More than 3,000.</td></tr>
+            </tbody>
+          </table>
         </div>
-      </div>
+      <p class="specs-more">Facts about the other apps are from <a href="https://support.apple.com/guide/mac-help/search-with-spotlight-mchlp1008/mac" rel="noopener">Apple</a>, <a href="https://www.alfredapp.com/powerpack/" rel="noopener">Alfred</a> and <a href="https://www.raycast.com/pricing" rel="noopener">Raycast</a>, checked on December 26, 2026. If Spotlight is missing files, <a href="/guides/find-files-on-mac-when-spotlight-cant/">this guide</a> covers the usual causes.</p>
     </section>
 
-    <section class="screenshots-section sm-gallery" aria-labelledby="look-h">
-      <h2 id="look-h">A closer look</h2>
-      <p class="section-intro">Each picture is the app's own interface, drawn on invented sample files in a throwaway home folder. None of it is from a real Mac.</p>
-      <div class="sm-shots">
-        <figure class="sm-shot sm-shot-small">
-          <h3>Why isn't it found?</h3>
-          <p>In Settings, choose a file and Summonly says which rule applies. This file is outside the folders it searches.</p>
-          <div class="frame-soft">
-            <img src="/summonly/img/why-not-found.webp" alt="A dialog titled About Quote 2207.pdf. It says the file is not inside a folder Summonly searches, and to add its folder in Settings under Folders." width="520" height="490" loading="lazy" decoding="async">
-          </div>
-          <figcaption>Sample data.</figcaption>
-        </figure>
-      </div>
-      <div class="sm-shots">
-        <figure class="sm-shot">
-          <h3>First-run window</h3>
-          <p>Choose your folders and every other option here. Each choice is also in Settings.</p>
-          <div class="frame-soft">
-            <img src="/summonly/img/setup.webp" alt="The Set up Summonly window. It has choices for the folders to search, question search, clipboard history, web rows, opening at login and the shortcut." width="1280" height="1584" loading="lazy" decoding="async">
-          </div>
-        </figure>
-        <figure class="sm-shot">
-          <h3>Settings</h3>
-          <p>Shortcuts, question search, folders, clipboard rules, snippets, web searches and the license.</p>
-          <div class="frame-soft">
-            <img src="/summonly/img/settings.webp" alt="The Summonly Settings window, showing the Option-Space and Option-Shift-V shortcuts, search options and the Question search section." width="1200" height="1504" loading="lazy" decoding="async">
-          </div>
-        </figure>
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Questions</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>How does question search work?</summary>
+          <div class="faq-body">Type a question such as which file mentions the refund policy. Summonly shows the file and the passage, with the page number for a PDF, and Return opens the file. It matches the words you use, so a question worded very differently from the document is found less often. Question search is off until you turn it on in the first-run window or in Settings.</div>
+        </details>
+        <details class="faq-item">
+          <summary>What does it need to run?</summary>
+          <div class="faq-body">macOS 14 (Sonoma) or later. macOS asks permission before Summonly can read your Desktop, Documents and Downloads folders, and once before it can read an external drive. It does not need Full Disk Access.</div>
+        </details>
+        <details class="faq-item">
+          <summary>How is it different from Spotlight?</summary>
+          <div class="faq-body">Spotlight is free, already on your Mac, and searches Mail, Messages and other content that Summonly does not. Summonly covers the folders you choose. If you turn on question search, it also shows the passage that matches your question and the page number for a PDF.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Which documents can it read inside?</summary>
+          <div class="faq-body">Ordinary search reads the text of Word, Excel, PowerPoint and OpenDocument files, the start of text, code, Markdown and RTF files, and the first pages of PDFs. Question search reads whole documents once you turn it on. Pages and Keynote files are found by name only.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does it send my files or searches anywhere?</summary>
+          <div class="faq-body">No. The index and the clipboard history stay on your Mac, and searching them needs no connection. A web or assistant row opens in your browser when you press Return on it, and your words then go to that site. Summonly also checks for new versions, sends anonymous trial counts, and downloads an optional 76 MB search model if you start that in Settings.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does it record passwords I copy?</summary>
+          <div class="faq-body">Clipboard history is off until you turn it on. It then skips password managers and text that looks like a card number, a one-time code, an access token, a long key, or a password with upper and lower case letters, a digit and a symbol. These rules can miss an unusual secret, for example a password made only of letters. You can keep the history in memory only.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Can it search an external SSD or a USB drive?</summary>
+          <div class="faq-body">Yes, by file and folder name. Files on a drive are opened only if you add a folder on it in Settings. Network drives, app installers and Time Machine backups are left out.</div>
+        </details>
+        <details class="faq-item">
+          <summary>What happens when the trial ends?</summary>
+          <div class="faq-body">The trial is the complete app for seven days from the first time you open it, with no account. After that Summonly asks for a license key. You get the key by email and on the page after you pay, and it works offline.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does one license work on more than one Mac?</summary>
+          <div class="faq-body">One key works on two of your Macs. Updates are included.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Can I get a refund?</summary>
+          <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase. See the <a href="/terms/">terms</a>. If you lose your download link, the <a href="/recover/">Find a purchase</a> page emails it again.</div>
+        </details>
       </div>
     </section>
 
     <section class="specs-section" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <table class="compare-table specs-table" data-motion="rows">
+      <h2 id="does-h">The full reference</h2>
+      <details class="sm-reference">
+        <summary>Every feature, filter and command</summary>
+        <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">Finds</th><td>File and folder names, apps, and the start of text, code and Markdown files, RTF files and the first pages of PDFs. The text of Word, Excel, PowerPoint and OpenDocument files is read too. Pages and Keynote files are found by name only.</td></tr>
           <tr><th scope="row">Abbreviations</th><td>Type vsc for Visual Studio Code, or te for TextEdit. Summonly matches the first letters of an app&#x27;s words. The start of a name written as one word works too: oned finds OneDrive.</td></tr>
@@ -378,135 +359,20 @@
           <tr><th scope="row">Connected drives</th><td>External SSDs, USB drives and other partitions are searched by file and folder name, so a file on a drive turns up like any other. Files on a drive are not opened unless you add a folder on it in Settings. Network drives, app installers and Time Machine backups are left out. Summonly follows drives as you connect and eject them, and stops reading a drive as soon as you eject it. Leave any folder on a drive out in Settings, or turn drives off. On our own Mac, with about 780,000 names in the index, most searches answer in under 30 milliseconds, one or two letters included. A misspelled word can take about a fifth of a second the first time.</td></tr>
         </tbody>
       </table>
-    </section>
-
-    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
-      <div class="features-header">
-        <h2 id="privacy-h">Privacy</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Works offline</h3>
-          <p>Summonly needs no network connection for any of its features except two. One is opening a web search in your browser. The other is its check for a new version, which carries the app&#x27;s name and version.</p>
-        </div>
-        <div class="feature-item">
-          <h3>The index stays on your Mac</h3>
-          <p>The index holds file names, paths and the start of text files, in Summonly&#x27;s own folder in Application Support. You can rebuild it or delete it, and you choose which folders it covers.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Clipboard history is off until you turn it on, and skips secrets</h3>
-          <p>Summonly does not read the clipboard at all until you choose to. It then skips password managers and anything an app marks as private, skips text that looks like a card number, token or long key, and can be kept in memory only. Where it is saved, the file is readable only by you.</p>
-        </div>
-      </div>
-      <p>Details are on the <a href="/privacy/">privacy page</a>.</p>
-    </section>
-
-    <section class="specs-section" aria-labelledby="perm-h">
-      <h2 id="perm-h">Folder access</h2>
-      <p class="specs-more">The first time Summonly reads your Desktop, Documents or Downloads folder, macOS asks whether to allow it. Allow the folders you want searched. Summonly does not need Full Disk Access. It also reads the clipboard to keep history, and recent versions of macOS may ask you to allow that. If you add a folder that macOS protects, it will ask for that one too. The first time Summonly reads an external or USB drive, macOS asks once whether to allow it. The first index of a large folder or drive can take a few minutes and runs in the background at low priority.</p>
-    </section>
-
-    <section class="specs-section" aria-labelledby="not-h">
-      <h2 id="not-h">What it is not</h2>
-      <table class="compare-table specs-table" data-motion="rows">
+      </details>
+      <details class="sm-reference">
+        <summary>What Summonly does not do</summary>
+        <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">A replacement for all of Spotlight</th><td>It searches the folders you choose and, by name, your connected drives. It does not search Mail, Messages, Contacts or Calendar, or the web.</td></tr>
           <tr><th scope="row">A workflow tool</th><td>There are no workflows or extensions. It runs your own scripts and Apple Shortcuts one at a time, but it is mainly for finding, opening, copying and calculating.</td></tr>
           <tr><th scope="row">A chat assistant</th><td>It does not answer questions in sentences. The meaning search only suggests related documents.</td></tr>
           <tr><th scope="row">Synced</th><td>Everything stays on your Mac. There is no account and no sync.</td></tr>
           <tr><th scope="row">Cross-platform</th><td>Mac only. There is no Windows, iPhone or iPad version.</td></tr>
+        
         </tbody>
-      </table>
-    </section>
-
-        <section class="specs-section" id="compare" aria-labelledby="compare-h">
-      <p class="eyebrow">Comparison</p>
-      <h2 id="compare-h">How it compares</h2>
-      <p class="specs-more">Alfred and Raycast do more than Summonly. Spotlight is already on your Mac and now does more than it used to. The table shows what each costs and where they differ.</p>
-        <div class="u-scroll-x" role="region" tabindex="0" aria-label="Summonly compared with Alfred, Raycast and Spotlight">
-          <table class="compare-table u-table-wide">
-            <caption class="visually-hidden">Summonly compared with Alfred, Raycast and Spotlight</caption>
-            <thead>
-              <tr><th scope="col"><span class="visually-hidden">Topic</span></th><th scope="col">Summonly</th><th scope="col">Alfred</th><th scope="col">Raycast</th><th scope="col">Spotlight</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row">Price</th><td>$9.99 once, after a 7-day trial. Updates included.</td><td>Core is free. The Powerpack is £34 (Single License) or £59 (Mega Supporter, free lifetime upgrades).</td><td>Free. Pro is $10 a month or $96 a year.</td><td>Built into macOS.</td></tr>
-              <tr><th scope="row">Free to use</th><td>The full app for 7 days.</td><td>The core, with no time limit.</td><td>A free plan. Clipboard history is limited to 3 months and AI is not included.</td><td>Always.</td></tr>
-              <tr><th scope="row">Workflows and extensions</th><td>None in this version.</td><td>Workflows, which are a Powerpack feature.</td><td>Thousands of extensions, and you can write your own.</td><td>Not described on Apple's page.</td></tr>
-              <tr><th scope="row">Clipboard history</th><td>Yes, off until you turn it on.</td><td>Listed as a Powerpack feature.</td><td>Yes. Unlimited on Pro.</td><td>Yes, per Apple's page.</td></tr>
-              <tr><th scope="row">AI</th><td>None built in. Rows open Claude, ChatGPT or Perplexity in your browser.</td><td>Not stated.</td><td>Included in Pro.</td><td>Apple's page mentions asking Siri.</td></tr>
-              <tr><th scope="row">Oldest macOS</th><td>macOS 14.</td><td>macOS 10.14.</td><td>Not stated.</td><td>Part of macOS.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      <p class="specs-more">Competitor facts from <a href="https://www.alfredapp.com/powerpack/" rel="noopener">Alfred</a>, <a href="https://www.raycast.com/pricing" rel="noopener">Raycast</a> and <a href="https://support.apple.com/guide/mac-help/search-with-spotlight-mchlp1008/mac" rel="noopener">Apple's Spotlight help</a>, checked on October 13, 2026. Alfred prices are in pounds because its page lists them that way.</p>
-      <p class="specs-more"><strong>Stay with Alfred or try Raycast</strong> if you want workflows, extensions or built-in AI, or if you need an older macOS. <strong>Check Spotlight first</strong> if all you want is launching, sums and clipboard history. <strong>Pick Summonly</strong> if you want file search in folders you choose and a clipboard history that skips secrets, for one payment.</p>
-    </section>
-
-<section class="faq-section" id="faq" aria-labelledby="faq-heading">
-      <h2 id="faq-heading">Frequently asked questions</h2>
-      <div class="faq-list" data-motion="stagger">
-        <details class="faq-item">
-          <summary>What does it need to run?</summary>
-          <div class="faq-body">macOS 14 (Sonoma) or later. macOS asks permission before Summonly can read your Desktop, Documents and Downloads folders.</div>
-        </details>
-        <details class="faq-item">
-          <summary>How is it different from Spotlight?</summary>
-          <div class="faq-body">Summonly searches the folders you choose, ranks by name and by what you open, answers sums and unit conversions, keeps a clipboard history that skips secrets, and runs web searches from a keyword. Spotlight also searches Mail, Messages and other content that Summonly does not.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does it send my files or searches anywhere?</summary>
-          <div class="faq-body">No. The index and the clipboard history stay on your Mac. Web searches open in your browser, and then your browser sends them.</div>
-        </details>
-        <details class="faq-item">
-          <summary>What does Find by meaning do?</summary>
-          <div class="faq-body">It suggests documents on the same subject, using a small English-language model that is part of macOS. It is optional, indexes in the background, and is helpful rather than exact.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does it record passwords I copy?</summary>
-          <div class="faq-body">Not from a password manager, and not text that looks like a card number, a one-time code, an access token, a long key, or a password with upper and lower case letters, a digit and a symbol. The check is a set of rules, so a password made only of letters, or any other unusual secret, can be recorded. It is cautious but not perfect, so you can also turn clipboard history off or keep it in memory only.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Can I change the shortcut?</summary>
-          <div class="faq-body">Summonly opens with Option-Space, and clipboard history with Option-Shift-V. You can record different shortcuts in Settings.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Can it search inside Word documents?</summary>
-          <div class="faq-body">Yes. It reads the text of Word, Excel, PowerPoint and OpenDocument files, the start of text, code and Markdown files and RTF files, and the first pages of PDFs for ordinary search. If you turn on question search it reads whole documents. Pages and Keynote files are found by name only.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Can it search an external SSD or a USB drive?</summary>
-          <div class="faq-body">Yes. Connected drives are searched by file and folder name, and files on a drive are not opened unless you add a folder on it in Settings. Network drives, app installers and Time Machine backups are left out. macOS asks once before Summonly can read a removable drive. You can leave folders on a drive out, or turn drives off, in Settings.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does one license work on more than one Mac?</summary>
-          <div class="faq-body">One license key works on two of your Macs. Paste the same key into Summonly on each one.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Are updates included?</summary>
-          <div class="faq-body">Yes, all of them. The price is a single payment, for life. Summonly checks for a new version and offers to install it in place.</div>
-        </details>
-        <details class="faq-item">
-          <summary>What happens when the trial ends?</summary>
-          <div class="faq-body">The trial is the complete app for seven days from the first time you open it, with no account. To keep using Summonly after that, buy it. You get a license key by email and on the page after you pay. Choose Enter License Key from the menu bar and paste it. It works offline.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Can I get a refund?</summary>
-          <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase. See the <a href="/terms/">terms</a>.</div>
-        </details>
-        <details class="faq-item">
-          <summary>How do I get help?</summary>
-          <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>. If you lose your download link, the <a href="/recover/">Find a purchase</a> page emails it again to the address you paid with.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Why not Alfred or Raycast?</summary>
-          <div class="faq-body">If you want workflows, extensions or built-in AI, use one of them. Summonly has none of those in this version. It is for finding files in the folders you choose, opening apps, doing sums and unit conversions, and keeping a clipboard history, and it costs $9.99 once after a 7-day trial. Alfred has a free core and a paid Powerpack. Raycast has a free plan and a Pro plan at $10 a month or $96 a year.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does it work offline?</summary>
-          <div class="faq-body">Yes. The file index and the clipboard history are kept on your Mac, and searching them needs no connection. Web searches and the Claude, ChatGPT and Perplexity rows open in your browser, which needs a connection. Pasting a license key works offline. The optional question search needs a one-time download of a search model, about 76 MB, from purplelink.llc, which you start in Settings. Opening Settings first fetches a small signed description of the model so it can show the size.</div>
-        </details>
-      </div>
+        </table>
+      </details>
     </section>
 
     <!-- support-box:start -->
@@ -533,6 +399,14 @@
       <p class="support-box-fine">Prefer your own mail app? Write to <a href="mailto:ben@purplelink.llc?subject=Support%3A%20Summonly">ben@purplelink.llc</a>. The form delivers your message by email through Resend and does not store it on this site. <a href="/privacy/#support-form">Privacy</a>.</p>
     </section>
     <!-- support-box:end -->
+
+    <section class="specs-section sm-bundle" aria-labelledby="bundle-h">
+      <h2 id="bundle-h">With other Purplelink apps</h2>
+      <!-- bundle-lines:here -->
+      <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=summonly#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+      <!-- pairs-well:start --><p class="buy-bundle">Pairs well with Panely and Keyfeel in the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=summonly-desk" data-track="home_cta" data-track-meta="pairs-summonly-desk">Mac desk set</a>, 30% off all three.</p><!-- pairs-well:end -->
+<p class="buy-bundle">Summonly is also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=summonly-buy">Mac Suite</a>, $99.99 once.</p>
+    </section>
 
     <section class="closing-cta" data-motion="reveal" aria-labelledby="closing-cta-heading">
       <h2 id="closing-cta-heading">Try it for a week.</h2>
