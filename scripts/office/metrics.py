@@ -194,7 +194,8 @@ def scorecard(events, now=None, days=7.0):
         cost = sum(_num(e.get("run_cost")) or 0 for e in res)
         idle = sum(_num(e.get("run_cost")) or 0 for e in res if e.get("kind") in ("waiting", "nothing"))
         rev = [e for e in of("manager-review") if e.get("state") in ("push", "rejected")]
-        merged = {e.get("job") for e in of("manager-pr") if e.get("state") == "merged"}
+        merged = {e.get("job") for e in of("manager-pr") if e.get("state") == "merged"
+                  and e.get("by") != "reread"}            # merged by hand and noticed later: not the office's own
         conflict = {e.get("job") for e in of("manager-pr") if "merge conflict" in str(e.get("why"))}
         starts = sorted(e["t"] for e in of("start"))
         gaps = [b - a for a, b in zip([lo] + starts, starts + [hi])]

@@ -149,6 +149,7 @@ class ScorecardTests(unittest.TestCase):
              ev("manager-review", None, job="3", state="blocked"), ev("manager-precheck", None, job="4"),
              ev("manager-pr", None, job="1", state="blocked", why="merge conflict with main"),
              ev("manager-pr", None, job="1", state="merged", why=""), ev("manager-pr", None, job="1", state="merged", why=""),
+             ev("manager-pr", None, job="9", state="merged", why="was blocked", by="reread"),
              ev("result", "a", dt=-8 * day, run_cost=5.0, kind="waiting")]
         c = metrics.scorecard(e, now=NOW)
         n, b = c["now"], c["before"]
