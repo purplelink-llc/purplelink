@@ -44,6 +44,7 @@ COMP = dict(
 SIZE = 1.43                                       # the musician and the pack, so they hold up at thumbnail size beside scenes 1 and 2
 LUTE_SIZE = 1.3
 HEAD = 10.0                                       # head radius, art px before SIZE
+HAND = 0.70                                       # the hand on the mug, against the size it was first drawn
 YAW = math.radians(55)                            # the head turned from profile towards the viewer
 
 
@@ -285,14 +286,16 @@ def build_musician(comp: dict) -> None:
     tube("mugrim", [P(mx, my + 4.6, -0.425), P(mx, my + 5.6, -0.425)], [R(5.1)] * 2, M["hatband"], g, sides=18, smooth=False)
     tube("handle", [P(mx + 4, my + 3, -0.42), P(mx + 8.4, my + 2, -0.42), P(mx + 8.4, my - 2, -0.42), P(mx + 4, my - 3, -0.42)], [R(1.2)] * 4,
          M["mug"], g, sides=8)
-    blob("palm", P(14.8, 42, -0.50), R(3.4), R(3.0), R(4.2), M["skin"], g)
+    H = lambda x, y, dy: P(15.0 + (x - 15.0) * HAND, 42.0 + (y - 42.0) * HAND, dy)    # the near hand, drawn small round its wrist
+    h = lambda n: R(n * HAND)
+    blob("palm", H(14.8, 42, -0.50), h(3.4), h(3.0), h(4.2), M["skin"], g)
     for k, y in enumerate((45.2, 41.9, 38.6)):                              # fingers wrapped round the near side of the mug
-        tube(f"finger{k}", [P(15.5, y, -0.56), P(19, y + 0.3, -0.60), P(22.6, y - 0.2, -0.54)], [R(1.55), R(1.45), R(1.25)], M["skin"], g, sides=10)
+        tube(f"finger{k}", [H(15.5, y, -0.56), H(19, y + 0.3, -0.60), H(22.6, y - 0.2, -0.54)], [h(1.55), h(1.45), h(1.25)], M["skin"], g, sides=10)
     for k, y in enumerate((43.55, 40.25)):
-        tube(f"gap{k}", [P(16.5, y, -0.66), P(19.5, y + 0.2, -0.69), P(23.0, y - 0.3, -0.64)], [R(0.42)] * 3, M["crease"], g, sides=6)
-    tube("thumbgap", [P(15.6, 46.7, -0.66), P(20.0, 47.2, -0.64)], [R(0.45)] * 2, M["crease"], g, sides=6)
-    tube("thumb", [P(14.5, 45, -0.54), P(16.5, 49, -0.54), P(19.5, 50, -0.50)], [R(1.8), R(1.5), R(1.1)], M["skin"], g, sides=8)
-    blob("farhand", P(24.4, 43, -0.20), R(2.6), R(2.4), R(3.8), M["skin"], g)
+        tube(f"gap{k}", [H(16.5, y, -0.66), H(19.5, y + 0.2, -0.69), H(23.0, y - 0.3, -0.64)], [h(0.45)] * 3, M["crease"], g, sides=6)
+    tube("thumbgap", [H(15.6, 46.7, -0.66), H(20.0, 47.2, -0.64)], [h(0.5)] * 2, M["crease"], g, sides=6)
+    tube("thumb", [H(14.5, 45, -0.54), H(16.5, 49, -0.54), H(19.5, 50, -0.50)], [h(1.8), h(1.5), h(1.1)], M["skin"], g, sides=8)
+    blob("farhand", P(24.2, 42.5, -0.20), R(2.1), R(2.0), R(3.0), M["skin"], g)
 
     # the head, turned towards the viewer: K(forward, side, up), S(angle from the nose, elevation) on its surface
     hx, hy = -4.0, 55.0
@@ -322,8 +325,11 @@ def build_musician(comp: dict) -> None:
     for name, n in (("lockn", 1.0), ("lockf", -1.0)):
         tube(name, [K(2.5, 8.2 * n, 5), K(0.5, 10.0 * n, -2), K(-1.0, 9.6 * n, -9), K(-0.5, 8.0 * n, -14)], [R(3.0), R(3.2), R(2.6), R(0.8)], M["hair"], g)
     tube("hairback", [K(-5.0, 0, 2), K(-7.5, 0, -6), K(-7.5, 0, -13), K(-6.5, 0, -18)], [R(8.6), R(8.2), R(6.0), R(1.5)], M["hair"], g, sides=20, fold=0.10, folds=6)
-    for k, (x, y) in enumerate(((-11.6, 47.5), (-10.6, 43.2), (-10.4, 38.8), (-9.6, 34.4), (-9.4, 30.2))):      # the braid over her shoulder
-        ball(f"braid{k}", P(x + (0.9 if k % 2 else -0.9), y, -0.98), 3.0 - k * 0.2, "hair", jitter=0.06, seed=30 + k)
+    braid = ((-10.8, 49.0), (-10.9, 43.0), (-10.4, 37.0), (-9.6, 32.0), (-9.2, 28.0))       # the braid over her shoulder: one plait,
+    tube("braid", [P(x, y, -0.96) for x, y in braid], [R(r) for r in (2.9, 2.8, 2.5, 2.1, 1.6)], M["hair"], g, sides=16)
+    for k, y in enumerate((45.5, 41.5, 37.5, 33.8, 30.4)):                        # its strands crossing: shallow chevrons, not beads
+        x, w = float(np.interp(y, [p[1] for p in braid[::-1]], [p[0] for p in braid[::-1]])), 2.5 - k * 0.25
+        tube(f"plait{k}", [P(x - w, y + 1.2, -1.10), P(x, y - 1.0, -1.20), P(x + w, y + 1.2, -1.10)], [R(0.42)] * 3, M["sock"], g, sides=6)
     ball("tie", P(-9.2, 26.8, -0.98), 1.9, "hatband", sub=2)
     tube("tassel", [P(-9.1, 25.6, -0.98), P(-8.8, 21.6, -0.98)], [R(1.8), R(0.4)], M["hair"], g, sides=8)
 
@@ -428,6 +434,8 @@ def lights(comp: dict) -> None:
     light("fill", "POINT", world(hc + hs * 56, ground_row(hd) - 70, hd - 1.4), (1.0, 0.70, 0.46), 62.0, 0.9, only=people)
     light("glow", "POINT", world(hc + hs * 62, ground_row(hd) - 58, hd - 0.55), (1.0, 0.52, 0.18), 24.0, 0.5, only=people)
     light("fill_fox", "POINT", world(xc + xs * 24, ground_row(xd) - 40, xd - 1.2), (1.0, 0.70, 0.46), 12.0, 0.6, only=people)
+    rocks = [o for o in coll("static").objects if o.name.startswith(("rock", "lip", "ledge"))]     # a little fire bounced off the right wall
+    light("bounce", "POINT", world(292, 112, 9.0), (1.0, 0.52, 0.22), 16.0, 0.8, only=rocks)
     w = bpy.data.worlds.new("w")
     bpy.context.scene.world = w
     w.use_nodes = True
