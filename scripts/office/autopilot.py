@@ -199,6 +199,12 @@ def _clean(line):
 LINK = re.compile(r"^(ASK|HANDOFF)\s+([A-Za-z][A-Za-z0-9_-]{0,40})\s*:\s*(\S.*)$")
 
 
+def _named(value):
+    """The branch or worktree a report names; None for "none" and the like (it has nothing to review)."""
+    v = value.strip().strip("`").strip()
+    return None if re.match(r"(?:none|n/a|no branch|-+|)(?:$|[\s.,;(])", v, re.I) else v
+
+
 def markers(text):
     """BRANCH:, WORKTREE:, NEXT:, PROPOSE[...]:, ASK/HANDOFF <role>: and NOTHING TO DO lines from a worker's reply."""
     out = {"branch": None, "worktree": None, "proposals": [], "nothing": False, "links": [], "next": []}
@@ -209,9 +215,9 @@ def markers(text):
         if lk:
             out["links"].append({"kind": lk.group(1).lower(), "target": lk.group(2), "text": lk.group(3).strip()})
         elif up.startswith("BRANCH:"):
-            out["branch"] = s.split(":", 1)[1].strip().strip("`")
+            out["branch"] = _named(re.sub(r"\s+\([^()]*\)$", "", s.split(":", 1)[1].strip()))   # "x (no commits yet)" is x
         elif up.startswith("WORKTREE:"):
-            out["worktree"] = s.split(":", 1)[1].strip().strip("`")
+            out["worktree"] = _named(s.split(":", 1)[1])
         elif up.startswith("NOTHING TO DO"):
             out["nothing"] = True
         elif NEXT.match(s):
@@ -538,6 +544,15 @@ def static_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
     code, sha, _ = run([git, "rev-parse", "HEAD"], wt)
     info["head"] = sha if not code else ""
     return probs, info
+
+
+def unfinished_work(worktree, git="git"):
+    """What a worker left out of its branch: {"commits": ahead of origin/main or None, "files": tracked files with
+    uncommitted edits, plus new files when there is no commit at all}. No network; a git call that fails says nothing."""
+    code, n, _ = run([git, "rev-list", "--count", "origin/main..HEAD"], worktree, 10)
+    commits = int(n) if not code and n.isdigit() else None
+    code, out, _ = run([git, "status", "--porcelain", f"--untracked-files={'no' if commits else 'normal'}"], worktree, 10)
+    return {"commits": commits, "files": [] if code else [x[2:].strip() for x in out.splitlines() if x.strip()]}
 
 
 def prepush_problems(worktree, branch, rid, cfg, worktrees_root, git="git"):
