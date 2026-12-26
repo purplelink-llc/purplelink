@@ -43,6 +43,7 @@ def flame(n: int, *where) -> tuple:
 
 fx.flame = flame
 rainpose.vertical()
+rainpose.FOX_BREATH = 90                    # 450 frames of Short: five breaths, so the fox does not jump when it replays
 
 
 def comp() -> dict:
