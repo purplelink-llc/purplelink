@@ -300,6 +300,36 @@ class Replay(T.Base):
         self.assertTrue(qt.ready(spec, it, t0 + 24 * 3600, True))
         self.assertTrue(qt.ready(spec, dict(it, woke="1"), t0 + 60))   # Ben's message still wakes it at once
 
+    def test_only_a_workers_own_old_items_are_archived_and_they_come_back(self):
+        o, day = self.o, 86400
+        old = time.time() - 15 * day
+        rows = [("n1", "next", "Tidy the map", old), ("n2", "next", "Tidy the door", time.time() - 13 * day),
+                ("b1", "backlog", "Ben asked for this", old), ("t1", "trigger", "CI failed on a branch", old),
+                ("h1", "handoff", "Mika sent this", old), ("n3", "next", "Read the numbers on or after 2099-01-22", old),
+                ("n4", "next", "Write it once the audit closes", old)]
+        o._backlog_write("other", [{"id": i, "src": s, "text": x, "t": t} for i, s, x, t in rows])
+        ids = lambda: [x["id"] for x in o.backlog("other")]
+        self.assertEqual(o.archive_tick(), 2)
+        self.assertEqual(ids(), ["n2", "b1", "t1", "h1", "n3"])
+        self.assertEqual(o.archive_tick(), 0)
+        self.assertIn("other n1: Tidy the map", o.digest_tick(force=True))
+        self.assertEqual(o.backlog_restore("other", "n4"), {"restored": "n4"})
+        self.assertEqual(ids()[-1], "n4")
+        o.backlog_restore("other", "n4")                              # twice adds it once
+        self.assertEqual(ids().count("n4"), 1)
+        self.assertEqual(o.archive_tick(), 0)                         # restored: its 14 days start again
+        with self.assertRaises(KeyError):
+            o.backlog_restore("other", "nope")
+        o.cfg["archive_days"] = 0
+        o._backlog_write("other", [{"id": "n9", "src": "next", "text": "Old", "t": old}])
+        self.assertEqual(o.archive_tick(), 0)
+
+    def test_goals_reach_a_self_start_only_when_ben_wrote_them(self):
+        self.assertEqual(self.o._goals(), "")
+        (self.home / "goals.md").write_text("1. Ship the map\n")
+        self.assertIn("1. Ship the map", self.o._goals())
+        self.assertIn("GOAL:", self.o._goals())
+
     def test_switch_off_keeps_the_legacy_wakes(self):
         o = self.o
         o.cfg["wait_structured"] = False
