@@ -169,7 +169,7 @@ def beam(img: np.ndarray, n: int, sky_mask: np.ndarray) -> None:
     strength = 0.46 * (0.75 + 0.25 * s)
     a = np.where((along > 2) & (along < length), strength * np.clip(1 - along / length, 0, 1) ** 1.1 * np.clip(1.4 - np.abs(across) / half, 0, 1), 0.0)
     order = (np.array(((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))) + 0.5) / 16.0
-    a = np.floor(a * 14 + order[(yy % 4).astype(int), (xx % 4).astype(int)]) / 14.0 * sky_mask      # dithered steps: no bands, no hard end
+    a = np.floor(a * 40 + 0.5 + 0.6 * (order[(yy % 4).astype(int), (xx % 4).astype(int)] - 0.5)) / 40.0 * sky_mask   # fine, lightly dithered steps
     img[:] = img * (1 - a[..., None]) + np.array((226.0, 244.0, 200.0)) * a[..., None]
     flash = max(0.0, s) ** 10
     dist = np.hypot(xx - lx, (yy - ly) * 1.15)

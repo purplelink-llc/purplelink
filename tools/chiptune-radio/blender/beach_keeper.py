@@ -43,6 +43,10 @@ def materials() -> None:
         drift=mat("drift", (182, 152, 118), 0.9, mottle=0.3, scale=18),
         bleached=mat("bleached", (176, 140, 108), 0.9, mottle=0.35, scale=28),
         driftcut=mat("driftcut", (190, 150, 108), 0.9, mottle=0.2, scale=30),
+        seatwood=mat("seatwood", (122, 104, 90), 0.95, mottle=0.22, scale=9),        # the log the keeper sits on: weathered, not lit up
+        seatgrain=mat("seatgrain", (58, 44, 36), 1.0),
+        seatend=mat("seatend", (96, 70, 52), 0.95, mottle=0.2, scale=30),
+        chestwhite=mat("chestwhite", (244, 222, 192), 0.95, emit=(170, 128, 88), strength=0.3),
         char=mat("char", (46, 28, 20), 0.9, emit=(255, 90, 20), strength=0.45),
         frontlog=mat("frontlog", (40, 24, 18), 1.0, emit=(255, 84, 16), strength=0.05, mottle=0.5, scale=25),
         ember=mat("ember", (80, 30, 10), 0.9, emit=(255, 110, 20), strength=5.0, mottle=0.6, scale=18),
@@ -225,14 +229,29 @@ def build_fire() -> None:
 
 
 def build_seat() -> None:
+    """One long weathered log, thick at the root end behind the cat and tapering to a broken end by the fire, with grain along it."""
     d = 9.2
-    a, b = world(147, 130, d - 0.14), world(48, 134, d + 0.22)                       # the cut end towards the fire
-    pts = [a, a.lerp(b, 0.33) + Vector((0, 0, px(1.5, d))), a.lerp(b, 0.66) - Vector((0, 0, px(0.8, d))), b]
-    tube("seat", pts, [px(11.2, d), px(10.4, d), px(11.0, d), px(8.0, d)], M["drift"], "static", sides=16, fold=0.10, folds=7)
-    axis = (a - b).normalized()
-    for k, (rad, m) in enumerate(((0.9, M["driftcut"]), (0.5, M["drift"]), (0.4, M["driftcut"]))):
-        tube(f"seatend{k}", [a, a + axis * (0.006 + 0.006 * k)], [px(11.2, d) * rad] * 2, m, "static", sides=16, smooth=False)
-    tube("stub", [b.lerp(a, 0.16), world(69, 117, d + 0.25), world(60, 110, d + 0.3)], [px(3.4, d), px(2.0, d), px(0.6, d)], M["drift"], "static", sides=8)
+    spine = [(158, 133.0, -0.16, 7.6), (138, 131.0, -0.10, 9.6), (108, 130.6, 0.0, 10.4), (78, 132.8, 0.10, 10.8), (48, 134.0, 0.22, 8.6)]     # col, row, dy, radius
+    pts = [world(c, r, d + dy) for c, r, dy, _ in spine]
+    rad = [px(w, d) for *_, w in spine]
+    tube("seat", pts, rad, M["seatwood"], "static", sides=18, fold=0.07, folds=5)
+
+    def along(u: float, turn: float, out: float = 1.04):
+        """A point on the log's skin: u 0..1 from the fire end to the far one, turn from facing the camera (0) to straight up (90 degrees)."""
+        i = min(int(u * (len(pts) - 1)), len(pts) - 2)
+        f = u * (len(pts) - 1) - i
+        a = math.radians(turn)
+        return pts[i].lerp(pts[i + 1], f) + Vector((0, -math.cos(a), math.sin(a))) * ((rad[i] * (1 - f) + rad[i + 1] * f) * out)
+
+    for k, (u0, u1, turn, wig, w) in enumerate(((0.02, 0.34, 44, 7, 0.75), (0.00, 0.22, 6, -8, 0.7), (0.10, 0.55, -24, 5, 0.65), (0.36, 0.72, 26, -6, 0.75),
+                                                (0.55, 0.94, -4, 8, 0.65), (0.68, 0.98, 48, -5, 0.6))):
+        line = [along(u0 + (u1 - u0) * t, turn + wig * math.sin(math.pi * 2 * t)) for t in (0.0, 0.25, 0.5, 0.75, 1.0)]
+        tube(f"seatgrain{k}", line, [px(w * s_, d) for s_ in (0.5, 1.0, 0.9, 1.0, 0.4)], M["seatgrain"], "static", sides=6)
+    axis = (pts[0] - pts[1]).normalized()                                             # the broken end: a dark face, one ring and a heart
+    for k, (part, m) in enumerate(((0.86, M["seatend"]), (0.56, M["seatgrain"]), (0.36, M["seatend"]))):
+        tube(f"seatend{k}", [pts[0], pts[0] + axis * (0.008 + 0.006 * k)], [rad[0] * part] * 2, m, "static", sides=14, smooth=False)
+    tube("stub", [pts[-1].lerp(pts[-2], 0.6), world(69, 117, d + 0.25), world(60, 110, d + 0.3)], [px(3.4, d), px(2.0, d), px(0.6, d)], M["seatwood"],
+         "static", sides=8)
 
 
 def build_static() -> None:
@@ -287,30 +306,30 @@ def build_keeper(pose: str, breath: float) -> None:
          M["coatshade"], g)
 
     # arms and what they hold
-    ex = {"reach1": 7.0, "reach2": 14.0}.get(pose, 0.0)
     shoulder = (109 + lean, 95 - up)
-    if pose.startswith("reach"):
-        elbow, hand = (118 + lean + ex * 0.4, 111 - ex * 0.3), (135 + ex, 107 - ex * 0.05)
-    elif pose == "sip1":
+    if pose == "sip1":
         elbow, hand = (119, 109), (130, 97)
     elif pose == "sip2":
         elbow, hand = (123, 103), (130.5, 87)
     else:
-        elbow, hand = (115, 111 - up * 0.5), (132, 107 - up * 0.5)
+        elbow, hand = (115, 111 - up * 0.5), (132, 107 - up * 0.5)          # also while feeding: the mug never leaves this hand
     tube("arm", [P(*shoulder, -0.30), P(*elbow, -0.42), P(*hand, -0.40)], [R(6.6), R(5.6), R(4.4)], M["coat"], g)
     tube("cuff", [P(hand[0] - 4, hand[1] + (hand[1] - elbow[1]) * -0.2, -0.40), P(hand[0] - 1.5, hand[1], -0.40)], [R(4.9)] * 2, M["coatshade"], g,
          smooth=False)
     blob("hand", P(hand[0] + 0.5, hand[1], -0.40), R(3.8), R(3.6), R(3.5), M["skin"], g)
 
-    if pose.startswith("reach"):                                                     # a driftwood stick for the fire; the mug rests on the log
-        tube("stick", [P(hand[0] - 7, hand[1] - 3, -0.44), P(hand[0] + 10, hand[1] + 6, -0.42), P(hand[0] + 24, hand[1] + 16 - ex * 0.3, -0.34)],
+    if pose.startswith("reach"):                             # the other arm reaches past the mug and lays a driftwood stick on the fire
+        far = 1.0 if pose == "reach2" else 0.0
+        el, h = (126 + far * 5, 100 + far), (141 + far * 9, 99 + far * 2)
+        tube("fararm", [P(*shoulder, 0.16), P(*el, 0.06), P(*h, -0.02)], [R(5.8), R(5.0), R(3.9)], M["coat"], g)
+        tube("farcuff", [P(h[0] - 4, h[1] - 0.4, -0.02), P(h[0] - 1.5, h[1], -0.02)], [R(4.4)] * 2, M["coatshade"], g, smooth=False)
+        blob("farhand", P(h[0] + 0.5, h[1], -0.02), R(3.4), R(3.2), R(3.1), M["skin"], g)
+        tube("stick", [P(h[0] - 5, h[1] - 3, -0.04), P(h[0] + 8, h[1] + 5, -0.06), P(h[0] + 19, h[1] + 15 - far * 3, -0.10)],
              [R(2.2), R(1.9), R(1.1)], M["bleached"], g, sides=8)
-        tube("twig", [P(hand[0] + 12, hand[1] + 7, -0.42), P(hand[0] + 19, hand[1] + 3, -0.42)], [R(0.9), R(0.3)], M["drift"], g, sides=6)
-        mug_at, tip = (84, 120.5), 0.0
-    else:
-        mug_at, tip = (hand[0] + 3.5, hand[1] - 1.5), {"sip1": 0.25, "sip2": 0.75}.get(pose, 0.0)
+        tube("twig", [P(h[0] + 10, h[1] + 7, -0.06), P(h[0] + 16, h[1] + 3, -0.06)], [R(0.9), R(0.3)], M["drift"], g, sides=6)
+    mug_at, tip = (hand[0] + 3.5, hand[1] - 1.5), {"sip1": 0.25, "sip2": 0.75}.get(pose, 0.0)
     mr = Matrix.Rotation(-tip, 3, "Y")
-    c = P(*mug_at, -0.46 if not pose.startswith("reach") else -0.30)
+    c = P(*mug_at, -0.46)
     H = lambda x, z: c + mr @ Vector((R(x), 0, R(z)))
     tube("mug", [H(0, -4.6), H(0, 4.0)], [R(3.5), R(3.8)], M["mug"], g, sides=14)
     tube("rim", [H(0, 3.6), H(0, 5.0)], [R(3.9)] * 2, M["mugrim"], g, sides=14)
@@ -359,7 +378,7 @@ def build_cat(pose: str, breath: float) -> None:
     for i, c in enumerate((47.0, 54.0, 61.0)):                                        # tabby stripes over the back
         tube(f"stripe{i}", [P(c - 2, -19.6 * k + i * 0.5, -0.08), P(c, -16.5 * k, -0.33), P(c + 1, -11.5, -0.42)], [R(0.6), R(1.3), R(0.5)], M["furdark"],
              g, sides=8)
-    blob("chest", P(66, -6.5, -0.18), R(7), R(8), R(6.4), M["furwhite"], g)
+    blob("chest", P(66, -6.5, -0.18), R(7), R(8), R(6.4), M["chestwhite"], g)
     hx, hy = 73.0, -11.0
     blob("head", P(hx, hy, -0.30), R(8.6), R(8), R(7.8), M["fur"], g, sub=4)
     blob("muzzle", P(hx + 1.6, hy + 3.4, -0.45), R(4.4), R(3.2), R(3.0), M["furwhite"], g)
@@ -432,7 +451,7 @@ def fill_lights(cat_objects, keeper_objects, far_objects) -> None:
             c.objects.link(o)
         ob.light_linking.receiver_collection = c
 
-    one("log_warm", world(150, 116, 7.6), (1.0, 0.56, 0.24), 20.0, [o for o in coll("static").objects if o.name.startswith(("seat", "stub"))])
+    one("log_warm", world(96, 112, 7.4), (1.0, 0.60, 0.32), 16.0, [o for o in coll("static").objects if o.name.startswith(("seat", "stub"))])
     one("cat_warm", world(104, 112, 6.6), (1.0, 0.60, 0.28), 44.0, cat_objects)
     one("face_warm", world(152, 66, 7.6), (1.0, 0.62, 0.30), 9.0, keeper_objects)
 
