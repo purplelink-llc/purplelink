@@ -325,7 +325,7 @@ class Uploading(GuardCase):
         self.assertEqual(r["privacy"], "public")
 
     def test_public_upload_stays_embeddable_with_public_stats(self):
-        # videos.update turns both off when they are omitted (every public API upload from 2026-12-16 to 12-26)
+        # videos.update turns both off when they are omitted, which hid public API uploads from embeds until 2026-12-26
         svc = FakeService()
         self.up(svc, privacy="public")
         self.assertIs(svc.inserts[0]["body"]["status"]["embeddable"], True)
