@@ -1145,6 +1145,12 @@ class ManagerBase(GhBase):
                                                                                       "pushing"), 15))
         return self.o.jobs[0]
 
+    def report_again(self, n):
+        self.o.assign("alpha", "BRANCHWORK again")
+        self.assertTrue(wait(lambda: len(self.o.done) >= n and not self.o.workers["alpha"].running, 15))
+        time.sleep(0.3)
+        self.o.schedule()
+
     def mgr_runs(self):
         log = TMP / f"mgr-{self._testMethodName}" / "mgr.log"
         return len(log.read_text().splitlines()) if log.exists() else 0
@@ -1287,12 +1293,6 @@ class ManagerTests(ManagerBase):
         self.assertIn("private", j["why"])
         probs, _ = ap.prepush_problems(self.wt, "office/beta/fix", "beta", self.o.cfg, office.WORKTREES)
         self.assertTrue(any("worktree is on" in p for p in probs))
-
-    def report_again(self, n):
-        self.o.assign("alpha", "BRANCHWORK again")
-        self.assertTrue(wait(lambda: len(self.o.done) >= n and not self.o.workers["alpha"].running, 15))
-        time.sleep(0.3)
-        self.o.schedule()
 
     def test_repo_outside_the_list_is_blocked_without_a_review(self):
         self.commit("b.txt")
@@ -1482,6 +1482,58 @@ class ManagerRaceTests(ManagerBase):
         self.assertEqual(j["state"], "blocked")
         self.o.done_action("reject", self.o.done[0]["id"])
         self.assertTrue(wait(lambda: self.gh_did("close"), 5))
+
+    def conflicted(self, name):
+        """A shipped PR; main then gains `name`, and GitHub reports a conflict."""
+        self.o.cfg["daily_cap"] = 0                                    # follow-ups stay in the backlog
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        (self.repo / name).write_text("from main\n")
+        git(self.repo, "add", name)
+        git(self.repo, "commit", "-qm", "Main moves")
+        git(self.repo, "push", "-q", "origin", "main")
+        self.assertTrue(wait(lambda: not self.o.workers["alpha"].running, 5))
+        self.view(j, mergeable="CONFLICTING", statusCheckRollup=[])
+        self.o.poll_prs()                                              # blocked and read again
+        self.assertEqual(j["state"], "blocked")
+        return j
+
+    def test_a_merge_that_is_clean_after_all_is_reviewed_and_pushed(self):
+        j = self.conflicted("c.txt")
+        old, n = j["sha"], self.mgr_runs()
+        self.o.poll_prs()
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15))
+        self.assertEqual(self.mgr_runs(), n + 1)                       # never pushed without a second review
+        self.assertNotEqual(j["sha"], old)
+        self.assertEqual(git(self.origin, "rev-parse", "office/alpha/fix"), j["sha"])
+        self.assertTrue((self.wt / "c.txt").exists())
+
+    def test_a_real_conflict_goes_back_to_the_worker_twice_at_most(self):
+        j = self.conflicted("b.txt")
+        n = self.mgr_runs()
+        self.o.poll_prs()
+        tasks = lambda: [i for i in self.o.backlog("alpha") if str(i.get("key") or "").startswith("conflict:")]
+        self.assertEqual((j["state"], j["conflicts"], len(tasks())), ("blocked", 1, 1))
+        self.assertIn("b.txt", tasks()[0]["text"])
+        self.assertIn("<<<<<<<", (self.wt / "b.txt").read_text())
+        self.o.poll_prs()                                              # the same commit is not tried again
+        self.assertEqual((j["conflicts"], len(tasks()), self.mgr_runs()), (1, 1, n))
+        (self.wt / "b.txt").write_text("both\n")                       # the worker settles it
+        git(self.wt, "add", "b.txt")
+        git(self.wt, "commit", "-qm", "Merge main")
+        self.report_again(2)
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15))
+        self.assertEqual(self.mgr_runs(), n + 1)
+        j.update(state="blocked", why=office.CONFLICT, conflicts=office.CONFLICT_TRIES)
+        self.o._repair_conflict(j)
+        self.assertEqual((j["state"], len(tasks())), ("blocked", 1))   # out of tries: it stays for Ben
+
+    def test_a_conflict_is_left_alone_while_the_worktree_has_edits(self):
+        j = self.conflicted("b.txt")
+        (self.wt / "b.txt").write_text("in progress\n")
+        self.o.poll_prs()
+        self.assertEqual(j.get("conflicts", 0), 0)
+        self.assertEqual((self.wt / "b.txt").read_text(), "in progress\n")
 
     def test_a_blocked_pr_is_read_again(self):
         self.commit("b.txt")

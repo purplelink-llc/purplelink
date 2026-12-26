@@ -249,6 +249,7 @@ AWAY = "Ben is away: go with your recommendation ({rec}). Note the choice in you
 
 NO_CI = "waiting for Ben: no CI"
 CONFLICT = "merge conflict with main"
+CONFLICT_TRIES = 2           # times the office merges main into one PR's branch before it stays blocked for Ben
 DENIAL_CAP = 3               # runs in a row that hit a denial or a block: the worker is held and Ben gets one push
 AUTO_RECENT_S = 48 * 3600    # the "Recently auto-approved" list on the page
 
@@ -3116,7 +3117,7 @@ class Office:
             return False
         if RESUME_TASK.match(task or ""):
             return False
-        if item and (item.get("id") in self._resume_items or str(item.get("key") or "").startswith(("ci:", "stall:", "commit:"))):
+        if item and (item.get("id") in self._resume_items or str(item.get("key") or "").startswith(("ci:", "stall:", "commit:", "conflict:"))):
             return False
         return True
 
@@ -4449,6 +4450,10 @@ class Office:
             prompt = MANAGER_PROMPT.format(name=self.roles[j["role"]]["name"], rid=j["role"], task=d.get("task", ""),
                                            report=ap.clip(d.get("text", ""), 1500), branch=j["branch"],
                                            worktree=j["worktree"])
+            if j.get("conflicts"):
+                prompt += ("\nThis PR passed a review before and then conflicted with main. origin/main was merged into "
+                           "it: check the merge commit too (git show --cc HEAD) and reject it if either side's work "
+                           "was lost or a conflict marker is left.")
             cmd = [CLAUDE, "-p", prompt, "--output-format", "stream-json", "--verbose", "--model", "sonnet",
                    "--permission-mode", "default", "--settings", json.dumps({"outputStyle": "default"}),
                    "--strict-mcp-config", "--mcp-config", json.dumps({"mcpServers": {}}),
@@ -4703,6 +4708,11 @@ class Office:
                 self._poll_pr(j)
             except Exception as ex:       # a hung or unreadable gh call for one PR never holds up the others
                 self.log(ev="work-error", job="prs", id=j["id"], error=str(ex)[:300])
+        for j in [j for j in self.jobs if j["state"] == "blocked" and j["why"] == CONFLICT and j.get("reread")]:
+            try:                                     # only after a re-read said the PR is still open
+                self._repair_conflict(j)
+            except Exception as ex:
+                self.log(ev="work-error", job="conflict", id=j["id"], error=str(ex)[:300])
         for j in [j for j in self.jobs if j["state"] in ("blocked", "rejected") and j.get("pr_url")
                   and now() - j.get("reread", 0) >= 1800]:
             j["reread"] = now()
@@ -4710,6 +4720,53 @@ class Office:
                 self._reread_pr(j)
             except Exception as ex:
                 self.log(ev="work-error", job="prs", id=j["id"], error=str(ex)[:300])
+
+    def _repair_conflict(self, j):
+        """A PR that conflicts with main: merge origin/main into its branch in the worker's own worktree. A clean merge
+        goes to review; a conflict is left in place and the worker settles the files and commits. Either way the new
+        commit is reviewed before it is pushed (a plain push: history is never rewritten). Twice per PR at most."""
+        w, wt = self.workers.get(j["role"]), j.get("worktree") or ""
+        if not w or w.running or w.held or not Path(wt).is_dir() or j.get("conflicts", 0) >= CONFLICT_TRIES \
+                or not j.get("sha") or j.get("repair_head") == j["sha"]:
+            return
+        probs, info = ap.static_problems(wt, j["branch"], j["role"], self.cfg, WORKTREES, git=GIT)
+        if probs or info.get("head") != j["sha"] or ap.unfinished_work(wt, GIT)["files"]:
+            return                                   # not the reviewed commit, or work in progress: leave it alone
+        code, _, _ = ap.run([GIT, "fetch", "-q", "origin", "main"], wt, 180)
+        if code:
+            return
+        with self.lock:                              # claimed before the merge, so a slow one is not started twice
+            if j["state"] != "blocked" or j["why"] != CONFLICT or w.running:
+                return
+            j["repair_head"], j["conflicts"] = j["sha"], j.get("conflicts", 0) + 1
+        try:
+            code, _, err = ap.run([GIT, "merge", "--no-edit", "origin/main"], wt, 180)
+            files = ap.run([GIT, "diff", "--name-only", "--diff-filter=U"], wt, 30)[1].splitlines()
+        except Exception:
+            ap.run([GIT, "merge", "--abort"], wt, 60)
+            raise
+        if code and not files:                       # git refused for another reason: nothing was changed
+            ap.run([GIT, "merge", "--abort"], wt, 60)
+            self.log(ev="conflict-repair", job=j["id"], result="refused", why=err[-200:])
+            return
+        with self.lock:
+            if not code:
+                j.update(state="review", why="", retry_t=0)
+                self._set_done(j, "main merged into the branch; waiting for a new review")
+            else:
+                j["blocked_head"] = j["sha"]
+                self.backlog_add(j["role"], f"PR #{j.get('pr_number')} ({j['pr_url']}), branch {j['branch']}, conflicts "
+                                 f"with main. The office started the merge of origin/main in {wt} and left the "
+                                 f"conflicts for you in: {', '.join(files[:12])}. Read both sides, keep what each was "
+                                 "for, remove the markers, run the tests that cover those files, then git add them "
+                                 "and git commit (keep the merge commit; no rebase, no reset). Report BRANCH and "
+                                 "WORKTREE. If main already has this change, say so and leave out the BRANCH line.",
+                                 src="trigger", key=f"conflict:{j['id']}:{j['conflicts']}", top=True)
+                self._set_done(j, "conflicts with main; back to the worker")
+            self.log(ev="conflict-repair", job=j["id"], result="conflict" if code else "merged", n=j["conflicts"],
+                     files=len(files))
+        self.save()
+        self.schedule()
 
     def _reread_pr(self, j):
         """A stopped PR, every 30 min: was it merged or closed by hand, or is its conflict gone? Reads only; a PR that
