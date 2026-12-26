@@ -45,6 +45,7 @@ THUMB_LAYOUT = {
     "traveler": {"x": 0.5, "y": 0.04, "align": "center"},
     "keeper": {"x": 0.5, "y": 0.04, "align": "center"},
     "rain": {"x": 0.5, "y": 0.04, "align": "center"},
+    "desert": {"x": 0.5, "y": 0.04, "align": "center"},
 }
 
 
@@ -242,6 +243,20 @@ COPY = {
         "made": "the fire and rain",
         "chiptune_keywords": False,
     },
+    "desert": {
+        "scene": "a pixel-art night in the desert: a traveler leans back against a resting camel beside a big campfire with a glass of tea, under a sky full of stars and the Milky Way. Every so often the traveler sips the tea or tips their head back to watch the stars, now and then one falls, and the camel turns its head and chews or flicks an ear and blinks",
+        "sound_music": "a crackling campfire, wind in the mountains and night crickets, with quiet, sparse chiptune music under them",
+        "sound_solo": "a crackling campfire, wind in the mountains and night crickets, with no music",
+        "picture": "The picture is an original 3D scene, built in Blender and turned into animated pixel art.",
+        "use": "sleeping, resting, reading or studying",
+        "tags": ["desert ambience", "desert night", "campfire ambience", "crackling fire", "night crickets", "starry night", "camel", "pixel art", "cozy ambience"],
+        "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
+        "title_music": "Rest Here Until Morning | Desert Campfire Under the Stars with Soft Chiptune, {dur}",
+        "title_solo": "Desert Campfire Under the Stars, Crackling Fire and Crickets, No Music, {dur}",
+        "category": "Music", "category_solo": "Entertainment", "hashtags": "#campfire #desertnight #ambience",
+        "made": "the fire, wind and crickets",
+        "chiptune_keywords": False,
+    },
 }
 
 DISCLOSURE = {
@@ -267,11 +282,12 @@ def recorded_disclosure(made: str) -> dict:
                       "Source: https://support.google.com/youtube/answer/14328491, checked 2026-10-16."),
     }
 
-TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway", "traveler": "Snowy Traveler", "keeper": "Beach Keeper", "rain": "Rainy Camp"}
+TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway", "traveler": "Snowy Traveler", "keeper": "Beach Keeper", "rain": "Rainy Camp", "desert": "Desert Camp"}
 SCENE_SHORT = {"campfire": "a pixel-art campfire at night", "halloween": "a pixel-art Halloween porch", "winter": "a pixel-art snowed-in cabin",
                "study": "a pixel-art study room", "racer": "a pixel-art neon highway at night", "traveler": "a pixel-art traveler by a campfire in the snow",
                "keeper": "a pixel-art lighthouse keeper by a bonfire on a beach",
-               "rain": "a pixel-art musician by a campfire on a rainy night"}
+               "rain": "a pixel-art musician by a campfire on a rainy night",
+               "desert": "a pixel-art traveler and camel by a campfire in the desert at night"}
 # title lead phrases per sound; the first is the default, the others win only if the keyword research ranks them higher
 LEADS = {"brown": ["Brown Noise"], "pink": ["Pink Noise"], "white": ["White Noise"],
          "binaural-alpha": ["Alpha Binaural Beats 10 Hz", "10 Hz Binaural Beats"], "binaural-theta": ["Theta Binaural Beats 6 Hz", "6 Hz Binaural Beats"],
@@ -290,7 +306,7 @@ SOUND_HASH = {"brown": "#brownnoise", "pink": "#pinknoise", "white": "#whitenois
               "binaural-delta": "#binauralbeats", "synth": "#ambientmusic", "lofi": "#lofi", "rain": "#rainsounds", "thunderstorm": "#thunderstorm",
               "fireplace": "#fireplace", "ocean": "#oceanwaves", "wind": "#windsounds", "fan": "#fansounds", "airplane": "#airplanesounds"}
 THEME_HASH = {"campfire": "#campfire", "halloween": "#halloween", "winter": "#cozycabin", "study": "#studywithme", "racer": "#runningmusic", "traveler": "#campfire",
-              "keeper": "#campfire", "rain": "#campfire"}
+              "keeper": "#campfire", "rain": "#campfire", "desert": "#campfire"}
 LAYER_WORDS = {"fire": "fire crackle", "wind": "wind", "hollow_wind": "a low hollow wind", "muffled_wind": "a muffled wind outside", "crickets": "crickets", "rain": "rain", "surf": "sea waves"}
 SLEEP_SOUNDS = {"brown", "pink", "white", "rain", "thunderstorm", "ocean", "fan", "airplane", "wind", "fireplace", "binaural-delta"}
 MAX_TAGS, MAX_TAG_CHARS = 15, 470
@@ -426,7 +442,7 @@ HOLIDAY_SCENE = {
 }
 HOLIDAY_SCENE_SHORT = {("winter", "fireplace"): "a pixel-art Christmas fireplace", ("winter", ""): "a pixel-art Christmas cabin",
                        ("study", ""): "a pixel-art Christmas study room"}
-SCENE_NAME = {"traveler": "Snowy Traveler", "keeper": "Beach Keeper", "rain": "Rainy Camp", "winter": "Snowy Cabin", "study": "Study Room", "campfire": "Crackling Campfire", "halloween": "Halloween Porch", "racer": "Neon Highway"}
+SCENE_NAME = {"desert": "Desert Camp", "traveler": "Snowy Traveler", "keeper": "Beach Keeper", "rain": "Rainy Camp", "winter": "Snowy Cabin", "study": "Study Room", "campfire": "Crackling Campfire", "halloween": "Halloween Porch", "racer": "Neon Highway"}
 
 
 def holiday_lead(cands: list, kind: str, kw: dict | None) -> str:

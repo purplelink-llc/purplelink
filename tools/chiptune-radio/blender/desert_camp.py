@@ -23,6 +23,7 @@ from mathutils import Matrix, Vector, noise as bnoise
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(1, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))     # for desertcomps.py and rainpose.py
 import desertcomps  # noqa: E402
+import desertpose  # noqa: E402
 import snowy_traveler as st  # noqa: E402
 
 st.HORIZON = desertcomps.HORIZON                 # before rain_musician is imported: it takes a copy of it
@@ -66,6 +67,7 @@ def materials() -> None:
         rope=mat("rope", (70, 40, 26), 0.9),
         brass=mat("brass", (190, 132, 48), 0.35, emit=(96, 60, 18), strength=0.14),
         glass=mat("glass", (240, 190, 96), 0.3, emit=(220, 140, 40), strength=0.5),
+        glassflat=flat("glassflat", desertpose.GLASS), rimflat=flat("rimflat", desertpose.RIM),
         leather=mat("leather", (130, 72, 38), 0.8, mottle=0.2, scale=16, emit=(80, 40, 18), strength=0.12),
     )
 
@@ -209,8 +211,8 @@ def build_wall(comp: dict) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ traveller
-def head(P, R, s: int, g: str, x: float, y: float, tip: float) -> None:
-    """A calm face, eyes closed, under a wound headcloth with its end down the back. tip: degrees the head lies back."""
+def head(P, R, s: int, g: str, x: float, y: float, tip: float, watching: bool = False) -> None:
+    """A calm face, eyes closed (open when watching the sky), under a wound headcloth with its end down the back. tip: degrees the head lies back."""
     HEAD = 8.6
     centre = P(x, y, -0.12)
     fwd = Vector((s * math.cos(YAW), -math.sin(YAW), 0.0))
@@ -225,8 +227,11 @@ def head(P, R, s: int, g: str, x: float, y: float, tip: float) -> None:
     blob("head", centre, R(HEAD), R(HEAD), R(HEAD), M["skin"], g, sub=4)
     blob("nose", S(2, -8, 0.3), R(1.6), R(1.6), R(1.8), M["skin"], g, sub=2)
     for k, phi in enumerate((-24, 27)):
-        tube(f"eye{k}", [S(phi - 12, 3, 0.5), S(phi - 4, -1.5, 0.6), S(phi + 4, -1.5, 0.6), S(phi + 12, 3, 0.5)],
-             [R(0.5), R(0.75), R(0.75), R(0.5)], M["dark"], g, sides=8)
+        if watching:
+            blob(f"eye{k}", S(phi, 1.0, 0.4), R(0.95), R(0.95), R(1.25), M["dark"], g, sub=2)
+        else:
+            tube(f"eye{k}", [S(phi - 12, 3, 0.5), S(phi - 4, -1.5, 0.6), S(phi + 4, -1.5, 0.6), S(phi + 12, 3, 0.5)],
+                 [R(0.5), R(0.75), R(0.75), R(0.5)], M["dark"], g, sides=8)
         tube(f"brow{k}", [S(phi - 12, 13, 0.4), S(phi + 1, 16, 0.5), S(phi + 12, 12, 0.4)], [R(0.45), R(0.6), R(0.45)], M["lip"], g, sides=6)
     tube("mouth", [S(-10, -27, 0.3), S(1, -31, 0.45), S(12, -27, 0.3)], [R(0.3), R(0.45), R(0.3)], M["lip"], g, sides=8)
     # the headcloth: a low dome and two windings, pushed a little back from the brow
@@ -253,15 +258,33 @@ def hand(P, R, g: str, x: float, y: float, dy: float, name: str) -> None:
     tube(f"{name}thumb", [P(x - 0.5, y + 1.2, dy - 0.05), P(x + 2.0, y + 3.0, dy - 0.05)], [R(1.2), R(0.8)], M["skin"], g, sides=8)
 
 
-def teaglass(P, R, g: str, x: float, y: float, dy: float) -> None:
-    tube("glass", [P(x, y, dy), P(x, y + 5.6, dy)], [R(2.0), R(2.5)], M["glass"], g, sides=14, smooth=False)
-    tube("glassrim", [P(x, y + 5.3, dy - 0.005), P(x, y + 6.0, dy - 0.005)], [R(2.6)] * 2, M["brass"], g, sides=14, smooth=False)
+def flat(name: str, linear: tuple):
+    """A colour no light changes, given as the renderer's own linear values."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = linear + (1.0,)
+    nt.links.new(em.outputs[0], out.inputs[0])
+    return m
 
 
-def build_traveller(comp: dict) -> None:
+def teaglass(P, R, g: str, x: float, y: float, dy: float, tilt: float = 0.0) -> None:
+    """tilt: radians the top leans back towards the drinker. One colour and size in every pose."""
+    ux, uy = -math.sin(tilt), math.cos(tilt)
+    at = lambda u, e=0.0: P(x + ux * u, y + uy * u, dy + e)
+    tube("glass", [at(0.0), at(5.6)], [R(2.0), R(2.5)], M["glassflat"], g, sides=14, smooth=False)
+    tube("glassrim", [at(5.3, -0.005), at(6.0, -0.005)], [R(2.6)] * 2, M["rimflat"], g, sides=14, smooth=False)
+
+
+def build_traveller(comp: dict, pose: dict | None = None) -> None:
     t = comp["traveller"]
     c, d, s, size = t["col"], t["d"], t["facing"], t["size"]
     g = "who"
+    q = pose or desertpose.WHO
+    lift = 0.8 * q["breath"]                # the chest, the shoulder and the head
     base = ground_row(d)
     P = lambda x, y, dy=0.0: world(c + s * x * size, base - y * size, d + dy)        # x: art px forwards, y: up from the sand
     R = lambda n: px(n * size, d)
@@ -272,7 +295,7 @@ def build_traveller(comp: dict) -> None:
     if t["pose"] == "recline":
         # leant back on the camel's side, one knee up, a glass of tea resting on it
         merge("robe", [
-            part([(2, 10, 0), (-7, 20, 0.04), (-15, 33, 0.06), (-20, 43, 0.04)], [11, 10.5, 11.5, 5.5]),
+            part([(2, 10, 0), (-7, 20, 0.04), (-15, 33 + lift, 0.06), (-20, 43 + lift, 0.04)], [11, 10.5, 11.5, 5.5]),
             part([(0, 9, -0.1), (12, 19, -0.16), (21, 28, -0.2)], [10.5, 8, 5.8]),
             part([(21, 28, -0.2), (27, 18, -0.2), (32, 8, -0.2)], [5.8, 5.2, 4.6]),
             part([(0, 8, 0.12), (18, 9, 0.12), (34, 6, 0.1)], [9, 6.6, 4.6]),
@@ -282,13 +305,26 @@ def build_traveller(comp: dict) -> None:
             tube(f"sandal{k}", [P(x - 1, y + 2, dy), P(x + 2, y - 2.5, dy), P(x + 8, y - 3, dy - 0.03)], [R(3.6), R(3.6), R(2.6)], M["sandal"], g, sides=14)
         tube("sash", [P(-8, 12, -0.45), P(-2, 17, -0.56), P(5, 19, -0.45)], [R(2.4), R(3.0), R(2.4)], M["sash"], g, sides=12)
         tube("sashend", [P(-6, 13, -0.56), P(-8, 6, -0.62), P(-9, 1, -0.62)], [R(2.4), R(2.2), R(1.0)], M["sash"], g, sides=10, depth=0.5)
-        arm = tube("arm", [P(-18, 38, -0.3), P(-14, 27, -0.5), P(-8, 19, -0.56), P(3, 22, -0.52), P(13, 27, -0.42)],
+        u = q["sip"]                            # 0: the glass rests on the knee; 1: at the mouth
+        v = math.sin(math.pi * u)               # the way up swings forward of a straight line
+        go = lambda a, b, bow=(0.0, 0.0): (a[0] + (b[0] - a[0]) * u + bow[0] * v, a[1] + (b[1] - a[1]) * u + bow[1] * v)
+        sh = (-18, 38 + lift)
+        elbow = go((-14, 27), (-10, 28.5))
+        fore = go((-8, 19), (-2, 27), (1.0, 0.0))
+        wrist = go((3, 22), (-3.8, 36), (5.0, 0.0))
+        cuff = go((13, 27), (-6.4, 41.4), (6.0, 0.0))
+        palm = go((16.6, 28.6), (-9.2, 43.8), (6.5, 0.0))
+        cup = go((19.6, 27.6), (-13.0, 44.2), (6.0, 0.0))
+        arm = tube("arm", [P(*sh, -0.3), P(*elbow, -0.5), P(*fore, -0.56), P(*wrist, -0.52), P(*cuff, -0.42)],
                    [R(5.6), R(5.4), R(5.0), R(4.4), R(3.4)], M["robeshade"], g, sides=20)
-        merge("sleeve", [arm], M["robe"], g, voxel=0.02, smooth=2)
-        tube("cuff", [P(12, 26.4, -0.43), P(14.4, 27.6, -0.42)], [R(3.6)] * 2, M["sash"], g, sides=14, smooth=False)
-        hand(P, R, g, 16.6, 28.6, -0.44, "near")
-        teaglass(P, R, g, 19.6, 27.6, -0.52)
-        head(P, R, s, g, -21.5, 51, 6.0)
+        merge("sleeve", [arm], M["robe"], g, voxel=0.018, smooth=6)
+        along = Vector((cuff[0] - wrist[0], cuff[1] - wrist[1])).normalized()
+        tube("cuff", [P(cuff[0] - along.x, cuff[1] - along.y, -0.43), P(cuff[0] + 1.4 * along.x, cuff[1] + 1.4 * along.y, -0.42)], [R(3.6)] * 2,
+             M["sash"], g, sides=14, smooth=False)
+        hand(P, R, g, palm[0], palm[1], -0.44, "near")
+        drink = max(0.0, (u - 0.7) / 0.3)
+        teaglass(P, R, g, cup[0], cup[1], -0.52 - 0.3 * u, math.radians(34) * drink)     # nearer as it rises: the whole glass stays clear of the collar
+        head(P, R, s, g, -21.5 - 1.0 * q["gaze"], 51 + lift + 1.0 * q["gaze"], 6.0 + 8.0 * drink + 36.0 * q["gaze"], q["gaze"] > 0.4)
     else:
         # cross-legged and upright on a rug, both hands round a glass of tea
         merge("robe", [
@@ -327,11 +363,13 @@ def build_rug(comp: dict) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ camel
-def build_camel(comp: dict) -> None:
+def build_camel(comp: dict, pose: dict | None = None) -> None:
     """Lying with its legs folded under it, the neck up and the head turned to the camp."""
     cam = comp["camel"]
     col, d, f, h, size = cam["col"], cam["d"], cam["facing"], cam["head"], cam["size"]
     g = "camel"
+    q = pose or desertpose.CAMEL
+    lift = 0.8 * q["breath"]                # the neck and the head; the body the traveller leans on stays still
     base = ground_row(d)
     P = lambda x, y, dy=0.0: world(col + f * x * size, base - y * size, d + dy)       # x: art px towards its chest
     R = lambda n: px(n * size, d)
@@ -341,27 +379,35 @@ def build_camel(comp: dict) -> None:
 
     merge("camelbody", [
         part([(-50, 24), (-34, 29), (-8, 28), (18, 28), (38, 27), (50, 24)], [12, 24, 25, 26, 21, 10], depth=0.8),
-        part([(-10, 40), (-8, 54), (-6, 62), (-5, 67)], [27, 19, 10, 4], depth=0.75),                       # the hump
-        part([(34, 24), (54, 20), (66, 31), (71, 50), (70, 68), (68, 84), (66, 92)], [18, 14, 10.5, 8.6, 7.8, 8.2, 8.6], depth=0.85),
+        part([(-10, 36), (-8, 47), (-6, 54), (-5, 58)], [27, 19, 10, 4], depth=0.75),                       # the hump
+        part([(34, 24), (54, 20), (66, 31), (71, 50), (70, 68 + 0.4 * lift), (68, 84 + lift), (66, 92 + lift)], [18, 14, 10.5, 8.6, 7.8, 8.2, 8.6], depth=0.85),
     ], M["camel"], g)
     # the head, in profile: h = -1 looks back over its own body, +1 ahead
     hx = 66
-    H = lambda x, y, dy=0.0: (hx + h * x, y, dy)
+    H = lambda x, y, dy=0.0: (hx + h * x, y + lift, dy)
+    before = set(coll(g).objects)
+    j = q["jaw"]
     merge("camelhead", [
         part([H(-4, 93), H(5, 95), H(13, 92), H(21, 87)], [9.6, 9.4, 7.2, 5.8], depth=0.75),
         part([H(14, 90), H(24, 87), H(29, 85)], [6.6, 6.0, 4.4], depth=0.75),
-        part([H(4, 88), H(15, 82), H(24, 80)], [5.6, 4.0, 2.8], depth=0.7),                                  # the lower jaw and lip
+        part([H(4, 88), H(15 - 0.6 * j, 82 - 1.8 * j), H(24 - 1.2 * j, 80 - 2.6 * j)], [5.6, 4.0, 2.8], depth=0.7),                                  # the lower jaw and lip
     ], M["camel"], g, voxel=0.018, smooth=2)
     muzzle = tube("muzzle", [P(*H(23, 86, -0.02)), P(*H(29.6, 84.6, -0.02))], [R(5.3), R(3.6)], M["camelpale"], g, sides=16, depth=0.9)
     muzzle.name = "camelmuzzle"
-    tube("camelmouth", [P(*H(31, 82.6, -0.12)), P(*H(24, 81.6, -0.16)), P(*H(16, 83.6, -0.17))], [R(0.5), R(0.8), R(0.45)], M["rope"], g, sides=8)
+    tube("camelmouth", [P(*H(31, 82.6 - 0.6 * j, -0.12)), P(*H(24, 81.6 - 1.8 * j, -0.16)), P(*H(16, 83.6 - 1.0 * j, -0.17))], [R(0.5), R(0.8), R(0.45)], M["rope"], g, sides=8)
     tube("camelnostril", [P(*H(28.4, 87.6, -0.11)), P(*H(31, 86.2, -0.11))], [R(1.0), R(0.7)], M["dark"], g, sides=8)
-    tube("cameleye", [P(*H(3.6, 96.6, -0.19)), P(*H(7.4, 95.0, -0.20)), P(*H(11.2, 96.0, -0.19))], [R(0.8), R(1.2), R(0.8)], M["dark"], g, sides=8)
-    tube("cameleyelid", [P(*H(3.0, 98.8, -0.18)), P(*H(7.6, 99.4, -0.19)), P(*H(12, 97.6, -0.18))], [R(0.8), R(1.4), R(0.7)], M["camelfur"], g, sides=8)
+    if q["blink"]:                              # the lid comes down to a single line
+        tube("cameleye", [P(*H(3.6, 95.6, -0.20)), P(*H(7.4, 94.4, -0.21)), P(*H(11.2, 95.2, -0.20))], [R(0.45), R(0.55), R(0.45)], M["lip"], g, sides=8)
+        tube("cameleyelid", [P(*H(3.0, 97.0, -0.19)), P(*H(7.6, 96.8, -0.21)), P(*H(12, 96.4, -0.19))], [R(1.0), R(1.8), R(0.9)], M["camel"], g, sides=8)
+    else:
+        tube("cameleye", [P(*H(3.6, 96.6, -0.19)), P(*H(7.4, 95.0, -0.20)), P(*H(11.2, 96.0, -0.19))], [R(0.8), R(1.2), R(0.8)], M["dark"], g, sides=8)
+        tube("cameleyelid", [P(*H(3.0, 98.8, -0.18)), P(*H(7.6, 99.4, -0.19)), P(*H(12, 97.6, -0.18))], [R(0.8), R(1.4), R(0.7)], M["camelfur"], g, sides=8)
+    e = q["ear"]
     for k, (dx, dy) in enumerate(((0.0, -0.17), (5.0, 0.12))):
-        tube(f"camelear{k}", [P(*H(-2 + dx, 99, dy)), P(*H(-6 + dx, 105, dy)), P(*H(-8 + dx, 108.6, dy))], [R(3.6), R(2.6), R(0.5)],
+        f1 = e if k == 0 else 0.0               # the near ear flicks back
+        tube(f"camelear{k}", [P(*H(-2 + dx, 99, dy)), P(*H(-6 + dx - 2.4 * f1, 105 - 1.6 * f1, dy)), P(*H(-8 + dx - 4.6 * f1, 108.6 - 5.0 * f1, dy))], [R(3.6), R(2.6), R(0.5)],
              M["camel"], g, sides=10, depth=0.6)
-    tube("camelinner", [P(*H(-3, 100, -0.23)), P(*H(-6.2, 105.6, -0.22))], [R(1.6), R(0.5)], M["camelfur"], g, sides=8, depth=0.5)
+    tube("camelinner", [P(*H(-3, 100, -0.23)), P(*H(-6.2 - 2.4 * e, 105.6 - 2.0 * e, -0.22))], [R(1.6), R(0.5)], M["camelfur"], g, sides=8, depth=0.5)
     for k, (x, y) in enumerate(((-2, 102.6), (2, 103), (5.4, 101.6))):                                      # the tuft on the crown
         blob(f"cameltuft{k}", P(*H(x, y - 1.6, -0.02)), R(3.2), R(3.0), R(2.6), M["camelfur"], g, sub=3, jitter=0.5, seed=20 + k)
     for k in range(7):                                                                                      # shaggy throat
@@ -375,6 +421,16 @@ def build_camel(comp: dict) -> None:
     tube("camelrope", [P(*H(19.6, 84, -0.2)), P(66 + h * 24, 62, -0.35), P(78, 36, -0.5), P(84, 12, -0.6), P(76, 1.6, -0.75)], [R(0.8)] * 5,
          M["rope"], g, sides=6)
     tube("camelbell", [P(*H(19, 82, -0.2)), P(*H(19, 77.6, -0.2))], [R(1.4), R(2.4)], M["brass"], g, sides=10, smooth=False)
+    if q["turn"]:                               # the whole head swings a little towards the camp, about the top of the neck
+        neck = P(hx, 90 + lift, 0.0)
+        move = Matrix.Translation(neck) @ Matrix.Rotation(math.radians(24.0 * q["turn"]) * (1 if f * h < 0 else -1), 4, "Z") @ Matrix.Translation(-neck)
+        for o in set(coll(g).objects) - before:
+            if o.name.startswith("camelrope"):  # only the end at the nose goes with it
+                for vert in o.data.vertices:
+                    w = max(0.0, min(1.0, (vert.co.z - P(78, 36, 0.0).z) / (P(hx, 84, 0.0).z - P(78, 36, 0.0).z)))
+                    vert.co += (move @ vert.co - vert.co) * w
+            else:
+                o.data.transform(move)
 
     # folded legs: the foreleg's knee out ahead on the sand, the hind leg doubled along the flank
     for k, (dy, lift) in enumerate(((0.30, 1.5), (-0.34, 0.0))):
@@ -393,7 +449,7 @@ def build_camel(comp: dict) -> None:
     front = -0.56
     drape = [(-24, 58), (-8, 70), (8, 58)]
     for k, (dy, low) in enumerate(((front, 30), (front + 0.2, 34))):
-        verts = [P(-32, low, dy), P(16, low, dy), P(10, 50, dy), P(2, 63, dy + 0.18), P(-8, 69, dy + 0.3), P(-19, 62, dy + 0.18), P(-28, 49, dy)]
+        verts = [P(-32, low, dy), P(16, low, dy), P(12, 46, dy), P(5, 56, dy + 0.14), P(-7, 61, dy + 0.24), P(-19, 57, dy + 0.14), P(-28, 46, dy)]
         if k == 0:
             mesh("camelblanket", verts, [tuple(range(len(verts)))], M["blanket"], g, smooth=False)
     for k, (y, m) in enumerate(((31.5, "trim"), (37.0, "amber"), (42.0, "trim"))):
@@ -465,6 +521,7 @@ def main() -> None:
     ap.add_argument("--comp", required=True, choices=sorted(desertcomps.COMPS))
     ap.add_argument("--out", required=True)
     ap.add_argument("--samples", type=int, default=32)
+    ap.add_argument("--poses", action="store_true", help="also one picture for every pose in desertpose.py")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
     comp = desertcomps.COMPS[a.comp]
     t0 = time.time()
@@ -483,6 +540,17 @@ def main() -> None:
     st.camera(a.samples)
     tmp = os.path.join(a.out, "_pass.exr")
 
+    def relight() -> None:                      # light linking names the objects, so it is made again after a rebuild
+        for ob in [o for o in bpy.context.scene.collection.objects if o.type == "LIGHT"]:
+            la = ob.data
+            bpy.data.objects.remove(ob)
+            bpy.data.lights.remove(la)
+        for c in [c for c in bpy.data.collections if "_receivers" in c.name]:
+            bpy.data.collections.remove(c)
+        lights(comp)
+
+    builders = {"who": build_traveller, "camel": build_camel}
+
     def save(name: str, **arrays) -> None:
         np.savez_compressed(os.path.join(a.out, name + ".tmp.npz"), **arrays)
         os.replace(os.path.join(a.out, name + ".tmp.npz"), os.path.join(a.out, name + ".npz"))
@@ -496,6 +564,25 @@ def main() -> None:
     bpy.context.view_layer.material_override = st.depth_material()
     z = st.render(tmp)
     save("depth", z=np.where(z[..., 3] > 0.5, z[..., 0], np.inf).astype(np.float32))
+    bpy.context.view_layer.material_override = None
+    st.show("static")                                   # without the two who move: what is behind them, and its distance
+    save("bare", rgba=st.render(tmp).astype(np.float16))
+    bpy.context.view_layer.material_override = st.depth_material()
+    z = st.render(tmp)
+    save("depthbare", z=np.where(z[..., 3] > 0.5, z[..., 0], np.inf).astype(np.float32))
+    bpy.context.view_layer.material_override = None
+    if a.poses:
+        dirty = None
+        for name, (group, pose) in sorted(desertpose.every_pose().items(), key=lambda kv: kv[1][0]):
+            if dirty and dirty != group:        # the other one goes back to rest
+                st.clear(dirty)
+                builders[dirty](comp)
+            st.clear(group)
+            builders[group](comp, pose)
+            dirty = group
+            relight()
+            st.show("static", "who", "camel")
+            save(name, rgba=st.render(tmp).astype(np.float16))
     os.remove(tmp)
 
 

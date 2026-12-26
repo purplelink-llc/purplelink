@@ -1,14 +1,20 @@
-"""Draws the desert-camp stills from blender/desert_camp.py's layers: the night sky with its Milky Way, the far mesa, the flame and the
-sparks, then the 320x180 palette picture scaled up.
+"""Draws the desert camp from blender/desert_camp.py's layers: the night sky with its Milky Way, the far mesa, the flame and the sparks,
+then the 320x180 palette picture.
 
-    python3.12 desertpack.py --layers DIR --comp a|b --out FILE.png          writes FILE.png (1920x1080) and FILE-160.png
+    python3.12 desertpack.py --layers DIR --comp a|b --out FILE.png [--frame N]     writes FILE.png (1920x1080) and FILE-160.png
+    python3.12 desertpack.py --layers DIR --loop [--name desert-camp-v1]            the 900-frame loop and its action clips
+    python3.12 desertpack.py --layers DIR --poses OUT                               a full-size still of every action, to look at
 
-Stills only: nothing here makes a loop yet.
+The traveller and the camel come from Blender, one picture per pose (desertpose.py). Every moving thing repeats a whole number of times in the
+900-frame loop. The shooting star is not in the loop: themes/desert.py draws it, so that it does not come back every minute.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import math
+import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +22,7 @@ from PIL import Image, ImageDraw
 
 import bgloop
 import desertcomps
+import desertpose
 import rainpack
 import scenepack
 import snowfx as fx
@@ -28,9 +35,17 @@ SEEDS = [c for _, c in fx.FLAME_BANDS] + [(255, 176, 52), (168, 52, 28), (10, 9,
 PALETTE_SIZE = 96
 DITHER = 0.45
 HAZE = np.array((88.0, 46.0, 62.0))
+NAME = "desert-camp-v1"
+PALETTE_FILE = Path(__file__).with_name("desert_palette.json")   # the approved picture's colours
+POSE_FLOOR = 7.0                     # of 255: smaller differences between a pose and the rest are the renderer's
+CLIPS = {kind: (length, None) for kind, (_, length, _) in desertpose.ACTIONS.items()}
+# the loop frames each clip is baked at, 10 s apart; none runs over the end of the loop
+CLIP_STARTS = {k: tuple(s for s in range(o, fx.FRAMES, 150) if s + CLIPS[k][0] <= fx.FRAMES)
+               for k, o in (("sip", 60), ("ear", 75), ("gaze", 120), ("chew", 90))}
 
 
-def sky(comp: dict) -> np.ndarray:
+def sky(comp: dict) -> tuple:
+    """(the sky without its stars, [(x, y, strength, colour, twinkles a loop, phase)])."""
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float64)
     stops = ((0, (9, 8, 32)), (30, (19, 17, 56)), (58, (36, 28, 82)), (80, (66, 42, 98)), (96, (112, 66, 104)), (180, (112, 66, 104)))
     rows = yy[:, 0] + 0.5
@@ -51,9 +66,14 @@ def sky(comp: dict) -> np.ndarray:
     img += glow[..., None] * np.array((76.0, 62.0, 96.0))
     r = np.random.default_rng(17)
 
+    stars: list = []
+    tw = np.random.default_rng(23)
+
     def dot(x: int, y: int, a: float, colour=(222, 228, 255)) -> None:
         if 0 <= x < W and 0 <= y < 92:
-            img[y, x] += (np.array(colour, dtype=np.float64) - img[y, x]) * a
+            # most stars hold still; some breathe slowly, 2 to 6 s a time and a whole number of times in the loop
+            turns = int(tw.integers(10, 31)) if tw.random() < (0.9 if a >= 0.8 else 0.22) else 0
+            stars.append((x, y, float(a), colour, turns, float(tw.random() * 2 * math.pi)))
 
     tints = ((222, 228, 255), (255, 232, 200), (190, 208, 255), (238, 240, 255))
     for _ in range(420):                                           # faint ones, thick along the band
@@ -67,7 +87,14 @@ def sky(comp: dict) -> np.ndarray:
         dot(x, y, 1.0)
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             dot(x + dx, y + dy, 0.45)
-    return img
+    return img, stars
+
+
+def shine(back: np.ndarray, stars: list, n: int) -> None:
+    for x, y, a, colour, turns, phase in stars:
+        if turns:
+            a *= 0.72 + 0.28 * math.sin(2 * math.pi * turns * (n % fx.FRAMES) / fx.FRAMES + phase)
+        back[y, x] += (np.array(colour, dtype=np.float64) - back[y, x]) * a
 
 
 def mesa(img: np.ndarray, comp: dict) -> None:
@@ -92,48 +119,178 @@ def mesa(img: np.ndarray, comp: dict) -> None:
     img[low & ~np.roll(low, 1, 0)] = (102, 60, 84)
 
 
-def compose(folder: Path, comp: dict, n: int = 210) -> np.ndarray:
-    env = np.load(folder / "env.npz")["rgba"].astype(np.float32)
-    front = np.load(folder / "front.npz")["rgba"].astype(np.float32)
-    z = np.load(folder / "depth.npz")["z"]
-    near = np.where(np.isfinite(z), z, 1e5).reshape(H, 4, W, 4).min((1, 3))
-    rgb, a = rainpack.display(env)
-    haze = (1.0 - np.exp(-np.maximum(np.minimum(near, 400.0) - 14.0, 0) / 40.0))[..., None]
-    rgb = rgb * (1 - haze) + HAZE * haze
-    back = sky(comp)
-    mesa(back, comp)
-    img = rgb * a + back * (1 - a)
+class Layers:
+    def __init__(self, folder: Path, comp: dict):
+        self.folder, self.comp = folder, comp
+        self._poses: dict = {}
+        self.haze = self._haze(folder / "depth.npz")
+        self.haze_bare = self._haze(folder / "depthbare.npz")     # behind the traveller and the camel
+        self.bare = self._display(folder / "bare.npz")
+        self.env = self._display(folder / "env.npz")
+        self.front = self._display(folder / "front.npz")
+        self.back, self.stars = sky(comp)
+        before = self.back.copy()
+        mesa(self.back, comp)
+        self.air = (self.back == before).all(-1) & (np.arange(H)[:, None] < 92)    # not the hill, not the dunes
+        self.sky_mask = self.air & (self.env[..., 3] < 0.02) & (self.front[..., 3] < 0.02)
+        fc, fd = comp["fire"]
+        self.fire = (fc, desertcomps.HORIZON + 630.0 / fd) + comp["flame"]
+        cx, base, height, hw = self.fire
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float64)
+        self.glow = np.exp(-(((xx - cx) / (hw * 1.5)) ** 2 + ((yy - (base - height * 0.40)) / (height * 0.55)) ** 2))[..., None]
+        flat = np.array([[desertpose.GLASS + (1.0,), desertpose.RIM + (1.0,)]], np.float32).repeat(4, 0).repeat(4, 1)     # one art pixel each
+        self.glass_colours = rainpack.display(flat)[0][0]
+        self.glass_glow = self.glow[self._glass(self.env)].mean()       # the fire's light on the glass where it rests
 
-    fc, fd = comp["fire"]
-    height, hw = comp["flame"]
-    base = desertcomps.HORIZON + 630.0 / fd
-    yy, xx = np.mgrid[0:H, 0:W].astype(np.float64)
-    glow = np.exp(-(((xx - fc) / (hw * 1.5)) ** 2 + ((yy - (base - height * 0.40)) / (height * 0.55)) ** 2))
-    img += glow[..., None] * np.array((40.0, 19.0, 2.0))
-    fx.embers(img, n, fc, base - 6)
-    flame_rgb, flame_a = fx.flame(n, fc, base, height, hw)
-    img = img * (1 - flame_a[..., None]) + flame_rgb * flame_a[..., None]
-    f_rgb, f_a = rainpack.display(front)
-    img = img * (1 - f_a) + f_rgb * f_a
-    return np.clip(img, 0, 255)
+    def _haze(self, path: Path) -> np.ndarray:
+        z = np.load(path)["z"]
+        near = np.where(np.isfinite(z), z, 1e5).reshape(H, 4, W, 4).min((1, 3))
+        return np.where(near < 1e5, 1.0 - np.exp(-np.maximum(np.minimum(near, 400.0) - 14.0, 0) / 40.0), 0.0)[..., None]
+
+    def _display(self, path: Path) -> np.ndarray:
+        """sRGB already multiplied by coverage, with the coverage as a fourth channel."""
+        rgb, a = rainpack.display(np.load(path)["rgba"].astype(np.float32))
+        return np.concatenate([rgb * a, a], axis=-1)
+
+    def _glass(self, layer: np.ndarray) -> np.ndarray:
+        """The pixels of a layer that are wholly glass or rim."""
+        hit = [(np.abs(layer[..., :3] - c).max(-1) < 8.0) for c in self.glass_colours]
+        return (hit[0] | hit[1]) & (layer[..., 3] > 0.97)
+
+    def pose(self, group: str, p: dict) -> np.ndarray:
+        """What this pose changes against the rest of the scene."""
+        name = desertpose.name(group, p)
+        if name not in self._poses:
+            delta = self._display(self.folder / f"{name}.npz") - self.env
+            scale = np.array((1.0, 1.0, 1.0, 255.0))
+            delta[~((np.abs(delta) * scale).max(-1) > POSE_FLOOR)] = 0.0
+            self._poses[name] = delta
+        return self._poses[name]
+
+    def frame(self, n: int, who: dict | None = None, camel: dict | None = None) -> np.ndarray:
+        """Art-pixel sRGB floats [180,320,3] of loop frame n, at rest unless a pose is given."""
+        n %= fx.FRAMES
+        layer = self.env.copy()
+        haze = self.haze.copy()
+        for group, p in (("camel", camel), ("who", who)):
+            delta = self.pose(group, p or desertpose.idle(group, n))
+            moved = np.any(delta != 0, -1)
+            layer[moved] = self.env[moved] + delta[moved]
+            # a pixel a pose changes takes its own haze: none on the figure (it is near), the background's where it has moved away
+            figure = (np.abs(layer - self.bare) * np.array((1.0, 1.0, 1.0, 255.0))).max(-1) > POSE_FLOOR
+            haze[moved & figure] = 0.0
+            haze[moved & ~figure] = self.haze_bare[moved & ~figure]
+        a = np.clip(layer[..., 3:], 0.0, 1.0)
+        rgb = np.clip(layer[..., :3], 0.0, 255.0 * a) / np.maximum(a, 1e-6)
+        rgb = rgb * (1 - haze) + HAZE * haze
+        back = self.back.copy()
+        shine(back, [s for s in self.stars if self.air[s[1], s[0]]], n)
+        img = rgb * a + back * (1 - a)
+
+        cx, base, height, hw = self.fire
+        flick = 1.0 + 0.08 * math.sin(2 * math.pi * 97 * n / fx.FRAMES) + 0.05 * math.sin(2 * math.pi * 211 * n / fx.FRAMES)
+        glow = self.glow.copy()
+        glow[self._glass(layer)] = self.glass_glow                      # held in the hand: the same colour wherever it is
+        img += glow * np.array((40.0, 19.0, 2.0)) * flick
+        fx.embers(img, n, cx, base - 6)
+        flame_rgb, flame_a = fx.flame(n, cx, base, height, hw)
+        img = img * (1 - flame_a[..., None]) + flame_rgb * flame_a[..., None]
+        img = img * (1 - self.front[..., 3:]) + self.front[..., :3]
+        return np.clip(img, 0, 255)
+
+    def action_frame(self, kind: str, start: int, k: int) -> np.ndarray:
+        """Frame k of the action `kind` begun at loop frame `start`."""
+        return self.frame(start + k, **{desertpose.ACTIONS[kind][0]: desertpose.pose(kind, k)})
+
+
+def compose(folder: Path, comp: dict, n: int = 210) -> np.ndarray:
+    lay = Layers(folder, comp)
+    lay._poses.update({desertpose.name(g, desertpose.idle(g, n)): np.zeros((H, W, 4)) for g in ("who", "camel")})   # stills: at rest
+    return lay.frame(n)
+
+
+def quantiser():
+    pal = np.array(json.loads(PALETTE_FILE.read_text()), dtype=np.uint8)
+    lab = bgloop.srgb8_to_oklab(pal.astype(np.float64))
+    step = bgloop.palette_step(pal) * DITHER
+    return pal, step, (lambda img: bgloop.quantise(img, pal, lab, step))
+
+
+def check_apart(lay: Layers) -> None:
+    """The traveller's and the camel's poses must never change the same pixel."""
+    moved = {g: np.zeros((H, W), bool) for g in ("who", "camel")}
+    for group, p in desertpose.every_pose().values():
+        moved[group] |= np.any(lay.pose(group, p) != 0, -1)
+    both = int((moved["who"] & moved["camel"]).sum())
+    print(f"POSES traveller {int(moved['who'].sum())} px, camel {int(moved['camel'].sum())} px, shared {both} px", flush=True)
+
+
+def build(folder: Path, comp: dict, name: str) -> dict:
+    lay = Layers(folder, comp)
+    check_apart(lay)
+    pal, step, q = quantiser()
+    idx = np.empty((fx.FRAMES, H, W), dtype=np.uint8)
+    for n in range(fx.FRAMES):
+        idx[n] = q(lay.frame(n))
+        if n % 100 == 0:
+            print(f"FRAME {n}", flush=True)
+    seam = float(np.sqrt(np.mean((pal[q(lay.frame(fx.FRAMES))].astype(np.float64) - pal[idx[0]]) ** 2)) / 255.0)
+    diffs = np.array([np.abs(pal[idx[n]].astype(np.float64) - pal[idx[(n + 1) % fx.FRAMES]]).mean() for n in range(fx.FRAMES)])
+    print(f"seam RMS {seam:.4%}; change from the last frame to the first {diffs[-1]:.3f}, between other neighbours {np.median(diffs):.3f} "
+          f"(largest {diffs[:-1].max():.3f})", flush=True)
+    if seam > bgloop.SEAM_MAX:
+        sys.exit(f"the loop does not join: {seam:.3%} RMS")
+    depth = np.repeat(np.where(lay.sky_mask, 255, 0).astype(np.uint8)[None], fx.FRAMES, 0)      # 255: open sky, for the shooting star
+    meta = {"seam_rms": round(seam, 6), "palette_step": round(float(step), 2), "blender": os.environ.get("BLENDER_VERSION", "5.2.3"),
+            "scene": "blender/desert_camp.py", "composition": "a", "assets": []}
+    dest = bgloop.root() / name
+    dest.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(dest / "actions.npz", **scenepack.clips(lay, q, idx, CLIPS, CLIP_STARTS))
+    meta["actions_sha256"] = bgloop._sha(dest / "actions.npz")
+    man = bgloop.write_loop(dest, idx, pal, depth, None, None, None, None, int(desertcomps.HORIZON), meta, fps=fx.FPS)
+    print(json.dumps(man, indent=1))
+    return man
+
+
+def pose_stills(folder: Path, comp: dict, out: Path) -> None:
+    lay = Layers(folder, comp)
+    pal, _, q = quantiser()
+    out.mkdir(parents=True, exist_ok=True)
+    for label, kind, k in (("sip-up", "sip", 9), ("sip-drink", "sip", 30), ("gaze", "gaze", 60), ("chew-turn", "chew", 18), ("chew-jaw", "chew", 24),
+                           ("ear", "ear", 3), ("blink", "ear", 27)):
+        Image.fromarray(pal[q(lay.action_frame(kind, CLIP_STARTS[kind][0], k))]).resize((1920, 1080), Image.NEAREST).save(out / f"{label}.png")
+    Image.fromarray(pal[q(lay.frame(0))]).resize((1920, 1080), Image.NEAREST).save(out / "rest.png")
 
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--layers", required=True, metavar="DIR")
-    ap.add_argument("--comp", required=True, choices=sorted(desertcomps.COMPS))
-    ap.add_argument("--out", required=True, metavar="FILE.png")
+    ap.add_argument("--comp", default="a", choices=sorted(desertcomps.COMPS))
+    ap.add_argument("--out", metavar="FILE.png")
     ap.add_argument("--frame", type=int, default=210, help="which frame of the flame")
+    ap.add_argument("--loop", action="store_true")
+    ap.add_argument("--name", default=NAME)
+    ap.add_argument("--poses", metavar="DIR")
+    ap.add_argument("--palette", action="store_true", help="take the palette file from the picture at rest (only when the picture is approved anew)")
     a = ap.parse_args(argv)
-    img = compose(Path(a.layers), desertcomps.COMPS[a.comp], a.frame)
-    pal = scenepack.palette_for([img], SEEDS, PALETTE_SIZE)
-    lab = bgloop.srgb8_to_oklab(pal.astype(np.float64))
-    art = Image.fromarray(pal[bgloop.quantise(img, pal, lab, bgloop.palette_step(pal) * DITHER)])
-    out = Path(a.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    big = art.resize((1920, 1080), Image.NEAREST)
-    big.save(out)
-    big.resize((160, 90), Image.LANCZOS).save(out.with_name(out.stem + "-160.png"))
+    comp = desertcomps.COMPS[a.comp]
+    if a.palette:
+        pal = scenepack.palette_for([compose(Path(a.layers), comp, a.frame)], SEEDS, PALETTE_SIZE)
+        PALETTE_FILE.write_text(json.dumps(np.asarray(pal).astype(int).tolist()) + "\n")
+    if a.loop:
+        build(Path(a.layers), comp, a.name)
+    elif a.poses:
+        pose_stills(Path(a.layers), comp, Path(a.poses))
+    if a.out:
+        img = compose(Path(a.layers), comp, a.frame)
+        pal = scenepack.palette_for([img], SEEDS, PALETTE_SIZE)
+        lab = bgloop.srgb8_to_oklab(pal.astype(np.float64))
+        art = Image.fromarray(pal[bgloop.quantise(img, pal, lab, bgloop.palette_step(pal) * DITHER)])
+        out = Path(a.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        big = art.resize((1920, 1080), Image.NEAREST)
+        big.save(out)
+        big.resize((160, 90), Image.LANCZOS).save(out.with_name(out.stem + "-160.png"))
 
 
 if __name__ == "__main__":
