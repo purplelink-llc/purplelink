@@ -398,6 +398,14 @@ worktree (only when the worker is idle and nothing is uncommitted there). A clea
 in the files for the worker, who settles them and commits (a `conflict:` item). The new commit is reviewed again before it is
 pushed, and nothing is rebased or force-pushed.
 
+**Archived tasks (2026-12-26).** A task a worker added for itself (`NEXT`) that has sat for 14 days (`archive_days`; 0 turns
+it off) moves from its backlog to `backlog-archive.jsonl`. Tasks from Ben, co-workers and triggers never do, nor one that
+sleeps until a later date. The morning digest lists what moved; `python3 scripts/office/office.py restore ROLE ID` brings one
+back.
+
+**Goals for self-starts.** When `goals.md` exists in the office home, a self-start must serve one of the goals in it and name
+it. Ben writes that file; workers do not. With or without it, a self-start has to end in something that can be checked.
+
 **Quiet alarm (2026-12-26).** One push when nothing has run for 12 hours (`idle_alarm_h`; 0 turns it off), or for 3 hours
 while a task was ready, between 08:00 and 22:00. It names what is in the way: workers on hold with a message waiting, the
 usage gate, self-starts off, every task waiting. Once per quiet stretch; silent under a pause, a sign-out or spent usage.

@@ -328,7 +328,9 @@ SELF_START = """Self-start: your backlog is empty and Ben has nothing waiting fo
 you can finish in one sitting that sits squarely inside your role brief and the draft-only rules (nothing outward; code
 on a branch). Do it, then report as usual. If the best next step is outside your role or needs Ben, money, an account
 or anything outward, do not do it: end with PROPOSE: <title> :: <brief: goal, area, what done looks like>. End with up
-to 3 NEXT: lines for the tasks after this one, so your backlog is not empty next time. If nothing is worth doing,
+to 3 NEXT: lines for the tasks after this one, so your backlog is not empty next time. The task must end in something
+Ben can check: a branch, a file, a queue item, or a number with its source. Say where it is. Reading, re-checking or
+tidying notes does not count. If nothing is worth doing,
 reply with the single line NOTHING TO DO."""
 
 REVIEW_TRIES, REVIEW_WAIT_S = 3, 300     # a review that dies without a verdict: tries, and the wait between them
@@ -1282,10 +1284,19 @@ class Office:
         return {"removed": item_id, "undo": True}
 
     def backlog_restore(self, rid, item_id):
-        """Undo a drop made in the last 10 minutes: the item goes back where it was, unchanged (no wake-up)."""
+        """Undo a drop made in the last 10 minutes: the item goes back where it was, unchanged (no wake-up). An
+        archived item (archive_tick) comes back at any time, as if added now."""
         self._bl_check(rid)
         with self.lock:
             got = getattr(self, "_dropped", {}).pop((rid, str(item_id or "")), None)
+            old = None if got else next((x["item"] for x in reversed(self._archived()) if x.get("role") == rid
+                                         and x["item"].get("id") == item_id), None)
+            if old:
+                items = self.backlog(rid)
+                if not any(x["id"] == item_id for x in items):
+                    self._backlog_write(rid, items + [dict(old, t=now())])
+                    self.log(ev="backlog-unarchive", role=rid, id=item_id)
+                return {"restored": item_id}
             if not got or now() - got[2] >= 600:
                 raise KeyError("nothing to undo (drops can be undone for 10 minutes)")
             item, pos, _ = got
@@ -1294,6 +1305,46 @@ class Office:
             self._backlog_write(rid, items)
         self.broadcast()
         return {"restored": item["id"]}
+
+    def _archived(self):
+        out = []
+        try:
+            for line in (self.home / "backlog-archive.jsonl").read_text().splitlines():
+                try:
+                    e = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(e, dict) and isinstance(e.get("item"), dict):
+                    out.append(e)
+        except OSError:
+            pass
+        return out
+
+    def archive_tick(self):
+        """Hourly: a worker's own NEXT items that have sat for archive_days leave its backlog for
+        backlog-archive.jsonl. Never Ben's, a co-worker's or a trigger's item, nor one that sleeps until a later date.
+        The copy is on disk before the item leaves the backlog."""
+        days = float(self.cfg.get("archive_days") or 0)
+        if not days:
+            return 0
+        n = 0
+        for rid in self.roles:
+            with self.lock:
+                items, keep, gone = self.backlog(rid), [], []
+                for it in items:
+                    at = self._wait_spec(rid, it)["at"] if self._waits(it) else None
+                    old = it.get("src") == "next" and it.get("t") and now() - float(it["t"]) >= days * 86400
+                    (gone if old and not it.get("woke") and not (at and at > now()) else keep).append(it)
+                if not gone:
+                    continue
+                with open(self.home / "backlog-archive.jsonl", "a") as f:
+                    f.writelines(json.dumps({"t": round(now()), "role": rid, "item": it}) + "\n" for it in gone)
+                self._backlog_write(rid, keep)
+                n += len(gone)
+            self.log(ev="backlog-archive", role=rid, n=len(gone), ids=[it["id"] for it in gone][:20])
+        if n:
+            self.broadcast()
+        return n
 
     def backlog_move(self, rid, item_id, to):
         """to: 'top', 'up', 'down' or 'bottom'."""
@@ -2905,7 +2956,7 @@ class Office:
                     if self._health_admit(w):
                         self.self_last[w.role["id"]] = self.self_any = now()
                         avoid = self.lin.avoid(now()) if self._lin_on() else []
-                        self._start(w, SELF_START + ("\nThese objectives were already worked on in the last day; pick "
+                        self._start(w, SELF_START + self._goals() + ("\nThese objectives were already worked on in the last day; pick "
                                                       "something else:\n- " + "\n- ".join(avoid) if avoid else ""),
                                     "self", None)
             started = any(w.running and w.origin not in (None, BEN) and w.started and now() - w.started < 2
@@ -2913,6 +2964,12 @@ class Office:
         if started:
             self.save()   # a cut-short backlog item goes back on top after a restart
         self.broadcast()
+
+    def _goals(self):
+        """Ben's own list of goals (goals.md in the office home), so a self-start serves one of them. No file, no list."""
+        goals = ap.tail(self.home / "goals.md", 3000).strip()
+        return ("\nBen's goals, in his order:\n" + goals + "\nPick a task that moves one of them and name it on the "
+                "first line as GOAL: <the goal>. If nothing in your role would, reply NOTHING TO DO.") if goals else ""
 
     def _self_start_room(self):
         """At most one self-started run at a time, and at most selfstart_daily_max self-start roots office-wide in
@@ -5113,6 +5170,11 @@ class Office:
             text = ap.render_digest(today, since, done, props, asks, usage, self.gate(), len(self.queue_items),
                                     list(self.unowned), [j for j in self.jobs if j["state"] in
                                                          ("review", "reviewing", "pr_open", "ci_failed", "blocked")])
+            gone = [x for x in self._archived() if x.get("t", 0) >= since]
+            if gone:
+                text += (f"\n## Archived tasks ({len(gone)})\n\nTasks workers added for themselves that sat for "
+                         f"{self.cfg['archive_days']:g} days. To bring one back: python3 scripts/office/office.py restore ROLE ID\n"
+                         + "".join(f"- {x['role']} {x['item'].get('id')}: {ap.clip(x['item'].get('text'), 120)}\n" for x in gone[:30]))
             if self.signed_out:
                 head, _, rest = text.partition("\n")
                 text = (head + "\n\n**" + SIGNOUT_TEXT + "** (since "
@@ -5728,14 +5790,14 @@ def poll_loop(office):
 
 def work_loop(office):
     """Slow polls on their own thread so a hung fetch never stalls scheduling. Cadences in seconds."""
-    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "attn": 60, "idle": 300, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30}
+    every = {"usage": 300, "prs": 120, "ci": 600, "stall": 900, "itch": 1800, "digest": 60, "asks": 60, "attn": 60, "idle": 300, "holds": 60, "perms": 60, "account": 60, "hourly": 60, "update": 120, "drain": 15, "swarm": 30, "archive": 3600}
     if FAST:
         every = {k: 3 for k in every}
     fns = {"usage": office.refresh_usage, "prs": office.poll_prs, "ci": office.poll_ci, "stall": office.poll_stalls,
            "itch": office.poll_itch, "digest": office.digest_tick, "asks": office.autoresolve_asks, "attn": office.attn_tick, "idle": office.idle_tick,
            "holds": office.release_auth_holds, "perms": office.review_pending_perms,
            "account": office.check_account, "hourly": office.hourly_tick, "update": office.update_tick,
-           "drain": office.drain_tick, "swarm": office.swarm_tick}
+           "drain": office.drain_tick, "swarm": office.swarm_tick, "archive": office.archive_tick}
     last = {}
     while True:
         for name, fn in fns.items():
@@ -5780,12 +5842,21 @@ def main():
     s = sub.add_parser("serve")
     s.add_argument("--port", type=int, default=PORT)
     sub.add_parser("status")
+    r = sub.add_parser("restore", help="bring an archived task back to a worker's backlog")
+    r.add_argument("role")
+    r.add_argument("id")
     a = ap.parse_args()
     if a.cmd == "serve":
         serve(a.port)
     else:
         import urllib.request
         info = json.loads((HOME / "token").read_text())
+        if a.cmd == "restore":
+            req = urllib.request.Request(f"http://127.0.0.1:{info['port']}/api/backlog/restore", method="POST",
+                                         data=json.dumps({"role": a.role, "id": a.id}).encode(),
+                                         headers={"X-Office-Token": info["token"], "Content-Type": "application/json"})
+            print(urllib.request.urlopen(req, timeout=5).read().decode())
+            return
         req = urllib.request.Request(f"http://127.0.0.1:{info['port']}/api/state",
                                      headers={"X-Office-Token": info["token"]})
         st = json.loads(urllib.request.urlopen(req, timeout=5).read())

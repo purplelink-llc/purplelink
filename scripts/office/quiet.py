@@ -120,7 +120,7 @@ LADDER_S = (6 * 3600, 24 * 3600, 72 * 3600)   # unknown waits: re-check after 6 
 FILE_GAP_S = 15 * 60                          # a named file that keeps changing re-wakes an item at most this often
 FILE_TRIES = 5                                # after this many checks that found nothing, a changed file wakes it once a day
 FILE_SLOW_S = 24 * 3600
-_OWN_FILES = {"backlog.md", "notes.md", "codex-system.md"}    # the office and its workers rewrite these at every run
+_OWN_FILES = {"backlog.md", "notes.md", "codex-system.md", "backlog-archive.jsonl"}    # the office and its workers rewrite these at every run
 
 
 def own_file(name):
