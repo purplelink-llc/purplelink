@@ -167,13 +167,14 @@ def in_cloud(paths: list[Path]) -> bool:
 
 
 def whole_set(parts: dict[str, Path]) -> bool:
-    """One plain file, or parts aaa, aab, ... with none missing. Every part but the last has the same size."""
+    """One plain file, or parts aaa, aab, ... with none missing. Every part but the last has the same size,
+    and the backup job never leaves a set of one part: a lone .paaa is an upload that stopped."""
     if "" in parts:
         return parts[""].stat().st_size > 0
     names = sorted(parts)
     want = ["".join(x) for x in itertools.islice(itertools.product(string.ascii_lowercase, repeat=3), len(names))]
     sizes = [parts[n].stat().st_size for n in names]
-    return names == want and len(set(sizes[:-1])) <= 1 and 0 < sizes[-1] and (len(sizes) == 1 or sizes[-1] < sizes[0])
+    return len(names) > 1 and names == want and len(set(sizes[:-1])) == 1 and 0 < sizes[-1] < sizes[0]
 
 
 def newest_offsite(folder: Path, uploaded=in_cloud) -> str | None:

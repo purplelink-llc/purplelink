@@ -132,10 +132,12 @@ class OutputWatch(unittest.TestCase):
         p = "home-full-essentials-2026-12-25.tar.gz.p"
         old = {"home-full-essentials-2026-12-20.tar.gz": 5}
         self.assertEqual(self.offsite({p + "aaa": 9, p + "aab": 9, p + "aac": 4}, now)["status"], "ok")
-        for broken in ({p + "aaa": 9, p + "aac": 4}, {p + "aab": 4}, {p + "aaa": 9, p + "aab": 9}):   # a part is missing
+        for broken in ({p + "aaa": 9}, {p + "aaa": 9, p + "aac": 4}, {p + "aab": 4}, {p + "aaa": 9, p + "aab": 9}):   # a part is missing
             self.assertEqual(self.offsite({**old, **broken}, now)["status"], "stale", broken)
+        full25 = "home-full-essentials-2026-12-25.tar.gz"
+        self.assertEqual(self.offsite({**old, full25: 4}, now)["status"], "ok")
         not_up = lambda paths: not any("12-25" in x.name for x in paths)
-        self.assertEqual(self.offsite({**old, p + "aaa": 4}, now, not_up)["status"], "stale")
+        self.assertEqual(self.offsite({**old, full25: 4}, now, not_up)["status"], "stale")
 
     def test_file_age(self):
         with tempfile.TemporaryDirectory() as d:

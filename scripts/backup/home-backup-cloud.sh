@@ -74,6 +74,18 @@ else
 fi
 [ ${#DESTS[@]} -gt 0 ] || { echo "$(date): cloud step: no cloud folder available"; exit 1; }
 mkdir -p "$STAGE" || exit 1
+# One run at a time: every run empties the staging folder when it starts and when it ends, so a second one would take
+# the first one's archives away mid-upload (2026-12-25). A lock whose process is gone is taken over.
+LOCK="${STAGE:?}.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  OTHER=$(cat "$LOCK/pid" 2>/dev/null || true)
+  if [ -n "$OTHER" ] && ps -p "$OTHER" -o command= 2>/dev/null | grep -q "home-backup-cloud"; then
+    echo "$(date): cloud step: another run (pid $OTHER) is still uploading; nothing sent for $DATE"; exit 6
+  fi
+  echo "$(date): cloud step: taking over a lock left by a run that is gone"
+fi
+echo $$ > "$LOCK/pid"
+trap 'rm -f "${LOCK:?}/pid"; rmdir "${LOCK:?}" 2>/dev/null' EXIT
 rm -f "${STAGE:?}"/*.part "${STAGE:?}"/home-*.tar.gz "${STAGE:?}"/home-*.tar.gz.p[a-z][a-z][a-z]
 
 EXCL=(--exclude './.ssh' --exclude './.config' --exclude './Library/Keychains' --exclude './.claude.json'

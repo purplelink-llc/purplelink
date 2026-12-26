@@ -317,3 +317,25 @@ def test_no_prune_sends_and_deletes_nothing(tmp_path):
     seed(dest, *old)
     r = run(tmp_path, snap, claude, [dest], env_extra={"HB_NO_PRUNE": "1"})
     assert r.returncode == 0 and set(old) <= set(names(dest)), r.stdout + r.stderr
+
+
+def test_a_second_run_leaves_the_first_ones_archives_alone(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    (stage / "home-full-bulk-2026-12-16.tar.gz").write_bytes(b"in use")
+    lock = tmp_path / "stage.lock"
+    lock.mkdir()
+    other = subprocess.Popen(["bash", "-c", "sleep 60; : home-backup-cloud"])
+    try:
+        (lock / "pid").write_text(str(other.pid))
+        r = run(tmp_path, snap, claude, [dest])
+        assert r.returncode == 6 and "still uploading" in r.stdout, r.stdout + r.stderr
+        assert names(stage) == ["home-full-bulk-2026-12-16.tar.gz"] and lock.exists()
+    finally:
+        other.kill()
+        other.wait()
+    r = run(tmp_path, snap, claude, [dest])                   # its owner is gone: taken over, and released at the end
+    assert r.returncode == 0 and "taking over" in r.stdout, r.stdout + r.stderr
+    assert not lock.exists()
