@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="/vt.css">
     <link rel="stylesheet" href="/product-flair.css">
     <link rel="stylesheet" href="/buy.css">
+    <link rel="stylesheet" href="/penpause/penpause.css">
     <script src="/site.js" defer></script>
     <script src="/support-box.js" defer></script>
     <script src="/motion.js" defer></script>
@@ -160,14 +161,15 @@
 
     <a class="back-link" href="/#show-outbound-veil">&larr; All apps</a>
 
-    <div class="app-hero">
-      <img class="app-hero-icon" src="/assets/outbound-veil-icon.webp" width="120" height="120" fetchpriority="high" alt="Penpause app icon">
+    <div class="app-hero pp-hero">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
-          <span class="platform-tag platform-macos">macOS</span>
+          <img class="pp-icon" src="/assets/outbound-veil-icon.webp" width="44" height="44" alt="">
+          <span class="pp-brand">Penpause</span>
+          <span class="platform-tag platform-macos">macOS 14+</span>
           <span class="product-status product-status-live">Free 7-day trial · <span id="price">$29.99</span> to keep</span>
         </div>
-        <h1 class="app-hero-name">Penpause</h1>
+        <h1 class="app-hero-name pp-headline">Catch personal details before you press send.</h1>
         <p class="app-hero-tagline">Penpause checks what you type for personal information before you send it. It runs in the Mac menu bar, the checking happens on your Mac, and the text never leaves it.</p>
         <p class="buy-proof">Works in the ChatGPT and claude.ai prompt boxes in Chrome, so a client note is checked before you paste it into a chat. Tested October 3, 2026 on one Mac; <a href="/penpause/works-in/">see every app tried</a>, or read <a href="/guides/before-you-paste-client-notes-into-chatgpt/">the checklist before you paste</a>.</p>
         <div class="app-hero-actions" id="buy">
@@ -175,6 +177,7 @@
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="outbound-veil">Buy Penpause, $29.99</button>
         </div>
         <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase. Updates are included forever.</p>
+        <p class="pp-former">Penpause was called Outbound Veil up to version 1.9.3. Existing licenses still work.</p>
         <!-- send-to-mac:start -->
         <form class="send-to-mac" data-send-to-mac data-product="outbound-veil" hidden novalidate aria-labelledby="s2m-head">
           <p class="send-to-mac-head" id="s2m-head">On Windows or a phone? Penpause runs on a Mac, so I can email you the download link to open there.</p>
@@ -211,7 +214,7 @@
             <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=outbound-veil-buy">Mac Suite</a>: Penpause, ModernTex, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
         </details>
       </div>
-      <figure class="app-hero-window">
+      <figure class="pp-hero-shot">
         <div class="frame-soft hero-media" data-motion="video">
           <img src="/assets/video/outbound-veil-hero-poster.webp" alt="Penpause marking a name, date of birth, Social Security number, phone number, email address and card number in a text field, with its list of findings open beside them" width="1280" height="720" fetchpriority="high" decoding="async">
           <video muted loop playsinline preload="none" poster="/assets/video/outbound-veil-hero-poster.webp" aria-hidden="true" tabindex="-1" disablepictureinpicture>
@@ -223,36 +226,6 @@
         <figcaption>Penpause checking a fictional client note typed into a plain text field in Chrome. Every name and number on this page is invented.</figcaption>
       </figure>
     </div>
-
-    <section class="features-section" aria-labelledby="how-h">
-      <div class="features-header">
-        <h2 id="how-h">How it works</h2>
-      </div>
-      <div class="features-grid" data-motion="stagger">
-        <div class="feature-item">
-          <h3>It watches the field you are typing in</h3>
-          <p>Penpause reads the text field that has focus, on your Mac, through macOS Accessibility. It does not look at other windows.</p>
-        </div>
-        <div class="feature-item">
-          <h3>It shows a badge when it finds something</h3>
-          <p>A small badge appears with the number of findings, and the matching text is highlighted where the app allows it.</p>
-        </div>
-        <div class="feature-item">
-          <h3>You decide</h3>
-          <p>Redact a finding, redact them all, or ignore them. In apps you choose, Penpause can also hold the send key until you have decided.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="screenshots-section tour-section">
-      <p class="eyebrow">Watch it work</p>
-      <h2>Under a minute, from typing to redacted</h2>
-      <p class="section-intro">A client note typed into a text field, personal details marked as they appear, then redacted in one click. Real footage of the app, with invented data.</p>
-      <div class="yt-embed" data-motion="youtube" data-youtube-id="EWlyzL88-uo" data-youtube-title="Penpause: check what you type for personal information before you send it">
-        <img class="yt-poster" src="/assets/video/outbound-veil-poster.webp" alt="" width="1440" height="810" loading="lazy" decoding="async">
-        <a class="yt-play" href="https://www.youtube.com/watch?v=EWlyzL88-uo" rel="noopener">Play the video on YouTube</a>
-      </div>
-    </section>
 
     <section class="flair-scene flair-scene--swap" id="closer-look" data-flair="steps" aria-labelledby="look-h">
       <div class="flair-track" data-flair-track>
@@ -275,7 +248,7 @@
               <li data-step>
                 <div class="flair-step-text">
                   <h3>Every finding, in a list</h3>
-                  <p>Click the badge to see what was found and what kind of detail it is. Ignore a finding, redact all of them, or switch checking off for that app.</p>
+                  <p>Penpause reads only the text field you are typing in. Click the badge to see what was found and what kind of detail it is. Ignore a finding, redact all of them, or switch checking off for that app.</p>
                 </div>
                 <figure class="flair-step-shot">
                   <img src="/assets/outbound-veil-screens/findings.webp" srcset="/assets/outbound-veil-screens/findings-800.webp 800w, /assets/outbound-veil-screens/findings-1440.webp 1440w, /assets/outbound-veil-screens/findings.webp 2200w" sizes="(min-width: 900px) 62vw, 92vw" alt="The Penpause findings list open over the text field, listing a first name, last name, date of birth, Social Security number, phone number, email address and card number, each with an Ignore button, and Redact all and Not in this app buttons" width="2200" height="1124" decoding="async" loading="lazy">
@@ -284,7 +257,7 @@
               <li data-step>
                 <div class="flair-step-text">
                   <h3>Redacted, still readable</h3>
-                  <p>Redact all rewrites the field in place. Each detail becomes a labelled placeholder, such as [SSN_1] or [EMAIL_1], so the text still reads sensibly when you send it.</p>
+                  <p>Redact all rewrites the field in place. Each detail becomes a labelled placeholder, such as [SSN_1] or [EMAIL_1], so the text still reads sensibly when you send it. In apps you choose, Penpause can also hold the send key until you have decided.</p>
                 </div>
                 <figure class="flair-step-shot">
                   <img src="/assets/outbound-veil-screens/redacted.webp" srcset="/assets/outbound-veil-screens/redacted-800.webp 800w, /assets/outbound-veil-screens/redacted-1440.webp 1440w, /assets/outbound-veil-screens/redacted.webp 2200w" sizes="(min-width: 900px) 62vw, 92vw" alt="The same text field after Redact all, with the details replaced by placeholders such as GIVEN_NAME_1, SSN_1, PHONE_1, EMAIL_1 and CREDIT_CARD_1, and a green badge showing nothing left to flag" width="2200" height="1124" decoding="async" loading="lazy">
@@ -293,6 +266,15 @@
             </ol>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="screenshots-section tour-section">
+      <h2>Under a minute, from typing to redacted</h2>
+      <p class="section-intro">A client note typed into a text field, personal details marked as they appear, then redacted in one click. Real footage of the app, with invented data.</p>
+      <div class="yt-embed" data-motion="youtube" data-youtube-id="EWlyzL88-uo" data-youtube-title="Penpause: check what you type for personal information before you send it">
+        <img class="yt-poster" src="/assets/video/outbound-veil-poster.webp" alt="" width="1440" height="810" loading="lazy" decoding="async">
+        <a class="yt-play" href="https://www.youtube.com/watch?v=EWlyzL88-uo" rel="noopener">Play the video on YouTube</a>
       </div>
     </section>
 
@@ -361,11 +343,7 @@
           <tr><th scope="row">Compliance</th><td>It lowers the chance of a mistake. It is not a compliance product, and it does not make any workflow compliant with a regulation.</td></tr>
         </tbody>
       </table>
-    </section>
-
-    <section class="specs-section" aria-labelledby="credit-h">
-      <h2 id="credit-h">Credit</h2>
-      <p>The detection model is <a href="https://github.com/nationaldesignstudio/rampart" rel="noopener">Rampart</a> by National Design Studio, released under CC BY 4.0. Purplelink ported Rampart's processing code to Swift and added rules for dates of birth, medical record numbers and IBANs. The model file is unchanged.</p>
+      <p class="specs-more">The detection model is <a href="https://github.com/nationaldesignstudio/rampart" rel="noopener">Rampart</a> by National Design Studio, released under CC BY 4.0. Purplelink ported Rampart's processing code to Swift and added rules for dates of birth, medical record numbers and IBANs. The model file is unchanged.</p>
     </section>
 
     <section class="faq-section" id="faq" aria-labelledby="faq-heading">
