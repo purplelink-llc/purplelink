@@ -46,6 +46,12 @@ class BuddyPage(unittest.TestCase):
         self.assertEqual(app["downloadUrl"], ZIP)
         self.assertIn("BreadcrumbList", {d.get("@type") for d in self.nodes})
 
+    def test_faq_data_matches_the_page(self):
+        faq = [d for d in self.nodes if d.get("@type") == "FAQPage"][0]
+        shown = re.findall(r'<summary>([^<]*)</summary>\s*<div class="faq-body">(.*?)</div>', self.text, re.S)
+        self.assertEqual([(q["name"], q["acceptedAnswer"]["text"]) for q in faq["mainEntity"]],
+                         [(text_of(q), text_of(a)) for q, a in shown])
+
     def test_download_and_source_links(self):
         downloads = re.findall(r'<a [^>]*href="%s"[^>]*>' % re.escape(ZIP), self.text)
         self.assertGreaterEqual(len(downloads), 2)

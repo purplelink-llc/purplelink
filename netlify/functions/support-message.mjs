@@ -65,6 +65,7 @@ export const TOPICS = {
   nee: "Née",
   vitae: "Vitae",
   batterymeter: "BatteryMeter",
+  buddy: "Buddy",
   haea: "haea",
   "paper-review": "Paper Review",
   refund: "Refund",
