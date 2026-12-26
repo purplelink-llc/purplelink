@@ -44,8 +44,11 @@ def _cycle(n: int, cycles: int, phase: float = 0.0) -> float:
     return math.sin(TAU * cycles * (n % FRAMES) / FRAMES + phase)
 
 
-def flame(n: int, cx: float = FIRE_X, base: float = FIRE_BASE, height: float = FLAME_H, hw: float = FLAME_HW) -> tuple:
-    """(rgb [H,W,3], alpha [H,W]) of the flame at frame n: three tongues pushed about by rising noise, cut into flat colour bands."""
+def flame(n: int, cx: float = FIRE_X, base: float = FIRE_BASE, height: float = FLAME_H, hw: float = FLAME_HW,
+          half: bool = False) -> tuple:
+    """(rgb [H,W,3], alpha [H,W]) of the flame at frame n: three tongues pushed about by rising noise, cut into flat colour bands.
+    With half, every motion repeats in half the cycle (for a 30 s loop); the speeds are rounded to even so that it can."""
+    odd = 1 if half else 0
     n = n % FRAMES
     x0, x1 = int(cx - hw - 12), int(cx + hw + 12)
     y0, y1 = int(base - height * 1.45), int(base + 5)
@@ -54,14 +57,15 @@ def flame(n: int, cx: float = FIRE_X, base: float = FIRE_BASE, height: float = F
     X, Y = np.meshgrid(xs, ys)
     V = (base - Y) / height                                   # 0 at the base, 1 at the nominal tip
     scroll = n / FRAMES * 64.0                                # one noise period per loop, times a whole number below
-    sway = noise(X / 14.0, Y / 18.0 + scroll * 3, 1) - 0.5
+    sway = noise(X / 14.0, Y / 18.0 + scroll * (3 + odd), 1) - 0.5
     fine = noise(X / 6.0, Y / 9.0 + scroll * 8, 2) - 0.5
     U = X + (sway * 11.0 + fine * 4.0) * np.clip(V, 0.0, 1.2)
     lick = noise(U / 5.5, Y / 15.0 + scroll * 4, 3) - 0.5       # tall narrow cells: tears between the tongues
     best = np.zeros_like(X)
     for dx, hs, ws, lean, cyc, ph in ((0.0, 1.02, 0.62, 1.0, 37, 0.0), (-12.0, 0.70, 0.42, -5.0, 47, 2.1), (11.0, 0.78, 0.40, 6.0, 41, 4.0),
                                       (-19.0, 0.40, 0.30, -5.0, 59, 1.0), (19.0, 0.46, 0.30, 5.0, 43, 5.0), (0.0, 0.46, 1.00, 0.0, 53, 3.0)):
-        h = hs * (1.0 + 0.15 * _cycle(n, cyc, ph) + 0.09 * _cycle(n, cyc * 2 + 3, ph * 2))
+        cyc += odd
+        h = hs * (1.0 + 0.15 * _cycle(n, cyc, ph) + 0.09 * _cycle(n, cyc * 2 + 3 - odd, ph * 2))
         v = V / h
         u = np.clip(v, 0, 1)
         centre = cx + dx * (1 - 0.25 * u) + (lean + 3.5 * _cycle(n, cyc - 8, ph + 1)) * u ** 2 + 2.2 * np.sin(u * 6.0 - TAU * (n * (cyc + 20) % FRAMES) / FRAMES + ph) * u
