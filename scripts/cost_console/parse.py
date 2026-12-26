@@ -185,13 +185,20 @@ def load_app_sessions(app_dir):
 
 
 def list_transcripts(projects_dir, since_ts):
-    """(path, cli_session_id, subagent_id) for every transcript modified since since_ts."""
+    """(path, cli_session_id, subagent_id) for every transcript modified since since_ts. One that is moved or deleted
+    while this runs (the app and claude-archive.py both do that) is left out."""
     out = []
+
+    def recent(path):
+        try:
+            return os.path.getmtime(path) >= since_ts
+        except FileNotFoundError:
+            return False
     for path in glob.glob(os.path.join(projects_dir, "*", "*.jsonl")):
-        if os.path.getmtime(path) >= since_ts:
+        if recent(path):
             out.append((path, os.path.basename(path)[:-6], None))
     for path in glob.glob(os.path.join(projects_dir, "*", "*", "subagents", "agent-*.jsonl")):
-        if os.path.getmtime(path) >= since_ts:
+        if recent(path):
             parent = os.path.basename(os.path.dirname(os.path.dirname(path)))
             out.append((path, parent, os.path.basename(path)[6:-6]))
     return out
@@ -454,8 +461,11 @@ def build(projects_dir, app_dir, days, now_ts, pricing, ecc_path=None):
     # Earliest file first: a fork or resume copies earlier responses, and the file that had them first owns them.
     # Copied lines keep their timestamps, so a fork can start at the same instant; the file created first wins then.
     def order(f):
-        st = os.stat(f[0])
-        return first_timestamp(f[0]), getattr(st, "st_birthtime", st.st_mtime), f[0]
+        try:
+            st = os.stat(f[0])
+            return first_timestamp(f[0]), getattr(st, "st_birthtime", st.st_mtime), f[0]
+        except FileNotFoundError:  # gone since it was listed; the scan below skips and counts it
+            return float("inf"), float("inf"), f[0]
     files.sort(key=order)
 
     seen = set()
@@ -463,10 +473,16 @@ def build(projects_dir, app_dir, days, now_ts, pricing, ecc_path=None):
     sessions = {}
     unknown_models = set()
     scanned_bytes = 0
+    vanished = 0
     t0 = time.time()
     for path, cli, sub in files:
-        scanned_bytes += os.path.getsize(path)
-        turns, facts = scan_file(path, sub is not None)
+        try:
+            size = os.path.getsize(path)
+            turns, facts = scan_file(path, sub is not None)
+        except FileNotFoundError:  # one transcript removed mid-scan stopped the whole build on 2026-12-26
+            vanished += 1
+            continue
+        scanned_bytes += size
         rec = by_cli.get(cli)
         key = rec["key"] if rec else "cli:" + cli
         s = sessions.get(key)
@@ -503,6 +519,9 @@ def build(projects_dir, app_dir, days, now_ts, pricing, ecc_path=None):
             t["sub"] = label
             t["file"] = path
             s["turns"].append(t)
+
+    if vanished:
+        print(f"cost console: {vanished} transcript(s) disappeared during the scan and are not counted", file=sys.stderr)
 
     sessions = {k: s for k, s in sessions.items() if s["turns"]}
     daily = {}
