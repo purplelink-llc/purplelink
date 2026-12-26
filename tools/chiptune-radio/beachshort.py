@@ -5,7 +5,7 @@
 
 The picture is drawn on a 180x320 art grid and enlarged exactly 6x to 1080x1920. The effects of beachfx.py and snowfx.py are the same ones,
 pointed at that grid. It loops: the clip is half of the effects' 60 s cycle, so the waves, the lighthouse and the breathing come round
-exactly. The water, sparks and smoke of the first moments are faded in from the frames that follow the last one. The sound loops the way
+exactly, and the flame is made to repeat in 30 s. The water, sparks and smoke of the first moments are faded in from the frames that follow the last one. The sound loops the way
 longform.py's loops do. The keeper lays a stick on the fire at once and the cat flicks its ear and tail half way through.
 """
 from __future__ import annotations
@@ -66,8 +66,8 @@ _flame = fx.flame
 
 
 def flame(n: int, *where) -> tuple:
-    """The flame is never faded: two of them laid over each other show as a ghost, and a jump from one shape to another is just a flicker."""
-    return _flame(n % int(round(SECONDS * fx.FPS)), *where)
+    """A flame that repeats with the clip, so it is never faded (two shapes over each other show as a ghost) and never jumps."""
+    return _flame(n, *where, half=True)
 
 
 fx.flame = flame
