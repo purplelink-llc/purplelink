@@ -397,6 +397,7 @@
       if (sub && title.toLowerCase().indexOf(sub.toLowerCase()) === -1) title = title ? title + (/[:?!.]$/.test(title) ? " " : ": ") + sub : sub;
       return {
         type: kind,
+        crType: ty,   // Crossref's own work type, for the BibTeX entry type
         authors: authors,
         editors: (m.editor || []).map(function (a) { return { family: a.family || a.name || "", given: a.given || "", suffix: a.suffix || "" }; }),
         articleNumber: m.page ? "" : (m["article-number"] || ""),
@@ -498,7 +499,8 @@
         year: year,
         publisher: "",
         doi: doiEl ? clean(doiEl.textContent) : "",
-        url: "https://arxiv.org/abs/" + arxId
+        url: "https://arxiv.org/abs/" + arxId,
+        arxivId: arxId.replace(/v\d+$/, "")   // bare ID, for BibTeX's eprint
       };
     });
   }
