@@ -121,7 +121,7 @@ def rock_d(c: float, r: float) -> float:
 def build_rock(comp: dict) -> None:
     poly = comp["opening"]
     step = 4.0
-    cols, rows = np.arange(-36, 361, step), np.arange(-30, 175, step)
+    cols, rows = np.arange(-36, 361, step), np.arange(*comp.get("rock_rows", (-30, 175)), step)
     rng = random.Random(5)
     verts, faces, index = [], [], []
     for r in rows:
@@ -184,7 +184,7 @@ def build_ground(comp: dict) -> None:
     fc, fd = comp["fire"]
     fire = world(fc, ground_row(fd), fd)
     xs = np.concatenate([np.linspace(-60, -9, 30), np.linspace(-8, 8, 150), np.linspace(9, 60, 30)])
-    ys = np.concatenate([np.linspace(3, 14, 120), np.linspace(14.3, 40, 60), np.linspace(42, 200, 40)])
+    ys = np.concatenate([np.linspace(comp.get("ground_from", 3), 14, 120), np.linspace(14.3, 40, 60), np.linspace(42, 200, 40)])
     verts = []
     for y in ys:
         for x in xs:

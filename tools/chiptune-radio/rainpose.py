@@ -18,6 +18,20 @@ WHO = dict(breath=0, nel=(1.0, 27.0), nhand=(15.0, 42.0), ndy=-0.44, fel=(7.0, 3
 FOX = dict(breath=0, ear=0.0, lift=0.0, eyes=0, yawn=0.0)
 STEPPED = {"eyes", "breath"}                # taken from the last key, never interpolated
 
+# The vertical Short (rainshort.py, blender/rain_short.py): a tall window of the same art grid, columns left..left+cols and rows top..top+rows,
+# enlarged `scale` times to 1080x1920, and what has to move to fit it. fire: (column, metres); flame: (height, half width); fox: (column, metres,
+# facing). Rows above 0 are sky and rock the wide picture never shows.
+VERT = dict(cols=216, rows=384, scale=5, left=92, top=-101, fire=(136.0, 8.6), flame=(96.0, 39.0), fox=(132.0, 5.2, 1), lute_col=292.0,
+            opening=[(-20, 186), (-20, -6), (60, -34), (110, -52), (165, -40), (198, -6), (213, 68), (218, 108), (214, 186)],
+            lip=[(60, -33), (110, -51), (165, -39), (198, -5), (212, 68)],
+            trees=[(110, 20.0, 170)], rock_rows=(-130, 175),
+            ground_from=2.4)                            # metres: the tall frame sees ground nearer the camera than the wide one
+
+
+def vertical() -> None:
+    """Moves the lute in for the narrow frame. Called once by each of the two processes that make the Short; the wide picture never calls it."""
+    WHO["lute"] = (VERT["lute_col"],) + WHO["lute"][1:]
+
 _brim = dict(nel=(12.0, 46.0), nhand=(7.0, 64.0), ndy=-1.10)
 _up = dict(yaw=14.0, pitch=15.0, hat=14.0, eyes=1)
 _rest = dict(nel=(1.0, 27.0), nhand=(15.0, 42.0), ndy=-0.44)
