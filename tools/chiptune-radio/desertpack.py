@@ -119,6 +119,9 @@ def mesa(img: np.ndarray, comp: dict) -> None:
     img[low & ~np.roll(low, 1, 0)] = (102, 60, 84)
 
 
+GLASS_AREA = (150, 215, 102, 142)     # art pixels: x from, x to, y from, y to
+
+
 class Layers:
     def __init__(self, folder: Path, comp: dict):
         self.folder, self.comp = folder, comp
@@ -155,7 +158,10 @@ class Layers:
     def _glass(self, layer: np.ndarray) -> np.ndarray:
         """The pixels of a layer that are wholly glass or rim."""
         hit = [(np.abs(layer[..., :3] - c).max(-1) < 8.0) for c in self.glass_colours]
-        return (hit[0] | hit[1]) & (layer[..., 3] > 0.97)
+        out = np.zeros(layer.shape[:2], bool)
+        x0, x1, y0, y1 = GLASS_AREA                     # the hand's way from the knee to the mouth: sand elsewhere has the same colours
+        out[y0:y1, x0:x1] = ((hit[0] | hit[1]) & (layer[..., 3] > 0.97))[y0:y1, x0:x1]
+        return out
 
     def pose(self, group: str, p: dict) -> np.ndarray:
         """What this pose changes against the rest of the scene."""
