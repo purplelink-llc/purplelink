@@ -1,4 +1,4 @@
-// The free garden book: a PDF and the controller program streamed from the garden-files Blobs store, counted in
+// The free garden book: a PDF, an EPUB and the controller program streamed from the garden-files Blobs store, counted in
 // garden-stats. Netlify Blobs is stubbed.
 //
 // Run with: node --experimental-test-module-mocks --test netlify/tests/garden-download.test.mjs
@@ -29,6 +29,7 @@ const count = () => stores.get("garden-stats/downloads:the-self-running-garden.p
 beforeEach(() => {
   stores.clear();
   stores.set("garden-files/the-self-running-garden.pdf", "pdfbytes");
+  stores.set("garden-files/the-self-running-garden.epub", "epubbytes!");
   stores.set("garden-files/garden-brain.yaml", "esphome:");
   stores.set("garden-files/secret.txt", "nope");
 });
@@ -41,6 +42,16 @@ test("the book is a PDF attachment that search engines are told to skip", async 
   assert.equal(res.headers.get("x-robots-tag"), "noindex");
   assert.match(res.headers.get("content-disposition"), /^attachment; filename="the-self-running-garden\.pdf"$/);
   assert.equal(await res.text(), "pdfbytes");
+});
+
+test("the EPUB is an attachment with the EPUB type and its own count", async () => {
+  const res = await call("/garden/files/the-self-running-garden.epub");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("content-type"), "application/epub+zip");
+  assert.match(res.headers.get("content-disposition"), /filename="the-self-running-garden\.epub"$/);
+  assert.equal(await res.text(), "epubbytes!");
+  assert.equal(stores.get("garden-stats/downloads:the-self-running-garden.epub"), "1");
+  assert.equal(count(), undefined);
 });
 
 test("the rewrite's ?file= form serves the controller program", async () => {

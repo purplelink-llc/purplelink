@@ -3,9 +3,10 @@
  * The files live in the private `garden-files` Blobs store, not in site/, so the repo does not carry a 25 MB PDF.
  *
  *   GET|HEAD /garden/files/the-self-running-garden.pdf -> the book
+ *   GET|HEAD /garden/files/the-self-running-garden.epub -> the same book as an EPUB
  *   GET|HEAD /garden/files/garden-brain.yaml           -> the controller program printed in Chapter 9
  *
- * netlify.toml rewrites /garden/files/* here (status 200, force; ?file=<name>). Only those two names are served.
+ * netlify.toml rewrites /garden/files/* here (status 200, force; ?file=<name>). Only those three names are served.
  * Responses stream from Blobs, past the 6 MB buffered-response limit. Cached for five minutes, so a corrected PDF
  * reaches readers quickly.
  *
@@ -18,6 +19,7 @@ const FILE_STORE = "garden-files";
 const STATS_STORE = "garden-stats";
 const TYPES = {
   "the-self-running-garden.pdf": "application/pdf",
+  "the-self-running-garden.epub": "application/epub+zip",
   "garden-brain.yaml": "application/yaml; charset=utf-8",
 };
 const PREFIX = "/garden/files/";
