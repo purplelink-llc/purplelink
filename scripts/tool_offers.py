@@ -136,17 +136,17 @@ OFFERS = {
     "arxiv-latex-cleaner": (
         "moderntex",
         "This cleans a copy of the project you add here, one zip at a time.",
-        "ModernTex checks anonymization, page limits, required sections and submission packaging before you send a manuscript.",
+        "ModernTex checks anonymization, page limits, references, figures and submission packaging before you send a manuscript.",
     ),
     "camera-ready-checker": (
         "moderntex",
         "This checks the final PDF after it has been built.",
-        "ModernTex checks anonymization, page limits, required sections and submission packaging before you send a manuscript.",
+        "ModernTex checks anonymization, page limits, references, figures and submission packaging before you send a manuscript.",
     ),
     "submission-checklist": (
         "moderntex",
         "This checklist is yours to tick through by hand.",
-        "ModernTex checks anonymization, page limits, required sections and submission packaging automatically before you send a manuscript.",
+        "ModernTex checks anonymization, page limits, references, figures and submission packaging automatically before you send a manuscript.",
     ),
     "transcript-cleaner": (
         "tapefolio",
