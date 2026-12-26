@@ -37,13 +37,13 @@ COMPS = {
     "a": dict(
         fire=(186.0, 9.0), flame=(98.0, 39.0),
         opening=[(148, 186), (149, 128), (153, 92), (163, 66), (182, 48), (210, 37), (245, 31), (285, 34), (340, 26), (340, 186)],
-        who=(76.0, 8.2, 1), pose="recline", fox=(264.0, 8.0, -1), lute=(16.0, 8.1),
+        who=(76.0, 8.2, 1), pose="recline", lean=7.0, fox=(264.0, 8.0, -1), lute=(16.0, 8.1),
         trees=[(186, 17, 88), (214, 24, 66), (252, 15, 126), (276, 30, 52), (304, 13.5, 160), (234, 42, 36), (322, 20, 96), (166, 34, 44)],
     ),
     "b": dict(
         fire=(128.0, 8.6), flame=(108.0, 45.0),
         opening=[(-20, 186), (-20, 62), (12, 42), (48, 28), (96, 20), (142, 25), (176, 40), (194, 66), (201, 98), (200, 132), (202, 186)],
-        who=(252.0, 8.0, -1), pose="sit", fox=(50.0, 7.8, 1), lute=(307.0, 8.0),
+        who=(252.0, 8.0, -1), pose="sit", lean=20.0, fox=(50.0, 7.8, 1), lute=(307.0, 8.0),
         trees=[(10, 13.5, 160), (38, 22, 84), (66, 34, 46), (96, 46, 34), (150, 26, 62), (178, 16, 108), (24, 40, 40), (122, 52, 30)],
     ),
 }
@@ -54,8 +54,8 @@ SIZE = 1.16                                       # the musician and lute, so he
 
 def materials() -> None:
     M.update(
-        rock=mat("rock", (92, 82, 84), 0.95, mottle=0.34, scale=2.6),
-        rockdark=mat("rockdark", (58, 54, 62), 0.95, mottle=0.3, scale=3.5),
+        rock=mat("rock", (64, 74, 82), 0.95, mottle=0.34, scale=2.6),
+        rockdark=mat("rockdark", (40, 50, 62), 0.95, mottle=0.3, scale=3.5),
         moss=mat("moss", (58, 82, 50), 1.0, mottle=0.4, scale=14),
         earth=mat("earth", (70, 54, 42), 0.95, mottle=0.3, scale=3),
         pebble=mat("pebble", (96, 88, 82), 0.8, mottle=0.3, scale=20),
@@ -82,7 +82,6 @@ def materials() -> None:
         pack=mat("pack", (150, 98, 56), 0.9, mottle=0.1, scale=14, emit=(92, 54, 28), strength=0.12),
         strap=mat("strap", (66, 34, 24), 0.8),
         roll=mat("roll", (60, 92, 118), 0.9, mottle=0.14, scale=18),
-        blanket=mat("blanket", (54, 68, 96), 0.95, mottle=0.14, scale=22),
         fox=mat("fox", (208, 84, 30), 0.95, mottle=0.14, scale=28, emit=(120, 42, 10), strength=0.14),
         foxwhite=mat("foxwhite", (238, 232, 218), 0.95, emit=(130, 124, 112), strength=0.14),
         foxblack=mat("foxblack", (30, 18, 18), 0.95),
@@ -248,7 +247,8 @@ def build_musician(comp: dict) -> None:
         far = ((-17, 35), (3, 27), (23, 33))                                 # hand hanging over the raised knee
     pc, pr = ((-22, 17) if sit else (-37, 18))
     blob("pack", P(pc, pr, 0.30), R(16), R(11), R(19), M["pack"], g, sub=3, jitter=0.16, seed=3)
-    blob("flap", P(pc + 1, pr + 9, 0.12), R(13), R(9), R(7), M["pack"], g, sub=3, jitter=0.1, seed=8)
+    blob("flap", P(pc + 1, pr + 9, 0.12), R(14), R(9), R(7.5), M["strap"], g, sub=3, jitter=0.1, seed=8)
+    blob("pocket", P(pc - 13, pr - 6, 0.06), R(6), R(6), R(8), M["strap"], g, sub=3, jitter=0.12, seed=9)
     for k, x in enumerate((-7, 6)):                                       # straps and buckles, so it reads as a pack and not a boulder
         tube(f"strap{k}", [P(pc + x, pr + 15, 0.0), P(pc + x, pr + 6, -0.10), P(pc + x, pr - 4, -0.10), P(pc + x, pr - 15, 0.04)], [R(1.7)] * 4,
              M["strap"], g, sides=8)
@@ -302,7 +302,7 @@ def build_lute(comp: dict) -> None:
     P = lambda x, y, dy=0.0: world(col + s * x * SIZE, base - y * SIZE, d + dy)    # x: towards the pack's owner
     R = lambda n: px(n * SIZE, d)
     g = "who"
-    lean = math.radians(20)
+    lean = math.radians(comp["lean"])
     ax, ay = math.sin(lean), math.cos(lean)
     A = lambda u, side=0.0, dy=0.0: P(u * ax + side * ay, u * ay - side * ax, dy)   # u: up the lute's length
     tube("bowl", [A(1, 0, 0.02), A(6, 0, 0), A(13, 0), A(20, 0), A(26, 0), A(30, 0)], [R(4), R(10.5), R(13), R(11), R(6.5), R(3.2)], M["luterim"], g,
@@ -318,13 +318,12 @@ def build_lute(comp: dict) -> None:
 
 
 def build_fox(comp: dict) -> None:
-    """A fox curled on a folded blanket: big upright ears, white cheeks, black socks, a white-tipped brush wrapped round its nose side."""
+    """A fox curled asleep: big upright ears, white cheeks, black socks, a white-tipped brush wrapped round its nose side."""
     col, d, s = comp["fox"]
     g = "who"
     base = ground_row(d)
     P = lambda x, y, dy=0.0: world(col + s * x, base - y, d + dy)            # x: towards the fire
     R = lambda n: px(n, d)
-    tube("mat", [P(-27, 1.0, 0.1), P(0, 1.6, 0.05), P(26, 1.0, 0.0)], [R(3.4), R(3.8), R(3.2)], M["blanket"], g, sides=16, depth=3.0)
     blob("body", P(-6, 13), R(19), R(13), R(11.5), M["fox"], g, sub=4)
     blob("haunch", P(-16, 11.5, -0.10), R(11), R(11), R(10), M["fox"], g)
     hx, hy = 12.0, 15.0
@@ -342,8 +341,8 @@ def build_fox(comp: dict) -> None:
              [R(0.7)] * 3, M["foxblack"], g, sides=6)
     tube("muzzle", [P(hx + 1, hy - 2.2, -0.45), P(hx + 2.6, hy - 5.6, -0.66)], [R(4.0), R(2.0)], M["foxwhite"], g)
     blob("nose", P(hx + 2.9, hy - 5.6, -0.73), R(1.7), R(1.6), R(1.5), M["foxblack"], g, sub=2)
-    for k, x in enumerate((19.0, 26.0)):
-        blob(f"paw{k}", P(x, 4.6 - k * 0.4, -0.45 + k * 0.05), R(3.8), R(3.0), R(2.4), M["foxblack"], g, sub=2)
+    for k, x in enumerate((10.5, 16.5)):
+        blob(f"paw{k}", P(x, 4.2 - k * 0.5, -0.50 + k * 0.03), R(3.4), R(2.6), R(2.2), M["foxblack"], g, sub=2)
     tube("brush", [P(-24, 14, -0.10), P(-28, 7, -0.40), P(-23, 3.8, -0.70), P(-15, 3.8, -0.86), P(-8, 4.0, -0.90)], [R(3.6), R(6.0), R(6.6), R(6.2), R(5.6)],
          M["brush"], g, sides=18)
     tube("brushtip", [P(-10, 4.0, -0.91), P(-4, 4.2, -0.92), P(3, 5.0, -0.92)], [R(5.8), R(4.4), R(0.7)], M["foxwhite"], g, sides=18)
@@ -369,15 +368,15 @@ def lights(comp: dict) -> None:
 
     fc, fd = comp["fire"]
     fire = world(fc, ground_row(fd), fd)
-    light("fire", "POINT", fire + Vector((0, -0.05, 0.60)), (1.0, 0.42, 0.09), 225.0, 0.30)
-    light("fire_high", "POINT", fire + Vector((0, -0.30, 1.30)), (1.0, 0.50, 0.14), 110.0, 0.45)
-    light("fire_front", "POINT", fire + Vector((0.3 * comp["who"][2], -1.0, 0.8)), (1.0, 0.56, 0.22), 26.0, 0.35)
+    light("fire", "POINT", fire + Vector((0, -0.05, 0.60)), (1.0, 0.44, 0.11), 185.0, 0.30)
+    light("fire_high", "POINT", fire + Vector((0, -0.30, 1.30)), (1.0, 0.54, 0.18), 80.0, 0.45)
+    light("fire_front", "POINT", fire + Vector((0.3 * comp["who"][2], -1.0, 0.8)), (1.0, 0.60, 0.28), 16.0, 0.35)
     light("sky", "SUN", (0, 0, 20), (0.30, 0.66, 0.72), 0.75, rot=(math.radians(46), math.radians(34), 0))
     light("rim", "SUN", (0, 0, 20), (0.32, 0.80, 0.82), 1.1, rot=(math.radians(-55), math.radians(-30), 0))
     hc, hd, hs = comp["who"]
     xc, xd, xs = comp["fox"]
     people = list(coll("who").objects)
-    light("fill", "POINT", world(hc + hs * 46, ground_row(hd) - 62, hd - 1.4), (1.0, 0.68, 0.42), 58.0, 0.7, only=people)
+    light("fill", "POINT", world(hc + hs * 46, ground_row(hd) - 62, hd - 1.4), (1.0, 0.72, 0.50), 66.0, 0.9, only=people)
     light("fill_fox", "POINT", world(xc + xs * 24, ground_row(xd) - 40, xd - 1.2), (1.0, 0.70, 0.46), 12.0, 0.6, only=people)
     w = bpy.data.worlds.new("w")
     bpy.context.scene.world = w

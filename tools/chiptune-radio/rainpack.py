@@ -10,16 +10,19 @@ import argparse
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import bgloop
 import scenepack
 import snowfx as fx
 
-# Where each composition's flame stands (column, base row, height, half width) and its lip, as in blender/rain_musician.py's COMPS.
+# Where each composition's flame stands (column, base row, height, half width), its lip and the opening in the rock (rain shows nowhere
+# else), as in blender/rain_musician.py's COMPS.
 COMPS = {
-    "a": dict(fire=(186.0, 142.0, 98.0, 39.0), lip=[(153, 94), (163, 68), (182, 51), (210, 40), (245, 35), (285, 38), (320, 33)]),
-    "b": dict(fire=(128.0, 145.0, 108.0, 45.0), lip=[(0, 55), (12, 46), (48, 32), (96, 24), (142, 29), (176, 44), (192, 68), (197, 98)]),
+    "a": dict(fire=(186.0, 142.0, 98.0, 39.0),
+              opening=[(148, 186), (149, 128), (153, 92), (163, 66), (182, 48), (210, 37), (245, 31), (285, 34), (340, 26), (340, 186)], lip=[(153, 94), (163, 68), (182, 51), (210, 40), (245, 35), (285, 38), (320, 33)]),
+    "b": dict(fire=(128.0, 145.0, 108.0, 45.0),
+              opening=[(-20, 186), (-20, 62), (12, 42), (48, 28), (96, 20), (142, 25), (176, 40), (194, 66), (201, 98), (200, 132), (202, 186)], lip=[(0, 55), (12, 46), (48, 32), (96, 24), (142, 29), (176, 44), (192, 68), (197, 98)]),
 }
 SEEDS = [c for _, c in fx.FLAME_BANDS] + [(255, 176, 52), (168, 52, 28), (4, 14, 20), (10, 30, 38), (20, 52, 60), (38, 82, 88), (70, 120, 126),
                                           (150, 196, 200), (58, 30, 40), (120, 66, 44), (166, 104, 62), (116, 62, 140), (172, 96, 150),
@@ -108,7 +111,9 @@ def compose(folder: Path, comp: dict) -> np.ndarray:
     front, fa = display(load(folder, "front"))
     img = img * (1 - fa) + front * fa
     fx.embers(img, FRAME + 30, cx, base - 6)
-    rain(img, np.where(flame_a > 0.2, 0.0, near), comp["lip"])     # no rain across the flame
+    mask = Image.new("1", (320, 180))
+    ImageDraw.Draw(mask).polygon(comp["opening"], fill=1)
+    rain(img, np.where(np.array(mask) & (flame_a <= 0.2), near, 0.0), comp["lip"])     # not under the roof, not across the flame
     return np.clip(img, 0, 255)
 
 
