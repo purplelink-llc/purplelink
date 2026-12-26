@@ -1,6 +1,7 @@
 """The recorded ambience beds, with made-up recordings in a temporary folder (the real ones are not in the repository)."""
 import hashlib
 import json
+from pathlib import Path
 import wave
 
 import numpy as np
@@ -112,3 +113,16 @@ def test_a_spike_is_turned_down_where_it_is(tmp_path):
     lf.tame_spikes(pcm, [(0.5, 0.0)], -1.5)
     x = np.fromfile(pcm, "<i2").reshape(-1, 2)
     assert abs(int(x[22050, 0]) - 16000 * 10 ** (-1.5 / 20)) < 2 and x[0, 0] == 16000 and x[-1, 1] == 16000
+
+
+def test_recorded_theme_keeps_its_limiter_when_only_small_overshoots_remain(tmp_path, monkeypatch):
+    """A few tenths over -2 dBTP is normal crackle after AAC: it must not pull the whole file down, and only places near -1 are turned down."""
+    (tmp_path / "audio.json").write_text(json.dumps({"loudnorm": {"input_i": "-22"}, "limit_db": -2.5, "oversample_limiter": True}))
+    peaks, asked, limits = [-0.5, -1.4], [], []
+    monkeypatch.setattr(lf, "mux_cmd", lambda work, meas, length, part, **kw: (limits.append(kw["limit_db"]), ["true", str(part)])[1])
+    monkeypatch.setattr(lf.subprocess, "run", lambda cmd, **kw: Path(cmd[-1]).write_bytes(b""))
+    monkeypatch.setattr(lf, "true_peak", lambda path: peaks.pop(0))
+    monkeypatch.setattr(lf, "find_spikes", lambda path, ceiling: (asked.append(ceiling), [(1.0, -0.5)])[1])
+    monkeypatch.setattr(lf, "tame_spikes", lambda pcm, spikes, target: None)
+    lf.mux_stage(tmp_path, 10.0, tmp_path / "out.mp4")
+    assert asked == [-1.5] and limits == [-2.5, -2.5] and not peaks

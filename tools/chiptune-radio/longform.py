@@ -51,6 +51,7 @@ FADE_IN_AUDIO, FADE_OUT_AUDIO = 3.0, 8.0
 FADE_IN_VIDEO, FADE_OUT_VIDEO = 2.0, 5.0
 LOOP_XF = 4.0                  # seconds of equal-power crossfade that join the end of a loop to its start
 TARGET_LUFS, TARGET_TP, TARGET_LRA = -14.0, -2.0, 20.0     # a true-peak ceiling of -2 leaves room for the AAC encoder's overshoot, so the file stays under -1 dBTP
+LOCAL_TP = -1.0                # recorded themes: what the finished file must stay at or under; louder places are turned down where they are
 MUSIC_RMS = 0.13               # each track is levelled to this before mixing (the same level the 24/7 stream uses)
 PRE_RMS = 0.15                 # the pre-master's RMS: about -14 LUFS for this kind of music, so the loudness pass only trims a little
 MAX_BPM_STEP = 8
@@ -562,16 +563,17 @@ def mux_stage(work: Path, seconds: float, out: Path) -> None:
                 break
             # sharp transients (fire crackle) can overshoot the limiter after AAC: measure the loop, pull the limiter down by the excess
             tp = true_peak(part)
-            if tp is None or tp <= TARGET_TP + (0.0 if checked else 0.8):
+            ceiling = LOCAL_TP if local else TARGET_TP                 # crackle always overshoots -2 by a few tenths after AAC, in hundreds of places
+            if tp is None or tp <= ceiling + (0.0 if checked else 0.8):
                 break
             if local and attempt < 6:
-                spikes = find_spikes(part, TARGET_TP - 0.2)
+                spikes = find_spikes(part, ceiling - 0.5)
                 if 0 < len(spikes) <= 200:
                     log(f"true peak {tp:+.1f} dBTP; turned down locally at {len(spikes)} place(s): "
                         + ", ".join(f"{t:.2f}s {v:+.1f}" for t, v in spikes[:20]))
                     tame_spikes(work / "audio.pcm", spikes, TARGET_TP - 0.5)
                     continue
-            limit_db -= tp - TARGET_TP
+            limit_db -= tp - ceiling
             log(f"true peak {tp:+.1f} dBTP; limiter lowered to {limit_db:.1f} dB")
         part.replace(dest)
 
