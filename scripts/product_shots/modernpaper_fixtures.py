@@ -5,12 +5,13 @@
 
 Writes:
   paper.pdf          a three-page, two-column research paper (made up: authors, data and findings) with an outline
-  paper-marked.pdf   the same paper with highlights and margin notes in section 2, authored "Reviewer 2"
+  paper-marked.pdf   the same paper with four highlights, three of them with a comment, by "Dana"
   interview.pdf      one page of interview notes with made-up names, emails and phone numbers, for redaction
+  Reading list/      five one-page invented papers, for the folder search
   draft.docx         a short Word draft, to show a .docx opening as a PDF
 
 Every person, place, email and number in these files is invented. Metadata is set explicitly, so the files carry no
-Mac user name. Needs reportlab, pypdf and matplotlib. The .docx is written by hand, so python-docx is not needed.
+Mac user name. Needs reportlab, pypdf, pymupdf and matplotlib. The .docx is written by hand, so python-docx is not needed.
 """
 import io
 import os
@@ -29,7 +30,7 @@ from reportlab.lib.pagesizes import letter  # noqa: E402
 from reportlab.lib.styles import ParagraphStyle  # noqa: E402
 from reportlab.lib.units import inch  # noqa: E402
 from reportlab.platypus import (BaseDocTemplate, Frame, FrameBreak, Image, NextPageTemplate, PageTemplate,  # noqa: E402
-                                Paragraph, Spacer, Table, TableStyle)
+                                Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle)
 
 TITLE = "Reading Time and Annotation Density in Graduate Seminars"
 AUTHORS = "Mara Quillfeather and Tobin Ashgrove"
@@ -72,15 +73,14 @@ SECTIONS = [
         "later, beyond what grades and paper length already explain?",
     ]),
     ("2  Related Work", [
-        ("Work on active reading distinguishes marking that selects text from marking that transforms it. "
-         "Highlighting and underlining select. Margin notes, questions and summaries transform, because the "
-         "reader has to put the idea into new words. Laboratory studies consistently favor transforming "
-         "strategies, though effect sizes vary with the material and the delay before testing.", (0, 2),
-         "Select vs. transform: use this framing in the intro of my chapter."),
-        ("Screen reading adds its own complications. Readers scroll rather than turn pages, lose the spatial "
+        "Work on active reading distinguishes marking that selects text from marking that transforms it. "
+        "Highlighting and underlining select. Margin notes, questions and summaries transform, because the "
+        "reader has to put the idea into new words. Laboratory studies consistently favor transforming "
+        "strategies, though effect sizes vary with the material and the delay before testing.",
+        "Screen reading adds its own complications. Readers scroll rather than turn pages, lose the spatial "
         "memory of where a passage sat, and tend to skim more. Reading software has responded with features "
         "such as search, outlines and read-aloud, but their effect on comprehension is rarely measured outside "
-        "short laboratory sessions.", (1, 2), "Find the screen-reading study they cite. Brightwater 2021?"),
+        "short laboratory sessions.",
     ]),
     ("3  Method", []),
     ("3.1  Participants and setting", [
@@ -157,25 +157,16 @@ SECTIONS = [
 ]
 
 
-MARKS = []   # (page index, x0, y0, x1, y1, note or None), filled while the paper is drawn
-
-
-class MarkPara(Paragraph):
-    """A paragraph that records where some of its lines land, so a highlight can be laid over them later."""
-
-    def __init__(self, text, style, lines=(0, 1), note=None):
-        super().__init__(text, style)
-        self.mark_lines, self.mark_note = lines, note
-
-    def drawOn(self, canv, x, y, _sW=0):
-        super().drawOn(canv, x, y, _sW)
-        ax, ay = canv.absolutePosition(x, y)
-        top, lead = ay + self.height, self.style.leading
-        a, b = self.mark_lines
-        for i in range(a, b + 1):
-            y1 = top - i * lead - 1.5
-            MARKS.append((canv.getPageNumber() - 1, ax - 1, y1 - lead + 0.5, ax + self.width + 1, y1,
-                          self.mark_note if i == a else None))
+YELLOW, GREEN = (1, 0.86, 0.3), (0.55, 0.88, 0.5)
+# (page index, the exact words marked, colour, comment or "")
+MARKS = [
+    (0, "Margin notes, questions and summaries transform, because the reader has to put the idea into new words.",
+     YELLOW, "Select vs. transform: use this framing in the intro of my chapter."),
+    (0, "lose the spatial memory of where a passage sat", GREEN, "Find the screen-reading study they cite."),
+    (0, "Inter-rater agreement on a 10 percent sample was high (weighted kappa 0.86).", YELLOW, ""),
+    (1, "Only 23 percent of students averaged one note per page or more across the semester.",
+     YELLOW, "Good number for the motivation slide."),
+]
 
 
 def figure_png():
@@ -251,7 +242,7 @@ def build_paper(path):
     for head, paras in SECTIONS:
         story.append(Paragraph(head, h2 if head[1] == "." or head[:3].count(".") else h1))
         for p in paras:
-            story.append(MarkPara(p[0], body, p[1], p[2]) if isinstance(p, tuple) else Paragraph(p, body))
+            story.append(Paragraph(p, body))
         if head.startswith("4.1"):
             story.append(Image(hist_png(), width=colw, height=colw * 2.0 / 3.3))
             story.append(Paragraph("<b>Figure 2.</b> Active reading time per paper, all 4,912 sessions "
@@ -307,42 +298,23 @@ def build_paper(path):
     doc.build(story)
 
 
-def _q(x0, y0, x1, y1):
-    return [x0, y1, x1, y1, x0, y0, x1, y0]
-
-
 def add_marks(src, dst):
-    """Highlights and margin notes where MarkPara recorded them, authored "Reviewer 2" (never the Mac's user)."""
-    w = PdfWriter(clone_from=PdfReader(src))
-    yellow = ArrayObject([FloatObject(1), FloatObject(0.86), FloatObject(0.3)])
-    count = 0
-    for pi, x0, y0, x1, y1, note in MARKS:
-        page = w.pages[pi]
-        annots = page.get("/Annots") or ArrayObject()
-        d = DictionaryObject({
-            NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Highlight"),
-            NameObject("/Rect"): ArrayObject([FloatObject(v) for v in (x0, y0, x1, y1)]),
-            NameObject("/QuadPoints"): ArrayObject([FloatObject(v) for v in _q(x0, y0, x1, y1)]),
-            NameObject("/C"): yellow, NameObject("/CA"): FloatObject(0.5),
-            NameObject("/T"): TextStringObject("Reviewer 2"), NameObject("/F"): NumberObject(4)})
-        annots.append(w._add_object(d))
-        count += 1
-        if note:
-            nx = x1 + 4 if x1 < letter[0] / 2 + 20 else x0 - 22
-            n = DictionaryObject({
-                NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Text"),
-                NameObject("/Rect"): ArrayObject([FloatObject(v) for v in (nx, y1 - 16, nx + 16, y1)]),
-                NameObject("/Contents"): TextStringObject(note), NameObject("/T"): TextStringObject("Reviewer 2"),
-                NameObject("/Name"): NameObject("/Comment"), NameObject("/F"): NumberObject(4),
-                NameObject("/C"): ArrayObject([FloatObject(1), FloatObject(0.8), FloatObject(0.2)])})
-            annots.append(w._add_object(n))
-            count += 1
-        page[NameObject("/Annots")] = annots
-    w.add_metadata({"/Title": TITLE, "/Author": AUTHORS, "/Creator": "Purplelink sample document",
-                    "/Producer": "Purplelink sample document"})
-    with open(dst, "wb") as f:
-        w.write(f)
-    return count
+    """One highlight per passage in MARKS with its comment, as the app makes them, by "Dana" (never the Mac's user)."""
+    import pymupdf
+    doc = pymupdf.open(src)
+    for pi, words, colour, comment in MARKS:
+        page = doc[pi]   # kept: an annotation is lost with its page object
+        quads = page.search_for(words, quads=True)
+        if not quads:
+            raise SystemExit(f"words to mark not found on page {pi + 1}: {words}")
+        a = page.add_highlight_annot(quads)
+        a.set_colors(stroke=colour)
+        a.set_info(content=comment, title="Dana")
+        a.update(opacity=0.5)
+    doc.set_metadata({"title": TITLE, "author": AUTHORS, "creator": "Purplelink sample document",
+                      "producer": "Purplelink sample document"})
+    doc.save(dst)
+    return len(MARKS)
 
 
 def build_interview(path):
@@ -449,6 +421,34 @@ def build_docx(path):
         z.writestr("docProps/core.xml", core)
 
 
+LIBRARY = {
+    "Ashgrove 2023 Margin notes and recall": [
+        "We asked 64 readers to write margin notes on one article and to read a second without a pen.",
+        "Margin notes were longer in the first pages of the article and rarer near the end.",
+        "Readers who reviewed their margin notes the next day recalled more of the argument."],
+    "Brightwater 2021 Reading on screens": [
+        "Screen readers lost their place more often than paper readers when a paper ran past twenty pages.",
+        "Participants wrote fewer margin notes on a screen, even with a stylus."],
+    "Fennimore 2020 What highlighting is for": [
+        "Most highlights were never looked at again. Few readers added margin notes beside them.",
+        "We treat highlighting as a way to stay awake, and test that claim."],
+    "Okonjo 2024 Seminar preparation": [
+        "Students prepared for seminar in the two hours before it, whatever the length of the reading."],
+    "Quillfeather 2022 Annotation in teams": [
+        "Shared margin notes changed what a lab discussed, and mostly for the better."],
+}
+
+
+def build_library(folder):
+    os.makedirs(folder, exist_ok=True)
+    for name, paras in LIBRARY.items():
+        author, year, title = name.split(" ", 2)
+        doc = SimpleDocTemplate(os.path.join(folder, name + ".pdf"), pagesize=letter, title=title, author=author,
+                                creator="Purplelink sample document", producer="Purplelink sample document")
+        doc.build([Paragraph(title, title_s), Paragraph(f"{author}, {year}", auth_s), Spacer(1, 18)]
+                  + [Paragraph(p, body) for p in paras])
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -456,6 +456,7 @@ def main():
     build_paper(paper)
     n = add_marks(paper, os.path.join(out, "paper-marked.pdf"))
     build_interview(os.path.join(out, "interview.pdf"))
+    build_library(os.path.join(out, "Reading list"))
     build_docx(os.path.join(out, "draft.docx"))
     print("wrote", out, "pages", len(PdfReader(paper).pages), "marks", n)
 
