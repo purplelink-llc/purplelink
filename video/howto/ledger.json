@@ -2273,5 +2273,37 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-rotate-only-landscape-pages",
+  "app": "modernpaper",
+  "date": "2026-12-26",
+  "title": "Rotate only the landscape pages in a PDF on Mac (Preview, free)",
+  "long_id": "wsbvGMfbmQc",
+  "short_id": "CAGLcdK71yM",
+  "link_arm": "A",
+  "link_utm_content": "howto-rotate-only-landscape-pages",
+  "short_utm_content": "howto-rotate-only-landscape-pages-short",
+  "affiliate": null,
+  "sources": [
+   "https://community.adobe.com/questions-9/mixed-page-orientation-1236608",
+   "https://blogs.mtu.edu/gradschool/2010/07/21/how-to-rotate-landscape-pages-in-a-pdf-file/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "wsbvGMfbmQc",
+    "caption_id": "AUieDaZaokvCb9FqBL8r9pXV6ri7kZWVhPh8D-ea1Fng43VMkdvM5bu-"
+   },
+   "short": {
+    "video_id": "CAGLcdK71yM",
+    "caption_id": "AUieDaYnOpGDpwW_NF3CDD53Vh3qIJlWZeAMgLVBBTjJskA4JbKiT34C"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-rotate-only-landscape-pages-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]
