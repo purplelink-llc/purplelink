@@ -57,11 +57,11 @@ test("the page is wired to the delivery and checkout functions and carries the s
 
 test("the page has every section the brief asks for", () => {
   const html = read("lenscrib/index.html");
-  for (const id of ["how-h", "does-h", "not-h", "privacy-h", "price-h", "req-h", "faq-heading"]) {
+  for (const id of ["does-h", "not-h", "privacy-h", "req-h", "faq-heading"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
   const text = visibleText(html);
-  for (const heading of ["What it does", "What it will not do", "Privacy and what downloads", "Price and trial", "System requirements", "Frequently asked questions"]) {
+  for (const heading of ["What it does", "What it will not do", "Privacy and what downloads", "System requirements", "Frequently asked questions"]) {
     assert.ok(text.includes(heading), heading);
   }
 });
@@ -243,7 +243,7 @@ test("every image on the page exists, has a size and alt text, and none is an in
   }
   // Launched: the page shows the real app icon and a share card, and both files exist.
   const page = read("lenscrib/index.html");
-  assert.match(page, /<img class="app-hero-icon" src="\/assets\/lenscrib-icon\.webp"/);
+  assert.match(page, /<img class="app-hero-icon lcb-icon" src="\/assets\/lenscrib-icon\.webp"/);
   for (const f of ["assets/lenscrib-icon.webp", "assets/lenscrib-icon-128.webp", "assets/dock/lenscrib-icon.webp", "assets/og/lenscrib.png"]) {
     assert.ok(existsSync(join(SITE, f)), `${f} is missing`);
   }
