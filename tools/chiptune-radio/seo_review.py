@@ -93,8 +93,9 @@ def _num(v) -> float:
 # pairings that do not fit what the picture shows: no rain or thunder over falling snow or a clear starry beach, no indoor fireplace for the
 # beach, and no airplane or fan under an open sky
 UNFIT = {("traveler", "rain"), ("traveler", "thunderstorm"), ("keeper", "rain"), ("keeper", "thunderstorm"), ("keeper", "fireplace"),
-         ("keeper", "fan"), ("keeper", "airplane")}
-UNFIT |= {(t, s) for t in ("traveler", "keeper") if themes.get(t).recorded for s in sounds.NAMES if s != "chiptune"}   # real recordings, own music only
+         ("keeper", "fan"), ("keeper", "airplane"),
+         ("rain", "rain"), ("rain", "thunderstorm"), ("rain", "ocean"), ("rain", "fan"), ("rain", "airplane")}
+UNFIT |= {(t, s) for t in ("traveler", "keeper", "rain") if themes.get(t).recorded for s in sounds.NAMES if s != "chiptune"}   # real recordings, own music only
 
 
 def parse_slug(slug: str) -> tuple[str | None, str, float]:
