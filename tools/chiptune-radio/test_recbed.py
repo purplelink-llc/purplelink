@@ -84,7 +84,8 @@ def test_the_shuffle_is_the_same_in_any_block_size_and_the_crossfades_hold_the_l
     assert not np.array_equal(whole, _track(seed=4).block(0, 90 * SR))
 
 
-def test_the_keeper_mix_puts_the_music_under_the_recordings_and_limits_the_peaks(recordings, tmp_path):
+def test_the_keeper_mix_puts_the_music_under_the_recordings_and_limits_the_peaks(recordings, tmp_path, monkeypatch):
+    monkeypatch.setattr(lf.ambience, "Bed", lambda *a, **k: pytest.fail("a synthesised bed was built over the recordings"))
     th = themes.get("keeper")(seed=4, seconds=20.0, options={"bg": "code"})
     work = tmp_path / "work"
     work.mkdir()

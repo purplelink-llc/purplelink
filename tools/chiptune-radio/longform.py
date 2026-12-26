@@ -204,7 +204,7 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
     recorded = {}
     if theme.recorded and bed_on:
         recorded = mix_recorded(theme, mm, work, music, step)
-    if bed_on and level > 0:
+    if bed_on and level > 0 and not theme.recorded:
         bed = ambience.Bed(layers, seconds, seed=theme.seed, events=theme.audio_events(), rain=theme.rain_spans() if "rain" not in sp.drop else [])
         for i in range(0, n, step):
             j = min(n, i + step)
