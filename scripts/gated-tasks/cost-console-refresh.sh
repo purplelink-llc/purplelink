@@ -1,5 +1,5 @@
 #!/bin/bash
-# Nightly cost console build (04:42). Shell rebuilds the data and page; the desktop task cost-console-refresh (04:55)
+# Nightly cost console build (05:25; was 04:42 until 2026-12-26, inside the 04:40 transcript archive run). Shell rebuilds the data and page; the desktop task cost-console-refresh (04:55)
 # publishes it, because headless claude -p has no Artifact tool (the old Haiku publish step here reported
 # "Not published" on 2026-11-07). Failure notification only.
 set -u

@@ -9,7 +9,7 @@ dollar cap) only for the step that needs a model. Added 2026-11-04 (token-effici
 | `com.purplelink.p1-coding-gate` | every 4 h at :17 | `p1-blind-coding` | none unless `p1_coding_prep.py` says BATCH READY; then Sonnet, same prompt |
 | `com.purplelink.dashboard-live-gate` | 05:40, 11:40, 15:40, 19:40 | (watchdog for `dashboard-live-publish`) | none; notifies when a staged build missed its slot or nothing published for 30 h |
 | `com.purplelink.dashboard-refresh` | 04:33 | `refresh-purplelink-dashboard` | Haiku (Gmail counts), Sonnet (2b drafts); export, build and staging are shell |
-| `com.purplelink.cost-console-refresh` | 04:42 | (builds for `cost-console-refresh`) | none; parse and build are shell |
+| `com.purplelink.cost-console-refresh` | 05:25 | (builds for `cost-console-refresh`) | none; parse and build are shell |
 
 - Installed copies live in `~/.purplelink/bin/` (plists in `~/Library/LaunchAgents/`); this folder is the source.
 - Logs: `~/Library/Logs/purplelink-<job>.log`. A failure shows one banner notification; success is silent.
@@ -35,8 +35,9 @@ console went stale while the jobs logged "done". Publishing is back in two deskt
   `data/s/` (long dated series one file per month), listed in `data/index.json`; `all.json` is gone. `prep` prints a
   plan against `published-files.json` (what was last published): data batches of at most 200 KB, each read in full
   and published by one Sonnet reader, then a final batch with the page code, which switches the page over.
-- `cost-console-refresh` (04:55) publishes `~/.purplelink/cost-console/index.html` built at 04:42 and writes
-  `published-at`; the 04:42 job notifies when that is more than 30 hours old.
+- `cost-console-refresh` (04:55, disabled, last published 2026-11-17) published `~/.purplelink/cost-console/index.html` built at 05:25 and wrote
+  `published-at`; the 05:25 job notifies when that is more than 30 hours old.
+  It ran at 04:42 until 2026-12-26, while the 04:40 transcript archive was still moving files out from under it.
 - `dashboard-live-gate.sh` is now a watchdog (`dashboard_stage.py watchdog`), one notification per problem per day.
 - `run_claude` refuses an empty prompt: under launchd stdin is `/dev/null`, so a call without `< prompt-file` used to
   run with nothing (the 2b drafts step until 2026-11-07).
