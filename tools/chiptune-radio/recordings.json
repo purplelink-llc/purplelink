@@ -100,6 +100,9 @@
     ]
    ],
    "source": "https://freesound.org/s/736845/ (CC0; the first three minutes are much quieter)"
+  },
+    "desert-crickets": {"file": "previews/651241.mp3", "sha256": "9f60cc37b82c27c0306231c9de4f1d76107c056b83860e9ed20b0545339d63a5", "highpass": 3000, "regions": [[2, 119]], "source": "https://freesound.org/s/651241/ (CC0; public HQ preview)"},
+    "desert-wind": {"file": "originals/165526__felixblume__wind-singing-in-the-mountain-some-night-cricket-in-background.wav", "sha256": "db51fc815465c19cceba2a2e37ed03874f1baeb945ffb3680c5d56074b107a45", "highpass": 60, "regions": [[3, 228]], "source": "https://freesound.org/s/165526/ (CC0)"},
+    "night-crickets": {"file": "originals/522299__defelozedd94__crickets-at-night-raw-sound.wav", "sha256": "949e183e5fd3a03ef590633e7a349c35c401c30bbc9fe41258cb86aa41679295", "highpass": 2500, "regions": [[3, 220]], "source": "https://freesound.org/s/522299/ (CC0)"}
   }
- }
 }

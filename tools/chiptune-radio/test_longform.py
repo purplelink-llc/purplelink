@@ -19,8 +19,8 @@ import scenepack
 import seo_review
 import themes
 
-ALL = ["campfire", "halloween", "study", "winter", "racer", "traveler", "keeper", "rain"]
-EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "tilt", "bats", "ghost", "boost", "rival", "sip", "look", "flick", "ship", "ear", "wake", "strum"}
+ALL = ["campfire", "halloween", "study", "winter", "racer", "traveler", "keeper", "rain", "desert"]
+EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "tilt", "bats", "ghost", "boost", "rival", "sip", "look", "flick", "ship", "ear", "wake", "strum", "gaze", "chew"}
 
 
 def test_every_theme_is_registered_by_a_small_file():
