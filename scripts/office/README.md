@@ -357,7 +357,8 @@ Ben's rules of 2026-12-12. Work comes from four places; only the first ignores t
      (read from the app's `scheduled-tasks.json`);
    - a new post on the itch pages listed in the private config (only the post id and address go into the task;
      comment text is untrusted and never reaches a worker's prompt).
-4. **Self-start**: when a desk is free under the cap and nothing is waiting, one idle role with an empty backlog may
+4. **Self-start**: when a desk is free under the cap and no message waits for a worker that can run (one waiting for a
+   held worker does not count), one idle role with an empty backlog may
    pick its own task inside its brief (at most every 6 h per role, 10 min apart overall). Ideas outside the role end as
    `PROPOSE: title :: brief` lines and wait in the **Proposed** tray until Ben approves them on the page. Off switch:
    `touch ~/.purplelink/office/NO_SELF_START`, or `self_start: off` in a role file.

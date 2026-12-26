@@ -927,6 +927,18 @@ class AutopilotWorkerTests(Base):
         finally:
             os.environ.pop("FAKE_SELF_REPLY")
 
+    def test_a_message_to_a_held_worker_does_not_stop_every_self_start(self):
+        o = self.o
+        o.cfg.update(self_start=True, self_start_gap_min=0)
+        gate_open(o)
+        o.workers["beta"].inbox.append("what are you on hold for?")    # sent to a held worker: it cannot be delivered
+        o.workers["beta"].held = True
+        os.environ["FAKE_SELF_REPLY"] = "NOTHING TO DO"
+        self.addCleanup(os.environ.pop, "FAKE_SELF_REPLY", None)
+        o.schedule()
+        self.assertTrue(wait(lambda: any(w.runs for w in o.workers.values())))
+        self.assertEqual((o.workers["beta"].runs, len(o.workers["beta"].inbox)), (0, 1))
+
     def test_self_start_nothing_to_do_and_switch(self):
         os.environ["FAKE_SELF_REPLY"] = "NOTHING TO DO"
         try:

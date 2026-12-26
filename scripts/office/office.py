@@ -2941,7 +2941,7 @@ class Office:
             if self.running_count() + self._reserved() < CAP and gate["open"] and self.cfg["self_start"] \
                     and not (self.home / "NO_SELF_START").exists() \
                     and now() - self.self_any >= self.cfg["self_start_gap_min"] * 60 \
-                    and not any(w.inbox for w in self.workers.values()) \
+                    and not any(w.inbox and not w.held for w in self.workers.values()) \
                     and self._self_start_room():
                 every = self.cfg["self_start_every_h"] * 3600
                 idle = sorted((w for w in self.workers.values() if self._free(w) and w.role["self_start"]
