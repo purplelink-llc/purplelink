@@ -1,0 +1,81 @@
+{
+ "_note": "Real recordings used as ambience beds. The files are not in this repository: put them in one folder and set HEARTHSIDE_RECORDINGS to it. To swap a file, change its name and sha256 here and recheck the regions (seconds kept, with bumps, animal calls and the like left out).",
+ "recordings": {
+  "fire-close": {
+   "file": "previews/ben-fire.wav",
+   "sha256": "bc468c1b5c0b622f8ba74e40b1e800df8664d7c18c189155caa1413e75585c44",
+   "highpass": 45,
+   "regions": [
+    [
+     15.0,
+     53.5
+    ],
+    [
+     62.0,
+     82.4
+    ]
+   ],
+   "source": "our own recording, 2026-12-21"
+  },
+  "campfire": {
+   "file": "originals/729396__heckfricker__campfire-02.wav",
+   "sha256": "b5d8d930092e1255bcdffd6fd82da552181364c61785d4c5eaf2032dc9740135",
+   "highpass": 45,
+   "regions": [
+    [
+     1.0,
+     267.0
+    ]
+   ],
+   "source": "https://freesound.org/s/729396/ (CC0)"
+  },
+  "waves-close": {
+   "file": "originals/185225__deleted_user_3277771__gentle-sea-wash.wav",
+   "sha256": "6f00bf2331bb8a5a3a72d42aa3635b2c5d16de01083c286438e269bc8f742238",
+   "highpass": 45,
+   "regions": [
+    [
+     1.0,
+     165.0
+    ],
+    [
+     172.5,
+     293.0
+    ]
+   ],
+   "source": "https://freesound.org/s/185225/ (CC0)"
+  },
+  "waves-far": {
+   "file": "originals/470647__ralphwhitehead__waves-on-the-beach.wav",
+   "sha256": "c7a9e6165c98a5689ebba6eea447cf0d08457bf4a88d628c7560b31a93d0427e",
+   "highpass": 45,
+   "regions": [
+    [
+     1.0,
+     937.0
+    ]
+   ],
+   "source": "https://freesound.org/s/470647/ (CC0)"
+  },
+  "wind-winter": {
+   "file": "originals/457534-stereo-mix.wav",
+   "sha256": "85595e9b6003bce496affa5e301271708819f13a97b1e01fdb457b2b00c6ae93",
+   "highpass": 70,
+   "regions": [
+    [
+     20,
+     141
+    ],
+    [
+     170,
+     273
+    ],
+    [
+     280,
+     406
+    ]
+   ],
+   "source": "https://freesound.org/s/457534/ (Jonas_Jocys, CC0 1.0; channels 1 and 2)"
+  }
+ }
+}

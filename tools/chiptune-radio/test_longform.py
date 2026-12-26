@@ -8,6 +8,7 @@ import pytest
 from PIL import Image
 
 import ambience
+import beachpack
 import bgloop
 import chiptune as c
 import longform as lf
@@ -17,8 +18,8 @@ import scenepack
 import seo_review
 import themes
 
-ALL = ["campfire", "halloween", "study", "winter", "racer", "traveler"]
-EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "tilt", "bats", "ghost", "boost", "rival"}
+ALL = ["campfire", "halloween", "study", "winter", "racer", "traveler", "keeper"]
+EVENT_KINDS = {"owl", "settle", "gust", "sleigh", "star", "tilt", "bats", "ghost", "boost", "rival", "sip", "look", "flick", "ship"}
 
 
 def test_every_theme_is_registered_by_a_small_file():
@@ -113,7 +114,7 @@ def test_mode_weights_do_not_change_the_default_plan():
 
 def test_ambience_has_no_seam_between_blocks_and_is_repeatable():
     ev = [(3.0, "owl", 6.0), (9.0, "settle", 2.0)]
-    layers = {"fire": 1, "crackle": 1, "wind": 1, "hollow_wind": 1, "muffled_wind": 1, "crickets": 1, "rain": 1}
+    layers = {"fire": 1, "crackle": 1, "wind": 1, "hollow_wind": 1, "muffled_wind": 1, "crickets": 1, "rain": 1, "surf": 1}
     a = ambience.Bed(layers, 40, seed=4, events=ev, rain=[(2, 30)])
     x = np.concatenate([a.block(44100 * 7), a.block(44100 * 7)], axis=1)
     b = ambience.Bed(layers, 40, seed=4, events=ev, rain=[(2, 30)])
@@ -348,7 +349,7 @@ SOUNDS_FOR_META = [n for n in sounds.NAMES if n != "chiptune"]
 HEALTH = re.compile(r"\b(improve|improves|cure|cures|anxiety|adhd|insomnia|treat|treats|relieve|relieves|therapy|therapeutic|heal|heals|reduce stress|focus better|fall asleep faster|brain)\b", re.I)
 
 
-@pytest.mark.parametrize("theme", ALL)
+@pytest.mark.parametrize("theme", [n for n in ALL if not themes.get(n).recorded])   # recorded themes have no other sounds
 @pytest.mark.parametrize("sound", SOUNDS_FOR_META)
 def test_sound_metadata_is_plain_short_where_it_counts_and_makes_no_health_claims(theme, sound):
     m = pub.build_metadata(theme, 36000, f"{theme}-{sound}-10h", sounds.spec(sound).musical, False, 1, [], 20, sound=sound, dark=300)
@@ -463,7 +464,8 @@ def test_seo_review_keeps_rain_and_thunder_off_the_snow_scene():
     assert seo_review.parse_slug("snowy-traveler-3h") == ("traveler", "chiptune", 3.0)
     cells = {(c["theme"], c["sound"]) for c in seo_review.next_videos([], None, 300.0, top=1000)["next"]}
     assert not {("traveler", "rain"), ("traveler", "thunderstorm")} & cells
-    assert ("campfire", "rain") in cells and ("traveler", "wind") in cells
+    assert ("campfire", "rain") in cells and ("traveler", "chiptune") in cells
+    assert not [c for c in cells if c[0] == "traveler" and c[1] != "chiptune"]          # it plays real recordings
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3, 40, 500])
@@ -486,6 +488,10 @@ def test_traveler_actions_are_occasional_and_irregular(seed):
 def test_traveler_description_is_the_approved_one():
     m = pub.build_metadata("traveler", 10800, "snowy-traveler-3h", True, False, 4)
     assert "built in Blender" in m["description"] and "draws the picture" not in m["description"]
+    low = m["description"].lower()
+    assert "the fire and wind are real recordings" in low and "a program composes every track" in low
+    assert "synthesises the fire" not in low and "nothing in this video is" not in low
+    assert "fire and wind are real recordings" in m["altered_or_synthetic_content"]["reasoning"]
     assert m["title"] == "Rest Here, Traveler | Snowy Campfire with Soft Chiptune Music, 3 Hours"
     text = m["description"] + " ".join(m["tags"])
     assert "rain" not in re.findall(r"[a-z]+", text.lower()) and "no music" not in text.lower()
@@ -508,11 +514,95 @@ def test_traveler_actions_play_over_the_resting_loop(monkeypatch):
 
 
 def test_traveler_sound_overrides_leave_the_other_themes_alone():
-    assert themes.loudness_target("traveler", "chiptune") == -18.0
+    assert themes.loudness_target("traveler", "chiptune") == -20.0
     assert themes.loudness_target("traveler", "brown") == sounds.target_lufs("brown")
     assert themes.loudness_target("campfire", "chiptune") == -14.0
     th = themes.get("traveler")(seed=4, seconds=600)
     assert th.fade_in <= 2.0 and "studio" not in th.music["sound"]
+    assert not th.bed and [r.recording for r in th.recorded] == ["fire-close", "campfire", "wind-winter"]
     assert [e[0] for e in th.audio_events()][0] == 38.53                     # the log settles when the stick lands, in the opening minute
     base = themes.get("campfire")
     assert (base.music_level, base.lufs, base.fade_in) == (1.0, None, None)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 40, 500])
+def test_keeper_actions_are_occasional_and_irregular(seed):
+    th = themes.get("keeper")(seed=seed, seconds=10800, options={"bg": "code"})
+    at = {k: [s / th.fps for s, kind in th.actions if kind == k] for k in ("feed", "look", "sip", "flick")}
+    gaps = {k: [b - a for a, b in zip(v, v[1:])] for k, v in at.items()}
+    assert (at["sip"][0], at["flick"][0], at["feed"][0]) == (13.0, 28.0, 38.0)   # something happens early in the first minute
+    for kind, (low, high) in {"feed": (240, 600), "look": (180, 480), "sip": (95, 320), "flick": (50, 220)}.items():
+        assert low <= min(gaps[kind]) and max(gaps[kind]) <= high, (kind, min(gaps[kind]), max(gaps[kind]))
+    assert len({round(t % 60) for t in at["feed"]}) > 3                     # not on the same second of every minute
+    spans = [(s, s + beachpack.CLIPS[k][0]) for s, k in th.actions]
+    assert all(a[1] < b[0] for a, b in zip(spans, spans[1:]))               # never two clips at once
+    assert all(s % 900 in beachpack.CLIP_STARTS[k] for s, k in th.actions)
+    ships = [(e[0], e[0] + e[2]) for e in th.events if e[1] == "ship"]
+    assert 2 <= len(ships) <= 15 and all(a[1] <= b[0] for a, b in zip(ships, ships[1:]))   # a rare extra
+    settles = [e[0] for e in th.audio_events() if e[1] == "settle"]
+    assert settles == [round(t + beachpack.SPARKS_AFTER / th.fps, 2) for t in at["feed"]]
+
+
+def test_keeper_first_minute_is_the_same_in_a_preview_and_the_long_video():
+    short = themes.get("keeper")(seed=7, seconds=75, options={"bg": "code"})
+    full = themes.get("keeper")(seed=7, seconds=10800, options={"bg": "code"})
+    assert [a for a in short.actions if a[0] < 900] == [a for a in full.actions if a[0] < 900]
+    assert [e for e in short.events if e[0] < 60] == [e for e in full.events if e[0] < 60]
+    assert any(e[1] == "ship" for e in short.events)                        # the first ship is there in the preview too
+
+
+def test_keeper_description_is_true_and_names_the_scene():
+    m = pub.build_metadata("keeper", 10800, "beach-keeper-3h", True, False, 4)
+    assert m["title"] == "Sit With Me a While | Beach Bonfire, Ocean Waves and Soft Chiptune, 3 Hours" and len(m["title"]) <= 100
+    assert "built in Blender" in m["description"] and m["altered_or_synthetic_content"]["answer"] == "Yes"
+    text = (m["description"] + " ".join(m["tags"])).lower()
+    assert "the fire and waves are real recordings" in text and "driftwood log" in text and "a program composes every track" in text
+    assert "synthesises" not in text and "nothing in this video is sampled" not in text
+    assert "sea waves" in text and "film" not in text and "no music" not in text and "\u2014" not in text
+    assert "snow" not in text and "winter" not in text and "christmas" not in text
+
+
+def test_keeper_slug_and_pairings():
+    assert seo_review.parse_slug("beach-keeper-3h") == ("keeper", "chiptune", 3.0)
+    cells = {(c["theme"], c["sound"]) for c in seo_review.next_videos([], None, 300.0, top=1000)["next"]}
+    assert not {("keeper", "rain"), ("keeper", "thunderstorm"), ("keeper", "fireplace")} & cells
+    assert not {c for c in cells if c[0] == "keeper" and c[1] != "chiptune"}
+
+
+def test_surf_follows_the_waves_and_leaves_the_fire_in_front():
+    sr = ambience.SR
+    y = ambience.Bed({"surf": 1.0, "room": 0.0}, 40, seed=2).block(sr * 30)
+    rms = lambda a, b: float(np.sqrt((y[:, int(a * sr):int(b * sr)] ** 2).mean()))
+    for w in range(3):                                                      # fullest a third of the way through each 10 s wave
+        assert rms(w * 10 + 2.6, w * 10 + 4.2) > 1.8 * rms(w * 10 + 9.0, w * 10 + 10.0)
+    other = ambience.Bed({"surf": 1.0, "room": 0.0}, 40, seed=2)
+    assert np.allclose(np.concatenate([other.block(sr * 7), other.block(sr * 23)], axis=1), y, atol=1e-3)
+
+
+def test_keeper_sound_is_the_recordings_and_nothing_synthesised():
+    th = themes.get("keeper")(seed=4, seconds=600, options={"bg": "code"})
+    assert not th.bed and [r.recording for r in th.recorded] == ["fire-close", "campfire", "waves-close", "waves-far"]
+    assert "studio" not in th.music["sound"] and th.fade_in <= 2.0 and th.music_under_bed_db == 14.0
+    assert themes.loudness_target("keeper", "chiptune") == -19.5
+    for bad in ({"sound": "ocean"}, {"uhd": True}):
+        with pytest.raises(ValueError, match="recordings"):
+            pub.build_metadata("keeper", 10800, "x", True, False, 4, **bad)
+
+
+def test_keeper_actions_play_over_the_resting_loop(monkeypatch):
+    monkeypatch.delenv("AMBIENT_BG", raising=False)
+    if not bgloop.exists(beachpack.NAME):
+        pytest.skip("loop not built on this machine")
+    th = themes.get("keeper")(seed=4, seconds=600)
+    for wanted in ("sip", "feed", "look", "flick"):
+        start = next(s for s, kind in th.actions if kind == wanted)
+        length = beachpack.CLIPS[wanted][0]
+
+        def differs(n):
+            img = np.asarray(th.frame(n / th.fps))
+            return float((img != th.loop.rgb(n)).any(2).mean())
+        if wanted in ("sip", "feed"):
+            assert differs(start - 1) == 0 and differs(start + length) == 0  # at rest before and after
+        assert any(differs(start + k) > 0.0005 for k in range(length)), wanted
+    assert th.frame(50.0).size == (320, 180)
+

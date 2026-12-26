@@ -157,11 +157,11 @@ class Layers:
         return self.frame(start + k, pose_at(k, CLIPS[kind][1]), k - SPARKS_AFTER if kind == "feed" else -1)
 
 
-def clips(lay: "Layers", q, idx: np.ndarray) -> dict:
+def clips(lay: "Layers", q, idx: np.ndarray, kinds: dict = CLIPS, starts: dict = CLIP_STARTS) -> dict:
     """Every action at every start: {kind}_box = y0, y1, x0, x1 of all it ever changes, {kind}_{start} = [frames, h, w] palette indices."""
     out = {}
-    for kind, (length, _) in CLIPS.items():
-        full = {s: np.stack([q(lay.action_frame(kind, s, k)) for k in range(length)]) for s in CLIP_STARTS[kind]}
+    for kind, (length, _) in kinds.items():
+        full = {s: np.stack([q(lay.action_frame(kind, s, k)) for k in range(length)]) for s in starts[kind]}
         changed = np.zeros((180, 320), bool)
         for s, frames in full.items():
             changed |= (frames != idx[s:s + length]).any(0)
@@ -182,11 +182,11 @@ def palette_sample(lay: "Layers", step: int) -> list:
     return out
 
 
-def palette_for(frames: list) -> np.ndarray:
+def palette_for(frames: list, seeds: list = SEEDS, size: int = PALETTE_SIZE) -> np.ndarray:
     keep = bgloop.SEED_COLOURS
-    bgloop.SEED_COLOURS = SEEDS
+    bgloop.SEED_COLOURS = seeds
     try:
-        return bgloop.build_palette(np.round(np.concatenate(frames)).astype(np.uint8), PALETTE_SIZE)
+        return bgloop.build_palette(np.round(np.concatenate(frames)).astype(np.uint8), size)
     finally:
         bgloop.SEED_COLOURS = keep
 
