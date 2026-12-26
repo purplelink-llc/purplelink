@@ -43,6 +43,7 @@ THUMB_LAYOUT = {
     "study": {"x": 0.5, "y": 0.05, "align": "center"},
     "racer": {"x": 0.5, "y": 0.05, "align": "center"},
     "traveler": {"x": 0.5, "y": 0.04, "align": "center"},
+    "keeper": {"x": 0.5, "y": 0.04, "align": "center"},
 }
 
 
@@ -76,6 +77,11 @@ def make_thumbnail(theme_name: str, seconds: float, seed: int, out: Path, option
     tracks = lf.plan_tracks(cls, seconds, seed, lf.music_cfg(cls, sound))
     theme = cls(seed, seconds, bpm_at=lf.bpm_lookup(tracks), options=options or {})
     t = theme.progress(theme.thumb_at * seconds) * seconds
+    if getattr(cls, "thumb_crop", None):                             # a text-free thumbnail: a closer 256x144 cut of the art, enlarged exactly 5x
+        x, y = cls.thumb_crop
+        out = Path(out)
+        px.scale_up(theme.frame(t).crop((x, y, x + 256, y + 144)), 5).convert("RGB").save(out, "JPEG", quality=92, subsampling=0, optimize=True)
+        return out
     art = px.scale_up(theme.frame(t), THUMB_SCALE).convert("RGBA")
     lay = THUMB_LAYOUT.get(theme_name, {"x": 0.5, "y": 0.05, "align": "center"})
     lines = list(cls.thumb_lines)
@@ -206,6 +212,20 @@ COPY = {
         "made": "the fire and wind",
         "chiptune_keywords": False,      # the shared research is study-music phrases ("1 hour"), not this scene
     },
+    "keeper": {
+        "scene": "a pixel-art beach on a quiet night: an old lighthouse keeper in a yellow oilskin on a driftwood log beside a big driftwood bonfire, with a cat curled up asleep next to them, a rowing boat pulled up on the sand, slow waves and a lighthouse on the headland. Every few minutes the keeper feeds the fire, sips from a mug or looks out to sea, the cat's ear and tail flick, and now and then a ship's light passes far out",
+        "sound_music": "the close crackle of the bonfire and soft, slow sea waves, with quiet, sparse chiptune music under them",
+        "sound_solo": "the close crackle of the bonfire and soft, slow sea waves, with no music",
+        "picture": "The picture is an original 3D scene, built in Blender and turned into animated pixel art.",
+        "use": "sleeping, resting, reading or studying",
+        "tags": ["beach campfire", "ocean waves", "crackling fire", "bonfire ambience", "campfire by the ocean", "lighthouse", "pixel art", "cozy ambience"],
+        "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
+        "title_music": "Sit With Me a While | Beach Bonfire, Ocean Waves and Soft Chiptune, {dur}",
+        "title_solo": "Beach Bonfire Sounds, Crackling Fire and Ocean Waves, No Music, {dur}",
+        "category": "Music", "category_solo": "Entertainment", "hashtags": "#campfire #oceanwaves #ambience",
+        "made": "the fire and waves",
+        "chiptune_keywords": False,
+    },
 }
 
 DISCLOSURE = {
@@ -219,9 +239,10 @@ DISCLOSURE = {
 }
 
 
-TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway", "traveler": "Snowy Traveler"}
+TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway", "traveler": "Snowy Traveler", "keeper": "Beach Keeper"}
 SCENE_SHORT = {"campfire": "a pixel-art campfire at night", "halloween": "a pixel-art Halloween porch", "winter": "a pixel-art snowed-in cabin",
-               "study": "a pixel-art study room", "racer": "a pixel-art neon highway at night", "traveler": "a pixel-art traveler by a campfire in the snow"}
+               "study": "a pixel-art study room", "racer": "a pixel-art neon highway at night", "traveler": "a pixel-art traveler by a campfire in the snow",
+               "keeper": "a pixel-art lighthouse keeper by a bonfire on a beach"}
 # title lead phrases per sound; the first is the default, the others win only if the keyword research ranks them higher
 LEADS = {"brown": ["Brown Noise"], "pink": ["Pink Noise"], "white": ["White Noise"],
          "binaural-alpha": ["Alpha Binaural Beats 10 Hz", "10 Hz Binaural Beats"], "binaural-theta": ["Theta Binaural Beats 6 Hz", "6 Hz Binaural Beats"],
@@ -239,8 +260,9 @@ WHAT_SHORT = {"brown": "Deep, smooth brown noise", "pink": "Smooth pink noise", 
 SOUND_HASH = {"brown": "#brownnoise", "pink": "#pinknoise", "white": "#whitenoise", "binaural-alpha": "#binauralbeats", "binaural-theta": "#binauralbeats",
               "binaural-delta": "#binauralbeats", "synth": "#ambientmusic", "lofi": "#lofi", "rain": "#rainsounds", "thunderstorm": "#thunderstorm",
               "fireplace": "#fireplace", "ocean": "#oceanwaves", "wind": "#windsounds", "fan": "#fansounds", "airplane": "#airplanesounds"}
-THEME_HASH = {"campfire": "#campfire", "halloween": "#halloween", "winter": "#cozycabin", "study": "#studywithme", "racer": "#runningmusic", "traveler": "#campfire"}
-LAYER_WORDS = {"fire": "fire crackle", "wind": "wind", "hollow_wind": "a low hollow wind", "muffled_wind": "a muffled wind outside", "crickets": "crickets", "rain": "rain"}
+THEME_HASH = {"campfire": "#campfire", "halloween": "#halloween", "winter": "#cozycabin", "study": "#studywithme", "racer": "#runningmusic", "traveler": "#campfire",
+              "keeper": "#campfire"}
+LAYER_WORDS = {"fire": "fire crackle", "wind": "wind", "hollow_wind": "a low hollow wind", "muffled_wind": "a muffled wind outside", "crickets": "crickets", "rain": "rain", "surf": "sea waves"}
 SLEEP_SOUNDS = {"brown", "pink", "white", "rain", "thunderstorm", "ocean", "fan", "airplane", "wind", "fireplace", "binaural-delta"}
 MAX_TAGS, MAX_TAG_CHARS = 15, 470
 CHANNEL_LINE = ("This channel makes ambient videos in which every sound and every picture is generated by code. "
@@ -375,7 +397,7 @@ HOLIDAY_SCENE = {
 }
 HOLIDAY_SCENE_SHORT = {("winter", "fireplace"): "a pixel-art Christmas fireplace", ("winter", ""): "a pixel-art Christmas cabin",
                        ("study", ""): "a pixel-art Christmas study room"}
-SCENE_NAME = {"traveler": "Snowy Traveler", "winter": "Snowy Cabin", "study": "Study Room", "campfire": "Crackling Campfire", "halloween": "Halloween Porch", "racer": "Neon Highway"}
+SCENE_NAME = {"traveler": "Snowy Traveler", "keeper": "Beach Keeper", "winter": "Snowy Cabin", "study": "Study Room", "campfire": "Crackling Campfire", "halloween": "Halloween Porch", "racer": "Neon Highway"}
 
 
 def holiday_lead(cands: list, kind: str, kw: dict | None) -> str:

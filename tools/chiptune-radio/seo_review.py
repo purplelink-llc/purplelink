@@ -90,13 +90,15 @@ def _num(v) -> float:
         return 0.0
 
 
-# pairings that do not fit what the picture shows: no rain or thunder over falling snow
-UNFIT = {("traveler", "rain"), ("traveler", "thunderstorm")}
+# pairings that do not fit what the picture shows: no rain or thunder over falling snow or a clear starry beach, no indoor fireplace for the
+# beach, and no airplane or fan under an open sky
+UNFIT = {("traveler", "rain"), ("traveler", "thunderstorm"), ("keeper", "rain"), ("keeper", "thunderstorm"), ("keeper", "fireplace"),
+         ("keeper", "fan"), ("keeper", "airplane")}
 
 
 def parse_slug(slug: str) -> tuple[str | None, str, float]:
     """(theme, sound, hours) from a folder name such as campfire-brown-10h, winter-rain-3h or campfire-2h (sound chiptune)."""
-    slug = slug.removeprefix("snowy-")           # the Snowy Traveler's folders carry its full name
+    slug = slug.removeprefix("snowy-").removeprefix("beach-")    # the Snowy Traveler's and Beach Keeper's folders carry their full names
     theme = next((t for t in themes.names() if slug == t or slug.startswith(t + "-")), None)
     rest = slug[len(theme) + 1:] if theme else slug
     sound = "chiptune"

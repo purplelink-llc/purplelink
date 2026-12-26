@@ -18,10 +18,12 @@ import numpy as np
 from scipy.signal import butter, sosfilt, sosfilt_zi
 
 SR = 44100
-LAYERS = ("fire", "crackle", "wind", "hollow_wind", "muffled_wind", "crickets", "rain", "room")
+LAYERS = ("fire", "crackle", "wind", "hollow_wind", "muffled_wind", "crickets", "rain", "room", "surf")
 # measured RMS of each layer at level 1.0 was 0.047 (fire), 0.016, 0.009, 0.0095, 0.004 to 0.01 (crickets, which chirp in bursts), 0.09; these factors bring each to about 0.04 (crickets about 0.015) so a level of 1.0 means
 # "the same loudness" for every layer and a theme can balance them by ear-sized numbers
-CAL = {"crackle": 1.0, "fire": 0.85, "wind": 2.4, "hollow_wind": 4.2, "muffled_wind": 4.0, "crickets": 5.0, "rain": 0.45}
+CAL = {"crackle": 1.0, "fire": 0.85, "wind": 2.4, "hollow_wind": 4.2, "muffled_wind": 4.0, "crickets": 5.0, "rain": 0.45, "surf": 1.0}
+# one slow wave every WAVE_S seconds, fullest WAVE_PEAK of the way through: the same beat as the waves beachfx.py draws
+WAVE_S, WAVE_PEAK = 10.0, 0.34
 
 
 def _sos(kind: str, hz, order: int = 2):
@@ -146,6 +148,9 @@ class Bed:
         self.crackle_rng = np.random.default_rng(seed * 31 + 11)   # its own stream, so adding the layer changes no other sound
         self.crackle_filters = [[_Mono(_sos("bandpass", (fc * 0.75, fc * 1.3), 2)) for fc in (1200.0, 2300.0, 4000.0)] for _ in range(2)]
 
+        self.surf_rng = np.random.default_rng(seed * 41 + 17)      # its own stream too
+        self.surf_filters = (_Filt(_sos("lowpass", 380.0, 2)), _Filt(_sos("bandpass", (320.0, 1500.0), 2)), _Filt(_sos("bandpass", (1400.0, 4200.0), 2)))
+
     # --------------------------------------------------------------------------------------------- one-shot sounds
     def _oneshot(self, kind: str):
         if kind not in self._cache:
@@ -260,6 +265,24 @@ class Bed:
         """A very quiet low room tone, so a stretch with nothing else playing is never digital silence."""
         return self.room(self.rng.standard_normal((2, n)).astype(np.float32)) * 0.01 * lvl
 
+    def _surf(self, start: int, n: int, lvl: float) -> np.ndarray:
+        """Soft slow sea waves: each builds, breaks in a little foam and slides back. The swell is a function of the clock alone, so it keeps
+        step with the picture however the blocks are cut."""
+        rng = self.surf_rng
+        t = (start + np.arange(n)) / SR / WAVE_S
+        k, p = np.floor(t), t % 1.0
+        size = 0.75 + 0.25 * np.sin(k * 2.4 + 0.5)                                  # no two waves in a row the same size
+        rise = np.sin(np.clip(p / WAVE_PEAK, 0, 1) * np.pi / 2) ** 2
+        fall = np.cos(np.clip((p - WAVE_PEAK) / (1 - WAVE_PEAK), 0, 1) * np.pi / 2) ** 2
+        env = np.where(p < WAVE_PEAK, rise, fall) * size
+        foam = np.where(p < WAVE_PEAK, rise ** 3, np.exp(-(p - WAVE_PEAK) / 0.16) * fall) * size
+        lo, mid, hi = self.surf_filters
+        noise = rng.standard_normal((n, 6)).T                                       # drawn sample by sample, so block cuts change nothing
+        out = lo(noise[0:2]) * (0.10 + 0.30 * env)
+        out += mid(noise[2:4]) * (0.012 + 0.11 * env ** 1.5)
+        out += hi(noise[4:6]) * (0.040 * foam)
+        return out.astype(np.float32) * lvl
+
     # --------------------------------------------------------------------------------------------- the block
     def _crackle(self, start: int, n: int, lvl: float) -> np.ndarray:
         """Only the snaps of a close fire, many and uneven, with no roar under them: for a scene where the crackle itself leads."""
@@ -302,6 +325,8 @@ class Bed:
                 out += self._crickets(start, m, L["crickets"] * CAL["crickets"])
             if L.get("rain"):
                 out += self._rain(start, m, L["rain"] * CAL["rain"])
+            if L.get("surf"):
+                out += self._surf(start, m, L["surf"] * CAL["surf"])
             out += self._room(start, m, L.get("room", 1.0))
             self._events_into(out, start, m, 1.0)
             parts.append(out)

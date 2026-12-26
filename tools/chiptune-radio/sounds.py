@@ -453,7 +453,7 @@ SOUNDS: dict[str, SoundSpec] = {s.name: s for s in [
               how="layered noise for the rain plus single drops, with low rumbles of thunder every couple of minutes", build=_storm),
     SoundSpec("fireplace", "Fireplace Sounds", -18.0, 0.2, drop=("fire", "crackle"), what="a crackling fireplace, with the crackle louder than the wind outside",
               how="random pops and a low roar built from filtered noise", build=_fire),
-    SoundSpec("ocean", "Ocean Waves", -20.0, 0.2, what="waves rolling onto a shore, about ten seconds apart",
+    SoundSpec("ocean", "Ocean Waves", -20.0, 0.2, drop=("surf",), what="waves rolling onto a shore, about ten seconds apart",
               how="noise shaped by two slowly drifting swells", build=_ocean),
     SoundSpec("wind", "Wind Sounds", -20.0, 0.2, drop=("wind", "hollow_wind", "muffled_wind"), what="wind with slow gusts",
               how="filtered noise with slow random gusts", build=_wind),
