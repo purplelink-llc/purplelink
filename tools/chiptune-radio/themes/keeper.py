@@ -45,7 +45,8 @@ class Keeper(Theme):
              "sound": {"lead": ["fm_bell", "fm_ep"], "arp": ["fm_ep", "pluck"], "pad": "warm_pad", "bass": "sub_sine", "kit": "lofi", "wet": 0.34,
                        "cut": 5000, "crackle": False, "duck": False, "risers": False, "spark": False}}
     bed: dict = {}                  # nothing synthesised: the fires and the waves are recordings
-    recorded = (recbed.Layer("fire-close", -21.0, (8.0, 16.0), 2.5), recbed.Layer("campfire", -21.0, (15.0, 35.0), 3.0),
+    # two single pops of the close fire would be recognised each time it comes round, so they are turned down (the traveler does the same)
+    recorded = (recbed.Layer("fire-close", -21.0, (8.0, 16.0), 2.5, soften=((64.45, 3.0), (78.73, 7.0))), recbed.Layer("campfire", -21.0, (15.0, 35.0), 3.0),
                 recbed.Layer("waves-close", -21.0, (20.0, 45.0), 4.0, lull=True), recbed.Layer("waves-far", -23.0, (30.0, 70.0), 6.0, lull=True))
     lufs = -19.5                    # with the recordings' own crackle peaks, louder than this means limiting them harder
     fade_in = 1.8
