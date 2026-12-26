@@ -48,7 +48,7 @@
 #
 # Usage: home-backup-cloud.sh /path/to/snapshot-dir
 # Test overrides (nothing else reads them): HB_STAGE, HB_DESTS (colon-separated folders), HB_CLAUDE_ROOT,
-# HB_NO_PRUNE=1 (send, delete nothing older), HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES,
+# HB_NO_PRUNE=1 (send, delete nothing older), HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES, HB_SPACE_WAIT_S,
 # HB_NOT_UPLOADED (with HB_DESTS: space-separated archive names whose files report not uploaded).
 set -u
 SNAP="${1:?usage: home-backup-cloud.sh SNAPSHOT_DIR}"
@@ -259,6 +259,21 @@ staged() {   # the staged archives in sending order: the key one first and Downl
   done
 }
 
+# Swap can take 40 GB of the Mac's disk and give it back minutes later (2026-12-25, 22:31 to 22:43: every archive was
+# skipped in the same second). So the key archive waits for room, at most HB_SPACE_WAIT_MIN in a whole run.
+SPACE_LEFT_S=$(( ${HB_SPACE_WAIT_MIN:-90} * 60 ))
+[ -n "${HB_DESTS:-}" ] && SPACE_LEFT_S="${HB_SPACE_WAIT_S:-0}"   # tests
+fits() { [ $(( $(free_kb) - $1 / 1024 )) -ge "$MIN_FREE_KB" ]; }   # $1 = bytes
+wait_for_room() {   # $1 = bytes, $2 = file name: 0 once it fits above the floor
+  local step=60 said=no
+  [ "$SPACE_LEFT_S" -lt "$step" ] && step=1
+  until fits "$1"; do
+    [ "$SPACE_LEFT_S" -gt 0 ] || return 1
+    [ "$said" = yes ] || { echo "$(date): cloud step: waiting for free space before $2"; said=yes; }
+    sleep "$step"; SPACE_LEFT_S=$((SPACE_LEFT_S - step))
+  done
+}
+
 OK_DESTS=0
 CHAIN=""
 for d in "${DESTS[@]}"; do
@@ -271,7 +286,8 @@ for d in "${DESTS[@]}"; do
     b=$(basename "$f"); name=$(set_of "$f"); sz=$(stat -f %z "$f")
     case "$failed" in *" $name "*) continue ;; esac   # an earlier part of this archive did not make it
     # Mac disk guard: the copy lands on the Mac's disk until the cloud client frees it (every file, not only bulk)
-    if [ $(( $(free_kb) - sz / 1024 )) -lt "$MIN_FREE_KB" ]; then
+    if [ "$name" = "$KEY" ]; then room() { wait_for_room "$sz" "$b"; }; else room() { fits "$sz"; }; fi
+    if ! room; then
       echo "$(date): cloud step: skipped $b for $d (disk would drop under $((MIN_FREE_KB / 1048576)) GB free)"
       failed="$failed$name "; drop_set "$d" "$name"
       continue
