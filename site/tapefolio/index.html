@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Tapefolio: Private Mac Transcription and OCR for Researchers</title>
-    <meta name="description" content="Transcribe interviews on your Mac. Speaker labels, identifier removal, exports for MAXQDA, NVivo, ATLAS.ti and Dedoose. Nothing is uploaded. Free for 7 days.">
+    <title>Tapefolio: Interview Transcription for Researchers on Mac</title>
+    <meta name="description" content="Transcribe interviews on your Mac, label speakers, replace names with codes and export to MAXQDA, NVivo, ATLAS.ti or Dedoose. Free for 7 days.">
     <link rel="canonical" href="https://purplelink.llc/tapefolio/">
-    <meta property="og:title" content="Tapefolio - Private Transcription and OCR for Researchers on Mac">
+    <meta property="og:title" content="Tapefolio: Interview Transcription for Researchers on Mac">
     <meta property="og:description" content="Transcribe interviews, label speakers, replace names and other identifiers you choose, and read scanned pages, all on your Mac. Your files are not uploaded.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/tapefolio.png">
     <meta property="og:image:width" content="1200">
@@ -15,7 +15,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/tapefolio/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Tapefolio - Private Transcription and OCR for Researchers on Mac">
+    <meta name="twitter:title" content="Tapefolio: Interview Transcription for Researchers on Mac">
     <meta name="twitter:description" content="Transcribe interviews, label speakers, replace names and other identifiers you choose, and read scanned pages, all on your Mac. Your files are not uploaded.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/tapefolio.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
@@ -95,18 +95,13 @@
           "mainEntity": [
             {
               "@type": "Question",
-              "name": "What does Tapefolio need to run?",
-              "acceptedAnswer": { "@type": "Answer", "text": "macOS 26 or later on a Mac with Apple silicon. There is no Intel version." }
-            },
-            {
-              "@type": "Question",
               "name": "Do my recordings leave my Mac?",
               "acceptedAnswer": { "@type": "Answer", "text": "No. Transcription, speaker labels, identifier removal and OCR all run on the Mac, and nothing from your files is sent anywhere. The internet is used for three things. First, the optional model downloads inside the app come from Hugging Face and happen once each. Second, the app's check for a new version sends the app's name, its version, the macOS version and the app's update token to purplelink.llc. Third, macOS itself may download Apple's own speech model once if you use Apple's speech recognition. There is no analytics apart from the trial counts, and no account. If you choose to connect an AI app such as Claude Desktop, the transcript text it reads goes to that app's servers, with names and other identifiers replaced by codes unless you turn that off." }
             },
             {
               "@type": "Question",
               "name": "How accurate is it?",
-              "acceptedAnswer": { "@type": "Answer", "text": "It will mishear words and mislabel speakers. On two meeting recordings from the AMI corpus the word error rate was between 21% and 29% for Apple's speech recognition, Parakeet and Whisper large-v3 turbo, and between 29% and 39% for the small Whisper base model. A person should check any text that will be quoted against the recording." }
+              "acceptedAnswer": { "@type": "Answer", "text": "It will mishear words and mislabel speakers. On two meeting recordings from the AMI corpus the word error rate was between 21% and 29% for Apple's speech recognition, Parakeet and Whisper large-v3 turbo, and between 29% and 39% for the small Whisper base model. A person should check any text that will be quoted against the recording. The measured results are above." }
             },
             {
               "@type": "Question",
@@ -115,18 +110,18 @@
             },
             {
               "@type": "Question",
+              "name": "What happens to the key file?",
+              "acceptedAnswer": { "@type": "Answer", "text": "When Tapefolio replaces an identifier it writes a separate key file that maps each code back to the original. Anyone who has both the transcript and the key file can reverse the replacement, so store the key file somewhere other than where you share the transcript." }
+            },
+            {
+              "@type": "Question",
               "name": "How good are the speaker labels?",
               "acceptedAnswer": { "@type": "Answer", "text": "Good on clear two-person recordings once Nemotron 3 is installed, and weaker without it. On five real two-person recordings (71 minutes, English, YouTube-quality audio) standard speaker separation had a total error of 11.3% of the speech time and Nemotron 3 had 1.9%. On the two AMI meetings, with four people each, about 83% to 84% of all words got the right speaker, and some got none. Five files is a small sample. Those files have no transcripts, so word accuracy on them was not measured. You can rename and merge speakers in the review screen." }
             },
             {
               "@type": "Question",
-              "name": "Does it remember people's voices?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Only if you turn speaker memory on for a project, and the app asks for a recorded consent note first. Voices are stored encrypted on your Mac, Tapefolio only suggests matches for you to confirm, and you can delete them." }
-            },
-            {
-              "@type": "Question",
-              "name": "Why is the first run slow?",
-              "acceptedAnswer": { "@type": "Answer", "text": "macOS prepares a speech model for the Neural Engine the first time that model runs on a Mac. That can take a few minutes for each model, and it happens once for each." }
+              "name": "Which speech model should I use?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Start with the default, Apple's on-device speech recognition, which needs no download from Tapefolio. On the two meetings measured, Apple's engine, Parakeet and Whisper large-v3 turbo were within about two points of each other, so none is proven better. Whisper base made more errors in the same tests. Parakeet was the fastest and is English only. Whisper large-v3 turbo was the slowest. For interviews in another language, use Whisper large-v3 turbo or Apple's engine, since Parakeet and Whisper base are English only." }
             },
             {
               "@type": "Question",
@@ -145,11 +140,6 @@
             },
             {
               "@type": "Question",
-              "name": "How do I get help?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Email ben@purplelink.llc. If you lose your download link, the Find a purchase page emails it again to the address you paid with." }
-            },
-            {
-              "@type": "Question",
               "name": "Why not use a free app like MacWhisper or Buzz?",
               "acceptedAnswer": { "@type": "Answer", "text": "You can, and for a plain transcript a free app may be the better value. MacWhisper has a free tier and Buzz is free and open source, and both transcribe on your Mac. Tapefolio costs $29.99 once. What that pays for is the work around the transcript: speaker labels, a review step for names and other identifiers, and OCR, all on your Mac. Try the 7-day trial on one recording before you decide." }
             },
@@ -162,16 +152,6 @@
               "@type": "Question",
               "name": "Can I ask Claude about my transcripts?",
               "acceptedAnswer": { "@type": "Answer", "text": "Yes, if you choose to. Tapefolio can act as a read-only MCP server for Claude Desktop and other apps that support MCP: Settings, AI apps shows the line to add. By default the AI app sees names and other identifiers as codes such as [PERSON 1], speakers as Speaker 1 and so on, and never the file names or the key files. The removal can miss some names, and what the AI app reads goes to its own servers, so check a transcript before you share it this way." }
-            },
-            {
-              "@type": "Question",
-              "name": "Does it work offline?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, once the models you use are installed. Transcription, speaker labels, identifier removal and OCR run on your Mac. The internet is used for the optional model downloads, for the update check, for the trial counts, and for the one-time download of Apple's speech model if you use Apple's speech recognition. Pasting a license key works offline." }
-            },
-            {
-              "@type": "Question",
-              "name": "Is it more accurate than other apps?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Tapefolio has not been compared with other apps for accuracy, so this page makes no claim. The measured results on this page are for Tapefolio's own speech models on two meeting recordings, with word error rates between 21% and 39%. Whichever app you use, check any quoted text against the recording." }
             }
           ]
         },
@@ -209,19 +189,20 @@
     <a class="back-link" href="/#show-tapefolio">&larr; All apps</a>
 
     <div class="app-hero tf-hero">
-      <img class="app-hero-icon" src="/assets/tapefolio-icon.webp" width="120" height="120" fetchpriority="high" alt="Tapefolio app icon">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
+          <img class="app-hero-icon tf-icon" src="/assets/tapefolio-icon.webp" width="44" height="44" alt="">
+          <span class="tf-brand">Tapefolio</span>
           <span class="platform-tag platform-macos">macOS 26 &middot; Apple silicon</span>
           <span class="product-status product-status-live" data-tf-live-only>Free 7-day trial &middot; <span id="price">$29.99</span> to keep</span>
         </div>
-        <h1 class="app-hero-name">Tapefolio</h1>
-        <p class="app-hero-tagline">Tapefolio transcribes interview and meeting recordings on your Mac, labels the speakers, helps you replace names and other identifiers, and reads scanned pages and photos into searchable text. Your files are not uploaded.</p>
+        <h1 class="app-hero-name tf-headline">Transcribe interviews on your Mac and replace the names.</h1>
+        <p class="app-hero-tagline">Tapefolio transcribes interview and meeting recordings on your Mac, labels the speakers, and helps you replace names and other identifiers with codes. Export to Word, MAXQDA, NVivo, ATLAS.ti or Dedoose. Your files are not uploaded.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" data-tf-gated data-tf-href="/.netlify/functions/tapefolio-download?download=1" data-tf-live-text="Try it free for 7 days" href="/.netlify/functions/tapefolio-download?download=1">Try it free for 7 days</a>
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="tapefolio" data-tf-gated data-tf-live-text="Buy Tapefolio, $29.99">Buy Tapefolio, $29.99</button>
         </div>
-        <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase.</p>
+        <p class="buy-assurance">Refunded if you email within 14 days of purchase. Checkout can show the price in your local currency.</p>
         <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=tapefolio#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
         <!-- pairs-well:start --><p class="buy-bundle">Pairs well with ModernTex and ModernPaper in the <a href="/products/?set=academic&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=tapefolio-academic" data-track="home_cta" data-track-meta="pairs-tapefolio-academic">Academic set</a>, 30% off all three, or with Outbound Veil in the <a href="/products/?set=private-ai&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=tapefolio-private-ai" data-track="home_cta" data-track-meta="pairs-tapefolio-private-ai">Private AI set</a>, 20% off both.</p><!-- pairs-well:end -->
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
@@ -243,148 +224,168 @@
         </details>
       </div>
       <figure class="app-hero-window tf-hero-window">
-        <div class="frame-soft">
-          <picture>
-            <source type="image/avif" srcset="/assets/tapefolio-screens/review-main-640.avif 640w, /assets/tapefolio-screens/review-main-800.avif 800w, /assets/tapefolio-screens/review-main-1200.avif 1200w, /assets/tapefolio-screens/review-main.avif 1600w" sizes="(min-width: 1100px) 42vw, 88vw">
-            <img src="/assets/tapefolio-screens/review-main-1200.webp" srcset="/assets/tapefolio-screens/review-main-640.webp 640w, /assets/tapefolio-screens/review-main-800.webp 800w, /assets/tapefolio-screens/review-main-1200.webp 1200w, /assets/tapefolio-screens/review-main.webp 1600w" sizes="(min-width: 1100px) 42vw, 88vw" alt="Tapefolio's review window on an interview transcript. The left panel lists two speakers with their share of the words and seven identifiers found, none reviewed yet. The transcript fills the right, with names, a street and a first name underlined, and an audio player along the bottom." width="1600" height="1130" decoding="async">
-          </picture>
+        <div class="frame-soft hero-media" data-motion="video">
+          <img src="/assets/video/tapefolio-hero-poster.webp" alt="Tapefolio's review window. The left panel lists the identifiers it found, each marked replace or left in. In the transcript, codes such as [PERSON 1], [ADDRESS 1] and [PHONE 1] stand where the names, the street and the phone number were." width="1280" height="720" fetchpriority="high" decoding="async">
+          <video muted loop playsinline preload="none" poster="/assets/video/tapefolio-hero-poster.webp" aria-hidden="true" tabindex="-1" disablepictureinpicture>
+            <source data-src="/assets/video/tapefolio-hero.webm" type="video/webm">
+            <source data-src="/assets/video/tapefolio-hero.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="motion-toggle" data-motion-toggle hidden>Pause video</button>
         </div>
-        <figcaption>The review screen on a demo recording: an invented interview read by two computer voices. The draft is not perfect, and the first pass did not mark every identifier.</figcaption>
+        <figcaption>An invented interview read by two computer voices. The draft is not perfect, and the first pass did not mark every identifier.</figcaption>
       </figure>
     </div>
 
+    <section class="tf-section" id="review" aria-labelledby="how-h">
+      <h2 id="how-h">From a recording to a transcript you can share</h2>
+      <p class="tf-lede">The pictures show the running app on a demo recording, an invented interview read by two computer voices. Every name and number is made up.</p>
+      <ol class="tf-uses">
+        <li class="tf-use">
+          <div class="tf-use-text">
+            <h3>You check the draft against the audio</h3>
+            <p>Open a recording, or record in the app. Tapefolio transcribes it with the time of every word and labels the speakers. The review screen highlights each word as it plays, and you correct the text and name the speakers. It will mishear words and mislabel speakers, so check any text you plan to quote against the recording.</p>
+          </div>
+          <figure class="tf-shot">
+            <picture>
+              <source type="image/avif" srcset="/assets/tapefolio-screens/review-main-640.avif 640w, /assets/tapefolio-screens/review-main-800.avif 800w, /assets/tapefolio-screens/review-main-1200.avif 1200w, /assets/tapefolio-screens/review-main.avif 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw">
+              <img src="/assets/tapefolio-screens/review-main-1200.webp" srcset="/assets/tapefolio-screens/review-main-640.webp 640w, /assets/tapefolio-screens/review-main-800.webp 800w, /assets/tapefolio-screens/review-main-1200.webp 1200w, /assets/tapefolio-screens/review-main.webp 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw" alt="The review window before any decisions. Speakers are named Speaker 1 and Speaker 2, with 46% and 54% of the words. Seven identifiers are listed on the left with their times and codes, and the progress line reads 0 to replace, 0 left in, 7 not reviewed." width="1600" height="1130" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Seven identifiers found and none reviewed. In this first pass the app did not mark &ldquo;Decatur&rdquo; (transcribed there as &ldquo;Indecator&rdquo;) or &ldquo;Brightwater Clinic&rdquo; as identifiers.</figcaption>
+          </figure>
+        </li>
+        <li class="tf-use">
+          <div class="tf-use-text">
+            <h3>You decide what is replaced</h3>
+            <p>Tapefolio lists the names, places, phone numbers, addresses and other identifiers it found. You replace or keep each one, and a &ldquo;Check these too&rdquo; list offers words it was unsure about. Anything you do not review is replaced when you export.</p>
+          </div>
+          <figure class="flair-compare tf-compare" data-flair="compare">
+        <div class="flair-compare-frame">
+          <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/tapefolio-screens/review-decisions-640.avif 640w, /assets/tapefolio-screens/review-decisions-800.avif 800w, /assets/tapefolio-screens/review-decisions-1200.avif 1200w, /assets/tapefolio-screens/review-decisions.avif 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw">
+              <img src="/assets/tapefolio-screens/review-decisions-1200.webp" srcset="/assets/tapefolio-screens/review-decisions-640.webp 640w, /assets/tapefolio-screens/review-decisions-800.webp 800w, /assets/tapefolio-screens/review-decisions-1200.webp 1200w, /assets/tapefolio-screens/review-decisions.webp 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw" alt="Before: The same window after decisions. The speakers are renamed Interviewer and Participant. Five identifiers have a filled check mark, Elena is struck through and marked left in, and the progress line reads 5 to replace, 1 left in, 1 not reviewed. A Check these too list at the bottom offers Brightwater and Clinic." width="1600" height="1055" loading="lazy" decoding="async">
+            </picture>
+            <span class="flair-compare-tag" aria-hidden="true">Before</span>
+          </div>
+          <div class="flair-compare-pane">
+            <picture>
+              <source type="image/avif" srcset="/assets/tapefolio-screens/review-preview-640.avif 640w, /assets/tapefolio-screens/review-preview-800.avif 800w, /assets/tapefolio-screens/review-preview-1200.avif 1200w, /assets/tapefolio-screens/review-preview.avif 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw">
+              <img src="/assets/tapefolio-screens/review-preview-1200.webp" srcset="/assets/tapefolio-screens/review-preview-640.webp 640w, /assets/tapefolio-screens/review-preview-800.webp 800w, /assets/tapefolio-screens/review-preview-1200.webp 1200w, /assets/tapefolio-screens/review-preview.webp 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw" alt="After: The transcript with the replacements shown. The text reads Dr. [PERSON 1], [PERSON 2], [ADDRESS 1], [PHONE 1], [EMAIL 1] and [PERSON 3] in place of the names, street, phone number and email address. Elena and the words Brightwater Clinic Indecator are still readable." width="1600" height="1055" loading="lazy" decoding="async">
+            </picture>
+            <span class="flair-compare-tag" aria-hidden="true">After</span>
+          </div>
+        </div>
+        <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
+        <figcaption>Drag the line to compare. Elena was kept, and &ldquo;Brightwater Clinic Indecator&rdquo; is still readable because it was never marked. Detection misses some identifiers, so you read the result.</figcaption>
+      </figure>
+        </li>
+        <li class="tf-use">
+          <div class="tf-use-text">
+            <h3>You export, then move the key</h3>
+            <p>Export to Word, HTML, Markdown, plain text or subtitles, or make a file to import into MAXQDA, NVivo, ATLAS.ti or Dedoose. The key file that maps the codes back to the names is saved next to the export. Anyone who has both files can restore the names. Move the key somewhere private before you share the transcript.</p>
+          </div>
+          <figure class="tf-shot">
+            <picture>
+              <source type="image/avif" srcset="/assets/tapefolio-screens/export-sheet-640.avif 640w, /assets/tapefolio-screens/export-sheet-800.avif 800w, /assets/tapefolio-screens/export-sheet-1200.avif 1200w, /assets/tapefolio-screens/export-sheet.avif 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw">
+              <img src="/assets/tapefolio-screens/export-sheet-1200.webp" srcset="/assets/tapefolio-screens/export-sheet-640.webp 640w, /assets/tapefolio-screens/export-sheet-800.webp 800w, /assets/tapefolio-screens/export-sheet-1200.webp 1200w, /assets/tapefolio-screens/export-sheet.webp 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw" alt="The Export sheet over the review window. Rows for Format (Web page, HTML), Look (Paper, light, serif), Title, Show timestamps, Add the draft notice at the top, Use MAXQDA time markers and Replace identifiers with codes. A note says 5 replaced, 1 left in, 1 not yet reviewed, and that the key that undoes the replacement is saved next to the export." width="1600" height="1055" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>The export sheet says how many identifiers were replaced, left in and not reviewed.</figcaption>
+          </figure>
+        </li>
+        <li class="tf-use">
+          <div class="tf-use-text">
+            <h3>It reads scanned pages too</h3>
+            <p>Batch OCR (reading text from images) takes photos, scans and PDFs, one file or a whole folder. It writes a searchable PDF, text, Markdown, Word, JSON or CSV, and it can replace identifiers in that text as well.</p>
+          </div>
+          <figure class="tf-shot">
+            <picture>
+              <source type="image/avif" srcset="/assets/tapefolio-screens/ocr-results-640.avif 640w, /assets/tapefolio-screens/ocr-results-800.avif 800w, /assets/tapefolio-screens/ocr-results-1200.avif 1200w, /assets/tapefolio-screens/ocr-results.avif 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw">
+              <img src="/assets/tapefolio-screens/ocr-results-1200.webp" srcset="/assets/tapefolio-screens/ocr-results-640.webp 640w, /assets/tapefolio-screens/ocr-results-800.webp 800w, /assets/tapefolio-screens/ocr-results-1200.webp 1200w, /assets/tapefolio-screens/ocr-results.webp 1600w" sizes="(min-width: 1200px) 660px, (min-width: 760px) 55vw, 88vw" alt="The Batch OCR window. A left panel sets the workflow, what to read, how to read it and which outputs to make. In the middle a list of nine files shows each file's page count and confidence, with 97% for the receipt and 100% for the others. A page image and the recognized lines of a letter sit on the right." width="1600" height="1006" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Batch OCR on nine generated test files, 11 pages. The names and numbers in the letter are invented. The list shows the confidence for each file, 97% for the receipt and 100% for the rest.</figcaption>
+          </figure>
+        </li>
+      </ol>
+    </section>
+
     <section class="screenshots-section tour-section" aria-labelledby="tour-h">
       <h2 id="tour-h">Forty-five seconds in the app</h2>
-      <p class="section-intro">The review screen on a demo interview, replacing or keeping each identifier, the export sheet, Batch OCR and the model settings. The footage is the running app. The interview is invented and read by computer voices.</p>
+      <p class="section-intro">The review, the export sheet, Batch OCR and the model settings, filmed in the running app. The interview is invented and read by computer voices.</p>
       <div class="yt-embed" data-motion="youtube" data-youtube-id="b5iFfo1E_lY" data-youtube-title="Tapefolio: transcribe interviews and read scans on your Mac">
         <img class="yt-poster" src="/assets/video/tapefolio-poster.webp" alt="" width="1920" height="1080" loading="lazy" decoding="async">
         <a class="yt-play" href="https://www.youtube.com/watch?v=b5iFfo1E_lY" rel="noopener">Play the video on YouTube</a>
       </div>
     </section>
 
-    <section class="features-section" aria-labelledby="how-h">
-      <div class="features-header">
-        <h2 id="how-h">How it works</h2>
-      </div>
-      <div class="features-grid" data-motion="stagger">
-        <div class="feature-item">
-          <h3>You add a recording</h3>
-          <p>Open audio files, or record from the microphone inside the app. Tapefolio transcribes on your Mac and keeps the time of every word.</p>
-        </div>
-        <div class="feature-item">
-          <h3>You check it against the audio</h3>
-          <p>The review screen plays the recording beside the text and highlights the word being spoken. You correct words, name the speakers and merge two labels that are one person.</p>
-        </div>
-        <div class="feature-item">
-          <h3>You decide what is replaced</h3>
-          <p>Identifier removal marks what it found. You replace or keep each one, or replace everything left, and then export. The key that maps the codes back is saved in a separate file.</p>
-        </div>
-      </div>
+    <section class="tf-section" aria-labelledby="measured-h">
+      <h2 id="measured-h">How well it works</h2>
+      <p class="tf-lede">On two recorded meetings with four people each, between 21% and 29% of the words were wrong with the three better speech models. On five two-person recordings, the recommended speaker model was wrong for 1.9% of the speech time. These are small checks on an M4 MacBook with 16 GB, and your recordings will differ. Treat every transcript as a draft.</p>
+      <details class="tf-reference">
+        <summary>All the measurements</summary>
+        <table class="compare-table specs-table">
+        <tbody>
+          <tr><th scope="row">Words wrong</th><td>Two meetings from the AMI Meeting Corpus, four people each, headset mix. The word error rate was between 21% and 29% for Apple's engine, Parakeet and Whisper large-v3 turbo, and between 29% and 39% for Whisper base, the small optional download. Fillers are left out of the count, and many of the errors are dropped short replies and spelling conventions such as gonna and going.</td></tr>
+          <tr><th scope="row">Speaker labels, meetings</th><td>On the two AMI meetings, counting every word, about 83% to 84% of words got the right speaker, with the standard speaker separation and with Nemotron 3 alike. Some words get no label at all. The speaker setting was tuned on these two meetings, so they may flatter it.</td></tr>
+          <tr><th scope="row">Speaker labels, two-person recordings</th><td>Five real two-person recordings from VoxConverse, 71 minutes in all, English, YouTube-quality audio, with labels checked by people. They have no transcripts, so this is scored on speech time, not words. Standard speaker separation missed 8.5% of the speech, added 1.7% that was not speech and mixed up the speakers for 1.1%, a total error of 11.3%. NVIDIA Nemotron 3 missed 1.4%, added 0.5% and mixed up 0.0%, a total of 1.9%. These files were not used to tune the setting. Five files is a small sample, and the app's word accuracy on them was not measured.</td></tr>
+          <tr><th scope="row">Names found</th><td>Against the corpus's human labels on those meetings, identifier removal found 13 of 15 personal names and 2 of 2 places, and flagged one false place. That is a very small sample.</td></tr>
+          <tr><th scope="row">Scanned text</th><td>On 9 generated test files (11 pages), the OCR word error rate was 1.5%.</td></tr>
+        </tbody>
+      </table>
+      </details>
     </section>
 
-    <section class="flair-scene flair-scene--swap" id="review" data-flair="steps" aria-labelledby="shots-h">
-      <div class="flair-track" data-flair-track>
-        <div class="flair-stage">
-          <div class="flair-head">
-            <h2 id="shots-h">From a recording to a transcript you can share</h2>
-            <p>Captures of the running app on a demo recording: an invented interview read by two computer voices. Every name and number is made up. The draft has transcription errors, and the first pass missed some identifiers.</p>
-          </div>
-          <div class="flair-steps-wrap">
-            <ol class="flair-steps flair-steps--tour">
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>It marks what identifies people</h3>
-                  <p>Tapefolio lists the names, places, phone numbers and email addresses it found, with the time and the code each one gets. The first pass is not complete, so you read it against the audio.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <picture>
-                    <source type="image/avif" srcset="/assets/tapefolio-screens/review-main-640.avif 640w, /assets/tapefolio-screens/review-main-800.avif 800w, /assets/tapefolio-screens/review-main-1200.avif 1200w, /assets/tapefolio-screens/review-main.avif 1600w" sizes="(min-width: 900px) 60vw, 88vw">
-                    <img src="/assets/tapefolio-screens/review-main-1200.webp" srcset="/assets/tapefolio-screens/review-main-640.webp 640w, /assets/tapefolio-screens/review-main-800.webp 800w, /assets/tapefolio-screens/review-main-1200.webp 1200w, /assets/tapefolio-screens/review-main.webp 1600w" sizes="(min-width: 900px) 60vw, 88vw" alt="The review window before any decisions. Speakers are named Speaker 1 and Speaker 2, with 46% and 54% of the words. Seven identifiers are listed on the left with their times and codes, and the progress line reads 0 to replace, 0 left in, 7 not reviewed." width="1600" height="1130" loading="lazy" decoding="async">
-                  </picture>
-                  <figcaption>Seven identifiers found and none reviewed. The draft reads the clinic line as &ldquo;Brightwater Clinic Indecator&rdquo;, and in this first pass the app did not mark &ldquo;Decatur&rdquo; (transcribed there as &ldquo;Indecator&rdquo;) or &ldquo;Brightwater Clinic&rdquo; as identifiers.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>You decide each one</h3>
-                  <p>Replace or keep each identifier, or replace everything left. Rename the speakers once and the name changes everywhere. A &ldquo;Check these too&rdquo; list offers more words you can remove as an identifier type.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <picture>
-                    <source type="image/avif" srcset="/assets/tapefolio-screens/review-decisions-640.avif 640w, /assets/tapefolio-screens/review-decisions-800.avif 800w, /assets/tapefolio-screens/review-decisions-1200.avif 1200w, /assets/tapefolio-screens/review-decisions.avif 1600w" sizes="(min-width: 900px) 60vw, 88vw">
-                    <img src="/assets/tapefolio-screens/review-decisions-1200.webp" srcset="/assets/tapefolio-screens/review-decisions-640.webp 640w, /assets/tapefolio-screens/review-decisions-800.webp 800w, /assets/tapefolio-screens/review-decisions-1200.webp 1200w, /assets/tapefolio-screens/review-decisions.webp 1600w" sizes="(min-width: 900px) 60vw, 88vw" alt="The same window after decisions. The speakers are renamed Interviewer and Participant. Five identifiers have a filled check mark, Elena is struck through and marked left in, and the progress line reads 5 to replace, 1 left in, 1 not reviewed. A Check these too list at the bottom offers Brightwater and Clinic." width="1600" height="1055" loading="lazy" decoding="async">
-                  </picture>
-                  <figcaption>After deciding case by case: five identifiers to replace, Elena left in and one not yet reviewed. Anything you do not review is replaced when you export.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>You export, and the key stays apart</h3>
-                  <p>Pick a format and a look, timestamps, a draft notice and MAXQDA time markers. The sheet says how many identifiers were replaced, left in and not reviewed.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <picture>
-                    <source type="image/avif" srcset="/assets/tapefolio-screens/export-sheet-640.avif 640w, /assets/tapefolio-screens/export-sheet-800.avif 800w, /assets/tapefolio-screens/export-sheet-1200.avif 1200w, /assets/tapefolio-screens/export-sheet.avif 1600w" sizes="(min-width: 900px) 60vw, 88vw">
-                    <img src="/assets/tapefolio-screens/export-sheet-1200.webp" srcset="/assets/tapefolio-screens/export-sheet-640.webp 640w, /assets/tapefolio-screens/export-sheet-800.webp 800w, /assets/tapefolio-screens/export-sheet-1200.webp 1200w, /assets/tapefolio-screens/export-sheet.webp 1600w" sizes="(min-width: 900px) 60vw, 88vw" alt="The Export sheet over the review window. Rows for Format (Web page, HTML), Look (Paper, light, serif), Title, Show timestamps, Add the draft notice at the top, Use MAXQDA time markers and Replace identifiers with codes. A note says 5 replaced, 1 left in, 1 not yet reviewed, and that the key that undoes the replacement is saved next to the export." width="1600" height="1055" loading="lazy" decoding="async">
-                  </picture>
-                  <figcaption>The key that maps the codes back is saved next to the export, to be kept apart from it.</figcaption>
-                </figure>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
+    <section class="tf-section" aria-labelledby="not-h">
+      <h2 id="not-h">What it will not do</h2>
+      <dl class="tf-facts">
+        <div><dt>Anonymize a transcript</dt><dd>It finds many identifiers and misses some, and it cannot tell when a detail identifies someone only in context. Read every transcript before you share it.</dd></div>
+        <div><dt>Decide for your ethics board</dt><dd>It does not make a study compliant. Tapefolio works on your own computer, and you and the board decide whether that meets the rules.</dd></div>
+        <div><dt>Read handwriting reliably</dt><dd>OCR has been measured only on generated test files. Real handwriting and real phone photos of pages have not been tested.</dd></div>
+        <div><dt>Promise other languages</dt><dd>Whisper large-v3 turbo and Apple's speech recognition transcribe other languages, but I have measured accuracy only in English.</dd></div>
+      </dl>
     </section>
 
-    <section class="screenshots-section compare-section" aria-labelledby="codes-h">
-      <h2 id="codes-h">Codes in place of the identifiers</h2>
-      <p class="section-intro">The same transcript, with the identifiers marked and then with the codes shown. Drag the line to compare.</p>
-      <figure class="flair-compare tf-compare" data-flair="compare">
-        <div class="flair-compare-frame">
-          <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/tapefolio-screens/review-decisions-640.avif 640w, /assets/tapefolio-screens/review-decisions-800.avif 800w, /assets/tapefolio-screens/review-decisions-1200.avif 1200w, /assets/tapefolio-screens/review-decisions.avif 1600w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw">
-              <img src="/assets/tapefolio-screens/review-decisions-1200.webp" srcset="/assets/tapefolio-screens/review-decisions-640.webp 640w, /assets/tapefolio-screens/review-decisions-800.webp 800w, /assets/tapefolio-screens/review-decisions-1200.webp 1200w, /assets/tapefolio-screens/review-decisions.webp 1600w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw" alt="Before: The same window after decisions. The speakers are renamed Interviewer and Participant. Five identifiers have a filled check mark, Elena is struck through and marked left in, and the progress line reads 5 to replace, 1 left in, 1 not reviewed. A Check these too list at the bottom offers Brightwater and Clinic." width="1600" height="1055" loading="lazy" decoding="async">
-            </picture>
-            <span class="flair-compare-tag" aria-hidden="true">Before</span>
-          </div>
-          <div class="flair-compare-pane">
-            <picture>
-              <source type="image/avif" srcset="/assets/tapefolio-screens/review-preview-640.avif 640w, /assets/tapefolio-screens/review-preview-800.avif 800w, /assets/tapefolio-screens/review-preview-1200.avif 1200w, /assets/tapefolio-screens/review-preview.avif 1600w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw">
-              <img src="/assets/tapefolio-screens/review-preview-1200.webp" srcset="/assets/tapefolio-screens/review-preview-640.webp 640w, /assets/tapefolio-screens/review-preview-800.webp 800w, /assets/tapefolio-screens/review-preview-1200.webp 1200w, /assets/tapefolio-screens/review-preview.webp 1600w" sizes="(min-width: 1000px) 960px, (max-width: 640px) 190vw, 94vw" alt="After: The transcript with the replacements shown. The text reads Dr. [PERSON 1], [PERSON 2], [ADDRESS 1], [PHONE 1], [EMAIL 1] and [PERSON 3] in place of the names, street, phone number and email address. Elena and the words Brightwater Clinic Indecator are still readable." width="1600" height="1055" loading="lazy" decoding="async">
-            </picture>
-            <span class="flair-compare-tag" aria-hidden="true">After</span>
-          </div>
-        </div>
-        <label class="flair-compare-control" hidden>Drag to compare <input type="range" min="0" max="100" value="50" step="1"></label>
-        <figcaption>Elena was kept, and &ldquo;Brightwater Clinic Indecator&rdquo; is still readable because it was never marked. Detection misses some identifiers, so you read the result.</figcaption>
-      </figure>
+    <section class="tf-section bg-purple-xlight" aria-labelledby="privacy-h">
+      <h2 id="privacy-h">Privacy and what downloads</h2>
+      <p class="tf-lede">Your recordings, transcripts and scans stay on your Mac, and there is no account. Tapefolio starts with Apple's speech recognition, and better models are optional downloads. These features use the internet:</p>
+      <ul class="tf-list">
+        <li>The optional models come from Hugging Face, once each.</li>
+        <li>The check for a new version sends the app's name, its version, the macOS version and the app's update token to purplelink.llc.</li>
+        <li>macOS itself may download Apple's own speech model once if you use Apple's speech recognition.</li>
+        <li>Anonymous <a href="/privacy/#app-trial-counts">trial counts</a> record a few events, such as the first launch and the end of the trial. They carry nothing from your files.</li>
+        <li>An AI app that you connect, such as Claude Desktop, sends the transcript text it reads to its own servers.</li>
+      </ul>
+      <p class="tf-lede">There is no analytics apart from the trial counts, and no account. Details are on the <a href="/privacy/">privacy page</a>.</p>
+      <details class="tf-reference">
+        <summary>The models, their sizes and credits</summary>
+        <table class="compare-table specs-table">
+        <caption>Models</caption>
+        <thead>
+          <tr><th scope="col">Model</th><th scope="col">For</th><th scope="col">Size</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Apple's speech recognition</th><td>Transcription, used until you download a model</td><td>None from Tapefolio. macOS may fetch Apple's model once</td></tr>
+          <tr><th scope="row">NVIDIA Parakeet</th><td>English transcription</td><td class="tf-num">About 470 MB</td></tr>
+          <tr><th scope="row">Whisper base</th><td>English transcription, a small download</td><td class="tf-num">About 150 MB</td></tr>
+          <tr><th scope="row">Whisper large-v3 turbo</th><td>The largest model, and the slowest; many languages, and it can detect each interview's language</td><td class="tf-num">About 650 MB</td></tr>
+          <tr><th scope="row">NVIDIA Nemotron 3 Diarization</th><td>Separating speakers. Recommended, and used automatically once installed</td><td class="tf-num">About 190 MB</td></tr>
+        </tbody>
+      </table>
+        <p class="tf-note">Optional models can be deleted from Settings. The first time each model runs on a Mac, it can take a few minutes while macOS prepares the model for the Neural Engine. Whisper large-v3 turbo can take about ten minutes the first time it runs on a given chip.</p>
+      <p class="tf-note">Credits: the speech models are NVIDIA Parakeet TDT 0.6B v2 (CC BY 4.0), run through FluidAudio and FluidInference (Apache-2.0), and OpenAI Whisper (MIT), run through WhisperKit (MIT, Argmax). The speaker models are from pyannote and WeSpeaker, via FluidInference. The measurements above use the AMI Meeting Corpus (CC BY 4.0) and five recordings from VoxConverse (CC BY 4.0).</p>
+      </details>
     </section>
 
-    <section class="screenshots-section" aria-labelledby="more-h">
-      <h2 id="more-h">Scanned pages and models</h2>
-      <p class="section-intro">The letters in the OCR capture are generated test files. The names and numbers in them are invented.</p>
-      <div class="tf-shots" data-motion="stagger">
-        <figure class="tf-shot">
-          <picture>
-            <source type="image/avif" srcset="/assets/tapefolio-screens/ocr-results-640.avif 640w, /assets/tapefolio-screens/ocr-results-800.avif 800w, /assets/tapefolio-screens/ocr-results-1200.avif 1200w, /assets/tapefolio-screens/ocr-results.avif 1600w" sizes="(min-width: 760px) 46vw, 92vw">
-            <img src="/assets/tapefolio-screens/ocr-results-1200.webp" srcset="/assets/tapefolio-screens/ocr-results-640.webp 640w, /assets/tapefolio-screens/ocr-results-800.webp 800w, /assets/tapefolio-screens/ocr-results-1200.webp 1200w, /assets/tapefolio-screens/ocr-results.webp 1600w" sizes="(min-width: 760px) 46vw, 92vw" alt="The Batch OCR window. A left panel sets the workflow, what to read, how to read it and which outputs to make. In the middle a list of nine files shows each file's page count and confidence, with 97% for the receipt and 100% for the others. A page image and the recognized lines of a letter sit on the right." width="1600" height="1006" loading="lazy" decoding="async">
-          </picture>
-          <figcaption>Batch OCR on nine generated test files, 11 pages. The panel on the left sets the outputs, the list shows each file's confidence (97% for the receipt, 100% for the rest), and the recognized lines of the selected letter are on the right. The names and numbers in the letter are invented.</figcaption>
-        </figure>
-        <figure class="tf-shot">
-          <picture>
-            <source type="image/avif" srcset="/assets/tapefolio-screens/settings-models-640.avif 640w, /assets/tapefolio-screens/settings-models-800.avif 800w, /assets/tapefolio-screens/settings-models.avif 1200w" sizes="(min-width: 760px) 46vw, 92vw">
-            <img src="/assets/tapefolio-screens/settings-models-800.webp" srcset="/assets/tapefolio-screens/settings-models-640.webp 640w, /assets/tapefolio-screens/settings-models-800.webp 800w, /assets/tapefolio-screens/settings-models.webp 1200w" sizes="(min-width: 760px) 46vw, 92vw" alt="Settings, Models. Speech to text is set to Apple, built into macOS, many languages, and speaker separation to Standard. Under Models on this Mac, Whisper base English offers a 150 MB download, and NVIDIA Parakeet English and Whisper large v3 turbo are installed with a Delete button each." width="1200" height="1296" loading="lazy" decoding="async">
-          </picture>
-          <figcaption>Settings, Models. Speech to text is Apple&rsquo;s recognition until you choose another. Whisper base is a 150 MB download here, and Parakeet and Whisper large v3 turbo are installed on this Mac, each with a Delete button.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="specs-section" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <table class="compare-table specs-table" data-motion="rows">
+    <section class="tf-section" aria-labelledby="does-h">
+      <h2 id="does-h">What it does besides</h2>
+      <dl class="tf-facts">
+        <div><dt>Records calls</dt><dd>A Zoom, Microsoft Teams, Google Meet or FaceTime call is recorded with the other side on its own track, and no bot joins. Before each call you confirm that everyone has agreed.</dd></div>
+        <div><dt>Types what you say</dt><dd>Press Control-Option-Space in any app, speak, and press it again. The text appears at the cursor, and the audio is deleted.</dd></div>
+        <div><dt>Drafts a summary</dt><dd>Apple's on-device model writes an overview and a list of topics with times. It shows a quote only when the words match the transcript.</dd></div>
+        <div><dt>Answers through your AI app</dt><dd>Claude Desktop and other apps that support MCP can read your saved transcripts, with identifiers replaced by codes unless you change that.</dd></div>
+      </dl>
+      <details class="tf-reference">
+        <summary>Everything Tapefolio does</summary>
+        <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">Transcription</th><td>Transcribes audio and video files on your Mac, such as .m4a, .mp3, .mp4 and .mov, with word timing. Until you download a speech model it uses Apple's on-device speech recognition, and macOS may fetch Apple's own model once the first time. Better models are optional downloads in Settings, from Hugging Face, each once: NVIDIA Parakeet, Whisper base and Whisper large-v3 turbo. Settings can delete any of them. Each interview can have its own spoken language. Whisper large-v3 turbo can detect it, and Apple's speech recognition uses the language you pick. Parakeet and Whisper base are English only.</td></tr>
           <tr><th scope="row">Speakers</th><td>Labels who is speaking, using the standard speaker-separation models that come with the app. In the review screen you name each speaker once and merge labels that belong to one person. NVIDIA Nemotron 3 Diarization is recommended instead. It was far better on the real two-person recordings measured below, Tapefolio uses it automatically once it is installed, and it is a 190 MB download.</td></tr>
@@ -401,94 +402,15 @@
           <tr><th scope="row">Batch OCR</th><td>Reads photos, scans and PDFs, one file or a whole folder, and keeps two-column pages in reading order. Output is a searchable PDF with an invisible text layer, or text, Markdown, Word, JSON or CSV. You can save a workflow and run it again, and replace identifiers in the text with a separate key file. Each run writes a provenance record with a SHA-256 for every input file.</td></tr>
         </tbody>
       </table>
+      </details>
     </section>
 
-    <section class="specs-section" aria-labelledby="not-h">
-      <h2 id="not-h">What it will not do</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">Get every word right</th><td>It will mishear words and mislabel speakers. Overlapping voices, quiet speech and short replies such as okay and yep are where it loses the most. Check any text you plan to quote against the recording.</td></tr>
-          <tr><th scope="row">Anonymize a transcript</th><td>Identifier removal finds many identifiers and misses some, and it cannot tell when a detail identifies someone only in context. It does not make a study compliant. That is for you and your ethics board. Read every transcript before you share it.</td></tr>
-          <tr><th scope="row">Read handwriting or phone photos reliably</th><td>OCR has been measured only on generated test files. Real handwriting and real phone photos of pages have not been tested.</td></tr>
-          <tr><th scope="row">Promise results in other languages</th><td>What has been measured is English meeting audio. Whisper large-v3 turbo and Apple's speech recognition transcribe other languages, but accuracy has been measured in English only. Accents and a quiet two-person interview have not been measured.</td></tr>
-          <tr><th scope="row">Run on an Intel Mac or an older macOS</th><td>It needs macOS 26 or later and Apple silicon. There is no Windows, iPhone or iPad version.</td></tr>
-          <tr><th scope="row">Send your files anywhere</th><td>There is no cloud transcription and there are no accounts. Nothing you open in Tapefolio is uploaded. The one exception is your choice: if you connect an AI app such as Claude Desktop, the text it reads goes to that app's servers.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section class="specs-section" aria-labelledby="measured-h">
-      <h2 id="measured-h">How well it works</h2>
-      <p class="specs-more">These are small checks, run on an M4 MacBook with 16 GB, and your recordings will differ. Treat every transcript as a draft.</p>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">Words wrong</th><td>Two meetings from the AMI Meeting Corpus, four people each, headset mix. The word error rate was between 21% and 29% for Apple's engine, Parakeet and Whisper large-v3 turbo, and between 29% and 39% for Whisper base, the small optional download. Fillers are left out of the count, and many of the errors are dropped short replies and spelling conventions such as gonna and going.</td></tr>
-          <tr><th scope="row">Speaker labels, meetings</th><td>On the two AMI meetings, counting every word, about 83% to 84% of words got the right speaker, with the standard speaker separation and with Nemotron 3 alike. Some words get no label at all. The speaker setting was tuned on these two meetings, so they may flatter it.</td></tr>
-          <tr><th scope="row">Speaker labels, two-person recordings</th><td>Five real two-person recordings from VoxConverse, 71 minutes in all, English, YouTube-quality audio, with labels checked by people. They have no transcripts, so this is scored on speech time, not words. Standard speaker separation missed 8.5% of the speech, added 1.7% that was not speech and mixed up the speakers for 1.1%, a total error of 11.3%. NVIDIA Nemotron 3 missed 1.4%, added 0.5% and mixed up 0.0%, a total of 1.9%. These files were not used to tune the setting. Five files is a small sample, and the app's word accuracy on them was not measured.</td></tr>
-          <tr><th scope="row">Names found</th><td>Against the corpus's human labels on those meetings, identifier removal found 13 of 15 personal names and 2 of 2 places, and flagged one false place. That is a very small sample.</td></tr>
-          <tr><th scope="row">Scanned text</th><td>On 9 generated test files (11 pages), the OCR word error rate was 1.5%.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
-      <div class="features-header">
-        <h2 id="privacy-h">Privacy and what downloads</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Your files stay on your Mac</h3>
-          <p>Transcription, speaker labels, identifier removal, OCR, dictation and draft summaries run on your Mac. There are no accounts. If your ethics board requires that recordings stay on your own computer, Tapefolio does its work there. Whether that meets the board's rules is for you and the board to decide.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Downloads, each once</h3>
-          <p>The internet is used for three things, and none of them carries your files. The optional model downloads inside the app come from Hugging Face, once each. The app's check for a new version sends the app's name, its version, the macOS version and the app's update token to purplelink.llc. And macOS itself may download Apple's own speech model once if you use Apple's speech recognition. There is no analytics apart from the <a href="/privacy/#app-trial-counts">trial counts</a>, and no account. If you connect an AI app such as Claude Desktop, the transcript text it reads goes to that app's servers, with identifiers replaced by codes unless you turn that off. Details are on the <a href="/privacy/">privacy page</a>.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Voices are opt-in</h3>
-          <p>Speaker memory is off until you turn it on for a project and record a consent note. What it saves is stored encrypted on your Mac, and you can delete it.</p>
-        </div>
-      </div>
-      <table class="compare-table specs-table" data-motion="rows">
-        <caption>Models</caption>
-        <thead>
-          <tr><th scope="col">Model</th><th scope="col">For</th><th scope="col">Size</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Apple's speech recognition</th><td>Transcription, used until you download a model</td><td>None from Tapefolio. macOS may fetch Apple's model once</td></tr>
-          <tr><th scope="row">NVIDIA Parakeet</th><td>English transcription</td><td class="tf-num">About 470 MB</td></tr>
-          <tr><th scope="row">Whisper base</th><td>English transcription, a small download</td><td class="tf-num">About 150 MB</td></tr>
-          <tr><th scope="row">Whisper large-v3 turbo</th><td>The largest model, and the slowest; many languages, and it can detect each interview's language</td><td class="tf-num">About 650 MB</td></tr>
-          <tr><th scope="row">NVIDIA Nemotron 3 Diarization</th><td>Separating speakers. Recommended, and used automatically once installed</td><td class="tf-num">About 190 MB</td></tr>
-        </tbody>
-      </table>
-      <p class="tf-note">Optional models can be deleted from Settings. The first time each model runs on a Mac, it can take a few minutes while macOS prepares the model for the Neural Engine. Whisper large-v3 turbo can take about ten minutes the first time it runs on a given chip.</p>
-      <p class="tf-note">Credits: the speech models are NVIDIA Parakeet TDT 0.6B v2 (CC BY 4.0), run through FluidAudio and FluidInference (Apache-2.0), and OpenAI Whisper (MIT), run through WhisperKit (MIT, Argmax). The speaker models are from pyannote and WeSpeaker, via FluidInference. The measurements above use the AMI Meeting Corpus (CC BY 4.0) and five recordings from VoxConverse (CC BY 4.0).</p>
-    </section>
-
-    <section class="features-section" aria-labelledby="price-h">
-      <div class="features-header">
-        <h2 id="price-h">Price and trial</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Seven days free</h3>
-          <p>The trial is the complete app, counted from the first time you open it. No account and nothing to enter.</p>
-        </div>
-        <div class="feature-item">
-          <h3>$29.99, once</h3>
-          <p>One payment in US dollars, through Stripe. After the trial the app asks for a license key, which arrives in the receipt email and on the page after you pay. Every update is included.</p>
-        </div>
-        <div class="feature-item">
-          <h3>One key, two Macs</h3>
-          <p>The key works in Tapefolio on up to two of your own Macs, works offline and needs no second download. Refunds within 14 days: email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="specs-section" aria-labelledby="req-h">
-      <h2 id="req-h">System requirements</h2>
-      <table class="compare-table specs-table" data-motion="rows">
+    <section class="tf-section" aria-labelledby="price-h">
+      <h2 id="price-h">Price and trial</h2>
+      <p class="tf-lede">The complete app is free for seven days from the first time you open it, with nothing to enter. After that it is $29.99 once. Every update is included. One key works on up to two of your Macs, and it works offline.</p>
+      <details class="tf-reference">
+        <summary id="req-h">System requirements</summary>
+        <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">macOS</th><td>26 or later.</td></tr>
           <tr><th scope="row">Mac</th><td>Apple silicon. There is no Intel version.</td></tr>
@@ -497,12 +419,20 @@
           <tr><th scope="row">Draft summary</th><td>A Mac with Apple Intelligence turned on. Everything else works without it.</td></tr>
         </tbody>
       </table>
+      </details>
     </section>
 
-        <section class="specs-section" id="compare" aria-labelledby="compare-h">
-      <p class="eyebrow">Comparison</p>
+    <section class="tf-section" id="compare" aria-labelledby="compare-h">
       <h2 id="compare-h">How it compares</h2>
-      <p class="specs-more">Tapefolio is one of several Mac apps that transcribe on the device. Here are five of them.</p>
+      <p class="tf-lede">Five other Mac apps also transcribe on the device, and three of them are free.</p>
+      <ul class="tf-list">
+        <li><strong>MacWhisper or Buzz</strong> if a plain transcript is all you need. Both can be used free.</li>
+        <li><strong>Biscotti or Yogurt</strong> for free meeting notes. Yogurt also runs on Windows and Linux.</li>
+        <li><strong>Aiko</strong> for the lowest one-time price, when you do not need speaker labels.</li>
+        <li><strong>Tapefolio</strong> for speaker labels, a review step for names and other identifiers, and OCR in one app.</li>
+      </ul>
+      <details class="tf-reference">
+        <summary>Prices, platforms and speaker labels side by side</summary>
         <div class="u-scroll-x" role="region" tabindex="0" aria-label="Tapefolio compared with MacWhisper, Aiko, Buzz, Biscotti and Yogurt">
           <table class="compare-table u-table-wide">
             <caption class="visually-hidden">Tapefolio compared with MacWhisper, Aiko, Buzz, Biscotti and Yogurt</caption>
@@ -511,24 +441,21 @@
             </thead>
             <tbody>
               <tr><th scope="row">Price</th><td>$29.99 once, after a 7-day trial.</td><td>Free tier. Pro is a one-time €64 with lifetime updates.</td><td>$24 once.</td><td>Free, MIT license.</td><td>Free, source available (PolyForm Perimeter license).</td><td>Free, MIT license.</td></tr>
-              <tr><th scope="row">Where it transcribes</th><td>On your Mac. Nothing from your files is sent anywhere.</td><td>On your Mac with local models. Cloud services are optional.</td><td>On your device. The page says audio is never uploaded.</td><td>Offline, on your computer.</td><td>On your Mac. The page says audio and transcripts are not uploaded.</td><td>On your computer. The page says audio, transcripts and AI processing stay local; it goes online for model downloads and update checks.</td></tr>
-              <tr><th scope="row">Speaker labels</th><td>Yes, on the Mac.</td><td>Listed as a feature.</td><td>Not supported yet, per its page.</td><td>Listed as a feature, as speaker identification.</td><td>Yes, with voiceprints matched across meetings.</td><td>Names speakers from Zoom, Microsoft Teams and Google Meet, on Mac only.</td></tr>
-              <tr><th scope="row">Platform</th><td>macOS 26 or later, Apple silicon only.</td><td>Minimum macOS not stated.</td><td>macOS, iOS and visionOS.</td><td>macOS, Windows and Linux. Macs need Apple silicon.</td><td>macOS 15 or later, Apple silicon. 16 GB of memory recommended.</td><td>macOS 14.4 or later on Apple silicon, Windows 10 and Linux. 8 GB of memory.</td></tr>
-              <tr><th scope="row">Free way to try</th><td>The full app for 7 days.</td><td>A free tier with no time limit.</td><td>Not stated.</td><td>Free.</td><td>Free.</td><td>Free, no account.</td></tr>
+              <tr><th scope="row">Where it transcribes</th><td>On your Mac. Nothing from your files is sent anywhere.</td><td>On your Mac with local models. Cloud services are optional.</td><td>On your device. The page says audio is never uploaded.</td><td>Offline, on your computer.</td><td>On your Mac. The page says audio and transcripts are not uploaded.</td><td>On your computer. The page says audio, transcripts and AI processing stay local; it goes online for model downloads, update checks, and links and imports you set up.</td></tr>
+              <tr><th scope="row">Speaker labels</th><td>Yes, on the Mac.</td><td>Listed as a feature.</td><td>Not supported yet, per its page.</td><td>Listed as a feature, as speaker identification.</td><td>Yes, with voiceprints matched across meetings.</td><td>Yes. It also takes names from Zoom, Microsoft Teams and Google Meet.</td></tr>
+              <tr><th scope="row">Platform</th><td>macOS 26 or later, Apple silicon only.</td><td>Minimum macOS not stated.</td><td>macOS, iOS and visionOS 26.6 or later.</td><td>macOS, Windows and Linux. Macs need Apple silicon.</td><td>macOS 15 or later, Apple silicon. 16 GB of memory recommended.</td><td>macOS 14.4 or later on Apple silicon, Windows 10 and Linux. 8 GB of memory.</td></tr>
+              <tr><th scope="row">Free way to try</th><td>The full app for 7 days.</td><td>A free tier with no time limit.</td><td>14 days, through TestFlight.</td><td>Free.</td><td>Free.</td><td>Free, no account.</td></tr>
             </tbody>
           </table>
         </div>
-      <p class="specs-more">Competitor facts from <a href="https://macwhisper.com/" rel="noopener">macwhisper.com</a>, <a href="https://sindresorhus.com/aiko" rel="noopener">sindresorhus.com/aiko</a>, <a href="https://github.com/chidiwilliams/buzz" rel="noopener">github.com/chidiwilliams/buzz</a> (checked on October 13, 2026), <a href="https://github.com/scosman/Biscotti" rel="noopener">github.com/scosman/Biscotti</a> (checked on October 20, 2026), and <a href="https://github.com/FrigadeHQ/yogurt" rel="noopener">github.com/FrigadeHQ/yogurt</a> (checked on November 12, 2026). "Not stated" means the page did not say. I did not test the other apps.</p>
-      <p class="specs-more"><strong>Pick MacWhisper or Buzz</strong> if you want a free option. Check the MacWhisper requirements first if you have an Intel Mac or an older macOS, because Tapefolio will not run on either. <strong>Pick Biscotti</strong> if you want free meeting notes with summaries and action items. <strong>Pick Yogurt</strong> if you want free meeting notes on Windows or Linux as well as the Mac, or on a Mac older than macOS 26. <strong>Pick Aiko</strong> for the lowest one-time price when you do not need speaker labels. <strong>Pick Tapefolio</strong> when you want speaker labels, a review step for names and other identifiers, and OCR in one app on your Mac. Prices for more apps, including cloud services, text to speech and OCR, are in <a href="/guides/best-mac-apps-transcription-text-to-speech-ocr/">the Mac apps for transcription, text to speech and OCR guide</a>.</p>
+        <p class="tf-note">Competitor facts from <a href="https://macwhisper.com/" rel="noopener">macwhisper.com</a>, <a href="https://sindresorhus.com/aiko" rel="noopener">sindresorhus.com/aiko</a>, <a href="https://github.com/chidiwilliams/buzz" rel="noopener">github.com/chidiwilliams/buzz</a>, <a href="https://github.com/scosman/Biscotti" rel="noopener">github.com/scosman/Biscotti</a> and <a href="https://github.com/FrigadeHQ/yogurt" rel="noopener">github.com/FrigadeHQ/yogurt</a>, checked on December 26, 2026. "Not stated" means the page did not say. I did not test the other apps.</p>
+      </details>
+      <p class="tf-note">Prices for more apps, including cloud services, are in <a href="/guides/best-mac-apps-transcription-text-to-speech-ocr/">Mac apps for transcription, text to speech and OCR compared</a>.</p>
     </section>
 
-<section class="faq-section" id="faq" aria-labelledby="faq-heading">
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
       <h2 id="faq-heading">Frequently asked questions</h2>
       <div class="faq-list" data-motion="stagger">
-        <details class="faq-item">
-          <summary>What does Tapefolio need to run?</summary>
-          <div class="faq-body">macOS 26 or later on a Mac with Apple silicon. There is no Intel version.</div>
-        </details>
         <details class="faq-item">
           <summary>Do my recordings leave my Mac?</summary>
           <div class="faq-body">No. Transcription, speaker labels, identifier removal and OCR all run on the Mac, and nothing from your files is sent anywhere. The internet is used for three things. First, the optional model downloads inside the app come from Hugging Face and happen once each. Second, the app's check for a new version sends the app's name, its version, the macOS version and the app's update token to purplelink.llc. Third, macOS itself may download Apple's own speech model once if you use Apple's speech recognition. There is no analytics apart from the <a href="/privacy/#app-trial-counts">trial counts</a>, and no account. If you choose to connect an AI app such as Claude Desktop, the transcript text it reads goes to that app's servers, with names and other identifiers replaced by codes unless you turn that off.</div>
@@ -550,16 +477,8 @@
           <div class="faq-body">Good on clear two-person recordings once Nemotron 3 is installed, and weaker without it. On five real two-person recordings (71 minutes, English, YouTube-quality audio) standard speaker separation had a total error of 11.3% of the speech time and Nemotron 3 had 1.9%. On the two AMI meetings, with four people each, about 83% to 84% of all words got the right speaker, and some got none. Five files is a small sample. Those files have no transcripts, so word accuracy on them was not measured. You can rename and merge speakers in the review screen.</div>
         </details>
         <details class="faq-item">
-          <summary>Does it remember people's voices?</summary>
-          <div class="faq-body">Only if you turn speaker memory on for a project, and the app asks for a recorded consent note first. Voices are stored encrypted on your Mac, Tapefolio only suggests matches for you to confirm, and you can delete them. It has been tested only on recordings made the same day with the same microphone, so treat a suggestion as a suggestion.</div>
-        </details>
-        <details class="faq-item">
           <summary>Which speech model should I use?</summary>
           <div class="faq-body">Start with the default, Apple's on-device speech recognition, which needs no download from Tapefolio. On the two meetings measured, Apple's engine, Parakeet and Whisper large-v3 turbo were within about two points of each other, so none is proven better. Whisper base made more errors in the same tests. Parakeet was the fastest and is English only. Whisper large-v3 turbo was the slowest. For interviews in another language, use Whisper large-v3 turbo or Apple's engine, since Parakeet and Whisper base are English only.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Why is the first run slow?</summary>
-          <div class="faq-body">macOS prepares a speech model for the Neural Engine the first time that model runs on a Mac. That can take a few minutes for each model, and it happens once for each. Later runs of the same model start at once.</div>
         </details>
         <details class="faq-item">
           <summary>Does one license work on more than one Mac?</summary>
@@ -574,14 +493,6 @@
           <div class="faq-body">The trial is the complete app for seven days from the first time you open it, with no account. To keep using Tapefolio after that, buy it. You get a license key by email and on the page after you pay. Choose Enter License Key in Tapefolio and paste it. It works offline and needs no second download.</div>
         </details>
         <details class="faq-item">
-          <summary>Can I get a refund?</summary>
-          <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase. See the <a href="/terms/">terms</a>.</div>
-        </details>
-        <details class="faq-item">
-          <summary>How do I get help?</summary>
-          <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>. If you lose your download link, the <a href="/recover/">Find a purchase</a> page emails it again to the address you paid with.</div>
-        </details>
-        <details class="faq-item">
           <summary>Why not use a free app like MacWhisper or Buzz?</summary>
           <div class="faq-body">You can, and for a plain transcript a free app may be the better value. MacWhisper has a free tier and Buzz is free and open source, and both transcribe on your Mac. Tapefolio costs $29.99 once. What that pays for is the work around the transcript: speaker labels, a review step for names and other identifiers, and OCR, all on your Mac. Try the 7-day trial on one recording before you decide.</div>
         </details>
@@ -592,14 +503,6 @@
         <details class="faq-item">
           <summary>Can I ask Claude about my transcripts?</summary>
           <div class="faq-body">Yes, if you choose to. Tapefolio can act as a read-only MCP server for Claude Desktop and other apps that support MCP: Settings, AI apps shows the line to add. By default the AI app sees names and other identifiers as codes such as [PERSON 1], speakers as Speaker 1 and so on, and never the file names or the key files. The removal can miss some names, and what the AI app reads goes to its own servers, so check a transcript before you share it this way.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does it work offline?</summary>
-          <div class="faq-body">Yes, once the models you use are installed. Transcription, speaker labels, identifier removal and OCR run on your Mac. The internet is used for the optional model downloads, for the update check, for the <a href="/privacy/#app-trial-counts">trial counts</a>, and for the one-time download of Apple's speech model if you use Apple's speech recognition. Pasting a license key works offline.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Is it more accurate than other apps?</summary>
-          <div class="faq-body">Tapefolio has not been compared with other apps for accuracy, so this page makes no claim. The measured results on this page are for Tapefolio's own speech models on two meeting recordings, with word error rates between 21% and 39%. Whichever app you use, check any quoted text against the recording.</div>
         </details>
       </div>
     </section>
