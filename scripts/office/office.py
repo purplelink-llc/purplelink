@@ -248,6 +248,7 @@ AWAY = "Ben is away: go with your recommendation ({rec}). Note the choice in you
 
 
 NO_CI = "waiting for Ben: no CI"
+CONFLICT = "merge conflict with main"
 DENIAL_CAP = 3               # runs in a row that hit a denial or a block: the worker is held and Ben gets one push
 AUTO_RECENT_S = 48 * 3600    # the "Recently auto-approved" list on the page
 
@@ -3115,7 +3116,7 @@ class Office:
             return False
         if RESUME_TASK.match(task or ""):
             return False
-        if item and (item.get("id") in self._resume_items or str(item.get("key") or "").startswith(("ci:", "stall:"))):
+        if item and (item.get("id") in self._resume_items or str(item.get("key") or "").startswith(("ci:", "stall:", "commit:"))):
             return False
         return True
 
@@ -4437,6 +4438,8 @@ class Office:
                 self._block(j, "; ".join(probs)[:600], info.get("head"), kind="check")
                 self.log(ev="manager-precheck", job=j["id"], why=j["why"][:300])
                 continue
+            if self._unfinished(j, info.get("head")):
+                continue
             env = {k: v for k, v in os.environ.items() if not k.startswith("ANTHROPIC_")}
             ok, why = self.plan_auth_ok(env)
             if not ok:
@@ -4464,6 +4467,32 @@ class Office:
             self.log(ev="manager-start", job=j["id"], branch=j["branch"])
             threading.Thread(target=self._manager_read, args=(j, self.manager_proc), daemon=True).start()
             return
+
+    def _unfinished(self, j, head):
+        """A branch with no commits, or with edits left uncommitted, is not worth a model review. Edits go back to the
+        worker once per job; after that a branch that has commits is reviewed as it is. Files are never touched."""
+        try:
+            left = ap.unfinished_work(j["worktree"], GIT)
+        except Exception as ex:                     # a hung git call: the review decides, as before
+            self.log(ev="work-error", job="unfinished", id=j["id"], error=str(ex)[:200])
+            return False
+        files, empty = left["files"], left["commits"] == 0
+        if files and not j.get("returned"):
+            j["returned"] = 1
+            names = ", ".join(files[:8]) + (f" and {len(files) - 8} more" if len(files) > 8 else "")
+            self._block(j, "back to the worker: uncommitted edits", "", kind="unfinished")
+            self.backlog_add(j["role"], f"Your report named branch {j['branch']} in {j['worktree']}, but some edits "
+                             f"there are not committed: {names}. Commit what belongs to the task, leave the rest where "
+                             "it is and say what it is, delete nothing, then report BRANCH and WORKTREE again. If "
+                             "nothing there should ship, say so and leave out the BRANCH line.",
+                             src="trigger", key=f"commit:{j['id']}", top=True)
+        elif empty:
+            self._block(j, "the branch has no commits" + (" and uncommitted edits" if files else ""), head,
+                        kind="unfinished")
+        else:
+            return False
+        self.log(ev="manager-precheck", job=j["id"], why=j["why"], files=len(files), commits=left["commits"])
+        return True
 
     def _manager_read(self, j, proc):
         result, on_plan, failed, turns = None, False, False, None
@@ -4525,7 +4554,7 @@ class Office:
         A block from the review's own verdict, the PR text or GitHub is never lifted that way."""
         j["state"], j["why"], j["blocked_head"], j["block"] = "blocked", why, head or "", kind
         self._set_done(j, "not pushed: " + why)
-        if kind != "check" and j.get("role") in self.workers:   # a review that says no counts toward the hold
+        if kind not in ("check", "unfinished") and j.get("role") in self.workers:   # a review that says no counts toward the hold
             self._streak(self.workers[j["role"]], True)
 
     CHECK_BLOCK = re.compile(r"is not in the manager's repo list|^worktree is |^branch must be office/")
@@ -4674,6 +4703,36 @@ class Office:
                 self._poll_pr(j)
             except Exception as ex:       # a hung or unreadable gh call for one PR never holds up the others
                 self.log(ev="work-error", job="prs", id=j["id"], error=str(ex)[:300])
+        for j in [j for j in self.jobs if j["state"] in ("blocked", "rejected") and j.get("pr_url")
+                  and now() - j.get("reread", 0) >= 1800]:
+            j["reread"] = now()
+            try:
+                self._reread_pr(j)
+            except Exception as ex:
+                self.log(ev="work-error", job="prs", id=j["id"], error=str(ex)[:300])
+
+    def _reread_pr(self, j):
+        """A stopped PR, every 30 min: was it merged or closed by hand, or is its conflict gone? Reads only; a PR that
+        merges cleanly again goes back to the normal polling, which still merges only the reviewed commit."""
+        seen = j["state"]
+        code, out, _ = ap.run([GH, "pr", "view", j["pr_url"], "--json", "state,headRefOid,mergeable"],
+                              j.get("repo") or REPO, 60)
+        if code:
+            return
+        pr = json.loads(out)
+        new = {"MERGED": "merged", "CLOSED": "closed"}.get(pr.get("state"))
+        if not new and seen == "blocked" and j["why"] == CONFLICT and pr.get("mergeable") == "MERGEABLE" \
+                and j.get("sha") and pr.get("headRefOid") == j["sha"]:
+            new = "pr_open"
+        if not new:
+            return
+        with self.lock:
+            if j["state"] != seen:
+                return
+            j.update(state=new, why="", blocked_head="", block=None)
+            self._set_done(j, {"merged": "merged by hand", "closed": "PR closed"}.get(new, "PR open, waiting for checks"))
+            self.log(ev="manager-pr", job=j["id"], state=new, pr=j["pr_url"], why=f"was {seen}", by="reread")
+        self.save()
 
     def _poll_pr(self, j):
         seen = j["state"]
@@ -4711,7 +4770,7 @@ class Office:
                                              j.get("sha") or pr["headRefOid"]], j.get("repo") or REPO, 180)
                     new, why = ("merged", "") if not code else ("pr_open", "merge failed: " + err[-200:])
             elif pr.get("mergeable") == "CONFLICTING":
-                new, why = "blocked", "merge conflict with main"
+                new, why = "blocked", CONFLICT
             elif not states:
                 # Never merged without checks. A repo with no CI keeps the PR for Ben (after 10 min, so a run
                 # that has not registered yet is not mistaken for none).

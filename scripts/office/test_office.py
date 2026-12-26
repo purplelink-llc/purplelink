@@ -1324,6 +1324,39 @@ class ManagerTests(ManagerBase):
         self.assertTrue(wait(lambda: self.mgr_runs() == 2 and j["state"] not in ("review", "reviewing", "push",
                                                                                   "pushing"), 15))
 
+    def commit_tasks(self):
+        return [i for i in self.o.backlog("alpha") if str(i.get("key") or "").startswith("commit:")]
+
+    def test_uncommitted_edits_go_back_once_then_the_branch_is_reviewed(self):
+        self.o.cfg["daily_cap"] = 0                          # the follow-up stays in the backlog
+        self.commit("b.txt")
+        (self.wt / "b.txt").write_text("more\n")
+        j = self.run_to_review_end()
+        self.assertEqual((j["state"], j["block"], self.mgr_runs()), ("blocked", "unfinished", 0))
+        self.assertEqual(len(self.commit_tasks()), 1)
+        self.assertIn("b.txt", self.commit_tasks()[0]["text"])
+        self.assertEqual(self.o.workers["alpha"].streak, 0)
+        self.report_again(2)                                 # still uncommitted: no second bounce, the review decides
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15))
+        self.assertEqual(len(self.commit_tasks()), 1)
+        self.assertEqual((self.wt / "b.txt").read_text(), "more\n")
+
+    def test_an_empty_branch_costs_no_review(self):
+        j = self.run_to_review_end()
+        self.assertEqual((j["state"], j["why"], self.mgr_runs()), ("blocked", "the branch has no commits", 0))
+        self.assertEqual(self.commit_tasks(), [])
+        self.o.recheck_blocked(force=True)                   # not lifted by the plain checks
+        self.assertEqual(j["state"], "blocked")
+        self.commit("b.txt")
+        self.report_again(2)
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15))
+
+    def test_a_report_that_names_no_branch_makes_no_job(self):
+        for v in ("none", "None (read only)", "n/a", "`none`"):
+            self.assertIsNone(ap.markers(f"BRANCH: {v}\nWORKTREE: {v}")["branch"], v)
+        m = ap.markers("BRANCH: office/a/none-left (no commits yet)\nWORKTREE: /x/y")
+        self.assertEqual((m["branch"], m["worktree"]), ("office/a/none-left", "/x/y"))
+
     def test_a_failed_push_is_retried_on_the_next_report(self):
         self.commit("b.txt")
         j = {"id": "j1", "worktree": str(self.wt), "branch": "office/alpha/fix", "role": "alpha", "state": "push",
@@ -1449,6 +1482,27 @@ class ManagerRaceTests(ManagerBase):
         self.assertEqual(j["state"], "blocked")
         self.o.done_action("reject", self.o.done[0]["id"])
         self.assertTrue(wait(lambda: self.gh_did("close"), 5))
+
+    def test_a_blocked_pr_is_read_again(self):
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        def again(**kw):
+            self.view(j, **kw)
+            j["reread"] = 0
+            self.o.poll_prs()
+            return j["state"]
+        self.assertEqual(again(mergeable="CONFLICTING", statusCheckRollup=[]), "blocked")
+        self.assertEqual(again(mergeable="UNKNOWN"), "blocked")
+        self.assertEqual(again(headRefOid="f" * 40), "blocked")       # a head nobody reviewed stays blocked
+        self.assertEqual(again(statusCheckRollup=[]), "pr_open")      # the conflict is gone: normal polling again
+        self.assertEqual(self.gh_did("merge"), [])
+        self.assertEqual(again(mergeable="CONFLICTING", statusCheckRollup=[]), "blocked")
+        n = len(self.o.done)
+        self.assertEqual(again(state="MERGED"), "merged")
+        self.assertEqual(self.o.done[0]["manager"], "merged by hand")
+        self.assertEqual(len(self.o.done), n)                         # not counted as one of the office's own merges
+        j.update(state="rejected", why="no")
+        self.assertEqual(again(state="CLOSED"), "closed")
 
     def test_a_review_that_keeps_dying_waits_and_then_stops(self):
         self.commit("b.txt")

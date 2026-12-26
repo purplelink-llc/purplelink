@@ -388,6 +388,11 @@ manager reviewed is pushed and merged: a PR whose head moved is blocked. PRs fro
 task for the worker; its next `BRANCH:` report sends the branch back through review. Each merge is its own Done-tray
 entry. A merged site change goes live at the next batched build (06:00 or 17:00 ET), possibly before Ben has seen it.
 
+Before a review, plain code looks for unfinished work (2026-12-26): a branch with uncommitted edits goes back to the worker
+once (a `commit:` item, no files touched), and a branch with no commits is blocked without a review. `BRANCH: none` makes no
+job. A stopped PR (blocked or rejected) is read again every 30 minutes: merged or closed by hand is recorded as such, and a PR
+whose conflict is gone goes back to normal polling.
+
 **Morning digest.** At 08:00 (or at start-up if 08:00 has passed and today's is missing): what ran since the last
 digest, what waits on Ben, office PRs in flight, unowned events and plan usage. In the page's inbox panel, in
 `~/.purplelink/office/digest-latest.md` and `digest/<date>.md`, and through `office_digest`.
