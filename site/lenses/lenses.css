@@ -71,3 +71,6 @@
    the grid sets the spacing, and captions stay left-aligned like the rest of the section. */
 .lenses-ba.flair-compare { margin: 0; }
 .lenses-ba.flair-compare figcaption { text-align: left; margin-inline: 0; max-width: 52ch; font-size: 0.85rem; }
+
+.lenses-settings-shot { max-width: 34rem; margin: 0 0 1.5rem; }
+.lenses-settings-shot figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }

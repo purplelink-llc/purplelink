@@ -65,7 +65,7 @@ test("every screenshot on the page exists, has a size and alt text, and is under
     assert.match(tag, /\sheight="\d+"/);
     assert.match(tag, /\salt="[^"]{40,}"/, `${src} needs real alt text`);
   }
-  assert.ok((html.match(/Sample data/g) || []).length >= imgs.length, "each screenshot is captioned as sample data");
+  assert.ok((html.match(/Sample data|disk figures come from the Mac/g) || []).length >= imgs.length, "each screenshot says where its data comes from");
 });
 
 test("the share image and the icon exist, and the share image is 1200 by 630", () => {
