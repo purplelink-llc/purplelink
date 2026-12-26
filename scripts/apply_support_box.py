@@ -39,9 +39,11 @@ TOPICS = {
     "summonly": "Summonly",
     "nee": "Née",
     "lenses": "Lenses",
+    "modernpaper": "ModernPaper",
     "lenscrib": "Lenscrib",
     "vitae": "Vitae",
     "batterymeter": "BatteryMeter",
+    "buddy": "Buddy",
     "haea": "haea",
     "paper-review": "Paper Review",
     "refund": "Refund",
@@ -60,9 +62,11 @@ PAGES = {
     "summonly/index.html": ("summonly", "compact"),
     "nee/index.html": ("nee", "compact"),
     "lenses/index.html": ("lenses", "compact"),
+    "modernpaper/index.html": ("modernpaper", "compact"),
     "lenscrib/index.html": ("lenscrib", "compact"),
     "vitae/index.html": ("vitae", "compact"),
     "batterymeter/index.html": ("batterymeter", "compact"),
+    "buddy/index.html": ("buddy", "compact"),
     "haea/index.html": ("haea", "compact"),
 }
 

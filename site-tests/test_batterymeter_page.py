@@ -98,23 +98,20 @@ class BatteryMeterPage(unittest.TestCase):
     def test_images_exist_and_samples_say_so(self):
         for src in re.findall(r'(?:src|srcset)="(/batterymeter/img/[^"\s,]+)', self.text):
             self.assertTrue((SITE / src.lstrip("/")).is_file(), src)
-        for n in ("sample-draining", "sample-low", "sample-full"):
-            alt = re.search(r'<img src="/batterymeter/img/%s-1120\.webp"[^>]*alt="([^"]*)"' % n, self.text).group(1)
+        for n in ("bar-draining-720", "bar-low-720", "sample-apps-720"):
+            alt = re.search(r'<img src="/batterymeter/img/%s\.webp"[^>]*alt="([^"]*)"' % n, self.text).group(1)
             self.assertIn("Sample values", alt)
 
     def test_consumers_section(self):
         m = re.search(r'<section [^>]*aria-labelledby="power-h">(.*?)</section>', self.text, re.S)
         self.assertIsNotNone(m)
         body = text_of(m.group(1))
-        self.assertIn("Using the most power", body)
+        self.assertIn("using the most power", body)
         self.assertIn("relative score, not watts", body)
         self.assertIn("Force Quit asks first", body)
         self.assertIn("Cancel is the default", body)
-        alt = re.search(r'<img src="/batterymeter/img/sample-consumers-1120\.webp"[^>]*alt="([^"]*)"', m.group(1)).group(1)
-        self.assertIn("Sample values", alt)
-        self.assertRegex(m.group(1), r'sample-consumers-1120\.webp"[^>]*width="1120" height="776" loading="lazy"')
-        for n in ("sample-consumers-1120", "sample-consumers-560"):
-            self.assertTrue((SITE / "batterymeter" / "img" / (n + ".webp")).is_file())
+        self.assertIn("estimate of its watts from its processor use", body)
+        self.assertNotIn("does not measure how many watts one app uses", self.text)  # untrue since 1.4.2
 
     def test_consumers_faq_and_no_network_claim(self):
         faq = [d for d in self.nodes if d.get("@type") == "FAQPage"][0]
@@ -152,7 +149,7 @@ class BatteryMeterPage(unittest.TestCase):
 
     def test_update_check_toggle_stated_everywhere(self):
         sentence = ("A menu item, Check for updates automatically, turns the daily check off. "
-                    "With it off, the app makes no network request until you choose Check for updates.")
+                    "With it off, the app checks for a new version only when you choose Check for updates.")
         faq = [d for d in self.nodes if d.get("@type") == "FAQPage"][0]
         answers = {q["name"]: q["acceptedAnswer"]["text"] for q in faq["mainEntity"]}
         self.assertIn(sentence, answers["Does it send anything?"])

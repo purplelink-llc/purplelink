@@ -176,7 +176,21 @@ test("every image on the page exists, has a size and real alt text, and is small
     assert.match(tag, /\salt="[^"]*"/);
   }
   for (const [tag, src] of imgs.filter((m) => /\/keyfeel\/img\//.test(m[1]))) assert.match(tag, /\salt="[^"]{40,}"/, `${src} needs real alt text`);
-  assert.match(html, /not a screenshot/i, "illustrations are labelled as illustrations");
+  assert.match(html, /The pictures show the running app/, "the page says what its pictures are");
+});
+
+test("the sounds offered under Try it here all exist in the shared player, and typed text goes nowhere", () => {
+  const picks = [...read("keyfeel/index.html").matchAll(/<input type="radio" name="kf-sound" value="([a-z]+)"/g)].map((m) => m[1]);
+  assert.equal(picks.length, 5);
+  const ctx = { window: {} };
+  vm.runInNewContext(read("tools/mac-keyboard-tester/key-sounds.js"), ctx);
+  for (const p of picks) {
+    const set = ctx.window.KeySounds.sets[p];
+    assert.ok(set, `${p} is not in key-sounds.js`);
+    for (const f of [...set.down, ...set.up, ...set.space, ...set.spaceUp, ...set.enter]) assert.ok(existsSync(join(SITE, "tools/mac-keyboard-tester/sounds", f)), f);
+  }
+  const js = read("keyfeel/hear-it.js");
+  assert.doesNotMatch(js, /fetch|sendBeacon|XMLHttpRequest|localStorage|sessionStorage|field\.value|\.key\b/, "the page says the text is not sent or saved");
 });
 
 test("the share image is 1200 by 630 and the icon exists at both sizes", () => {

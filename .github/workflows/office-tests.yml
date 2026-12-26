@@ -18,5 +18,5 @@ jobs:
         with:
           python-version: "3.11"
       # A fake claude CLI stands in for the real one: no model calls.
-      - run: python -m unittest scripts/office/test_office.py -v
-      - run: python -m unittest scripts/office/test_codex_bridge.py scripts/office/test_render_mcp.py scripts/office/test_chats_roles.py -v
+      # Every test_*.py in the folder, so a new test file cannot be left out.
+      - run: python -m unittest discover -s scripts/office -p "test_*.py" -v

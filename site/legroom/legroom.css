@@ -1,39 +1,84 @@
-/* /legroom/ page: sizing for the sample screenshots. They are real captures of the app
-   with sample data, at their own pixel size (600 or 1200 wide), so they are capped there
-   rather than stretched to the page width. */
+/* /legroom/ page. External file so the strict CSP permits it. */
 
-.lg-hero-window .frame-soft { max-width: 340px; margin-inline: auto; }
-
-.lg-gallery .section-intro { max-width: 64ch; }
-
-.lg-shot {
-  margin: 0;
-  max-width: 1000px;
+/* Hero: the headline is a sentence, so the icon sits beside the name and the picture gets the wider column. */
+.lg-hero { padding-top: clamp(20px, 3vw, 40px); gap: clamp(28px, 4vw, 56px); }
+.lg-hero .app-hero-copy { max-width: 620px; }
+.lg-icon { width: 44px; height: 44px; border-radius: 10px; }
+.lg-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--ink); }
+.lg-headline { font-size: clamp(2.1rem, 3.7vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.lg-hero .app-hero-tagline { margin-bottom: 24px; }
+.lg-hero .buy-assurance { margin-top: 12px; max-width: 56ch; }
+.lg-hero .tool-status { margin: 0; min-height: 0; }
+.lg-hero .tool-status:not(:empty) { margin-top: 12px; }
+.lg-hero-window { margin: 0; min-width: 0; }
+.lg-hero-window figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); max-width: 60ch; }
+/* The shared .app-hero-window rules expect an icon column before the text. This hero has no such column. */
+.app-hero.lg-hero:has(.lg-hero-window) { grid-template-columns: minmax(0, 1fr); }
+.app-hero.lg-hero:has(.lg-hero-window) .lg-hero-window { grid-column: auto; max-width: 820px; }
+.lg-hero .lg-hero-window .frame-soft { transform: none; }
+@media (min-width: 1000px) {
+  .app-hero.lg-hero:has(.lg-hero-window) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .app-hero.lg-hero:has(.lg-hero-window) .lg-hero-window { max-width: none; }
 }
-.lg-shot .frame-soft { max-width: 100%; }
-/* The Move to Trash sheet is 560 points wide against 940 for the window: shown at 600 so its text matches the window shots. */
-.lg-shot-sheet { max-width: 600px; }
-.lg-shot figcaption {
-  margin-top: 10px;
-  font-size: 0.85rem;
-  color: var(--muted);
+/* On phones the picture comes right after the buttons. The figure holds no link or field. */
+@media (max-width: 720px) {
+  .app-hero.lg-hero:has(.lg-hero-window) { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .lg-hero .app-hero-copy { display: contents; }
+  .lg-hero .lg-hero-window { order: 1; margin: 24px 0; }
+  .lg-hero .buy-bundle, .lg-hero .hero-fine { order: 2; }
 }
 
-.lg-pair {
-  display: grid;
-  gap: clamp(32px, 5vw, 56px);
-  grid-template-columns: 1fr;
-}
-.lg-pair .lg-shot { max-width: 440px; }
-@media (min-width: 900px) {
-  .lg-pair { grid-template-columns: repeat(2, minmax(0, 440px)); justify-content: start; }
-}
+.lg-section { padding: clamp(48px, 7vw, 88px) clamp(24px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+.lg-section h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 24px; text-wrap: balance; }
+.lg-lede { margin: 0; max-width: 68ch; }
+.lg-list + .lg-lede { margin-top: 16px; }
 
-.lg-gallery .screenshot-block + .screenshot-block,
-.lg-gallery .lg-pair + .screenshot-block { margin-top: clamp(48px, 6vw, 72px); }
+/* The four steps: text beside the real window. */
+.lg-uses { list-style: none; margin: 36px 0 0; padding: 0; display: grid; gap: clamp(40px, 5vw, 64px); max-width: 1160px; }
+.lg-use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+.lg-use > * { min-width: 0; }
+.lg-use h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.lg-use p { margin: 0; color: var(--muted); max-width: 52ch; }
+@media (max-width: 760px) { .lg-use { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.lg-shot { margin: 0; display: grid; gap: 10px; align-content: start; }
+.lg-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.lg-shot figcaption { color: var(--muted); font-size: 0.85rem; max-width: 60ch; }
 
-.lg-note { max-width: 64ch; }
+.lg-facts { margin: 0; max-width: 1000px; display: grid; gap: 28px clamp(28px, 4vw, 56px); }
+@media (min-width: 700px) { .lg-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lg-facts dt { font-weight: 700; color: var(--ink); }
+.lg-facts dd { margin: 6px 0 0; color: var(--muted); }
+
+/* Folded reference: the long tables open on demand. */
+.lg-reference { border-block: 1px solid var(--line); max-width: 1000px; margin-top: 32px; }
+.lg-reference summary { cursor: pointer; font-weight: 700; padding-block: 12px; color: var(--ink); }
+.lg-reference summary:hover { color: var(--purple); }
+.lg-reference .lg-note { margin-block: 14px; }
+.lg-reference + .lg-note { margin-top: 20px; }
+
+.lg-note { margin-block: 14px; }
+.lg-reference + .lg-note { margin-top: 20px; }
+
+/* Measured results and download sizes: plain tables, numbers aligned. */
+.lg-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lg-note { max-width: 64ch; color: var(--muted); font-size: 0.9rem; }
+.lg-list { margin: 10px 0 0; padding-left: 1.2em; color: var(--muted); max-width: 64ch; }
+.lg-list li + li { margin-top: 6px; }
 
 /* Comparison table on the product page: even columns inside a scroll container. */
 .compare-table.u-table-wide tbody th { min-width: 7.5rem; }
 .compare-table.u-table-wide td { min-width: 10rem; }
+
+.lg-use-text p + p { margin-top: 12px; }
+.lg-facts--after { margin-top: 28px; }
+.lg-facts + .lg-note { margin-top: 28px; }
+/* The menu and the confirmation are narrow windows: shown near their real size. */
+.lg-shot--menu { justify-items: center; }
+.lg-shot--menu img { width: auto; max-width: min(100%, 380px); }
+.lg-shot--menu figcaption { width: min(100%, 380px); }
+/* The pictures are dark; the edge keeps them apart from the dark page. */
+.lg-hero-window img { display: block; width: 100%; height: auto; max-width: 640px; margin-inline: auto; border: 1px solid var(--field-line); border-radius: 14px; }
+.lg-hero-window figcaption { max-width: 640px; margin-inline: auto; }
+.lg-shot img { border-color: var(--field-line); }
+.lg-reference + .lg-reference { margin-top: 0; border-top: 0; }
+.lg-lede + .lg-lede { margin-top: 16px; }

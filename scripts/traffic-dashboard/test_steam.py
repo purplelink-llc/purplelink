@@ -85,3 +85,21 @@ def test_a_sale_reaches_the_list_the_archive_and_the_month(sold):
 def test_no_file_means_no_rows(tmp_path, monkeypatch):
     monkeypatch.setattr(td, "STEAM_SALES_PATH", tmp_path / "none.json")
     assert td.steam_sale_rows() == []
+
+
+def test_profit_counts_steam_and_photo_sales_once_and_leaves_estimates_out(monkeypatch):
+    monkeypatch.setattr(td, "load_costs", lambda: [])
+    now, today = td.dt.datetime.now(), td.dt.date.today()
+    day = lambda n: (today - td.dt.timedelta(days=n)).isoformat()
+    hist = {"ledger": {"cs_x": {"id": "cs_x", "kind": "purchase", "product": "legroom", "site": "purplelink", "ts": now.timestamp() - 3600,
+                                "gross": 900, "net": 871, "fee": 29}}}
+    r = lambda d, source, detail, net, **kw: {"date": d, "source": source, "detail": detail, "item": "x", "gross": None, "net": net, **kw}
+    rows = [r(day(1), "Steam", "RubbleFront", 349), r(day(1), "Steam", "Another Game", 100), r(day(9), "Steam", "RubbleFront", 5000),
+            r(day(2), "Photo licensing", "Adobe Stock", 33), r(day(3), "Photo licensing", "Getty / iStock", 375),
+            r(day(2), "Photo licensing", "Getty / iStock (estimate)", 900, estimate=True),
+            r(day(0), "Card sales (Stripe)", "purplelink.llc", 871), r(day(1), "TikTok rewards", "NL", 50)]
+    without, p = td.profit_view(hist, {}), td.profit_view(hist, {}, sale_rows=rows)
+    line = {x["line"]: x["revenue"] for x in p["rows"]}
+    assert line["RubbleFront"] == pytest.approx(3.49) and line["Photo licensing"] == pytest.approx(4.08)
+    assert line["Company"] == pytest.approx(1.00)
+    assert p["total"]["profit"] - without["total"]["profit"] == pytest.approx(8.57)

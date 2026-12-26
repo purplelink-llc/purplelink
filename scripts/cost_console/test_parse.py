@@ -310,3 +310,26 @@ def test_write_private_sets_modes(tmp_path):
     out = tmp_path / "cc" / "data.json"
     P.write_private({"a": 1}, str(out))
     assert oct(os.stat(out).st_mode & 0o777) == "0o600" and oct(os.stat(out.parent).st_mode & 0o777) == "0o700"
+
+
+@pytest.mark.parametrize("when", ["listing", "sorting", "scanning"])
+def test_a_transcript_that_disappears_during_the_run_is_skipped(dirs, monkeypatch, capsys, when):
+    keep, gone = os.path.join(proj(dirs), "keep.jsonl"), os.path.join(proj(dirs), "gone.jsonl")
+    write(keep, [user(ts("11-02"), "human"), assistant("k1", ts("11-02"))])
+    write(gone, [user(ts("11-02"), "human"), assistant("g1", ts("11-02"))])
+    if when == "listing":
+        monkeypatch.setattr(P.glob, "glob", lambda pat: [keep, gone + ".x"] if pat.endswith(os.path.join("*", "*.jsonl")) else [])
+    elif when == "sorting":
+        real = P.list_transcripts
+        monkeypatch.setattr(P, "list_transcripts", lambda *a: (real(*a), os.remove(gone))[0])
+    else:
+        real_scan = P.scan_file
+
+        def scan(path, sub):
+            if path == gone:
+                os.remove(gone)
+            return real_scan(path, sub)
+        monkeypatch.setattr(P, "scan_file", scan)
+    data = run(dirs)
+    assert len(data["sessions"]) == 1
+    assert ("1 transcript(s) disappeared" in capsys.readouterr().err) == (when != "listing")

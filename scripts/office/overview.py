@@ -128,13 +128,18 @@ def _needs_ben(snap, workers):
             if _wait_kind(it) == "ben":
                 wt = it.get("wait") if isinstance(it.get("wait"), dict) else {}
                 what = clip(wt.get("what") or it.get("waits") or it.get("text"), 160)
-                same = next((x for x in inputs if x["role"] == w.get("id") and _norm(x["line"]) == _norm(what)), None)
-                if same:                    # one row per thing Ben must give, however many items wait on it
-                    same["n"] = same.get("n", 1) + 1
+                same = next((x for x in inputs if x["role"] == w.get("id")), None)
+                if same:                    # one row per worker, oldest wait first: its sheet lists the tasks
+                    same["n"] += 1
+                    if _norm(what) not in [_norm(x) for x in same["lines"]]:
+                        same["lines"].append(what)
+                    if (it.get("t") or 1e12) < (same["t"] or 1e12):
+                        same.update(t=it.get("t"), line=what, task=clip(it.get("text"), 120))
+                    more = len(same["lines"]) - 1
+                    same["note"] = f"{same['n']} tasks wait" + (f", {more} other thing{'s' if more != 1 else ''}" if more else "")
                     continue
                 inputs.append({"key": f"in-{w.get('id')}-{it.get('id')}", "role": w.get("id"), "name": w.get("name"),
-                               "line": clip(wt.get("what") or it.get("waits") or it.get("text"), 160),
-                               "task": clip(it.get("text"), 120), "t": it.get("t"),
+                               "line": what, "lines": [what], "n": 1, "task": clip(it.get("text"), 120), "t": it.get("t"),
                                "open": _open("dog", rid=w.get("id"))})
     drafts, seen = {}, set()
     queue = [q for w in snap.get("workers") or [] for q in w.get("queue") or []] + list(snap.get("unassigned_queue") or [])

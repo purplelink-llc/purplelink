@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>BatteryMeter: Free Battery Readout for the Mac Menu Bar</title>
-    <meta name="description" content="A free Mac menu-bar app that shows battery percent, power in watts and cycle count. No account, no trial. macOS 13 or later, Apple silicon.">
+    <title>BatteryMeter: Free Mac Battery Monitor in Watts</title>
+    <meta name="description" content="A free battery monitor for the MacBook menu bar: charge, watts in or out, time left, battery health, cycle count and the apps using the most power.">
     <link rel="canonical" href="https://purplelink.llc/batterymeter/">
-    <meta property="og:title" content="BatteryMeter: Free Battery Readout for the Mac Menu Bar">
-    <meta property="og:description" content="A free Mac menu-bar app that shows battery percent, power in watts and cycle count. No account, no trial. macOS 13 or later, Apple silicon.">
+    <meta property="og:title" content="BatteryMeter: Free Mac Battery Monitor in Watts">
+    <meta property="og:description" content="A free battery monitor for the MacBook menu bar: charge, watts in or out, time left, battery health, cycle count and the apps using the most power.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/batterymeter.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/batterymeter/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="BatteryMeter: Free Battery Readout for the Mac Menu Bar">
-    <meta name="twitter:description" content="A free Mac menu-bar app that shows battery percent, power in watts and cycle count. No account, no trial. macOS 13 or later, Apple silicon.">
+    <meta name="twitter:title" content="BatteryMeter: Free Mac Battery Monitor in Watts">
+    <meta name="twitter:description" content="A free battery monitor for the MacBook menu bar: charge, watts in or out, time left, battery health, cycle count and the apps using the most power.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/batterymeter.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
@@ -49,14 +49,15 @@
           "downloadUrl": "https://purplelink.llc/batterymeter/BatteryMeter-1.4.2.zip",
           "fileSize": "1316368 bytes",
           "isAccessibleForFree": true,
-          "description": "BatteryMeter is a free Mac menu-bar app. It shows battery percent, an arrow for the direction of charge, and battery power in watts, with a menu of charge, time, adapter, capacity and cycle count details. Once a day it checks purplelink.llc for a newer version. Apart from one anonymous first-launch count, it sends nothing else. A menu item turns the daily check off.",
+          "description": "BatteryMeter is a free battery monitor for the MacBook menu bar. It shows the charge, whether it is rising or falling, and the battery's power in watts. Its menu adds the time left, battery health, cycle count and the apps using the most power, with ways to quit them or turn on Low Power Mode.",
           "softwareRequirements": "macOS 13 or later on a Mac with Apple silicon. Intel Macs are not supported.",
           "featureList": [
             "Battery icon, percent, a trend arrow and battery power in watts in the menu bar",
             "Green while charging, orange at 20 percent or below on battery, red at 10 percent or below",
             "A menu with charge in mAh, time to full or empty, volts and amps, system use, adapter details, capacity against design and cycle count",
             "A chart of charge over the last hour",
-            "A Using the most power section that lists the top five apps and background processes by energy impact, a relative score and not watts, with Quit and Force Quit for your own processes",
+            "A list of the five apps using the most power by energy impact, with estimated watts from processor use, and Quit and Force Quit for your own processes",
+            "Low Power Mode, a Max Battery mode, optional battery alerts and a background watch for busy apps",
             "Reads the AppleSmartBattery entry in the macOS I/O registry, and checks once a day for updates"
           ],
           "offers": {
@@ -72,15 +73,16 @@
         {
           "@type": "FAQPage",
           "mainEntity": [
-            {"@type": "Question", "name": "Does it work on a desktop Mac?", "acceptedAnswer": {"@type": "Answer", "text": "No. BatteryMeter reads the battery, so a Mac without one shows No battery. It is for MacBooks."}},
-            {"@type": "Question", "name": "Does it send anything?", "acceptedAnswer": {"@type": "Answer", "text": "Apart from one anonymous first-launch count, BatteryMeter makes one kind of network request. Once a day it fetches purplelink.llc/batterymeter/appcast.xml to see whether a newer version exists. That request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. BatteryMeter has no analytics apart from that count, collects nothing else and stores only its display preferences on your Mac. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates."}},
-            {"@type": "Question", "name": "Why does its capacity differ from the health figure in System Settings?", "acceptedAnswer": {"@type": "Answer", "text": "BatteryMeter shows capacity against design (raw) and the nominal charge capacity, both read from the battery. Apple's own health figure uses its own method and can differ."}},
+            {"@type": "Question", "name": "Does it work on a desktop Mac?", "acceptedAnswer": {"@type": "Answer", "text": "It is made for MacBooks. On a Mac without a battery, the menu bar says No battery, and the menu still lists the apps using the most power."}},
+            {"@type": "Question", "name": "Does it send anything?", "acceptedAnswer": {"@type": "Answer", "text": "Apart from one anonymous first-launch count, BatteryMeter makes one kind of network request. Once a day it fetches purplelink.llc/batterymeter/appcast.xml to see whether a newer version exists. That request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. BatteryMeter has no analytics apart from that count, collects nothing else and saves only your settings and choices on your Mac. A menu item, Check for updates automatically, turns the daily check off. With it off, the app checks for a new version only when you choose Check for updates."}},
+            {"@type": "Question", "name": "Why does its capacity differ from the health figure in System Settings?", "acceptedAnswer": {"@type": "Answer", "text": "BatteryMeter shows the figure from System Settings when macOS reports it. It also compares the battery's own raw and nominal capacity with its design capacity. Those use a different method and can differ by a few points."}},
             {"@type": "Question", "name": "Does it show the battery temperature?", "acceptedAnswer": {"@type": "Answer", "text": "Only if macOS provides it. The battery entry on the Mac used for testing has no temperature, so the app shows none there."}},
-            {"@type": "Question", "name": "Does it run on an Intel Mac?", "acceptedAnswer": {"@type": "Answer", "text": "No. BatteryMeter is built for Apple silicon (M-series chips) only, and it needs macOS 13 or later."}},
-            {"@type": "Question", "name": "How do I remove it?", "acceptedAnswer": {"@type": "Answer", "text": "Quit BatteryMeter from its menu. If you ticked Open at login, untick it first. Then drag BatteryMeter from Applications to the Trash."}},
-            {"@type": "Question", "name": "How does it update?", "acceptedAnswer": {"@type": "Answer", "text": "BatteryMeter checks once a day for a newer version, and Check for updates in its menu checks on demand. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates. It downloads an update only when the update is signed by Purplelink and passes macOS's signature check, and it asks before it installs anything. Versions up to 1.1.0 have no updater, so if you have 1.1.0 or earlier, download the current version from this page once by hand. Updates come through the app from then on. The changes in each version are listed on the changelog."}},
-            {"@type": "Question", "name": "Can it force quit apps?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for your own apps and background processes. Hover a row in the Using the most power list and choose Quit or Force Quit. Force Quit asks you to confirm first, and Cancel is the default. System processes such as kernel_task, launchd, WindowServer, loginwindow, Finder and Dock show no quit options, and neither does BatteryMeter itself. Before it sends a signal it checks that the process is still the same program. It uses no sudo and no helper tool."}},
-            {"@type": "Question", "name": "Does the energy impact number mean watts?", "acceptedAnswer": {"@type": "Answer", "text": "No. Energy impact is a relative score, not watts. It is like the Energy Impact column in Activity Monitor: a higher number means more power use than a lower one in the same list, but the numbers do not convert to watts. The battery power and system use lines in the menu are the figures in watts."}}
+            {"@type": "Question", "name": "How do I remove it?", "acceptedAnswer": {"@type": "Answer", "text": "Quit BatteryMeter from its menu. If you ticked Open at Login, untick it first. Then drag BatteryMeter from Applications to the Trash."}},
+            {"@type": "Question", "name": "How does it update?", "acceptedAnswer": {"@type": "Answer", "text": "BatteryMeter checks once a day for a newer version, and Check for updates in its menu checks on demand. A menu item, Check for updates automatically, turns the daily check off. With it off, the app checks for a new version only when you choose Check for updates. It downloads an update only when the update is signed by Purplelink and passes macOS's signature check, and it asks before it installs anything. Versions up to 1.1.0 have no updater, so if you have 1.1.0 or earlier, download the current version from this page once by hand. Updates come through the app from then on. The changes in each version are listed on the changelog."}},
+            {"@type": "Question", "name": "Can it force quit apps?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, for your own apps and background processes. Hover a row in the list and choose Quit or Force Quit. Force Quit asks you to confirm first, and Cancel is the default. System processes such as WindowServer, Finder and Dock have no quit option."}},
+            {"@type": "Question", "name": "Does the energy impact number mean watts?", "acceptedAnswer": {"@type": "Answer", "text": "No. Energy impact is a relative score, not watts, like the Energy Impact column in Activity Monitor. A higher number means more power use than a lower one in the same list. The watts under each app are a separate estimate from its processor use, and they need macOS 14 or later."}},
+            {"@type": "Question", "name": "How do I see how many watts my charger is giving?", "acceptedAnswer": {"@type": "Answer", "text": "Plug it in and open the BatteryMeter menu. It shows the watts coming from the adapter now and the adapter's rating, when the Mac reports them. The adapter runs the Mac as well as charging the battery, so the battery power is usually the smaller figure."}},
+            {"@type": "Question", "name": "Does BatteryMeter itself use much battery?", "acceptedAnswer": {"@type": "Answer", "text": "Its menu shows an estimate of its own power and processor use, measured on your Mac. It measures the list of apps only when you open the menu. On battery, it also makes one background check a minute, which you can turn off."}}
           ]
         },
         {
@@ -117,18 +119,20 @@
 
     <a class="back-link" href="/products/">&larr; All products</a>
 
-    <div class="app-hero">
-      <img class="app-hero-icon" src="/assets/batterymeter-icon.webp" width="120" height="120" fetchpriority="high" alt="BatteryMeter app icon">
+    <div class="app-hero bm-hero">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
-          <span class="platform-tag platform-macos">macOS</span>
+          <img class="app-hero-icon bm-icon" src="/assets/batterymeter-icon.webp" width="44" height="44" alt="">
+          <span class="bm-brand">BatteryMeter</span>
+          <span class="platform-tag platform-macos">macOS 13 or later &middot; Apple silicon</span>
           <span class="product-status product-status-live">Free</span>
         </div>
-        <h1 class="app-hero-name">BatteryMeter</h1>
-        <p class="app-hero-tagline">BatteryMeter puts your MacBook's charge, the direction it is moving and the battery's power in watts in the menu bar. It is free. There is no email to give, no account, no trial and no license key.</p>
+        <h1 class="app-hero-name bm-headline">See how many watts your MacBook is using.</h1>
+        <p class="app-hero-tagline">BatteryMeter puts the charge and the battery's power in the menu bar. Its menu shows the time left, the battery's health and which apps are using the most power.</p>
         <div class="app-hero-actions" id="download">
           <a class="btn btn-primary" href="/batterymeter/BatteryMeter-1.4.2.zip" download data-track="download" data-track-meta="batterymeter">Download for Mac</a>
         </div>
+        <p class="buy-assurance">Free, with no email, account, trial or license key.</p>
         <details class="hero-fine">
           <summary>Download details and requirements</summary>
           <p class="waitlist-fine-print">Version 1.4.2, released December 25, 2026. ZIP file, <span id="bm-size">1,316,368 bytes</span> (1,286 KB). Open it and move BatteryMeter to Applications.</p>
@@ -142,15 +146,65 @@
       </div>
       <figure class="app-hero-window bm-hero-window">
         <div class="frame-soft">
-          <img src="/batterymeter/img/live-charging-1120.webp" srcset="/batterymeter/img/live-charging-560.webp 560w, /batterymeter/img/live-charging-1120.webp 1120w" sizes="(max-width: 900px) 92vw, 46vw" alt="BatteryMeter on a MacBook while charging: the menu bar shows a green battery icon, 61%, an up arrow and +8.0 W. The open menu lists charge in mAh, time to full, battery power, system use, adapter power, capacity against design and cycle count." width="1120" height="828" fetchpriority="high" decoding="async">
+          <img src="/batterymeter/img/live-charging-1120.webp" srcset="/batterymeter/img/live-charging-560.webp 560w, /batterymeter/img/live-charging-1120.webp 1120w" sizes="(max-width: 1000px) 92vw, 54vw" alt="A BatteryMeter reading while charging. The menu bar shows a green battery icon, 61%, an up arrow and +8.0 W. Below it are the charge in mAh, time to full, battery power, system use, adapter power, capacity against design and cycle count." width="1120" height="828" fetchpriority="high" decoding="async">
         </div>
-        <figcaption>A live reading from a MacBook while charging.</figcaption>
+        <figcaption>A real reading from a MacBook while charging, drawn by an earlier version. The current menu shows more.</figcaption>
       </figure>
     </div>
 
-    <section class="screenshots-section tour-section bm-watch" aria-labelledby="watch-h">
-      <h2 id="watch-h">BatteryMeter in the menu bar</h2>
-      <p class="section-intro">A short video of the app. The transcript below lists what it shows.</p>
+    <section class="bm-section" aria-labelledby="look-h">
+      <h2 id="look-h">Read it at a glance</h2>
+      <ul class="bm-states">
+        <li class="bm-state">
+          <img src="/batterymeter/img/bar-charging-720.webp" srcset="/batterymeter/img/bar-charging-360.webp 360w, /batterymeter/img/bar-charging-720.webp 720w" sizes="(min-width: 760px) 360px, 88vw" alt="A green battery icon with a bolt, 61%, an up arrow and +8.0 W." width="720" height="128" loading="lazy" decoding="async">
+          <h3>Charging</h3>
+          <p>The arrow points up, and the plus sign is the power going into the battery.</p>
+        </li>
+        <li class="bm-state">
+          <img src="/batterymeter/img/bar-draining-720.webp" srcset="/batterymeter/img/bar-draining-360.webp 360w, /batterymeter/img/bar-draining-720.webp 720w" sizes="(min-width: 760px) 360px, 88vw" alt="Sample values. A white battery icon, 64%, a down arrow and minus 11.0 W." width="720" height="128" loading="lazy" decoding="async">
+          <h3>On battery</h3>
+          <p>The arrow points down, and the minus sign is the power your Mac is taking out.</p>
+        </li>
+        <li class="bm-state">
+          <img src="/batterymeter/img/bar-low-720.webp" srcset="/batterymeter/img/bar-low-360.webp 360w, /batterymeter/img/bar-low-720.webp 720w" sizes="(min-width: 760px) 360px, 88vw" alt="Sample values. An orange battery icon, 16%, a down arrow and minus 7.2 W." width="720" height="128" loading="lazy" decoding="async">
+          <h3>Running low</h3>
+          <p>The icon turns orange at 20 percent and red at 10 percent.</p>
+        </li>
+      </ul>
+      <p class="bm-lede">You choose what the menu bar shows: the percent alone, or the percent with the watts, the time left or both.</p>
+    </section>
+
+    <section class="bm-section" aria-labelledby="power-h">
+      <h2 id="power-h">Make a charge last longer</h2>
+      <ul class="bm-uses">
+        <li class="bm-use">
+          <div>
+            <h3>Find the app that is draining the battery</h3>
+            <p>Open the menu to see the five apps using the most power. The number on the right is energy impact, a relative score, not watts. On macOS 14 or later, each app also has an estimate of its watts from its processor use. On battery, you see about how much longer the charge would last if that app stopped.</p>
+            <p>Hover a row to quit the app. Force Quit asks first, and Cancel is the default.</p>
+          </div>
+          <figure class="bm-shot">
+            <img src="/batterymeter/img/sample-apps-720.webp" srcset="/batterymeter/img/sample-apps-360.webp 360w, /batterymeter/img/sample-apps-720.webp 720w" sizes="(min-width: 760px) 560px, 88vw" alt="Sample values. The Using the Most Power list in the BatteryMeter menu. Video Call scores 42.7, uses about 3.4 W and would give back about 1 hour 38 minutes if it stopped. Web Browser, WindowServer, Photo Editor and Music Player follow." width="720" height="466" loading="lazy" decoding="async">
+            <figcaption>Part of the list in the menu, with sample apps and sample values.</figcaption>
+          </figure>
+        </li>
+        <li class="bm-use">
+          <div>
+            <h3>Turn several savings on together</h3>
+            <p>Max Battery turns on Low Power Mode and dims the built-in display to a level you choose. It can turn off Wi-Fi too. When you plug in, the brightness and Wi-Fi go back, unless you turn that off. macOS asks for your password when Low Power Mode changes.</p>
+            <p>Quit Apps to Save Battery lists the apps you can close, and you tick the ones you want.</p>
+          </div>
+          <figure class="bm-shot">
+            <img src="/batterymeter/img/menu-savers-720.webp" srcset="/batterymeter/img/menu-savers-360.webp 360w, /batterymeter/img/menu-savers-720.webp 720w" sizes="(min-width: 760px) 560px, 88vw" alt="Five rows of the BatteryMeter menu: Quit Apps to Save Battery, Low Power Mode off, Max Battery, Background Watch on, and Battery Alerts." width="720" height="245" loading="lazy" decoding="async">
+            <figcaption>The battery savers in the menu.</figcaption>
+          </figure>
+        </li>
+      </ul>
+    </section>
+
+    <section class="bm-section bm-watch" aria-labelledby="watch-h">
+      <h2 id="watch-h">BatteryMeter in under a minute</h2>
+      <p class="bm-lede">The video was made with version 1.1, before the watts per app and the battery savers were added.</p>
       <div class="frame-soft bm-video">
         <video controls playsinline preload="none" poster="/batterymeter/media/batterymeter-poster.webp" width="1280" height="720">
           <source src="/batterymeter/media/batterymeter-promo-16x9.mp4" type="video/mp4">
@@ -176,147 +230,53 @@
       </details>
     </section>
 
-    <section class="flair-scene flair-scene--swap" id="what-it-shows" data-flair="steps" aria-labelledby="look-h">
-      <div class="flair-track" data-flair-track>
-        <div class="flair-stage">
-          <div class="flair-head">
-            <h2 id="look-h">What it shows</h2>
-            <p>The first screenshot, at the top of this page, is a live reading from a MacBook. The three here are not. The app drew them with sample values, and each says "Sample values, not a live reading" in the image.</p>
-          </div>
-          <div class="flair-steps-wrap">
-            <ol class="flair-steps flair-steps--tour">
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>On battery, sample</h3>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/batterymeter/img/sample-draining-1120.webp" srcset="/batterymeter/img/sample-draining-560.webp 560w, /batterymeter/img/sample-draining-1120.webp 1120w" sizes="(min-width: 900px) 60vw, 92vw" alt="Sample values, not a live reading. The menu bar shows a white battery icon, 64%, a down arrow and minus 11.0 W, and the open menu reads On battery with time to empty and the rate in percent per hour." width="1120" height="732" loading="lazy" decoding="async">
-                  <figcaption>Sample values. The arrow points down while the charge falls.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Low charge, sample</h3>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/batterymeter/img/sample-low-1120.webp" srcset="/batterymeter/img/sample-low-560.webp 560w, /batterymeter/img/sample-low-1120.webp 1120w" sizes="(min-width: 900px) 60vw, 92vw" alt="Sample values, not a live reading. The menu bar shows an orange battery icon, 16%, a down arrow and minus 7.2 W, and the open menu reads On battery with 1 h 36 min to empty." width="1120" height="732" loading="lazy" decoding="async">
-                  <figcaption>Sample values. The icon turns orange at 20 percent or below on battery, and red at 10 percent or below.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Full and on power, sample</h3>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/batterymeter/img/sample-full-1120.webp" srcset="/batterymeter/img/sample-full-560.webp 560w, /batterymeter/img/sample-full-1120.webp 1120w" sizes="(min-width: 900px) 60vw, 92vw" alt="Sample values, not a live reading. The menu bar shows a green battery icon, 100%, a dot and +0.0 W, and the open menu reads Fully charged, on power with the adapter rating of 30 W." width="1120" height="732" loading="lazy" decoding="async">
-                  <figcaption>Sample values. A dot means the charge is steady.</figcaption>
-                </figure>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="specs-section bm-consumers" aria-labelledby="power-h">
-      <h2 id="power-h">See what is using the power</h2>
-      <p class="specs-more">Version 1.1.0 adds a section to the menu called Using the most power. It lists the top five apps and background processes by energy impact. Energy impact is a relative score, not watts. It works like the Energy Impact column in Activity Monitor: a higher number means more power use than a lower one in the same list.</p>
-      <p class="specs-more">Processes are grouped by app, so a browser's helper processes add up under the browser. A command-line tool inside a large app bundle also groups under that app. The list is measured when you open the menu. It takes about two seconds and shows Measuring first. The menu has a Show top consumers toggle that turns the section off. From version 1.4.0 an optional background watch, described below, also checks once a minute, on battery only.</p>
-      <figure class="bm-shot bm-consumers-shot">
-        <div class="frame-soft">
-          <img src="/batterymeter/img/sample-consumers-1120.webp" srcset="/batterymeter/img/sample-consumers-560.webp 560w, /batterymeter/img/sample-consumers-1120.webp 1120w" sizes="(max-width: 900px) 92vw, 760px" alt="Sample values, not a live reading. The open BatteryMeter menu has a section called Using the most power, which says energy impact is a relative score, not watts. It lists Sample App A at 42.7, Sample App B at 18.3, a background job, Sample App C and a system service. A submenu for Sample App A shows Quit and Force Quit." width="1120" height="776" loading="lazy" decoding="async">
-        </div>
-        <figcaption>Sample values, not a live reading. Hover a row to see Quit and Force Quit.</figcaption>
-      </figure>
-      <p class="specs-more">Each row has a submenu with Quit and Force Quit. The app limits what it will quit:</p>
-      <ul class="bm-steps-list">
-        <li><strong>Your own processes only.</strong> It does not offer to quit anything that belongs to another user.</li>
-        <li><strong>System processes are protected.</strong> kernel_task, launchd, WindowServer, loginwindow, Finder, Dock, SystemUIServer, ControlCenter, coreaudiod and anything under /System or /usr/libexec show no quit options. Neither does BatteryMeter itself.</li>
-        <li><strong>Force Quit asks first.</strong> A confirmation appears, and Cancel is the default.</li>
-        <li><strong>It checks before it signals.</strong> It re-checks that the process is still the same program before it sends anything.</li>
-        <li><strong>It tells you what happened.</strong> After Quit it waits a few seconds and says whether the app quit. If the app is still open, perhaps waiting for you to save, it brings the app forward and offers Force Quit.</li>
-        <li><strong>Several at once.</strong> Quit Apps to Save Battery opens a window with a checkbox for each app. Nothing is ticked until you tick it.</li>
-        <li><strong>No helper tool.</strong> It installs no helper and stores no password. Low Power Mode is the one setting that needs administrator rights, so macOS shows its own password or Touch ID prompt each time you change it.</li>
-      </ul>
-      <p class="specs-more">Some background items cannot be quit from the menu, and the menu now says why for each one. For those, use Activity Monitor. The list runs <code>/usr/bin/top</code> and <code>/bin/ps</code> on your Mac. Process names are shown on screen and never stored, and the app does not send them anywhere.</p>
-    </section>
-
-    <section class="specs-section" aria-labelledby="save-h">
-      <h2 id="save-h">Save battery</h2>
-      <p class="specs-more">Version 1.4.0 adds ways to stretch a charge. None of them quits an app on its own.</p>
-      <ul class="bm-steps-list">
-        <li><strong>Low Power Mode.</strong> Turn on macOS Low Power Mode from the menu, on battery only or always. macOS asks for your password or Touch ID each time, because the setting needs administrator rights.</li>
-        <li><strong>Max Battery.</strong> One switch turns on Low Power Mode, dims the built-in display to a level you choose (40 percent unless you change it) and, if you tick it, turns Wi-Fi off. Turning it off or plugging in puts the brightness and Wi-Fi back. Putting Low Power Mode back needs your password, so the menu offers it as one click.</li>
-        <li><strong>Background watch.</strong> On battery, once a minute, it checks which of your apps are busy. It tells you when an app has stayed busy for five minutes, when an app has kept an idle Mac awake for 20 minutes, or when the Mac is running hot, and it says why. It checks nothing on power, and each check uses about a hundredth of a second of processor time.</li>
-        <li><strong>Efficiency cores.</strong> For apps you choose, it runs them on the Mac's low-power cores while they are in the background on battery, and puts them back when you switch to them or plug in.</li>
-        <li><strong>It learns from your answers.</strong> It stops suggesting what you keep dismissing. Only the efficiency-core move can become automatic, after you accept it three times for an app and turn it on, and every automatic move comes with Undo.</li>
-      </ul>
-      <p class="specs-more">If the disk fills up rather than the battery running down, <a href="/legroom/" data-track="legroom_click" data-track-meta="batterymeter-save">Legroom</a> is our menu-bar app for disk space. It shows how much is free, warns before the disk fills, and cleans only the folders and caches you approve. It is free for 7 days.</p>
-    </section>
-
-    <section class="specs-section" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <table class="compare-table specs-table" data-motion="rows">
+    <section class="bm-section" aria-labelledby="does-h">
+      <h2 id="does-h">What it does besides</h2>
+      <dl class="bm-facts">
+        <div><dt>Notices busy background apps</dt><dd>On battery, it checks once a minute. You get a notice when an app has been busy in the background for five minutes, has kept an idle Mac awake for 20 minutes, or when the Mac is running hot.</dd></div>
+        <div><dt>Slows apps you choose</dt><dd>An app you pick gets the low priority macOS uses for background work while it is in the background on battery. It returns to normal when you switch to it or plug in.</dd></div>
+        <div><dt>Says why it is not charging</dt><dd>When the Mac is plugged in and the charge is not rising, the menu gives the likely reason, such as an adapter that is too weak or macOS holding the charge.</dd></div>
+        <div><dt>Alerts you at a level you set</dt><dd>You can turn on a notice for a low battery and another for a charged one. Both are off at first.</dd></div>
+      </dl>
+      <details class="bm-reference">
+        <summary>Everything BatteryMeter shows</summary>
+        <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">Menu bar</th><td>A battery icon, the percent, an arrow and the battery's power in watts (W, the rate of energy flow). The arrow points up while the charge rises, down while it falls and shows a dot when it is steady. Power has a plus sign while charging and a minus sign while draining.</td></tr>
           <tr><th scope="row">Colors</th><td>Green while charging. Orange at 20 percent or below on battery. Red at 10 percent or below. The icon fill animates for a few cycles when charging starts or the charge crosses a level, then holds a still charging icon. It follows the macOS Reduce Motion setting and can be turned off.</td></tr>
           <tr><th scope="row">Menu bar text</th><td>Choose percent only, percent and power, percent and time, or all three.</td></tr>
-          <tr><th scope="row">The menu</th><td>Status and adapter. Charge in mAh (milliamp-hours). Time to full or empty. Battery power with volts and amps. The rate in percent per hour. System use in watts. Watts, volts and amps from the adapter, and the adapter rating. Capacity against design (raw), and the nominal charge capacity. Cycle count. A chart of the charge over the last hour. A Using the most power section, described above.</td></tr>
+          <tr><th scope="row">The menu</th><td>Status and adapter. Charge in mAh (milliamp-hours). Time to full or empty. Battery power with volts and amps. The rate in percent per hour. System use in watts. Watts, volts and amps from the adapter, and the adapter rating. Capacity against design (raw), and the nominal charge capacity. Cycle count. A chart of the charge over the last hour. The five apps using the most power.</td></tr>
           <tr><th scope="row">Health figures</th><td>Apple's own health figure uses its own method and can differ from the capacity BatteryMeter shows. The menu says so beside the numbers.</td></tr>
-          <tr><th scope="row">Menu items</th><td>Copy details, Show top consumers (on by default, untick it to turn the power list off), Open at login (off until you tick it), Battery settings, Check for updates and Quit.</td></tr>
+          <tr><th scope="row">Menu items</th><td>Copy Details, Show Top Consumers (on by default; untick it to turn the app list off), Open at Login (off until you tick it), Battery Settings, Check for Updates and Quit.</td></tr>
           <tr><th scope="row">Refresh</th><td>The battery readings refresh when macOS reports a power change, such as plugging in or unplugging the charger, and on a slow timer in between. The power list is measured when you open the menu. The background watch, if it is on, checks once a minute on battery and not at all on power.</td></tr>
-          <tr><th scope="row">Updates</th><td>From version 1.2.0 it checks for a newer version once a day and when you choose Check for updates in the menu. The Check for updates automatically menu item turns the daily check off. It asks before it installs. Updates are signed, and the app installs one only if the signature checks out.</td></tr>
+          <tr><th scope="row">Updates</th><td>It checks for a newer version once a day and when you choose Check for Updates in the menu. It asks before it installs. Updates are signed, and the app installs one only if the signature checks out.</td></tr>
         </tbody>
       </table>
+      </details>
     </section>
 
-    <section class="specs-section bm-steps" aria-labelledby="swap-h">
+    <section class="bm-section" aria-labelledby="swap-h">
       <h2 id="swap-h">Put it where Apple's icon was</h2>
-      <p class="specs-more">macOS keeps its own battery icon in the menu bar. Hide that one and move BatteryMeter into its place.</p>
       <ol class="bm-steps-list">
-        <li><strong>Hide Apple's icon.</strong> Open System Settings, then Control Center, then Battery. Turn off Show in Menu Bar.</li>
-        <li><strong>Hold Command.</strong> Keep the Command key down.</li>
-        <li><strong>Drag it into place.</strong> With Command held, drag BatteryMeter's item to the spot where Apple's icon was. macOS remembers the position.</li>
+        <li>In System Settings, open Menu Bar and turn off Battery. On macOS 15 and earlier, open Control Center, then Battery, and turn off Show in Menu Bar.</li>
+        <li>Hold the Command key and drag BatteryMeter to the empty spot. macOS remembers the position.</li>
       </ol>
     </section>
 
-    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
-      <div class="features-header">
-        <h2 id="privacy-h">Privacy</h2>
-      </div>
-      <div class="features-grid" data-motion="stagger">
-        <div class="feature-item">
-          <h3>One source, read locally</h3>
-          <p>BatteryMeter reads one entry in the macOS I/O registry (the list of hardware and its readings), the AppleSmartBattery entry. The Terminal command <code>ioreg -rn AppleSmartBattery</code> reads the same source. For the power list it runs <code>/usr/bin/top</code> and <code>/bin/ps</code> on your Mac when you open the menu.</p>
-        </div>
-        <div class="feature-item">
-          <h3>One daily update check</h3>
-          <p>Apart from <a href="/privacy/#app-trial-counts">one anonymous first-launch count</a>, its only network request is a check once a day of purplelink.llc/batterymeter/appcast.xml for a newer version. The request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. A menu item, Check for updates automatically, turns the check off. It collects nothing else and has no analytics and no account. Process names are shown on screen and never stored.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Nothing changed</h3>
-          <p>It stores only its display preferences on your Mac. It changes no system setting. Quit and Force Quit act only on a process you pick, and only your own.</p>
-        </div>
-      </div>
-      <p>Details are on the <a href="/privacy/">privacy page</a>.</p>
+    <section class="bm-section bg-purple-xlight" aria-labelledby="privacy-h">
+      <h2 id="privacy-h">Privacy</h2>
+      <p class="bm-lede">BatteryMeter reads the battery's own entry in macOS, the same one the Terminal command <code>ioreg -rn AppleSmartBattery</code> shows. App names appear in the menu. It saves the choices you make about an app on your Mac, and none of this is sent anywhere.</p>
+      <p class="bm-lede">It goes online for two things: <a href="/privacy/#app-trial-counts">one anonymous first-launch count</a> and a check once a day for a newer version, which you can turn off. Details are on the <a href="/privacy/">privacy page</a>.</p>
     </section>
 
-    <section class="specs-section" aria-labelledby="not-h">
-      <h2 id="not-h">What it does not do</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">Watts per app</th><td>Energy impact is a relative score, not watts. BatteryMeter does not measure how many watts one app uses.</td></tr>
-          <tr><th scope="row">Background measuring</th><td>On power it measures nothing in the background. On battery the background watch checks once a minute, and the menu turns it off. No reading or process name is sent anywhere.</td></tr>
-          <tr><th scope="row">Installing updates unasked</th><td>It checks daily, unless you turn that off, and installs only after you agree. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates.</td></tr>
-          <tr><th scope="row">Quitting everything</th><td>It will not quit system processes or other users' processes, and some background items cannot be quit from the menu. It never quits an app on its own.</td></tr>
-          <tr><th scope="row">Temperature</th><td>It shows a temperature only if macOS provides one. The registry entry on the Mac used for testing has none.</td></tr>
-          <tr><th scope="row">Intel Macs</th><td>It is built for Apple silicon only.</td></tr>
-          <tr><th scope="row">Desktop Macs</th><td>A Mac without a battery shows No battery.</td></tr>
-          <tr><th scope="row">A time estimate of its own</th><td>The time to full or empty is macOS's own estimate. BatteryMeter does not compute a different one.</td></tr>
-          <tr><th scope="row">The Mac App Store</th><td>It is not sold there. You download it from this page.</td></tr>
-          <tr><th scope="row">Other macOS versions</th><td>It was tested on macOS 27.2. It needs macOS 13 or later.</td></tr>
-        </tbody>
-      </table>
+    <section class="bm-section" aria-labelledby="not-h">
+      <h2 id="not-h">What it will not do</h2>
+      <dl class="bm-facts">
+        <div><dt>Measure an app's whole power use</dt><dd>The watts beside an app cover its processor use only. The display, graphics and Wi-Fi are not in that figure.</dd></div>
+        <div><dt>Quit an app by itself</dt><dd>You choose what to quit. System processes and other users' processes have no quit option.</dd></div>
+        <div><dt>Limit charging</dt><dd>It can tell you when the battery reaches 80 percent. It cannot stop the charge there.</dd></div>
+        <div><dt>Work out its own time estimate</dt><dd>The time to full or empty is the one macOS calculates.</dd></div>
+      </dl>
     </section>
 
     <section class="faq-section" id="faq" aria-labelledby="faq-heading">
@@ -324,39 +284,43 @@
       <div class="faq-list" data-motion="stagger">
         <details class="faq-item">
           <summary>Does it work on a desktop Mac?</summary>
-          <div class="faq-body">No. BatteryMeter reads the battery, so a Mac without one shows No battery. It is for MacBooks.</div>
+          <div class="faq-body">It is made for MacBooks. On a Mac without a battery, the menu bar says No battery, and the menu still lists the apps using the most power.</div>
         </details>
         <details class="faq-item">
           <summary>Does it send anything?</summary>
-          <div class="faq-body">Apart from <a href="/privacy/#app-trial-counts">one anonymous first-launch count</a>, BatteryMeter makes one kind of network request. Once a day it fetches purplelink.llc/batterymeter/appcast.xml to see whether a newer version exists. That request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. BatteryMeter has no analytics apart from that count, collects nothing else and stores only its display preferences on your Mac. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates.</div>
+          <div class="faq-body">Apart from <a href="/privacy/#app-trial-counts">one anonymous first-launch count</a>, BatteryMeter makes one kind of network request. Once a day it fetches purplelink.llc/batterymeter/appcast.xml to see whether a newer version exists. That request carries no account, no battery data and no list of processes. As with any web request, our server sees your IP address and the app's name and version. BatteryMeter has no analytics apart from that count, collects nothing else and saves only your settings and choices on your Mac. A menu item, Check for updates automatically, turns the daily check off. With it off, the app checks for a new version only when you choose Check for updates.</div>
         </details>
         <details class="faq-item">
           <summary>Why does its capacity differ from the health figure in System Settings?</summary>
-          <div class="faq-body">BatteryMeter shows capacity against design (raw) and the nominal charge capacity, both read from the battery. Apple&#x27;s own health figure uses its own method and can differ.</div>
+          <div class="faq-body">BatteryMeter shows the figure from System Settings when macOS reports it. It also compares the battery's own raw and nominal capacity with its design capacity. Those use a different method and can differ by a few points.</div>
         </details>
         <details class="faq-item">
           <summary>Does it show the battery temperature?</summary>
           <div class="faq-body">Only if macOS provides it. The battery entry on the Mac used for testing has no temperature, so the app shows none there.</div>
         </details>
         <details class="faq-item">
-          <summary>Does it run on an Intel Mac?</summary>
-          <div class="faq-body">No. BatteryMeter is built for Apple silicon (M-series chips) only, and it needs macOS 13 or later.</div>
-        </details>
-        <details class="faq-item">
           <summary>How do I remove it?</summary>
-          <div class="faq-body">Quit BatteryMeter from its menu. If you ticked Open at login, untick it first. Then drag BatteryMeter from Applications to the Trash.</div>
+          <div class="faq-body">Quit BatteryMeter from its menu. If you ticked Open at Login, untick it first. Then drag BatteryMeter from Applications to the Trash.</div>
         </details>
         <details class="faq-item">
           <summary>How does it update?</summary>
-          <div class="faq-body">BatteryMeter checks once a day for a newer version, and Check for updates in its menu checks on demand. A menu item, Check for updates automatically, turns the daily check off. With it off, the app makes no network request until you choose Check for updates. It downloads an update only when the update is signed by Purplelink and passes macOS's signature check, and it asks before it installs anything. Versions up to 1.1.0 have no updater, so if you have 1.1.0 or earlier, download the current version from this page once by hand. Updates come through the app from then on. The changes in each version are listed on the changelog.</div>
+          <div class="faq-body">BatteryMeter checks once a day for a newer version, and Check for updates in its menu checks on demand. A menu item, Check for updates automatically, turns the daily check off. With it off, the app checks for a new version only when you choose Check for updates. It downloads an update only when the update is signed by Purplelink and passes macOS's signature check, and it asks before it installs anything. Versions up to 1.1.0 have no updater, so if you have 1.1.0 or earlier, download the current version from this page once by hand. Updates come through the app from then on. The changes in each version are listed on the changelog.</div>
         </details>
         <details class="faq-item">
           <summary>Can it force quit apps?</summary>
-          <div class="faq-body">Yes, for your own apps and background processes. Hover a row in the Using the most power list and choose Quit or Force Quit. Force Quit asks you to confirm first, and Cancel is the default. System processes such as kernel_task, launchd, WindowServer, loginwindow, Finder and Dock show no quit options, and neither does BatteryMeter itself. Before it sends a signal it checks that the process is still the same program. It uses no sudo and no helper tool.</div>
+          <div class="faq-body">Yes, for your own apps and background processes. Hover a row in the list and choose Quit or Force Quit. Force Quit asks you to confirm first, and Cancel is the default. System processes such as WindowServer, Finder and Dock have no quit option.</div>
         </details>
         <details class="faq-item">
           <summary>Does the energy impact number mean watts?</summary>
-          <div class="faq-body">No. Energy impact is a relative score, not watts. It is like the Energy Impact column in Activity Monitor: a higher number means more power use than a lower one in the same list, but the numbers do not convert to watts. The battery power and system use lines in the menu are the figures in watts.</div>
+          <div class="faq-body">No. Energy impact is a relative score, not watts, like the Energy Impact column in Activity Monitor. A higher number means more power use than a lower one in the same list. The watts under each app are a separate estimate from its processor use, and they need macOS 14 or later.</div>
+        </details>
+        <details class="faq-item">
+          <summary>How do I see how many watts my charger is giving?</summary>
+          <div class="faq-body">Plug it in and open the BatteryMeter menu. It shows the watts coming from the adapter now and the adapter's rating, when the Mac reports them. The adapter runs the Mac as well as charging the battery, so the battery power is usually the smaller figure.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does BatteryMeter itself use much battery?</summary>
+          <div class="faq-body">Its menu shows an estimate of its own power and processor use, measured on your Mac. It measures the list of apps only when you open the menu. On battery, it also makes one background check a minute, which you can turn off.</div>
         </details>
       </div>
     </section>
