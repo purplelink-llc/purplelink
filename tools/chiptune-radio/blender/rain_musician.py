@@ -1,7 +1,7 @@
 """Blender scene for the rainy-forest stills: a travelling musician resting under a rock overhang beside a large fire, a fox asleep near by,
 a lute against the pack, dark wet pines past the edge of the rock.
 
-    Blender -b --factory-startup --python blender/rain_musician.py -- --out DIR --comp a|b [--samples 32]
+    Blender -b --factory-startup --python blender/rain_musician.py -- --out DIR [--samples 32]
 
 Stills only for now: `env` (rock, forest, ground, characters), `front` (the fire stones and the logs that cross the flame) and `depth`.
 rainpack.py adds the flame, the rain, the mist and the palette. Coordinates and helpers are snowy_traveler.py's: art pixels (320x180) plus a
@@ -17,7 +17,7 @@ import sys
 
 import bpy
 import numpy as np
-from mathutils import Vector, noise as bnoise
+from mathutils import Matrix, Vector, noise as bnoise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import snowy_traveler as st  # noqa: E402
@@ -31,31 +31,26 @@ def ground_row(d: float) -> float:
     return HORIZON + CAM_H * F / d
 
 
-# Per composition: where the fire is, the outline of the opening in the rock (art px; rock is everything outside it), the lip the rain drips
-# from, the musician (hip column, distance, facing: +1 towards the right), the fox and the lute.
-COMPS = {
-    "a": dict(
-        fire=(186.0, 9.0), flame=(98.0, 39.0),
-        opening=[(148, 186), (149, 128), (153, 92), (163, 66), (182, 48), (210, 37), (245, 31), (285, 34), (340, 26), (340, 186)],
-        who=(76.0, 8.2, 1), pose="recline", lean=7.0, fox=(264.0, 8.0, -1), lute=(16.0, 8.1),
-        trees=[(186, 17, 88), (214, 24, 66), (252, 15, 126), (276, 30, 52), (304, 13.5, 160), (234, 42, 36), (322, 20, 96), (166, 34, 44)],
-    ),
-    "b": dict(
-        fire=(128.0, 8.6), flame=(108.0, 45.0),
-        opening=[(-20, 186), (-20, 62), (12, 42), (48, 28), (96, 20), (142, 25), (176, 40), (194, 66), (201, 98), (200, 132), (202, 186)],
-        who=(252.0, 8.0, -1), pose="sit", lean=20.0, fox=(50.0, 7.8, 1), lute=(307.0, 8.0),
-        trees=[(10, 13.5, 160), (38, 22, 84), (66, 34, 46), (96, 46, 34), (150, 26, 62), (178, 16, 108), (24, 40, 40), (122, 52, 30)],
-    ),
-}
+# Where the fire is, the outline of the opening in the rock (art px; rock is everything outside it), the musician (hip column, distance,
+# facing: +1 towards the right), the fox, the lute and the pines.
+COMP = dict(
+    fire=(128.0, 8.6), flame=(108.0, 45.0),
+    opening=[(-20, 186), (-20, 30), (16, 16), (60, 7), (120, 4), (168, 14), (198, 36), (213, 68), (218, 108), (214, 186)],
+    who=(238.0, 8.0, -1), lean=17.0, fox=(48.0, 7.8, 1), lute=(303.0, 7.8),
+    trees=[(10, 13.5, 160), (38, 22, 84), (66, 34, 46), (96, 46, 34), (150, 26, 66), (180, 16, 112), (210, 21, 84), (24, 40, 40), (122, 52, 30)],
+)
 
 
-SIZE = 1.16                                       # the musician and lute, so he reads at thumbnail size
+SIZE = 1.43                                       # the musician and the pack, so they hold up at thumbnail size beside scenes 1 and 2
+LUTE_SIZE = 1.3
+HEAD = 10.0                                       # head radius, art px before SIZE
+YAW = math.radians(55)                            # the head turned from profile towards the viewer
 
 
 def materials() -> None:
     M.update(
-        rock=mat("rock", (64, 74, 82), 0.95, mottle=0.34, scale=2.6),
-        rockdark=mat("rockdark", (40, 50, 62), 0.95, mottle=0.3, scale=3.5),
+        rock=mat("rock", (60, 72, 82), 0.95, mottle=0.16, scale=2.0),
+        rockdark=mat("rockdark", (46, 58, 70), 0.95, mottle=0.14, scale=2.5),
         moss=mat("moss", (58, 82, 50), 1.0, mottle=0.4, scale=14),
         earth=mat("earth", (70, 54, 42), 0.95, mottle=0.3, scale=3),
         pebble=mat("pebble", (96, 88, 82), 0.8, mottle=0.3, scale=20),
@@ -69,11 +64,16 @@ def materials() -> None:
         frontlog=mat("frontlog", (38, 24, 18), 1.0, emit=(255, 82, 16), strength=0.06, mottle=0.5, scale=25),
         cut=mat("cut", (170, 122, 78), 0.9, mottle=0.25, scale=30),
         ember=mat("ember", (80, 30, 10), 0.9, emit=(255, 110, 20), strength=5.0, mottle=0.6, scale=18),
-        coat=mat("coat", (116, 62, 140), 0.85, mottle=0.1, scale=12, emit=(62, 30, 84), strength=0.14),
-        coatshade=mat("coatshade", (76, 40, 98), 0.9),
+        coat=mat("coat", (176, 86, 184), 0.85, mottle=0.08, scale=12, emit=(104, 40, 110), strength=0.18),
+        coatshade=mat("coatshade", (112, 52, 132), 0.9, emit=(60, 24, 76), strength=0.14),
+        tunic=mat("tunic", (62, 156, 134), 0.9, mottle=0.06, scale=14, emit=(30, 96, 82), strength=0.16),
+        crease=mat("crease", (128, 62, 42), 0.9),
         cream=mat("cream", (232, 214, 176), 0.9, emit=(150, 130, 96), strength=0.16),
-        skin=mat("skin", (196, 130, 100), 0.9, emit=(120, 70, 46), strength=0.12),
-        hair=mat("hair", (52, 32, 26), 0.9),
+        skin=mat("skin", (228, 158, 116), 0.9, emit=(178, 98, 56), strength=0.24),
+        blush=mat("blush", (226, 104, 84), 0.9, emit=(150, 56, 40), strength=0.18),
+        hair=mat("hair", (134, 66, 34), 0.8, mottle=0.14, scale=30, emit=(84, 34, 14), strength=0.14),
+        mug=mat("mug", (214, 232, 222), 0.6, emit=(110, 130, 122), strength=0.14),
+        string=mat("string", (232, 208, 164), 0.5, emit=(200, 172, 128), strength=0.2),
         hat=mat("hat", (150, 108, 66), 0.85, mottle=0.14, scale=20),
         hatband=mat("hatband", (44, 92, 100), 0.9),
         trouser=mat("trouser", (76, 72, 58), 0.9, mottle=0.1, scale=16),
@@ -81,14 +81,14 @@ def materials() -> None:
         dark=mat("dark", (16, 11, 13), 0.7),
         pack=mat("pack", (150, 98, 56), 0.9, mottle=0.1, scale=14, emit=(92, 54, 28), strength=0.12),
         strap=mat("strap", (66, 34, 24), 0.8),
-        roll=mat("roll", (60, 92, 118), 0.9, mottle=0.14, scale=18),
+        roll=mat("roll", (196, 96, 72), 0.9, mottle=0.14, scale=18, emit=(122, 50, 36), strength=0.16),
         fox=mat("fox", (208, 84, 30), 0.95, mottle=0.14, scale=28, emit=(120, 42, 10), strength=0.14),
         foxwhite=mat("foxwhite", (238, 232, 218), 0.95, emit=(130, 124, 112), strength=0.14),
         foxblack=mat("foxblack", (30, 18, 18), 0.95),
         brush=mat("brush", (224, 108, 36), 0.95, mottle=0.1, scale=28, emit=(170, 66, 14), strength=0.24),
         lute=mat("lute", (206, 138, 66), 0.45, mottle=0.08, scale=30, emit=(110, 66, 24), strength=0.14),
         luterim=mat("luterim", (104, 56, 30), 0.6),
-        neck=mat("neck", (86, 52, 34), 0.7),
+        neck=mat("neck", (148, 90, 48), 0.6, emit=(84, 46, 20), strength=0.14),
     )
 
 
@@ -106,7 +106,7 @@ def rock_d(c: float, r: float) -> float:
     up = min(1.0, max(0.0, (78.0 - r) / 90.0))
     warp = r + 9.0 * bnoise.noise(Vector((c * 0.018, r * 0.01, 2.0)))
     beds = bnoise.noise(Vector((c * 0.012, warp * 0.075, 0.7)))                     # long flat beds of stone, stepped in and out
-    bump = round(beds * 4.0) / 4.0 * 0.95 + bnoise.noise(Vector((c * 0.035, warp * 0.05, 4.0))) * 0.50
+    bump = beds * 0.55 + bnoise.noise(Vector((c * 0.022, warp * 0.03, 4.0))) * 0.22
     return 11.2 - 2.6 * up + bump
 
 
@@ -118,8 +118,8 @@ def build_rock(comp: dict) -> None:
     verts, faces, index = [], [], []
     for r in rows:
         for c in cols:
-            jc, jr = c + rng.uniform(-1.2, 1.2), r + rng.uniform(-1.2, 1.2)
-            d = rock_d(jc, jr) + rng.uniform(-0.03, 0.03)
+            jc, jr = c + rng.uniform(-0.6, 0.6), r + rng.uniform(-0.6, 0.6)
+            d = rock_d(jc, jr) + rng.uniform(-0.01, 0.01)
             verts.append(world(jc, jr, d))
     n = len(cols)
     for j in range(len(rows) - 1):
@@ -128,8 +128,8 @@ def build_rock(comp: dict) -> None:
             for tri, (c, r) in (((a, a + 1, a + n), (cols[i] + 1.3, rows[j] + 1.3)), ((a + 1, a + n + 1, a + n), (cols[i] + 2.7, rows[j] + 2.7))):
                 if not inside(poly, c, r):
                     faces.append(tri)
-                    index.append(1 if bnoise.noise(Vector((c * 0.010, r * 0.06, 9.0))) > 0.18 else 0)
-    mesh("rock", verts, faces, M["rock"], "static", smooth=False, mats=[M["rock"], M["rockdark"]], index=index)
+                    index.append(1 if bnoise.noise(Vector((c * 0.008, r * 0.04, 9.0))) > 0.28 else 0)
+    mesh("rock", verts, faces, M["rock"], "static", smooth=True, mats=[M["rock"], M["rockdark"]], index=index)
     k = 0
     for (x0, y0), (x1, y1) in zip(poly, poly[1:]):                      # boulders along the edge, so the outline is broken stone
         length = math.hypot(x1 - x0, y1 - y0)
@@ -141,24 +141,24 @@ def build_rock(comp: dict) -> None:
             nx, ny = -(y1 - y0) / length, (x1 - x0) / length
             if inside(poly, c + nx * 6, r + ny * 6):
                 nx, ny = -nx, -ny
-            size = rng.uniform(5.5, 10.5)
+            size = rng.uniform(5.5, 9.0)
             d = rock_d(c, r) - 0.25
             at = (c + nx * size * 0.55, r + ny * size * 0.55)
             blob(f"lip{k}", world(*at, d), px(size * 1.15, d), px(size, d), px(size * 0.85, d), M["rock" if k % 3 else "rockdark"], "static",
-                 sub=2, jitter=0.75, seed=200 + k)
+                 sub=3, jitter=0.35, seed=200 + k)
             if ny < -0.3 and k % 2 == 0:                                 # hanging moss under the overhang
                 for h in range(3):
                     mc = c + rng.uniform(-5, 5)
                     tube(f"hang{k}_{h}", [world(mc, r - 1, d - 0.35), world(mc + rng.uniform(-1.5, 1.5), r + rng.uniform(4, 11), d - 0.35)],
                          [px(1.1, d), px(0.25, d)], M["moss"], "static", sides=5)
             k += 1
-    for i in range(34):                                                  # ledges on the wall
+    for i in range(12):                                                  # ledges on the wall
         c, r = rng.uniform(-10, 330), rng.uniform(8, 130)
         if any(inside(poly, c + dc, r) for dc in (-20, 0, 20)):
             continue
         d = rock_d(c, r)
         blob(f"ledge{i}", world(c, r, d + 0.05), px(rng.uniform(12, 30), d), px(5, d), px(rng.uniform(2.0, 4), d), M["rock" if i % 2 else "rockdark"],
-             "static", sub=2, jitter=0.35, seed=400 + i)
+             "static", sub=2, jitter=0.2, seed=400 + i)
 
 
 def build_forest(comp: dict) -> None:
@@ -192,7 +192,7 @@ def build_ground(comp: dict) -> None:
         if abs(col - fc) < 46 and abs(d - fd) < 1.3:
             continue
         blob(f"peb{i}", world(col, ground_row(d), d), px(r * 1.4, d), px(r, d), px(r * 0.7, d), M["pebble"], "static", sub=1, jitter=0.4, seed=i)
-    lo, hi = (160, 316) if comp["pose"] == "recline" else (2, 186)        # ferns out in the wet, past the lip
+    lo, hi = 2, 208                                                       # ferns out in the wet, past the lip
     for i in range(34):
         d, col = rng.uniform(11.6, 15.0), rng.uniform(lo, hi)
         base = world(col, ground_row(d) + 1, d)
@@ -229,69 +229,106 @@ def build_fire(comp: dict) -> None:
 
 # ------------------------------------------------------------------------------------------------ musician, lute, fox
 def build_musician(comp: dict) -> None:
+    """Sat against the pack with a mug on the knees: a violet cloak, ochre sleeves, a braid, a feathered hat and a quiet smile."""
     hip_col, d, s = comp["who"]
     g = "who"
     base = ground_row(d)
     P = lambda x, y, dy=0.0: world(hip_col + s * x * SIZE, base - y * SIZE, d + dy)   # x: art px towards the fire, y: up from the ground
     R = lambda n: px(n * SIZE, d)
-    sit = comp["pose"] == "sit"
-    if sit:
-        chest, neck, head = (-6, 33), (-7, 43), (-5, 54)
-        legs = (((22, 32), (33, 4), 0.20), ((17, 35), (25, 4), -0.20))
-        near = ((-5, 38), (3, 20), (19, 34))                                 # shoulder, elbow, hand: clasped on the near knee
-        far = ((-4, 39), (9, 23), (21, 31))
-    else:
-        chest, neck, head = (-17, 30), (-24, 39), (-25, 50)
-        legs = (((27, 9), (52, 4), 0.20), ((24, 33), (37, 4), -0.20))
-        near = ((-18, 33), (-7, 14), (5, 18))                                # hand resting on the belly
-        far = ((-17, 35), (3, 27), (23, 33))                                 # hand hanging over the raised knee
-    pc, pr = ((-22, 17) if sit else (-37, 18))
-    blob("pack", P(pc, pr, 0.30), R(16), R(11), R(19), M["pack"], g, sub=3, jitter=0.16, seed=3)
-    blob("flap", P(pc + 1, pr + 9, 0.12), R(14), R(9), R(7.5), M["strap"], g, sub=3, jitter=0.1, seed=8)
-    blob("pocket", P(pc - 13, pr - 6, 0.06), R(6), R(6), R(8), M["strap"], g, sub=3, jitter=0.12, seed=9)
-    for k, x in enumerate((-7, 6)):                                       # straps and buckles, so it reads as a pack and not a boulder
-        tube(f"strap{k}", [P(pc + x, pr + 15, 0.0), P(pc + x, pr + 6, -0.10), P(pc + x, pr - 4, -0.10), P(pc + x, pr - 15, 0.04)], [R(1.7)] * 4,
-             M["strap"], g, sides=8)
-        blob(f"buckle{k}", P(pc + x, pr - 1, -0.17), R(2.1), R(1.6), R(2.1), M["cream"], g, sub=2)
-    tube("roll", [P(pc - 13, pr + 20, 0.22), P(pc + 11, pr + 21, 0.18)], [R(6)] * 2, M["roll"], g, sides=12)
-    for k, (knee, foot, dy) in enumerate(legs):
-        tube(f"leg{k}", [P(0, 9, dy), P(knee[0] / 2, (9 + knee[1]) / 2 + (1 if sit or k else 0), dy), P(*knee, dy),
-                         P((knee[0] + foot[0]) / 2, (knee[1] + foot[1]) / 2, dy), P(foot[0], foot[1] + 2, dy)],
-             [R(8.6), R(7.6), R(6.4), R(5.2), R(4.6)], M["trouser"], g)
-        tube(f"boot{k}", [P(foot[0] - 1, foot[1] + 8, dy), P(foot[0], foot[1], dy), P(foot[0] + 9, foot[1] - 1, dy - 0.04)],
-             [R(5.4), R(5.8), R(3.8)], M["boot"], g)
-    mid = (chest[0] * 0.45, 9 + (chest[1] - 9) * 0.45)
-    tube("torso", [P(1, 10), P(*mid), P(*chest), P(*neck)], [R(11), R(11), R(12), R(6)], M["coat"], g, sides=24)
-    tube("skirt", [P(-3, 13, 0.05), P(3, 9, -0.02), P(8, 7, -0.04)], [R(10), R(7.5), R(3.5)], M["coatshade"], g, sides=20, fold=0.14, folds=7)
-    tube("belt", [P(0, 12, -0.02), P(-2, 16, -0.02)], [R(11.4)] * 2, M["boot"], g, sides=24)
-    tube("placket", [P(chest[0] + 9, chest[1] + 4, -0.26), P(mid[0] + 9, mid[1] + 4, -0.34), P(5, 15, -0.34)], [R(1.1)] * 3, M["cream"], g, sides=6)
-    tube("scarf", [P(neck[0] - 5, neck[1] - 1, -0.05), P(neck[0] + 2, neck[1] - 3, -0.22), P(neck[0] + 8, neck[1], -0.05)], [R(3.0), R(3.8), R(2.6)],
-         M["hatband"], g)
-    for name, (sh, el, hand), dy, m in (("far", far, 0.02 if sit else -0.34, "coatshade"), ("near", near, -0.40, "coat")):
-        tube(f"arm{name}", [P(*sh, dy * 0.6), P(*el, dy), P(*hand, dy)], [R(6.2), R(5.0), R(3.8)], M[m], g)
+
+    pc, pr = -23, 17
+    blob("pack", P(pc, pr, 0.42), R(15), R(11), R(17), M["pack"], g, sub=3, jitter=0.14, seed=3)
+    blob("flap", P(pc + 1, pr + 8, 0.30), R(13), R(9), R(7), M["strap"], g, sub=3, jitter=0.1, seed=8)
+    tube("roll", [P(pc - 20, pr + 21, 0.20), P(pc + 6, pr + 19, 0.18)], [R(5.8)] * 2, M["roll"], g, sides=12)
+
+    for k, (knee, foot, dy) in enumerate((((22, 31), (31, 4), 0.20), ((17, 34), (23, 4), -0.18))):
+        tube(f"leg{k}", [P(0, 9, dy), P(knee[0] / 2, (9 + knee[1]) / 2 + 1, dy), P(*knee, dy), P((knee[0] + foot[0]) / 2, (knee[1] + foot[1]) / 2, dy),
+                         P(foot[0], foot[1] + 2, dy)], [R(8.6), R(7.8), R(6.8), R(5.6), R(5.0)], M["trouser"], g, sides=20, fold=0.07, folds=5)
+        tube(f"boot{k}", [P(foot[0] - 1, foot[1] + 10, dy), P(foot[0], foot[1], dy), P(foot[0] + 9, foot[1] - 1, dy - 0.04)],
+             [R(6.0), R(6.0), R(4.0)], M["boot"], g)
+        tube(f"bootfold{k}", [P(foot[0] - 1.2, foot[1] + 11, dy), P(foot[0] - 0.8, foot[1] + 8, dy)], [R(6.8)] * 2, M["strap"], g, smooth=False)
+
+    # the cloak: from the shoulders down the back in folds, pooling on the ground, with a collar over the shoulders
+    tube("cloak", [P(-7, 44, 0.06), P(-9, 36, 0.12), P(-11, 25, 0.14), P(-13, 13, 0.14), P(-14, 3, 0.10)], [R(7), R(13), R(13.5), R(13), R(17)],
+         M["coat"], g, sides=40, fold=0.20, folds=8, depth=0.9)
+    tube("torso", [P(1, 10), P(-3, 21), P(-5, 32), P(-6, 43)], [R(10), R(9.6), R(10.4), R(5)], M["tunic"], g, sides=24, fold=0.05, folds=6)
+    tube("skirt", [P(-3, 13, 0.05), P(3, 9, -0.02), P(9, 7, -0.04)], [R(10), R(8), R(4)], M["tunic"], g, sides=20, fold=0.14, folds=7)
+    tube("belt", [P(0, 12, -0.02), P(-1.6, 16, -0.02)], [R(10.8)] * 2, M["boot"], g, sides=24)
+    tube("mantle", [P(-7, 45, 0.02), P(-9, 39, -0.02), P(-11, 31, 0.0), P(-12, 25, 0.02)], [R(5.5), R(11), R(11.5), R(8)], M["coat"], g,
+         sides=40, fold=0.14, folds=7)
+    tube("lapel", [P(-3, 44, -0.20), P(-1, 35, -0.30), P(-1, 24, -0.26), P(1, 17, -0.20)], [R(1.6), R(2.6), R(2.4), R(1.4)], M["coatshade"], g, sides=10)
+    tube("scarf", [P(-13, 43, -0.20), P(-8, 41, -0.56), P(-2, 41.5, -0.58), P(3, 44.5, -0.30)], [R(2.6), R(3.6), R(3.4), R(2.2)], M["cream"], g)
+
+    tube("capelet", [P(-7, 43.5, -0.34), P(-11, 39, -0.58), P(-13, 32, -0.66), P(-14.5, 24, -0.62)], [R(4.0), R(7.4), R(8.0), R(7.0)],
+         M["coat"], g, sides=36, fold=0.20, folds=7, depth=0.55)
+    tube("hem", [P(-7.5, 24, -0.84), P(-11, 22.5, -0.90), P(-15, 23, -0.88), P(-21, 21.5, -0.78)], [R(1.0)] * 4, M["coatshade"], g, sides=8)
+    for k, (x0, x1, x2) in enumerate(((-13, -17, -18), (-17, -22, -26))):
+        tube(f"crease{k}", [P(x0, 22, -0.42), P(x1, 12, -0.45), P(x2, 2, -0.40)], [R(0.7), R(1.7), R(0.9)], M["coatshade"], g, sides=8)
+
+    # knees up, both hands round a mug resting on them
+    mx, my = 20.0, 44.0
+    for name, sh, el, hand, dy, m in (("far", (-3, 40), (7, 30), (20, 42), -0.02, "tunic"), ("near", (-9, 39), (1, 27), (15, 42), -0.44, "tunic")):
+        tube(f"arm{name}", [P(*sh, dy * 0.5), P((sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, dy), P(*el, dy), P((el[0] + hand[0]) / 2, (el[1] + hand[1]) / 2, dy),
+                            P(*hand, dy)], [R(5.6), R(5.4), R(5.0), R(4.6), R(3.6)], M[m], g, sides=18, fold=0.10, folds=5)
         dx, dz = hand[0] - el[0], hand[1] - el[1]
         n = math.hypot(dx, dz)
         ux, uz = dx / n, dz / n
-        tube(f"cuff{name}", [P(hand[0] - ux * 3.5, hand[1] - uz * 3.5, dy), P(hand[0] - ux, hand[1] - uz, dy)], [R(4.6)] * 2, M["cream"], g, smooth=False)
-        blob(f"hand{name}", P(hand[0] + ux * 2.2, hand[1] + uz * 2.2, dy - 0.02), R(3.6), R(3.4), R(3.2), M["skin"], g)
-        tube(f"thumb{name}", [P(hand[0] + ux * 2, hand[1] + uz * 2 + 2, dy - 0.04), P(hand[0] + ux * 5.5, hand[1] + uz * 5.5 + 2.4, dy - 0.04)],
-             [R(1.5), R(1.0)], M["skin"], g, sides=6)
-    hx, hy = head
-    blob("head", P(hx, hy, -0.05), R(9), R(8.6), R(9.6), M["skin"], g)
-    blob("hairback", P(hx - 4.5, hy - 1, 0.02), R(7.6), R(8.8), R(9.6), M["hair"], g)
-    tube("tail", [P(hx - 8, hy - 3, 0.0), P(hx - 12, hy - 9, -0.02), P(hx - 11, hy - 15, -0.04)], [R(4.0), R(3.0), R(1.0)], M["hair"], g)
-    blob("nose", P(hx + 8.6, hy - 1.5, -0.22), R(2.0), R(1.8), R(1.8), M["skin"], g, sub=2)
-    tube("eye", [P(hx + 4.0, hy - 0.4, -0.45), P(hx + 6.8, hy - 1.0, -0.45)], [R(0.8)] * 2, M["dark"], g, sides=6)     # closed, resting
-    tube("mouth", [P(hx + 4.6, hy - 5.6, -0.42), P(hx + 6.4, hy - 5.2, -0.42)], [R(0.6)] * 2, M["dark"], g, sides=6)
-    # the wide hat, tipped a little over the eyes, with a long pale feather: the silhouette that is his
-    tip = 0.22 if sit else 0.06
-    ring = lambda x, r, rise: [P(hx + x, hy + rise, -0.05), P(hx + x, hy + rise + 1.6, -0.05)]
-    tube("brim", [P(hx - 16, hy + 7 + 16 * tip, -0.05), P(hx, hy + 7.5, -0.30), P(hx + 16, hy + 7 - 16 * tip, -0.05)], [R(1.6), R(3.0), R(1.6)],
-         M["hat"], g, sides=16)
-    tube("crown", [P(hx - 1, hy + 8, -0.06), P(hx - 2.0, hy + 15, -0.04), P(hx - 3.5, hy + 19, -0.02)], [R(9.4), R(8.0), R(5.0)], M["hat"], g, sides=20)
-    tube("hatband", [P(hx - 1.1, hy + 9, -0.08), P(hx - 1.4, hy + 11.6, -0.07)], [R(9.8)] * 2, M["hatband"], g, sides=20, smooth=False)
-    tube("feather", [P(hx - 6, hy + 11, -0.55), P(hx - 14, hy + 20, -0.55), P(hx - 24, hy + 25, -0.55), P(hx - 32, hy + 25, -0.55)],
-         [R(0.7), R(3.0), R(2.6), R(0.3)], M["cream"], g, sides=8, depth=0.3)
+        tube(f"cuff{name}", [P(hand[0] - ux * 3.6, hand[1] - uz * 3.6, dy), P(hand[0] - ux * 0.8, hand[1] - uz * 0.8, dy)], [R(4.4)] * 2, M["coatshade"], g,
+             smooth=False)
+    tube("mug", [P(mx, my - 5, -0.42), P(mx, my + 5, -0.42)], [R(4.8)] * 2, M["mug"], g, sides=18, smooth=False)
+    tube("mugrim", [P(mx, my + 4.6, -0.425), P(mx, my + 5.6, -0.425)], [R(5.1)] * 2, M["hatband"], g, sides=18, smooth=False)
+    tube("handle", [P(mx + 4, my + 3, -0.42), P(mx + 8.4, my + 2, -0.42), P(mx + 8.4, my - 2, -0.42), P(mx + 4, my - 3, -0.42)], [R(1.2)] * 4,
+         M["mug"], g, sides=8)
+    blob("palm", P(14.8, 42, -0.50), R(3.4), R(3.0), R(4.2), M["skin"], g)
+    for k, y in enumerate((45.2, 41.9, 38.6)):                              # fingers wrapped round the near side of the mug
+        tube(f"finger{k}", [P(15.5, y, -0.56), P(19, y + 0.3, -0.60), P(22.6, y - 0.2, -0.54)], [R(1.55), R(1.45), R(1.25)], M["skin"], g, sides=10)
+    for k, y in enumerate((43.55, 40.25)):
+        tube(f"gap{k}", [P(16.5, y, -0.66), P(19.5, y + 0.2, -0.69), P(23.0, y - 0.3, -0.64)], [R(0.42)] * 3, M["crease"], g, sides=6)
+    tube("thumbgap", [P(15.6, 46.7, -0.66), P(20.0, 47.2, -0.64)], [R(0.45)] * 2, M["crease"], g, sides=6)
+    tube("thumb", [P(14.5, 45, -0.54), P(16.5, 49, -0.54), P(19.5, 50, -0.50)], [R(1.8), R(1.5), R(1.1)], M["skin"], g, sides=8)
+    blob("farhand", P(24.4, 43, -0.20), R(2.6), R(2.4), R(3.8), M["skin"], g)
+
+    # the head, turned towards the viewer: K(forward, side, up), S(angle from the nose, elevation) on its surface
+    hx, hy = -4.0, 55.0
+    centre = P(hx, hy, -0.10)
+    fwd = Vector((s * math.cos(YAW), -math.sin(YAW), 0.0))
+    side = Vector((-s * math.sin(YAW), -math.cos(YAW), 0.0))
+    K = lambda f, n, u: centre + fwd * R(f) + side * R(n) + Vector((0, 0, R(u)))
+
+    def S(phi, el, lift=0.0):
+        a, e, r = math.radians(phi), math.radians(el), HEAD + lift
+        return K(r * math.cos(e) * math.cos(a), r * math.cos(e) * math.sin(a), r * math.sin(e))
+
+    def ball(name, at, rad, m, sub=3, jitter=0.0, seed=0):
+        blob(name, at, R(rad), R(rad), R(rad), M[m], g, sub=sub, jitter=jitter, seed=seed)
+
+    ball("head", centre, HEAD, "skin", sub=4)
+    ball("nose", S(2, -9, 0.3), 1.7, "skin", sub=2)
+    for k, phi in enumerate((-24, 27)):                                      # closed, content eyes
+        tube(f"eye{k}", [S(phi - 12, 2, 0.45), S(phi - 5, -2.5, 0.55), S(phi + 5, -2.5, 0.55), S(phi + 12, 2, 0.45)], [R(0.55), R(0.8), R(0.8), R(0.55)],
+             M["dark"], g, sides=8)
+        ball(f"blush{k}", S(phi * 1.5, -19, -1.7), 2.3, "blush", sub=2)
+    tube("mouth", [S(-14, -25, 0.3), S(-6, -31, 0.45), S(8, -31, 0.45), S(16, -25, 0.3)], [R(0.35), R(0.55), R(0.55), R(0.35)], M["dark"], g, sides=8)
+
+    ball("haircap", K(-3.0, -0.4, 2.0), 10.5, "hair", sub=4)
+    for k, (phi, el, rad) in enumerate(((-38, 34, 3.4), (-14, 42, 3.6), (10, 43, 3.6), (34, 39, 3.5), (58, 30, 3.3))):
+        ball(f"fringe{k}", S(phi, el, -0.8), rad, "hair", jitter=0.12, seed=20 + k)
+    for name, n in (("lockn", 1.0), ("lockf", -1.0)):
+        tube(name, [K(2.5, 8.2 * n, 5), K(0.5, 10.0 * n, -2), K(-1.0, 9.6 * n, -9), K(-0.5, 8.0 * n, -14)], [R(3.0), R(3.2), R(2.6), R(0.8)], M["hair"], g)
+    tube("hairback", [K(-5.0, 0, 2), K(-7.5, 0, -6), K(-7.5, 0, -13), K(-6.5, 0, -18)], [R(8.6), R(8.2), R(6.0), R(1.5)], M["hair"], g, sides=20, fold=0.10, folds=6)
+    for k, (x, y) in enumerate(((-11.6, 47.5), (-10.6, 43.2), (-10.4, 38.8), (-9.6, 34.4), (-9.4, 30.2))):      # the braid over her shoulder
+        ball(f"braid{k}", P(x + (0.9 if k % 2 else -0.9), y, -0.98), 3.0 - k * 0.2, "hair", jitter=0.06, seed=30 + k)
+    ball("tie", P(-9.2, 26.8, -0.98), 1.9, "hatband", sub=2)
+    tube("tassel", [P(-9.1, 25.6, -0.98), P(-8.8, 21.6, -0.98)], [R(1.8), R(0.4)], M["hair"], g, sides=8)
+
+    # the wide hat, pushed back off the face, with a long pale feather
+    rot = Matrix.Rotation(math.radians(13), 3, fwd.cross(Vector((0, 0, 1))))
+    U = lambda f, n, u: centre + rot @ (K(f, n, u) - centre)
+    blob("brim", U(-1.5, 0, 8.6), R(15.0), R(15.0), R(1.5), M["hat"], g, sub=4, rot=rot)
+    tube("crown", [U(-2.0, 0, 9), U(-2.8, 0, 15.5), U(-4.2, 0, 19.5)], [R(9.6), R(8.2), R(5.2)], M["hat"], g, sides=24)
+    tube("hatband", [U(-2.1, 0, 10), U(-2.4, 0, 12.8)], [R(9.9)] * 2, M["hatband"], g, sides=24, smooth=False)
+    tube("feather", [P(hx - 6, hy + 12, -0.62), P(hx - 14, hy + 20, -0.62), P(hx - 23, hy + 24, -0.62), P(hx - 31, hy + 23, -0.62)],
+         [R(0.7), R(3.0), R(2.5), R(0.3)], M["cream"], g, sides=8, depth=0.3)
 
 
 def build_lute(comp: dict) -> None:
@@ -299,8 +336,8 @@ def build_lute(comp: dict) -> None:
     col, d = comp["lute"]
     s = comp["who"][2]
     base = ground_row(d)
-    P = lambda x, y, dy=0.0: world(col + s * x * SIZE, base - y * SIZE, d + dy)    # x: towards the pack's owner
-    R = lambda n: px(n * SIZE, d)
+    P = lambda x, y, dy=0.0: world(col + s * x * LUTE_SIZE, base - y * LUTE_SIZE, d + dy)    # x: towards the pack's owner
+    R = lambda n: px(n * LUTE_SIZE, d)
     g = "who"
     lean = math.radians(comp["lean"])
     ax, ay = math.sin(lean), math.cos(lean)
@@ -311,10 +348,14 @@ def build_lute(comp: dict) -> None:
          [R(3.4), R(8.8), R(11), R(9.2), R(5.0), R(2.0)], M["lute"], g, sides=24, depth=0.25)
     tube("hole", [A(17.5, 0, -0.22), A(17.5, 0, -0.245)], [R(3.6)] * 2, M["dark"], g, sides=16, smooth=False)
     tube("bridge", [A(8, -4.5, -0.23), A(8, 4.5, -0.23)], [R(1.1)] * 2, M["neck"], g, sides=6)
-    tube("neck", [A(27, 0, -0.12), A(52, 0, -0.10)], [R(2.6), R(2.3)], M["neck"], g, sides=10)
-    tube("pegbox", [A(51, 0, -0.10), A(58, -6, -0.08)], [R(2.6), R(1.8)], M["neck"], g, sides=8)          # bent back, as a lute's is
-    for k, u in enumerate((53.5, 56.5)):
-        tube(f"peg{k}", [A(u, -6.5, -0.12), A(u, 1.5, -0.12)], [R(1.0)] * 2, M["cream"], g, sides=6)
+    tube("neck", [A(27, 0, -0.14), A(54, 0, -0.14)], [R(3.4), R(3.0)], M["neck"], g, sides=10)
+    for k, u in enumerate((33, 39, 45, 50)):
+        tube(f"fret{k}", [A(u, -3.3, -0.19), A(u, 3.3, -0.19)], [R(0.45)] * 2, M["dark"], g, sides=5)
+    tube("pegbox", [A(53, 0, -0.14), A(62, -7, -0.12)], [R(3.2), R(2.4)], M["neck"], g, sides=8)          # bent back, as a lute's is
+    for k, u in enumerate((56.0, 60.0)):
+        tube(f"peg{k}", [A(u, -8.0 - k, -0.16), A(u, 2.0 - k * 2, -0.16)], [R(1.1)] * 2, M["cream"], g, sides=6)
+    for k, side in enumerate((-1.5, 1.5)):
+        tube(f"string{k}", [A(8, side * 1.3, -0.27), A(27, side, -0.27), A(54, side, -0.23)], [R(0.3)] * 3, M["string"], g, sides=5)
 
 
 def build_fox(comp: dict) -> None:
@@ -326,7 +367,7 @@ def build_fox(comp: dict) -> None:
     R = lambda n: px(n, d)
     blob("body", P(-6, 13), R(19), R(13), R(11.5), M["fox"], g, sub=4)
     blob("haunch", P(-16, 11.5, -0.10), R(11), R(11), R(10), M["fox"], g)
-    hx, hy = 12.0, 15.0
+    hx, hy = 12.0, 14.0
     blob("head", P(hx, hy, -0.32), R(9.4), R(8.4), R(8.0), M["fox"], g, sub=4)
     for side in (-1, 1):
         blob(f"cheek{side}", P(hx + side * 4.4 + 1, hy - 3.2, -0.42), R(5.0), R(3.6), R(3.6), M["foxwhite"], g)
@@ -337,12 +378,13 @@ def build_fox(comp: dict) -> None:
              sides=6, depth=0.3)
         tube(f"eartip{side}", [P(base_x + side * 2.7, hy + 14, -0.40), P(base_x + side * 3.7, hy + 18.6, -0.40)], [R(1.9), R(0.2)], M["foxblack"], g,
              sides=8, depth=0.5)
-        tube(f"eye{side}", [P(hx + side * 6.0 + 1, hy + 0.8, -0.62), P(hx + side * 3.6 + 1, hy - 0.2, -0.63), P(hx + side * 1.8 + 1, hy + 0.4, -0.63)],
-             [R(0.7)] * 3, M["foxblack"], g, sides=6)
+        tube(f"eye{side}", [P(hx + side * 6.8 + 1, hy + 1.6, -0.70), P(hx + side * 4.4 + 1, hy - 0.2, -0.72), P(hx + side * 1.8 + 1, hy + 0.9, -0.70)],
+             [R(0.75), R(0.95), R(0.75)], M["foxblack"], g, sides=6)
     tube("muzzle", [P(hx + 1, hy - 2.2, -0.45), P(hx + 2.6, hy - 5.6, -0.66)], [R(4.0), R(2.0)], M["foxwhite"], g)
     blob("nose", P(hx + 2.9, hy - 5.6, -0.73), R(1.7), R(1.6), R(1.5), M["foxblack"], g, sub=2)
-    for k, x in enumerate((10.5, 16.5)):
-        blob(f"paw{k}", P(x, 4.2 - k * 0.5, -0.50 + k * 0.03), R(3.4), R(2.6), R(2.2), M["foxblack"], g, sub=2)
+    for k, (y, end, dy) in enumerate(((7.4, 27.0, -0.30), (2.6, 23.0, -0.78))):   # forelegs stretched out under the chin, in dark stockings
+        tube(f"foreleg{k}", [P(2, 9, dy + 0.1), P(10, y + 0.4, dy), P(end - 8, y, dy)], [R(4.4), R(2.8), R(2.2)], M["fox"], g, sides=12)
+        tube(f"sock{k}", [P(end - 8.6, y, dy), P(end - 4, y - 0.1, dy), P(end, y - 0.2, dy - 0.02)], [R(2.2), R(1.9), R(2.3)], M["foxblack"], g, sides=12)
     tube("brush", [P(-24, 14, -0.10), P(-28, 7, -0.40), P(-23, 3.8, -0.70), P(-15, 3.8, -0.86), P(-8, 4.0, -0.90)], [R(3.6), R(6.0), R(6.6), R(6.2), R(5.6)],
          M["brush"], g, sides=18)
     tube("brushtip", [P(-10, 4.0, -0.91), P(-4, 4.2, -0.92), P(3, 5.0, -0.92)], [R(5.8), R(4.4), R(0.7)], M["foxwhite"], g, sides=18)
@@ -376,7 +418,8 @@ def lights(comp: dict) -> None:
     hc, hd, hs = comp["who"]
     xc, xd, xs = comp["fox"]
     people = list(coll("who").objects)
-    light("fill", "POINT", world(hc + hs * 46, ground_row(hd) - 62, hd - 1.4), (1.0, 0.72, 0.50), 66.0, 0.9, only=people)
+    light("fill", "POINT", world(hc + hs * 56, ground_row(hd) - 70, hd - 1.4), (1.0, 0.70, 0.46), 62.0, 0.9, only=people)
+    light("glow", "POINT", world(hc + hs * 62, ground_row(hd) - 58, hd - 0.55), (1.0, 0.52, 0.18), 24.0, 0.5, only=people)
     light("fill_fox", "POINT", world(xc + xs * 24, ground_row(xd) - 40, xd - 1.2), (1.0, 0.70, 0.46), 12.0, 0.6, only=people)
     w = bpy.data.worlds.new("w")
     bpy.context.scene.world = w
@@ -389,10 +432,9 @@ def lights(comp: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
-    ap.add_argument("--comp", choices=sorted(COMPS), required=True)
     ap.add_argument("--samples", type=int, default=32)
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:])
-    comp = COMPS[a.comp]
+    comp = COMP
     os.makedirs(a.out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     materials()
