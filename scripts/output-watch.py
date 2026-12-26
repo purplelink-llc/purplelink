@@ -21,8 +21,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import itertools
 import json
 import os
+import re
+import string
 import subprocess
 import sys
 import time
@@ -145,6 +148,69 @@ def check_file_age(c: dict, now: dt.datetime, fetch=None) -> dict:
     return by_age(c, dt.datetime.fromtimestamp(m, dt.timezone.utc), now, "run")
 
 
+BACKUP_SET = re.compile(r"^home-(full-essentials|delta)-(\d{4}-\d\d-\d\d)\.tar\.gz(?:\.p([a-z]{3}))?$")
+SF_DATALESS = 0x40000000   # the file's content is only in the cloud: it was uploaded, then freed from this Mac
+UPLOADED_SWIFT = """import Foundation
+for p in CommandLine.arguments.dropFirst() {
+  let v = try? URL(fileURLWithPath: p).resourceValues(forKeys: [.ubiquitousItemIsUploadedKey])
+  print(v?.ubiquitousItemIsUploaded == true ? "yes" : "no")
+}"""
+
+
+def in_cloud(paths: list[Path]) -> bool:
+    """True when every file really reached the cloud; being in the sync folder is not enough."""
+    local = [str(p) for p in paths if not getattr(p.stat(), "st_flags", 0) & SF_DATALESS]
+    if not local:
+        return True
+    r = subprocess.run(["/usr/bin/swift", "-e", UPLOADED_SWIFT, *local], capture_output=True, text=True, timeout=120)
+    return r.stdout.split() == ["yes"] * len(local)
+
+
+def whole_set(parts: dict[str, Path]) -> bool:
+    """One plain file, or parts aaa, aab, ... with none missing. Every part but the last has the same size."""
+    if "" in parts:
+        return parts[""].stat().st_size > 0
+    names = sorted(parts)
+    want = ["".join(x) for x in itertools.islice(itertools.product(string.ascii_lowercase, repeat=3), len(names))]
+    sizes = [parts[n].stat().st_size for n in names]
+    return names == want and len(set(sizes[:-1])) <= 1 and 0 < sizes[-1] and (len(sizes) == 1 or sizes[-1] < sizes[0])
+
+
+def newest_offsite(folder: Path, uploaded=in_cloud) -> str | None:
+    """Date of the newest night this folder can restore: a complete full, or a complete delta after one."""
+    sets: dict[tuple[str, str], dict[str, Path]] = {}
+    for p in folder.iterdir():
+        m = BACKUP_SET.match(p.name)
+        if m:
+            sets.setdefault((m[2], m[1]), {})[m[3] or ""] = p
+    good = lambda k: whole_set(sets[k]) and uploaded(list(sets[k].values()))
+    full = next((d for d, kind in sorted(sets, reverse=True) if kind == "full-essentials" and good((d, kind))), None)
+    if full is None:
+        return None
+    return next((d for d, kind in sorted(sets, reverse=True) if kind == "delta" and d > full and good((d, kind))), full)
+
+
+def check_cloud_backup(c: dict, now: dt.datetime, fetch=None, uploaded=in_cloud) -> dict:
+    """The off-site home backup, read from the cloud folders themselves and never from the backup job's own word.
+    From 2026-12-13 to 12-25 the job skipped the essential files every night and still logged "backup done"."""
+    best, errors = None, []
+    for f in c["folders"]:
+        try:
+            d = newest_offsite(Path(os.path.expanduser(f)), uploaded)
+        except (OSError, subprocess.SubprocessError) as e:
+            errors.append(type(e).__name__)
+            continue
+        best = max(filter(None, (best, d)), default=None)
+    if best is None:
+        if errors:
+            return row(c, "unchecked", f"cloud folder unreadable ({', '.join(errors)})")
+        return row(c, "stale", "no complete off-site copy of the essential files")
+    r = by_age(c, dt.datetime.strptime(best + " 03", "%Y-%m-%d %H").astimezone(), now, "complete off-site copy")
+    if r["status"] != "ok" and errors:
+        r["detail"] += f"; one cloud folder was unreadable ({', '.join(errors)})"
+    return r
+
+
 def launchctl_list() -> str:
     return subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=30).stdout
 
@@ -175,6 +241,26 @@ def job_block_reason(label: str, agents_dir: Path | None = None, lines: int = 60
     return " ".join(reason.split())[:200]
 
 
+def start_failure(path: str | None) -> str:
+    """Why the on-demand server's latest start failed, from its proxy log; '' when it came up or nothing is known."""
+    if not path:
+        return ""
+    try:
+        with Path(path).expanduser().open("rb") as f:
+            f.seek(0, 2)
+            f.seek(max(0, f.tell() - 65536))
+            lines = f.read().decode("utf-8", "replace").splitlines()
+    except OSError:
+        return ""
+    bad, first = 0, ""
+    for ln in reversed(lines):
+        if "not answering after" in ln:
+            bad, first = bad + 1, ln[:16]
+        elif " answering after " in ln:
+            break
+    return f"last {bad} start(s) failed, since {first}" if bad else ""
+
+
 def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None, agents_dir: Path | None = None) -> list[dict]:
     text = launchctl_list() if listing is None else listing
     ok_codes = c.get("ok_codes", {})
@@ -185,6 +271,11 @@ def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None, agents_di
             continue
         pid, code, label = parts
         n += 1
+        failed = start_failure(c.get("start_logs", {}).get(label))
+        if failed:      # the proxy kills a failed start with SIGTERM, the same exit code as a normal idle stop
+            sub = {"key": "launchd:" + label, "label": "Job " + label, "max_hours": None}
+            rows.append(row(sub, "stale", failed))
+            continue
         if pid != "-" or code == "0" or int(code) in ok_codes.get(label, []):
             continue  # running now (a past exit is history) or clean
         sub = {"key": "launchd:" + label, "label": "Job " + label, "max_hours": None}
@@ -196,7 +287,7 @@ def check_launchd(c: dict, now: dt.datetime, fetch=None, listing=None, agents_di
 
 
 CHECKS = {"youtube": check_youtube, "bluesky": check_bluesky, "netlify_batch": check_netlify_batch,
-          "launchd": check_launchd, "file_age": check_file_age}
+          "launchd": check_launchd, "file_age": check_file_age, "cloud_backup": check_cloud_backup}
 
 
 def run_checks(reg: dict, now: dt.datetime, fetch=http_get, listing=None) -> list[dict]:

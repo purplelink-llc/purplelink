@@ -247,3 +247,73 @@ def test_every_destination_waits_for_the_upload_before_pruning(tmp_path):
     r2 = run(tmp_path, snap, claude, [a, b], not_uploaded=TONIGHT)
     assert r2.returncode == 4
     assert "home-full-essentials-2026-12-08.tar.gz" in names(a) and "home-full-essentials-2026-12-08.tar.gz" in names(b)
+
+
+# --- sending order, unbroken runs, no-prune (2026-12-25) ---------------------------------------------------------------
+def test_essentials_go_first_so_a_short_disk_costs_the_bulk_archive(tmp_path):
+    # 2026-12-23: seven bulk parts went up first, then the disk was short and the essentials were skipped
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    counter = tmp_path / "count"
+    df = fake / "df"
+    df.write_text(
+        "#!/bin/bash\n"
+        f"n=$(cat {counter} 2>/dev/null || echo 0); n=$((n+1)); echo $n > {counter}\n"
+        "echo 'Filesystem 1K-blocks Used Available Capacity'\n"
+        "if [ $n -le 3 ]; then echo 'x 1 1 104857600 x'; else echo 'x 1 1 10485760 x'; fi\n"   # room for three files only
+    )
+    df.chmod(df.stat().st_mode | stat.S_IXUSR)
+    r = run(tmp_path, snap, claude, [dest], free_kb=None, path_prefix=str(fake))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert len([n for n in names(dest) if "essentials" in n]) == 3
+    assert [n for n in names(dest) if "bulk" in n or "claude" in n] == []
+
+
+def auto(tmp_path, snap, claude, dests, **extra):
+    """A run that picks full or delta itself, on a day that is not Sunday, with a recent full on record."""
+    fake = tmp_path / "datebin"
+    fake.mkdir(exist_ok=True)
+    d = fake / "date"
+    d.write_text('#!/bin/bash\ncase "$1" in +%u) echo 3 ;; -v-7d) echo 2026-12-10 ;; *) exec /bin/date "$@" ;; esac\n')
+    d.chmod(d.stat().st_mode | stat.S_IXUSR)
+    (snap.parent / ".last-cloud-full").write_text("2026-12-14\n")
+    return run(tmp_path, snap, claude, dests, mode="", path_prefix=str(fake), **extra)
+
+
+def test_a_missed_night_is_followed_by_a_full_not_a_delta_with_a_gap(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    (snap.parent / "2026-12-16").mkdir()
+    dest = tmp_path / "cloud"
+    state = snap.parent / ".last-cloud-ok"
+    state.write_text(f"2026-12-15\t{dest}\n")                # the 16th never reached the cloud
+    r = auto(tmp_path, snap, claude, [dest])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert any(n.startswith("home-full-essentials-2026-12-17") for n in names(dest))
+    assert state.read_text() == f"2026-12-17\t{dest}\n"
+
+
+def test_an_unbroken_run_stays_a_delta_and_only_that_cloud_counts(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    (snap.parent / "2026-12-16").mkdir()
+    a, b = tmp_path / "icloud dir", tmp_path / "onedrive"
+    state = snap.parent / ".last-cloud-ok"
+    state.write_text(f"2026-12-16\t{a}\n")                   # b missed a night
+    r = auto(tmp_path, snap, claude, [a, b])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert any(n.startswith("home-delta-2026-12-17") for n in names(a)) and not [n for n in names(a) if "full" in n]
+    assert "missed an earlier night" in r.stdout
+    assert state.read_text() == f"2026-12-17\t{a}\n"
+    state.write_text(f"2026-12-16\t{a}\n")
+    r = auto(tmp_path, snap, claude, [a, b], not_uploaded="home-delta-2026-12-17.tar.gz")
+    assert r.returncode == 4                                  # whole nowhere: not a success
+
+
+def test_no_prune_sends_and_deletes_nothing(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    dest = tmp_path / "cloud"
+    old = ["home-full-essentials-2026-11-01.tar.gz", "home-full-essentials-2026-11-08.tar.gz", "home-delta-2026-11-02.tar.gz"]
+    seed(dest, *old)
+    r = run(tmp_path, snap, claude, [dest], env_extra={"HB_NO_PRUNE": "1"})
+    assert r.returncode == 0 and set(old) <= set(names(dest)), r.stdout + r.stderr

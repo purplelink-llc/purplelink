@@ -163,7 +163,7 @@ echo "$COUNT" > "$STATE"
 # tonight's changed files; it decides). The cloud step runs before pruning because it reads tonight's changes from
 # hardlink counts, which need the previous snapshot. A failed cloud step does not stop the pruning: the guard above
 # already proved this snapshot good, and the cloud step logs its own failure.
-bash "$(dirname "$0")/home-backup-cloud.sh" "$TODAY" || echo "$(date): cloud step failed rc=$? (snapshot kept)"
+bash "$(dirname "$0")/home-backup-cloud.sh" "$TODAY" || { echo "$(date): cloud step failed rc=$? (snapshot kept)"; OFFSITE=" OFF-SITE COPY FAILED, local snapshot only;"; }
 KEEP=14
 n=0
 while IFS= read -r snap; do
@@ -178,4 +178,4 @@ while IFS= read -r bad; do
   d=$(basename "$bad" | cut -c12-21)   # INCOMPLETE-YYYY-MM-DD-HHMM
   case "$d" in 20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]) [ "$d" \< "$CUTOFF" ] && rm -rf "$bad" ;; esac
 done < <(ls -1d "${ROOT:?}"/INCOMPLETE-* 2>/dev/null)
-echo "$(date): backup done rc=$RC, $COUNT files -> $TODAY ($(du -sh "$TODAY" | cut -f1))"
+echo "$(date): backup done${OFFSITE:-} rc=$RC, $COUNT files -> $TODAY ($(du -sh "$TODAY" | cut -f1))"

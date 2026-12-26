@@ -58,6 +58,16 @@
       "max_hours": 2
     },
     {
+      "key": "backup:offsite",
+      "kind": "cloud_backup",
+      "folders": [
+        "~/Library/Mobile Documents/com~apple~CloudDocs/SSD-Backup",
+        "~/Library/CloudStorage/OneDrive-Personal/SSD-Backup"
+      ],
+      "label": "Off-site backup of the essential files",
+      "max_hours": 52
+    },
+    {
       "key": "bluesky:purplelink",
       "kind": "bluesky",
       "actor": "purplelink.llc",
@@ -89,7 +99,8 @@
         "com.benampel.ccair-voice": [
           -15
         ]
-      }
+      },
+      "start_logs": {}
     }
   ]
 }
