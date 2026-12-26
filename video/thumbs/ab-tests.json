@@ -1217,5 +1217,16 @@
   "started": "2026-12-26",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-26"
+ },
+ {
+  "video": "wsbvGMfbmQc",
+  "variants": {
+   "A": "video/out/howto/rotate-only-landscape-pages/rotate-only-landscape-pages-thumb-A.jpg",
+   "B": "video/out/howto/rotate-only-landscape-pages/rotate-only-landscape-pages-thumb-B.jpg",
+   "C": "video/out/howto/rotate-only-landscape-pages/rotate-only-landscape-pages-thumb-C.jpg"
+  },
+  "started": "2026-12-26",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-26"
  }
 ]
