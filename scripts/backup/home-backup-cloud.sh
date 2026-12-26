@@ -48,7 +48,7 @@
 #
 # Usage: home-backup-cloud.sh /path/to/snapshot-dir
 # Test overrides (nothing else reads them): HB_STAGE, HB_DESTS (colon-separated folders), HB_CLAUDE_ROOT,
-# HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES,
+# HB_NO_PRUNE=1 (send, delete nothing older), HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES,
 # HB_NOT_UPLOADED (with HB_DESTS: space-separated archive names whose files report not uploaded).
 set -u
 SNAP="${1:?usage: home-backup-cloud.sh SNAPSHOT_DIR}"
@@ -59,6 +59,10 @@ STAGE="${HB_STAGE:-/Volumes/Extreme SSD/Backups/cloud-stage}"
 CLAUDE_ROOT="${HB_CLAUDE_ROOT:-/Volumes/Extreme SSD/Backups/claude-dot-claude}"
 FULL_STATE="$ROOT/.last-cloud-full"
 KEEP_FULLS=2
+# One line per cloud folder that holds an unbroken run of copies: "DATE<tab>folder", DATE = the last night it got (2026-12-25).
+# A delta holds only what changed since the previous snapshot, so after a night a folder missed, a delta there would
+# look fresh and hide a gap. No folder up to the previous snapshot means a full tonight.
+CHAIN_STATE="$ROOT/.last-cloud-ok"
 PART_BYTES="${HB_PART_BYTES:-1073741824}"
 
 DESTS=()
@@ -70,6 +74,18 @@ else
 fi
 [ ${#DESTS[@]} -gt 0 ] || { echo "$(date): cloud step: no cloud folder available"; exit 1; }
 mkdir -p "$STAGE" || exit 1
+# One run at a time: every run empties the staging folder when it starts and when it ends, so a second one would take
+# the first one's archives away mid-upload (2026-12-25). A lock whose process is gone is taken over.
+LOCK="${STAGE:?}.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  OTHER=$(cat "$LOCK/pid" 2>/dev/null || true)
+  if [ -n "$OTHER" ] && ps -p "$OTHER" -o command= 2>/dev/null | grep -q "home-backup-cloud"; then
+    echo "$(date): cloud step: another run (pid $OTHER) is still uploading; nothing sent for $DATE"; exit 6
+  fi
+  echo "$(date): cloud step: taking over a lock left by a run that is gone"
+fi
+echo $$ > "$LOCK/pid"
+trap 'rm -f "${LOCK:?}/pid"; rmdir "${LOCK:?}" 2>/dev/null' EXIT
 rm -f "${STAGE:?}"/*.part "${STAGE:?}"/home-*.tar.gz "${STAGE:?}"/home-*.tar.gz.p[a-z][a-z][a-z]
 
 EXCL=(--exclude './.ssh' --exclude './.config' --exclude './Library/Keychains' --exclude './.claude.json'
@@ -109,6 +125,11 @@ pack() {   # one retry: a failed gzip test on home-full-claude was seen on 2026-
   pack_once "$@"
 }
 
+in_chain() {   # $1 = destination: 0 when a delta tonight continues what it already holds (a forced HB_MODE is trusted)
+  [ -n "${HB_MODE:-}" ] && return 0
+  [ -n "$PREV" ] && grep -qxF "$(basename "$PREV")$(printf '\t')$1" "$CHAIN_STATE" 2>/dev/null
+}
+
 # --- full or delta ------------------------------------------------------------------------------------------------
 PREV=$(ls -1d "$ROOT"/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] 2>/dev/null | grep -vx "$SNAP" | sort | tail -1)
 LAST_FULL=$( { tr -d ' \n' < "$FULL_STATE"; } 2>/dev/null )
@@ -119,6 +140,10 @@ if [ -z "$MODE" ]; then
   [ "$(date +%u)" = 7 ] && MODE=full
   [ -z "$PREV" ] && MODE=full                        # nothing to compare against: every file would look new
   { [ -z "$LAST_FULL" ] || [ "$LAST_FULL" \< "$WEEK_AGO" ]; } && MODE=full
+  if [ "$MODE" = delta ]; then
+    ANY=no; for d in "${DESTS[@]}"; do in_chain "$d" && ANY=yes; done
+    [ "$ANY" = yes ] || { MODE=full; echo "$(date): cloud step: the last snapshot never reached a cloud; sending a full"; }
+  fi
 fi
 
 if [ "$MODE" = full ]; then
@@ -139,6 +164,9 @@ else
   N=$(tr -cd '\0' < "$LIST" | wc -c | tr -d ' ')
   if [ "$N" -eq 0 ]; then
     echo "$(date): cloud step: no changed files since $(basename "$PREV"); nothing to send"
+    CHAIN=""; for d in "${DESTS[@]}"; do in_chain "$d" && CHAIN="$CHAIN$DATE$(printf '\t')$d
+"; done
+    printf '%s' "$CHAIN" > "$CHAIN_STATE"
     rm -f "$LIST"; exit 0
   fi
   pack "$KEY" "${EXCL[@]}" --null -T "$LIST" -C "$SNAP" || { rm -f "$LIST"; exit 3; }
@@ -193,6 +221,7 @@ cloud_files() {   # $1 = folder: every archive file in it, whole or part, never 
 
 prune() {   # $1 = destination: keep the KEEP_FULLS newest fulls, the deltas after the oldest kept one, the newest bulk
   local d="$1" fulls oldest newest_bulk f fd notup=" "
+  [ -z "${HB_NO_PRUNE:-}" ] || { echo "$(date): cloud step: HB_NO_PRUNE set; nothing pruned in $d"; return 0; }
   # a full counts toward the kept ones only when every file of it is uploaded
   for f in "$d"/home-full-essentials-*.tar.gz "$d"/home-full-essentials-*.tar.gz.p[a-z][a-z][a-z] \
            "$d"/home-essentials-*.tar.gz "$d"/home-essentials-*.tar.gz.p[a-z][a-z][a-z]; do
@@ -222,7 +251,16 @@ drop_set() {   # $1 = destination, $2 = archive name: remove whatever was alread
   rm -f "${1:?}/${2:?}" "${1:?}/${2:?}".p[a-z][a-z][a-z]
 }
 
+staged() {   # the staged archives in sending order: the key one first and Downloads/Pictures last, so a disk that
+  # runs short costs the least important archive (2026-12-25: bulk went first and the essentials never did)
+  local f
+  for f in "$STAGE/$KEY" "$STAGE/$KEY".p[a-z][a-z][a-z] "$STAGE"/home-full-claude-*.tar.gz* "$STAGE"/home-full-bulk-*.tar.gz*; do
+    [ -e "$f" ] && echo "$f"
+  done
+}
+
 OK_DESTS=0
+CHAIN=""
 for d in "${DESTS[@]}"; do
   mkdir -p "$d" || continue
   sent=()
@@ -250,7 +288,7 @@ for d in "${DESTS[@]}"; do
       echo "$(date): cloud step: $b size mismatch in $d"; rm -f "$d/$b.part" "$d/$b"
       failed="$failed$name "; drop_set "$d" "$name"
     fi
-  done < <(ls -1 "$STAGE"/home-*.tar.gz "$STAGE"/home-*.tar.gz.p[a-z][a-z][a-z] 2>/dev/null)
+  done < <(staged)
   # the key archive is confirmed when it was sent whole or its first part was sent (a failed set was removed above)
   case "$failed$notup" in *" $KEY "*) key_ok=no ;; *) key_ok=yes ;; esac
   confirmed=no
@@ -261,7 +299,13 @@ for d in "${DESTS[@]}"; do
   fi
   if [ "$confirmed" = yes ]; then
     prune "$d"
-    OK_DESTS=$((OK_DESTS + 1))
+    if [ "$MODE" = full ] || in_chain "$d"; then
+      OK_DESTS=$((OK_DESTS + 1))
+      CHAIN="$CHAIN$DATE$(printf '\t')$d
+"
+    else
+      echo "$(date): cloud step: $d missed an earlier night, so tonight's delta does not make it whole; it needs the next full"
+    fi
     echo "$(date): cloud step ($MODE): $d now holds $(cd "$d" && ls home-*.tar.gz home-*.tar.gz.p[a-z][a-z][a-z] 2>/dev/null | tr '\n' ' ')"
   else
     echo "$(date): cloud step ($MODE): $KEY not confirmed uploaded in $d; nothing pruned there"
@@ -271,4 +315,5 @@ rm -f "${STAGE:?}"/home-*.tar.gz "${STAGE:?}"/home-*.tar.gz.p[a-z][a-z][a-z]
 echo "$(date): cloud step: iCloud staging (CloudDocs/session/i) holds $(du -sh "$HOME/Library/Application Support/CloudDocs/session/i" 2>/dev/null | cut -f1)"
 [ "$OK_DESTS" -gt 0 ] || exit 4
 [ "$MODE" = full ] && echo "$DATE" > "$FULL_STATE"
+printf '%s' "$CHAIN" > "$CHAIN_STATE"
 exit 0
