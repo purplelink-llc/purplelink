@@ -126,12 +126,14 @@ class Keeper(Theme):
 
     # ---------------------------------------------------------------- the distant ship
     def _ship(self, img: np.ndarray, t: float, open_water: np.ndarray) -> None:
+        # only over the cool sea and sky: a flame or spark in front of the ship stays in front (taken before the ship is painted)
+        cool = img[..., 1].astype(np.int16) - img[..., 0] > 8
         for start, kind, dur in self.events:
             if kind != "ship" or not start <= t < start + dur:
                 continue
             direction = random.Random(int(start * 100) + self.seed).choice((-1, 1))
             for x, y, colour, a in bx.ship((t - start) / dur, direction):
-                if a > 0.05 and 0 <= x < W and open_water[y, x]:
+                if a > 0.05 and 0 <= x < W and open_water[y, x] and cool[y, x]:
                     under = img[y, x].astype(np.float64)
                     img[y, x] = self._snap(tuple(int(v) for v in np.round(under + (np.array(colour) - under) * a)))
 

@@ -27,7 +27,7 @@ from snowy_traveler import F, M, CAM_H, world, ground_row, px, lin, mat, coll, m
 FIRE_COL, FIRE_D = 196.0, 9.0
 BREATHS, CAT_PHASES = 4, 12
 POSES = ("idle", "sip1", "sip2", "look1", "look2", "reach1", "reach2")
-CAT_POSES = ("rest", "ear", "tail1", "tail2")
+CAT_POSES = ("rest", "ear", "tail1")
 
 
 def materials() -> None:
@@ -379,7 +379,7 @@ def build_cat(pose: str, breath: float) -> None:
                  M["furwhite"], g, sides=4)
     blob("paw", P(70, -2.6, -0.42), R(5.4), R(4), R(2.8), M["furwhite"], g)
     blob("paw2", P(79, -2.4, -0.36), R(4.0), R(3.4), R(2.4), M["furwhite"], g)
-    lift = {"tail1": 3.0, "tail2": 6.5}.get(pose, 0.0)
+    lift = {"tail1": 3.0}.get(pose, 0.0)
     tube("tail", [P(40, -6, -0.10), P(39, -2.0, -0.34), P(46, -0.6, -0.50), P(56, -0.8, -0.56), P(63, -1.8 - lift * 0.35, -0.57)],
          [R(4.2), R(3.8), R(3.4), R(3.0), R(2.6)], M["fur"], g)
     tube("tailtip", [P(62, -1.7 - lift * 0.3, -0.58), P(68, -2.4 - lift * 0.8, -0.59), P(71, -3.6 - lift * 1.25, -0.59)], [R(2.6), R(2.2), R(1.0)],

@@ -34,7 +34,7 @@ SPARKS_FRAMES, SPARKS_AFTER = 45, 8
 CLIPS = {"sip": (84, ((0, "sip1"), (7, "sip2"), (62, "sip1"), (72, "idle"), (84, "idle"))),
          "look": (120, ((0, "look1"), (8, "look2"), (104, "look1"))),
          "feed": (54, ((0, "reach1"), (6, "reach2"), (48, "reach1"))),
-         "flick": (45, ((0, "ear"), (5, "rest"), (10, "ear"), (16, "rest"), (20, "tail1"), (25, "tail2"), (35, "tail1"), (41, "rest")))}
+         "flick": (45, ((0, "ear"), (5, "rest"), (10, "ear"), (16, "rest"), (20, "tail1"), (41, "rest")))}
 # the loop frames each clip is baked at, 6 s apart; none runs over the end of the loop
 CLIP_STARTS = {k: tuple(s for s in range(o, fx.FRAMES, 90) if s + CLIPS[k][0] <= fx.FRAMES)
                for k, o in (("sip", 15), ("look", 45), ("feed", 30), ("flick", 60))}
