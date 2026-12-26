@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Keyboard Sounds for Mac, Recorded From Real Switches | Keyfeel</title>
+    <title>Mechanical Keyboard Sounds for Mac | Keyfeel</title>
     <meta name="description" content="Hear a mechanical keyboard as you type on your Mac. 31 sounds, quiet on calls and in the apps you choose. Try five in your browser. Free for 7 days, then $9.99.">
     <link rel="canonical" href="https://purplelink.llc/keyfeel/">
-    <meta property="og:title" content="Keyfeel: keyboard sounds for Mac, recorded from real switches">
+    <meta property="og:title" content="Keyfeel: mechanical keyboard sounds for Mac">
     <meta property="og:description" content="A Mac menu-bar app that plays recorded keyboard-switch sounds on every key press, plus click sounds, scroll ticks and optional trackpad haptics. It works offline and reads key codes, never the characters you type.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/keyfeel.png">
     <meta property="og:image:width" content="1200">
@@ -15,7 +15,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/keyfeel/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Keyfeel: keyboard sounds for Mac, recorded from real switches">
+    <meta name="twitter:title" content="Keyfeel: mechanical keyboard sounds for Mac">
     <meta name="twitter:description" content="A Mac menu-bar app that plays recorded keyboard-switch sounds on every key press, plus click sounds, scroll ticks and optional trackpad haptics. It works offline and reads key codes, never the characters you type.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/keyfeel.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
@@ -90,7 +90,7 @@
             {
               "@type": "Question",
               "name": "Does Keyfeel read what I type?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. macOS does not send it key presses from password fields." }
+              "acceptedAnswer": { "@type": "Answer", "text": "No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. While you type in a standard password field, macOS hides the key presses from it." }
             },
             {
               "@type": "Question",
@@ -161,7 +161,7 @@
           <span class="product-status product-status-live" data-kf-live-only>Free 7-day trial &middot; <span id="price">$9.99</span> to keep</span>
         </div>
         <h1 class="app-hero-name kf-headline">Hear a mechanical keyboard as you type on your Mac.</h1>
-        <p class="app-hero-tagline">Keyfeel plays a recording of a real keyboard each time you press a key, in any app. It adds sounds for clicks, scrolling and shortcuts, and it goes quiet on calls. It lives in the menu bar and works offline.</p>
+        <p class="app-hero-tagline">Keyfeel plays a sound each time you press a key, in any app. Choose from recordings of real keyboards and other sounds, 31 in all. It has sounds for clicks, scrolling and shortcuts, and it goes quiet on calls. It lives in the menu bar and works offline.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" data-kf-gated data-kf-href="/.netlify/functions/keyfeel-download?download=1" data-kf-live-text="Try it free for 7 days" href="/.netlify/functions/keyfeel-download?download=1">Try it free for 7 days</a>
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="keyfeel" data-kf-gated data-kf-live-text="Buy Keyfeel, $9.99">Buy Keyfeel, $9.99</button>
@@ -198,10 +198,10 @@
             <label class="kf-pick"><input type="radio" name="kf-sound" value="dome"><span><b>Dome</b> Office keyboard</span></label>
             <label class="kf-pick"><input type="radio" name="kf-sound" value="wood"><span><b>Soft wood</b> Taps on a table</span></label>
           </fieldset>
-          <label class="kf-type-label" for="kf-type">Type to hear it</label>
+          <label class="kf-type-label" for="kf-type">Type here to hear the selected sound</label>
           <textarea id="kf-type" rows="2" maxlength="400" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="The quick brown fox..." aria-describedby="kf-hear-status"></textarea>
           <div class="kf-try-row">
-            <button type="button" class="btn btn-ghost" id="kf-hear">Play a few keys</button>
+            <button type="button" class="btn btn-ghost" id="kf-hear">Play a sample</button>
             <p class="kf-hear-note" id="kf-hear-status" role="status">What you type stays in this box. It is not sent or saved.</p>
           </div>
         </section>
@@ -304,7 +304,7 @@
       <p class="kf-lede">Keyfeel reads the key code, not the character. A key code is the number of the key you pressed, and Keyfeel uses it to choose a sound. It does not record which keys you pressed or send them anywhere.</p>
       <dl class="kf-facts kf-facts--after">
         <div><dt>The Input Monitoring permission</dt><dd>macOS asks you to allow it the first time you open Keyfeel. Any app needs it to be told about key presses in other apps, and Keyfeel is silent without it. You can turn it off again in System Settings, Privacy &amp; Security.</dd></div>
-        <div><dt>Password fields</dt><dd>When a password field has focus, macOS stops sending key presses to apps like Keyfeel. It makes no sound there.</dd></div>
+        <div><dt>Password fields</dt><dd>While you type in a standard password field, macOS hides the key presses from apps like Keyfeel. It makes no sound there.</dd></div>
         <div><dt>The optional Accessibility permission</dt><dd>Two features ask for it: stopping scroll sounds at the end of a page, and sounds for Mission Control, Application windows and Show Desktop. The rest works without it.</dd></div>
         <div><dt>The internet</dt><dd>Keyfeel works offline and has no account. It goes online to check for a new version (with the app's name and version), to send the anonymous <a href="/privacy/#app-trial-counts">trial counts</a>, and to download a sound pack when you import one from a link.</dd></div>
       </dl>
@@ -361,7 +361,7 @@
       <div class="faq-list" data-motion="stagger">
         <details class="faq-item">
           <summary>Does Keyfeel read what I type?</summary>
-          <div class="faq-body">No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. macOS does not send it key presses from password fields.</div>
+          <div class="faq-body">No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. While you type in a standard password field, macOS hides the key presses from it.</div>
         </details>
         <details class="faq-item">
           <summary>Will people on a call hear my typing sounds?</summary>
