@@ -2,7 +2,8 @@
 moon and layered pines. Snow falls, embers rise and the dog breathes while the traveler rests. Every few minutes, at seeded times, the
 traveler tilts their head or feeds the fire, and now and then a shooting star crosses while they look up. The picture is the Blender loop
 (blender/snowy_traveler.py, packed by scenepack.py) with the actions pasted over it from the loop's actions.npz; AMBIENT_BG=code draws a
-much plainer version in code, without the actions. Sound: a close fire and a light winter wind, with sparse soft synth chiptune well under them."""
+much plainer version in code, without the actions. Sound: real recordings of a close fire and a light winter wind (recbed.py; nothing in them is
+synthesised), with sparse soft synth chiptune about 14 dB under them."""
 from __future__ import annotations
 
 import bisect
@@ -16,6 +17,7 @@ import bgloop
 import px
 import scenepack
 import snowfx as fx
+from recbed import Layer
 from themes import Theme, register
 
 W, H = px.W, px.H
@@ -40,13 +42,12 @@ class Traveler(Theme):
     music = {"modes": {"major": 3, "dorian": 3, "lydian": 1, "minor": 2}, "eras": ["16bit"], "mood": (0.0, 0.06),
              "sound": {"lead": ["fm_ep", "fm_bell"], "arp": ["pluck", "fm_ep"], "pad": "warm_pad", "bass": "sub_sine", "kit": "lofi", "wet": 0.3,
                        "cut": 5200, "crackle": False, "duck": False, "risers": False, "spark": False}}
-    bed = {"fire": 1.3, "crackle": 1.0, "wind": 0.14, "room": 0.4}
-    bed_solo = {"fire": 1.3, "crackle": 1.0, "wind": 0.2, "room": 0.4}
-    music_bed_level = 1.0
-    music_level = 0.18              # the music against the longform default of 1.0: the fire leads
-    lufs = -18.0                    # quieter than the other themes (-14): a resting scene
+    bed = {}                                  # no synthesised ambience: the recordings below are the whole bed
+    recorded = (Layer("fire-close", -21.0, (8, 16), 2.5), Layer("campfire", -21.0, (15, 35), 3.0),
+                Layer("wind-winter", -30.0, (30, 60), 6.0, lull=True))
+    lufs = -20.0                    # quieter than the other themes (-14): a resting scene
     fade_in = 1.8                   # seconds
-    limit_db = -4.5                 # the close crackle overshoots about 3 dB in AAC; the mux measures the file and lowers this if needed
+    limit_db = -2.5                 # the mux limiter's ceiling (oversampled for recordings); lowered if the file's true peak passes -1 dBTP
 
     def __init__(self, seed, seconds, bpm_at=None, options=None):
         super().__init__(seed, seconds, bpm_at, options)

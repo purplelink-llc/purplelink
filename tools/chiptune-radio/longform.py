@@ -496,6 +496,8 @@ def mux_cmd(work: Path, meas: dict, seconds: float, out: Path, title: str | None
     cmd = [FFMPEG, "-hide_banner", "-loglevel", "warning", "-y", *video, *audio,
            "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-af", af, "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", f"{seconds:.3f}",
            "-movflags", "+faststart"]
+    if oversample:                                   # recordings: ffmpeg's AAC noise substitution turns some sharp crackles into spikes of +5 dBTP
+        cmd += ["-aac_pns", "0"]
     if title:
         cmd += ["-metadata", f"title={title}"]
     return cmd + [str(out)]

@@ -156,6 +156,6 @@ about 12 CPU-minutes of music). Work files go in `<out>.work/` and are removed a
 - **Frames** are drawn in worker processes in 30 second chunks. The flame is stepped frame to frame, so a chunk starts it fresh once every 30 seconds, which looks like
   ordinary flicker. The video runs at 10 fps and every frame is shown three times, so the cadence is even.
 
-**Real recordings.** A theme with `recorded` layers (the beach) plays those instead of synthesised ambience. Set `HEARTHSIDE_RECORDINGS` to the
+**Real recordings.** A theme with `recorded` layers (the beach and the snow scene) plays those instead of synthesised ambience. Set `HEARTHSIDE_RECORDINGS` to the
 folder that holds the files named in `recordings.json` (paths there are relative to it). Each file is checked against its sha256; a missing or
 changed one stops the render. The tests make their own stand-in files and do not need the recordings.

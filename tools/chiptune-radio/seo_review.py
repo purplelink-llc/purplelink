@@ -94,7 +94,7 @@ def _num(v) -> float:
 # beach, and no airplane or fan under an open sky
 UNFIT = {("traveler", "rain"), ("traveler", "thunderstorm"), ("keeper", "rain"), ("keeper", "thunderstorm"), ("keeper", "fireplace"),
          ("keeper", "fan"), ("keeper", "airplane")}
-UNFIT |= {("keeper", s) for s in sounds.NAMES if s != "chiptune"}      # it plays real recordings, under its own music only
+UNFIT |= {(t, s) for t in ("traveler", "keeper") if themes.get(t).recorded for s in sounds.NAMES if s != "chiptune"}   # real recordings, own music only
 
 
 def parse_slug(slug: str) -> tuple[str | None, str, float]:

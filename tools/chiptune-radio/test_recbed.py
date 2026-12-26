@@ -36,7 +36,7 @@ def recordings(tmp_path, monkeypatch):
 
 def test_the_committed_manifest_names_every_layer_and_no_local_path():
     recs = json.loads(recbed.MANIFEST.read_text())["recordings"]
-    for layer in themes.get("keeper").recorded:
+    for layer in themes.get("keeper").recorded + themes.get("traveler").recorded:
         e = recs[layer.recording]
         assert len(e["sha256"]) == 64 and not e["file"].startswith(("/", "~")) and e["regions"]
         assert all(b - a >= layer.window[0] + layer.xfade for a, b in e["regions"])
@@ -86,6 +86,8 @@ def test_the_shuffle_is_the_same_in_any_block_size_and_the_crossfades_hold_the_l
 
 def test_the_keeper_mix_puts_the_music_under_the_recordings_and_limits_the_peaks(recordings, tmp_path, monkeypatch):
     monkeypatch.setattr(lf.ambience, "Bed", lambda *a, **k: pytest.fail("a synthesised bed was built over the recordings"))
+    assert "-aac_pns" in lf.mux_cmd(tmp_path, {"input_i": -20.0}, 1.0, tmp_path / "a.mp4", oversample=True)
+    assert "-aac_pns" not in lf.mux_cmd(tmp_path, {"input_i": -20.0}, 1.0, tmp_path / "a.mp4")
     th = themes.get("keeper")(seed=4, seconds=20.0, options={"bg": "code"})
     work = tmp_path / "work"
     work.mkdir()

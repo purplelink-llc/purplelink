@@ -56,6 +56,26 @@
     ]
    ],
    "source": "https://freesound.org/s/470647/ (CC0)"
+  },
+  "wind-winter": {
+   "file": "originals/457534-stereo-mix.wav",
+   "sha256": "85595e9b6003bce496affa5e301271708819f13a97b1e01fdb457b2b00c6ae93",
+   "highpass": 70,
+   "regions": [
+    [
+     20,
+     141
+    ],
+    [
+     170,
+     273
+    ],
+    [
+     280,
+     406
+    ]
+   ],
+   "source": "https://freesound.org/s/457534/ (Jonas_Jocys, CC0 1.0; channels 1 and 2)"
   }
  }
 }

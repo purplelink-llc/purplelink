@@ -464,7 +464,8 @@ def test_seo_review_keeps_rain_and_thunder_off_the_snow_scene():
     assert seo_review.parse_slug("snowy-traveler-3h") == ("traveler", "chiptune", 3.0)
     cells = {(c["theme"], c["sound"]) for c in seo_review.next_videos([], None, 300.0, top=1000)["next"]}
     assert not {("traveler", "rain"), ("traveler", "thunderstorm")} & cells
-    assert ("campfire", "rain") in cells and ("traveler", "wind") in cells
+    assert ("campfire", "rain") in cells and ("traveler", "chiptune") in cells
+    assert not [c for c in cells if c[0] == "traveler" and c[1] != "chiptune"]          # it plays real recordings
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3, 40, 500])
@@ -487,6 +488,10 @@ def test_traveler_actions_are_occasional_and_irregular(seed):
 def test_traveler_description_is_the_approved_one():
     m = pub.build_metadata("traveler", 10800, "snowy-traveler-3h", True, False, 4)
     assert "built in Blender" in m["description"] and "draws the picture" not in m["description"]
+    low = m["description"].lower()
+    assert "the fire and wind are real recordings" in low and "a program composes every track" in low
+    assert "synthesises the fire" not in low and "nothing in this video is" not in low
+    assert "fire and wind are real recordings" in m["altered_or_synthetic_content"]["reasoning"]
     assert m["title"] == "Rest Here, Traveler | Snowy Campfire with Soft Chiptune Music, 3 Hours"
     text = m["description"] + " ".join(m["tags"])
     assert "rain" not in re.findall(r"[a-z]+", text.lower()) and "no music" not in text.lower()
@@ -509,11 +514,12 @@ def test_traveler_actions_play_over_the_resting_loop(monkeypatch):
 
 
 def test_traveler_sound_overrides_leave_the_other_themes_alone():
-    assert themes.loudness_target("traveler", "chiptune") == -18.0
+    assert themes.loudness_target("traveler", "chiptune") == -20.0
     assert themes.loudness_target("traveler", "brown") == sounds.target_lufs("brown")
     assert themes.loudness_target("campfire", "chiptune") == -14.0
     th = themes.get("traveler")(seed=4, seconds=600)
     assert th.fade_in <= 2.0 and "studio" not in th.music["sound"]
+    assert not th.bed and [r.recording for r in th.recorded] == ["fire-close", "campfire", "wind-winter"]
     assert [e[0] for e in th.audio_events()][0] == 38.53                     # the log settles when the stick lands, in the opening minute
     base = themes.get("campfire")
     assert (base.music_level, base.lufs, base.fade_in) == (1.0, None, None)

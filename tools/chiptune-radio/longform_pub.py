@@ -239,14 +239,17 @@ DISCLOSURE = {
 }
 
 
-RECORDED_DISCLOSURE = {
-    "answer": DISCLOSURE["answer"],
-    "decision": DISCLOSURE["decision"],
-    "reasoning": ("The fire and the waves are real recordings; the music is composed and synthesised by a program written by us, not by a trained model, and imitates "
-                  "no real person or recording, so a strict reading says no disclosure is required. Answering Yes costs a small label and removes any chance of a "
-                  "later dispute over the generated music. The picture is plainly animated pixel art. "
-                  "Source: https://support.google.com/youtube/answer/14328491, checked 2026-10-16."),
-}
+
+def recorded_disclosure(made: str) -> dict:
+    """The disclosure note for a scene whose ambience (`made`, such as "the fire and waves") is recorded."""
+    return {
+        "answer": DISCLOSURE["answer"],
+        "decision": DISCLOSURE["decision"],
+        "reasoning": (f"{made.capitalize()} are real recordings; the music is composed and synthesised by a program written by us, not by a trained model, and imitates "
+                      "no real person or recording, so a strict reading says no disclosure is required. Answering Yes costs a small label and removes any chance of a "
+                      "later dispute over the generated music. The picture is plainly animated pixel art. "
+                      "Source: https://support.google.com/youtube/answer/14328491, checked 2026-10-16."),
+    }
 
 TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway", "traveler": "Snowy Traveler", "keeper": "Beach Keeper"}
 SCENE_SHORT = {"campfire": "a pixel-art campfire at night", "halloween": "a pixel-art Halloween porch", "winter": "a pixel-art snowed-in cabin",
@@ -633,7 +636,7 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
         "chapters": chapters,
         "category": cp["category"] if music else cp["category_solo"],
         "made_for_kids": False,
-        "altered_or_synthetic_content": RECORDED_DISCLOSURE if cls.recorded else DISCLOSURE,
+        "altered_or_synthetic_content": recorded_disclosure(cp["made"]) if cls.recorded else DISCLOSURE,
         "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time",
         "video_file": slug + ".mp4",
