@@ -52,3 +52,8 @@
 /* Room between the two buttons, the terms and the quote. */
 .app-hero .buy-assurance { margin-top: 16px; }
 .app-hero .buy-proof { margin-top: 16px; }
+
+/* On a phone the Before and After labels sat on the first lines of code; the paper is empty further down. */
+@media (max-width: 700px) {
+  .mtx-section .flair-compare--source .flair-compare-tag { top: 70%; }
+}
