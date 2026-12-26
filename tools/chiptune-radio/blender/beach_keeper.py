@@ -45,7 +45,7 @@ def materials() -> None:
         driftcut=mat("driftcut", (190, 150, 108), 0.9, mottle=0.2, scale=30),
         seatwood=mat("seatwood", (122, 104, 90), 0.95, mottle=0.22, scale=9),        # the log the keeper sits on: weathered, not lit up
         seatgrain=mat("seatgrain", (58, 44, 36), 1.0),
-        seatend=mat("seatend", (96, 70, 52), 0.95, mottle=0.2, scale=30),
+        seatend=mat("seatend", (74, 56, 44), 0.95, mottle=0.2, scale=30),
         chestwhite=mat("chestwhite", (244, 222, 192), 0.95, emit=(170, 128, 88), strength=0.3),
         char=mat("char", (46, 28, 20), 0.9, emit=(255, 90, 20), strength=0.45),
         frontlog=mat("frontlog", (40, 24, 18), 1.0, emit=(255, 84, 16), strength=0.05, mottle=0.5, scale=25),
@@ -451,7 +451,7 @@ def fill_lights(cat_objects, keeper_objects, far_objects) -> None:
             c.objects.link(o)
         ob.light_linking.receiver_collection = c
 
-    one("log_warm", world(96, 112, 7.4), (1.0, 0.60, 0.32), 16.0, [o for o in coll("static").objects if o.name.startswith(("seat", "stub"))])
+    one("log_warm", world(96, 112, 7.4), (1.0, 0.60, 0.32), 7.0, [o for o in coll("static").objects if o.name.startswith(("seat", "stub"))])
     one("cat_warm", world(104, 112, 6.6), (1.0, 0.60, 0.28), 44.0, cat_objects)
     one("face_warm", world(152, 66, 7.6), (1.0, 0.62, 0.30), 9.0, keeper_objects)
 
