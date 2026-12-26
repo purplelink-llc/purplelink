@@ -193,7 +193,9 @@ def build_ground(comp: dict) -> None:
             verts.append((x, y, z))
     nx = len(xs)
     faces = [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(len(ys) - 1) for i in range(nx - 1)]
-    mesh("ground", verts, faces, M["earth"], "static")
+    mesh("ground", verts, faces, dry_earth(comp) if comp.get("dry_floor") else M["earth"], "static")
+    if comp.get("dry_floor"):
+        floor_things(comp)
     rng = random.Random(4)
     for i in range(150):
         d, col, r = rng.uniform(6.2, 13.0), rng.uniform(2, 318), rng.uniform(0.6, 2.0)
@@ -210,6 +212,56 @@ def build_ground(comp: dict) -> None:
             tip = world(col + math.sin(a) * long, ground_row(d) - math.cos(a) * long * 0.8, d - 0.1)
             mid = base.lerp(tip, 0.55) + Vector((0, 0, px(3.5, d)))
             tube(f"fern{i}_{j}", [base, mid, tip], [px(1.0, d), px(1.6, d), px(0.2, d)], M["fern"], "static", sides=4)
+
+
+def dry_earth(comp: dict):
+    """Warm dry earth with a soft, short patch of shade where the fox lies, painted in so no light throws her shape across the floor."""
+    col, d, s = comp["fox"]
+    near = 630.0 / (ground_row(d) + 3 - st.HORIZON)                      # the ground seen just under her on screen
+    at = world(col + s * 2, st.HORIZON + 630.0 / near, near)
+    m = mat("dryearth", (76, 56, 42), 0.95, mottle=0.15, scale=3)
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    colour = bsdf.inputs["Base Color"].links[0].from_socket
+
+    def node(kind, **props):
+        n = nt.nodes.new(kind)
+        for k, v in props.items():
+            setattr(n, k, v)
+        return n
+
+    geo, away, squash, dist = (node("ShaderNodeNewGeometry"), node("ShaderNodeVectorMath", operation="SUBTRACT"),
+                               node("ShaderNodeVectorMath", operation="MULTIPLY"), node("ShaderNodeVectorMath", operation="LENGTH"))
+    nt.links.new(geo.outputs["Position"], away.inputs[0])
+    away.inputs[1].default_value = (at.x, at.y, at.z)
+    nt.links.new(away.outputs[0], squash.inputs[0])
+    squash.inputs[1].default_value = (1 / px(40, near), 1 / 0.36, 0.0)
+    nt.links.new(squash.outputs[0], dist.inputs[0])
+    shade = node("ShaderNodeMapRange", interpolation_type="SMOOTHSTEP")
+    for k, v in (("From Min", 0.45), ("From Max", 1.2), ("To Min", 0.32), ("To Max", 1.0)):
+        shade.inputs[k].default_value = v
+    nt.links.new(dist.outputs["Value"], shade.inputs["Value"])
+    scaled = node("ShaderNodeVectorMath", operation="SCALE")
+    nt.links.new(colour, scaled.inputs[0])
+    nt.links.new(shade.outputs["Result"], scaled.inputs["Scale"])
+    nt.links.new(scaled.outputs[0], bsdf.inputs["Base Color"])
+    return m
+
+
+def floor_things(comp: dict) -> None:
+    """A few small stones, twigs and fallen leaves on the near floor. (col, row) of the wide picture's grid, all on the ground."""
+    at = lambda col, row, up=0.0: world(col, row, 630.0 / (row - st.HORIZON)) + Vector((0, 0, up))
+    deep = lambda row: 630.0 / (row - st.HORIZON)
+    for k, (col, row, r) in enumerate(((203, 197, 4.2), (211, 200, 2.6), (279, 185, 3.6), (270, 188, 2.2), (116, 204, 3.0))):
+        d = deep(row)
+        blob(f"floorstone{k}", at(col, row, 0.012), px(r * 1.3, d), px(r, d), px(r * 0.65, d), M["pebble"], "static", sub=2, jitter=0.4, seed=80 + k)
+    for k, pts in enumerate((((228, 195), (240, 198), (254, 197)), ((240, 198), (246, 193)), ((262, 204), (274, 200)), ((184, 182), (196, 184)))):
+        path = [at(c, r, 0.014) for c, r in pts]
+        tube(f"floortwig{k}", path, [px(1.1, deep(pts[0][1]))] * len(path), M["trunk"], "static", sides=6)
+    leaf = mat("leaf", (172, 100, 34), 0.9, mottle=0.3, scale=30, emit=(120, 60, 14), strength=0.08)
+    for k, (col, row) in enumerate(((188, 204), (222, 184), (246, 204), (288, 199), (152, 203), (207, 176))):
+        d = deep(row)
+        blob(f"floorleaf{k}", at(col, row, 0.012), px(5.0, d), px(3.6, d), px(1.2, d), leaf, "static", sub=2, jitter=0.5, seed=90 + k)
 
 
 def build_fire(comp: dict) -> None:
@@ -452,6 +504,9 @@ def build_fox(comp: dict, p: dict) -> None:
     tube("brush", [P(-24, 14, -0.10), P(-28, 7, -0.40), P(-23, 3.8, -0.70), P(-15, 3.8, -0.86), P(-8, 4.0, -0.90)], [R(3.6), R(6.0), R(6.6), R(6.2), R(5.6)],
          M["brush"], g, sides=18)
     tube("brushtip", [P(-10, 4.0, -0.91), P(-4, 4.2, -0.92), P(3, 5.0, -0.92)], [R(5.8), R(4.4), R(0.7)], M["foxwhite"], g, sides=18)
+    if comp.get("dry_floor"):                             # her shade is in the floor itself (dry_earth), so she casts none
+        for o in coll(g).objects:
+            o.visible_shadow = False
 
 
 # ------------------------------------------------------------------------------------------------ lights
@@ -478,8 +533,15 @@ def lights(comp: dict) -> dict:
     light("fire", "POINT", fire + Vector((0, -0.05, 0.60)), (1.0, 0.44, 0.11), 185.0, 0.30)
     light("fire_high", "POINT", fire + Vector((0, -0.30, 1.30)), (1.0, 0.54, 0.18), 80.0, 0.45)
     light("fire_front", "POINT", fire + Vector((0.3 * comp["who"][2], -1.0, 0.8)), (1.0, 0.60, 0.28), 16.0, 0.35)
-    light("sky", "SUN", (0, 0, 20), (0.30, 0.66, 0.72), 0.75, rot=(math.radians(46), math.radians(34), 0))
-    lit = [o for o in bpy.context.scene.collection.all_objects if o.type == "MESH" and o.name not in FACE]
+    meshes = [o for o in bpy.context.scene.collection.all_objects if o.type == "MESH"]
+    floor = [o for o in meshes if o.name == "ground" or o.name.startswith(("floor", "peb"))]
+    dry = comp.get("dry_floor")                            # under the overhang the floor gets no cool sky or rim light, only warmth
+    light("sky", "SUN", (0, 0, 20), (0.30, 0.66, 0.72), 0.75, rot=(math.radians(46), math.radians(34), 0),
+          only=[o for o in meshes if o not in floor] if dry else None)
+    if dry:
+        light("floor", "SUN", (0, 0, 20), (1.0, 0.60, 0.36), 0.40, rot=(0, 0, 0), only=floor)
+        bpy.data.lights["floor"].use_shadow = False
+    lit = [o for o in meshes if o.name not in FACE and not (dry and o in floor)]
     light("rim", "SUN", (0, 0, 20), (0.32, 0.80, 0.82), 1.1, rot=(math.radians(-55), math.radians(-30), 0), only=lit)   # not on the face
     hc, hd, hs = comp["who"]
     xc, xd, xs = comp["fox"]
@@ -495,7 +557,7 @@ def lights(comp: dict) -> dict:
     bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs["Color"].default_value = st.lin((34, 92, 100))
     bg.inputs["Strength"].default_value = 0.70
-    return {n: bpy.data.collections[n + "_receivers"] for n in ("rim", "fill", "glow", "fill_fox")}
+    return {n: bpy.data.collections[n + "_receivers"] for n in ("rim", "fill", "glow", "fill_fox") + (("sky",) if dry else ())}
 
 
 def main() -> None:

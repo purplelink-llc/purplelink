@@ -84,10 +84,15 @@ def picture(lay, n: int, frames: int) -> np.ndarray:
     return img
 
 
+# the long video's palette has no mid dark browns, so the near floor (a quarter of the tall frame) dithered into its olive darks
+FLOOR_BROWNS = ((28, 18, 10), (36, 24, 13), (45, 30, 17))
+
+
 def quantiser():
     pal = np.array(json.loads(rainpack.PALETTE_FILE.read_text()), dtype=np.uint8)      # the long video's colours
-    lab = bgloop.srgb8_to_oklab(pal.astype(np.float64))
     step = bgloop.palette_step(pal) * rainpack.DITHER
+    pal = np.vstack([pal, np.array(FLOOR_BROWNS, dtype=np.uint8)])
+    lab = bgloop.srgb8_to_oklab(pal.astype(np.float64))
     return lambda img: pal[bgloop.quantise(img, pal, lab, step)]
 
 

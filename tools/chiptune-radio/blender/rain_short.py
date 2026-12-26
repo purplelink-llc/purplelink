@@ -4,7 +4,8 @@
 
 Everything is rain_musician.py's. The camera is the same one, looking through a tall window of the wide picture's own grid (rainpose.VERT),
 so the musician keeps his pixels. To fit the narrow frame the fire is a little smaller and closer to the musician, the fox moves to the
-foreground, the lute moves in and the rock opening is raised.
+foreground, the lute moves in and the rock opening is raised. The near floor, which fills the bottom of the tall frame, is dry warm
+earth with a few small things on it (dry_floor).
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ import rainpose                     # noqa: E402
 V = rainpose.VERT
 rainpose.vertical()
 rm.COMP = dict(rm.COMP, fire=V["fire"], flame=V["flame"], fox=V["fox"], opening=V["opening"],
-               trees=rm.COMP["trees"] + V["trees"], rock_rows=V["rock_rows"], ground_from=V["ground_from"])
+               trees=rm.COMP["trees"] + V["trees"], rock_rows=V["rock_rows"], ground_from=V["ground_from"], dry_floor=True)
 _camera = rm.st.camera
 
 
