@@ -41,7 +41,7 @@ class Desert(Theme):
     thumb_crop = (0, 0, 320)        # no text on the thumbnail, and the whole art: the rock and the camel are at its two edges
     accent = (255, 190, 90)
     fps = fx.FPS
-    thumb_at = 0.1
+    thumb_at = 1098.31 / 10800   # of the 3-hour video: a tall flame, everyone at rest
     bg_loop = desertpack.NAME
     # synth voices only (never a "studio" entry: that would play Apple's sampled instruments)
     music = {"modes": {"major": 3, "lydian": 2, "dorian": 2, "mixolydian": 1}, "eras": ["16bit"], "mood": (0.0, 0.06),
