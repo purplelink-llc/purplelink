@@ -43,6 +43,7 @@ TOPICS = {
     "lenscrib": "Lenscrib",
     "vitae": "Vitae",
     "batterymeter": "BatteryMeter",
+    "buddy": "Buddy",
     "haea": "haea",
     "paper-review": "Paper Review",
     "refund": "Refund",
@@ -65,6 +66,7 @@ PAGES = {
     "lenscrib/index.html": ("lenscrib", "compact"),
     "vitae/index.html": ("vitae", "compact"),
     "batterymeter/index.html": ("batterymeter", "compact"),
+    "buddy/index.html": ("buddy", "compact"),
     "haea/index.html": ("haea", "compact"),
 }
 
