@@ -58,6 +58,7 @@ export const TOPICS = {
   keyfeel: "Keyfeel",
   tapefolio: "Tapefolio",
   lenses: "Lenses",
+  modernpaper: "ModernPaper",
   lenscrib: "Lenscrib",
   panely: "Panely",
   summonly: "Summonly",

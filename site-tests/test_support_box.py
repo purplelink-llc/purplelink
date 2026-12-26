@@ -7,7 +7,7 @@ import unittest
 
 from common import EMOJI, ROOT, STAMP, read, read_site
 
-PAGES = ["support", "moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "vitae", "batterymeter", "haea"]
+PAGES = ["support", "moderntex", "outbound-veil", "legroom", "keyfeel", "tapefolio", "panely", "summonly", "modernpaper", "vitae", "batterymeter", "haea"]
 
 
 def function_topics():
