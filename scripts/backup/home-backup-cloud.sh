@@ -37,8 +37,8 @@
 # so the staging disk never holds an archive twice), so the guard only needs one part of headroom and iCloud evicts
 # each part before the next. A failed pack is retried once and logs the staging disk's free space: "failed gzip test"
 # on home-full-claude (and once home-full-bulk) hit the full-mode runs of 2026-12-01, 12-13 and 12-15 while the SSD
-# that holds the staging folder was at 96%, which fits a truncated archive; not proven. The floor itself is unchanged. OneDrive has no
-# evict step here, so its copies stay on the Mac until its own client frees them; the guard still protects the disk
+# that holds the staging folder was at 96%, which fits a truncated archive; not proven. The floor itself is unchanged. OneDrive's
+# copies are freed the same way since 2026-12-26; the guard still protects the disk
 # and a set that cannot be completed is removed again.
 # Upload confirmation (2026-12-17): a copy in the iCloud or OneDrive folder only proves it reached the Mac's disk. Each
 # file sent is now waited on until the cloud reports it uploaded (ubiquitousItemIsUploaded, which OneDrive's File
@@ -49,6 +49,7 @@
 # Usage: home-backup-cloud.sh /path/to/snapshot-dir
 # Test overrides (nothing else reads them): HB_STAGE, HB_DESTS (colon-separated folders), HB_CLAUDE_ROOT,
 # HB_NO_PRUNE=1 (send, delete nothing older), HB_MODE=full|delta, HB_DISK_FREE_KB, HB_PART_BYTES, HB_SPACE_WAIT_S,
+# HB_EVICT_LOG (with HB_DESTS: file that lists what would be freed), HB_EVICT_RC,
 # HB_NOT_UPLOADED (with HB_DESTS: space-separated archive names whose files report not uploaded).
 set -u
 SNAP="${1:?usage: home-backup-cloud.sh SNAPSHOT_DIR}"
@@ -201,15 +202,21 @@ wait_uploaded() {   # $1 = file: wait until the cloud reports it uploaded; 1 aft
     sleep 30; WAITED=$((WAITED + 30))
   done
 }
-release_icloud_copy() {   # $1 = file in iCloud Drive: wait for the upload, then evict the local copy
+evict_local() {   # $1 = file the cloud has confirmed: drop the Mac's copy, keep the cloud one
+  if [ -n "${HB_DESTS:-}" ]; then [ -z "${HB_EVICT_LOG:-}" ] || echo "$1" >> "$HB_EVICT_LOG"; return "${HB_EVICT_RC:-0}"; fi
+  case "$1" in "$ICLOUD_ROOT"/*) brctl evict "$1" >/dev/null 2>&1; return ;; esac
+  # brctl knows only iCloud; this call also reaches OneDrive's File Provider (2026-12-26: a full left 19 GB on the Mac)
+  /usr/bin/swift -e 'import Foundation
+do { try FileManager.default.evictUbiquitousItem(at: URL(fileURLWithPath: CommandLine.arguments[1])) } catch { exit(1) }' "$1" 2>/dev/null
+}
+release_copy() {   # $1 = file in a cloud folder: wait for the upload, then free the local copy. 1 = never confirmed.
   local f="$1" waited
   wait_uploaded "$f" || return 1
   waited=$WAITED
-  [ -n "${HB_DESTS:-}" ] && return 0
-  if brctl evict "$f" >/dev/null 2>&1; then
+  if evict_local "$f"; then
     echo "$(date): cloud step: $(basename "$f") uploaded after $((waited / 60)) min and evicted"
   else
-    echo "$(date): cloud step: $(basename "$f") uploaded but evict failed; left for icloud-evict.sh"
+    echo "$(date): cloud step: $(basename "$f") uploaded but evict failed; its local copy stays on the Mac"   # still a good backup
   fi
   return 0
 }
@@ -296,10 +303,7 @@ for d in "${DESTS[@]}"; do
     if [ "$(stat -f %z "$d/$b" 2>/dev/null)" = "$sz" ]; then
       sent+=("$b")
       # left in place when the upload is slow (the client may still finish it), but it does not count tonight
-      case "$d" in
-        "$ICLOUD_ROOT"/*) release_icloud_copy "$d/$b" || notup="$notup$name " ;;
-        *)                wait_uploaded "$d/$b" || notup="$notup$name " ;;
-      esac
+      release_copy "$d/$b" || notup="$notup$name "
     else
       echo "$(date): cloud step: $b size mismatch in $d"; rm -f "$d/$b.part" "$d/$b"
       failed="$failed$name "; drop_set "$d" "$name"

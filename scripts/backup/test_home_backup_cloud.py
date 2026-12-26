@@ -361,3 +361,24 @@ def test_the_key_archive_waits_out_a_short_disk_spike(tmp_path):
     counter.unlink()
     r = run(tmp_path, snap, claude, [tmp_path / "never"], free_kb=str(6 * 1024 * 1024), env_extra={"HB_SPACE_WAIT_S": "2"})
     assert r.returncode == 4 and "skipped home-full-essentials" in r.stdout      # the wait ends and the floor holds
+
+
+def test_every_cloud_frees_the_local_copy_but_only_after_the_upload_is_confirmed(tmp_path):
+    # 2026-12-26: OneDrive kept 19 GB of a finished full on the Mac's disk
+    snap, claude = make_snapshot(tmp_path)
+    a, b, log = tmp_path / "icloud", tmp_path / "onedrive", tmp_path / "freed"
+    seed(b, "home-full-essentials-2026-12-14.tar.gz")
+    r = run(tmp_path, snap, claude, [a, b], not_uploaded="home-full-bulk-2026-12-17.tar.gz", env_extra={"HB_EVICT_LOG": str(log)})
+    assert r.returncode == 0, r.stdout + r.stderr
+    freed = log.read_text().splitlines()
+    for d in (a, b):
+        sent = [str(d / n) for n in names(d) if "2026-12-17" in n]
+        assert sorted(x for x in freed if x.startswith(str(d))) == sorted(x for x in sent if "bulk" not in x)
+    assert not [x for x in freed if "12-14" in x]              # only what this run sent
+
+
+def test_a_copy_that_cannot_be_freed_is_still_a_good_backup(tmp_path):
+    snap, claude = make_snapshot(tmp_path)
+    r = run(tmp_path, snap, claude, [tmp_path / "cloud"], env_extra={"HB_EVICT_RC": "1"})
+    assert r.returncode == 0 and "evict failed" in r.stdout, r.stdout + r.stderr
+    assert (snap.parent / ".last-cloud-full").read_text().strip() == "2026-12-17"
