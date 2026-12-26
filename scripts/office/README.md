@@ -571,6 +571,9 @@ tokens cost about twice the same work in a young one. The office now reads each 
   line). If the condition is still not met, the long session is back afterwards. If it is met, the work is done there and that
   session becomes the worker's.
 
+- A session whose transcript is gone (week-old ones move to the archive drive) cannot be resumed. The task goes back and
+  starts a new session with the hand-off (`session-lost` in the log), instead of failing on every run.
+
 Opt-in experiment: `fresh_session_roles` in `autopilot.json` (default `[]`, so nothing changes). For a listed role a new
 independent task (backlog, self-start, trigger, proposal, Ben's new assignment) starts without `--resume`. Answers to
 the worker's own question, steering, permission reruns, WAIT checks, follow-ups, CI and stall fixes, tasks a restart cut

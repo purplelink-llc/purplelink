@@ -43,6 +43,10 @@ if args[:2] == ["auth", "status"]:
     sys.exit(0)
 sid = args[args.index("--resume") + 1] if "--resume" in args else "sess-" + str(os.getpid())
 def out(e): print(json.dumps(e), flush=True)
+if "--resume" in args and sid == os.environ.get("FAKE_LOST_SESSION"):     # its transcript was archived
+    out({"type": "result", "subtype": "error_during_execution", "is_error": True, "num_turns": 0, "session_id": sid,
+         "total_cost_usd": 0, "errors": ["No conversation found with session ID: " + sid]})
+    sys.exit(1)
 if os.environ.get("FAKE_NOINIT"):                      # signed out: the CLI exits before its init event
     sys.exit(1)
 out({"type": "system", "subtype": "init", "session_id": sid, "apiKeySource": src, "model": "fake"})
@@ -2856,7 +2860,8 @@ class PartnerTests(Base):
         self.assertTrue(wait(lambda: any(x["to"] == "gamma" for x in o.links)))
         th = next(x for x in o.links if x["to"] == "gamma")
         self.assertEqual(th["project"], "launch")
-        self.assertTrue(wait(lambda: th["state"] == "answered"))
+        self.assertTrue(wait(lambda: th["state"] == "answered"
+                             and "Gamma answered" in (o.home / "projects" / "launch.md").read_text()))
         log = (o.home / "projects" / "launch.md").read_text()
         self.assertIn("started the list", log)                           # the body is kept
         self.assertIn("Alpha ASK Gamma: which directory first?", log)

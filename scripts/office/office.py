@@ -708,6 +708,8 @@ class Worker:
         self.swarm = None             # the swarm this run belongs to (set at its start, cleared when it exits)
         self.swarm_saved = None       # the role's own session, put back when the swarm run exits
         self.ctx = 0                  # tokens in session_id's context at its last model call (0 = not measured yet)
+        self.lost = False             # its session's transcript is gone: the next start is new and gets a hand-off
+        self.budget = None            # what _begin claimed for the run in progress ("paid", "free", ...)
         self.side = None              # (session, ctx, last_kind) set aside while a WAIT check runs in its own session
         self.swarm_task = None        # the board task this squad member works on
         self.swarm_next = None        # the next claimed task, sent in the same process after a result
@@ -3124,6 +3126,7 @@ class Office:
             if item:
                 self._requeue(rid, item)
             return
+        w.budget = kind
         if kind in ("free", "paid"):
             self.save()
         env["PURPLELINK_OFFICE_ROLE"] = rid
@@ -3166,7 +3169,8 @@ class Office:
                  fresh=fresh, root=w.root, side=side, ctx=kept_ctx)
         if origin != BEN:
             self._push_event(rid, {"kind": "assigned", "text": f"[{origin}] " + task[:600]})
-        self._send(w, (self._handoff(rid) if fresh or side else "") + task)
+        self._send(w, (self._handoff(rid) if fresh or side or w.lost else "") + task)
+        w.lost = False
         threading.Thread(target=self._read, args=(w, w.proc), daemon=True).start()
         threading.Thread(target=self._drain_err, args=(w, w.proc), daemon=True).start()
 
@@ -3254,7 +3258,7 @@ class Office:
                         threading.Thread(target=self._note_result, args=(False, 0, 0), daemon=True).start()
                 if w.side:                    # the check found nothing new (or died): back to the worker's own session
                     (w.session_id, w.ctx, w.last_kind), w.side = w.side, None
-                self._health_exit(w, proc.returncode, early and not w.held and not w.swarm)
+                self._health_exit(w, proc.returncode, early and not w.held and not w.swarm and not w.lost)
                 w.task, w.origin, w.item, w.bg = None, None, None, None
                 w.run_tools = []
                 if w.swarm:
@@ -3306,6 +3310,10 @@ class Office:
             w.pose, w.label = pose
         if typ == "result":
             text = str(e.get("result") or "")
+            if e.get("is_error") and not e.get("num_turns") and w.session_id and w.task \
+                    and "No conversation found" in str(e.get("errors") or "") + text:
+                self._session_lost(w, proc)
+                return
             if ap.usage_limited(text, e.get("is_error") or e.get("subtype") != "success", e.get("num_turns")):
                 self._usage_stopped(w, proc, text)
                 return
@@ -3394,6 +3402,18 @@ class Office:
             at = now() + 120                   # "resets 11pm" read at 23:00:05: that reset already passed
         threading.Thread(target=self.enter_out_of_usage, args=(why, at, txt),
                          kwargs={"kind": "session" if session else "weekly"}, daemon=True).start()
+
+    def _session_lost(self, w, proc):
+        """The CLI cannot resume this session (transcripts idle for a week are moved to the archive drive). Nothing
+        ran: forget the session and give the budget back. The exit puts the task back, and it starts a new session."""
+        self.log(ev="session-lost", role=w.role["id"], session=w.session_id)
+        self.lin.refund(w.root, w.budget)
+        w.session_id, w.ctx, w.side, w.lost, w.inited = None, 0, None, True, True
+        w.pose, w.label = "walking", "starting a new session"
+        try:
+            proc.stdin.close()
+        except OSError:
+            pass
 
     def _usage_stopped(self, w, proc, text):
         """A run the plan refused: put its task back, hold the worker (held_why "usage") and stop the office until
