@@ -1,0 +1,137 @@
+{
+ "id": "howto-grep-invalid-option-p-find-phone-numbers",
+ "app": "outbound-veil",
+ "title": "grep: invalid option -- P on Mac (find phone numbers with grep -E)",
+ "short_title": "grep -P fails on Mac: find phone numbers in a note with grep -E",
+ "url": "purplelink.llc/outbound-veil",
+ "page": "https://purplelink.llc/outbound-veil/",
+ "voice": "en-GB-SoniaNeural",
+ "rate": "-4%",
+ "sources": [
+  "https://github.com/parca-dev/parca-demo/issues/14",
+  "https://github.com/mkordas/hamcrest-to-assertj/issues/5",
+  "https://github.com/openziti/ziti/issues/1775"
+ ],
+ "verify": {
+  "runs": [
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf 'Client call, Tuesday\\nHer cell is 404-555-0142.\\nOffice: (404) 555-0187.\\nFollow up on Friday.\\n' > note.txt && grep -P '\\d{3}-\\d{4}' note.txt",
+    "output": "grep: invalid option -- P"
+   },
+   {
+    "cmd": "grep --version",
+    "output": "grep (BSD grep, GNU compatible) 2.6.0-FreeBSD"
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf 'Client call, Tuesday\\nHer cell is 404-555-0142.\\nOffice: (404) 555-0187.\\nFollow up on Friday.\\n' > note.txt && grep -E '[0-9]{3}-[0-9]{4}' note.txt",
+    "output": "Her cell is 404-555-0142.\nOffice: (404) 555-0187."
+   },
+   {
+    "cmd": "cd \"$(mktemp -d)\" && printf 'Client call, Tuesday\\nHer cell is 404-555-0142.\\nOffice: (404) 555-0187.\\nFollow up on Friday.\\n' > note.txt && sed -E 's/\\(?[0-9]{3}\\)?[-. ][0-9]{3}[-. ][0-9]{4}/[PHONE]/g' note.txt",
+    "output": "Client call, Tuesday\nHer cell is [PHONE].\nOffice: [PHONE].\nFollow up on Friday."
+   },
+   {
+    "cmd": "printf '4045550142\\n+44 20 7946 0958\\n404.555.0142\\n' | sed -E 's/\\(?[0-9]{3}\\)?[-. ][0-9]{3}[-. ][0-9]{4}/[PHONE]/g'",
+    "output": "4045550142\n+44 20 7946 0958\n[PHONE]"
+   }
+  ],
+  "docs": [
+   "https://man.freebsd.org/cgi/man.cgi?query=grep",
+   "https://man.freebsd.org/cgi/man.cgi?query=sed",
+   "https://gnu.org/software/grep/manual/html_node/grep-Programs.html"
+  ],
+  "notes": "macOS 27.2.1, /usr/bin/grep (BSD grep 2.6.0-FreeBSD) and /usr/bin/sed, run 2026-12-26 in fresh mktemp folders with an invented note; nothing outside them was touched. Names and numbers are invented (555-01xx). grep prints its usage text after the error line; the video shows the first line only. This grep also accepted \\d with -E, so the video does not say \\d fails there; it shows [0-9] because that form is portable. The sed pattern misses numbers with no separators and international formats (fifth run); the narration says so."
+ },
+ "scenes": [
+  {
+   "type": "hook",
+   "short": true,
+   "kicker": "Phone numbers in a note",
+   "title": "grep -P fails on a Mac",
+   "sub": "Find the phone numbers before you send the note.",
+   "narration": "You want to find the phone numbers in a note before you send it. You try grep with the P option, and your Mac says invalid option. Here is the version that works."
+  },
+  {
+   "type": "symptom",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ cat note.txt",
+    "Client call, Tuesday",
+    "Her cell is 404-555-0142.",
+    "Office: (404) 555-0187.",
+    "Follow up on Friday.",
+    "$ grep -P '\\d{3}-\\d{4}' note.txt",
+    "grep: invalid option -- P"
+   ],
+   "narration": "This is a client note, made up for this video, with two phone numbers in it. Searching it with grep and a capital P stops with an error: invalid option, P."
+  },
+  {
+   "type": "cause",
+   "text": "macOS ships BSD grep, which has no -P option. Many examples online are written for GNU grep on Linux.",
+   "narration": "Nothing is wrong with your file. The Mac comes with BSD grep, which has no P option. Many examples online are written for GNU grep, the version most Linux systems use."
+  },
+  {
+   "type": "steps",
+   "short": true,
+   "label": "Terminal",
+   "lines": [
+    "$ grep -E '[0-9]{3}-[0-9]{4}' note.txt",
+    "Her cell is 404-555-0142.",
+    "Office: (404) 555-0187."
+   ],
+   "ui": "-E instead of -P, and [0-9] instead of \\d.",
+   "narration": "Use a capital E instead of the P, and write zero to nine in square brackets for each digit. Now grep looks for three digits, a dash and four digits, and prints both lines."
+  },
+  {
+   "type": "check",
+   "short": true,
+   "label": "Terminal",
+   "ok": "Both numbers hidden",
+   "lines": [
+    "$ sed -E 's/\\(?[0-9]{3}\\)?[-. ][0-9]{3}[-. ][0-9]{4}/[PHONE]/g' note.txt",
+    "Client call, Tuesday",
+    "Her cell is [PHONE].",
+    "Office: [PHONE].",
+    "Follow up on Friday."
+   ],
+   "narration": "To hide the numbers, sed takes the same kind of pattern and prints the note with a placeholder for each one. It misses numbers typed without separators and most international ones, so read the note yourself too."
+  },
+  {
+   "type": "app",
+   "name": "Outbound Veil",
+   "line": "Checks the text field you are typing in for phone numbers and other personal details, on your Mac.",
+   "url": "purplelink.llc/outbound-veil",
+   "img": "site/assets/outbound-veil-screens/redacted.webp",
+   "icon": "site/assets/outbound-veil-icon.webp",
+   "narration": "Outbound Veil checks the text field you are typing in, on your Mac, for phone numbers, names and email addresses. Redact all swaps each one for a labelled placeholder. It will miss some things, so read before you send."
+  }
+ ],
+ "thumbs": {
+  "A": {
+   "kind": "diff",
+   "hook": "grep -P fails?",
+   "before": "grep -P '\\d{3}-\\d{4}'",
+   "after": "grep -E '[0-9]{3}-[0-9]{4}'",
+   "afterLabel": "Fix"
+  },
+  "B": {
+   "kind": "focus",
+   "hook": "invalid\noption -- P",
+   "lines": [
+    "$ grep -P '\\d{3}-\\d{4}' note.txt",
+    "grep: invalid option -- P"
+   ],
+   "hl": "grep: invalid option -- P"
+  },
+  "C": {
+   "kind": "product",
+   "name": "Outbound Veil",
+   "line": "Find phone numbers before you send",
+   "img": "site/assets/outbound-veil-screens/redacted.webp",
+   "icon": "site/assets/outbound-veil-icon.webp",
+   "zoom": 1.2,
+   "pos": "0% 40%"
+  }
+ }
+}

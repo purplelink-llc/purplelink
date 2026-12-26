@@ -1206,5 +1206,16 @@
   "started": "2026-12-25",
   "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
   "checked": "2026-12-25"
+ },
+ {
+  "video": "KR9MGJmZq4o",
+  "variants": {
+   "A": "video/out/howto/grep-invalid-option-p-find-phone-numbers/grep-invalid-option-p-find-phone-numbers-thumb-A.jpg",
+   "B": "video/out/howto/grep-invalid-option-p-find-phone-numbers/grep-invalid-option-p-find-phone-numbers-thumb-B.jpg",
+   "C": "video/out/howto/grep-invalid-option-p-find-phone-numbers/grep-invalid-option-p-find-phone-numbers-thumb-C.jpg"
+  },
+  "started": "2026-12-26",
+  "status": "Thumbnail\nSet a thumbnail that stands out and draws viewers' attention. Learn more\nRunning\u2026\nGet suggestions",
+  "checked": "2026-12-26"
  }
 ]
