@@ -79,6 +79,7 @@ def materials() -> None:
         hair=mat("hair", (134, 66, 34), 0.8, mottle=0.14, scale=30, emit=(84, 34, 14), strength=0.14),
         sock=mat("sock", (82, 42, 28), 0.9, emit=(44, 20, 12), strength=0.12),
         mug=mat("mug", (214, 232, 222), 0.6, emit=(110, 130, 122), strength=0.14),
+        mugdown=mat("mugdown", (232, 226, 212), 0.6, emit=(150, 134, 112), strength=0.22),    # stood on the ground: the fire lights it less
         string=mat("string", (232, 208, 164), 0.5, emit=(200, 172, 128), strength=0.2),
         hat=mat("hat", (150, 108, 66), 0.85, mottle=0.14, scale=20),
         hatband=mat("hatband", (44, 92, 100), 0.9),
@@ -287,6 +288,7 @@ def build_musician(comp: dict, p: dict) -> None:
 
     # knees up, both hands round a mug resting on them; the actions move the arms, the mug and a stick for the fire
     mx, my, mdy = p["mug"]
+    mug = M["mug"] if my >= 32 else M["mugdown"]              # the same off-white in the shadow by the ground, not the sky's teal
     arms = (("far", (-3, 40 + lift), p["fel"], p["fhand"], p["fdy"]), ("near", (-9, 39 + lift), p["nel"], p["nhand"], p["ndy"]))
     for name, sh, el, hand, dy in arms:
         tube(f"arm{name}", [P(*sh, dy * 0.5), P((sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2, dy), P(*el, dy), P((el[0] + hand[0]) / 2, (el[1] + hand[1]) / 2, dy),
@@ -296,9 +298,9 @@ def build_musician(comp: dict, p: dict) -> None:
         ux, uz = dx / n, dz / n
         tube(f"cuff{name}", [P(hand[0] - ux * 3.6, hand[1] - uz * 3.6, dy), P(hand[0] - ux * 0.8, hand[1] - uz * 0.8, dy)], [R(4.4)] * 2, M["coatshade"], g,
              smooth=False)
-    tube("mug", [P(mx, my - 5, mdy), P(mx, my + 5, mdy)], [R(4.8)] * 2, M["mug"], g, sides=18, smooth=False)
+    tube("mug", [P(mx, my - 5, mdy), P(mx, my + 5, mdy)], [R(4.8)] * 2, mug, g, sides=18, smooth=False)
     tube("mugrim", [P(mx, my + 4.6, mdy - 0.005), P(mx, my + 5.6, mdy - 0.005)], [R(5.1)] * 2, M["hatband"], g, sides=18, smooth=False)
-    tube("handle", [P(mx + 4, my + 3, mdy), P(mx + 8.4, my + 2, mdy), P(mx + 8.4, my - 2, mdy), P(mx + 4, my - 3, mdy)], [R(1.2)] * 4, M["mug"], g, sides=8)
+    tube("handle", [P(mx + 4, my + 3, mdy), P(mx + 8.4, my + 2, mdy), P(mx + 8.4, my - 2, mdy), P(mx + 4, my - 3, mdy)], [R(1.2)] * 4, mug, g, sides=8)
     nx, ny = p["nhand"]
     H = lambda x, y, dy: P(nx + (x - 15.0) * HAND, ny + (y - 42.0) * HAND, dy + p["ndy"] + 0.44)    # the near hand, drawn small round its wrist
     h = lambda n: R(n * HAND)

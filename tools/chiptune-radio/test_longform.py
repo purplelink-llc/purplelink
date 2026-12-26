@@ -636,3 +636,12 @@ def test_rain_names_its_four_recordings():
     assert [(x.recording, x.lufs) for x in layers] == [("fire-close", -21.0), ("campfire", -21.0), ("rain-forest", -24.0), ("rain-close", -25.0)]
     for layer in layers:
         recbed.entry(layer.recording)
+
+
+def test_rain_tags_keep_searched_rain_phrases_and_only_true_ones():
+    phrases = ["rain sounds for sleeping", "rain sounds no ads", "rain sounds for sleeping live", "rain sounds for sleeping thunder",
+               "rain sounds black screen", "rain sounds 10 hours", "rain sounds", "rain sounds 3 hours"]
+    kw = {"date": "2026-10-17", "kinds": {"rain": [{"phrase": p, "score": 20.0 - i, "seeds": 5, "best_pos": i} for i, p in enumerate(phrases)]}}
+    tags = pub.build_metadata("rain", 10800, "rain-musician-3h", True, False, 7, [], kw=kw)["tags"]
+    assert tags[:3] == ["rain sounds for sleeping", "rain sounds", "rain sounds 3 hours"]
+    assert not [t for t in tags if any(w in t for w in ("thunder", "live", "black screen", "10 hours", "no ads"))]

@@ -40,6 +40,7 @@ SEEDS = [c for _, c in fx.FLAME_BANDS] + [(255, 176, 52), (168, 52, 28), (4, 14,
                                           (236, 226, 196), (206, 84, 30), (206, 140, 70), (228, 158, 116), (222, 158, 82), (134, 66, 34),
                                           (176, 86, 184), (214, 232, 222), (62, 156, 134)]
 PALETTE_SIZE = 96
+PALETTE_FILE = Path(__file__).with_name("rain_palette.json")
 DITHER = 0.45                        # of the usual ordered dither: less of a checkerboard on the lit rock
 MIST = np.array((46.0, 88.0, 96.0))
 BEHIND_LIP = 11.8                    # metres: rain and mist show only on what is farther than the rock
@@ -232,7 +233,7 @@ def palette_sample(lay: Layers, step: int) -> list:
 
 def build(folder: Path, name: str) -> dict:
     lay = Layers(folder)
-    pal = scenepack.palette_for(palette_sample(lay, 45), SEEDS, PALETTE_SIZE)
+    pal = np.array(json.loads(PALETTE_FILE.read_text()), dtype=np.uint8)     # the approved picture's colours: a re-rendered pose must not shift them
     lab = bgloop.srgb8_to_oklab(pal.astype(np.float64))
     step = bgloop.palette_step(pal) * DITHER
     q = lambda img: bgloop.quantise(img, pal, lab, step)

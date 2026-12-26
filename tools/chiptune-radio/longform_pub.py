@@ -643,6 +643,9 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
         lines += [f"{c['time']} {c['title']}" for c in chapters] + [""]
     lines += [cp["hashtags"]]
     ranked = (keywords.top(kw, "chiptune", 4) if cp.get("chiptune_keywords", True) else []) + keywords.top(kw, theme_name, 4)   # the shared chiptune research is study-music
+    if theme_name == "rain":   # its research is the searched "rain" phrases: rain is in this sound; thunder, a live stream and a black screen are not
+        ranked = [p for p in keywords.top(kw, "rain", 40) if honest_phrase(p, seconds / 3600, uhd, music, "rain")
+                  and not re.search(r"thunder|storm|black screen|dark screen|baby", p.lower())][:4]
     tags = merge_tags(ranked, cp["tags"], cp["tags_music"] if music else ["no music ambience", "ambient sounds"])
     return {
         "slug": slug,
