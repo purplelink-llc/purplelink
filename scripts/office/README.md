@@ -543,6 +543,17 @@ carried shows as `-`, not zero. It only reads.
 The `start`, `result` and `done` log lines gain `top` (false for a swarm member) and `kind` (delivered, waiting,
 blocked, needs_ben, failed, nothing or status, from `metrics.classify`). `start` also logs `fresh`.
 
+**Session size (2026-12-26).** Workers resumed one session for weeks, and a run in a session of several hundred thousand
+tokens cost about twice the same work in a young one. The office now reads each worker's context size from its model calls
+(`ctx` in `state.json` and on `start` lines).
+
+- At `session_max_tokens` (150000; 0 turns it off) the next new independent task starts a new session. It opens with a
+  hand-off written by plain code: the worker's last three results, dated and clipped, and a pointer to its notes. Everything
+  listed below as unfinished context still resumes, and so does any message from Ben.
+- Over `wait_side_tokens` (60000; 0 turns it off) a WAIT check runs in a short session of its own (`side` on the `start`
+  line). If the condition is still not met, the long session is back afterwards. If it is met, the work is done there and that
+  session becomes the worker's.
+
 Opt-in experiment: `fresh_session_roles` in `autopilot.json` (default `[]`, so nothing changes). For a listed role a new
 independent task (backlog, self-start, trigger, proposal, Ben's new assignment) starts without `--resume`. Answers to
 the worker's own question, steering, permission reruns, WAIT checks, follow-ups, CI and stall fixes, tasks a restart cut

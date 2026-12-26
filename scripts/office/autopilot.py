@@ -31,6 +31,8 @@ DEFAULTS = {
     "self_start_every_h": 6,       # per role
     "self_start_gap_min": 10,      # between any two self-starts
     "fresh_session_roles": [],     # opt-in: these roles start every NEW independent task on a fresh session
+    "session_max_tokens": 150000,  # a session whose context reached this starts the next NEW task afresh; 0 = never
+    "wait_side_tokens": 60000,     # over this context a WAIT check runs in a short session of its own; 0 = never
     "next_max": 5,                 # NEXT: lines refill a role's own backlog up to this many items
     "daily_cap": 6,                # non-Ben tasks per role per day (backlog, trigger, self)
     "stall_grace_h": 3,
