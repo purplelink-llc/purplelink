@@ -43,7 +43,8 @@ class Traveler(Theme):
              "sound": {"lead": ["fm_ep", "fm_bell"], "arp": ["pluck", "fm_ep"], "pad": "warm_pad", "bass": "sub_sine", "kit": "lofi", "wet": 0.3,
                        "cut": 5200, "crackle": False, "duck": False, "risers": False, "spark": False}}
     bed = {}                                  # no synthesised ambience: the recordings below are the whole bed
-    recorded = (Layer("fire-close", -21.0, (8, 16), 2.5), Layer("campfire", -21.0, (15, 35), 3.0),
+    # two pops of the close fire, the loudest of the whole bed, came back often enough to be recognised
+    recorded = (Layer("fire-close", -21.0, (8, 16), 2.5, soften=((64.45, 3.0), (78.73, 7.0))), Layer("campfire", -21.0, (15, 35), 3.0),
                 Layer("wind-winter", -30.0, (30, 60), 6.0, lull=True))
     lufs = -20.0                    # quieter than the other themes (-14): a resting scene
     fade_in = 1.8                   # seconds

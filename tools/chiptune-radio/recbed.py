@@ -40,6 +40,7 @@ class Layer:
     window: tuple                  # (shortest, longest) window, seconds
     xfade: float = 3.0             # seconds of equal-power crossfade between windows
     lull: bool = False             # cut at quiet moments (waves)
+    soften: tuple = ()             # ((second of the recording, dB down), ...): single pops that would be recognised each time they return
 
 
 def entry(key: str) -> dict:
@@ -90,6 +91,16 @@ def loudness(blocks) -> float:
     if not m:
         raise RecordingError("could not measure loudness:\n" + err[-500:])
     return float(m[-1])
+
+
+def dip(x: np.ndarray, rate: int, t: float, cut_db: float, hold: float, ramp: float) -> None:
+    """Turns x (2, n) down by cut_db around second t, in place: all of it within `hold` seconds of t, raised-cosine ramps of `ramp` seconds."""
+    i0, i1 = max(0, int((t - hold - ramp) * rate)), min(x.shape[1], int((t + hold + ramp) * rate) + 1)
+    if i1 <= i0:
+        return
+    d = np.clip((hold + ramp - np.abs(np.arange(i0, i1) / rate - t)) / ramp, 0.0, 1.0)
+    g = 1.0 + (10 ** (-cut_db / 20) - 1.0) * (0.5 - 0.5 * np.cos(np.pi * d))
+    x[:, i0:i1] = x[:, i0:i1] * g
 
 
 class Track:
@@ -209,6 +220,8 @@ class Bed:
             audio = decode(locate(layer.recording), e.get("highpass", 45))
             usable = (audio[:, int(a * SR):int(b * SR)] for a, b in e["regions"])
             gain = 10 ** ((layer.lufs - loudness(usable)) / 20)
+            for t, cut in layer.soften:                              # after the gain: the layer's level stays what it was
+                dip(audio, SR, t, cut, 0.03, 0.03)
             self.tracks.append(Track(audio, e["regions"], layer, [seed, 97, i], gain))
             self.used.append({"recording": layer.recording, "file": e["file"], "sha256": e["sha256"], "gain_db": round(20 * float(np.log10(gain)), 2)})
 

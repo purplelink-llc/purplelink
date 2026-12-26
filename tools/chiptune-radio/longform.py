@@ -507,6 +507,36 @@ def loop_path(out: Path, loop_s: float) -> Path:
     return out.with_name(f"{out.stem}-loop{loop_s / 60:g}min{out.suffix}")
 
 
+def find_spikes(path: Path, ceiling_db: float) -> list[tuple]:
+    """(second, peak dB) of each stretch of the file's audio above ceiling_db, 4x oversampled; peaks closer than 50 ms count once."""
+    rate = 192000
+    p = subprocess.Popen([FFMPEG, "-v", "error", "-i", str(path), "-vn", "-af", f"aresample={rate}", "-f", "f32le", "-ac", "2", "pipe:1"], stdout=subprocess.PIPE)
+    found, pos, level = [], 0, 10 ** (ceiling_db / 20)
+    while True:
+        raw = p.stdout.read(rate * 8 * 10)
+        if not raw:
+            break
+        a = np.abs(np.frombuffer(raw, np.float32).reshape(-1, 2)).max(axis=1)
+        for i in np.flatnonzero(a > level):
+            t, v = (pos + int(i)) / rate, 20 * math.log10(float(a[i]))
+            if found and t - found[-1][2] < 0.05:
+                best = found[-1]
+                found[-1] = (t if v > best[1] else best[0], max(v, best[1]), t)
+            else:
+                found.append((t, v, t))
+        pos += len(a)
+    if p.wait():
+        raise RuntimeError(f"could not decode {path.name}")
+    return [(t, v) for t, v, _ in found]
+
+
+def tame_spikes(pcm: Path, spikes: list, target_db: float) -> None:
+    """Turns the pre-master down around each spike only, so that one spike does not cost the whole file its level."""
+    x = np.memmap(pcm, dtype="<i2", mode="r+").reshape(-1, 2).T
+    for t, v in spikes:
+        recbed.dip(x, SR, t, v - target_db, 0.025, 0.02)
+
+
 def mux_stage(work: Path, seconds: float, out: Path) -> None:
     """Writes under a temporary name and renames, so an interrupted mux leaves no finished-looking file. For a loop render it writes two files: the
     bare loop (`<name>-loop<L>min.mp4`, which plays seamlessly on repeat) and the full length."""
@@ -523,7 +553,8 @@ def mux_stage(work: Path, seconds: float, out: Path) -> None:
         if dark:                                                    # the bare loop shows the black clip; the full file is the dimming intro, then black
             video_in = (["-f", "concat", "-safe", "0", "-i", str(work / "dark.txt")] if length == seconds
                         else ["-stream_loop", "-1", "-i", str(work / "black.mp4")])
-        for _ in range(4):
+        local = bool(aj.get("oversample_limiter")) and not loop_s      # recordings: a spike is turned down where it is
+        for attempt in range(8 if local else 4):
             subprocess.run(mux_cmd(work, meas, length, part, loop=bool(loop_s), fades=fades, limit_db=limit_db, target=target, video_in=video_in,
                                    fade_in=float(aj.get("fade_in", FADE_IN_AUDIO)), oversample=bool(aj.get("oversample_limiter"))), check=True)
             checked = "limit_db" in aj                                  # a theme with its own ceiling gets every file measured against it
@@ -533,6 +564,13 @@ def mux_stage(work: Path, seconds: float, out: Path) -> None:
             tp = true_peak(part)
             if tp is None or tp <= TARGET_TP + (0.0 if checked else 0.8):
                 break
+            if local and attempt < 6:
+                spikes = find_spikes(part, TARGET_TP - 0.2)
+                if 0 < len(spikes) <= 200:
+                    log(f"true peak {tp:+.1f} dBTP; turned down locally at {len(spikes)} place(s): "
+                        + ", ".join(f"{t:.2f}s {v:+.1f}" for t, v in spikes[:20]))
+                    tame_spikes(work / "audio.pcm", spikes, TARGET_TP - 0.5)
+                    continue
             limit_db -= tp - TARGET_TP
             log(f"true peak {tp:+.1f} dBTP; limiter lowered to {limit_db:.1f} dB")
         part.replace(dest)

@@ -97,3 +97,18 @@ def test_the_keeper_mix_puts_the_music_under_the_recordings_and_limits_the_peaks
     assert abs(float(lf.measure_loudness(work / "audio.pcm")["input_i"]) + 19.5) < 1.0
     with pytest.raises(ValueError, match="recordings"):
         lf.build_audio(th, [], 20.0, work, False, 1, False, sound="ocean")
+
+
+def test_a_dip_turns_down_only_its_own_moment():
+    x = np.ones((2, 44100), np.float32)
+    recbed.dip(x, 44100, 0.5, 6.0, 0.03, 0.03)
+    assert abs(float(x[0, 22050]) - 10 ** (-6 / 20)) < 1e-4
+    assert np.all(x[:, :int(0.43 * 44100)] == 1.0) and np.all(x[:, int(0.57 * 44100):] == 1.0)
+
+
+def test_a_spike_is_turned_down_where_it_is(tmp_path):
+    pcm = tmp_path / "a.pcm"
+    np.full((44100, 2), 16000, "<i2").tofile(pcm)
+    lf.tame_spikes(pcm, [(0.5, 0.0)], -1.5)
+    x = np.fromfile(pcm, "<i2").reshape(-1, 2)
+    assert abs(int(x[22050, 0]) - 16000 * 10 ** (-1.5 / 20)) < 2 and x[0, 0] == 16000 and x[-1, 1] == 16000
