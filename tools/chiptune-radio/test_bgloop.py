@@ -139,3 +139,15 @@ def test_thumbnail_tool_uses_the_loop(loop_root, tmp_path):
     import longform_pub as pub
     p = pub.make_thumbnail("racer", 3600, 3, tmp_path / "t.png", {}, music=False)
     assert Path(p).exists()
+
+
+def test_a_loop_without_a_road_writes_and_loads(tmp_path, monkeypatch):
+    monkeypatch.setenv("AMBIENT_LOOPS", str(tmp_path))
+    pal = np.array([[0, 0, 0], [200, 100, 50]], np.uint8)
+    idx = np.zeros((4, 180, 320), np.uint8)
+    idx[1::2] = 1
+    depth = np.full((4, 180, 320), bgloop.G.DEPTH_SKY, np.uint8)
+    bgloop.write_loop(tmp_path / "still", idx, pal, depth, None, None, None, None, 100, {}, fps=15)
+    lp = bgloop.load("still")
+    assert lp.road_cx is None and lp.road_dz is None and lp.bend is None
+    assert lp.frames == 4 and tuple(lp.rgb(5)[0, 0]) == (200, 100, 50) and lp.sky(0).all()
