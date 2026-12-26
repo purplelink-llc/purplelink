@@ -357,7 +357,8 @@ Ben's rules of 2026-12-12. Work comes from four places; only the first ignores t
      (read from the app's `scheduled-tasks.json`);
    - a new post on the itch pages listed in the private config (only the post id and address go into the task;
      comment text is untrusted and never reaches a worker's prompt).
-4. **Self-start**: when a desk is free under the cap and nothing is waiting, one idle role with an empty backlog may
+4. **Self-start**: when a desk is free under the cap and no message waits for a worker that can run (one waiting for a
+   held worker does not count), one idle role with an empty backlog may
    pick its own task inside its brief (at most every 6 h per role, 10 min apart overall). Ideas outside the role end as
    `PROPOSE: title :: brief` lines and wait in the **Proposed** tray until Ben approves them on the page. Off switch:
    `touch ~/.purplelink/office/NO_SELF_START`, or `self_start: off` in a role file.
@@ -569,6 +570,9 @@ tokens cost about twice the same work in a young one. The office now reads each 
 - Over `wait_side_tokens` (60000; 0 turns it off) a WAIT check runs in a short session of its own (`side` on the `start`
   line). If the condition is still not met, the long session is back afterwards. If it is met, the work is done there and that
   session becomes the worker's.
+
+- A session whose transcript is gone (week-old ones move to the archive drive) cannot be resumed. The task goes back and
+  starts a new session with the hand-off (`session-lost` in the log), instead of failing on every run.
 
 Opt-in experiment: `fresh_session_roles` in `autopilot.json` (default `[]`, so nothing changes). For a listed role a new
 independent task (backlog, self-start, trigger, proposal, Ben's new assignment) starts without `--resume`. Answers to
