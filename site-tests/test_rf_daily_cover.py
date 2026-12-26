@@ -1,15 +1,15 @@
 """video/rf-daily: clips lead with cover breaking, and only when the game's own log says so."""
-import importlib
+import importlib.util
 import json
 import subprocess
 import sys
+import unittest
 from pathlib import Path
-
-import pytest
 
 DAILY = Path(__file__).resolve().parents[1] / "video" / "rf-daily"
 sys.path.insert(0, str(DAILY))
-pytest.importorskip("PIL")
+if importlib.util.find_spec("PIL") is None:      # one CI job has neither Pillow nor pytest
+    raise unittest.SkipTest("Pillow is not installed")
 mc = importlib.import_module("make_clip")
 pick = importlib.import_module("pick_design")
 
@@ -31,14 +31,11 @@ def test_miss_that_breaks_cover_leads_the_hook(tmp_path):
     assert mc.make_hook(s, 0)[0] == "A miss can still break their cover."
     assert mc.make_hook(s, 1)[0] == "Missed the Infantry. Took the wall."
     assert mc.make_hook(s, 2)[0] == "The first shot missed. It still mattered."
-    assert mc.shot_caption(s[0]) == "Bazooka at Infantry, 68%: miss, but the wall is down"
-    assert mc.stamp(s[0]) == "COVER GONE"
 
 
 def test_damaged_cover_makes_no_claim(tmp_path):
     s = shots(tmp_path, MISS, CHIPPED, HIT)
     assert not any(x["broke"] for x in s)
-    assert mc.stamp(s[0]) == "MISS"
     assert not any("cover" in h[0].lower() or "wall" in h[0] for h in mc.hook_options(s))
 
 
@@ -50,8 +47,15 @@ def test_staged_scene_does_not_claim_cover_after_return_fire(tmp_path):
 def test_every_cover_line_passes_the_lint(tmp_path):
     for log in ((MISS, DOWN, HIT), (HIT, DOWN), (HIT, MISS, DOWN, HIT)):
         s = shots(tmp_path, *log)
-        texts = [t for h in mc.hook_options(s) for t in h] + [mc.shot_caption(x) for x in s]
+        texts = [t for h in mc.hook_options(s) for t in h]
         assert not [t for t in texts if mc.lint(t)]
+
+
+def test_no_result_words_are_drawn_on_the_video():
+    """The game shows the hit, the miss and the falling wall; the overlay only shows the odds."""
+    src = (DAILY / "make_clip.py").read_text()
+    for word in ("COVER GONE", "MISS\"", "DESTROYED", "CRITICAL HIT", ": missed", "% HIT", "% KILL"):
+        assert word not in src, word
 
 
 def cand(v, biome, *sh, ok=True):

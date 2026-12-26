@@ -166,26 +166,6 @@ def make_hook(shots: list[dict], pick: int = 0) -> tuple[str, str]:
     return opts[pick % len(opts)]
 
 
-def stamp(s: dict) -> str:
-    if not s["hit"]:
-        return "COVER GONE" if s["broke"] else "MISS"
-    if s["kill"]:
-        return "DESTROYED"
-    return "CRITICAL HIT" if s["crit"] else "HIT"
-
-
-def shot_caption(s: dict) -> str:
-    if not s["hit"]:
-        out = "miss"
-    elif s["kill"]:
-        out = "critical, destroyed" if s["crit"] else "destroyed"
-    else:
-        out = "critical hit" if s["crit"] else "hit"
-    if s["broke"]:
-        out += f", but the {s['broke']} is down" if not s["hit"] else f", {s['broke']} down"
-    return f"{s['unit']} at {s['target']}, {s['pct']}%: {out}"
-
-
 def font(name: str, size: int) -> ImageFont.FreeTypeFont:
     base = Path("/Volumes/Extreme SSD/RubbleFront/game/ui/fonts")
     return ImageFont.truetype(str(base / name), size)
@@ -210,11 +190,6 @@ CHIP = {  # state: (fill, outline, text colour); None means "use the accent"
     "kill": (ORANGE, ORANGE, BG),
     "miss": ((28, 33, 52), (70, 76, 104), MUTED),
 }
-
-
-def chip_label(s: dict, state: str) -> str:
-    return {"hit": f"{s['pct']}% HIT", "kill": f"{s['pct']}% KILL", "miss": f"{s['pct']}% MISS"}.get(
-        state, f"{s['pct']}%")
 
 
 def overlay_png(path: Path, hook: tuple[str, str] | None, caption: str | None, cta: bool,
@@ -328,7 +303,7 @@ def main() -> int:
         for j, s in enumerate(shots):
             res = "kill" if s["kill"] else "hit" if s["hit"] else "miss"
             st = res if j < upto or (j == upto and phase == "r") else "aim" if j == upto else "pending"
-            row.append((chip_label(s, st), st))
+            row.append((f"{s['pct']}%", st))
         return row
 
     p = work / "ov_hook.png"
@@ -336,8 +311,8 @@ def main() -> int:
     first_aim = max(0.0, aims[0]) if aims else 0.0
     segs.append((0.0, first_aim, p))
     caps = []
-    # Each shot gets two captions: the odds while aiming, the result only once the game shows
-    # it (fire + 0.5 s), so the caption never spoils a roll before it happens.
+    # The odds stay up for the whole shot. No result words (Ben 2026-12-25): the game shows the hit, the miss or the
+    # falling wall. Once it does (fire + 0.5 s), only the colour of the big number or of the chip changes.
     for i, s in enumerate(shots):
         t0 = max(0.0, aims[i]) if i < len(aims) else 0.0
         t_res = (s["fire_frame"] / FPS - start + 0.5) if s["fire_frame"] else t0 + 1.0
@@ -345,14 +320,12 @@ def main() -> int:
         if t1 - t0 < 0.4:
             continue
         aim_cap = f"{s['unit']} at {s['target']}: {s['pct']}%"
-        cap = shot_caption(s)
         if a.format == "bigodds":
-            pair = (("a", f"{s['unit']} at {s['target']}", (f"{s['pct']}%", INK)),
-                    ("r", f"{s['unit']} at {s['target']}, {s['pct']}%"
-                     + (": missed" if s["broke"] and not s["hit"] else ""),
-                     (stamp(s), ORANGE if s["kill"] or s["broke"] else accent if s["hit"] else MUTED)))
+            odds, who = f"{s['pct']}%", f"{s['unit']} at {s['target']}"
+            pair = (("a", who, (odds, INK)),
+                    ("r", who, (odds, ORANGE if s["kill"] or s["broke"] else accent if s["hit"] else MUTED)))
         else:
-            pair = (("a", aim_cap, None), ("r", cap, None))
+            pair = (("a", aim_cap, None), ("r", aim_cap, None))
         caps += [c for _, c, _ in pair] + [b[0] for _, _, b in pair if b]
         for (tag, c, big), a0, a1 in ((pair[0], t0, min(t_res, t1)), (pair[1], t_res, t1)):
             if a1 - a0 < 0.2:
@@ -360,8 +333,6 @@ def main() -> int:
             p = work / f"ov_shot{i}{tag}.png"
             overlay_png(p, hook, c, False, big=big, chips=chip_row(i, tag), **look)
             segs.append((a0, a1, p))
-    if a.format == "tally":
-        caps += [chip_label(s, "kill" if s["kill"] else "hit" if s["hit"] else "miss") for s in shots]
     p = work / "ov_cta.png"
     overlay_png(p, hook, None, True, **look)
     segs.append((cta_t, total + 1, p))
