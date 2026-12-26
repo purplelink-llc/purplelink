@@ -393,6 +393,11 @@ once (a `commit:` item, no files touched), and a branch with no commits is block
 job. A stopped PR (blocked or rejected) is read again every 30 minutes: merged or closed by hand is recorded as such, and a PR
 whose conflict is gone goes back to normal polling.
 
+A PR that conflicts with main is repaired at most twice: the office merges `origin/main` into the branch in the worker's
+worktree (only when the worker is idle and nothing is uncommitted there). A clean merge goes to review; real conflicts are left
+in the files for the worker, who settles them and commits (a `conflict:` item). The new commit is reviewed again before it is
+pushed, and nothing is rebased or force-pushed.
+
 **Morning digest.** At 08:00 (or at start-up if 08:00 has passed and today's is missing): what ran since the last
 digest, what waits on Ben, office PRs in flight, unowned events and plan usage. In the page's inbox panel, in
 `~/.purplelink/office/digest-latest.md` and `digest/<date>.md`, and through `office_digest`.
