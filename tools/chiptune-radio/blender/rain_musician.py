@@ -36,7 +36,7 @@ def ground_row(d: float) -> float:
 COMP = dict(
     fire=(128.0, 8.6), flame=(108.0, 45.0),
     opening=[(-20, 186), (-20, 30), (16, 16), (60, 7), (120, 4), (168, 14), (198, 36), (213, 68), (218, 108), (214, 186)],
-    who=(238.0, 8.0, -1), lean=17.0, fox=(48.0, 7.8, 1), lute=(303.0, 7.8),
+    who=(238.0, 8.0, -1), lean=17.0, fox=(44.0, 7.8, 1), lute=(303.0, 7.8),
     trees=[(10, 13.5, 160), (38, 22, 84), (66, 34, 46), (96, 46, 34), (150, 26, 66), (180, 16, 112), (210, 21, 84), (24, 40, 40), (122, 52, 30)],
 )
 
@@ -72,6 +72,7 @@ def materials() -> None:
         skin=mat("skin", (228, 158, 116), 0.9, emit=(178, 98, 56), strength=0.24),
         blush=mat("blush", (226, 104, 84), 0.9, emit=(150, 56, 40), strength=0.18),
         hair=mat("hair", (134, 66, 34), 0.8, mottle=0.14, scale=30, emit=(84, 34, 14), strength=0.14),
+        sock=mat("sock", (82, 42, 28), 0.9, emit=(44, 20, 12), strength=0.12),
         mug=mat("mug", (214, 232, 222), 0.6, emit=(110, 130, 122), strength=0.14),
         string=mat("string", (232, 208, 164), 0.5, emit=(200, 172, 128), strength=0.2),
         hat=mat("hat", (150, 108, 66), 0.85, mottle=0.14, scale=20),
@@ -79,9 +80,10 @@ def materials() -> None:
         trouser=mat("trouser", (76, 72, 58), 0.9, mottle=0.1, scale=16),
         boot=mat("boot", (64, 40, 28), 0.7),
         dark=mat("dark", (16, 11, 13), 0.7),
-        pack=mat("pack", (150, 98, 56), 0.9, mottle=0.1, scale=14, emit=(92, 54, 28), strength=0.12),
+        pack=mat("pack", (176, 118, 66), 0.9, mottle=0.1, scale=14, emit=(116, 72, 36), strength=0.22),
         strap=mat("strap", (66, 34, 24), 0.8),
-        roll=mat("roll", (196, 96, 72), 0.9, mottle=0.14, scale=18, emit=(122, 50, 36), strength=0.16),
+        flap=mat("flap", (150, 90, 48), 0.9, mottle=0.1, scale=14, emit=(96, 52, 24), strength=0.2),
+        roll=mat("roll", (170, 110, 82), 0.9, mottle=0.14, scale=18, emit=(100, 60, 42), strength=0.16),
         fox=mat("fox", (208, 84, 30), 0.95, mottle=0.14, scale=28, emit=(120, 42, 10), strength=0.14),
         foxwhite=mat("foxwhite", (238, 232, 218), 0.95, emit=(130, 124, 112), strength=0.14),
         foxblack=mat("foxblack", (30, 18, 18), 0.95),
@@ -236,10 +238,14 @@ def build_musician(comp: dict) -> None:
     P = lambda x, y, dy=0.0: world(hip_col + s * x * SIZE, base - y * SIZE, d + dy)   # x: art px towards the fire, y: up from the ground
     R = lambda n: px(n * SIZE, d)
 
-    pc, pr = -23, 17
+    pc, pr = -30, 17
     blob("pack", P(pc, pr, 0.42), R(15), R(11), R(17), M["pack"], g, sub=3, jitter=0.14, seed=3)
-    blob("flap", P(pc + 1, pr + 8, 0.30), R(13), R(9), R(7), M["strap"], g, sub=3, jitter=0.1, seed=8)
-    tube("roll", [P(pc - 20, pr + 21, 0.20), P(pc + 6, pr + 19, 0.18)], [R(5.8)] * 2, M["roll"], g, sides=12)
+    blob("flap", P(pc + 1, pr + 8, 0.30), R(13), R(9), R(7), M["flap"], g, sub=3, jitter=0.1, seed=8)
+    tube("roll", [P(pc - 8, pr + 17, 0.20), P(pc + 8, pr + 17, 0.18)], [R(5.0)] * 2, M["roll"], g, sides=12)
+    for k, x in enumerate((-4, 4)):
+        tube(f"rollstrap{k}", [P(pc + x - 0.9, pr + 17, 0.19), P(pc + x + 0.9, pr + 17, 0.19)], [R(5.4)] * 2, M["strap"], g, sides=12, smooth=False)
+        tube(f"packstrap{k}", [P(pc + x, pr + 15, 0.02), P(pc + x, pr + 4, -0.08), P(pc + x, pr - 12, 0.06)], [R(1.5)] * 3, M["strap"], g, sides=8)
+        blob(f"buckle{k}", P(pc + x, pr + 1, -0.16), R(1.7), R(1.3), R(1.7), M["cream"], g, sub=2)
 
     for k, (knee, foot, dy) in enumerate((((22, 31), (31, 4), 0.20), ((17, 34), (23, 4), -0.18))):
         tube(f"leg{k}", [P(0, 9, dy), P(knee[0] / 2, (9 + knee[1]) / 2 + 1, dy), P(*knee, dy), P((knee[0] + foot[0]) / 2, (knee[1] + foot[1]) / 2, dy),
@@ -308,7 +314,7 @@ def build_musician(comp: dict) -> None:
         tube(f"eye{k}", [S(phi - 12, 2, 0.45), S(phi - 5, -2.5, 0.55), S(phi + 5, -2.5, 0.55), S(phi + 12, 2, 0.45)], [R(0.55), R(0.8), R(0.8), R(0.55)],
              M["dark"], g, sides=8)
         ball(f"blush{k}", S(phi * 1.5, -19, -1.7), 2.3, "blush", sub=2)
-    tube("mouth", [S(-14, -25, 0.3), S(-6, -31, 0.45), S(8, -31, 0.45), S(16, -25, 0.3)], [R(0.35), R(0.55), R(0.55), R(0.35)], M["dark"], g, sides=8)
+    tube("mouth", [S(-14, -25, 0.3), S(-6, -31, 0.45), S(8, -31, 0.45), S(16, -25, 0.3)], [R(0.25), R(0.4), R(0.4), R(0.25)], M["crease"], g, sides=8)
 
     ball("haircap", K(-3.0, -0.4, 2.0), 10.5, "hair", sub=4)
     for k, (phi, el, rad) in enumerate(((-38, 34, 3.4), (-14, 42, 3.6), (10, 43, 3.6), (34, 39, 3.5), (58, 30, 3.3))):
@@ -382,9 +388,9 @@ def build_fox(comp: dict) -> None:
              [R(0.75), R(0.95), R(0.75)], M["foxblack"], g, sides=6)
     tube("muzzle", [P(hx + 1, hy - 2.2, -0.45), P(hx + 2.6, hy - 5.6, -0.66)], [R(4.0), R(2.0)], M["foxwhite"], g)
     blob("nose", P(hx + 2.9, hy - 5.6, -0.73), R(1.7), R(1.6), R(1.5), M["foxblack"], g, sub=2)
-    for k, (y, end, dy) in enumerate(((7.4, 27.0, -0.30), (2.6, 23.0, -0.78))):   # forelegs stretched out under the chin, in dark stockings
-        tube(f"foreleg{k}", [P(2, 9, dy + 0.1), P(10, y + 0.4, dy), P(end - 8, y, dy)], [R(4.4), R(2.8), R(2.2)], M["fox"], g, sides=12)
-        tube(f"sock{k}", [P(end - 8.6, y, dy), P(end - 4, y - 0.1, dy), P(end, y - 0.2, dy - 0.02)], [R(2.2), R(1.9), R(2.3)], M["foxblack"], g, sides=12)
+    for k, (y, end, dy) in enumerate(((6.4, 33.0, -0.40), (2.4, 30.0, -0.80))):   # forelegs stretched out past the chin, dark stockings at the ends
+        tube(f"foreleg{k}", [P(2, 9, dy + 0.1), P(11, y + 0.6, dy), P(end - 3.5, y, dy)], [R(4.4), R(2.9), R(2.4)], M["fox"], g, sides=12)
+        tube(f"sock{k}", [P(end - 4.4, y, dy), P(end - 2, y - 0.1, dy), P(end + 0.6, y - 0.3, dy - 0.02)], [R(2.45), R(2.3), R(2.5)], M["sock"], g, sides=12)
     tube("brush", [P(-24, 14, -0.10), P(-28, 7, -0.40), P(-23, 3.8, -0.70), P(-15, 3.8, -0.86), P(-8, 4.0, -0.90)], [R(3.6), R(6.0), R(6.6), R(6.2), R(5.6)],
          M["brush"], g, sides=18)
     tube("brushtip", [P(-10, 4.0, -0.91), P(-4, 4.2, -0.92), P(3, 5.0, -0.92)], [R(5.8), R(4.4), R(0.7)], M["foxwhite"], g, sides=18)
@@ -414,7 +420,8 @@ def lights(comp: dict) -> None:
     light("fire_high", "POINT", fire + Vector((0, -0.30, 1.30)), (1.0, 0.54, 0.18), 80.0, 0.45)
     light("fire_front", "POINT", fire + Vector((0.3 * comp["who"][2], -1.0, 0.8)), (1.0, 0.60, 0.28), 16.0, 0.35)
     light("sky", "SUN", (0, 0, 20), (0.30, 0.66, 0.72), 0.75, rot=(math.radians(46), math.radians(34), 0))
-    light("rim", "SUN", (0, 0, 20), (0.32, 0.80, 0.82), 1.1, rot=(math.radians(-55), math.radians(-30), 0))
+    lit = [o for o in bpy.context.scene.collection.all_objects if o.type == "MESH" and o.name not in ("head", "nose")]
+    light("rim", "SUN", (0, 0, 20), (0.32, 0.80, 0.82), 1.1, rot=(math.radians(-55), math.radians(-30), 0), only=lit)   # not on the face
     hc, hd, hs = comp["who"]
     xc, xd, xs = comp["fox"]
     people = list(coll("who").objects)

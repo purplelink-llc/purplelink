@@ -17,11 +17,11 @@ import bgloop
 import scenepack
 import snowfx as fx
 
-# Where the flame stands (column, base row, height, half width), the lip, the opening in the rock and the top of the mug, as in
+# Where the flame stands (column, base row, height, half width), the lip and the opening in the rock, as in
 # blender/rain_musician.py's COMP.
 COMP = dict(fire=(128.0, 145.0, 108.0, 45.0),
             opening=[(-20, 186), (-20, 30), (16, 16), (60, 7), (120, 4), (168, 14), (198, 36), (213, 68), (218, 108), (214, 186)],
-            lip=[(0, 24), (16, 19), (60, 10), (120, 7), (168, 17), (198, 39), (212, 68)], mug=(209, 74))
+            lip=[(0, 24), (16, 19), (60, 10), (120, 7), (168, 17), (198, 39), (212, 68)])
 SEEDS = [c for _, c in fx.FLAME_BANDS] + [(255, 176, 52), (168, 52, 28), (4, 14, 20), (10, 30, 38), (20, 52, 60), (38, 82, 88), (70, 120, 126),
                                           (150, 196, 200), (58, 30, 40), (120, 66, 44), (166, 104, 62), (116, 62, 140), (172, 96, 150),
                                           (236, 226, 196), (206, 84, 30), (206, 140, 70), (228, 158, 116), (222, 158, 82), (134, 66, 34),
@@ -86,12 +86,6 @@ def rain(img: np.ndarray, open_air: np.ndarray, near: np.ndarray, lip: list) -> 
                 img[y + dy, x + dx] += (np.array((150.0, 200.0, 204.0)) - img[y + dy, x + dx]) * a
 
 
-def steam(img: np.ndarray, x: int, y: int) -> None:
-    for k, dx in enumerate((0, 1, 1, 0, -1, -1, 0, 1, 2)):
-        for xx in (x + dx, x + dx + 4 if k < 6 else x + dx):
-            img[y - k * 2 - 2:y - k * 2, xx] += (np.array((226.0, 226.0, 220.0)) - img[y - k * 2 - 2:y - k * 2, xx]) * 0.42 * (1 - k / 11.0)
-
-
 def compose(folder: Path, comp: dict) -> np.ndarray:
     z = np.load(folder / "depth.npz")["z"]
     near = np.where(np.isfinite(z), z, 1e5).reshape(180, 4, 320, 4).min((1, 3))
@@ -122,7 +116,6 @@ def compose(folder: Path, comp: dict) -> np.ndarray:
     img = img * (1 - flame_a[..., None]) + flame_rgb * flame_a[..., None]
     front, fa = display(load(folder, "front"))
     img = img * (1 - fa) + front * fa
-    steam(img, *comp["mug"])
     return np.clip(img, 0, 255)
 
 
