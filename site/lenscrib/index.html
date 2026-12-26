@@ -57,7 +57,7 @@
         "Cleans keywords: lowercase, duplicates removed, generic words dropped",
         "Fits titles, descriptions and keywords to the rules of Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime",
         "Builds the editorial caption line from the place and date",
-        "Writes the metadata into the image files (IPTC and XMP) and exports each agency's CSV",
+        "Writes the metadata into the image files (IPTC and XMP) and exports CSV files for Adobe Stock, Shutterstock, Vecteezy and Dreamstime",
         "Checks each photo before submission: focus, clipped areas, visible text, faces, size, color profile and near-duplicates",
         "Uploads by FTP, FTPS or SFTP to agency upload servers with the user's own login",
         "Lightroom Classic plugin, Finder Quick Action and an MCP server for AI apps",
@@ -115,7 +115,7 @@
           "name": "Does it upload to the agencies?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It can send them. Lenscrib uploads by FTP or FTPS to Shutterstock, Alamy, Dreamstime, 123RF, Depositphotos and Pond5, and by SFTP with an SSH key, using your own login, which it keeps in the Mac's Keychain. Each upload is checked by size on the server. It does not sign in to an agency's website or submit photos for review: you finish each submission on the agency's site. It also exports the CSV each agency asks for."
+            "text": "It can send them. Lenscrib uploads by FTP or FTPS to Shutterstock, Alamy, Dreamstime, 123RF, Depositphotos and Pond5, and by SFTP with an SSH key, using your own login, which it keeps in the Mac's Keychain. Each upload is checked by size on the server. It does not sign in to an agency's website or submit photos for review: you finish each submission on the agency's site. It also exports CSV files for Adobe Stock, Shutterstock, Vecteezy and Dreamstime."
           }
         },
         {
@@ -205,7 +205,7 @@
           <span class="product-status product-status-live" data-lcb-live-only>Free 7-day trial &middot; <span id="price">$19.99</span> to keep</span>
         </div>
         <h1 class="app-hero-name lcb-headline">Stock photo titles and keywords, drafted on your Mac.</h1>
-        <p class="app-hero-tagline">Add a folder, and Lenscrib drafts a title, a description and keywords for each photo on your Mac. You read and fix the drafts. Lenscrib then writes them into your image files and makes the CSV each agency asks for.</p>
+        <p class="app-hero-tagline">Add a folder, and Lenscrib drafts a title, a description and keywords for each photo on your Mac. You read and fix the drafts. Lenscrib then writes them into your image files and makes CSV files for the agencies that take them.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" data-lcb-gated data-lcb-href="/.netlify/functions/lenscrib-download?download=1" data-lcb-live-text="Try it free for 7 days" href="/.netlify/functions/lenscrib-download?download=1">Try it free for 7 days</a>
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="lenscrib" data-lcb-gated data-lcb-live-text="Buy Lenscrib, $19.99">Buy Lenscrib, $19.99</button>
@@ -306,7 +306,7 @@
           <tr><th scope="row">Keyword cleaning</th><td>Lowercases keywords, removes duplicates and drops generic words that do not help a buyer find the photo. The same cleaning is in the free <a href="/tools/stock-keyword-cleaner/">keyword cleaner</a>.</td></tr>
           <tr><th scope="row">Agency rules</th><td>Fits the metadata to the rules of Adobe Stock, Shutterstock, Alamy, Vecteezy and Dreamstime.</td></tr>
           <tr><th scope="row">Editorial captions</th><td>Builds the editorial caption line from the place and the date, for the agencies and photos that need one.</td></tr>
-          <tr><th scope="row">Saving</th><td>Writes the title, description and keywords into the image files as IPTC and XMP, and exports each agency's CSV.</td></tr>
+          <tr><th scope="row">Saving</th><td>Writes the title, description and keywords into the image files as IPTC and XMP, and exports CSV files for Adobe Stock, Shutterstock, Vecteezy and Dreamstime.</td></tr>
           <tr><th scope="row">Submission check</th><td>Before you submit, checks each photo on the Mac for soft focus, large pure white or black areas, visible text such as signs and brands, faces that need a model release, the color profile and each agency's minimum size, and groups near-duplicates, which agencies refuse.</td></tr>
           <tr><th scope="row">Uploads</th><td>Sends photos by FTP or FTPS to Shutterstock, Alamy, Dreamstime, 123RF, Depositphotos and Pond5, and by SFTP with an SSH key, with your login kept in the Keychain. Every upload is checked by size, and files an agency would refuse are stopped before sending.</td></tr>
           <tr><th scope="row">Where you already work</th><td>A Lightroom Classic plugin that describes and checks the selected photos, a Finder Quick Action, and an MCP server so Claude Desktop and other AI apps can check, describe and write metadata, with writes only after you confirm.</td></tr>
@@ -333,7 +333,7 @@
         </details>
         <details class="faq-item">
           <summary>Does it upload to the agencies?</summary>
-          <div class="faq-body">It can send them. Lenscrib uploads by FTP or FTPS to Shutterstock, Alamy, Dreamstime, 123RF, Depositphotos and Pond5, and by SFTP with an SSH key, using your own login, which it keeps in the Mac's Keychain. Each upload is checked by size on the server. It does not sign in to an agency's website or submit photos for review: you finish each submission on the agency's site. It also exports the CSV each agency asks for.</div>
+          <div class="faq-body">It can send them. Lenscrib uploads by FTP or FTPS to Shutterstock, Alamy, Dreamstime, 123RF, Depositphotos and Pond5, and by SFTP with an SSH key, using your own login, which it keeps in the Mac's Keychain. Each upload is checked by size on the server. It does not sign in to an agency's website or submit photos for review: you finish each submission on the agency's site. It also exports CSV files for Adobe Stock, Shutterstock, Vecteezy and Dreamstime.</div>
         </details>
         <details class="faq-item">
           <summary>Which agencies does it fit keywords to?</summary>
