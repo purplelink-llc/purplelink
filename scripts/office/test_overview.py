@@ -133,7 +133,10 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual((o["ready"]["n"], o["blocked"]["n"], o["held"]["n"]), (0, 3, 2))
         self.assertEqual(o["held"]["roles"][0]["n"] + o["held"]["roles"][1]["n"], 2)
         self.assertEqual({r["kind"] for r in o["blocked"]["items"]}, {"condition", "ben"})
-        self.assertEqual(o["needs_ben"]["inputs_n"], 2)                # the legacy "Ben confirms" and the structured wait
+        self.assertEqual(o["needs_ben"]["inputs_n"], 1)                # one row per worker
+        row = o["needs_ben"]["inputs"][0]
+        self.assertEqual((row["n"], row["lines"], row["note"]),        # the legacy "Ben confirms" and the structured wait
+                         (2, ["Ben confirms the price", "the Stripe key"], "2 tasks wait, 1 other thing"))
         self.assertEqual(o["needs_ben"]["inputs"][0]["open"]["kind"], "dog")
         un = o["health"]["unhealthy"]
         self.assertEqual([(u["role"], u["kind"]) for u in un], [("security", "held")])
