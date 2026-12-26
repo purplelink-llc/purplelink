@@ -339,3 +339,25 @@ def test_a_second_run_leaves_the_first_ones_archives_alone(tmp_path):
     r = run(tmp_path, snap, claude, [dest])                   # its owner is gone: taken over, and released at the end
     assert r.returncode == 0 and "taking over" in r.stdout, r.stdout + r.stderr
     assert not lock.exists()
+
+
+def test_the_key_archive_waits_out_a_short_disk_spike(tmp_path):
+    # 2026-12-25: swap took 40 GB for ten minutes and every archive was skipped in the same second
+    snap, claude = make_snapshot(tmp_path)
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    counter = tmp_path / "count"
+    df = fake / "df"
+    df.write_text(
+        "#!/bin/bash\n"
+        f"n=$(cat {counter} 2>/dev/null || echo 0); n=$((n+1)); echo $n > {counter}\n"
+        "echo 'Filesystem 1K-blocks Used Available Capacity'\n"
+        "if [ $n -le 3 ]; then echo 'x 1 1 6291456 x'; else echo 'x 1 1 104857600 x'; fi\n"
+    )
+    df.chmod(df.stat().st_mode | stat.S_IXUSR)
+    r = run(tmp_path, snap, claude, [tmp_path / "cloud"], free_kb=None, path_prefix=str(fake), env_extra={"HB_SPACE_WAIT_S": "20"})
+    assert r.returncode == 0 and r.stdout.count("waiting for free space") == 1, r.stdout + r.stderr
+    assert "skipped" not in r.stdout and len([n for n in names(tmp_path / "cloud") if "essentials" in n]) == 3
+    counter.unlink()
+    r = run(tmp_path, snap, claude, [tmp_path / "never"], free_kb=str(6 * 1024 * 1024), env_extra={"HB_SPACE_WAIT_S": "2"})
+    assert r.returncode == 4 and "skipped home-full-essentials" in r.stdout      # the wait ends and the floor holds
