@@ -27,7 +27,7 @@ SEEDS = [c for _, c in fx.FLAME_BANDS] + [(255, 176, 52), (168, 52, 28), (10, 9,
                                           (168, 90, 56), (96, 46, 40), (228, 160, 96), (44, 26, 40)]
 PALETTE_SIZE = 96
 DITHER = 0.45
-HAZE = np.array((74.0, 44.0, 78.0))
+HAZE = np.array((88.0, 46.0, 62.0))
 
 
 def sky(comp: dict) -> np.ndarray:
@@ -82,10 +82,8 @@ def mesa(img: np.ndarray, comp: dict) -> None:
     hill = fill(pts + [(pts[-1][0], 180), (pts[0][0], 180)])
     yy, xx = np.mgrid[0:H, 0:W]
     img[hill] = (44, 27, 62)
-    beds = hill & (fx.noise(xx / 40.0, yy / 2.2, 6) > 0.58)
+    beds = hill & (fx.noise(xx / 90.0, yy / 3.0, 6) > 0.6)
     img[beds] = (58, 34, 70)
-    shade = hill & (fx.noise(xx / 3.0, yy / 26.0, 7) > 0.62)
-    img[shade] = (34, 21, 52)
     crest = hill & ~np.roll(hill, 1, 0)
     img[crest] = (104, 66, 108)
     dunes = [(-2, 97)] + [(x, 95 - 4.0 * math.sin(x / 41.0 + 1.0) - 2.0 * math.sin(x / 17.0)) for x in range(0, 326, 6)] + [(322, 180), (-2, 180)]

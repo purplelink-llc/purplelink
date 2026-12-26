@@ -32,7 +32,7 @@ from snowy_traveler import blob, coll, mat, mesh, px, tube, world  # noqa: E402
 M = st.M
 ground_row = rm.ground_row
 YAW = math.radians(52)                            # heads turned from profile towards the viewer
-NO_RIM = ("head", "nose")
+NO_RIM = ("head", "nose", "turban", "wind0", "wind1", "tail", "neckcloth")
 
 
 def materials() -> None:
@@ -51,8 +51,8 @@ def materials() -> None:
         robeshade=mat("robeshade", (24, 36, 112), 0.9, emit=(16, 24, 80), strength=0.18),
         sash=mat("sash", (188, 34, 46), 0.85, emit=(128, 16, 28), strength=0.22),
         amber=mat("amber", (236, 160, 44), 0.85, emit=(170, 96, 20), strength=0.2),
-        wrap=mat("wrap", (242, 232, 210), 0.9, emit=(150, 138, 118), strength=0.2),
-        wrapshade=mat("wrapshade", (196, 178, 150), 0.9, emit=(110, 96, 76), strength=0.16),
+        wrap=mat("wrap", (174, 167, 151), 0.9, emit=(150, 138, 118), strength=0.2),
+        wrapshade=mat("wrapshade", (141, 128, 108), 0.9, emit=(110, 96, 76), strength=0.16),
         skin=mat("skin", (198, 128, 86), 0.9, emit=(150, 82, 46), strength=0.22),
         dark=mat("dark", (18, 11, 12), 0.7),
         lip=mat("lip", (128, 60, 42), 0.9),
@@ -201,7 +201,7 @@ def build_wall(comp: dict) -> None:
             size = rng.uniform(5.0, 9.0)
             blob(f"wallrim{k}_{s}", world(c, r, d), px(size, d), px(size, d), px(size * 0.75, d),
                  M["sandstone" if (k + s) % 3 else "sandstone2"], "static", sub=3, jitter=0.4, seed=200 + k * 10 + s)
-    for k, (dc, rr) in enumerate(((-8, 13), (6, 8), (16, 5))):               # fallen blocks at the foot
+    for k, (dc, rr) in enumerate(((6, 7), (16, 5))):                        # fallen blocks at the foot
         base = comp["wall"][-2][0]
         d = 11.0
         c = base + dc - 10
@@ -303,8 +303,8 @@ def build_traveller(comp: dict) -> None:
         tube("sash", [P(-11, 18, -0.28), P(-1, 16.5, -0.55), P(11, 17, -0.4)], [R(2.4), R(3.0), R(2.4)], M["sash"], g, sides=12)
         for name, pts, dy in (("near", [(-6, 36), (-10, 25), (-5, 20), (4, 21), (10, 23)], -0.55),
                               ("far", [(8, 36), (13, 28), (17, 24), (18, 23), (16, 23.5)], 0.0)):
-            a = tube(name + "arm", [P(x, y, dy) for x, y in pts], [R(5.6), R(5.4), R(5.0), R(4.2), R(3.2)], M["robe"], g, sides=20)
-            merge(name + "sleeve", [a], M["robe"], g, voxel=0.02, smooth=2)
+            a = tube(name + "arm", [P(x, y, dy) for x, y in pts], [R(4.4), R(4.2), R(3.8), R(3.3), R(2.7)], M["robe"], g, sides=20)
+            merge(name + "sleeve", [a], M["robeshade"], g, voxel=0.02, smooth=2)
         tube("cuff", [P(9, 22.6, -0.55), P(11.4, 23.6, -0.55)], [R(3.5)] * 2, M["sash"], g, sides=14, smooth=False)
         hand(P, R, g, 13.2, 23.4, -0.58, "near")
         teaglass(P, R, g, 17.0, 21.6, -0.62)
@@ -406,21 +406,6 @@ def build_camel(comp: dict) -> None:
         o.visible_shadow = False                        # its shade is painted into the sand (sand_material)
 
 
-def build_kettle(comp: dict) -> None:
-    """A small brass teapot keeping warm at the edge of the fire."""
-    fc, fd = comp["fire"]
-    d = fd - 0.62
-    side = -1 if comp["traveller"]["col"] > fc else 1
-    c, base = fc + side * comp["flame"][1] * 1.12, ground_row(d)
-    P = lambda x, y, dy=0.0: world(c + x, base - y, d + dy)
-    R = lambda n: px(n, d)
-    blob("pot", P(0, 7), R(7.0), R(7.0), R(6.4), M["brass"], "static", sub=4)
-    tube("potneck", [P(0, 11.6), P(0, 15.5)], [R(3.8), R(2.6)], M["brass"], "static", sides=16)
-    blob("potknob", P(0, 16.6), R(1.6), R(1.6), R(1.6), M["rope"], "static", sub=2)
-    tube("potspout", [P(side * 5.5, 6, -0.02), P(side * 10, 9, -0.02), P(side * 12.5, 14, -0.02)], [R(2.0), R(1.3), R(0.8)], M["brass"], "static", sides=10)
-    tube("pothandle", [P(-side * 6, 11), P(-side * 10.6, 10), P(-side * 10.4, 5), P(-side * 6.4, 3.6)], [R(1.0)] * 4, M["rope"], "static", sides=8)
-
-
 # ------------------------------------------------------------------------------------------------ lights
 def lights(comp: dict) -> None:
     def light(name, kind, loc, colour, energy, radius=None, rot=None, only=None, shadow=True):
@@ -471,7 +456,7 @@ def lights(comp: dict) -> None:
     bpy.context.scene.world = w
     w.use_nodes = True
     bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND")
-    bg.inputs["Color"].default_value = st.lin((64, 48, 96))
+    bg.inputs["Color"].default_value = st.lin((88, 54, 70))
     bg.inputs["Strength"].default_value = 0.55
 
 
@@ -492,7 +477,6 @@ def main() -> None:
     build_wall(comp)
     rm.build_fire(comp)
     build_rug(comp)
-    build_kettle(comp)
     build_traveller(comp)
     build_camel(comp)
     lights(comp)

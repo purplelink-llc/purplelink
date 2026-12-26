@@ -16,9 +16,9 @@ import recbed
 SECONDS, LUFS = 30, -19.5
 FIRE = recbed.Layer("campfire", -21.0, (15.0, 35.0), 3.0)
 SAMPLES = {
-    "A": (FIRE, recbed.Layer("desert-crickets", -28.0, (20.0, 40.0), 3.0)),
+    "A": (FIRE, recbed.Layer("desert-crickets", -33.0, (20.0, 40.0), 3.0)),
     "B": (FIRE, recbed.Layer("desert-wind", -26.0, (20.0, 45.0), 4.0)),
-    "C": (FIRE, recbed.Layer("night-crickets", -29.0, (20.0, 40.0), 3.0)),
+    "C": (FIRE, recbed.Layer("desert-wind", -27.0, (20.0, 45.0), 4.0), recbed.Layer("night-crickets", -33.0, (20.0, 40.0), 3.0)),
 }
 
 

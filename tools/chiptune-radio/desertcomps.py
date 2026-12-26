@@ -18,9 +18,9 @@ COMPS = {
     ),
     # "tea": the fire in the middle, the traveller cross-legged on a rug under the lit wall, the camel facing the fire from the right
     "b": dict(
-        fire=(150.0, 8.7), flame=(94.0, 39.0),
+        fire=(138.0, 8.7), flame=(94.0, 39.0),
         traveller=dict(pose="cross", col=72.0, d=8.3, facing=1, size=1.34),
-        camel=dict(col=272.0, d=9.0, facing=-1, head=1, size=0.98),
+        camel=dict(col=264.0, d=9.0, facing=-1, head=1, size=0.9),
         wall=[(-40, 200), (-40, -20), (26, -8), (40, 14), (70, 20), (80, 48), (102, 62), (108, 92), (118, 200)],
         mesa=[(120, 97), (146, 90), (156, 72), (164, 68), (226, 70), (232, 80), (248, 82), (262, 92), (300, 97)],
         milky=(120.0, -20.0, 330.0, 76.0),
