@@ -5612,7 +5612,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "ModernPaper", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "ModernPaper", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Photo licensing", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "RubbleFront", "Other App Store apps", "Company"]
 
 
@@ -5623,7 +5623,10 @@ def load_costs() -> list[dict]:
         return []
 
 
-def profit_view(history: dict, manual_ads: dict, days: int = PROFIT_DAYS) -> dict | None:
+def profit_view(history: dict, manual_ads: dict, days: int = PROFIT_DAYS, sale_rows: list[dict] | None = None) -> dict | None:
+    """`sale_rows` is all_sales_rows' list. Only its Steam and photo licensing rows are used: those two sources are in
+    neither the order ledger nor the App Store days, so their sales were missing from the profit (2026-12-26). Estimated
+    rows (Getty downloads no statement has paid yet) are left out."""
     ledger = list((history.get("ledger") or {}).values())
     app_days = (history.get("appstore") or {}).get("days", {})
     if not ledger and not app_days:
@@ -5651,6 +5654,17 @@ def profit_view(history: dict, manual_ads: dict, days: int = PROFIT_DAYS) -> dic
             line = lines[appstore_group(appstore_other_label(sku, o, history.get("appstore")))]
             line["revenue"] += (o.get("proceeds") or {}).get("USD", 0.0)
             line["orders"] += int(o.get("paidUnits", 0) + o.get("iapUnits", 0))
+    for r in sale_rows or []:
+        if r.get("estimate") or not lo <= r["date"] <= today.isoformat():
+            continue
+        if r["source"] == SRC_STEAM:
+            line = lines[r["detail"] if r["detail"] in lines else "Company"]
+        elif r["source"] == "Photo licensing":
+            line = lines["Photo licensing"]
+        else:
+            continue
+        line["revenue"] += r["net"] / 100
+        line["orders"] += 1
     admob = (history.get("admob") or {}).get("globepin") or {}
     if admob.get("earnings") is not None and not admob.get("error"):
         gp["revenue"] += admob["earnings"] * days / (admob.get("days") or days)
@@ -5996,7 +6010,7 @@ def profit_block(p: dict | None, ch: dict | None, tax: dict | None = None) -> st
     <th class='num'>Claude API</th><th class='num'>Hosting</th><th class='num'>Fixed</th>
     <th class='num'>Profit</th><th class='num'>Margin</th></tr></thead><tbody>{body}</tbody></table>
   <p class="sales-foot">Net revenue is after Stripe's fee, refunds and Apple's cut; GlobePin adds
-    AdMob earnings. Claude API is the metered cost of {p['jobs']} paid job(s); hosting is Modal's
+    AdMob earnings. Steam is after returns, tax and Valve's 30%. Claude API is the metered cost of {p['jobs']} paid job(s); hosting is Modal's
     billing report per app; fixed costs are spread evenly per day.{fixed} Not measured: {gaps}.</p>
   {tax_block(tax)}
   {ch_html}
@@ -8076,6 +8090,37 @@ def blobs_json(store: str, key: str):
     return json.loads(raw.decode("utf-8"))
 
 
+def blobs_json_many(store: str, keys: list[str]) -> list:
+    """blobs_json for many keys of one store, in order, over ONE reused connection. A day of page events is about 900 keys;
+    reading them with a new connection each over 16 threads got the connections reset every night from 2026-12-23. A dropped
+    connection is reopened and that key tried again, three tries in all; after that the read fails, so a day is never
+    stored short."""
+    base, hdr = _blobs_base(store)
+    u = urllib.parse.urlsplit(base)
+    hdr = {"User-Agent": "purplelink-traffic-dashboard", **hdr}
+    conn = http.client.HTTPSConnection(u.netloc, timeout=TIMEOUT, context=_ssl_context())
+    out = []
+    try:
+        for key in keys:
+            for attempt in range(3):
+                try:
+                    conn.request("GET", f"{u.path}/{urllib.parse.quote(key, safe=':/')}", headers=hdr)
+                    resp = conn.getresponse()
+                    status, raw = resp.status, resp.read()
+                    break
+                except (OSError, http.client.HTTPException):
+                    conn.close()              # the next request opens a new connection
+                    if attempt == 2:
+                        raise
+                    time.sleep(1 + attempt)
+            if status not in (200, 404):
+                raise OSError(f"blobs get HTTP {status}")
+            out.append(None if status == 404 else json.loads(raw.decode("utf-8")))
+    finally:
+        conn.close()
+    return out
+
+
 def tally_dl_keys(dl_keys: list[str], dlp_keys: list[str], prefix: str) -> dict:
     """One UTC day from its keys. `prefix` is dl/<store>/<day>/ ; a key is <prefix><kind>/<file>/<ts>-<id>.
     Same shape as the site's tallyDay: {public, buyer, people, files: {public: {file: n}, buyer: {file: n}}}."""
@@ -8173,7 +8218,7 @@ def _save_dl_cache(cache: dict) -> None:
         pass
 
 
-def consent_split_for_day(day: str, workers: int = 16, max_events: int = 20000) -> dict:
+def consent_split_for_day(day: str, max_events: int = 20000) -> dict:
     """One UTC day of raw page events (analytics store, ev/<day>/) counted by consent state. RAW: bots, the YouTube link
     scanner and any filter stats.mjs applies are NOT applied, so these figures do not match byDay.uniques; they say how the
     day's visitors split by `cs`. Two separate figures, never summed:
@@ -8183,10 +8228,7 @@ def consent_split_for_day(day: str, workers: int = 16, max_events: int = 20000) 
     keys = blobs_keys("analytics", f"ev/{day}/")
     if len(keys) > max_events:
         raise ValueError(f"{len(keys)} events on {day}; not read")
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        recs = list(ex.map(lambda k: blobs_json("analytics", k), keys))
-    return consent_split_of(recs, day)
+    return consent_split_of(blobs_json_many("analytics", keys), day)
 
 
 def consent_split_of(records: list, day: str) -> dict:
@@ -8508,8 +8550,8 @@ def funnel_step(history: dict, cfg: dict, today: dt.date | None = None, post_ok:
             fh[name] = {"status": "error", "detail": f"{type(exc).__name__}: {str(exc)[:80]}"}
             print(f"  ! funnel {name}: {type(exc).__name__}: {str(exc)[:80]}", file=sys.stderr)
 
-    # Small checks first (2026-12-25): the consent split reads every raw event of a day over 16 threads. On 2026-12-23 and
-    # 2026-12-25 that burst ended in a connection reset, and the paid-order check and probe right after it were refused.
+    # Small checks first (2026-12-25): the consent split reads every raw event of a day. On 2026-12-23 and 2026-12-25 that
+    # read, then 16 threads at once, ended in a connection reset, and the paid-order check and probe after it were refused.
     if token:
         block("reconcile", lambda: run_reconciliation(history, token, post_ok))
     else:
@@ -8556,10 +8598,13 @@ def funnel_observations(history: dict) -> list[str]:
     live = [k for k, e in (history.get("appStats") or {}).items() if (e.get("v2") or {}).get("live")]
     if not live:
         not_live.append("per-event download counts")
-    if not (history.get("consentSplit") or {}):
+    split_read = fh.get("consentSplitRead") or {}
+    if split_read.get("status") == "error":
+        out.append(f"Funnel check: the consent split could not be read ({split_read.get('detail')}).")
+    elif not (history.get("consentSplit") or {}):
         not_live.append("consent split")
     if not_live:
-        out.append(f"Funnel integrity, not live yet or no data yet: {', '.join(not_live)} (the site changes go live at the 2026-12-22 build).")
+        out.append(f"Funnel integrity, not live yet or no data yet: {', '.join(not_live)} (the site changes went live on {FUNNEL_GOLIVE}).")
     tel = history.get("appEventTelemetry")
     if tel and tel.get("instrumentedShare") is not None:
         out.append(f"App events: {round(tel['instrumentedShare'] * 100)}% of the window comes from builds that send an event id "
@@ -8995,12 +9040,11 @@ def main() -> int:
     chrome_web_store = history.get("chromeWebStore")
     manual_ads = load_manual_ads()
     metrics = revenue_metrics(history, summaries, manual_ads)
-    profit = profit_view(history, manual_ads)
     channels = channel_revenue(history)
-    tax = tax_view(profit, history)
     marketplaces = marketplace_summary(history)
     market_rows = [r for r in (history.get("ledger") or {}).values() if r.get("market")]
     # Every source's money per day, kept in the archive so the series outlives any one source file.
+    sale_rows = None
     try:
         photo_status: dict = {}
         sale_rows = all_sales_rows(list((history.get("ledger") or {}).values()), appstore, history.get("admob"),
@@ -9014,6 +9058,10 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001 -- never let this sink the run
         revenue_daily = history.get("revenueDaily")
         print(f"  ! daily revenue not archived: {str(exc)[:100]}", file=sys.stderr)
+    profit = profit_view(history, manual_ads, sale_rows=sale_rows)
+    if profit and sale_rows is None:
+        profit["gaps"].append("Steam and photo sales (the sales list could not be built)")
+    tax = tax_view(profit, history)
     DASHBOARD_PATH.write_text(
         render(summaries, obs, generated, min(firsts) if firsts else None,
                sales, appstore, manual_ads, chrome_web_store, history.get("admob"), metrics,
