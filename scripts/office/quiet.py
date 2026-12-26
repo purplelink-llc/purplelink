@@ -118,6 +118,14 @@ import hashlib
 
 LADDER_S = (6 * 3600, 24 * 3600, 72 * 3600)   # unknown waits: re-check after 6 h, 24 h, 72 h, then park
 FILE_GAP_S = 15 * 60                          # a named file that keeps changing re-wakes an item at most this often
+FILE_TRIES = 5                                # after this many checks that found nothing, a changed file wakes it once a day
+FILE_SLOW_S = 24 * 3600
+_OWN_FILES = {"backlog.md", "notes.md", "codex-system.md"}    # the office and its workers rewrite these at every run
+
+
+def own_file(name):
+    """A file in a worker's folder that is bookkeeping, not news: a wait on that folder ignores it."""
+    return name.startswith(".") or name in _OWN_FILES or name.endswith((".tmp", ".bak", ".backlog.md"))
 KINDS = ("time", "ben", "handoff", "file", "unknown")
 
 _BEN = re.compile(
@@ -227,7 +235,8 @@ def ready(spec, it, now_ts, fp_changed=False):
     if at is not None and checked < at:
         return True                                   # its time came: the first check
     wn = int(it.get("wn") or 0)
-    if spec.get("paths") and fp_changed and (wn == 0 or now_ts - checked >= FILE_GAP_S):
+    gap = 0 if wn == 0 else FILE_GAP_S if wn < FILE_TRIES else FILE_SLOW_S
+    if spec.get("paths") and fp_changed and now_ts - checked >= gap:
         return True
     if spec.get("kind") in ("ben", "handoff", "file"):
         return False                                  # known dependency: nothing but its own event
