@@ -7,6 +7,7 @@ What a theme provides:
     music                                  {"modes": {mode: weight}, "eras": [...], "mood": (lo, hi), "sound": {instrument overrides}}
     music_level, lufs, fade_in, limit_db   optional sound overrides: music gain, loudness target (chiptune only), seconds of fade-in
     bed / bed_solo                         ambience layers (see ambience.LAYERS) under music / when there is no music
+    recorded                               recbed.Layer entries: real recordings used instead of `bed` (see recbed.py)
     frame(t) -> 320x180 RGB image          the picture t seconds in; must be a pure function of t (any frame can be asked for in any order)
     events                                 [(seconds, kind, duration, ...)] the picture and the sound both read, so a hoot is heard when the owl is seen
     overlay(im, t)                         optional text drawn on the enlarged 1920x1080 frame (the study theme's Pomodoro timer)
@@ -48,6 +49,9 @@ class Theme:
     music: dict = {"modes": {"major": 4, "mixolydian": 2, "dorian": 2, "minor": 1}, "eras": ["16bit"], "mood": (0.0, 0.45), "sound": {}}
     bed: dict = {"room": 1.0}
     bed_solo: dict | None = None
+    recorded: tuple = ()
+    music_under_bed_db = 14.0      # with a recorded bed: how far under it the music sits, in loudness
+    premaster_ceiling_db = -4.3    # with a recorded bed: the peak limiter's ceiling before the mux
     music_bed_level = 0.4          # how loud the ambience is under music, against music at 1.0
     music_level = 1.0              # the music's gain in the mix
     lufs: float | None = None      # loudness target with the chiptune music, or None for that sound's own (sounds.py)

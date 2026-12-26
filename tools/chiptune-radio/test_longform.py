@@ -349,7 +349,7 @@ SOUNDS_FOR_META = [n for n in sounds.NAMES if n != "chiptune"]
 HEALTH = re.compile(r"\b(improve|improves|cure|cures|anxiety|adhd|insomnia|treat|treats|relieve|relieves|therapy|therapeutic|heal|heals|reduce stress|focus better|fall asleep faster|brain)\b", re.I)
 
 
-@pytest.mark.parametrize("theme", ALL)
+@pytest.mark.parametrize("theme", [n for n in ALL if not themes.get(n).recorded])   # recorded themes have no other sounds
 @pytest.mark.parametrize("sound", SOUNDS_FOR_META)
 def test_sound_metadata_is_plain_short_where_it_counts_and_makes_no_health_claims(theme, sound):
     m = pub.build_metadata(theme, 36000, f"{theme}-{sound}-10h", sounds.spec(sound).musical, False, 1, [], 20, sound=sound, dark=300)
@@ -550,6 +550,8 @@ def test_keeper_description_is_true_and_names_the_scene():
     assert m["title"] == "Sit With Me a While | Beach Bonfire, Ocean Waves and Soft Chiptune, 3 Hours" and len(m["title"]) <= 100
     assert "built in Blender" in m["description"] and m["altered_or_synthetic_content"]["answer"] == "Yes"
     text = (m["description"] + " ".join(m["tags"])).lower()
+    assert "the fire and waves are real recordings" in text and "driftwood log" in text and "a program composes every track" in text
+    assert "synthesises" not in text and "nothing in this video is sampled" not in text
     assert "sea waves" in text and "film" not in text and "no music" not in text and "\u2014" not in text
     assert "snow" not in text and "winter" not in text and "christmas" not in text
 
@@ -558,7 +560,7 @@ def test_keeper_slug_and_pairings():
     assert seo_review.parse_slug("beach-keeper-3h") == ("keeper", "chiptune", 3.0)
     cells = {(c["theme"], c["sound"]) for c in seo_review.next_videos([], None, 300.0, top=1000)["next"]}
     assert not {("keeper", "rain"), ("keeper", "thunderstorm"), ("keeper", "fireplace")} & cells
-    assert ("keeper", "ocean") in cells
+    assert not {c for c in cells if c[0] == "keeper" and c[1] != "chiptune"}
 
 
 def test_surf_follows_the_waves_and_leaves_the_fire_in_front():
@@ -571,12 +573,14 @@ def test_surf_follows_the_waves_and_leaves_the_fire_in_front():
     assert np.allclose(np.concatenate([other.block(sr * 7), other.block(sr * 23)], axis=1), y, atol=1e-3)
 
 
-def test_keeper_sound_has_no_winter_and_ocean_does_not_double_the_surf():
+def test_keeper_sound_is_the_recordings_and_nothing_synthesised():
     th = themes.get("keeper")(seed=4, seconds=600, options={"bg": "code"})
-    assert "surf" in th.bed and not {"wind", "hollow_wind", "muffled_wind"} & set(th.bed)
-    assert "studio" not in th.music["sound"] and th.fade_in <= 2.0
-    assert themes.loudness_target("keeper", "chiptune") == -18.0
-    assert "surf" in sounds.spec("ocean").drop
+    assert not th.bed and [r.recording for r in th.recorded] == ["fire-close", "campfire", "waves-close", "waves-far"]
+    assert "studio" not in th.music["sound"] and th.fade_in <= 2.0 and th.music_under_bed_db == 14.0
+    assert themes.loudness_target("keeper", "chiptune") == -19.5
+    for bad in ({"sound": "ocean"}, {"uhd": True}):
+        with pytest.raises(ValueError, match="recordings"):
+            pub.build_metadata("keeper", 10800, "x", True, False, 4, **bad)
 
 
 def test_keeper_actions_play_over_the_resting_loop(monkeypatch):

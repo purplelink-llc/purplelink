@@ -239,6 +239,15 @@ DISCLOSURE = {
 }
 
 
+RECORDED_DISCLOSURE = {
+    "answer": DISCLOSURE["answer"],
+    "decision": DISCLOSURE["decision"],
+    "reasoning": ("The fire and the waves are real recordings; the music is composed and synthesised by a program written by us, not by a trained model, and imitates "
+                  "no real person or recording, so a strict reading says no disclosure is required. Answering Yes costs a small label and removes any chance of a "
+                  "later dispute over the generated music. The picture is plainly animated pixel art. "
+                  "Source: https://support.google.com/youtube/answer/14328491, checked 2026-10-16."),
+}
+
 TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway", "traveler": "Snowy Traveler", "keeper": "Beach Keeper"}
 SCENE_SHORT = {"campfire": "a pixel-art campfire at night", "halloween": "a pixel-art Halloween porch", "winter": "a pixel-art snowed-in cabin",
                "study": "a pixel-art study room", "racer": "a pixel-art neon highway at night", "traveler": "a pixel-art traveler by a campfire in the snow",
@@ -574,6 +583,8 @@ def lf_clock(sec: float) -> str:
 def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomodoro: bool, seed: int, tracks: list | None = None,
                    loop_min: float = 0.0, sound: str = "chiptune", dark: float = 0.0, no_bed: bool = False, kw: dict | None = None,
                    uhd: bool = False, season: str = "", view: str = "") -> dict:
+    if themes.get(theme_name).recorded and (uhd or season in HOLIDAYS or sound != "chiptune"):     # those texts say nothing is recorded
+        raise ValueError(f"theme {theme_name!r} plays real recordings; only its standard chiptune description is written")
     if uhd or season in HOLIDAYS:                                    # 4K and holiday videos are titled for the TV app (see holiday_metadata)
         return holiday_metadata(theme_name, seconds, slug, music, pomodoro, seed, loop_min, sound, dark, no_bed, kw, uhd, season, view)
     if sound != "chiptune":
@@ -587,7 +598,10 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
     title = cp[key].format(dur=dur)
     snd = music_sound(theme_name, sound, music) if music else cp["sound_solo"]
     lines = [f"{dur} of {cp['scene']}.", "", f"Sound: {snd}.", ""]
-    if music and uses_studio(theme_name, sound, music):
+    if cls.recorded:
+        composed = "The music is original: a program composes every track from a random seed (melody, chords, bass and drums). " if music else "There is no music. "
+        lines += [f"{composed}{cp['made'].capitalize()} are real recordings. {cp['picture']}", ""]
+    elif music and uses_studio(theme_name, sound, music):
         lines += ["The music is original. A program composes every track from a random seed (melody, chords, bass and drums) and plays it partly on synthesised "
                   "voices and partly on instruments from Apple's GarageBand and Logic sound library. The same program draws the picture "
                   f"and synthesises {cp.get('made', 'the fire, wind and rain')}. No existing music, loops or recordings are used.", ""]
@@ -619,7 +633,7 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
         "chapters": chapters,
         "category": cp["category"] if music else cp["category_solo"],
         "made_for_kids": False,
-        "altered_or_synthetic_content": DISCLOSURE,
+        "altered_or_synthetic_content": RECORDED_DISCLOSURE if cls.recorded else DISCLOSURE,
         "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time",
         "video_file": slug + ".mp4",

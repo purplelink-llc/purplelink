@@ -2,8 +2,8 @@
 beside them, a rowing boat on the sand, slow waves and a lighthouse sweeping its beam from the headland. At seeded, irregular times the keeper
 feeds the fire, sips from a mug or looks out to sea, the cat flicks an ear and its tail, and now and then a ship's light passes far out. The
 picture is the Blender loop (blender/beach_keeper.py, packed by beachpack.py) with the actions pasted over it from the loop's actions.npz;
-AMBIENT_BG=code draws a much plainer version in code, without the actions. Sound: a close fire and soft slow waves, with sparse soft synth
-chiptune well under them."""
+AMBIENT_BG=code draws a much plainer version in code, without the actions. Sound: real recordings of two fires and of close and distant
+waves (recbed.py), with sparse soft synth chiptune about 14 dB under them."""
 from __future__ import annotations
 
 import bisect
@@ -16,6 +16,7 @@ import beachfx as bx
 import beachpack
 import bgloop
 import px
+import recbed
 import snowfx as fx
 from themes import Theme, register
 
@@ -43,13 +44,12 @@ class Keeper(Theme):
     music = {"modes": {"major": 3, "lydian": 2, "dorian": 2, "mixolydian": 1}, "eras": ["16bit"], "mood": (0.0, 0.06),
              "sound": {"lead": ["fm_bell", "fm_ep"], "arp": ["fm_ep", "pluck"], "pad": "warm_pad", "bass": "sub_sine", "kit": "lofi", "wet": 0.34,
                        "cut": 5000, "crackle": False, "duck": False, "risers": False, "spark": False}}
-    bed = {"fire": 1.3, "crackle": 1.0, "surf": 0.6, "room": 0.4}
-    bed_solo = {"fire": 1.3, "crackle": 1.0, "surf": 0.75, "room": 0.4}
-    music_bed_level = 1.0
-    music_level = 0.18              # the music against the longform default of 1.0: the fire leads
-    lufs = -18.0
+    bed: dict = {}                  # nothing synthesised: the fires and the waves are recordings
+    recorded = (recbed.Layer("fire-close", -21.0, (8.0, 16.0), 2.5), recbed.Layer("campfire", -21.0, (15.0, 35.0), 3.0),
+                recbed.Layer("waves-close", -21.0, (20.0, 45.0), 4.0, lull=True), recbed.Layer("waves-far", -23.0, (30.0, 70.0), 6.0, lull=True))
+    lufs = -19.5                    # with the recordings' own crackle peaks, louder than this means limiting them harder
     fade_in = 1.8
-    limit_db = -4.5                 # the close crackle overshoots about 3 dB in AAC; the mux measures the file and lowers this if needed
+    limit_db = -2.5                 # the mux limiter's ceiling (oversampled for recordings); lowered if the file's true peak passes -1 dBTP
 
     def __init__(self, seed, seconds, bpm_at=None, options=None):
         super().__init__(seed, seconds, bpm_at, options)

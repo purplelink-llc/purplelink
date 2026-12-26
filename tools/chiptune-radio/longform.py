@@ -8,8 +8,9 @@
     python3.12 longform.py --theme winter --preview-frame 1800 --out frame.png    # one 1920x1080 frame, no video
     python3.12 longform.py --theme campfire --hours 10 --loop-min 20 --sound brown --dark 300 --out b.mp4   # another sound (sounds.py), screen dims after 300 s
 
-The file is 1920x1080 (3840x2160 with --uhd), 30 fps H.264, AAC 192 kbps at 48 kHz, -14 LUFS integrated, true peak under -1 dBTP, faststart. Nothing is loaded from
-disk or the network: the music is composed and the sounds and pictures are drawn by code, so there is nothing to license.
+The file is 1920x1080 (3840x2160 with --uhd), 30 fps H.264, AAC 192 kbps at 48 kHz, -14 LUFS integrated, true peak under -1 dBTP, faststart. The music is composed
+and the sounds and pictures are made by code, so there is nothing to license. The exception is a theme with real recordings (recbed.py): those files
+sit outside the repository, and their sources and licenses are in recordings.json. Nothing is fetched from the network.
 
 How it goes together (see README.md, "Long-form videos"):
     plan     a list of tracks whose key, tempo and mood drift over the length, crossfaded 6 s so there is no seam; the last track fades out
@@ -40,6 +41,7 @@ from PIL import Image
 import ambience
 import chiptune as c
 import px
+import recbed
 import sounds
 import themes
 
@@ -156,6 +158,8 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
     sp = sounds.spec(sound)
     step = SR * 60
     src = None
+    if theme.recorded and (sound != "chiptune" or pomodoro):
+        raise ValueError(f"theme {theme.name!r} plays real recordings; it has no version with --sound {sound} or --pomodoro")
     if sp.build is not None:                                       # a synthetic sound instead of music: noise, binaural beats, rain...
         period = n - int(round(loop_tail * SR)) if loop_tail > 0 else n
         src = sounds.make(sound, seconds, seed, period)
@@ -187,7 +191,9 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
                     mm[:, s0 + k:s0 + m] = a[:, k:]
                 log(f"audio: track {i + 1}/{len(tracks)} in place ({spec['key']} {spec['mode']}, {spec['bpm']} BPM, {spec['era']}), {s0 / SR / 3600:.2f} h")
     # ambience bed
-    if src is not None:
+    if theme.recorded:
+        layers, level = {}, 0.0
+    elif src is not None:
         layers = {k: v for k, v in (theme.bed_solo or theme.bed).items() if k not in sp.drop}
         level = sp.bed_level
     else:
@@ -195,6 +201,9 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
         level = theme.music_bed_level if music else 1.0
     layers = {k: v * level for k, v in layers.items()}
     layers["room"] = max(layers.get("room", 0.0), 0.3 if src is None else 0.05)
+    recorded = {}
+    if theme.recorded and bed_on:
+        recorded = mix_recorded(theme, mm, work, music, step)
     if bed_on and level > 0:
         bed = ambience.Bed(layers, seconds, seed=theme.seed, events=theme.audio_events(), rain=theme.rain_spans() if "rain" not in sp.drop else [])
         for i in range(0, n, step):
@@ -223,6 +232,11 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
             j = min(n, i + step)
             mm[:, i:j] += src.periodic(i, j - i) * np.float32(SOUND_RMS)
     mm.flush()
+    if theme.recorded:
+        stats = recorded_premaster(theme, mm, n, work, 0.0 if loop_tail > 0 else (FADE_IN_AUDIO if theme.fade_in is None else theme.fade_in), loop_tail, step)
+        del mm
+        os.remove(mm_path)
+        return {**stats, **recorded}
     # loudness of the raw mix, then the pre-master with fades and a soft clip
     ss, cnt, pk = 0.0, 0, 0.0
     for i in range(0, n, step):
@@ -257,6 +271,62 @@ def build_audio(theme, tracks: list[dict], seconds: float, work: Path, music: bo
     return {"samples": n, "rms_before": rms, "gain": gain, "peak": peak, "fade_in": fade_in}
 
 
+def mix_recorded(theme, mm: np.ndarray, work: Path, music: bool, step: int) -> dict:
+    """Adds the theme's recorded bed to the mix (which holds the music, if any) and sets the music `music_under_bed_db` under the bed."""
+    n = mm.shape[1]
+    bed = recbed.Bed(theme.recorded, seed=theme.seed)
+    path = work / "bed.f32"
+    bm = np.memmap(path, dtype=np.float32, mode="w+", shape=(2, n))
+    for i in range(0, n, step):
+        j = min(n, i + step)
+        bm[:, i:j] = bed.block(j - i)
+
+    def measured(a):
+        return recbed.loudness(a[:, i:min(n, i + step)] for i in range(0, n, step))
+    out = {"recordings": bed.used, "bed_lufs": measured(bm)}
+    music_gain = 0.0
+    if music:
+        music_gain = 10 ** ((out["bed_lufs"] - theme.music_under_bed_db - measured(mm)) / 20)
+        out["music_under_bed_db"] = theme.music_under_bed_db
+    for i in range(0, n, step):
+        j = min(n, i + step)
+        mm[:, i:j] = mm[:, i:j] * np.float32(music_gain) + bm[:, i:j]
+    del bm
+    os.remove(path)
+    return out
+
+
+def recorded_premaster(theme, mm: np.ndarray, n: int, work: Path, fade_in: float, loop_tail: float, step: int) -> dict:
+    """The pre-master for a recorded bed: brought to the theme's loudness, faded, and peak-limited (not waveshaped), so crackles keep their shape."""
+    target = themes.loudness_target(theme.name, "chiptune")
+    before = recbed.loudness(mm[:, i:min(n, i + step)] for i in range(0, n, step))
+    gain = 10 ** ((target - before) / 20)
+    ceiling = 10 ** (theme.premaster_ceiling_db / 20)
+    pcm_path = work / "audio.pcm"
+    cmd = [FFMPEG, "-hide_banner", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "pipe:0",
+           "-af", f"alimiter=limit={ceiling:.5f}:attack=2:release=60:level=disabled:latency=1", "-f", "s16le", "-c:a", "pcm_s16le", str(pcm_path)]
+    fi, fo = int(fade_in * SR), 0 if loop_tail > 0 else int(FADE_OUT_AUDIO * SR)
+    over = 0
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for i in range(0, n, step):
+        j = min(n, i + step)
+        x = np.asarray(mm[:, i:j], dtype=np.float32) * np.float32(gain)
+        env = np.ones(j - i, np.float32)
+        if fi and i < fi:
+            env[: min(fi - i, j - i)] = (0.5 - 0.5 * np.cos(np.pi * np.arange(i, min(fi, j)) / fi)).astype(np.float32)
+        if fo and j > n - fo:
+            lo = max(i, n - fo)
+            env[lo - i:] = (0.5 + 0.5 * np.cos(np.pi * (np.arange(lo, j) - (n - fo)) / fo)).astype(np.float32)
+        x = x * env
+        over += int((np.abs(x).max(axis=0) > ceiling).sum())
+        p.stdin.write(np.ascontiguousarray(x.T).tobytes())
+    p.stdin.close()
+    if p.wait():
+        raise RuntimeError("the recorded bed's limiter pass failed")
+    peak = float(np.abs(np.memmap(pcm_path, dtype="<i2", mode="r").astype(np.int32)).max()) / 32767.0
+    return {"samples": n, "gain": gain, "lufs_before": before, "peak": peak, "over_ceiling": over / n, "fade_in": fade_in}
+
+
 def measure_loudness(pcm: Path) -> dict:
     """Integrated loudness of the pre-master with ffmpeg's ebur128 meter, one pass at the file's own rate. (loudnorm resamples everything to 192 kHz,
     which took hours on a two-hour file.) The mux applies a fixed gain to the target and a limiter, which is what loudnorm's linear mode does."""
@@ -277,6 +347,8 @@ def audio_stage(theme, tracks, seconds, work: Path, music: bool, workers: int, p
     stats["loudnorm"] = meas
     if theme.limit_db is not None:
         stats["limit_db"] = theme.limit_db
+    if theme.recorded:
+        stats["oversample_limiter"] = True
     (work / "audio.json").write_text(json.dumps(stats, indent=1))
     log(f"audio done: pre-master {meas['input_i']} LUFS, sample peak {stats['peak']:.3f}")
 
@@ -395,10 +467,11 @@ def video_stage(theme, seconds: float, work: Path, spec: dict, workers: int = 2,
 
 
 # ------------------------------------------------------------------------------------------------------------------------ mux
-def master_af(meas: dict, limit_db: float = TARGET_TP, target: float = TARGET_LUFS) -> str:
+def master_af(meas: dict, limit_db: float = TARGET_TP, target: float = TARGET_LUFS, oversample: bool = False) -> str:
     """A fixed gain to the loudness target and a limiter under the true-peak ceiling: what loudnorm's linear mode does, without its 192 kHz resample."""
     gain = target - float(meas["input_i"])
-    return f"volume={gain:.2f}dB,alimiter=limit={10 ** (limit_db / 20):.4f}:attack=5:release=50:level=0,aresample=48000"
+    up = "aresample=192000," if oversample else ""                  # recordings have sharp crackles: limit their peaks between samples too
+    return f"volume={gain:.2f}dB,{up}alimiter=limit={10 ** (limit_db / 20):.4f}:attack=5:release=50:level=0,aresample=48000"
 
 
 def true_peak(path: Path) -> float | None:
@@ -411,10 +484,10 @@ def true_peak(path: Path) -> float | None:
 
 def mux_cmd(work: Path, meas: dict, seconds: float, out: Path, title: str | None = None, loop: bool = False, fades: bool = False,
             limit_db: float = TARGET_TP, target: float = TARGET_LUFS, video_in: list | None = None,
-            fade_in: float = FADE_IN_AUDIO) -> list[str]:
+            fade_in: float = FADE_IN_AUDIO, oversample: bool = False) -> list[str]:
     """The finished file. `loop`: repeat loop.mp4 (stream copy) and the PCM loop (raw samples, so the repeats join with no encoder gap) to `seconds`,
     with one AAC encode of the whole length. `fades`: an audio fade in and out at the ends of the full-length file."""
-    af = master_af(meas, limit_db, target)
+    af = master_af(meas, limit_db, target, oversample)
     if fades:
         af += f",afade=t=in:d={fade_in},afade=t=out:st={max(0.0, seconds - FADE_OUT_AUDIO):.3f}:d={FADE_OUT_AUDIO}"
     rep = ["-stream_loop", "-1"] if loop else []
@@ -450,7 +523,7 @@ def mux_stage(work: Path, seconds: float, out: Path) -> None:
                         else ["-stream_loop", "-1", "-i", str(work / "black.mp4")])
         for _ in range(4):
             subprocess.run(mux_cmd(work, meas, length, part, loop=bool(loop_s), fades=fades, limit_db=limit_db, target=target, video_in=video_in,
-                                   fade_in=float(aj.get("fade_in", FADE_IN_AUDIO))), check=True)
+                                   fade_in=float(aj.get("fade_in", FADE_IN_AUDIO)), oversample=bool(aj.get("oversample_limiter"))), check=True)
             checked = "limit_db" in aj                                  # a theme with its own ceiling gets every file measured against it
             if (k or not loop_s) and not checked:
                 break
