@@ -70,6 +70,11 @@ for line in sys.stdin:
         continue
     out({"type": "assistant", "message": {"content": [{"type": "thinking", "thinking": "considering " + msg}]}})
     out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {"file_path": "/x"}}]}})
+    msg = msg.split("Your task now:\n")[-1]         # after a hand-off, answer the task itself
+    if os.environ.get("FAKE_CTX"):                 # this model call's context, and a subagent's, which must not count
+        n = int(os.environ["FAKE_CTX"])
+        out({"type": "assistant", "message": {"content": [], "usage": {"input_tokens": 1, "cache_read_input_tokens": n - 1}}})
+        out({"type": "assistant", "parent_tool_use_id": "t1", "message": {"content": [], "usage": {"input_tokens": 9}}})
     reply = "did it"
     if "QUESTIONME" in msg:
         reply = "partial.\nNEEDS BEN: which colour?"

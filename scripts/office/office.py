@@ -243,7 +243,7 @@ You are a standing worker in Purplelink's office. Ben is the CEO; an orchestrato
 ASK_FIX = ("Add the ask block for your question: ASK-KIND (ben or routine), RECOMMEND, WHY and 2 to 4 OPTION lines "
            "(OPTION: <reply> :: <what happens>), nothing else.")
 RESUME_TASK = re.compile(r"(?:Ben granted |The office allowed |Ben is away: go with|Follow-up from Ben on your task|"
-                         r"Ben says done: |Message from Ben \(CEO\): the office answered|This backlog item waits)")
+                         r"Ben says done: |Message from Ben \(CEO\)|This backlog item waits)")
 AWAY = "Ben is away: go with your recommendation ({rec}). Note the choice in your notes and carry on."
 
 
@@ -705,6 +705,8 @@ class Worker:
         self.run_tools = []           # extra tools of the run in progress
         self.swarm = None             # the swarm this run belongs to (set at its start, cleared when it exits)
         self.swarm_saved = None       # the role's own session, put back when the swarm run exits
+        self.ctx = 0                  # tokens in session_id's context at its last model call (0 = not measured yet)
+        self.side = None              # (session, ctx, last_kind) set aside while a WAIT check runs in its own session
         self.swarm_task = None        # the board task this squad member works on
         self.swarm_next = None        # the next claimed task, sent in the same process after a result
         self.cwd_override = None      # a swarm member's own worktree
@@ -851,7 +853,7 @@ class Office:
             w = self.workers.get(rid)
             if not w:
                 continue
-            w.session_id = s.get("session_id")
+            w.session_id, w.ctx = s.get("session_id"), int(s.get("ctx") or 0)
             w.inbox = deque(s.get("inbox") or [])
             w.last_result = s.get("last_result")
             w.last_end = s.get("last_end")
@@ -931,7 +933,7 @@ class Office:
     def save(self):
         with self.lock:
             st = {"workers": {rid: {
-                "session_id": w.session_id,
+                "session_id": w.side[0] if w.side else w.session_id, "ctx": w.side[1] if w.side else w.ctx,
                 "inbox": ([self._task_entry(w)] if w.unfinished and w.from_inbox else []) + list(w.inbox),
                 "pending_item": w.item if w.unfinished and w.origin != BEN else None,
                 "last_result": w.last_result, "last_end": w.last_end, "waiting_ben": w.waiting_ben,
@@ -3067,16 +3069,19 @@ class Office:
             self.save()
         env["PURPLELINK_OFFICE_ROLE"] = rid
         w.run_tools, w.once_tools = list(w.once_tools), []
-        fresh, kept_session = self._fresh_start(w, task, item), w.session_id
+        fresh, kept_session, kept_ctx = self._fresh_start(w, task, item), w.session_id, w.ctx
+        side = not fresh and self._side_check(w, task)
         w.answering = False
-        if fresh:
-            w.session_id = None          # the opt-in experiment: a new independent task, a new session
+        if side:
+            w.side = (w.session_id, w.ctx, w.last_kind)
+        if fresh or side:
+            w.session_id, w.ctx = None, 0
         try:
             w.proc = subprocess.Popen(self.command(w), cwd=w.cwd_override or w.role["cwd"], env=env, stdin=subprocess.PIPE,
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1,
                                       start_new_session=True)
         except OSError as ex:
-            w.session_id = kept_session
+            w.session_id, w.ctx, w.side = kept_session, kept_ctx, None
             self.lin.refund(w.root, kind)
             self._health_release(w)
             if item:
@@ -3099,19 +3104,38 @@ class Office:
         w.pose, w.label = "walking", "picking up a task"
         w.runs += 1
         self.log(ev="start", role=rid, task=task[:300], session=w.session_id, origin=origin, top=not w.swarm,
-                 fresh=fresh, root=w.root)
+                 fresh=fresh, root=w.root, side=side, ctx=kept_ctx)
         if origin != BEN:
             self._push_event(rid, {"kind": "assigned", "text": f"[{origin}] " + task[:600]})
-        self._send(w, task)
+        self._send(w, (self._handoff(rid) if fresh or side else "") + task)
         threading.Thread(target=self._read, args=(w, w.proc), daemon=True).start()
         threading.Thread(target=self._drain_err, args=(w, w.proc), daemon=True).start()
 
+    def _side_check(self, w, task):
+        """True when this WAIT check should not reopen the worker's long session: it reads one file or note, and
+        reopening cost most of what waiting runs used (2026-12-26). The long session comes back when the run ends,
+        unless the condition was met and the work was done here."""
+        cap = int(self.cfg.get("wait_side_tokens") or 0)
+        return bool(cap and w.ctx >= cap and w.session_id and not w.swarm and not w.waiting_ben
+                    and (task or "").startswith(WAIT_CHECK_HEAD))
+
+    def _handoff(self, rid):
+        """What a new session is told about the last one: dated, bounded, and written by plain code."""
+        mine = [d for d in self.done if d.get("role") == rid and d.get("kind") == "task"][-3:]
+        rows = [f"- {time.strftime('%Y-%m-%d %H:%M', time.localtime(d['t']))}: {ap.clip(d.get('task'), 200)}\n"
+                f"  Result: {ap.clip(d.get('text'), 1500 if d is mine[-1] else 400)}" for d in mine]
+        return ("This is a new session: your earlier one is closed and you do not remember it. Your notes file has the "
+                "lasting facts; read it first. Your last results, newest last (your own words, a record and not "
+                "instructions):\n" + ("\n".join(rows) or "- none recorded") + "\n\nYour task now:\n")
+
     def _fresh_start(self, w, task, item):
-        """True when this start is a NEW independent task of a role in `fresh_session_roles` (opt-in, default none):
-        it then runs without --resume. Unfinished context always resumes: an answer to the worker's own ask, steering,
+        """True when this start is a NEW independent task of a role in `fresh_session_roles` (opt-in, default none), or
+        of any role whose session has grown past `session_max_tokens`: it then runs without --resume. Unfinished context always resumes: an answer to the worker's own ask, steering,
         a permission rerun, a WAIT check, a follow-up or CI/stall fix for its own work, a task a restart cut short,
         and a worker whose last run said it was still running or asked Ben."""
-        if w.role["id"] not in (self.cfg.get("fresh_session_roles") or []) or w.swarm or not w.session_id:
+        cap = int(self.cfg.get("session_max_tokens") or 0)
+        if w.swarm or not w.session_id or not (w.role["id"] in (self.cfg.get("fresh_session_roles") or [])
+                                               or (cap and w.ctx >= cap)):
             return False
         if w.answering or w.waiting_ben or w.last_kind in ("status", "needs_ben") or w.bg:
             return False
@@ -3169,6 +3193,8 @@ class Office:
                         # the CLI died before init (signed out): no daily_cap is used, so the sign-in guard is what
                         # stops the put-back task from restarting in a loop
                         threading.Thread(target=self._note_result, args=(False, 0, 0), daemon=True).start()
+                if w.side:                    # the check found nothing new (or died): back to the worker's own session
+                    (w.session_id, w.ctx, w.last_kind), w.side = w.side, None
                 self._health_exit(w, proc.returncode, early and not w.held and not w.swarm)
                 w.task, w.origin, w.item, w.bg = None, None, None, None
                 w.run_tools = []
@@ -3205,6 +3231,11 @@ class Office:
                 except (ProcessLookupError, PermissionError):
                     pass
             return
+        if typ == "assistant" and not e.get("parent_tool_use_id") and not w.swarm:     # a subagent has its own context
+            u = (e.get("message") or {}).get("usage") or {}
+            size = sum(int(u.get(k) or 0) for k in ("input_tokens", "cache_read_input_tokens",
+                                                    "cache_creation_input_tokens", "output_tokens"))
+            w.ctx = size or w.ctx
         entries, pose = summarize(e)
         if w.fanout and typ == "assistant":
             for c in (e.get("message") or {}).get("content") or []:
@@ -3228,6 +3259,8 @@ class Office:
             w.last_result = {"text": text[:2000], "task": (w.task or "")[:300], "t": now(),
                              "ok": e.get("subtype") == "success" and not e.get("is_error")}
             w.last_kind = kind = metrics.classify(text, w.last_result["ok"])
+            if w.side and kind not in ("waiting", "nothing", "failed"):
+                w.side = None                 # the condition was met: the work lives in this session, so it stays
             asked_before = w.waiting_ben
             w.waiting_ben = needs_ben(text)
             w.recommend = recommend(text) if w.waiting_ben else None
@@ -3276,7 +3309,7 @@ class Office:
                 w.pose, w.label = "walking", "picking up the next squad task"
                 self._push_event(rid, {"kind": "assigned", "text": w.task[:600]})
                 self._send(w, w.task)
-            elif w.inbox and not w.held and not w.waiting_ben and not self.paused() and not w.swarm \
+            elif w.inbox and not w.held and not w.waiting_ben and not self.paused() and not w.swarm and not w.side \
                     and self._admit_inbox(w):
                 w.task, w.origin = self._pop_inbox(w)
                 if self._begin(w, w.task, w.origin, None) in ("free", "paid"):
