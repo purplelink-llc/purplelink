@@ -4,12 +4,12 @@ import unittest
 from common import SITE, page_of
 
 URL = "/keyfeel/sound-credits/"
-# Names as the app shows them (Keyfeel Profiles.swift): 17 recorded, 14 synthesized. Marble exists in both groups.
+# Names as the app shows them (Keyfeel Profiles.swift): 17 recorded, 14 synthesized. The synthesized Marble is called Stone since 1.13.0.
 EXPECTED = [
     "Tactile", "Cherry MX Brown", "Dome", "IBM Model M",
     "Cat", "Dog", "Duck", "Boing", "Bubble pop", "Water drops",
-    "Soft wood", "Glass and ceramic", "Marble (Calm)", "Kalimba", "Chimes", "Clickers", "Bubble wrap",
-    "Blue Clack", "Brown Bump", "Red Linear", "Relay", "Deep Thock", "Creamy", "Marble (Thock)",
+    "Soft wood", "Glass and ceramic", "Marble", "Kalimba", "Chimes", "Clickers", "Bubble wrap",
+    "Blue Clack", "Brown Bump", "Red Linear", "Relay", "Deep Thock", "Creamy", "Stone",
     "Typewriter", "Terminal", "Droplet", "Wood Block", "Glass Tap", "Pillow", "Felt",
 ]
 

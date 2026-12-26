@@ -214,7 +214,7 @@
         </form>
         <details class="hero-fine">
           <summary>Trial, license, refunds and requirements</summary>
-          <p class="waitlist-fine-print">The trial runs for seven days from the first time you open it, with no account. After it ends, the menu-bar readout and the low-space alerts keep working, and the app asks for a license key to unlock the rest. Buying is a single $9.99 payment, and the key goes into the copy you already have. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). Version 1.20.0 &middot; 11.6 MB disk image &middot; macOS 14 or later, Apple silicon and Intel &middot; signed and notarized.</p>
+          <p class="waitlist-fine-print">The trial runs for seven days from the first time you open it, with no account. After it ends, the menu-bar readout and the low-space alerts keep working, and the app asks for a license key to unlock the rest. Buying is a single $9.99 payment, and the key goes into the copy you already have. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). Version 1.20.0 &middot; 12 MB disk image &middot; macOS 14 or later, Apple silicon and Intel &middot; signed and notarized.</p>
           <p class="waitlist-fine-print">If you installed version 1.0.0, the app cannot update itself. Download the current version once from this page; updates work from then on.</p>
           <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=legroom-buy">Mac Suite</a>: ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
         </details>
@@ -231,12 +231,12 @@
         <li class="lg-use">
           <div class="lg-use-text">
             <h3>Know how much is free</h3>
-            <p>The menu bar shows the free space on your startup disk. Open the menu for the space free now, the space macOS can clear by itself, and your other disks.</p>
+            <p>The menu bar shows the free space on your startup disk. Click it for the space available. Details shows what macOS can clear by itself and your other disks.</p>
             <p>You set the minimum you want to keep. Legroom notifies you when free space drops below it.</p>
           </div>
           <figure class="lg-shot lg-shot--menu">
-            <img src="/legroom/img/menu-bar-dropdown.webp" alt="The top of the Legroom menu: 51 GB free on Macintosh HD, a bar for used space, 26 GB available now, 25 GB macOS can clear, two other disks, a Clean Now button, a switch to pause automatic cleaning, and a line naming two rules that were never approved and do not run on their own" width="600" height="1056" loading="lazy" decoding="async">
-            <figcaption>The top of the menu. Sample data for the rules; the disk figures come from the Mac it was captured on.</figcaption>
+            <img src="/legroom/img/menu-bar-panel.webp" alt="The Legroom panel: 40 GB available on Macintosh HD, a bar for used space, a Details line, a note that notifications are off with an Open Alerts button, and the buttons Free Up Space and See What Is Using Space" width="640" height="556" loading="lazy" decoding="async">
+            <figcaption>The panel in the menu bar. The disk figures come from the Mac it was captured on, where alerts were off.</figcaption>
           </figure>
         </li>
 
@@ -247,20 +247,20 @@
             <p>Swap files, Time Machine snapshots and waiting macOS updates are listed too, because they take space that Finder does not show you.</p>
           </div>
           <figure class="lg-shot">
-            <img src="/legroom/img/what-grew.webp" alt="What Grew set to 7 days: Movies up 12 GB, Xcode DerivedData up 11 GB with a Clean Now button, Homebrew up 9 GB with Add Rule, Chrome cache up 1.7 GB with Preview Rule, then a From macOS section with swap and local Time Machine snapshots" width="1200" height="910" loading="lazy" decoding="async">
+            <img src="/legroom/img/what-grew.webp" alt="What Grew set to 7 days: Movies up 12 GB, Xcode DerivedData up 11 GB, Homebrew up 9 GB and Chrome cache up 1.7 GB, each with a button for the next step, then swap in use and local Time Machine snapshots" width="1400" height="1082" loading="lazy" decoding="async">
             <figcaption>What Grew over 7 days. Sample data.</figcaption>
           </figure>
         </li>
 
         <li class="lg-use">
           <div class="lg-use-text">
-            <h3>Clean what you approved</h3>
-            <p>A rule names a folder or a cache and what may leave it, for example downloads older than 30 days. You see the exact files in a preview and approve the rule before it can run by itself.</p>
-            <p>An approved rule can run on a schedule, when an app quits, or when space is low. Each rule either moves items to the Trash or deletes them for good, and Clean Now shows which. Items in the Trash use space until you empty it.</p>
+            <h3>Clear what you choose</h3>
+            <p>Free Up Space lists what can go, with sizes. App caches and temporary files are ticked. Old downloads, screenshots and developer caches are not, and you can look at them first. Review Cleanup then shows what is deleted for good and what goes to the Trash.</p>
+            <p>Legroom can also clean by itself on a schedule, when an app quits, or when space is low. It uses rules that you preview and approve first. Items in the Trash use space until you empty it.</p>
           </div>
-          <figure class="lg-shot lg-shot--menu">
-            <img src="/legroom/img/clean-now.webp" alt="The Clean now confirmation listing six sample rules, each with the most it would remove. Four move items to the Trash, and two are marked in red as permanent deletion" width="600" height="726" loading="lazy" decoding="async">
-            <figcaption>Clean Now lists every rule before it runs. Sample data.</figcaption>
+          <figure class="lg-shot">
+            <img src="/legroom/img/free-up-space.webp" alt="Free Up Space with sample files. App caches, 3.2 GB, and temporary files, 4.4 GB, are ticked. Old downloads, old screenshots and developer caches are listed with their sizes and not ticked. The footer reads: Can free up to 7.6 GB now, with a Review Cleanup button" width="1400" height="1082" loading="lazy" decoding="async">
+            <figcaption>Free Up Space. Sample data.</figcaption>
           </figure>
         </li>
 
@@ -272,20 +272,21 @@
           </div>
           <figure class="lg-shot">
             <img src="/legroom/img/uninstaller-apps.webp" alt="The Uninstaller with Example Sketchbook selected and its leftovers listed: a folder that is only named like the app is not ticked, and three items named for the app are ticked, each with a size and date. The footer reads 3 items selected, 103 MB" width="1200" height="913" loading="lazy" decoding="async">
-            <figcaption>The Uninstaller. Sample data with invented apps.</figcaption>
+            <figcaption>Remove Apps, called the Uninstaller before version 1.20. Sample data with invented apps.</figcaption>
           </figure>
         </li>
 
       </ol>
       <dl class="lg-facts lg-facts--after">
         <div><dt>Large, old and duplicate files</dt><dd>Find Files searches your home folder or folders you choose. It only moves files to the Trash, and one copy of each duplicate always stays.</dd></div>
-        <div><dt>Temporary files</dt><dd>Legroom finds temporary files it can remove without restarting your Mac. It lists the ones no program is using, and you tick what goes.</dd></div>
+        <div><dt>Temporary files</dt><dd>Legroom finds temporary files it can remove without restarting your Mac. It lists the ones no program is using, and you choose what goes.</dd></div>
       </dl>
       <details class="lg-reference">
         <summary>Everything Legroom does</summary>
         <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">Menu bar</th><td>Free space on the startup disk, the space macOS can clear, your other volumes, and a low-space alert at a minimum you set.</td></tr>
+          <tr><th scope="row">Free Up Space</th><td>One checklist of app caches, temporary files, old downloads, old screenshots and developer caches, with sizes. A review before anything is removed. The cache of an open app is skipped.</td></tr>
           <tr><th scope="row">Rules</th><td>Folders you choose, with an age limit, a preview and your approval. Run by hand, on a schedule, or when free space drops below your minimum. A log shows what each run did and can put back items a run moved to the Trash. One switch pauses automatic cleaning.</td></tr>
           <tr><th scope="row">Recommended</th><td>Caches Legroom knows, such as Xcode DerivedData, Homebrew downloads and the npm cache, and folders that look like caches, labelled when it is not sure.</td></tr>
           <tr><th scope="row">Project scan</th><td>Looks through your code projects for old build folders and offers a rule for them.</td></tr>
@@ -294,7 +295,7 @@
           <tr><th scope="row">Space Map</th><td>A sunburst chart of a folder or disk, with Reveal in Finder, Move to Trash and Add as a Rule.</td></tr>
           <tr><th scope="row">Find Files</th><td>Large, old and duplicate files. Trash only, and one copy of every duplicate always stays.</td></tr>
           <tr><th scope="row">Uninstaller</th><td>The files an app keeps in your Library folder, with sizes, and the support files of apps that are gone. Trash only, after you tick items and confirm.</td></tr>
-          <tr><th scope="row">Temporary files</th><td>Your own stale items in /private/tmp and your temporary folder, the ones a restart would empty, deleted after you tick them and confirm. Also swap in use, the apps holding the most memory with a polite quit, and a note when a macOS update is waiting. A rule can run it on a schedule.</td></tr>
+          <tr><th scope="row">Temporary files</th><td>Your own stale items in /private/tmp and your temporary folder, the ones a restart would empty, deleted after you review them and confirm. Also swap in use, the apps holding the most memory with a polite quit, and a note when a macOS update is waiting. A rule can run it on a schedule.</td></tr>
           <tr><th scope="row">Make room for...</th><td>Say how much space you need and choose what could go, such as large folders or cloud copies you can download again.</td></tr>
           <tr><th scope="row">AI agents</th><td>An MCP server lets an AI agent on your Mac read your disk figures and change, approve and run your rules. It is off until you turn it on.</td></tr>
         </tbody>
@@ -318,7 +319,7 @@
 
     <section class="screenshots-section tour-section" aria-labelledby="tour-h">
       <h2 id="tour-h">A one-minute tour</h2>
-      <p class="section-intro">The menu, a cleaning rule with its preview, What Grew, the Space Map and Find Files, filmed on sample data.</p>
+      <p class="section-intro">The menu, a cleaning rule with its preview, What Grew, the Space Map and Find Files, filmed on sample data in version 1.19. The window has a new layout since version 1.20.</p>
       <div class="yt-embed" data-motion="youtube" data-youtube-id="xk7zuKGKe6o" data-youtube-title="Legroom: free disk space in your Mac menu bar">
         <img class="yt-poster" src="/assets/video/legroom-poster.webp" alt="" width="1920" height="1080" loading="lazy" decoding="async">
         <a class="yt-play" href="https://www.youtube.com/watch?v=xk7zuKGKe6o" rel="noopener">Play the video on YouTube</a>
@@ -338,7 +339,7 @@
         <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">Speed</th><td>It does not make your Mac faster. It frees disk space. The only thing it does about memory is ask the apps you tick to quit, the same as choosing Quit yourself; it never forces a quit.</td></tr>
-          <tr><th scope="row">System files</th><td>It does not clean inside system folders and the folders that hold your documents and settings. There are two exceptions, both limited to items you tick and confirm: the Uninstaller moves items an app left in your Library folder to the Trash, and Clear temporary files deletes your own items in /private/tmp and your temporary folder, which macOS would empty at the next restart anyway.</td></tr>
+          <tr><th scope="row">System files</th><td>It does not clean inside system folders and the folders that hold your documents and settings. There are two exceptions, both limited to items you choose and confirm: the Uninstaller moves items an app left in your Library folder to the Trash, and Clear temporary files deletes your own items in /private/tmp and your temporary folder, which macOS would empty at the next restart anyway.</td></tr>
           <tr><th scope="row">Commands</th><td>It does not run commands as an administrator or through a shell. A few features run a developer tool's own command, and only after you confirm or approve a preview: the cache cleaners in Where your space went (npm, pip, Homebrew, Go and similar), Docker's own prune commands and the Colima Disk Space rule, Xcode's xcrun simctl for the simulator rules, and git for the merged worktrees rule. Where a fix needs Terminal and Legroom has no rule for it, such as removing local Time Machine snapshots or a leftover in the system Library, it shows the command as text and you decide whether to run it.</td></tr>
           <tr><th scope="row">Hidden space</th><td>It does not scan as an administrator, so some space it cannot measure, such as local Time Machine snapshots. It lists those as size not reported rather than guessing.</td></tr>
           <tr><th scope="row">Unseen deletions</th><td>It does not remove anything you have not previewed and approved, and it does not remove duplicates without leaving one copy.</td></tr>
