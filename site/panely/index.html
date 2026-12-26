@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Panely - Window Snapping and Saved Layouts for Mac</title>
-    <meta name="description" content="A Mac menu-bar app that snaps windows to halves, thirds and corners with a shortcut or a drag to a screen edge, and saves layouts per monitor. Free 7 days.">
+    <title>Panely: Window Snapping for Mac with Saved Layouts</title>
+    <meta name="description" content="Snap Mac windows to halves, thirds and your own areas with a key or a drag. Windows go back when you reconnect a monitor. $9.99 once, free for 7 days.">
     <link rel="canonical" href="https://purplelink.llc/panely/">
-    <meta property="og:title" content="Panely - Window Snapping and Saved Layouts for Mac">
-    <meta property="og:description" content="A Mac menu-bar app that snaps windows to halves, thirds and corners with a shortcut or a drag to a screen edge, and saves layouts per monitor. Free 7 days.">
+    <meta property="og:title" content="Panely: Window Snapping for Mac with Saved Layouts">
+    <meta property="og:description" content="Snap Mac windows to halves, thirds and your own areas with a key or a drag. Windows go back when you reconnect a monitor. $9.99 once, free for 7 days.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/panely.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/panely/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Panely - Window Snapping and Saved Layouts for Mac">
-    <meta name="twitter:description" content="A Mac menu-bar app that snaps windows to halves, thirds and corners with a shortcut or a drag to a screen edge, and saves layouts per monitor. Free 7 days.">
+    <meta name="twitter:title" content="Panely: Window Snapping for Mac with Saved Layouts">
+    <meta name="twitter:description" content="Snap Mac windows to halves, thirds and your own areas with a key or a drag. Windows go back when you reconnect a monitor. $9.99 once, free for 7 days.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/panely.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
@@ -27,12 +27,10 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
     <link rel="stylesheet" href="/vt.css">
-    <link rel="stylesheet" href="/product-flair.css">
     <link rel="stylesheet" href="/panely/panely.css">
     <script src="/site.js" defer></script>
     <script src="/support-box.js" defer></script>
     <script src="/motion.js" defer></script>
-    <script src="/product-flair.js" defer></script>
     <script src="/panely/launch.js" defer></script>
     <script src="/tools/paper-review/paid-tool-landing.js" defer></script>
     <script type="application/ld+json">
@@ -57,9 +55,9 @@
             "A shortcut for each action that you can record yourself, reset or turn off, with checks against macOS shortcuts and duplicates, and the same actions in the menu bar",
             "Drag a window to a screen edge or corner and a preview shows where it will land",
             "Press the left or right half shortcut again to step through half, two thirds and one third",
-        "Leaves Picture in Picture video windows alone by default, so a shortcut, a drag or a layout does not resize them, with a Settings switch to turn that off",
-        "After you snap a window, optionally offers the free part of the screen to another window or app: your open windows, your 10 most used apps and a search over every app on the Mac; with Screen Recording allowed, open windows show a picture of themselves",
-        "Resizing a window Panely snapped beside another resizes both, so they never overlap",
+            "Leaves Picture in Picture video windows alone by default, so a shortcut, a drag or a layout does not resize them, with a Settings switch to turn that off",
+            "After you snap a window, optionally offers the free part of the screen to another window or app: your open windows, your 10 most used apps and a search over every app on the Mac; with Screen Recording allowed, open windows show a picture of themselves",
+            "Resizing a window Panely snapped beside another resizes both, so they never overlap",
             "A margin around the screen and a gap between windows, from 0 to 32 points",
             "Move a window to the next or previous display, keeping its proportions",
             "Restore a window to the size it had before its first snap, kept on a screen that exists even if its monitor was unplugged",
@@ -76,108 +74,150 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/panely/",
             "category": "One-time purchase, updates included",
-            "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
-            "hasMerchantReturnPolicy": { "@type": "MerchantReturnPolicy", "applicableCountry": "US", "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow", "merchantReturnDays": 14, "returnFees": "https://schema.org/FreeReturn", "refundType": "https://schema.org/FullRefund" }
+            "seller": {
+              "@type": "Organization",
+              "@id": "https://purplelink.llc/#organization",
+              "name": "Purplelink LLC",
+              "url": "https://purplelink.llc/"
+            },
+            "hasMerchantReturnPolicy": {
+              "@type": "MerchantReturnPolicy",
+              "applicableCountry": "US",
+              "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+              "merchantReturnDays": 14,
+              "returnFees": "https://schema.org/FreeReturn",
+              "refundType": "https://schema.org/FullRefund"
+            }
           },
-          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
-          "creator":   { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
+          "publisher": {
+            "@type": "Organization",
+            "@id": "https://purplelink.llc/#organization",
+            "name": "Purplelink LLC",
+            "url": "https://purplelink.llc/"
+          },
+          "creator": {
+            "@type": "Person",
+            "@id": "https://purplelink.llc/about/#person",
+            "name": "Benjamin M. Ampel",
+            "url": "https://purplelink.llc/about/"
+          }
         },
         {
           "@type": "FAQPage",
           "mainEntity": [
             {
               "@type": "Question",
-              "name": "What does it need to run?",
-              "acceptedAnswer": { "@type": "Answer", "text": "macOS 14 (Sonoma) or later, and the macOS Accessibility permission." }
-            },
-            {
-              "@type": "Question",
               "name": "macOS already snaps windows when I drag them. Will they fight?",
-              "acceptedAnswer": { "@type": "Answer", "text": "They can. If you leave both on, a drag to an edge may be snapped twice. Settings tells you when macOS's own edge tiling is on. It has a button that opens the right System Settings pane, where you turn off Drag windows to screen edges to tile." }
-            },
-            {
-              "@type": "Question",
-              "name": "Does it use AI?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. Describing a layout in words is done by fixed rules on your Mac, with no model and no network. If a phrase is unclear it asks or says so. It does not guess." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "They can. If you leave both on, a drag to an edge may be snapped twice. Settings tells you when macOS's own edge tiling is on. It has a button that opens the right System Settings pane, where you turn off Drag windows to screen edges to tile."
+              }
             },
             {
               "@type": "Question",
               "name": "Can it see what is in my windows?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. It reads each window's position, size and title, which it needs to move and match windows." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Only if you turn on window pictures and allow Screen Recording. Panely then takes a still picture of each open window for the list it shows after a snap, and discards the pictures when the list closes. Without that permission it reads each window's position, size and title, and nothing inside it."
+              }
             },
             {
-      "@type": "Question",
-      "name": "Will Panely resize my Picture in Picture window?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "No, not by default. A Picture in Picture video window keeps its size and place when you use a shortcut, drag it to an edge or apply a layout, and it is not offered in the fill-the-rest list. Panely recognises it by its title and its small size. A switch in Settings turns this off if you want those windows snapped like any other. A pop-out window that is not video, such as a call in a small window, may not be recognised."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "What is the list of windows that appears after I snap one?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "It offers the part of the screen your window did not take to another window or app. You see your open windows and your 10 most used apps, and you can type to find any app on your Mac. Choose one with a click, or type and press Return, and Panely puts its window in that space, opening the app first if it is not running. Open windows can show a picture of themselves, the way Mission Control does, once you allow Screen Recording in Settings; without it the list shows app icons and window names. Pictures are kept only while the list is on screen and are never saved or sent. Escape closes it at once. By default it appears after every snap, including from the menu bar and by shortcut; after a shortcut or a menu choice it waits until you click into it, so your typing still goes to your app. Settings can limit it to dragging and the menu, or turn it off."
-      }
-    },
-    {
+              "@type": "Question",
+              "name": "Will Panely resize my Picture in Picture window?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No, not by default. A Picture in Picture video window keeps its size and place when you use a shortcut, drag it to an edge or apply a layout, and it is not offered in the fill-the-rest list. Panely recognises it by its title and its small size. A switch in Settings turns this off if you want those windows snapped like any other. A pop-out window that is not video, such as a call in a small window, may not be recognised."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What is the list of windows that appears after I snap one?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "It offers the part of the screen your window did not take to another window or app. You see your open windows and your 10 most used apps, and you can type to find any app on your Mac. Choose one with a click, or type and press Return, and Panely puts its window in that space, opening the app first if it is not running. Open windows can show a picture of themselves, the way Mission Control does, once you allow Screen Recording in Settings; without it the list shows app icons and window names. Pictures are kept only while the list is on screen and are never saved or sent. Escape closes it at once. By default it appears after every snap, including from the menu bar and by shortcut; after a shortcut or a menu choice it waits until you click into it, so your typing still goes to your app. Settings can limit it to dragging and the menu, or turn it off."
+              }
+            },
+            {
               "@type": "Question",
               "name": "Will it put windows back when I reconnect a monitor?",
-              "acceptedAnswer": { "@type": "Answer", "text": "It is built to. Panely remembers where windows were for each arrangement of displays and, a few seconds after the arrangement changes back, puts the windows where they were. It only places windows that are open, and only those in the current Space." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "It is built to. Panely remembers where windows were for each arrangement of displays and, a few seconds after the arrangement changes back, puts the windows where they were. It only places windows that are open, and only those in the current Space."
+              }
             },
             {
               "@type": "Question",
               "name": "Does it work with Spaces and full-screen apps?",
-              "acceptedAnswer": { "@type": "Answer", "text": "It moves windows in the Space you are looking at. It does not move windows between Spaces, and macOS full-screen windows are managed by macOS." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "It moves windows in the Space you are looking at. It does not move windows between Spaces, and macOS full-screen windows are managed by macOS."
+              }
             },
             {
               "@type": "Question",
               "name": "Can I change the shortcuts?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. In Settings, click a shortcut and press the keys you want. Panely refuses combinations that macOS keeps for itself or that another action already uses. Any shortcut can be reset or turned off." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. In Settings, click a shortcut and press the keys you want. Panely refuses combinations that macOS keeps for itself or that another action already uses. Any shortcut can be reset or turned off."
+              }
             },
             {
               "@type": "Question",
               "name": "Does one license work on more than one Mac?",
-              "acceptedAnswer": { "@type": "Answer", "text": "One license key works on two of your Macs. Paste the same key into Panely on each one." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "One license key works on two of your Macs. Paste the same key into Panely on each one."
+              }
             },
             {
               "@type": "Question",
               "name": "Are updates included?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, all of them. The price is a single payment, for life. Panely checks for a new version and offers to install it in place." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes, all of them. The price is a single payment, for life. Panely checks for a new version and offers to install it in place."
+              }
             },
             {
               "@type": "Question",
               "name": "What happens when the trial ends?",
-              "acceptedAnswer": { "@type": "Answer", "text": "The trial is the complete app for seven days from the first time you open it, with no account. To keep using Panely after that, buy it. You get a license key by email and on the page after you pay. Choose Enter License Key from the menu bar and paste it. It works offline." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The trial is the complete app for seven days from the first time you open it, with no account. To keep using Panely after that, buy it. You get a license key by email and on the page after you pay. Choose Enter License Key from the menu bar and paste it. It works offline."
+              }
             },
             {
               "@type": "Question",
               "name": "Can I get a refund?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Email ben@purplelink.llc within 14 days of purchase. See the terms." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Email ben@purplelink.llc within 14 days of purchase. See the terms."
+              }
             },
             {
               "@type": "Question",
               "name": "How do I get help?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Email ben@purplelink.llc. If you lose your download link, the Find a purchase page emails it again to the address you paid with." }
-            },
-            {
-              "@type": "Question",
-              "name": "Why not Rectangle or Magnet?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Both are good, and Rectangle is free. If you only snap windows to halves, quarters and thirds, you may not need Panely. Panely adds your own areas, up to twelve, and saved layouts that come back when you reconnect a monitor. It costs $9.99 once after a 7-day trial. Magnet is $4.99 on the Mac App Store, and Rectangle Pro has a 10-day trial." }
-            },
-            {
-              "@type": "Question",
-              "name": "Does it work offline, and does it need an account?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, it works offline, and there is no account. Layouts, shortcuts and settings are kept on your Mac. Pasting a license key works offline. Apart from the trial counts, the only network use is the check for a new version." }
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Email ben@purplelink.llc. If you lose your download link, the Find a purchase page emails it again to the address you paid with."
+              }
             }
           ]
         },
         {
           "@type": "BreadcrumbList",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://purplelink.llc/" },
-            { "@type": "ListItem", "position": 2, "name": "Panely", "item": "https://purplelink.llc/panely/" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://purplelink.llc/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Panely",
+              "item": "https://purplelink.llc/panely/"
+            }
           ]
         }
       ]
@@ -206,43 +246,82 @@
 
     <a class="back-link" href="/#show-panely">&larr; All apps</a>
 
-    <div class="app-hero">
-      <img class="app-hero-icon" src="/assets/panely-icon.webp" width="120" height="120" fetchpriority="high" alt="Panely app icon">
+    <div class="app-hero pf-hero">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
-          <span class="platform-tag platform-macos">macOS</span>
+          <img class="pf-icon" src="/assets/panely-icon-128.webp" width="44" height="44" alt="">
+          <span class="pf-brand">Panely</span>
+          <span class="platform-tag platform-macos">macOS 14+</span>
           <span class="product-status product-status-live" data-pf-live-only>Free 7-day trial &middot; <span id="price">$9.99</span> to keep</span>
         </div>
-        <h1 class="app-hero-name">Panely</h1>
-        <p class="app-hero-tagline">Panely snaps windows to halves, thirds, quarters and sixths with a shortcut or by dragging to the edge of the screen. It saves layouts, and can put your windows back when a monitor is plugged in again. It runs in the menu bar and works offline.</p>
+        <h1 class="app-hero-name pf-headline">Snap windows into place. Reconnect a monitor and they go back.</h1>
+        <p class="app-hero-tagline">Press a shortcut or drag a window to an edge, and it fills a half, a third, a quarter or an area you made yourself. When you reconnect a monitor, Panely puts your windows back where they were. It runs in the menu bar and works offline.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" data-pf-gated data-pf-href="/.netlify/functions/panely-download?download=1" data-pf-live-text="Try it free for 7 days" href="/.netlify/functions/panely-download?download=1">Try it free for 7 days</a>
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="panely" data-pf-gated data-pf-live-text="Buy Panely, $9.99">Buy Panely, $9.99</button>
         </div>
-        <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase.</p>
-        <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=panely#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
-        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with Summonly and Keyfeel in the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=panely-desk" data-track="home_cta" data-track-meta="pairs-panely-desk">Mac desk set</a>, 30% off all three.</p><!-- pairs-well:end -->
+        <p class="buy-assurance">One payment, updates included. Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase.</p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <details class="hero-fine">
-          <summary>Trial, license, refunds and requirements</summary>
+          <summary>Trial, license and requirements</summary>
           <p class="waitlist-fine-print" data-pf-facts>Version 1.2.2, released December 25, 2026. 7 MB disk image.</p>
-          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $9.99 payment, for life, with every update included. You get a license key by email and on the page after you pay.</p>
-          <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=panely-buy">Mac Suite</a>, $99.99 once.</p>
-          <p class="waitlist-fine-print">Read <a href="/guides/snap-windows-on-mac/">how to snap and tile windows on a Mac</a> with the tools macOS already has.</p>
+          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it. When you buy, the license key arrives by email and on the page after you pay. It works on two of your Macs.</p>
+          <p class="waitlist-fine-print">Panely needs macOS 14 or later and the Accessibility permission. There is no account to create.</p>
         </details>
       </div>
-      <figure class="app-hero-window pf-hero-window">
-        <div class="frame-soft">
-          <img src="/panely/img/hero.webp" alt="An illustration of a laptop screen with four windows tiled neatly, a tall one on the left and two stacked on the right, and a highlighted strip along the left edge where a window is being dragged to snap" width="1600" height="900" fetchpriority="high" decoding="async">
+      <figure class="pf-hero-shot">
+        <div class="frame-soft hero-media" data-motion="video">
+          <img src="/panely/media/panely-hero-poster.webp" alt="An illustration of a monitor with three windows tiled on it beside a laptop with one window, labelled Windows back in place" width="1280" height="720" fetchpriority="high" decoding="async">
+          <video muted loop playsinline preload="none" poster="/panely/media/panely-hero-poster.webp" aria-hidden="true" tabindex="-1" disablepictureinpicture>
+            <source data-src="/panely/media/panely-hero.webm" type="video/webm">
+            <source data-src="/panely/media/panely-hero.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="motion-toggle" data-motion-toggle hidden>Pause video</button>
         </div>
-        <figcaption>An illustration of the idea, not a screenshot of the app.</figcaption>
+        <figcaption>A monitor is unplugged and reconnected, and its windows go back. An illustration, not a screenshot.</figcaption>
       </figure>
     </div>
 
+    <section class="pf-uses-section" id="ways" aria-labelledby="ways-h">
+      <h2 id="ways-h">More than left and right</h2>
+      <ol class="pf-uses">
+        <li class="pf-use">
+          <div class="pf-use-text">
+            <h3>Bring a whole arrangement back</h3>
+            <p>Save your open windows as a named layout and apply it from the menu bar. Panely also remembers where windows were for each set of displays. A few seconds after you reconnect a monitor, it puts open windows back.</p>
+          </div>
+          <figure class="pf-use-shot">
+            <div class="frame-soft"><img src="/panely/img/layout-quarters.webp" alt="An illustration of a screen with four windows, named Draft, Sources, Chat and Notes, each filling one quarter" width="1600" height="1000" loading="lazy" decoding="async"></div>
+            <figcaption>Illustration, not a screenshot.</figcaption>
+          </figure>
+        </li>
+        <li class="pf-use">
+          <div class="pf-use-text">
+            <h3>Make your own areas</h3>
+            <p>Add up to twelve places of your own, such as a reading column in the middle of the screen. Each one fits any display and can have its own shortcut.</p>
+          </div>
+          <figure class="pf-use-shot">
+            <div class="frame-soft"><img src="/panely/img/settings-custom-areas.webp" alt="Panely's Settings window, Custom areas, with sample areas named Reading column, Notes strip and Video call, each with a shortcut button and sliders for left, top, width and height" width="1080" height="856" loading="lazy" decoding="async"></div>
+            <figcaption>The app's own Settings window with sample data.</figcaption>
+          </figure>
+        </li>
+        <li class="pf-use">
+          <div class="pf-use-text">
+            <h3>Drag it, or press the keys</h3>
+            <p>Drag a window to an edge or a corner and let go when you see the preview. Or press a shortcut, such as Control-Option with an arrow key. Press the left or right half shortcut again to step through two thirds and one third.</p>
+          </div>
+          <figure class="pf-use-shot">
+            <div class="frame-soft"><img src="/panely/img/drag-to-corner.webp" alt="An illustration of a screen with a tall window on the left half and a small window being dragged into the top right corner, with a purple preview of the quarter it will fill" width="1600" height="1000" loading="lazy" decoding="async"></div>
+            <figcaption>Illustration, not a screenshot.</figcaption>
+          </figure>
+        </li>
+      </ol>
+      <p class="pf-also">After a snap, Panely can offer the rest of the screen to another window or app. When two snapped windows share an edge, dragging that edge resizes both.</p>
+    </section>
+
     <section class="screenshots-section tour-section pf-watch" aria-labelledby="watch-h">
-      <p class="eyebrow">Watch it work</p>
-      <h2 id="watch-h">Thirty seconds: a shortcut, a drag and your own areas</h2>
-      <p class="section-intro">The desktop in this video is drawn, with invented windows, to show the idea. The two Settings windows are the app's own, rendered on sample data. Nothing here is a recording of a real screen.</p>
+      <h2 id="watch-h">See it work in 30 seconds</h2>
+      <p class="section-intro">The desktop and its windows are drawn for the video. The Settings windows are the app's own, with sample data.</p>
       <div class="frame-soft pf-video">
         <video controls playsinline preload="none" poster="/panely/media/panely-poster.webp" width="1280" height="720">
           <source src="/panely/media/panely-promo.mp4" type="video/mp4">
@@ -250,9 +329,9 @@
           <p>Your browser cannot play this video. <a href="/panely/media/panely-promo.mp4">Download the MP4</a>.</p>
         </video>
       </div>
-      <p><a href="https://youtu.be/Q2PSiql7k5M" rel="noopener">Watch on YouTube</a></p>
       <details class="pf-transcript">
         <summary>Transcript and what is on screen</summary>
+        <p><a href="https://youtu.be/Q2PSiql7k5M" rel="noopener">Watch on YouTube</a> instead.</p>
         <p>Panely snaps windows into place on your Mac. Press a shortcut, or drag a window to a screen edge or corner. Halves, thirds, quarters, sixths, or an area you draw yourself. Click any shortcut in Settings and press the keys you want. Choose apps it should never move. Nine ninety-nine once, with a seven day free trial.</p>
         <ul>
           <li>A drawn desktop: a shortcut moves one window to the left half, then two windows are dragged to the right-hand corners, with a preview of each place before the window lands.</li>
@@ -264,157 +343,7 @@
       </details>
     </section>
 
-    <section class="flair-scene flair-scene--swap" id="three-ways" data-flair="steps" aria-labelledby="ways-h">
-      <div class="flair-track" data-flair-track>
-        <div class="flair-stage">
-          <div class="flair-head">
-            <h2 id="ways-h">A drag, a shortcut and your own areas</h2>
-            <p>Windows and desktops drawn for this page are marked as illustrations. The Settings windows are Panely's own screens, drawn offscreen with invented sample data.</p>
-          </div>
-          <div class="flair-steps-wrap">
-            <ol class="flair-steps flair-steps--tour">
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Drag, with a preview</h3>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/panely/img/drag-to-corner.webp" alt="An illustration of a screen with a tall window on the left half, one window on the top right quarter, and a third window being dragged into the bottom right corner with a purple preview of the quarter it will fill" width="1600" height="1000" loading="lazy" decoding="async">
-                  <figcaption>Illustration, not a screenshot.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Click a shortcut, press the keys</h3>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/panely/img/settings-shortcut-recorder.webp" alt="Panely's Settings window, Shortcuts list, with each action beside its shortcut, such as Control-Option-U for the top left quarter, and the Left third button reading Press keys while it waits for new keys" width="1080" height="896" loading="lazy" decoding="async">
-                  <figcaption>The app's own Settings window, drawn offscreen with sample data.</figcaption>
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Areas of your own</h3>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/panely/img/settings-custom-areas.webp" alt="Panely's Settings window, Custom areas, with three sample areas named Reading column, Notes strip and Video call, each with a shortcut button and sliders for left, top, width and height shown as percentages" width="1080" height="856" loading="lazy" decoding="async">
-                  <figcaption>The app's own Settings window, drawn offscreen with sample data.</figcaption>
-                </figure>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="screenshots-section pf-gallery" aria-labelledby="look-h">
-      <h2 id="look-h">A closer look</h2>
-      <p class="section-intro">Windows and desktops drawn for this page are marked as illustrations. The Settings windows are Panely's own screens, drawn offscreen with invented sample data.</p>
-      <div class="pf-gallery-grid">
-        <figure class="pf-shot">
-          <h3>Layouts, one after another</h3>
-          <div class="frame-soft hero-media" data-motion="video">
-            <img src="/panely/media/panely-hero-poster.webp" alt="An illustration of a screen with six windows tiled in three columns and two rows" width="1280" height="720" loading="lazy" decoding="async">
-            <video muted loop playsinline preload="none" poster="/panely/media/panely-hero-poster.webp" aria-hidden="true" tabindex="-1" disablepictureinpicture>
-              <source data-src="/panely/media/panely-hero.webm" type="video/webm">
-              <source data-src="/panely/media/panely-hero.mp4" type="video/mp4">
-            </video>
-            <button type="button" class="motion-toggle" data-motion-toggle hidden>Pause video</button>
-          </div>
-          <figcaption>Illustration: the same windows as thirds, quarters, sixths and a custom area, then back to halves.</figcaption>
-        </figure>
-        <figure class="pf-shot">
-          <h3>Apps it never moves</h3>
-          <div class="frame-soft">
-            <img src="/panely/img/menu-ignored-app.webp" alt="An illustration of the Panely menu-bar drop-down with its submenus for Halves, Quarters, Thirds, Fourths, Sixths and Size and display, then Layouts, Custom areas, and a checked item reading Never move windows of Callroom" width="1600" height="1000" loading="lazy" decoding="async">
-          </div>
-          <figcaption>Illustration of the menu, using the wording from the app. Callroom is an invented app.</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section class="features-section" aria-labelledby="how-h">
-      <div class="features-header">
-        <h2 id="how-h">How it works</h2>
-      </div>
-      <div class="features-grid" data-motion="stagger">
-        <div class="feature-item">
-          <h3>You ask for a place</h3>
-          <p>Press a shortcut, choose an action from the menu bar, or drag a window to a screen edge or corner. While you drag, a preview shows where the window will land.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Panely moves the window</h3>
-          <p>It moves and resizes the front window through the macOS Accessibility permission. It reads each window's position, size and title, and nothing that is inside the window.</p>
-        </div>
-        <div class="feature-item">
-          <h3>It remembers</h3>
-          <p>Restore returns a window to its size before the first snap. Saved layouts bring back a whole arrangement, and Panely keeps one automatically for each set of displays you use.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="specs-section" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">Snapping</th><td>Halves, quarters, thirds, two thirds, fourths, three fourths and sixths of the screen. Also maximize, full height, full width, almost maximize, center and a larger center. You can also make a window larger or smaller by a step. Each snap can leave a margin around the screen and a gap between windows, from 0 to 32 points.</td></tr>
-          <tr><th scope="row">Shortcuts</th><td>Most actions have a default shortcut, such as Control-Option with an arrow key. In Settings, click any shortcut and press the keys you want, including for the sixths, which have none to start with. Panely refuses combinations that macOS keeps for itself or that another action already uses, and warns you when another app holds one. Any shortcut can be reset or turned off. Panely uses macOS&#x27;s own system for global shortcuts, so it does not need the Input Monitoring permission and does not see other keys you press.</td></tr>
-          <tr><th scope="row">Dragging</th><td>Drag a window to the left or right edge for a half. Drag it to the top edge to maximize, to the bottom edge for a bottom half, or to a corner for a quarter. A translucent preview shows the result before you let go.</td></tr>
-          <tr><th scope="row">Repeat to resize</th><td>Press a left or right half shortcut again and the window steps to two thirds, then one third, then back to half. This can be turned off.</td></tr>
-          <tr><th scope="row">Resize together</th><td>When Panely has put two windows side by side, dragging the edge between them resizes both, so they never overlap or leave a gap. It works for any windows Panely placed, by shortcut, drag, the fill-the-rest list, a layout or a custom area, including a half beside two quarters. A window is never made narrower than 160 points; the edge stops there. Drag a window away by its title bar to unlink it. This can be turned off.</td></tr>
-          <tr><th scope="row">Fill the rest</th><td>After you snap a window, Panely can offer the part of the screen that is left to another window or app. The list shows your open windows, your 10 most used apps and a search box that finds any app on your Mac by name. Choose one with a click, or type and press Return, and it fills that space; if the app is not running, Panely opens it first. Both windows come to the front afterwards. Each entry shows the app icon and name and, for a window, its title. If you allow Screen Recording, open windows also show a picture of themselves, like Mission Control, so two windows of one app are easy to tell apart; the pictures are kept only while the list is on screen and are never saved or sent. Escape closes the list at once. By default it appears after every snap, including from the menu bar and by shortcut. After a drag you can type straight away; after a shortcut or a menu choice the list waits until you click into it, so what you type next still goes to your app. Settings can limit it to dragging and the menu, or turn it off. It offers nothing after a maximize, when nothing is left, and a window placed this way can be restored like any other.</td></tr>
-          <tr><th scope="row">Picture in Picture</th><td>Picture in Picture video windows are left alone: a shortcut, a drag to an edge or a layout does not move or resize them, and they are not offered in the fill-the-rest list. Panely recognises them by their title and small size. A switch in Settings turns this off if you want them snapped. A pop-out window that is not video, such as a call in a small window, may not be recognised.</td></tr>
-          <tr><th scope="row">Displays</th><td>Move a window to the next or previous display and it keeps its proportions. Panely orders displays left to right.</td></tr>
-          <tr><th scope="row">Restore</th><td>Return a window to the size and place it had before its first snap.</td></tr>
-          <tr><th scope="row">Custom areas</th><td>Define your own places, up to twelve, such as a reading column in the middle 60% of the screen. Set the left edge, top, width and height as percentages in Settings. Or place a window where you want it and choose Save this window as an area from the menu bar. Each area can have its own shortcut and appears in the menu bar. Areas are fractions of the screen, so they fit any display.</td></tr>
-          <tr><th scope="row">Ignored apps</th><td>Choose apps whose windows are never moved, by shortcut or by dragging, such as a game or a video call. Open the menu bar icon while that app is in front and choose Never move windows of it.</td></tr>
-          <tr><th scope="row">Layouts</th><td>Save the arrangement of your open windows under a name, and apply it from the menu bar. Windows are matched by app, and by title when an app has several windows. Apps with no open window are listed instead of guessed at.</td></tr>
-          <tr><th scope="row">Describe a layout</th><td>Type something like Xcode left, Simulator right, Terminal bottom. Panely reads the words with fixed rules on your Mac. It asks you when an app name matches more than one app, and it tells you which parts it could not read.</td></tr>
-          <tr><th scope="row">Monitors</th><td>Panely keeps an automatic layout for each arrangement of displays. When you plug a display back in, it waits a few seconds for macOS to settle and then puts windows where they were.</td></tr>
-          <tr><th scope="row">Windows it can reach</th><td>Panely works on the windows you can see in the current Space. macOS gives apps no way to move windows between Spaces, so it does not.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
-      <div class="features-header">
-        <h2 id="privacy-h">Privacy</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Works offline</h3>
-          <p>Panely needs no network connection for any of its features. There are no accounts. Apart from the <a href="/privacy/#app-trial-counts">trial counts</a>, the only network use is its check for a new version, which carries the app&#x27;s name and version.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Positions, sizes and titles</h3>
-          <p>To move a window, Panely reads where it is, how big it is and its title, so a saved layout can tell two windows of one app apart. The list offered after a snap shows app names and window titles too, and reads the use counts macOS already keeps for apps to find the ones you use most. Panely reads what is inside a window only if you turn on window pictures and allow Screen Recording: it then takes one still picture of each open window when the list appears, keeps it in memory while the list is on screen and discards it when the list closes. Nothing is saved or sent. Without that permission it reads nothing from inside a window.</p>
-        </div>
-        <div class="feature-item">
-          <h3>No keystroke access</h3>
-          <p>Shortcuts use macOS&#x27;s own global shortcut system. Panely does not need Input Monitoring and cannot see which other keys you press. The one short-lived addition is Escape, which Panely registers as a shortcut only while the picker is open, so it can close it at once.</p>
-        </div>
-      </div>
-      <p>Details are on the <a href="/privacy/">privacy page</a>.</p>
-    </section>
-
-    <section class="specs-section" aria-labelledby="perm-h">
-      <h2 id="perm-h">The Accessibility permission</h2>
-      <p class="specs-more">When Panely first opens, macOS asks you to allow it under System Settings, Privacy &amp; Security, Accessibility. That is the permission an app needs to move other apps' windows. Without it Panely can still be opened, but it cannot move anything. You can switch it off again in the same place.</p>
-    </section>
-
-    <section class="specs-section" aria-labelledby="not-h">
-      <h2 id="not-h">What it is not</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">Automatic tiling</th><td>It does not rearrange windows by itself. It acts when you ask: a shortcut, the menu, a drag, or a layout you apply.</td></tr>
-          <tr><th scope="row">An AI app</th><td>It does not use a language model. Describing a layout works from a small set of fixed rules, and says when it cannot read a phrase.</td></tr>
-          <tr><th scope="row">A window recorder</th><td>It reads window positions, sizes and titles. With Screen Recording allowed, it takes pictures of open windows for the fill-the-rest list only, keeps them while the list is on screen, and never stores or sends them. Saved layouts keep window titles on your Mac, and a title can contain a document name or a web address.</td></tr>
-          <tr><th scope="row">Cross-platform</th><td>Mac only. There is no Windows, iPhone or iPad version.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-        <section class="specs-section" id="compare" aria-labelledby="compare-h">
-      <p class="eyebrow">Comparison</p>
+    <section class="specs-section" id="compare" aria-labelledby="compare-h">
       <h2 id="compare-h">How it compares</h2>
       <p class="specs-more">macOS can tile windows, and Rectangle, Magnet and Moom each have a long record. Here is what separates them from Panely.</p>
         <div class="u-scroll-x" role="region" tabindex="0" aria-label="Panely compared with macOS, Rectangle, Magnet and Moom">
@@ -436,24 +365,42 @@
       <p class="specs-more"><strong>Use what macOS already has</strong> if halves and quarters are enough. <strong>Pick Rectangle</strong> if you want a capable free app, or you run an older macOS. <strong>Pick Magnet</strong> for a low-priced snapper from the App Store. <strong>Pick Moom</strong> if you want the deepest custom actions. <strong>Pick Panely</strong> if you want saved layouts that return after a monitor is reconnected, for one payment.</p>
     </section>
 
+    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
+      <div class="features-header">
+        <h2 id="privacy-h">Permissions and privacy</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-item">
+          <h3>The Accessibility permission</h3>
+          <p>An app needs it to move the windows of other apps. macOS asks when Panely first opens. You can switch it off again in System Settings, Privacy &amp; Security, Accessibility.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Works offline</h3>
+          <p>Panely needs no network connection for any of its features. There are no accounts. Apart from the <a href="/privacy/#app-trial-counts">trial counts</a>, the only network use is its check for a new version, which carries the app&#x27;s name and version.</p>
+        </div>
+        <div class="feature-item">
+          <h3>Positions, sizes and titles</h3>
+          <p>Panely reads where each window is, its size and its title. It reads what is inside a window only if you turn on window pictures and allow Screen Recording. It then takes a still picture of each open window for the list it shows after a snap, and discards the pictures when the list closes. The list also uses the counts macOS keeps of how often you open each app. Nothing is sent.</p>
+        </div>
+        <div class="feature-item">
+          <h3>No Input Monitoring</h3>
+          <p>Shortcuts use macOS&#x27;s own global shortcut system. Panely does not need Input Monitoring and cannot see which other keys you press. The one short-lived addition is Escape, which Panely registers as a shortcut only while the picker is open, so it can close it at once.</p>
+        </div>
+      </div>
+      <p>Details are on the <a href="/privacy/">privacy page</a>.</p>
+    </section>
+
+
 <section class="faq-section" id="faq" aria-labelledby="faq-heading">
       <h2 id="faq-heading">Frequently asked questions</h2>
       <div class="faq-list" data-motion="stagger">
-        <details class="faq-item">
-          <summary>What does it need to run?</summary>
-          <div class="faq-body">macOS 14 (Sonoma) or later, and the macOS Accessibility permission.</div>
-        </details>
         <details class="faq-item">
           <summary>macOS already snaps windows when I drag them. Will they fight?</summary>
           <div class="faq-body">They can. If you leave both on, a drag to an edge may be snapped twice. Settings tells you when macOS&#x27;s own edge tiling is on. It has a button that opens the right System Settings pane, where you turn off Drag windows to screen edges to tile.</div>
         </details>
         <details class="faq-item">
-          <summary>Does it use AI?</summary>
-          <div class="faq-body">No. Describing a layout in words is done by fixed rules on your Mac, with no model and no network. If a phrase is unclear it asks or says so. It does not guess.</div>
-        </details>
-        <details class="faq-item">
           <summary>Can it see what is in my windows?</summary>
-          <div class="faq-body">No. It reads each window&#x27;s position, size and title, which it needs to move and match windows.</div>
+          <div class="faq-body">Only if you turn on window pictures and allow Screen Recording. Panely then takes a still picture of each open window for the list it shows after a snap, and discards the pictures when the list closes. Without that permission it reads each window&#x27;s position, size and title, and nothing inside it.</div>
         </details>
         <details class="faq-item">
           <summary>Will Panely resize my Picture in Picture window?</summary>
@@ -495,15 +442,44 @@
           <summary>How do I get help?</summary>
           <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>. If you lose your download link, the <a href="/recover/">Find a purchase</a> page emails it again to the address you paid with.</div>
         </details>
-        <details class="faq-item">
-          <summary>Why not Rectangle or Magnet?</summary>
-          <div class="faq-body">Both are good, and Rectangle is free. If you only snap windows to halves, quarters and thirds, you may not need Panely. Panely adds your own areas, up to twelve, and saved layouts that come back when you reconnect a monitor. It costs $9.99 once after a 7-day trial. Magnet is $4.99 on the Mac App Store, and Rectangle Pro has a 10-day trial.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does it work offline, and does it need an account?</summary>
-          <div class="faq-body">Yes, it works offline, and there is no account. Layouts, shortcuts and settings are kept on your Mac. Pasting a license key works offline. Apart from the <a href="/privacy/#app-trial-counts">trial counts</a>, the only network use is the check for a new version.</div>
-        </details>
       </div>
+    </section>
+
+    <section class="specs-section" aria-labelledby="does-h">
+      <h2 id="does-h">Every detail</h2>
+      <details class="pf-reference">
+        <summary>Everything Panely does</summary>
+      <table class="compare-table specs-table" data-motion="rows">
+        <tbody>
+          <tr><th scope="row">Snapping</th><td>Halves, quarters, thirds, two thirds, fourths, three fourths and sixths of the screen. Also maximize, full height, full width, almost maximize, center and a larger center. You can also make a window larger or smaller by a step. Each snap can leave a margin around the screen and a gap between windows, from 0 to 32 points.</td></tr>
+          <tr><th scope="row">Shortcuts</th><td>Most actions have a default shortcut, such as Control-Option with an arrow key. In Settings, click any shortcut and press the keys you want, including for the sixths, which have none to start with. Panely refuses combinations that macOS keeps for itself or that another action already uses, and warns you when another app holds one. Any shortcut can be reset or turned off. Panely uses macOS&#x27;s own system for global shortcuts, so it does not need the Input Monitoring permission and does not see other keys you press.</td></tr>
+          <tr><th scope="row">Dragging</th><td>Drag a window to the left or right edge for a half. Drag it to the top edge to maximize, to the bottom edge for a bottom half, or to a corner for a quarter. A translucent preview shows the result before you let go.</td></tr>
+          <tr><th scope="row">Repeat to resize</th><td>Press a left or right half shortcut again and the window steps to two thirds, then one third, then back to half. This can be turned off.</td></tr>
+          <tr><th scope="row">Resize together</th><td>When Panely has put two windows side by side, dragging the edge between them resizes both, so they never overlap or leave a gap. It works for any windows Panely placed, by shortcut, drag, the fill-the-rest list, a layout or a custom area, including a half beside two quarters. A window is never made narrower than 160 points; the edge stops there. Drag a window away by its title bar to unlink it. This can be turned off.</td></tr>
+          <tr><th scope="row">Fill the rest</th><td>After you snap a window, Panely can offer the part of the screen that is left to another window or app. The list shows your open windows, your 10 most used apps and a search box that finds any app on your Mac by name. Choose one with a click, or type and press Return, and it fills that space; if the app is not running, Panely opens it first. Both windows come to the front afterwards. Each entry shows the app icon and name and, for a window, its title. If you allow Screen Recording, open windows also show a picture of themselves, like Mission Control, so two windows of one app are easy to tell apart; the pictures are kept only while the list is on screen and are never saved or sent. Escape closes the list at once. By default it appears after every snap, including from the menu bar and by shortcut. After a drag you can type straight away; after a shortcut or a menu choice the list waits until you click into it, so what you type next still goes to your app. Settings can limit it to dragging and the menu, or turn it off. It offers nothing after a maximize, when nothing is left, and a window placed this way can be restored like any other.</td></tr>
+          <tr><th scope="row">Picture in Picture</th><td>Picture in Picture video windows are left alone: a shortcut, a drag to an edge or a layout does not move or resize them, and they are not offered in the fill-the-rest list. Panely recognises them by their title and small size. A switch in Settings turns this off if you want them snapped. A pop-out window that is not video, such as a call in a small window, may not be recognised.</td></tr>
+          <tr><th scope="row">Displays</th><td>Move a window to the next or previous display and it keeps its proportions. Panely orders displays left to right.</td></tr>
+          <tr><th scope="row">Restore</th><td>Return a window to the size and place it had before its first snap.</td></tr>
+          <tr><th scope="row">Custom areas</th><td>Define your own places, up to twelve, such as a reading column in the middle 60% of the screen. Set the left edge, top, width and height as percentages in Settings. Or place a window where you want it and choose Save this window as an area from the menu bar. Each area can have its own shortcut and appears in the menu bar. Areas are fractions of the screen, so they fit any display.</td></tr>
+          <tr><th scope="row">Ignored apps</th><td>Choose apps whose windows are never moved, by shortcut or by dragging, such as a game or a video call. Open the menu bar icon while that app is in front and choose Never move windows of it.</td></tr>
+          <tr><th scope="row">Layouts</th><td>Save the arrangement of your open windows under a name, and apply it from the menu bar. Windows are matched by app, and by title when an app has several windows. Apps with no open window are listed instead of guessed at.</td></tr>
+          <tr><th scope="row">Describe a layout</th><td>Type something like Xcode left, Simulator right, Terminal bottom. Panely reads the words with fixed rules on your Mac. It asks you when an app name matches more than one app, and it tells you which parts it could not read.</td></tr>
+          <tr><th scope="row">Monitors</th><td>Panely keeps an automatic layout for each arrangement of displays. When you plug a display back in, it waits a few seconds for macOS to settle and then puts windows where they were.</td></tr>
+          <tr><th scope="row">Windows it can reach</th><td>Panely works on the windows you can see in the current Space. macOS gives apps no way to move windows between Spaces, so it does not.</td></tr>
+        </tbody>
+      </table>
+      </details>
+      <details class="pf-reference">
+        <summary>What it does not do</summary>
+      <table class="compare-table specs-table" data-motion="rows">
+        <tbody>
+          <tr><th scope="row">Automatic tiling</th><td>It does not rearrange windows by itself. It acts when you ask: a shortcut, the menu, a drag, or a layout you apply.</td></tr>
+          <tr><th scope="row">An AI app</th><td>It does not use a language model. Describing a layout works from a small set of fixed rules, and says when it cannot read a phrase.</td></tr>
+          <tr><th scope="row">A window recorder</th><td>It reads window positions, sizes and titles. With Screen Recording allowed, it takes pictures of open windows for the fill-the-rest list only, keeps them while the list is on screen, and never stores or sends them. Saved layouts keep window titles on your Mac, and a title can contain a document name or a web address.</td></tr>
+          <tr><th scope="row">Cross-platform</th><td>Mac only. There is no Windows, iPhone or iPad version.</td></tr>
+        </tbody>
+      </table>
+      </details>
     </section>
 
     <!-- support-box:start -->
@@ -531,9 +507,17 @@
     </section>
     <!-- support-box:end -->
 
+    <section class="specs-section pf-bundle" aria-labelledby="bundle-h">
+      <h2 id="bundle-h">Buying more than one app?</h2>
+      <!-- bundle-lines:here -->
+      <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=panely#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+      <!-- pairs-well:start --><p class="buy-bundle">Pairs well with Summonly and Keyfeel in the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=panely-desk" data-track="home_cta" data-track-meta="pairs-panely-desk">Mac desk set</a>, 30% off all three.</p><!-- pairs-well:end -->
+      <p class="buy-bundle">Panely is also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=panely-buy">Mac Suite</a>, $99.99 once. To use what macOS already has, read <a href="/guides/snap-windows-on-mac/">how to snap and tile windows on a Mac</a>.</p>
+    </section>
+
     <section class="closing-cta" data-motion="reveal" aria-labelledby="closing-cta-heading">
       <h2 id="closing-cta-heading">Try it for a week.</h2>
-      <p>Seven days of the complete app, no account and nothing to enter. Then decide whether to keep it.</p>
+      <p>You get the complete app for seven days, with no account and nothing to enter.</p>
       <div class="closing-cta-actions">
         <a class="btn btn-primary" data-pf-gated data-pf-href="/.netlify/functions/panely-download?download=1" data-pf-live-text="Try it free for 7 days" href="/.netlify/functions/panely-download?download=1">Try it free for 7 days</a>
         <a class="btn btn-ghost" href="#buy" data-pf-live-only>Buy Panely, $9.99</a>
