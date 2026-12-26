@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Née - Convert Files from a Ring at Your Mac's Pointer</title>
-    <meta name="description" content="Née converts images, PDFs, video, audio, documents and archives on your Mac. Hold Option, drag files onto an action, and the result lands by the original.">
+    <title>Née: File Converter for Mac, from a Drag</title>
+    <meta name="description" content="Convert images, PDFs, video, audio and documents on your Mac. Drag a file, hold Option and drop it on an action. Nothing is uploaded. $14.99 once.">
     <link rel="canonical" href="https://purplelink.llc/nee/">
-    <meta property="og:title" content="Née - Convert Files from a Ring at Your Mac's Pointer">
-    <meta property="og:description" content="Hold Option while dragging files, drop them on an action in a ring at the pointer, and the result is saved next to the original. 51 actions, all on your Mac.">
+    <meta property="og:title" content="Née: File Converter for Mac, from a Drag">
+    <meta property="og:description" content="Convert images, PDFs, video, audio and documents on your Mac. Drag a file, hold Option and drop it on an action. Nothing is uploaded. $14.99 once.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/nee.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/nee/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Née - Convert Files from a Ring at Your Mac's Pointer">
-    <meta name="twitter:description" content="Hold Option while dragging files, drop them on an action in a ring at the pointer, and the result is saved next to the original. 51 actions, all on your Mac.">
+    <meta name="twitter:title" content="Née: File Converter for Mac, from a Drag">
+    <meta name="twitter:description" content="Convert images, PDFs, video, audio and documents on your Mac. Drag a file, hold Option and drop it on an action. Nothing is uploaded. $14.99 once.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/nee.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
@@ -28,187 +28,168 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
     <link rel="stylesheet" href="/vt.css">
-    <link rel="stylesheet" href="/product-flair.css">
     <link rel="stylesheet" href="/nee/nee.css">
     <script src="/site.js" defer></script>
     <script src="/support-box.js" defer></script>
     <script src="/trial-reminder.js" defer></script>
     <script src="/motion.js" defer></script>
-    <script src="/product-flair.js" defer></script>
     <script src="/nee/launch.js" defer></script>
     <script src="/tools/paper-review/paid-tool-landing.js" defer></script>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
     {
-      "@type": "SoftwareApplication",
-      "name": "Née",
-      "softwareVersion": "1.0.2",
-      "applicationCategory": "UtilitiesApplication",
-      "applicationSubCategory": "File converter",
-      "operatingSystem": "macOS 14+",
-      "url": "https://purplelink.llc/nee/",
-      "description": "Née is a Mac app that converts files from a ring of actions at the pointer. Hold Option while you drag files, drop them on an action, and the result is saved next to the original. It has 51 actions for images, PDFs, video, audio, documents, Markdown, fonts and archives, and everything runs on the Mac.",
-      "softwareRequirements": "macOS 14 or later.",
-      "downloadUrl": "https://purplelink.llc/.netlify/functions/nee-download?trial=1",
-      "featureList": [
-        "Opens a ring of actions at the pointer when you hold Option while dragging files, and saves the result next to the original",
-        "Converts images between JPEG, PNG, HEIC, AVIF, WebP, TIFF and GIF, shrinks them for email, removes the background and reads the text in them",
-        "Merges, splits, compresses and rotates PDFs, turns pages into images, makes scans searchable and writes the text to a Word document",
-        "Converts video to MP4 or MOV, makes it smaller, makes a GIF from it and extracts its sound track",
-        "Converts audio to M4A, MP3, WAV, FLAC or AIFF, and transcribes speech to text and subtitles on the Mac",
-        "Converts documents and Markdown, converts web fonts, and extracts or makes ZIP, 7Z and tar.gz archives",
-        "Lists every result and undoes a job by moving its results to the Trash",
-        "Runs on the Mac with Apple frameworks and uploads nothing"
-      ],
-      "offers": {
-        "@type": "Offer",
-        "price": "14.99",
-        "priceCurrency": "USD",
-        "url": "https://purplelink.llc/nee/",
-        "category": "One-time purchase, free 7-day trial",
-        "seller": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
-        "hasMerchantReturnPolicy": {
-          "@type": "MerchantReturnPolicy",
-          "applicableCountry": "US",
-          "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-          "merchantReturnDays": 14,
-          "returnFees": "https://schema.org/FreeReturn",
-          "refundType": "https://schema.org/FullRefund"
-        }
-      },
-      "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
-      "creator": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
+      "@context": "https://schema.org",
+      "@graph": [
         {
-          "@type": "Question",
-          "name": "What does Née need to run?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "macOS 14 or later, on a Mac with Apple silicon or an Intel processor. Every action uses what macOS provides, so a few depend on the Mac: AVIF and HEVC encoding need a Mac that supports them, and transcription needs a language your Mac can recognize without the internet. Née says so when an action cannot run."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How is Née different from Permute?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Both convert files on the Mac for $14.99 once. Permute 4 needs macOS 26 and an Apple silicon Mac. Née opens as a ring at the pointer while you drag files, and runs on macOS 14 or later on Apple silicon and Intel. If you are on an Intel Mac or an older macOS, Permute 3 or Née are the options. I make Née. A comparison of Permute 3, Smart Converter, HandBrake and the Finder is in the guide to Permute alternatives for Mac."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Do my files leave my Mac?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. Every action runs on your Mac with Apple's own frameworks, including text recognition, background removal and transcription. There is no account and nothing is uploaded. Apart from the trial counts, the only use of the internet is the app's check for a new version. While you drag, Née reads only the names and types of the files being dragged; it reads a file's contents after you drop it."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Does it change my original files?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. Each result is a new file next to the original. If the name is taken, Née adds 2, 3 and so on, as Finder does. The one exception is Rename by date taken, which renames the originals and can be undone."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I undo a result?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Choose Undo in the menu-bar window, or open History and undo any recent job. Undo moves that job's results to the Trash. It never deletes them."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Does it need an Accessibility or Input Monitoring permission?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. The ring opens from mouse events and the drag itself, so neither permission is needed. Transcription asks for Speech Recognition permission the first time you use it."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What if I drag from Photos, Mail or Safari?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Those apps hand over a promise of a file, not a file on disk. Née waits for the file, works on it in a temporary folder and saves the result to your Downloads folder."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What if another app already uses Option-drag?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "In Settings you can pick Control or Shift as the key instead of Option. You can also open the ring without a drag, from the menu-bar item, the Dock icon or Finder's Services menu."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Can it convert Word or PowerPoint files to PDF?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Word, RTF and similar text documents become a PDF for simple layouts only; a complex layout may differ. PowerPoint and Excel files are not converted."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Does one license work on more than one Mac?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "One license key works on two of your own Macs. Paste the same key into Née on each one."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What happens when the trial ends?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "The trial is the complete app for seven days from the first time you open it, with no account. After that the ring still opens, but running an action asks for a license key, and History and Undo keep working. You get a key by email and on the page after you pay; choose Enter License Key in Née and paste it. It works offline and needs no second download."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I get help?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Email ben@purplelink.llc. If you lose your download link, the Find a purchase page emails it again to the address you paid with."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I get a refund?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Email ben@purplelink.llc within 14 days of purchase. See the terms."
-          }
-        }
-      ]
-    },
-    {
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "https://purplelink.llc/"
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
+          "@type": "SoftwareApplication",
           "name": "Née",
-          "item": "https://purplelink.llc/nee/"
+          "softwareVersion": "1.0.2",
+          "applicationCategory": "UtilitiesApplication",
+          "applicationSubCategory": "File converter",
+          "operatingSystem": "macOS 14+",
+          "url": "https://purplelink.llc/nee/",
+          "description": "Née is a Mac app that converts files from a ring of actions at the pointer. Hold Option while you drag files, drop them on an action, and the result is saved next to the original. It has 51 actions for images, PDFs, video, audio, documents, Markdown, fonts and archives, and everything runs on the Mac.",
+          "softwareRequirements": "macOS 14 or later.",
+          "downloadUrl": "https://purplelink.llc/.netlify/functions/nee-download?trial=1",
+          "featureList": [
+            "Opens a ring of actions at the pointer when you hold Option while dragging files, and saves the result next to the original",
+            "Converts images between JPEG, PNG, HEIC, AVIF, WebP, TIFF and GIF, shrinks them for email, removes the background and reads the text in them",
+            "Merges, splits, compresses and rotates PDFs, turns pages into images, makes scans searchable and writes the text to a Word document",
+            "Converts video to MP4 or MOV, makes it smaller, makes a GIF from it and extracts its sound track",
+            "Converts audio to M4A, MP3, WAV, FLAC or AIFF, and transcribes speech to text and subtitles on the Mac",
+            "Converts documents and Markdown, converts web fonts, and extracts or makes ZIP, 7Z and tar.gz archives",
+            "Lists every result and undoes a job by moving its results to the Trash",
+            "Runs on the Mac with Apple frameworks and uploads nothing"
+          ],
+          "offers": {
+            "@type": "Offer",
+            "price": "14.99",
+            "priceCurrency": "USD",
+            "url": "https://purplelink.llc/nee/",
+            "category": "One-time purchase, free 7-day trial",
+            "seller": {
+              "@type": "Organization",
+              "@id": "https://purplelink.llc/#organization",
+              "name": "Purplelink LLC",
+              "url": "https://purplelink.llc/"
+            },
+            "hasMerchantReturnPolicy": {
+              "@type": "MerchantReturnPolicy",
+              "applicableCountry": "US",
+              "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+              "merchantReturnDays": 14,
+              "returnFees": "https://schema.org/FreeReturn",
+              "refundType": "https://schema.org/FullRefund"
+            }
+          },
+          "publisher": {
+            "@type": "Organization",
+            "@id": "https://purplelink.llc/#organization",
+            "name": "Purplelink LLC",
+            "url": "https://purplelink.llc/"
+          },
+          "creator": {
+            "@type": "Person",
+            "@id": "https://purplelink.llc/about/#person",
+            "name": "Benjamin M. Ampel",
+            "url": "https://purplelink.llc/about/"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "How is Née different from Permute?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Both convert files on the Mac for $14.99 once. Permute 4 needs macOS 26 and an Apple silicon Mac. Née opens as a ring at the pointer while you drag files, and runs on macOS 14 or later on Apple silicon and Intel. If you are on an Intel Mac or an older macOS, Permute 3 or Née are the options. I make Née. A comparison of Permute 3, Smart Converter, HandBrake and the Finder is in the guide to Permute alternatives for Mac."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does it change my original files?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Each result is a new file next to the original. If the name is taken, Née adds 2, 3 and so on, as Finder does. The one exception is Rename by date taken, which renames the originals and can be undone."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What if I drag from Photos, Mail or Safari?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Those apps hand over a promise of a file, not a file on disk. Née waits for the file, works on it in a temporary folder and saves the result to your Downloads folder."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What if another app already uses Option-drag?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "In Settings you can pick Control or Shift as the key instead of Option. You can also open the ring without a drag, from the menu-bar item, the Dock icon or Finder's Services menu."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can it convert Word or PowerPoint files to PDF?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Word, RTF and similar text documents become a PDF for simple layouts only; a complex layout may differ. PowerPoint and Excel files are not converted."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does one license work on more than one Mac?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "One license key works on two of your own Macs. Paste the same key into Née on each one."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What happens when the trial ends?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The trial is the complete app for seven days from the first time you open it, with no account. After that the ring still opens, but running an action asks for a license key, and History and Undo keep working. You get a key by email and on the page after you pay; choose Enter License Key in Née and paste it. It works offline and needs no second download."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I get help?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Email ben@purplelink.llc. If you lose your download link, the Find a purchase page emails it again to the address you paid with."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I get a refund?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Email ben@purplelink.llc within 14 days of purchase. See the terms."
+              }
+            }
+          ]
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://purplelink.llc/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Née",
+              "item": "https://purplelink.llc/nee/"
+            }
+          ]
         }
       ]
     }
-  ]
-}
     </script>
     <script src="/buddy-chat/loader.js" defer></script>
 </head>
@@ -235,19 +216,20 @@
     <a class="back-link" href="/#show-nee">&larr; All apps</a>
 
     <div class="app-hero nee-hero">
-      <img class="app-hero-icon" src="/assets/nee-icon.webp" width="120" height="120" fetchpriority="high" alt="Née app icon">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
-          <span class="platform-tag platform-macos">macOS 14 &middot; Apple silicon and Intel</span>
+          <img class="nee-icon" src="/assets/nee-icon-128.webp" width="44" height="44" alt="">
+          <span class="nee-brand">Née</span>
+          <span class="platform-tag platform-macos">macOS 14+</span>
           <span class="product-status product-status-live" data-nee-live-only>Free 7-day trial &middot; <span id="price">$14.99</span> to keep</span>
         </div>
-        <h1 class="app-hero-name">Née</h1>
-        <p class="app-hero-tagline">Née converts files from a ring at the pointer. Hold Option while you drag files, drop them on an action, and the result is saved next to the original. There are 51 actions for images, PDFs, video, audio, documents, fonts and archives, and they all run on your Mac. Your JPEG, née HEIC.</p>
+        <h1 class="app-hero-name nee-headline">Convert a file while you drag it.</h1>
+        <p class="app-hero-tagline">Hold Option while you drag a file, and a ring of actions opens at the pointer. Drop the file on one, and the result is saved next to the original. Née has 51 actions for images, PDFs, video, audio, documents, fonts and archives. They all run on your Mac.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" data-nee-gated data-nee-href="/.netlify/functions/nee-download?trial=1" data-nee-live-text="Try it free for 7 days" href="/.netlify/functions/nee-download?trial=1">Try it free for 7 days</a>
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="nee" data-nee-gated data-nee-live-text="Buy Née, $14.99">Buy Née, $14.99</button>
         </div>
-        <p class="buy-assurance">Refunded if you email within 14 days of purchase.</p>
+        <p class="buy-assurance">One payment, updates included. Refunded if you email within 14 days of purchase.</p>
         <!-- send-to-mac:start -->
         <form class="send-to-mac" data-send-to-mac data-product="nee" hidden novalidate aria-labelledby="s2m-head">
           <p class="send-to-mac-head" id="s2m-head">On Windows or a phone? Née runs on a Mac, so I can email you the download link to open there.</p>
@@ -263,8 +245,6 @@
           <p class="trial-remind-note"><a href="/.netlify/functions/nee-download?trial=1" data-s2m-anyway>Download the disk image here anyway</a> · <a href="/privacy/#send-to-mac">Privacy</a></p>
         </form>
         <!-- send-to-mac:end -->
-        <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=nee#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
-        <!-- pairs-well:start --><p class="buy-bundle">Pairs well with the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=nee-desk" data-track="home_cta" data-track-meta="pairs-nee-desk">Mac desk set</a>: Panely, Summonly and Keyfeel, 30% off all three.</p><!-- pairs-well:end -->
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <form class="trial-remind" data-reminder-signup data-reminder-api="/.netlify/functions/nee-reminder" data-reminder-link="nee-download" hidden novalidate>
           <p class="trial-remind-head" id="nee-remind-head-1">Your download has started. Want setup tips by email, and one reminder before the trial ends?</p>
@@ -278,43 +258,72 @@
         </form>
         <details class="hero-fine">
           <summary>Trial, license, refunds and requirements</summary>
-          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $14.99 payment, with every update included. You get a license key by email and on the page after you pay. Paste it into the same app and it stays valid, with no second download. One key works on two of your Macs. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). <span data-nee-facts>Version 1.0.2, released December 25, 2026. 5 MB disk image.</span> Needs macOS 14 or later.</p>
+          <p class="waitlist-fine-print">The trial is the complete app for seven days from the first time you open it, with no account and nothing to enter. Buying is a single $14.99 payment, with every update included. You get a license key by email and on the page after you pay. Paste it into the same app and it stays valid, with no second download. One key works on two of your Macs. Not useful? Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase (<a href="/terms/">terms</a>). <span data-nee-facts>Version 1.0.2, released December 25, 2026. 5 MB disk image.</span> Needs macOS 14 or later, on Apple silicon or Intel.</p>
           <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=nee-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
         </details>
       </div>
-      <figure class="app-hero-window nee-hero-window">
-        <div class="yt-embed nee-hero-video" data-motion="youtube" data-youtube-id="yEqHg0FFMFk" data-youtube-title="Née for Mac: drag a file, hold Option, drop it on a slice">
-          <img class="yt-poster" src="/assets/video/nee-spot-poster.webp" alt="A frame from the Née video: the ring for a PDF, with the Split slice highlighted and the word PDFs." width="1920" height="1080" fetchpriority="high" decoding="async">
-          <a class="yt-play" href="https://www.youtube.com/watch?v=yEqHg0FFMFk" rel="noopener">Play the video on YouTube</a>
+      <figure class="app-hero-window nee-hero-shot">
+        <div class="frame-soft hero-media" data-motion="video">
+          <img src="/nee/media/nee-hero-poster.webp" alt="An illustration of a photo being dragged from a folder onto the JPEG slice of a ring of eight actions" width="1280" height="720" fetchpriority="high" decoding="async">
+          <video muted loop playsinline preload="none" poster="/nee/media/nee-hero-poster.webp" aria-hidden="true" tabindex="-1" disablepictureinpicture>
+            <source data-src="/nee/media/nee-hero.webm" type="video/webm">
+            <source data-src="/nee/media/nee-hero.mp4" type="video/mp4">
+          </video>
+          <button type="button" class="motion-toggle" data-motion-toggle hidden>Pause video</button>
         </div>
-        <figcaption>A 26-second look at the ring for photos, PDFs, video and more. It plays muted; the tour below has captions.</figcaption>
+        <figcaption>The ring is the app's own. The folder and the files are drawn.</figcaption>
       </figure>
     </div>
 
-    <section class="features-section" aria-labelledby="how-h">
-      <div class="features-header">
-        <h2 id="how-h">How it works</h2>
-      </div>
-      <div class="features-grid" data-motion="stagger">
-        <div class="feature-item">
-          <h3>Drag, and hold Option</h3>
-          <p>Start dragging one file or several in Finder. Hold Option. A ring of the actions that fit those files opens at the pointer. If Option is already taken in an app, Settings lets you use Control or Shift instead.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Drop on a slice</h3>
-          <p>Each slice is one action, such as JPEG, Compress or Transcribe. The result is a new file next to the original, and the original is not changed.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Undo if you want to</h3>
-          <p>The menu-bar window lists every result. Undo moves a job's results to the Trash, so a wrong choice costs nothing.</p>
-        </div>
-      </div>
-      <p class="nee-note">You can also drop files on the menu-bar item or the Dock icon, or choose files in Finder and use the Services menu. Each opens the same ring without a drag.</p>
+    <section class="nee-uses-section" id="ways" aria-labelledby="ways-h">
+      <h2 id="ways-h">The ring changes with the file</h2>
+      <ol class="nee-uses">
+        <li class="nee-use">
+          <div class="nee-use-text">
+            <h3>Photos and images</h3>
+            <p>Turn HEIC photos into JPEG, make a smaller copy for email, remove the background, or strip the camera data and location.</p>
+          </div>
+          <figure class="nee-use-shot">
+            <div class="frame-soft"><img src="/nee/img/use-photos.webp" alt="The ring for a photo, with the No background slice highlighted beside JPEG, PNG, PDF, Shrink, WebP, Text and Strip metadata" width="1200" height="750" loading="lazy" decoding="async"></div>
+            <figcaption>The app's own ring for a photo.</figcaption>
+          </figure>
+        </li>
+        <li class="nee-use">
+          <div class="nee-use-text">
+            <h3>PDFs</h3>
+            <p>Merge several into one, split one into pages, or compress a large one. Searchable adds hidden text to a scan, and then you can search it and copy from it.</p>
+          </div>
+          <figure class="nee-use-shot">
+            <div class="frame-soft"><img src="/nee/img/use-pdfs.webp" alt="The ring for a PDF, with the Searchable slice highlighted beside Merge, Compress, Split, Images, Word, Text and Rotate" width="1200" height="750" loading="lazy" decoding="async"></div>
+            <figcaption>The app's own ring for a PDF.</figcaption>
+          </figure>
+        </li>
+        <li class="nee-use">
+          <div class="nee-use-text">
+            <h3>Video and recordings</h3>
+            <p>Make a smaller MP4 or a GIF, or save only the sound. Transcribe writes what is said as a text file and as subtitles.</p>
+          </div>
+          <figure class="nee-use-shot">
+            <div class="frame-soft"><img src="/nee/img/use-video.webp" alt="The ring for a video, with the Transcribe slice highlighted beside MP4, Shrink, GIF, Audio, MOV, Rename and ZIP" width="1200" height="750" loading="lazy" decoding="async"></div>
+            <figcaption>The app's own ring for a video.</figcaption>
+          </figure>
+        </li>
+        <li class="nee-use">
+          <div class="nee-use-text">
+            <h3>Every result can be undone</h3>
+            <p>A result is a new file, and the original stays as it was. The menu-bar window lists recent results, and Undo moves a result to the Trash. Rename by date is the one action that renames your originals, and Undo puts the old names back.</p>
+          </div>
+          <figure class="nee-use-shot nee-use-shot--tall">
+            <div class="frame-soft"><img src="/nee/img/menu-bar.webp" alt="The Née menu-bar window: a drop area, and recent results named JPEG, Compress, GIF and Shrink with their sizes and Undo buttons" width="680" height="812" loading="lazy" decoding="async"></div>
+            <figcaption>The app's own window with sample files.</figcaption>
+          </figure>
+        </li>
+      </ol>
+      <p class="nee-also">You can also drop files on the menu-bar item or the Dock icon, or select files in Finder and use the Services menu. Each opens the same ring.</p>
     </section>
 
     <section class="screenshots-section tour-section" aria-labelledby="tour-h">
-      <p class="eyebrow">Watch it work</p>
-      <h2 id="tour-h">A 24-second tour with no sound</h2>
+      <h2 id="tour-h">See it work in 24 seconds</h2>
       <p class="section-intro" id="nee-video-desc">The video is silent and has its own captions. It shows the ring opening over a photo, a file dropped on the JPEG slice, the PDF ring, the video ring, and the menu-bar window with its list of results and Undo. It is made from the app's own screenshots.</p>
       <div class="nee-video">
         <video controls preload="none" playsinline poster="/assets/video/nee-poster.webp" width="1920" height="1080" aria-describedby="nee-video-desc">
@@ -324,59 +333,21 @@
       </div>
     </section>
 
-    <section class="specs-section" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <table class="compare-table specs-table" data-motion="rows">
+    <section class="specs-section" id="compare" aria-labelledby="compare-h">
+      <h2 id="compare-h">How it compares</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="File converters for Mac compared">
+      <table class="compare-table nee-compare">
+        <thead><tr><th scope="col">App</th><th scope="col">Price</th><th scope="col">Converts</th><th scope="col">How you use it</th><th scope="col">Oldest macOS</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Images</th><td>Writes JPEG, PNG, HEIC, AVIF, WebP, TIFF or GIF copies. Makes a copy at half size or 1920 px, or a smaller JPEG for email (2048 px at most, location removed). Removes the background, reads the text in an image into a .txt file, strips camera data and location, builds an .icns file, an Xcode icon set and web favicons from one image, puts images into one PDF, and renames photos by the date taken, such as 2026-11-02 14.05.33.jpg.</td></tr>
-          <tr><th scope="row">PDFs</th><td>Merges PDFs and images into one file, splits a PDF into one file per page, compresses it, rotates it, writes each page as a 200 dpi PNG, makes a scan searchable by adding hidden text, writes the text to a .txt file, and writes the text, bold and italic to a Word document.</td></tr>
-          <tr><th scope="row">Video</th><td>Writes an MP4 or MOV copy, a smaller MP4 (HEVC, 1080p at most), an animated GIF of the first 10 seconds, or the sound track as M4A.</td></tr>
-          <tr><th scope="row">Audio</th><td>Writes an M4A, MP3, WAV, FLAC or AIFF copy.</td></tr>
-          <tr><th scope="row">Transcription</th><td>Writes what is said in a recording as a .txt file and as .srt subtitles, recognized on your Mac with Apple's speech recognition. It asks for Speech Recognition permission the first time.</td></tr>
-          <tr><th scope="row">Documents</th><td>Converts Word, RTF, ODT, HTML and text files to DOCX, RTF, ODT, HTML, TXT or PDF. PDF output is for simple layouts.</td></tr>
-          <tr><th scope="row">Markdown</th><td>Writes a Markdown file as HTML, PDF or a Word document, with headings, lists, quotes, code, links and tables.</td></tr>
-          <tr><th scope="row">Fonts</th><td>Writes a WOFF web font, unpacks a WOFF font to TTF or OTF, and writes a one-page PDF specimen at sizes from 12 to 72 points. Check that a font's license allows web use before you convert it.</td></tr>
-          <tr><th scope="row">Archives</th><td>Unpacks an archive into a new folder next to it, and packs what you drop into one ZIP, 7Z or tar.gz file.</td></tr>
+          <tr><th scope="row">Née</th><td>$14.99 once, after a 7-day trial.</td><td>Images, PDFs, video, audio, documents, fonts and archives.</td><td>Hold Option while you drag, and drop on an action.</td><td>macOS 14.</td></tr>
+          <tr><th scope="row">Permute 3</th><td>$14.99.</td><td>Video, audio and images.</td><td>Drop files on its window and pick a format.</td><td>macOS 11.</td></tr>
+          <tr><th scope="row">HandBrake</th><td>Free and open source.</td><td>Video.</td><td>Its own window, with presets and detailed settings.</td><td>macOS 10.13.</td></tr>
+          <tr><th scope="row">Smart Converter</th><td>Free. Pro 3 is $14.99.</td><td>Video and audio.</td><td>Drop a file and choose a preset.</td><td>macOS 10.13, from its site.</td></tr>
+          <tr><th scope="row">The Finder</th><td>Free, part of macOS.</td><td>Images, one PDF from several files, and background removal.</td><td>Select files and use Quick Actions.</td><td>Comes with the Mac.</td></tr>
         </tbody>
       </table>
-    </section>
-
-    <section class="screenshots-section" aria-labelledby="shots-h">
-      <h2 id="shots-h">The ring and the windows</h2>
-      <p class="section-intro">Captures of the app. The ring changes with what you drag: a photo, a PDF and a video each get their own slices.</p>
-      <div class="nee-shots">
-        <figure class="nee-shot">
-          <img src="/nee/img/ring-pdf.webp" alt="The Née ring for a PDF: slices labeled Merge, Compress, Split, Images, Searchable, Word, Text and Rotate, with Compress highlighted in purple and a line under it describing what Compress does." width="544" height="544" loading="lazy" decoding="async">
-          <figcaption>The ring for a PDF.</figcaption>
-        </figure>
-        <figure class="nee-shot">
-          <img src="/nee/img/ring-video.webp" alt="The Née ring for a video: slices labeled MP4, Shrink, GIF, Audio, MOV, Transcribe, Rename and ZIP, with GIF highlighted in purple and a line under it reading Writes the first 10 seconds as an animated GIF." width="544" height="544" loading="lazy" decoding="async">
-          <figcaption>The ring for a video.</figcaption>
-        </figure>
-        <figure class="nee-shot">
-          <img src="/nee/img/menu-bar.webp" alt="Née&#x27;s menu-bar window: a dashed drop area reading Drop files here, or hold Option while dragging them anywhere, and a Recent list with three finished jobs, each with Undo and a magnifier button, and a fourth line explaining that a shrunk copy was not kept because it was not smaller." width="680" height="812" loading="lazy" decoding="async">
-          <figcaption>The menu-bar window: a drop area, and recent results with Undo.</figcaption>
-        </figure>
-        <figure class="nee-shot">
-          <img src="/nee/img/settings.webp" alt="Née&#x27;s Settings: switches for opening the ring while dragging files and for showing Née in the Dock, a Hold this key while dragging menu set to Option, a Save results menu set to Next to the original, and a License section reading Trial: 6 days left, with Enter license key and Buy Née buttons." width="1040" height="956" loading="lazy" decoding="async">
-          <figcaption>Settings: the trigger key, where results go, and the license.</figcaption>
-        </figure>
       </div>
-    </section>
-
-    <section class="specs-section" aria-labelledby="not-h">
-      <h2 id="not-h">What it will not do</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">Keep a PDF's layout in Word</th><td>PDF to Word writes the text, bold and italic. The page layout is not kept.</td></tr>
-          <tr><th scope="row">Convert PowerPoint or Excel</th><td>It handles text documents, not slides or spreadsheets. Word to PDF is for simple layouts, and a complex layout may differ.</td></tr>
-          <tr><th scope="row">Cut out every background cleanly</th><td>Background removal is poor on some images. The result is a new file, so the original is safe, and you can undo it.</td></tr>
-          <tr><th scope="row">Run every action on every Mac</th><td>AVIF writing, HEVC encoding and speech recognition depend on what the Mac supports. When an action cannot run, Née says why.</td></tr>
-          <tr><th scope="row">Change your originals</th><td>Results are new files next to the original. Renaming photos by date is the one action that renames the originals, and Undo renames them back.</td></tr>
-          <tr><th scope="row">Send your files anywhere</th><td>There is no cloud converter and there are no accounts. Nothing you drop on Née is uploaded.</td></tr>
-          <tr><th scope="row">Run on Windows, iPhone or iPad</th><td>It is a Mac app and needs macOS 14 or later.</td></tr>
-        </tbody>
-      </table>
+      <p class="nee-note"><strong>Use the Finder</strong> for a few images. <strong>Pick HandBrake</strong> for free video work with detailed settings. <strong>Pick Permute</strong> if you mostly convert video and audio in a window. <strong>Pick Née</strong> if you want one place for PDFs, documents and media without opening an app first. Facts were checked on December 8, 2026. The sources are in the <a href="/guides/permute-alternative-mac/">guide to Permute alternatives</a>.</p>
     </section>
 
     <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
@@ -399,63 +370,16 @@
       </div>
     </section>
 
-    <section class="features-section" aria-labelledby="price-h">
-      <div class="features-header">
-        <h2 id="price-h">Price and trial</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Seven days free</h3>
-          <p>The trial is the complete app, counted from the first time you open it. No account and nothing to enter.</p>
-        </div>
-        <div class="feature-item">
-          <h3>$14.99, once</h3>
-          <p>One payment in US dollars, through Stripe. After the trial, running an action asks for a license key, which arrives in the receipt email and on the page after you pay. The ring, History and Undo keep working. Every update is included.</p>
-        </div>
-        <div class="feature-item">
-          <h3>One key, two Macs</h3>
-          <p>The key unlocks Née on up to two of your own Macs, works offline and needs no second download. Refunds within 14 days: email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="specs-section" aria-labelledby="req-h">
-      <h2 id="req-h">System requirements</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">macOS</th><td>14 or later.</td></tr>
-          <tr><th scope="row">Mac</th><td>Apple silicon or Intel.</td></tr>
-          <tr><th scope="row">Internet</th><td>Not needed to convert. Used for the update check and the <a href="/privacy/#app-trial-counts">trial counts</a>.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
     <section class="faq-section" id="faq" aria-labelledby="faq-heading">
       <h2 id="faq-heading">Frequently asked questions</h2>
       <div class="faq-list" data-motion="stagger">
-        <details class="faq-item">
-          <summary>What does Née need to run?</summary>
-          <div class="faq-body">macOS 14 or later, on a Mac with Apple silicon or an Intel processor. Every action uses what macOS provides, so a few depend on the Mac: AVIF and HEVC encoding need a Mac that supports them, and transcription needs a language your Mac can recognize without the internet. Née says so when an action cannot run.</div>
-        </details>
         <details class="faq-item">
           <summary>How is Née different from Permute?</summary>
           <div class="faq-body">Both convert files on the Mac for $14.99 once. Permute 4 needs macOS 26 and an Apple silicon Mac. Née opens as a ring at the pointer while you drag files, and runs on macOS 14 or later on Apple silicon and Intel. If you are on an Intel Mac or an older macOS, Permute 3 or Née are the options. I make Née. A comparison of Permute 3, Smart Converter, HandBrake and the Finder is in the <a href="/guides/permute-alternative-mac/">guide to Permute alternatives for Mac</a>.</div>
         </details>
         <details class="faq-item">
-          <summary>Do my files leave my Mac?</summary>
-          <div class="faq-body">No. Every action runs on your Mac with Apple's own frameworks, including text recognition, background removal and transcription. There is no account and nothing is uploaded. Apart from the <a href="/privacy/#app-trial-counts">trial counts</a>, the only use of the internet is the app's check for a new version. While you drag, Née reads only the names and types of the files being dragged; it reads a file's contents after you drop it.</div>
-        </details>
-        <details class="faq-item">
           <summary>Does it change my original files?</summary>
           <div class="faq-body">No. Each result is a new file next to the original. If the name is taken, Née adds 2, 3 and so on, as Finder does. The one exception is Rename by date taken, which renames the originals and can be undone.</div>
-        </details>
-        <details class="faq-item">
-          <summary>How do I undo a result?</summary>
-          <div class="faq-body">Choose Undo in the menu-bar window, or open History and undo any recent job. Undo moves that job's results to the Trash. It never deletes them.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does it need an Accessibility or Input Monitoring permission?</summary>
-          <div class="faq-body">No. The ring opens from mouse events and the drag itself, so neither permission is needed. Transcription asks for Speech Recognition permission the first time you use it.</div>
         </details>
         <details class="faq-item">
           <summary>What if I drag from Photos, Mail or Safari?</summary>
@@ -486,6 +410,40 @@
           <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase. See the <a href="/terms/">terms</a>.</div>
         </details>
       </div>
+    </section>
+
+    <section class="specs-section" aria-labelledby="does-h">
+      <h2 id="does-h">Every detail</h2>
+      <details class="nee-reference">
+        <summary>What it does</summary>
+      <table class="compare-table specs-table" data-motion="rows">
+        <tbody>
+          <tr><th scope="row">Images</th><td>Writes JPEG, PNG, HEIC, AVIF, WebP, TIFF or GIF copies. Makes a copy at half size or 1920 px, or a smaller JPEG for email (2048 px at most, location removed). Removes the background, reads the text in an image into a .txt file, strips camera data and location, builds an .icns file, an Xcode icon set and web favicons from one image, puts images into one PDF, and renames photos by the date taken, such as 2026-11-02 14.05.33.jpg.</td></tr>
+          <tr><th scope="row">PDFs</th><td>Merges PDFs and images into one file, splits a PDF into one file per page, compresses it, rotates it, writes each page as a 200 dpi PNG, makes a scan searchable by adding hidden text, writes the text to a .txt file, and writes the text, bold and italic to a Word document.</td></tr>
+          <tr><th scope="row">Video</th><td>Writes an MP4 or MOV copy, a smaller MP4 (HEVC, 1080p at most), an animated GIF of the first 10 seconds, or the sound track as M4A.</td></tr>
+          <tr><th scope="row">Audio</th><td>Writes an M4A, MP3, WAV, FLAC or AIFF copy.</td></tr>
+          <tr><th scope="row">Transcription</th><td>Writes what is said in a recording as a .txt file and as .srt subtitles, recognized on your Mac with Apple's speech recognition. It asks for Speech Recognition permission the first time.</td></tr>
+          <tr><th scope="row">Documents</th><td>Converts Word, RTF, ODT, HTML and text files to DOCX, RTF, ODT, HTML, TXT or PDF. PDF output is for simple layouts.</td></tr>
+          <tr><th scope="row">Markdown</th><td>Writes a Markdown file as HTML, PDF or a Word document, with headings, lists, quotes, code, links and tables.</td></tr>
+          <tr><th scope="row">Fonts</th><td>Writes a WOFF web font, unpacks a WOFF font to TTF or OTF, and writes a one-page PDF specimen at sizes from 12 to 72 points. Check that a font's license allows web use before you convert it.</td></tr>
+          <tr><th scope="row">Archives</th><td>Unpacks an archive into a new folder next to it, and packs what you drop into one ZIP, 7Z or tar.gz file.</td></tr>
+        </tbody>
+      </table>
+      </details>
+      <details class="nee-reference">
+        <summary>What it will not do</summary>
+      <table class="compare-table specs-table" data-motion="rows">
+        <tbody>
+          <tr><th scope="row">Keep a PDF's layout in Word</th><td>PDF to Word writes the text, bold and italic. The page layout is not kept.</td></tr>
+          <tr><th scope="row">Convert PowerPoint or Excel</th><td>It handles text documents, not slides or spreadsheets. Word to PDF is for simple layouts, and a complex layout may differ.</td></tr>
+          <tr><th scope="row">Cut out every background cleanly</th><td>Background removal is poor on some images. The result is a new file, so the original is safe, and you can undo it.</td></tr>
+          <tr><th scope="row">Run every action on every Mac</th><td>AVIF writing, HEVC encoding and speech recognition depend on what the Mac supports. When an action cannot run, Née says why.</td></tr>
+          <tr><th scope="row">Change your originals</th><td>Results are new files next to the original. Renaming photos by date is the one action that renames the originals, and Undo renames them back.</td></tr>
+          <tr><th scope="row">Send your files anywhere</th><td>There is no cloud converter and there are no accounts. Nothing you drop on Née is uploaded.</td></tr>
+          <tr><th scope="row">Run on Windows, iPhone or iPad</th><td>It is a Mac app and needs macOS 14 or later.</td></tr>
+        </tbody>
+      </table>
+      </details>
     </section>
 
     <!-- support-box:start -->
@@ -526,9 +484,16 @@
       </ul>
     </section>
 
+    <section class="specs-section nee-bundle" aria-labelledby="bundle-h">
+      <h2 id="bundle-h">Buying more than one app?</h2>
+      <!-- bundle-lines:here -->
+      <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=nee#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
+      <!-- pairs-well:start --><p class="buy-bundle">Pairs well with the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=nee-desk" data-track="home_cta" data-track-meta="pairs-nee-desk">Mac desk set</a>: Panely, Summonly and Keyfeel, 30% off all three.</p><!-- pairs-well:end -->
+    </section>
+
     <section class="closing-cta" data-motion="reveal" aria-labelledby="closing-cta-heading">
-      <h2 id="closing-cta-heading">Try it on a folder of files you already have.</h2>
-      <p>Seven days of the complete app, no account and nothing to enter. Then decide whether to keep it.</p>
+      <h2 id="closing-cta-heading">Try it on your own files.</h2>
+      <p>You get the complete app for seven days, with no account and nothing to enter.</p>
       <div class="closing-cta-actions">
         <a class="btn btn-primary" data-nee-gated data-nee-href="/.netlify/functions/nee-download?trial=1" data-nee-live-text="Try it free for 7 days" href="/.netlify/functions/nee-download?trial=1">Try it free for 7 days</a>
         <a class="btn btn-ghost" href="#buy" data-nee-live-only>Buy Née, $14.99</a>
