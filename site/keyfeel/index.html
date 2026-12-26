@@ -4,10 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Keyfeel - Keyboard and Mouse Click Sounds for Mac</title>
-    <meta name="description" content="A Mac menu-bar app that plays recorded keyboard-switch sounds as you type, plus mouse-click sounds, scroll ticks and trackpad haptics. Free for 7 days.">
+    <title>Keyboard Sounds for Mac, Recorded From Real Switches | Keyfeel</title>
+    <meta name="description" content="Hear a mechanical keyboard as you type on your Mac. 31 sounds, quiet on calls and in the apps you choose. Try five in your browser. Free for 7 days, then $9.99.">
     <link rel="canonical" href="https://purplelink.llc/keyfeel/">
-    <meta property="og:title" content="Keyfeel - Keyboard and Mouse Click Sounds for Mac">
+    <meta property="og:title" content="Keyfeel: keyboard sounds for Mac, recorded from real switches">
     <meta property="og:description" content="A Mac menu-bar app that plays recorded keyboard-switch sounds on every key press, plus click sounds, scroll ticks and optional trackpad haptics. It works offline and reads key codes, never the characters you type.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/keyfeel.png">
     <meta property="og:image:width" content="1200">
@@ -15,7 +15,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/keyfeel/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Keyfeel - Keyboard and Mouse Click Sounds for Mac">
+    <meta name="twitter:title" content="Keyfeel: keyboard sounds for Mac, recorded from real switches">
     <meta name="twitter:description" content="A Mac menu-bar app that plays recorded keyboard-switch sounds on every key press, plus click sounds, scroll ticks and optional trackpad haptics. It works offline and reads key codes, never the characters you type.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/keyfeel.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
@@ -27,13 +27,11 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
     <link rel="stylesheet" href="/vt.css">
-    <link rel="stylesheet" href="/product-flair.css">
     <link rel="stylesheet" href="/keyfeel/keyfeel.css">
     <script src="/site.js" defer></script>
     <script src="/support-box.js" defer></script>
     <script src="/trial-reminder.js" defer></script>
     <script src="/motion.js" defer></script>
-    <script src="/product-flair.js" defer></script>
     <script src="/keyfeel/launch.js" defer></script>
     <script src="/tools/mac-keyboard-tester/key-sounds.js" defer></script>
     <script src="/keyfeel/hear-it.js" defer></script>
@@ -91,53 +89,33 @@
           "mainEntity": [
             {
               "@type": "Question",
-              "name": "What does Keyfeel need to run?",
-              "acceptedAnswer": { "@type": "Answer", "text": "macOS 13 (Ventura) or later, on Apple silicon or Intel, and the macOS Input Monitoring permission. The last test I have recorded was version 1.5.3 on macOS 27.2 on October 16, 2026: key, mouse-click and scroll sounds played. The current version is 1.12.1." }
-            },
-            {
-              "@type": "Question",
               "name": "Does Keyfeel read what I type?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. It reads which key was pressed, as a key code, so it can choose a sound. It does not read the characters. It works offline and does not send your typing anywhere." }
+              "acceptedAnswer": { "@type": "Answer", "text": "No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. macOS does not send it key presses from password fields." }
             },
             {
               "@type": "Question",
-              "name": "Does it hear me type passwords?",
-              "acceptedAnswer": { "@type": "Answer", "text": "No. When a password field has focus, macOS stops delivering keystrokes to apps like Keyfeel, so it hears nothing there." }
+              "name": "Will people on a call hear my typing sounds?",
+              "acceptedAnswer": { "@type": "Answer", "text": "No, on the speakers. Keyfeel stops by itself while the microphone or a camera is in use, and the menu says why. Headphones keep playing because the microphone does not pick them up. You can also silence chosen apps and set quiet hours by day and time." }
             },
             {
               "@type": "Question",
-              "name": "Can I make it quiet in some apps, or on calls?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. You can silence Keyfeel in the apps you choose, set quiet hours by day and time, and it goes quiet by itself while the microphone or a camera is in use. An option also keeps it silent while another app plays sound." }
+              "name": "Is there a delay between pressing a key and hearing it?",
+              "acceptedAnswer": { "@type": "Answer", "text": "A small one. Settings, General shows how long Keyfeel took to hand your recent key presses to the audio system, and the delay your output device reports. Bluetooth headphones add their own delay, often 100 milliseconds or more, and an app cannot remove it." }
             },
             {
               "@type": "Question",
-              "name": "Does one license work on more than one Mac?",
-              "acceptedAnswer": { "@type": "Answer", "text": "One license key works on two of your Macs. Paste the same key into Keyfeel on each one." }
-            },
-            {
-              "@type": "Question",
-              "name": "Are updates included?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes, all of them. The price is a single payment, for life. Keyfeel checks for a new version and offers to install it in place." }
+              "name": "Can I use sound packs from other apps?",
+              "acceptedAnswer": { "@type": "Answer", "text": "Yes, Mechvibes keyboard packs in the original and the newer Mechvibes 3 (V2) format. Choose Import sound pack in the menu, then pick the pack's folder, its zip file or its config.json. Keyfeel keeps its own copy. It does not import mouse packs. The Mechvibes guide shows what carries over." }
             },
             {
               "@type": "Question",
               "name": "What happens when the trial ends?",
-              "acceptedAnswer": { "@type": "Answer", "text": "The trial is the complete app for seven days from first launch, with no account. To keep using Keyfeel after that, buy it. You get a license key by email and on the page after you pay. Choose Enter License Key in Keyfeel and paste it. It works offline and needs no second download." }
-            },
-            {
-              "@type": "Question",
-              "name": "How do I get help?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Email ben@purplelink.llc. If you lose your download link, the Find a purchase page emails it again to the address you paid with." }
+              "acceptedAnswer": { "@type": "Answer", "text": "Keyfeel stops playing sounds until you enter a license key. You get the key by email and on the page after you pay. Choose Enter License Key in the menu and paste it into the same app. It works offline and needs no second download." }
             },
             {
               "@type": "Question",
               "name": "Why pay when Mechvibes and Thock are free?",
-              "acceptedAnswer": { "@type": "Answer", "text": "You do not have to. Both are free and open source. Thock mutes itself during playback in Apple Music, Spotify and VLC, and its 1.24.0 release notes list mouse sounds and an option to mute while another app uses the microphone. Keyfeel costs $9.99 once after a 7-day trial. It has scroll ticks, optional trackpad haptics, silence in the apps you choose, quiet hours, and a pause while a camera is in use, and it imports Mechvibes keyboard packs. If you do not need those, try a free app first." }
-            },
-            {
-              "@type": "Question",
-              "name": "Does it work offline?",
-              "acceptedAnswer": { "@type": "Answer", "text": "Yes. Keyfeel runs in the menu bar and works offline, and pasting a license key works offline too. It reads which key was pressed, not the characters, and it does not send your typing anywhere." }
+              "acceptedAnswer": { "@type": "Answer", "text": "You may not need to. Both are free and open source, and both play key and click sounds. Keyfeel adds a sound for each app, quiet hours, a pause while a camera is in use, sounds for shortcuts, and trackpad haptics. If you do not need those, try a free app first." }
             }
           ]
         },
@@ -174,26 +152,23 @@
 
     <a class="back-link" href="/#show-keyfeel">&larr; All apps</a>
 
-    <div class="app-hero">
-      <img class="app-hero-icon" src="/assets/keyfeel-icon.webp" width="120" height="120" fetchpriority="high" alt="Keyfeel app icon">
+    <div class="app-hero kf-hero">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
-          <span class="platform-tag platform-macos">macOS</span>
+          <img class="app-hero-icon kf-icon" src="/assets/keyfeel-icon-128.webp" width="44" height="44" alt="">
+          <span class="kf-brand">Keyfeel</span>
+          <span class="platform-tag platform-macos">macOS 13 or later</span>
           <span class="product-status product-status-live" data-kf-live-only>Free 7-day trial &middot; <span id="price">$9.99</span> to keep</span>
         </div>
-        <h1 class="app-hero-name">Keyfeel</h1>
-        <p class="app-hero-tagline">Keyfeel plays real recorded keyboard-switch sounds when you press a key on your Mac, and adds mouse-click sounds, scroll ticks and optional trackpad haptics. It runs in the menu bar and works offline.</p>
+        <h1 class="app-hero-name kf-headline">Hear a mechanical keyboard as you type on your Mac.</h1>
+        <p class="app-hero-tagline">Keyfeel plays a recording of a real keyboard each time you press a key, in any app. It adds sounds for clicks, scrolling and shortcuts, and it goes quiet on calls. It lives in the menu bar and works offline.</p>
         <div class="app-hero-actions" id="buy">
           <a class="btn btn-primary" id="trial-download" data-kf-gated data-kf-href="/.netlify/functions/keyfeel-download?download=1" data-kf-live-text="Try it free for 7 days" href="/.netlify/functions/keyfeel-download?download=1">Try it free for 7 days</a>
           <button type="button" class="btn btn-ghost pr-checkout-btn" id="checkout-btn" data-product="keyfeel" data-kf-gated data-kf-live-text="Buy Keyfeel, $9.99">Buy Keyfeel, $9.99</button>
         </div>
-        <p class="buy-assurance">Checkout shows the price in your local currency, and you can switch back to US dollars. Refunded if you email within 14 days of purchase.</p>
+        <p class="buy-assurance">Refunded if you email within 14 days of purchase. Checkout can show the price in your local currency.</p>
         <!-- bundle-nudge:start --><p class="buy-bundle">Save when you buy both this and another Mac Suite app, or any three or more. <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=bundle-nudge&amp;utm_content=keyfeel#bundle">Choose the apps</a>.</p><!-- bundle-nudge:end -->
         <!-- pairs-well:start --><p class="buy-bundle">Pairs well with Panely and Summonly in the <a href="/products/?set=desk&amp;utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=pairs-well&amp;utm_content=keyfeel-desk" data-track="home_cta" data-track-meta="pairs-keyfeel-desk">Mac desk set</a>, 30% off all three.</p><!-- pairs-well:end -->
-        <p class="kf-hear">
-          <button type="button" class="btn btn-ghost" id="kf-hear">Hear it</button>
-          <span class="kf-hear-note" id="kf-hear-status" role="status">Plays three keystrokes from the Tactile set. <a href="/tools/mac-keyboard-tester/">Try the keyboard tester</a> or <a href="/tools/keyboard-sound-test/">hear four synthesized sounds in your browser</a>.</span>
-        </p>
         <p class="tool-status" id="checkout-status" aria-live="polite"></p>
         <form class="trial-remind" data-reminder-signup data-reminder-api="/.netlify/functions/keyfeel-reminder" data-reminder-link="keyfeel-download" hidden novalidate>
           <p class="trial-remind-head" id="kf-remind-head-1">Your download has started. Want setup tips by email, and one reminder before the trial ends?</p>
@@ -212,159 +187,156 @@
           <p class="waitlist-fine-print">Also in the <a href="/suite/?utm_source=purplelink&amp;utm_medium=product-page&amp;utm_campaign=suite-placement&amp;utm_content=keyfeel-buy">Mac Suite</a>: ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae for life, $99.99 once.</p>
         </details>
       </div>
-      <figure class="app-hero-window kf-hero-window">
-        <div class="frame-soft">
-          <img src="/keyfeel/img/hero.webp" alt="An illustration of a keyboard with one key lit and rings spreading out from it, a laptop behind it, and a mouse on the right with its own rings" width="1600" height="900" fetchpriority="high" decoding="async">
-        </div>
-        <figcaption>An illustration of the idea, not a screenshot of the app.</figcaption>
-      </figure>
+      <div class="app-hero-window kf-hero-window">
+        <section class="kf-try" id="kf-try" aria-labelledby="kf-try-h">
+          <h2 id="kf-try-h">Try it here, with your sound on</h2>
+          <fieldset class="kf-picks">
+            <legend>Five of the 31 sounds in the app</legend>
+            <label class="kf-pick"><input type="radio" name="kf-sound" value="tactile" checked><span><b>Tactile</b> Mechanical keyboard</span></label>
+            <label class="kf-pick"><input type="radio" name="kf-sound" value="brown"><span><b>Cherry MX Brown</b> One switch</span></label>
+            <label class="kf-pick"><input type="radio" name="kf-sound" value="modelm"><span><b>IBM Model M</b> Loud springs</span></label>
+            <label class="kf-pick"><input type="radio" name="kf-sound" value="dome"><span><b>Dome</b> Office keyboard</span></label>
+            <label class="kf-pick"><input type="radio" name="kf-sound" value="wood"><span><b>Soft wood</b> Taps on a table</span></label>
+          </fieldset>
+          <label class="kf-type-label" for="kf-type">Type to hear it</label>
+          <textarea id="kf-type" rows="2" maxlength="400" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="The quick brown fox..." aria-describedby="kf-hear-status"></textarea>
+          <div class="kf-try-row">
+            <button type="button" class="btn btn-ghost" id="kf-hear">Play a few keys</button>
+            <p class="kf-hear-note" id="kf-hear-status" role="status">What you type stays in this box. It is not sent or saved.</p>
+          </div>
+        </section>
+      </div>
     </div>
+
+    <section class="kf-section" id="sounds" aria-labelledby="how-h">
+      <h2 id="how-h">Choose what you hear, and when</h2>
+      <p class="kf-lede">The pictures show the running app.</p>
+      <ol class="kf-uses">
+        <li class="kf-use">
+          <div class="kf-use-text">
+            <h3>Pick from 31 sounds</h3>
+            <p>Seventeen are recordings, among them a tactile keyboard, a Cherry MX Brown switch, an IBM Model M and a set of calm sounds such as wood and glass. The app makes the other fourteen itself, including a typewriter with a bell on Return.</p>
+            <p>The play button beside each name lets you hear a sound before you switch to it. Most recorded keyboards have several takes, and each key has its own pitch and its own place from left to right. The <a href="/keyfeel/sound-credits/">sound credits page</a> names each source.</p>
+          </div>
+          <figure class="kf-shot">
+            <img src="/keyfeel/img/menu-sounds.webp" alt="The Keyfeel menu with its Sound list open. Tactile, Cherry MX Brown, Dome and IBM Model M are listed under Recorded, followed by the Fun, Calm and Synthesized groups, each sound with a play button." width="1000" height="1507" loading="lazy" decoding="async">
+            <figcaption>The menu and its list of sounds.</figcaption>
+          </figure>
+        </li>
+        <li class="kf-use">
+          <div class="kf-use-text">
+            <h3>Give each app its own sound, or none</h3>
+            <p>Notes can sound like a typewriter while Mail sounds like soft wood. FaceTime can stay silent. Keyfeel follows the app in front and returns to your usual sound everywhere else.</p>
+          </div>
+          <figure class="kf-shot">
+            <img src="/keyfeel/img/settings-apps.webp" alt="Keyfeel Settings, Apps. FaceTime and QuickTime Player are silenced, Notes uses the Typewriter sound and Mail uses Soft wood." width="1040" height="1050" loading="lazy" decoding="async">
+            <figcaption>Two silent apps and two with a sound of their own.</figcaption>
+          </figure>
+        </li>
+        <li class="kf-use">
+          <div class="kf-use-text">
+            <h3>It goes quiet when it should</h3>
+            <p>On the speakers, Keyfeel stops while a camera or the microphone is in use. The people on your call and your recordings do not hear it. You can add quiet hours, full-screen apps, and times when another app is playing sound (macOS 14.2 or later). The menu says why it is quiet.</p>
+          </div>
+          <figure class="kf-shot">
+            <img src="/keyfeel/img/settings-quiet.webp" alt="Keyfeel Settings, Quiet. Quiet hours run from 10 PM to 7 AM on weekdays, and Keyfeel stays quiet during video calls, calls and dictation, and full-screen apps." width="1040" height="1267" loading="lazy" decoding="async">
+            <figcaption>Quiet hours on weekdays, video calls, dictation and full-screen apps.</figcaption>
+          </figure>
+        </li>
+        <li class="kf-use">
+          <div class="kf-use-text">
+            <h3>Hear whether Copy worked</h3>
+            <p>Eleven shortcuts, such as copy, paste, undo and save, can each have a sound. If you copy with nothing selected, you hear a low thump in place of the usual sound.</p>
+          </div>
+          <figure class="kf-shot">
+            <img src="/keyfeel/img/settings-shortcuts.webp" alt="Keyfeel Settings, Shortcuts. Copy plays Glass, Cut plays Zip, Paste plays Marimba and Undo plays Glide down, each with its own volume and a play button." width="1040" height="1267" loading="lazy" decoding="async">
+            <figcaption>Each shortcut has its own sound and volume.</figcaption>
+          </figure>
+        </li>
+      </ol>
+    </section>
 
     <section class="screenshots-section tour-section" aria-labelledby="tour-h">
       <p class="eyebrow">Watch it work</p>
-      <h2 id="tour-h">Thirty seconds of real switch sounds</h2>
-      <p class="section-intro">The menu bar, the three recorded profiles, mouse clicks and scroll ticks, trackpad haptics, and silence in the apps you choose. Footage is the running app, and the sounds are the ones it ships with.</p>
+      <h2 id="tour-h">Thirty seconds in the app</h2>
+      <p class="section-intro">Recorded keyboards, mouse clicks, scroll ticks, haptics and a silenced app, filmed in the running app with its own sounds.</p>
       <div class="yt-embed" data-motion="youtube" data-youtube-id="IoJ5dRUA0xs" data-youtube-title="Keyfeel for Mac: real keyboard-switch sounds as you type">
         <img class="yt-poster" src="/assets/video/keyfeel-poster.webp" alt="" width="1920" height="1080" loading="lazy" decoding="async">
         <a class="yt-play" href="https://www.youtube.com/watch?v=IoJ5dRUA0xs" rel="noopener">Play the video on YouTube</a>
       </div>
     </section>
 
-    <section class="features-section" aria-labelledby="how-h">
-      <div class="features-header">
-        <h2 id="how-h">How it works</h2>
-      </div>
-      <div class="features-grid" data-motion="stagger">
-        <div class="feature-item">
-          <h3>It hears that a key was pressed</h3>
-          <p>Through the macOS Input Monitoring permission, Keyfeel is told when a key goes down and comes back up. It uses the key code, which says which key it was, and never the characters you typed.</p>
-        </div>
-        <div class="feature-item">
-          <h3>It plays a recording of a real switch</h3>
-          <p>Each press plays a recording from the sound profile you chose. Keyfeel picks a different recording each time, so a repeated key does not sound like one sample on a loop.</p>
-        </div>
-        <div class="feature-item">
-          <h3>It stays out of the way</h3>
-          <p>Keyfeel lives in the menu bar. You can silence it in the apps you choose, and it goes quiet by itself on the speakers while the microphone or a camera is in use.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="specs-section" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <table class="compare-table specs-table" data-motion="rows">
+    <section class="kf-section" aria-labelledby="does-h">
+      <h2 id="does-h">What else it does</h2>
+      <dl class="kf-facts">
+        <div><dt>Mouse clicks</dt><dd>Press and release each have a sound. A ripple can spread on screen from the point you click.</dd></div>
+        <div><dt>Scrolling</dt><dd>Ticks follow the speed of your scroll, in nine styles that include a brush, a pencil on paper and salt.</dd></div>
+        <div><dt>Trackpad haptics</dt><dd>You can feel scroll ticks and clicks. macOS allows this only while a finger is on the trackpad.</dd></div>
+        <div><dt>Headphones</dt><dd>Headphones and speakers each keep their own volume. An optional 3D setting for headphones places the keyboard in front of you.</dd></div>
+        <div><dt>Your own sounds</dt><dd>Import a Mechvibes keyboard pack or one short sound file. See <a href="/guides/mechvibes-sound-packs-on-mac/">how packs carry over</a>.</dd></div>
+        <div><dt>Shortcuts and Focus</dt><dd>Turn Keyfeel on, mute it for a while or change the sound from the Shortcuts app. A Focus filter can keep it silent.</dd></div>
+      </dl>
+      <details class="kf-reference">
+        <summary>Everything Keyfeel does</summary>
+        <table class="compare-table specs-table">
         <tbody>
           <tr><th scope="row">Sound profiles</th><td>Recorded Tactile, Cherry MX Brown and Dome profiles, a Fun set (cat, dog, duck, boing, bubble pop, water drops), a Calm set of soft sounds for all-day use (soft wood, glass and ceramic, marble, kalimba, chimes, clickers, bubble wrap), IBM Model M recordings (key presses only), and synthesized extras, among them a Typewriter sound with a bell on Return (made by the app, not a recording of a real typewriter) and the Deep Thock, Creamy and Blue Clack sounds (also made by the app, not recordings). Every sound in the menu has a play button that plays a few keys in it without switching to it, so you can hear it first. Every recording is licensed for use (CC0), with credits listed in the app and on the <a href="/keyfeel/sound-credits/">sound credits page</a>.</td></tr>
-          <tr><th scope="row">Your own sounds</th><td>Import a Mechvibes keyboard pack in the original or the newer Mechvibes 3 (V2) format (its folder, its zip or its config.json), including packs in .ogg. Each key keeps the sound the pack gave it, and since 1.12.0 a pack's key release sounds play when Sound on key release is on. Or choose one short sound file of your own.</td></tr>
-          <tr><th scope="row">Keys</th><td>Press and release sounds, with a different recording on each press. Each key has its own pitch, and the sound moves from left to right in stereo across the keyboard. On headphones you can turn on 3D sound (since 1.6.0): keys then sound as if they come from a keyboard in front of and below you, and clicks and scrolling follow the pointer. It uses Apple's spatial audio rendering, is off unless you turn it on, and speakers keep plain stereo. The space bar and Return have sounds of their own, and you can set the level of the space bar and modifier keys separately. Key positions are right on ANSI, ISO and JIS keyboards. Fast typing gets gently quieter so it does not wear on you. The menu bar icon can look pressed for an instant on each key, without showing which key.</td></tr>
+          <tr><th scope="row">Your own sounds</th><td>Import a Mechvibes keyboard pack in the original or the newer Mechvibes 3 (V2) format (its folder, its zip or its config.json), including packs in .ogg. Each key keeps the sound the pack gave it, and a pack's key release sounds play when Sound on key release is on. Or choose one short sound file of your own.</td></tr>
+          <tr><th scope="row">Keys</th><td>Press and release sounds, with a different recording on each press. Each key has its own pitch, and the sound moves from left to right in stereo across the keyboard. On headphones you can turn on 3D sound: keys then sound as if they come from a keyboard in front of and below you, and clicks and scrolling follow the pointer. It uses Apple's spatial audio rendering, is off unless you turn it on, and speakers keep plain stereo. The space bar and Return have sounds of their own, and you can set the level of the space bar and modifier keys separately. Key positions are right on ANSI, ISO and JIS keyboards. Fast typing gets gently quieter so it does not wear on you. The menu bar icon can look pressed for an instant on each key, without showing which key.</td></tr>
           <tr><th scope="row">Mouse</th><td>Press and release sounds for mouse clicks, and a ripple on screen where you click.</td></tr>
           <tr><th scope="row">Scrolling</th><td>Scroll ticks that follow how fast you scroll, in nine styles, including recorded brush, pencil on paper, salt and rice. When a hard flick keeps the page gliding, the ticks keep going and slow down with it. They can stop when the page reaches its end. That one option uses the optional Accessibility permission to read how far the page is scrolled.</td></tr>
-          <tr><th scope="row">Shortcuts</th><td>Each of eleven shortcuts, such as copy, paste, undo and save, can have its own sound. So can four trackpad gestures: Mission Control, Application windows, Show Desktop and switching desktops. Copy and cut play a different, softer sound if nothing was copied, so the sound tells you the command took. Switching desktops works as soon as it is on. The other three gestures use the optional Accessibility permission.</td></tr>
+          <tr><th scope="row">Shortcuts</th><td>Each of eleven shortcuts, such as copy, paste, undo and save, can have its own sound. So can four trackpad gestures: Mission Control, Application windows, Show Desktop and switching desktops. Copy and cut play a different, softer sound if nothing was copied, so the sound tells you whether the command took. Switching desktops works as soon as it is on. The other three gestures use the optional Accessibility permission.</td></tr>
           <tr><th scope="row">Trackpad</th><td>Optional haptic feedback on scroll and click. Keyfeel produces it only while a finger is on the trackpad.</td></tr>
           <tr><th scope="row">Quiet</th><td>Silence in the apps you choose, automatic silence on the speakers while the microphone or a camera is in use, and an option to stay silent in full-screen apps. Headphones, wired or Bluetooth, play by default, have their own switch and keep their own volume, which Keyfeel switches to when the output changes. You can also keep sounds off the built-in speakers and play them only on headphones or external audio. A separate setting keeps the sounds on the MacBook's own speakers and moves them to AirPods, or any device you tick, only when the Mac sends its sound there. Casting to a TV then leaves your clicks on the laptop, without the delay a cast adds. Quiet hours keep Keyfeel silent at the days and times you set, including overnight. One more option keeps it silent while another app plays sound (macOS 14.2 or later). When Keyfeel is quiet for one of these reasons, its menu says why.</td></tr>
           <tr><th scope="row">Per app</th><td>Pick a different sound for each app. Add the app you are in, choose its sound, and Keyfeel plays that sound whenever the app is in front and your usual one everywhere else. Imported packs can be chosen too.</td></tr>
           <tr><th scope="row">Favorites</th><td>Star the sounds you like. With two or more, Keyfeel can move to the next favorite each time it starts, every hour or every day, and never repeats the one that is playing. A button moves on at once.</td></tr>
           <tr><th scope="row">Control</th><td>Keyfeel runs from the menu bar, where you control it, including a volume slider. Settings has separate levels for keys, the space bar, modifier keys, mouse clicks and scrolling, and headphones and speakers keep their own volumes. Keyboard shortcuts turn it on and off and switch sounds, and you can record your own. A keyfeel:// link works from Shortcuts and scripts, and you can hide the menu bar icon. To import a pack from a link, choose Import sound pack from a link in the menu, or open a keyfeel://pack/ link. Keyfeel shows you the address and downloads nothing until you say so.</td></tr>
-          <tr><th scope="row">Automation</th><td>Since 1.7.0: Shortcuts actions named Turn Keyfeel On, Turn Keyfeel Off, Toggle Keyfeel, Mute Keyfeel for a While, Unmute Keyfeel, Set Keyfeel Volume and Set Keyfeel Sound. In System Settings, Focus, you can add a Keyfeel Focus filter that keeps Keyfeel silent while that Focus is on, such as one for meetings. The sounds come back when it ends. Launchers and scripts can open links such as keyfeel://mute?minutes=30 and keyfeel://volume?level=50.</td></tr>
+          <tr><th scope="row">Automation</th><td>Shortcuts actions named Turn Keyfeel On, Turn Keyfeel Off, Toggle Keyfeel, Mute Keyfeel for a While, Unmute Keyfeel, Set Keyfeel Volume and Set Keyfeel Sound. In System Settings, Focus, you can add a Keyfeel Focus filter that keeps Keyfeel silent while that Focus is on, such as one for meetings. The sounds come back when it ends. Launchers and scripts can open links such as keyfeel://mute?minutes=30 and keyfeel://volume?level=50.</td></tr>
           <tr><th scope="row">Delay</th><td>Settings, General shows how long Keyfeel took to hand your recent key presses to the audio system. It gives a median, a 95th percentile and the slowest, timed from the moment macOS stamped each key, next to the output delay the device reports. It is a measurement made on your own Mac while you type. It is not a recording of the sound reaching your ear, and Bluetooth output adds its own delay on top.</td></tr>
           <tr><th scope="row">Privacy tab</th><td>Settings, Privacy lists what Keyfeel looks at and what it does not. It shows live counts of the key presses, clicks and scrolls Keyfeel has been told about, which are counts only and reset when it quits. It shows the permissions, and on request lists the network connections Keyfeel has open at that moment, with the commands to check its signature yourself.</td></tr>
         </tbody>
       </table>
+      </details>
     </section>
 
-    <section class="flair-scene flair-scene--swap" id="how-it-feels" data-flair="steps" aria-labelledby="feel-h">
-      <div class="flair-track" data-flair-track>
-        <div class="flair-stage">
-          <div class="flair-head">
-            <h2 id="feel-h">How it feels</h2>
-            <p>Four parts of the app, drawn rather than photographed. These are illustrations, not screenshots of the app.</p>
-          </div>
-          <div class="flair-steps-wrap">
-            <ol class="flair-steps flair-steps--tour">
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Typing</h3>
-                  <p>Every key press plays a recording of a real switch, with its own pitch and a place in the stereo field. Releasing the key can make a sound too.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/keyfeel/img/keyboard-typing.webp" alt="An illustration of two hands typing on a laptop keyboard, with rings of sound rising from three of the keys" width="753" height="566" loading="lazy" decoding="async">
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Clicking</h3>
-                  <p>Mouse clicks have press and release sounds, and a ripple spreads on screen from the point you clicked. Scrolling ticks along at the speed you scroll.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/keyfeel/img/mouse-click.webp" alt="An illustration of a mouse and a pointer, with purple rings spreading from the point that was clicked" width="622" height="507" loading="lazy" decoding="async">
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Trackpad</h3>
-                  <p>Optional haptic feedback on scroll and click. Keyfeel produces it only while a finger is on the trackpad.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/keyfeel/img/trackpad-haptics.webp" alt="An illustration of a finger pressing a trackpad, with rings spreading from the fingertip" width="703" height="446" loading="lazy" decoding="async">
-                </figure>
-              </li>
-              <li data-step>
-                <div class="flair-step-text">
-                  <h3>Quiet when it should be</h3>
-                  <p>Choose apps where Keyfeel stays silent. It also goes quiet by itself on the speakers while the microphone or a camera is in use, so key sounds are not played into a call or a recording.</p>
-                </div>
-                <figure class="flair-step-shot">
-                  <img src="/keyfeel/img/silent-calls.webp" alt="An illustration of a speaker with a sound wave next to a microphone with a line through it" width="516" height="344" loading="lazy" decoding="async">
-                </figure>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
+    <section class="kf-section bg-purple-xlight" aria-labelledby="privacy-h">
+      <h2 id="privacy-h">What Keyfeel knows about your typing</h2>
+      <p class="kf-lede">Keyfeel reads the key code, not the character. A key code is the number of the key you pressed, and Keyfeel uses it to choose a sound. It does not record which keys you pressed or send them anywhere.</p>
+      <dl class="kf-facts kf-facts--after">
+        <div><dt>The Input Monitoring permission</dt><dd>macOS asks you to allow it the first time you open Keyfeel. Any app needs it to be told about key presses in other apps, and Keyfeel is silent without it. You can turn it off again in System Settings, Privacy &amp; Security.</dd></div>
+        <div><dt>Password fields</dt><dd>When a password field has focus, macOS stops sending key presses to apps like Keyfeel. It makes no sound there.</dd></div>
+        <div><dt>The optional Accessibility permission</dt><dd>Two features ask for it: stopping scroll sounds at the end of a page, and sounds for Mission Control, Application windows and Show Desktop. The rest works without it.</dd></div>
+        <div><dt>The internet</dt><dd>Keyfeel works offline and has no account. It goes online to check for a new version (with the app's name and version), to send the anonymous <a href="/privacy/#app-trial-counts">trial counts</a>, and to download a sound pack when you import one from a link.</dd></div>
+      </dl>
+      <p class="kf-note">Details are on the <a href="/privacy/">privacy page</a>.</p>
     </section>
 
-    <section class="features-section bg-purple-xlight" aria-labelledby="privacy-h">
-      <div class="features-header">
-        <h2 id="privacy-h">Privacy</h2>
-      </div>
-      <div class="features-grid">
-        <div class="feature-item">
-          <h3>Works offline</h3>
-          <p>Keyfeel makes its sounds and haptics on your Mac and needs no network connection. There are no accounts. Apart from its check for a new version, which carries the app's name and version and nothing you type, and the <a href="/privacy/#app-trial-counts">trial counts</a>, Keyfeel uses the network only if you choose to import a sound pack from a link, which downloads the file at the address you confirm.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Key codes, never characters</h3>
-          <p>To choose a sound, Keyfeel needs to know which key was pressed. It reads the key code, not the character the key produced. A key code is still a record of which keys you press, which is why macOS puts it behind a permission you grant.</p>
-        </div>
-        <div class="feature-item">
-          <h3>Password fields stay silent</h3>
-          <p>When a password field has focus, macOS stops delivering keystrokes to apps like Keyfeel. It hears nothing while you type a password.</p>
-        </div>
-      </div>
-      <p>Details are on the <a href="/privacy/">privacy page</a>.</p>
+    <section class="kf-section" aria-labelledby="not-h">
+      <h2 id="not-h">What it will not do</h2>
+      <dl class="kf-facts">
+        <div><dt>Change your keyboard</dt><dd>The sound comes from your Mac's speakers or headphones. The keys feel the same under your fingers.</dd></div>
+        <div><dt>Remap keys</dt><dd>Keyfeel listens. It does not change what a key types and does not block any key.</dd></div>
+        <div><dt>Remove Bluetooth delay</dt><dd>Bluetooth headphones add a delay of their own, often 100 milliseconds or more. Wired headphones and the Mac's speakers follow your keys more closely.</dd></div>
+        <div><dt>Run on other devices</dt><dd>It is a Mac app. There is no Windows, iPhone or iPad version.</dd></div>
+      </dl>
     </section>
 
-    <section class="specs-section" aria-labelledby="perm-h">
-      <h2 id="perm-h">The Input Monitoring permission</h2>
-      <p class="specs-more">The first time you open Keyfeel, macOS asks you to allow it under System Settings, Privacy &amp; Security, Input Monitoring. That is the permission an app needs to be told about key presses made in other apps. Without it Keyfeel cannot hear your keyboard and stays silent. You can switch it off again in the same place at any time. Two optional features ask for the Accessibility permission as well: stopping scroll sounds at the end of a page, which reads how far the page under the pointer is scrolled, and sounds for Mission Control, Application windows and Show Desktop, which listen for the Dock announcing them. They read nothing else, and Keyfeel works without them.</p>
+    <section class="kf-section" aria-labelledby="price-h">
+      <h2 id="price-h">Price and trial</h2>
+      <p class="kf-lede">The complete app is free for seven days from the first time you open it, with nothing to enter. After that it is $9.99 once, with every update included. One key works on two of your Macs, and it works offline. Keyfeel needs macOS 13 or later and runs on Apple silicon and Intel.</p>
     </section>
 
-    <section class="specs-section" aria-labelledby="not-h">
-      <h2 id="not-h">What it is not</h2>
-      <table class="compare-table specs-table" data-motion="rows">
-        <tbody>
-          <tr><th scope="row">A keylogger</th><td>It works from key codes, not the characters you type, and it does not send your typing anywhere.</td></tr>
-          <tr><th scope="row">A keyboard remapper</th><td>It listens. It does not change what a key types and does not block any key.</td></tr>
-          <tr><th scope="row">New hardware</th><td>Sounds play through your Mac's audio output. Haptic feedback is felt only on the trackpad, and only while a finger is on it. Nothing happens inside your keyboard or mouse.</td></tr>
-          <tr><th scope="row">Cross-platform</th><td>Mac only. There is no Windows, iPhone or iPad version.</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-        <section class="specs-section" id="compare" aria-labelledby="compare-h">
-      <p class="eyebrow">Comparison</p>
+    <section class="kf-section" id="compare" aria-labelledby="compare-h">
       <h2 id="compare-h">How it compares</h2>
-      <p class="specs-more">Free apps do the main job, and Klack is the simple paid one. Keyfeel adds sounds beyond key presses and rules for when to stay quiet.</p>
+      <p class="kf-lede">Two free apps do the main job, and Klack is a cheaper paid one.</p>
+      <ul class="kf-list">
+        <li><strong>Thock</strong> if you want a free Mac app for key and click sounds.</li>
+        <li><strong>Mechvibes</strong> if you want hundreds of free community packs, background sounds such as rain, or the same app on Windows and Linux.</li>
+        <li><strong>Klack</strong> if you want a simple app at a lower price and your Mac runs macOS 15.</li>
+        <li><strong>Keyfeel</strong> if you want a sound for each app, quiet hours, shortcut sounds and scroll ticks you can feel.</li>
+      </ul>
+      <details class="kf-reference">
+        <summary>Prices, macOS versions and features side by side</summary>
         <div class="u-scroll-x" role="region" tabindex="0" aria-label="Keyfeel compared with Klack, Thock and Mechvibes">
           <table class="compare-table u-table-wide">
             <caption class="visually-hidden">Keyfeel compared with Klack, Thock and Mechvibes</caption>
@@ -373,75 +345,43 @@
             </thead>
             <tbody>
               <tr><th scope="row">Price</th><td>$9.99 once, after a 7-day trial.</td><td>$4.99 on the Mac App Store.</td><td>Free, MIT license.</td><td>Free and open source.</td></tr>
-              <tr><th scope="row">Oldest macOS</th><td>macOS 13.</td><td>macOS 15.</td><td>macOS 13.5.</td><td>Runs on Windows, macOS and Linux. Minimum macOS not stated.</td></tr>
-              <tr><th scope="row">Beyond key presses</th><td>Mouse clicks, scroll ticks and optional trackpad haptics.</td><td>Mouse clicks, and scroll sounds with haptic ticks.</td><td>Keys and mouse clicks, per its 1.24.0 release notes. Scroll and haptics not stated.</td><td>Keys. Mouse sounds are in Mechvibes 3, formerly MechvibesDX, per our guide.</td></tr>
-              <tr><th scope="row">Quiet in some apps or on calls</th><td>Yes. Per-app silence, quiet hours, and silence while the microphone or a camera is in use.</td><td>Not stated.</td><td>Mutes during playback in Apple Music, Spotify or VLC. Its 1.24.0 release notes add an option to mute while another app uses the microphone (macOS 14 or later). Per-app rules not stated.</td><td>Not stated.</td></tr>
-              <tr><th scope="row">Sound packs</th><td>Imports Mechvibes keyboard packs in the original and Mechvibes 3 (V2) formats, with key release sounds since 1.12.0.</td><td>Not stated.</td><td>Custom packs, defined in JSON.</td><td>Community packs.</td></tr>
+              <tr><th scope="row">Oldest macOS</th><td>macOS 13.</td><td>macOS 15.</td><td>macOS 13.5.</td><td>Runs on Windows, macOS and Linux. Its page calls the Mac version experimental. Minimum macOS not stated.</td></tr>
+              <tr><th scope="row">Beyond key presses</th><td>Mouse clicks, scroll ticks and optional trackpad haptics.</td><td>Mouse clicks, and scroll sounds with haptic ticks, per our guide.</td><td>Keys and mouse clicks, per its 1.24.0 release notes. Scroll and haptics not stated.</td><td>Mouse clicks and scrolling, and background sounds such as rain. Haptics not stated.</td></tr>
+              <tr><th scope="row">Quiet in some apps or on calls</th><td>Yes. Per-app silence, quiet hours, and silence while the microphone or a camera is in use.</td><td>Its listing names "sleep automation triggers". Apps and calls not stated.</td><td>Mutes during playback in Apple Music, Spotify or VLC. Its 1.24.0 release notes add an option to mute while another app uses the microphone (macOS 14 or later). Per-app rules not stated.</td><td>Not stated.</td></tr>
+              <tr><th scope="row">Sound packs</th><td>Imports Mechvibes keyboard packs in the original and Mechvibes 3 (V2) formats.</td><td>Not stated.</td><td>Custom packs, defined in JSON.</td><td>Community packs.</td></tr>
             </tbody>
           </table>
-        </div>
-      <p class="specs-more">Klack price from its <a href="https://apps.apple.com/app/klack/id6446206067" rel="noopener">Mac App Store listing</a>, Thock from <a href="https://github.com/kamillobinski/thock" rel="noopener">its repository</a> and Mechvibes from <a href="https://mechvibes.com/" rel="noopener">mechvibes.com</a>, checked on October 13, 2026. I read Thock's 1.24.0 release notes and README again on December 1, 2026. The Klack macOS version and sounds, the per-app rows and the Mechvibes 3 note are from our guide, updated December 1, 2026. "Not stated" means the pages read did not say.</p>
-      <p class="specs-more"><strong>Pick Mechvibes or Thock</strong> if you want it free. <strong>Pick Klack</strong> if you want a simple app at a lower price, and a Mac that runs macOS 15. <strong>Pick Keyfeel</strong> if you want scroll ticks and trackpad haptics alongside key and click sounds, quiet rules by app and by hour, and Mechvibes packs, for one payment.</p>
+      </div>
+        <p class="kf-note">From Klack's <a href="https://apps.apple.com/us/app/klack/id6446206067?mt=12" rel="noopener">Mac App Store listing</a>, Thock's <a href="https://github.com/kamillobinski/thock" rel="noopener">repository</a> and 1.24.0 release notes, and Mechvibes' <a href="https://github.com/hainguyents13/mechvibes" rel="noopener">repository</a> and 3.5.13 release notes, checked on December 26, 2026. "Per our guide" points to <a href="/guides/mac-keyboard-sound-apps-compared/">Mac keyboard sound apps compared</a>. "Not stated" means the pages I read did not say.</p>
+      </details>
     </section>
 
-<section class="faq-section" id="faq" aria-labelledby="faq-heading">
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
       <h2 id="faq-heading">Frequently asked questions</h2>
       <div class="faq-list" data-motion="stagger">
         <details class="faq-item">
-          <summary>What does Keyfeel need to run?</summary>
-          <div class="faq-body">macOS 13 (Ventura) or later, on Apple silicon or Intel, and the macOS Input Monitoring permission. The last test I have recorded was version 1.5.3 on macOS 27.2 on October 16, 2026: key, mouse-click and scroll sounds played. The current version is 1.12.1.</div>
-        </details>
-        <details class="faq-item">
           <summary>Does Keyfeel read what I type?</summary>
-          <div class="faq-body">No. It reads which key was pressed, as a key code, so it can choose a sound. It does not read the characters. It works offline and does not send your typing anywhere.</div>
+          <div class="faq-body">No. Keyfeel is told which key was pressed, as a key code, and uses that to choose a sound. It does not work out the characters, keep a record or send your typing anywhere. macOS does not send it key presses from password fields.</div>
         </details>
         <details class="faq-item">
-          <summary>Does it hear me type passwords?</summary>
-          <div class="faq-body">No. When a password field has focus, macOS stops delivering keystrokes to apps like Keyfeel, so it hears nothing there.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Can I make it quiet in some apps, or on calls?</summary>
-          <div class="faq-body">Yes. You can silence Keyfeel in the apps you choose, set quiet hours by day and time (overnight works), and it goes quiet by itself while the microphone or a camera is in use. Options also keep it silent in full-screen apps and while another app plays sound (macOS 14.2 or later). When it is quiet for one of those reasons, the menu says why.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Why do the haptics need a finger on the trackpad?</summary>
-          <div class="faq-body">Keyfeel produces trackpad haptics only while a finger is on the trackpad, which is when you can feel them. They are optional.</div>
+          <summary>Will people on a call hear my typing sounds?</summary>
+          <div class="faq-body">No, on the speakers. Keyfeel stops by itself while the microphone or a camera is in use, and the menu says why. Headphones keep playing because the microphone does not pick them up. You can also silence chosen apps and set quiet hours by day and time.</div>
         </details>
         <details class="faq-item">
           <summary>Is there a delay between pressing a key and hearing it?</summary>
-          <div class="faq-body">A small one. Settings, General shows two things for your Mac. One is how long Keyfeel took to hand your recent key presses to the audio system, measured as you type. The other is the delay your output device reports. Bluetooth headphones add their own delay, often 100 milliseconds or more, which no app can remove. Settings tells you when the current output is Bluetooth.</div>
+          <div class="faq-body">A small one. Settings, General shows how long Keyfeel took to hand your recent key presses to the audio system, and the delay your output device reports. Bluetooth headphones add their own delay, often 100 milliseconds or more, and an app cannot remove it.</div>
         </details>
         <details class="faq-item">
           <summary>Can I use sound packs from other apps?</summary>
-          <div class="faq-body">Yes, keyboard packs in the original Mechvibes format and, from Keyfeel 1.10.0, in the newer Mechvibes 3 (V2) format. Choose Import a sound pack in the menu or in Settings, then pick the pack's folder, its zip file or its config.json. Keyfeel converts it once and keeps a copy of its own. Since 1.12.0 it also plays a pack's key release sounds when Sound on key release is on; import a pack again if you added it before that version. It refuses mouse packs. <a href="/guides/mechvibes-sound-packs-on-mac/">The Mechvibes guide</a> shows what carries over.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does one license work on more than one Mac?</summary>
-          <div class="faq-body">One license key works on two of your Macs. Paste the same key into Keyfeel on each one.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Are updates included?</summary>
-          <div class="faq-body">Yes, all of them. The price is a single payment, for life. Keyfeel checks for a new version and offers to install it in place.</div>
+          <div class="faq-body">Yes, Mechvibes keyboard packs in the original and the newer Mechvibes 3 (V2) format. Choose Import sound pack in the menu, then pick the pack's folder, its zip file or its config.json. Keyfeel keeps its own copy. It does not import mouse packs. <a href="/guides/mechvibes-sound-packs-on-mac/">The Mechvibes guide</a> shows what carries over.</div>
         </details>
         <details class="faq-item">
           <summary>What happens when the trial ends?</summary>
-          <div class="faq-body">The trial is the complete app for seven days from the first time you open it, with no account. To keep using Keyfeel after that, buy it. You get a license key by email and on the page after you pay. Choose Enter License Key in Keyfeel and paste it. It works offline and needs no second download.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Can I get a refund?</summary>
-          <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a> within 14 days of purchase. See the <a href="/terms/">terms</a>.</div>
-        </details>
-        <details class="faq-item">
-          <summary>How do I get help?</summary>
-          <div class="faq-body">Email <a href="mailto:ben@purplelink.llc">ben@purplelink.llc</a>. If you lose your download link, the <a href="/recover/">Find a purchase</a> page emails it again to the address you paid with.</div>
+          <div class="faq-body">Keyfeel stops playing sounds until you enter a license key. You get the key by email and on the page after you pay. Choose Enter License Key in the menu and paste it into the same app. It works offline and needs no second download.</div>
         </details>
         <details class="faq-item">
           <summary>Why pay when Mechvibes and Thock are free?</summary>
-          <div class="faq-body">You do not have to. Both are free and open source. Thock mutes itself during playback in Apple Music, Spotify and VLC, and its 1.24.0 release notes list mouse sounds and an option to mute while another app uses the microphone. Keyfeel costs $9.99 once after a 7-day trial. It has scroll ticks, optional trackpad haptics, silence in the apps you choose, quiet hours, and a pause while a camera is in use, and it imports Mechvibes keyboard packs. If you do not need those, try a free app first.</div>
-        </details>
-        <details class="faq-item">
-          <summary>Does it work offline?</summary>
-          <div class="faq-body">Yes. Keyfeel runs in the menu bar and works offline, and pasting a license key works offline too. It reads which key was pressed, not the characters, and it does not send your typing anywhere.</div>
+          <div class="faq-body">You may not need to. Both are free and open source, and both play key and click sounds. Keyfeel adds a sound for each app, quiet hours, a pause while a camera is in use, sounds for shortcuts, and trackpad haptics. If you do not need those, try a free app first.</div>
         </details>
       </div>
     </section>
