@@ -216,7 +216,7 @@ Do this only after the DMG and appcast are in `tapefolio-files` and both env var
 Done (2026-10-09, from the real icon `Tapefolio/assets/brand/icon-1024.png`):
 
 - `site/assets/tapefolio-icon.webp` (240x240) and `tapefolio-icon-128.webp`, made with Pillow (Lanczos, quality 92, alpha kept;
-  the 1024 PNG is a squircle with transparent corners and a baked shadow). Used for the hero (`.app-hero-icon`, 120x120), the
+  the 1024 PNG is a squircle with transparent corners and a baked shadow). Used for the hero (`.app-hero-icon.tf-icon`, 44x44, beside the name), the
   Suite icon row (72px) and Suite card (56px), and the site promo entry. The home dock tile is not done (below).
 - `site/assets/og/tapefolio.png` and a re-rendered `site/assets/og/mac-suite.png` (six apps), 1200x630. There is no script for
   these: `_gen.html?t=<key>` is a page that draws a card, and the cards are screenshots of it. I rendered both with headless
@@ -228,24 +228,25 @@ Done (2026-10-09, from the real icon `Tapefolio/assets/brand/icon-1024.png`):
 Screenshots and video (added after launch; sources in the `tapefolio-video` branch, storyboard `video/storyboards/tapefolio-promo.md`):
 
 - `site/assets/tapefolio-screens/`: six real captures of the running app, 1600 px wide webp (the settings capture is 1200 wide):
-  `review-main`, `review-decisions`, `review-preview`, `export-sheet`, `ocr-results`, `settings-models`. `review-main` is also the
-  hero picture (`.tf-hero-window`, loads eagerly; the rest are lazy). The captions say what each capture shows and nothing more.
+  `review-main`, `review-decisions`, `review-preview`, `export-sheet`, `ocr-results`, `settings-models`. `settings-models`
+  is no longer on the page (2026-12-26). All are lazy. The captions say what each capture shows and nothing more.
   They are not cropped: the draft reads "Brightwater Clinic Indecator" and the first pass did not mark "Decatur" or "Brightwater
   Clinic" as identifiers, and the captions and the page say so. The recording is an invented interview read by two computer
   voices, and the OCR letters are generated test files; the page says that in the hero caption, the video section and the
-  "What it looks like" intro. To add a capture: webp under 250 KB, real width and height attributes, specific alt text, a caption
+  "From a recording to a transcript you can share" intro. To add a capture: webp under 250 KB, real width and height attributes, specific alt text, a caption
   that does not claim more than the picture shows, and a line in the test's `SHOTS` list.
 - The promo video is public on YouTube, ID `b5iFfo1E_lY`, 45 seconds, https://youtu.be/b5iFfo1E_lY. The page uses the same
   facade as `/keyfeel/` (`<div class="yt-embed" data-motion="youtube">` with `site/assets/video/tapefolio-poster.webp`, 1920x1080;
   `motion.js` builds the `youtube-nocookie` iframe on click, and the CSP already allows that frame source, so `netlify.toml` did
   not change) plus a `VideoObject` in the JSON-LD like Outbound Veil's. `uploadDate` there is 2026-10-09, the day it was added;
   correct it if the upload date differs.
-- `tapefolio-hero.mp4`, `tapefolio-hero.webm` (8 second silent loop, 1280x720) and `tapefolio-hero-poster.webp` are committed but
-  not used: `/keyfeel/` does not use its hero loop either. To use them, copy Outbound Veil's `hero-media` markup
-  (`data-motion="video"` with `<source data-src>` for webm then mp4) into the hero figure in place of the static picture.
+- `tapefolio-hero.mp4`, `tapefolio-hero.webm` (8 second silent loop, 1280x720) and `tapefolio-hero-poster.webp` are the hero
+  since 2026-12-26 (`hero-media` with `data-motion="video"`; the poster shows with reduced motion).
 - `llms.txt` has no video line for Keyfeel or Outbound Veil, so none was added for Tapefolio.
 
-Still not done: a hero loop on the page (see above).
+Page layout since 2026-12-26: hero, four pictured steps, video, measurements, limits, privacy, other tools, price, comparison,
+questions. The long tables are folded in `details.tf-reference`. Competitor facts were checked on December 26, 2026. When the next
+app version ships, retake the four pictures and the loop: the review, export and Settings windows change in it.
 
 ## Speaker-label measurements (corrected 2026-10-09)
 

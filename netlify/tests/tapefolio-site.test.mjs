@@ -236,7 +236,7 @@ test("the page never claims anonymization, guaranteed compliance, or anything th
   // Every percentage on the page is one the README states.
   // (The captions under the screenshots quote what the captures show; they are checked in their own test.)
   const allowed = new Set(["21%", "29%", "39%", "83%", "84%", "11.3%", "1.9%", "8.5%", "1.7%", "1.1%", "1.4%", "0.5%", "0.0%", "1.5%"]);
-  const withoutCaptions = visibleText(html.replace(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/, "")).replace(/Add any second Mac Suite app[^.]*\./, "").replace(/Pairs well with [^.]*\./, "");
+  const withoutCaptions = visibleText(html.replace(/<section class="tf-section" id="review"[\s\S]*?<\/section>/, "")).replace(/Add any second Mac Suite app[^.]*\./, "").replace(/Pairs well with [^.]*\./, "");
   for (const m of withoutCaptions.matchAll(/\d+(?:\.\d+)?%/g)) assert.ok(allowed.has(m[0]), `unexpected figure ${m[0]}`);
   // Features that are not built are not named. (Draft summaries are built since 1.1.0; "Microsoft Teams" is a call app, not a team feature.)
   const named = text.replace(/Microsoft Teams/g, "");
@@ -272,7 +272,7 @@ test("every image on the page exists, has a size and alt text, and none is an in
 
 test("the hero shows the real app icon, sized, with alt text, and the icon files are square webp at 240 and 128", () => {
   const html = read("tapefolio/index.html");
-  assert.match(html, /<img class="app-hero-icon" src="\/assets\/tapefolio-icon\.webp" width="120" height="120" fetchpriority="high" alt="Tapefolio app icon">/);
+  assert.match(html, /<img class="app-hero-icon tf-icon" src="\/assets\/tapefolio-icon\.webp" width="44" height="44" alt="">/);
   for (const [f, px] of [["assets/tapefolio-icon.webp", 240], ["assets/tapefolio-icon-128.webp", 128]]) {
     const b = readFileSync(join(SITE, f));
     assert.equal(b.subarray(0, 4).toString(), "RIFF");
@@ -624,7 +624,6 @@ test("no Tapefolio text says a speech model is built in, works with no download,
   assert.doesNotMatch(features, /built in|no download/i);
   // The first-run wait is per model.
   assert.match(text, /The first time each model runs on a Mac, it can take a few minutes while macOS prepares the model for the Neural Engine/);
-  assert.match(text, /macOS prepares a speech model for the Neural Engine the first time that model runs on a Mac/);
   assert.match(read("tapefolio/success/index.html"), /The first time each model runs on a Mac, it can take a few minutes while macOS prepares it for the Neural Engine/);
   // The speaker models that ship with the app are named as such; Nemotron stays optional.
   assert.match(text, /standard speaker-separation models that come with the app/);
@@ -671,14 +670,13 @@ function webpSize(file) {
   throw new Error(`${file}: unknown WebP chunk ${kind}`);
 }
 
-const SHOTS = ["review-main", "review-decisions", "review-preview", "export-sheet", "ocr-results", "settings-models"];
-// Order of first appearance in the gallery: the review tour (main, decisions, export), the codes
-// before/after (decisions, preview), then OCR and the model settings.
-const GALLERY_ORDER = ["review-main", "review-decisions", "export-sheet", "review-decisions", "review-preview", "ocr-results", "settings-models"];
+const SHOTS = ["review-main", "review-decisions", "review-preview", "export-sheet", "ocr-results"];
+// In page order: the draft, the before/after of the codes, the export sheet, Batch OCR.
+const GALLERY_ORDER = ["review-main", "review-decisions", "review-preview", "export-sheet", "ocr-results"];
 
-test("the six captures are on the page in order, with real dimensions, lazy loading, specific alt text and a caption each", () => {
+test("the five captures are on the page in order, with real dimensions, lazy loading, specific alt text and a caption each", () => {
   const html = read("tapefolio/index.html");
-  const gallery = html.match(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/)[0];
+  const gallery = html.match(/<section class="tf-section" id="review"[\s\S]*?<\/section>/)[0];
   const pictures = [...gallery.matchAll(/<picture>([\s\S]*?)<\/picture>/g)].map((m) => m[1]);
   assert.equal(pictures.length, GALLERY_ORDER.length);
   pictures.forEach((pic, i) => {
@@ -699,39 +697,34 @@ test("the six captures are on the page in order, with real dimensions, lazy load
     }
   });
   // Every figure in the gallery carries a real caption.
-  const figures = [...gallery.matchAll(/<figure class="(?:flair-step-shot|flair-compare tf-compare|tf-shot)"[^>]*>([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
-  assert.equal(figures.length, 6);
+  const figures = [...gallery.matchAll(/<figure class="(?:flair-compare tf-compare|tf-shot)"[^>]*>([\s\S]*?)<\/figure>/g)].map((m) => m[1]);
+  assert.equal(figures.length, 4);
   for (const fig of figures) assert.match(fig, /<figcaption>[^<]{60,}/);
   for (const stem of SHOTS) assert.ok(gallery.includes(`/assets/tapefolio-screens/${stem}`), `${stem} is on the page`);
 });
 
-test("the hero picture is the review screen, loads eagerly, and its caption says the interview is invented", () => {
+test("the hero is a sentence headline beside the silent loop of the review screen, and its caption says the interview is invented", () => {
   const html = read("tapefolio/index.html");
+  assert.match(html, /<h1 class="app-hero-name tf-headline">[^<]{30,80}<\/h1>/);
   const hero = html.match(/<figure class="app-hero-window tf-hero-window">([\s\S]*?)<\/figure>/)[1];
-  // A <picture> (AVIF, then WebP) of the full review screen. It is below the fold on a phone, so it loads
-  // eagerly without fetchpriority, which would compete with the stylesheets there.
-  assert.match(hero, /<div class="frame-soft">\s*<picture>\s*<source type="image\/avif" srcset="[^"]*review-main[^"]*" sizes="[^"]+">\s*<img src="\/assets\/tapefolio-screens\/review-main-1200\.webp" srcset="[^"]+" sizes="[^"]+" alt="[^"]{120,}" width="1600" height="1130" decoding="async">/);
-  assert.doesNotMatch(hero, /loading="lazy"/);
+  assert.match(hero, /<div class="frame-soft hero-media" data-motion="video">/);
+  assert.match(hero, /<img src="\/assets\/video\/tapefolio-hero-poster\.webp" alt="[^"]{120,}" width="1280" height="720" fetchpriority="high" decoding="async">/);
+  assert.match(hero, /<source data-src="\/assets\/video\/tapefolio-hero\.webm" type="video\/webm">\s*<source data-src="\/assets\/video\/tapefolio-hero\.mp4" type="video\/mp4">/);
+  assert.match(hero, /data-motion-toggle hidden>Pause video</);
   assert.match(hero, /invented interview read by two computer voices/);
   assert.match(hero, /did not mark every identifier/);
-  assert.ok(html.indexOf("tf-hero-window") > html.indexOf("app-hero-copy") && html.indexOf("tf-hero-window") < html.indexOf('id="tour-h"'));
-  assert.match(read("tapefolio/tapefolio.css"), /\.tf-hero:has\(\.tf-hero-window\) \.tf-hero-window \{ grid-column: 1 \/ -1; \}/);
-  const css = read("tapefolio/tapefolio.css");
-  assert.match(css, /@media \(min-width: 1100px\) \{[^}]*\.tf-hero:has\(\.tf-hero-window\) \{ grid-template-columns: auto minmax\(0, 5fr\) minmax\(0, 6fr\); \}/);
 });
 
 test("the captions say what the captures show: the invented demo, the errors, and what the first pass missed", () => {
   const html = read("tapefolio/index.html");
-  const section = html.match(/<section class="flair-scene flair-scene--swap" id="review"[\s\S]*?aria-labelledby="more-h">[\s\S]*?<\/section>/)[0];
+  const section = html.match(/<section class="tf-section" id="review"[\s\S]*?<\/section>/)[0];
   const text = visibleText(section).replace(/&[lr]dquo;/g, '"').replace(/&rsquo;/g, "'");
   assert.match(text, /invented interview read by two computer voices/);
-  assert.match(text, /The letters in the OCR capture are generated test files/);
-  assert.match(text, /the first pass missed some identifiers/);
-  assert.match(text, /in this first pass the app did not mark .Decatur. \(transcribed there as .Indecator.\) or .Brightwater Clinic. as identifiers/);
+  assert.match(text, /nine generated test files, 11 pages\. The names and numbers in the letter are invented/);
+  assert.match(text, /In this first pass the app did not mark .Decatur. \(transcribed there as .Indecator.\) or .Brightwater Clinic. as identifiers/);
   assert.match(text, /Brightwater Clinic Indecator. is still readable because it was never marked/);
   assert.match(text, /Detection misses some identifiers, so you read the result/);
-  assert.match(text, /5 to replace|five identifiers to replace/);
-  assert.match(text, /97% for the receipt, 100% for the rest/);
+  assert.match(text, /97% for the receipt and 100% for the rest/);
   // Only the figures the captures show.
   for (const m of text.matchAll(/\d+(?:\.\d+)?%/g)) assert.ok(["97%", "100%"].includes(m[0]), `unexpected figure ${m[0]}`);
   // No claim that detection is complete, anywhere on the page.
