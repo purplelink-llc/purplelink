@@ -60,8 +60,11 @@ PICK="$(dfield pick)"; PICK="${PICK:-0}"
 ACCENT="$(dfield accent)"; ACCENT="${ACCENT:-ruins}"
 BED="$(dfield bed)"
 DESIGN="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))))' "$OUT/design.json" 2>/dev/null || echo '{}')"
-GEN_SCENE=""
-[ "$(dfield mode)" = "gen" ] && GEN_SCENE="$(dfield scene)"
+GEN_SCENE=""; GEN_OFF=0
+if [ "$(dfield mode)" = "gen" ]; then
+  GEN_SCENE="$(dfield scene)"
+  GEN_OFF=$(( $(dfield seed) - SEED ))   # the picker may choose a later dice seed for the battle
+fi
 
 # Fallback: the weekday rotation over the staged scenes (Mon..Sun), up to three seeds.
 SCENES=(a c d f g1 g3 d)   # aimed-shot scenes only (b overwatch, e strike never pass the gate)
@@ -74,7 +77,7 @@ BEDS=(battle_high_drive battle_mid_drive battle_desert_high_drive battle_desert_
 # Attempts as "scene:seed-offset". A miss is a real roll, but the format needs a landed shot
 # (make_clip exits 3), so staged scenes get three seeds.
 ATTEMPTS=()
-[ -n "$GEN_SCENE" ] && ATTEMPTS+=("$GEN_SCENE:0")
+[ -n "$GEN_SCENE" ] && ATTEMPTS+=("$GEN_SCENE:$GEN_OFF")
 [ -n "$STAGED_SCENE" ] && [ -z "$GEN_SCENE" ] && ATTEMPTS+=("$STAGED_SCENE:0" "$STAGED_SCENE:1000" "$STAGED_SCENE:2000")
 ATTEMPTS+=("$FALLBACK:0" "$FALLBACK:1000" "$FALLBACK:2000")
 rc=3
