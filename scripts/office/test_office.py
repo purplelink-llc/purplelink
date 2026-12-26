@@ -43,6 +43,10 @@ if args[:2] == ["auth", "status"]:
     sys.exit(0)
 sid = args[args.index("--resume") + 1] if "--resume" in args else "sess-" + str(os.getpid())
 def out(e): print(json.dumps(e), flush=True)
+if "--resume" in args and sid == os.environ.get("FAKE_LOST_SESSION"):     # its transcript was archived
+    out({"type": "result", "subtype": "error_during_execution", "is_error": True, "num_turns": 0, "session_id": sid,
+         "total_cost_usd": 0, "errors": ["No conversation found with session ID: " + sid]})
+    sys.exit(1)
 if os.environ.get("FAKE_NOINIT"):                      # signed out: the CLI exits before its init event
     sys.exit(1)
 out({"type": "system", "subtype": "init", "session_id": sid, "apiKeySource": src, "model": "fake"})
@@ -926,6 +930,18 @@ class AutopilotWorkerTests(Base):
             self.assertEqual(len(o.backlog("gamma")), 5)
         finally:
             os.environ.pop("FAKE_SELF_REPLY")
+
+    def test_a_message_to_a_held_worker_does_not_stop_every_self_start(self):
+        o = self.o
+        o.cfg.update(self_start=True, self_start_gap_min=0)
+        gate_open(o)
+        o.workers["beta"].inbox.append("what are you on hold for?")    # sent to a held worker: it cannot be delivered
+        o.workers["beta"].held = True
+        os.environ["FAKE_SELF_REPLY"] = "NOTHING TO DO"
+        self.addCleanup(os.environ.pop, "FAKE_SELF_REPLY", None)
+        o.schedule()
+        self.assertTrue(wait(lambda: any(w.runs for w in o.workers.values())))
+        self.assertEqual((o.workers["beta"].runs, len(o.workers["beta"].inbox)), (0, 1))
 
     def test_self_start_nothing_to_do_and_switch(self):
         os.environ["FAKE_SELF_REPLY"] = "NOTHING TO DO"
@@ -2844,7 +2860,8 @@ class PartnerTests(Base):
         self.assertTrue(wait(lambda: any(x["to"] == "gamma" for x in o.links)))
         th = next(x for x in o.links if x["to"] == "gamma")
         self.assertEqual(th["project"], "launch")
-        self.assertTrue(wait(lambda: th["state"] == "answered"))
+        self.assertTrue(wait(lambda: th["state"] == "answered"
+                             and "Gamma answered" in (o.home / "projects" / "launch.md").read_text()))
         log = (o.home / "projects" / "launch.md").read_text()
         self.assertIn("started the list", log)                           # the body is kept
         self.assertIn("Alpha ASK Gamma: which directory first?", log)

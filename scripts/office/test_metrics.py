@@ -202,6 +202,19 @@ class SessionSizeTests(T.Base):
         self.assertIn("This is a new session", think)
         self.assertEqual(self.run_task("four"), new)
 
+    def test_a_session_whose_transcript_is_gone_starts_again_with_a_handoff(self):
+        sid = self.run_task("SAY[Built the red door.]SAY")
+        os.environ["FAKE_LOST_SESSION"] = sid
+        self.addCleanup(os.environ.pop, "FAKE_LOST_SESSION", None)
+        done = len(self.o.done)
+        self.o.assign("alpha", "SAY[Painted it.]SAY")
+        self.assertTrue(T.wait(lambda: (self.w.last_result or {}).get("text") == "Painted it." and not self.w.running))
+        self.assertNotEqual(self.w.session_id, sid)
+        self.assertEqual(len(self.o.done), done + 1)               # no failed task on the page
+        self.assertIn("Built the red door.", str([e for e in self.w.events][-6:]))
+        self.assertFalse(self.w.lost)
+        self.assertIsNone(self.o.signed_out)
+
     def test_the_handoff_is_short_and_dated(self):
         for i in range(5):
             self.run_task(f"SAY[result {i} {'x' * 2500}]SAY")

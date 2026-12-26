@@ -371,6 +371,8 @@ class OfficeWiringTests(Base):
         o.workers["alpha"].waiting_ben = "Which colour?"
         o.workers["alpha"].ask_kind = "ben"
         self.assertEqual(o.attn["items"], {})
+        t = time.mktime((2026, 12, 1, 3, 0, 0, 0, 0, -1))
+        o.broker.clock = lambda: t                    # 03:00: no digest window is open, whenever this test runs
         o.attn_tick()
         self.assertEqual(len(o.attn["items"]), 1)
         self.assertEqual(self.pushed, [])
