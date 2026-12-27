@@ -5,6 +5,8 @@ ReferenceIntegrityCheckerTests, DeterministicChecksAuditTests) so both code path
 """
 import math
 
+import pytest
+
 from latextools import manuscript_checks as mc
 
 
@@ -266,3 +268,27 @@ def test_all_findings_every_kind_represented():
     refs = [{"doi": "10.1/x", "year": "3030", "title": "", "authors": ""}]
     kinds = {f.kind for f in mc.all_findings(body, refs, current_year=2026, latex_source=True)}
     assert {"statcheck", "grim", "numbers", "text", "openscience", "structure", "citation"} <= kinds
+
+
+@pytest.mark.parametrize("text", [
+    "The effect held after Bonferroni correction, t(48) = 2.60, p = .074.",
+    "Adjusted p values are reported: F(1, 40) = 6.00, p = .112.",
+    "A one-tailed test was significant, t(30) = 1.80, p = .041.",
+    "One-sided: z = 1.80, p < .05.",
+])
+def test_statcheck_accepts_adjusted_and_one_tailed_p(text):
+    [result] = mc.statcheck(text)
+    assert result.consistent and not result.decision_error
+
+
+@pytest.mark.parametrize("text", [
+    "t(48) = 2.60, p = .074.",                                   # no cue
+    "After Bonferroni correction, t(48) = 1.20, p = .010.",      # adjustment cannot lower p
+    "A one-tailed test, t(30) = 1.00, p = .010.",                # not half of the two-tailed p either
+    "A one-tailed test, F(1, 30) = 3.24, p = .041.",             # F is not halved
+    "We used Bonferroni.\n\nt(48) = 2.60, p = .074.",            # cue in another paragraph
+    "The adjusted R2 was high and t(48) = 2.60, p = .074.",      # "adjusted" alone is not a cue
+])
+def test_statcheck_still_flags_real_mismatches(text):
+    [result] = mc.statcheck(text)
+    assert not result.consistent
