@@ -87,6 +87,18 @@ Rules for the app side (`TrialPing`, modelled on ModernTex PR 288, `Sources/Mode
 - Self-test after a deploy: version `0.0.0` (for example `{"t":"app_first_launch","m":"modernpaper:0.0.0","h":"app"}`)
   is stored but never counted.
 
+## GlobePin (iOS, from 1.6.0): first-run counts
+
+The one App Store app that sends counts, and they are not trial counts: they show where a new install stops. Slug `globepin`;
+events `app_first_launch` plus `GLOBEPIN_EVENTS` in `netlify/lib/app-events.mjs`, which no other app may send. App side:
+`GlobePin/Services/FunnelCounts.swift` in the globepin repo.
+
+- Each event at most once per install, with its own `id`. No `tid` and no install id: events cannot be joined, only totalled.
+- `at` is noon UTC of the day, so counts cannot be lined up by the second.
+- Only installs that saw the welcome screen, which explains the counts and has the off switch; nothing is sent before it is passed.
+- Only the production App Store copy (not debug, Simulator, TestFlight or App Review).
+- The privacy paragraph `/privacy/#globepin-counts` must be live before the build is released.
+
 ## Where the counts show up
 
 `stats` returns `appEvents` (`"<slug>:<event>": n` over the window) and `appEventsByDay` (the same per UTC day).

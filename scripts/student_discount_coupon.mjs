@@ -19,7 +19,7 @@
 //
 // 1. Fixed products: one per single app in APP_PRODUCT_SLUGS plus the Suite (lookup keys app_<slug>, tax code
 //    txcd_10202000, as scripts/black_friday_promo_code.mjs made the first seven). Missing ones are created.
-// 2. STUDENT_30 applies_to those app products plus the env-Price apps' products (Outbound Veil, Legroom, Lenses).
+// 2. STUDENT_30 applies_to those app products plus the env-Price apps' products (Penpause, Legroom, Lenses).
 //    Bundles, the Suite, add-ons and every non-app product are left out, so the code is refused there.
 // 3. STUDENT_SUITE_50 applies_to the Suite product only.
 // A coupon's product list cannot change later: a mismatch stops the script unless --replace is given.

@@ -39,6 +39,11 @@ the Buy button is `disabled`, and the hero says "Not released yet".
 The checkout itself is not gated: `POST /.netlify/functions/checkout {"product":"lenscrib"}` returns a real Stripe session as
 soon as this deploys. Nothing on the site calls it while the buttons are dead.
 
+**Page pictures (2026-12-26):** the hero loop in `site/lenscrib/media/` and the pictures in `site/assets/lenscrib/` are drawn by the app
+itself, version 1.0.3, from Purplelink's own stock photos and their published titles and keywords (the caption on the page says so).
+From 1.1.0 the app draws them with `Lenscrib --render-screenshots OUT PHOTOS` on a test copy with its own bundle id. Retake them at
+that release: the photo list, the editor's Save This Photo bar, the export sheet and Settings all change.
+
 ## Release gate
 
 `site/lenscrib/launch.js` holds the only switch: `window.LENSCRIB_LAUNCH = { live, version, sizeMb, released }`. Until `live` is

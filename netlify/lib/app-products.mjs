@@ -9,7 +9,7 @@
  * the catalog in checkout.mjs; the Price only names the product, and it must match that amount to be used.
  *
  * ModernPaper and the Mac Suite joined on 2026-12-07 (student discount); scripts/student_discount_coupon.mjs makes theirs.
- * Apps with an env Price (Outbound Veil, Legroom, Lenses) already have a fixed product and are not listed here.
+ * Apps with an env Price (Penpause, Legroom, Lenses) already have a fixed product and are not listed here.
  * Any lookup failure, a missing Price or an amount mismatch gives null, and the checkout is exactly what it was.
  */
 export const APP_PRODUCT_SLUGS = Object.freeze(["moderntex", "keyfeel", "tapefolio", "lenscrib", "nee", "panely", "summonly", "modernpaper"]);

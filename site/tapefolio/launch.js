@@ -17,9 +17,9 @@
 // and logs why to the console, so a half-filled launch cannot sell anything.
 window.TAPEFOLIO_LAUNCH = {
   live: true,
-  version: "1.7.1",
-  sizeMb: "44",
-  released: "2026-12-13"
+  version: "1.8.0",
+  sizeMb: "45",
+  released: "2026-12-26"
 };
 
 (function () {

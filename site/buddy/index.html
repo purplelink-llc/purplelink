@@ -4,19 +4,19 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Buddy: Claude Code Status in Your MacBook Notch</title>
-    <meta name="description" content="A free, open-source Mac app for Claude Code in the MacBook notch: session status, your 5-hour usage window, and a countdown when a limit pauses chats.">
+    <title>Buddy: Free Claude Code Notch App for Mac</title>
+    <meta name="description" content="A free, open-source Mac app for the MacBook notch. It opens when a Claude Code session needs you, and shows your usage and when a limit resets.">
     <link rel="canonical" href="https://purplelink.llc/buddy/">
-    <meta property="og:title" content="Buddy: Claude Code Status in Your MacBook Notch">
-    <meta property="og:description" content="A free, open-source Mac app for Claude Code in the MacBook notch: session status, your 5-hour usage window, and a countdown when a limit pauses chats.">
+    <meta property="og:title" content="Buddy: Free Claude Code Notch App for Mac">
+    <meta property="og:description" content="A free, open-source Mac app for the MacBook notch. It opens when a Claude Code session needs you, and shows your usage and when a limit resets.">
     <meta property="og:image" content="https://purplelink.llc/assets/og/buddy.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://purplelink.llc/buddy/">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Buddy: Claude Code Status in Your MacBook Notch">
-    <meta name="twitter:description" content="A free, open-source Mac app for Claude Code in the MacBook notch: session status, your 5-hour usage window, and a countdown when a limit pauses chats.">
+    <meta name="twitter:title" content="Buddy: Free Claude Code Notch App for Mac">
+    <meta name="twitter:description" content="A free, open-source Mac app for the MacBook notch. It opens when a Claude Code session needs you, and shows your usage and when a limit resets.">
     <meta name="twitter:image" content="https://purplelink.llc/assets/og/buddy.png">
     <link rel="icon" href="/assets/purplelink-logo.png" type="image/png">
     <meta name="theme-color" content="#19141d">
@@ -26,9 +26,12 @@
     <script src="/theme.js"></script>
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/motion.css">
+    <link rel="stylesheet" href="/product-flair.css">
     <link rel="stylesheet" href="/buddy/buddy.css">
     <script src="/site.js" defer></script>
     <script src="/motion.js" defer></script>
+    <script src="/support-box.js" defer></script>
+    <script src="/product-flair.js" defer></script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -38,23 +41,25 @@
           "name": "Buddy",
           "applicationCategory": "DeveloperApplication",
           "operatingSystem": "macOS 14.0 or later",
-          "softwareVersion": "0.13.3",
+          "softwareVersion": "0.16.0",
           "url": "https://purplelink.llc/buddy/",
           "image": "https://purplelink.llc/assets/og/buddy.png",
           "downloadUrl": "https://github.com/purplelink-llc/buddy/releases/latest/download/Buddy.zip",
           "isAccessibleForFree": true,
           "license": "https://opensource.org/licenses/MIT",
-          "description": "Buddy is a free, open-source Mac app that lives in the MacBook notch. It shows what each Claude Code session is doing, and it opens when a session needs you. It uses the network only for a daily update check and, if you turn it on, exact usage from Anthropic. Buddy is an independent project by Purplelink LLC and is not made by, affiliated with, or endorsed by Anthropic.",
+          "description": "Buddy is a free, open-source Mac app that lives in the MacBook notch. It shows what each Claude Code session is doing, and it opens when a session needs you. It shows your usage and, when a limit pauses your chats, counts down to the reset. Buddy is an independent project by Purplelink LLC and is not made by, affiliated with, or endorsed by Anthropic.",
           "softwareRequirements": "A Mac with Apple silicon, macOS 14 or later, and Claude Code (the claude command or the Code tab of the Claude app).",
           "featureList": [
-            "A character beside the notch and a blue dot with a count while sessions are working",
+            "A dog beside the notch that reads, types and searches along with your chat, and a blue dot with a count while sessions are working",
+            "Answer Claude's questions from the list: click a choice, press its number, or write your own answer",
+            "Review a permission request from a terminal chat in full, then deny it or allow it once (off by default)",
             "Opens for 20 seconds with a sound when a session asks for permission, asks a question or has a plan to review, then keeps an orange badge until you answer",
-            "A chime, a smile and the turn's length when a session finishes",
+            "A chime, the turn's length and the start of Claude's answer when a session finishes",
             "Click a session to open that chat in the Claude app, that Terminal or iTerm2 tab, or that project's VS Code or Cursor window",
-            "A countdown to a usage-limit reset with a list of paused chats, plus Continue now and Auto",
+            "A countdown to a usage-limit reset with a list of paused chats, plus Continue now and Auto-continue",
             "Retries a chat stopped by a dropped connection once you are back online, at most three times",
-            "A Settings window for sounds, Auto, connection retries, open at login, Accessibility status and updates",
-            "Session usage beside the character: how much of the 5-hour session window you have used and when it resets",
+            "A Settings window for sounds, Auto-continue, connection retries, open at login, Accessibility status and updates",
+            "Session usage beside the dog: how much of the 5-hour session window you have used",
             "Automatic updates through Sparkle: a daily check that installs signed, notarized updates, which you can turn off"
           ],
           "offers": {
@@ -64,15 +69,101 @@
             "availability": "https://schema.org/InStock",
             "url": "https://purplelink.llc/buddy/"
           },
-          "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
-          "creator":   { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" }
+          "publisher": {
+            "@type": "Organization",
+            "@id": "https://purplelink.llc/#organization",
+            "name": "Purplelink LLC",
+            "url": "https://purplelink.llc/"
+          },
+          "creator": {
+            "@type": "Person",
+            "@id": "https://purplelink.llc/about/#person",
+            "name": "Benjamin M. Ampel",
+            "url": "https://purplelink.llc/about/"
+          }
         },
         {
           "@type": "BreadcrumbList",
           "itemListElement": [
-            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://purplelink.llc/" },
-            { "@type": "ListItem", "position": 2, "name": "Products", "item": "https://purplelink.llc/products/" },
-            { "@type": "ListItem", "position": 3, "name": "Buddy", "item": "https://purplelink.llc/buddy/" }
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://purplelink.llc/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Products",
+              "item": "https://purplelink.llc/products/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "Buddy",
+              "item": "https://purplelink.llc/buddy/"
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Is Buddy made by Anthropic?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Buddy is an independent open-source project by Purplelink LLC. It is not made by, affiliated with, or endorsed by Anthropic."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Can I see my Claude Code usage on my Mac?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes. Beside the dog in the notch, Buddy shows how much of your 5-hour session window you have used. The time to its reset is on the right. The number is an estimate (marked \"≈\") from the token counts in your chats on this Mac. If you turn on Exact usage from Anthropic in Settings, Buddy shows exact session and weekly numbers instead."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does it need a MacBook with a notch?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. On a Mac without a notch, or with only an external display, Buddy shows as a small bar at the top center of the screen."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which apps can Buddy open a chat in?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Buddy opens the exact chat in the Claude app and the exact tab in Terminal or iTerm2. For VS Code and Cursor, it opens the project's window."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does Buddy approve anything for me?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No, Buddy never decides for you. When Claude Code asks for permission, Buddy tells you and opens that chat, and you answer there. For terminal chats you can also turn on a setting that shows the whole command in Buddy, where you click Deny or Allow once. When Claude asks you a question, you can pick the answer in Buddy. For chats that a usage limit or a dropped connection stopped, Buddy can type \"continue\" or press Try again."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does Buddy send my chats anywhere?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Buddy reads parts of your session files on your Mac to show titles, paused chats and usage. It goes online for a daily update check and, if you turn it on, exact usage from Anthropic."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How do I remove Buddy?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Right-click Buddy, choose Settings…, and click Disconnect next to Hook. That removes its hook entries and leaves your other hooks alone. Then quit Buddy and delete it from Applications."
+              }
+            }
           ]
         }
       ]
@@ -101,110 +192,259 @@
 
     <a class="back-link" href="/products/">&larr; All products</a>
 
-    <div class="app-hero">
-      <img class="app-hero-icon" src="/assets/buddy-icon.webp" width="120" height="120" fetchpriority="high" alt="Buddy app icon">
+    <div class="app-hero bd-hero">
       <div class="app-hero-copy">
         <div class="app-hero-meta">
-          <span class="platform-tag platform-macos">macOS</span>
+          <img class="app-hero-icon bd-icon" src="/assets/buddy-icon.webp" width="44" height="44" alt="">
+          <span class="bd-brand">Buddy</span>
+          <span class="platform-tag platform-macos">macOS 14 or later &middot; Apple silicon</span>
           <span class="product-status product-status-live">Free and open source</span>
         </div>
-        <h1 class="app-hero-name">Buddy</h1>
-        <p class="app-hero-tagline">A small companion for Claude Code that lives in your MacBook notch. It shows what each Claude Code session is doing, and it opens when a session needs you.</p>
+        <h1 class="app-hero-name bd-headline">Know when Claude Code needs you.</h1>
+        <p class="app-hero-tagline">Buddy lives in your MacBook notch and shows what each Claude Code session is doing. It opens with a sound when a session asks for permission, asks a question or has a plan to review.</p>
         <div class="app-hero-actions" id="download">
           <a class="btn btn-primary" href="https://github.com/purplelink-llc/buddy/releases/latest/download/Buddy.zip" rel="noopener" data-track="download" data-track-meta="buddy">Download for Mac</a>
           <a class="btn btn-ghost" href="https://github.com/purplelink-llc/buddy" rel="noopener">Source on GitHub</a>
         </div>
-        <p class="waitlist-fine-print">Version 0.13.3. A ZIP file from the <a href="https://github.com/purplelink-llc/buddy/releases/latest" rel="noopener">latest GitHub release</a>. Open it and move Buddy to Applications. The app is notarized (checked by Apple).</p>
-        <p class="waitlist-fine-print">Needs a Mac with Apple silicon, macOS 14 or later, and Claude Code. MIT license. Made by Purplelink LLC.</p>
+        <p class="buy-assurance">Free, with no account. Independent, and not made by Anthropic.</p>
+        <details class="hero-fine">
+          <summary>Version and requirements</summary>
+          <p>Version 0.16.0, a ZIP file from the <a href="https://github.com/purplelink-llc/buddy/releases/latest" rel="noopener">latest GitHub release</a>. Open it and move Buddy to Applications. The app is notarized (checked by Apple). MIT license.</p>
+          <p>You need a Mac with Apple silicon, macOS 14 or later, and Claude Code, either the <code>claude</code> command or the Code tab of the Claude app.</p>
+        </details>
       </div>
-      <figure class="app-hero-window buddy-hero-window">
+      <figure class="app-hero-window bd-hero-window">
         <div class="frame-soft">
-          <img src="/buddy/img/list-1520.webp" srcset="/buddy/img/list-760.webp 760w, /buddy/img/list-1520.webp 1520w" sizes="(max-width: 900px) 92vw, 46vw" alt="Buddy open below the MacBook notch with three made-up sessions. acme needs your OK to push a fix to GitHub, notes finished in 3m 11s, and widgets is editing SettingsView.swift." width="1520" height="520" fetchpriority="high" decoding="async">
+          <img src="/buddy/img/needs-you-1500.webp" srcset="/buddy/img/needs-you-750.webp 750w, /buddy/img/needs-you-1500.webp 1500w" sizes="(max-width: 1000px) 92vw, 54vw" alt="Buddy open below the MacBook notch with three made-up sessions. acme needs your OK to push a fix to GitHub, notes finished in 3m 12s and shows the start of its answer, and widgets is editing SettingsView.swift, with 3 of 5 steps done. A bar shows about 48 percent of the session window used." width="1500" height="888" fetchpriority="high" decoding="async">
         </div>
-        <figcaption>Buddy's list, drawn from made-up sessions: one needs your OK, one finished, one is editing a file.</figcaption>
+        <figcaption>Buddy's list with made-up sessions. One needs an answer, one is finished and one is working.</figcaption>
       </figure>
     </div>
 
-    <section class="specs-section buddy-section" aria-labelledby="does-h">
-      <h2 id="does-h">What it does</h2>
-      <ul class="buddy-list">
-        <li><strong>Working.</strong> A little character sits beside the notch and glances around while Claude works. A blue dot, with a count, shows how many sessions are busy.</li>
-        <li><strong>Needs you.</strong> When a session asks for permission, asks a question, or has a plan for you to review, Buddy hops, plays a sound, and opens for 20 seconds. After that an orange badge stays until you answer.</li>
-        <li><strong>Finished.</strong> Buddy smiles, plays a chime, and says how long the turn took, such as "Finished in 3m 12s". A green check stays until you hover over the notch.</li>
-        <li><strong>Jump to it.</strong> Click a session to open that exact chat in the Claude app, that exact Terminal or iTerm2 tab, or that project's VS Code or Cursor window. Click or swipe a row to clear it.</li>
-        <li><strong>Usage and pace.</strong> Beside the character, Buddy shows how much of your 5-hour session window you have used, or, with exact usage on, your week instead (right-click, or Option-click the pill). Under the percent, a pace figure such as "→130%" says where the window ends up by its reset at the rate so far, in orange with a warning sign when it would run out first. The open list shows each window on one line with a mark for how much of its time has passed and, when you would run out early, when. The weekly forecast learns your usual hours from Claude Code on this Mac, kept in a small file that is never sent anywhere, and a strip shows the week day by day with how much a day lasts you to the reset. The session estimate counts the tokens in your chats on this Mac ("≈"); turn on Exact usage from Anthropic in Settings for exact session, weekly and, if your plan has one, Opus numbers.</li>
-        <li><strong>Usage limits.</strong> When a limit pauses your chats, Buddy counts down to the reset and lists the paused chats, including ones paused before Buddy was running. Continue now types "continue" into each of them, and Auto does it for you about a minute after each chat's own limit resets. If a chat is still paused, Auto tries again, up to three times. Buddy can't type into a locked Mac, so it tries again the moment you unlock, and an opt-in setting keeps the Mac from locking on its own while chats wait. To type, Buddy brings the Claude app forward for a few seconds and types only into that chat's own message box, then puts you back where you were. It leaves alone any chat with unsent text in its message box.</li>
-        <li><strong>Dropped connections.</strong> When a chat stops because the network dropped or the Mac went to sleep, Buddy retries it on its own once you are back online. It presses the chat's Try again button, or types "continue", at most three times.</li>
-        <li><strong>Settings.</strong> Right-click Buddy, then Settings…, to choose sounds (for chats that need you and for finished ones, separately), Auto, connection retries and open at login, see whether Accessibility is allowed, and turn automatic updates on or off.</li>
-        <li><strong>Automatic updates.</strong> Buddy checks for a new version once a day and installs signed, notarized updates through Sparkle. Check for Updates… in Settings checks right away, and Check for updates automatically turns the daily check off.</li>
+    <section class="bd-section" aria-labelledby="look-h">
+      <h2 id="look-h">Read it at a glance</h2>
+      <ul class="bd-states">
+        <li class="bd-state">
+          <img src="/buddy/img/notch-working-720.webp" srcset="/buddy/img/notch-working-360.webp 360w, /buddy/img/notch-working-720.webp 720w" sizes="(min-width: 760px) 360px, 88vw" alt="The notch with a purple dog typing and about 48 percent on the left, and 2h 5m and a blue dot with the number 2 on the right." width="720" height="100" loading="lazy" decoding="async">
+          <h3>Working</h3>
+          <p>The dog reads, types or searches along with Claude. The blue dot counts the sessions that are busy.</p>
+        </li>
+        <li class="bd-state">
+          <img src="/buddy/img/notch-needs-720.webp" srcset="/buddy/img/notch-needs-360.webp 360w, /buddy/img/notch-needs-720.webp 720w" sizes="(min-width: 760px) 360px, 88vw" alt="The notch with the dog raising a paw and about 48 percent on the left, and 2h 5m and an orange badge with the number 1 on the right." width="720" height="100" loading="lazy" decoding="async">
+          <h3>Needs you</h3>
+          <p>An orange light runs around the notch and Buddy opens for 20 seconds. The orange badge then stays until you answer.</p>
+        </li>
+        <li class="bd-state">
+          <img src="/buddy/img/notch-done-720.webp" srcset="/buddy/img/notch-done-360.webp 360w, /buddy/img/notch-done-720.webp 720w" sizes="(min-width: 760px) 360px, 88vw" alt="The notch with the dog smiling and about 48 percent on the left, and 2h 5m and a green check on the right." width="720" height="100" loading="lazy" decoding="async">
+          <h3>Finished</h3>
+          <p>Buddy plays a chime. The green check stays until you hover over the notch.</p>
+        </li>
       </ul>
-      <figure class="buddy-shot">
-        <div class="frame-soft">
-          <img src="/buddy/img/limit-1520.webp" srcset="/buddy/img/limit-760.webp 760w, /buddy/img/limit-1520.webp 1520w" sizes="(max-width: 900px) 92vw, 760px" alt="The usage-limit banner, drawn from made-up sessions. It reads Usage limit resets in 1:22:27, 2 chats paused, with Auto turned on, and lists the two paused chats, acme and widgets." width="1520" height="460" loading="lazy" decoding="async">
-        </div>
-        <figcaption>The usage-limit banner: a countdown, two paused chats, and Auto turned on. Made-up sessions.</figcaption>
-      </figure>
-      <figure class="buddy-shot">
-        <div class="frame-soft">
-          <img src="/buddy/img/usage-1520.webp" srcset="/buddy/img/usage-760.webp 760w, /buddy/img/usage-1520.webp 1520w" sizes="(max-width: 900px) 92vw, 760px" alt="Buddy beside the MacBook notch, drawn from made-up sessions. On the left, the character and an estimated session usage of about 64 percent over its reset time, 7:46. Just right of the notch, a countdown of 2h 20m to the reset, then a blue dot with the number 2 for two working chats." width="1520" height="140" loading="lazy" decoding="async">
-        </div>
-        <figcaption>Buddy beside the notch: session usage and reset time on the left, then the countdown to the reset and two working chats on the right. Made-up sessions.</figcaption>
-      </figure>
-      <p class="specs-more">Buddy has no Dock icon and no account. Until it knows your usage, it hides completely when nothing is happening.</p>
+      <p class="bd-lede">The percent is how much of your 5-hour session window you have used, and the time on the right counts down to its reset.</p>
     </section>
 
-    <section class="specs-section buddy-section" aria-labelledby="access-h">
+    <section class="bd-section" aria-labelledby="uses-h">
+      <h2 id="uses-h">Keep your chats moving</h2>
+      <ul class="bd-uses">
+        <li class="bd-use">
+          <div>
+            <h3>Answer Claude's questions</h3>
+            <p>When Claude asks you to choose, the choices appear in the list. Click one or write your own answer. If you opened Buddy with its shortcut, you can also press a choice's number.</p>
+            <p>The same question stays open in the chat, and the first answer counts. If you had Buddy before version 0.15.0, turn this on in Settings.</p>
+          </div>
+          <figure class="bd-shot">
+            <img src="/buddy/img/question-1000.webp" srcset="/buddy/img/question-500.webp 500w, /buddy/img/question-1000.webp 1000w" sizes="(min-width: 760px) 600px, 88vw" alt="Buddy open below the notch with a made-up session named shop. It asks where the gift card balance should show, with three numbered choices: on the account page, at checkout, or both. A field below reads Something else." width="1000" height="580" loading="lazy" decoding="async">
+            <figcaption>A question with three choices, from a made-up session.</figcaption>
+          </figure>
+        </li>
+        <li class="bd-use">
+          <div>
+            <h3>Review a command before it runs</h3>
+            <p>When a terminal chat asks for permission, click Review… to see the whole command and its folder. Then click Deny or Allow once. Buddy never allows anything for later, and no key presses these buttons.</p>
+            <p>This is off until you turn on Review permission requests from terminal chats in Settings. In the Claude app, you answer in the chat. A very long request can be denied in Buddy, but you allow it in the terminal.</p>
+          </div>
+          <figure class="bd-shot">
+            <img src="/buddy/img/review-1000.webp" srcset="/buddy/img/review-500.webp 500w, /buddy/img/review-1000.webp 1000w" sizes="(min-width: 760px) 600px, 88vw" alt="Buddy open below the notch with a made-up session named acme that needs an OK to push a fix to GitHub. It shows two git commands and the folder they run in, with the buttons Deny, Allow once and Open Chat." width="1000" height="310" loading="lazy" decoding="async">
+            <figcaption>A permission request from a made-up terminal session.</figcaption>
+          </figure>
+        </li>
+        <li class="bd-use">
+          <div>
+            <h3>Pick up again after a usage limit</h3>
+            <p>When a limit pauses your chats, Buddy counts down to the reset and lists them. Continue now types "continue" into each one. With Auto-continue on, Buddy does it about a minute after each chat's own limit resets.</p>
+            <p>Buddy leaves alone any chat with unsent text in its message box. It cannot type while the Mac is locked, and it tries again when you unlock.</p>
+          </div>
+          <figure class="bd-shot">
+            <img src="/buddy/img/paused-1200.webp" srcset="/buddy/img/paused-600.webp 600w, /buddy/img/paused-1200.webp 1200w" sizes="(min-width: 760px) 600px, 88vw" alt="Buddy open below the notch with made-up sessions. A banner says when the usage limit resets and that 2 chats are paused, with Auto-continue turned on. The two paused chats, widgets and acme, are listed below." width="1200" height="533" loading="lazy" decoding="async">
+            <figcaption>Two paused chats and the countdown, with made-up sessions.</figcaption>
+          </figure>
+        </li>
+        <li class="bd-use">
+          <div>
+            <h3>See if this week's usage will last</h3>
+            <p>The mark on each bar shows how much of the window's time has passed. The arrow shows where your usage ends up at the current rate. If you would run out early, Buddy says when.</p>
+            <p>The session figure is an estimate from the chats on your Mac. The weekly figures need Exact usage from Anthropic, which is off until you turn it on in Settings.</p>
+          </div>
+          <figure class="bd-shot">
+            <img src="/buddy/img/pace-1200.webp" srcset="/buddy/img/pace-600.webp 600w, /buddy/img/pace-1200.webp 1200w" sizes="(min-width: 760px) 600px, 88vw" alt="Buddy open below the notch with made-up numbers. The session is at 62 percent, heading for 77 percent. The week is at 72 percent, heading for 126 percent, and runs out early on Monday." width="1200" height="533" loading="lazy" decoding="async">
+            <figcaption>Session and weekly usage with exact usage turned on. The numbers are made up.</figcaption>
+          </figure>
+        </li>
+      </ul>
+    </section>
+
+    <section class="bd-section" aria-labelledby="does-h">
+      <h2 id="does-h">More ways it helps</h2>
+      <dl class="bd-facts">
+        <div><dt>Opens the right chat</dt><dd>Click a session to open that chat in the Claude app, that Terminal or iTerm2 tab, or that project's VS Code or Cursor window.</dd></div>
+        <div><dt>Retries after a dropped connection</dt><dd>When the network drops or the Mac sleeps in the middle of a turn, Buddy retries the chat once you are back online, at most three times.</dd></div>
+        <div><dt>Plays the sounds you choose</dt><dd>One sound is for a chat that needs you and another is for a finished one. You can turn either off.</dd></div>
+        <div><dt>Goes to the longest wait</dt><dd>Press Control-Shift-Command-B to open the chat that has waited longest. You can change the shortcut in Settings.</dd></div>
+        <div><dt>Stays quiet when you need it</dt><dd>Right-click for an hour of quiet or to mute one chat. Buddy can also stay quiet while your microphone is in use. Before you share your screen, Hide Chat Details in the same menu hides chat names and commands.</dd></div>
+        <div><dt>Stays out of the way</dt><dd>Buddy has no Dock icon. Until it knows your usage, it hides when nothing is happening.</dd></div>
+      </dl>
+      <details class="bd-reference">
+        <summary>Everything Buddy does</summary>
+        <ul class="bd-list">
+        <li><strong>Working.</strong> A purple dog sits beside the notch and acts out what Claude does: it reads, types, searches or watches a terminal. A blue dot, with a count, shows how many sessions are busy, and each row shows its steps and helpers.</li>
+        <li><strong>Needs you.</strong> When a session asks for permission, asks a question, or has a plan for you to review, an orange light runs around the notch, and Buddy plays a sound and opens for 20 seconds. After that an orange badge stays until you answer, and the dog taps again after 1, 5 and 15 minutes.</li>
+        <li><strong>Questions.</strong> Claude's choices appear under the chat. Click one, press its number, or write your own answer. Several questions and multiple choice work too.</li>
+        <li><strong>Permission requests.</strong> For terminal chats, if you turn it on: Review… shows the whole command and its folder, then Deny or Allow once.</li>
+        <li><strong>Finished.</strong> Buddy smiles, plays a chime, and says how long the turn took, such as "Finished in 3m 12s". The row shows the start of Claude's answer, and Show more opens up to twelve lines. A green check stays until you hover over the notch.</li>
+        <li><strong>Jump to it.</strong> Click a session to open that exact chat in the Claude app, that exact Terminal or iTerm2 tab, or that project's VS Code or Cursor window. Click or swipe a row to clear it.</li>
+        <li><strong>Usage and pace.</strong> Beside the dog, Buddy shows how much of your 5-hour session window you have used, or, with exact usage on, your week instead (right-click, or Option-click the pill). Under the percent is a thin bar. When the window would run out before its reset, an orange figure such as "→130%" takes its place and says where it would end up at the rate so far. The open list shows each window on one line with a mark for how much of its time has passed and, when you would run out early, when. The weekly forecast learns your usual hours from Claude Code on this Mac, kept in a small file that is never sent anywhere, and a strip shows the week day by day with how much a day lasts you to the reset. The session estimate counts the tokens in your chats on this Mac ("≈"); turn on Exact usage from Anthropic in Settings for exact session, weekly and, if your plan has one, Opus numbers.</li>
+        <li><strong>Usage limits.</strong> When a limit pauses your chats, Buddy counts down to the reset and lists the paused chats, including ones paused before Buddy was running. Continue now types "continue" into each of them, and Auto-continue does it for you about a minute after each chat's own limit resets. If a chat is still paused, Auto-continue tries again, up to three times. Buddy can't type into a locked Mac, so it tries again the moment you unlock, and an opt-in setting keeps the Mac from locking on its own while chats wait. To type, Buddy brings the Claude app forward for a few seconds and types only into that chat's own message box, then puts you back where you were. It leaves alone any chat with unsent text in its message box.</li>
+        <li><strong>Dropped connections.</strong> When a chat stops because the network dropped or the Mac went to sleep, Buddy retries it on its own once you are back online. It presses the chat's Try again button, or types "continue", at most three times.</li>
+        <li><strong>Settings.</strong> Open Settings under the list, or right-click Buddy, to choose sounds (for chats that need you and for finished ones, separately), answering questions, reviewing permission requests, quiet, the shortcut, Auto-continue, connection retries and open at login, see whether Accessibility is allowed, and turn automatic updates on or off.</li>
+        <li><strong>Automatic updates.</strong> Buddy checks for a new version once a day and installs signed, notarized updates through Sparkle, once no chat is working or waiting for you. Check for Updates… in Settings checks right away, and Check for updates automatically turns the daily check off.</li>
+      </ul>
+      </details>
+    </section>
+
+    <section class="bd-section" aria-labelledby="setup-h">
+      <h2 id="setup-h">Set it up</h2>
+      <ol class="bd-steps">
+        <li>Move Buddy to Applications and open it.</li>
+        <li>Click Connect in the banner Buddy shows in the notch. It adds a hook to <code>~/.claude/settings.json</code> and keeps a backup next to the file.</li>
+        <li>Start a Claude Code session. Sessions that start after you connect appear in Buddy.</li>
+      </ol>
+    </section>
+
+    <section class="bd-section bg-purple-xlight" aria-labelledby="access-h">
       <h2 id="access-h">What Buddy can access</h2>
-      <p class="specs-more">Buddy asks for more than most small apps, so here is all of it.</p>
-      <ul class="buddy-list">
-        <li><strong>Your Claude Code events.</strong> Claude Code runs <code>buddy-hook</code> at each step of a session: a prompt, a tool call, a question, a finish. The hook writes the event to a folder that exists only while Buddy is running. It adds about 4 to 5 ms per event on an M-series Mac. When Buddy is closed, the hook does nothing.</li>
+      <p class="bd-lede">Buddy reads Claude Code's events and parts of your session files on your Mac. If you allow Accessibility, it can bring a chat forward, type "continue" after a usage limit resets, or press Try again after a dropped connection. When Claude asks a question, it can pass on the answer you pick. If you turn it on, it can also pass on your Deny or Allow once for a permission request from a terminal chat. It never decides for you, and it does not approve plans.</p>
+      <p class="bd-lede">Buddy uses the network for two things only: the daily update check, which fetches <code>appcast.xml</code> from the purplelink-llc/buddy repository on GitHub and the update itself from GitHub Releases, and exact usage if you turn it on. Both can be turned off in Settings. Buddy does not upload your chats.</p>
+      <details class="bd-reference">
+        <summary>The full list of what Buddy reads and why</summary>
+        <ul class="bd-list">
+        <li><strong>Your Claude Code events.</strong> Claude Code runs <code>buddy-hook</code> at each step of a session: a prompt, a tool call, a question, a finish. The hook writes the event to a folder that exists only while Buddy is running. It adds about 4 to 5 ms per event on an M-series Mac. The event for a finished turn includes Claude's last answer, and Buddy keeps the start of it in memory only. When Buddy is closed, the hook does nothing.</li>
+        <li><strong>Your answers to Claude's questions.</strong> With Answer questions from Buddy on, one more copy of the hook waits while a question is open and passes your answer to Claude Code. It handles questions only.</li>
+        <li><strong>Your Deny or Allow once, if you turn it on.</strong> With Review permission requests from terminal chats on, a copy of the hook waits while a permission request is open and passes your click to Claude Code. The prompt stays in the terminal too, and the first answer counts.</li>
+        <li><strong>Whether the microphone is on, if you turn it on.</strong> For Quiet while the microphone is in use, Buddy checks one macOS setting that says whether any app is using it. It never listens.</li>
         <li><strong>The ends of your session transcripts.</strong> Buddy reads the last 64 KB of a transcript in two cases: to notice that you pressed Esc, since Claude Code sends no event for that, and to find chats a usage limit paused. Buddy never sends them anywhere.</li>
         <li><strong>The Claude app's chat list.</strong> Buddy reads the first 16 KB and the end of each chat file in <code>~/Library/Application Support/Claude</code>. If the title is not near the start, it reads further, up to 32 MB of the file. It uses these files to show chat titles instead of folder names and to find paused chats.</li>
-        <li><strong>Accessibility, if you allow it.</strong> Buddy uses it only to type "continue" into paused Claude app chats, or to press Try again in a chat a dropped connection stopped. It waits until the screen is unlocked, and for Auto until you stop typing, then puts you back in the app you were using.</li>
+        <li><strong>Accessibility, if you allow it.</strong> Buddy uses it only to type "continue" into paused Claude app chats, or to press Try again in a chat a dropped connection stopped. It waits until the screen is unlocked, and for Auto-continue until you stop typing, then puts you back in the app you were using.</li>
         <li><strong>Automation, if you allow it.</strong> macOS asks once before Buddy brings a Terminal or iTerm2 tab forward or sends "continue" to it.</li>
         <li><strong>A small log.</strong> Buddy keeps a log of what it does, chat titles included, in <code>~/Library/Logs/Buddy/buddy.log</code>, capped at about 1 MB.</li>
         <li><strong>Token counts in your transcripts.</strong> For the usage number, Buddy adds up the tokens your chats on this Mac used in the current 5-hour window and compares that with what your recent session limits took. It shows the result with "≈".</li>
         <li><strong>Your Claude Code sign-in, if you turn it on.</strong> Exact usage from Anthropic is off by default. If you turn it on in Settings, Buddy reads Claude Code's sign-in from your keychain with <code>/usr/bin/security</code>, the same tool Claude Code stores it with, so there is no password prompt. When the sign-in has expired, Buddy runs <code>claude doctor</code> to renew it. It then asks Anthropic's usage service every few minutes for your exact session and weekly usage. The sign-in is used only for that request and is never stored or logged. Settings shows which account it is and can switch accounts or sign out.</li>
       </ul>
-      <p class="specs-more">Buddy uses the network for two things only: the daily update check, which fetches <code>appcast.xml</code> from the purplelink-llc/buddy repository on GitHub and the update itself from GitHub Releases, and exact usage if you turn it on. Both can be turned off in Settings. Everything else stays on your Mac.</p>
+      </details>
     </section>
 
-    <section class="specs-section buddy-section" aria-labelledby="req-h">
-      <h2 id="req-h">Requirements and setup</h2>
-      <ul class="buddy-list">
-        <li>A Mac with Apple silicon.</li>
-        <li>macOS 14 or later.</li>
-        <li>Claude Code, either the <code>claude</code> command or the Code tab of the Claude app.</li>
-      </ul>
-      <p class="specs-more">Open Buddy and click Connect in the banner it shows in the notch. Buddy adds its hook to <code>~/.claude/settings.json</code>, keeps a backup next to it, and copies a small program to <code>~/.claude/hooks/buddy-hook</code>. Sessions that start after you connect appear in Buddy. To remove it, right-click Buddy, choose Settings…, and click Disconnect next to Hook. That removes its hook entries and <code>~/.claude/hooks/buddy-hook</code>, and leaves your other hooks alone. Then quit Buddy and delete it from Applications.</p>
-      <div class="app-hero-actions buddy-actions">
-        <a class="btn btn-primary" href="https://github.com/purplelink-llc/buddy/releases/latest/download/Buddy.zip" rel="noopener" data-track="download" data-track-meta="buddy">Download for Mac</a>
-        <a class="btn btn-ghost" href="https://github.com/purplelink-llc/buddy" rel="noopener">Source on GitHub</a>
+    <section class="bd-section" aria-labelledby="limits-h">
+      <h2 id="limits-h">What can stop working</h2>
+      <p class="bd-lede">Claude Code's hook events are documented. Three Buddy features depend on parts of the Claude app that Anthropic does not document, and an update to that app can break them without notice.</p>
+      <dl class="bd-facts bd-limits">
+        <div><dt>Chat titles and paused chats</dt><dd>Buddy reads these from the Claude app's chat files. Without a title, it shows the folder name.</dd></div>
+        <div><dt>Opening a chat in the Claude app</dt><dd>This uses the app's <code>claude://code/continue</code> link. If the link fails, Buddy brings the app forward.</dd></div>
+        <div><dt>Continue now and Auto-continue</dt><dd>These type into the app's message box. If Buddy cannot find the box, it types nothing.</dd></div>
+        <div><dt>If one stops working</dt><dd>Please <a href="https://github.com/purplelink-llc/buddy/issues" rel="noopener">open an issue on GitHub</a>, or write to Ben below.</dd></div>
+      </dl>
+    </section>
+
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Questions</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Is Buddy made by Anthropic?</summary>
+          <div class="faq-body">No. Buddy is an independent open-source project by Purplelink LLC. It is not made by, affiliated with, or endorsed by Anthropic.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Can I see my Claude Code usage on my Mac?</summary>
+          <div class="faq-body">Yes. Beside the dog in the notch, Buddy shows how much of your 5-hour session window you have used. The time to its reset is on the right. The number is an estimate (marked "≈") from the token counts in your chats on this Mac. If you turn on Exact usage from Anthropic in Settings, Buddy shows exact session and weekly numbers instead.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does it need a MacBook with a notch?</summary>
+          <div class="faq-body">No. On a Mac without a notch, or with only an external display, Buddy shows as a small bar at the top center of the screen.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Which apps can Buddy open a chat in?</summary>
+          <div class="faq-body">Buddy opens the exact chat in the Claude app and the exact tab in Terminal or iTerm2. For VS Code and Cursor, it opens the project's window.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does Buddy approve anything for me?</summary>
+          <div class="faq-body">No, Buddy never decides for you. When Claude Code asks for permission, Buddy tells you and opens that chat, and you answer there. For terminal chats you can also turn on a setting that shows the whole command in Buddy, where you click Deny or Allow once. When Claude asks you a question, you can pick the answer in Buddy. For chats that a usage limit or a dropped connection stopped, Buddy can type "continue" or press Try again.</div>
+        </details>
+        <details class="faq-item">
+          <summary>Does Buddy send my chats anywhere?</summary>
+          <div class="faq-body">No. Buddy reads parts of your session files on your Mac to show titles, paused chats and usage. It goes online for a daily update check and, if you turn it on, exact usage from Anthropic.</div>
+        </details>
+        <details class="faq-item">
+          <summary>How do I remove Buddy?</summary>
+          <div class="faq-body">Right-click Buddy, choose Settings…, and click Disconnect next to Hook. That removes its hook entries and leaves your other hooks alone. Then quit Buddy and delete it from Applications.</div>
+        </details>
       </div>
     </section>
 
-    <section class="specs-section buddy-section" aria-labelledby="faq-h">
-      <h2 id="faq-h">Questions</h2>
-      <h3>Can I see my Claude Code usage on my Mac?</h3>
-      <p class="specs-more">Yes. Beside the character in the notch, Buddy shows how much of your 5-hour session window you have used and when it resets. The number is an estimate (marked "≈") from the token counts in your chats on this Mac. If you turn on Exact usage from Anthropic in Settings, Buddy shows exact session and weekly numbers instead. When a usage limit pauses your chats, it counts down to the reset.</p>
+    <!-- support-box:start -->
+    <section class="support-box support-box--compact" data-support-box data-support-topic="buddy" aria-labelledby="sb-heading">
+      <h2 class="support-box-head" id="sb-heading">Write to Ben</h2>
+      <p class="support-box-lede">A question about Buddy that this page does not answer? Write to Ben here.</p>
+      <form class="support-box-form" novalidate hidden>
+      <div class="support-box-field">
+        <label for="sb-email">Your email</label>
+        <input type="email" id="sb-email" name="email" autocomplete="email" inputmode="email" spellcheck="false" maxlength="254" required aria-describedby="sb-email-hint sb-email-error">
+        <p class="support-box-hint" id="sb-email-hint">Used only to reply to this message.</p>
+        <p class="support-box-error" id="sb-email-error" hidden></p>
+      </div>
+      <div class="support-box-field">
+        <label for="sb-message">Message</label>
+        <textarea id="sb-message" name="message" rows="6" maxlength="5000" required aria-describedby="sb-message-hint sb-message-error"></textarea>
+        <p class="support-box-hint" id="sb-message-hint">What you did, what you expected and what you saw. For a purchase, include the email you paid with.</p>
+        <p class="support-box-error" id="sb-message-error" hidden></p>
+      </div>
+      <input type="text" name="website" class="visually-hidden" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="btn btn-primary">Send message</button>
+      </form>
+      <p class="support-box-status" data-sb-status role="status" aria-live="polite"></p>
+      <p class="support-box-fine">Prefer your own mail app? Write to <a href="mailto:ben@purplelink.llc?subject=Support%3A%20Buddy">ben@purplelink.llc</a>. The form delivers your message by email through Resend and does not store it on this site. <a href="/privacy/#support-form">Privacy</a>.</p>
+    </section>
+    <!-- support-box:end -->
+
+    <section class="specs-section" aria-labelledby="guide-h">
+      <h2 id="guide-h">Related guide</h2>
+      <p class="specs-more">If you want only a notification and a sound, you can do it without an app. Read <a href="/guides/claude-code-notifications-mac/">how to get a Mac notification when Claude Code finishes</a>.</p>
     </section>
 
-    <section class="specs-section buddy-section" aria-labelledby="limits-h">
-      <h2 id="limits-h">Known limits</h2>
-      <p class="specs-more">Claude Code's hook events are documented. Three Buddy features depend on parts of the Claude app that Anthropic does not document, so an app update can break them without notice:</p>
-      <ul class="buddy-list">
-        <li>Chat titles and paused-chat detection, which read the Claude app's chat files.</li>
-        <li>Jumping to a chat in the Claude app, which uses the app's <code>claude://code/continue</code> link.</li>
-        <li>Continue now and Auto, which type into the app's message box.</li>
-      </ul>
-      <p class="specs-more">When one of these breaks, Buddy falls back to the folder name, to bringing the app forward, or to doing nothing. If that happens, please <a href="https://github.com/purplelink-llc/buddy/issues" rel="noopener">open an issue on GitHub</a>.</p>
-    </section>
-
-    <section class="specs-section buddy-section" aria-labelledby="about-h">
+    <section class="specs-section" aria-labelledby="about-h">
       <h2 id="about-h">Not affiliated with Anthropic</h2>
-      <p class="buddy-notice">Buddy is an independent open-source project by Purplelink LLC. It is not made by, affiliated with, or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
+      <p class="specs-more">Buddy is an independent open-source project by Purplelink LLC. It is not made by, affiliated with, or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic.</p>
     </section>
 
+    <section class="closing-cta" data-motion="reveal" aria-labelledby="closing-cta-heading">
+      <h2 id="closing-cta-heading">Download Buddy.</h2>
+      <p>It is free and open source, and there is no account.</p>
+      <div class="closing-cta-actions">
+        <a class="btn btn-primary" href="https://github.com/purplelink-llc/buddy/releases/latest/download/Buddy.zip" rel="noopener" data-track="download" data-track-meta="buddy">Download for Mac</a>
+        <a class="btn btn-ghost" href="https://github.com/purplelink-llc/buddy" rel="noopener">Source on GitHub</a>
+      </div>
+      <p class="closing-cta-fine">macOS 14 or later, Apple silicon, and Claude Code</p>
+    </section>
+    <div class="sticky-cta" data-sticky-cta data-hide-when="#download, .closing-cta, .footer" hidden>
+      <span class="sticky-cta-text"><strong>Buddy</strong> is free</span>
+      <a class="btn btn-primary" href="https://github.com/purplelink-llc/buddy/releases/latest/download/Buddy.zip" rel="noopener" data-track="download" data-track-meta="buddy">Download for Mac</a>
+    </div>
     </main>
     <footer class="footer">
       <div class="footer-grid">
@@ -233,7 +473,7 @@
           <p class="footer-head">Products</p>
           <ul>
             <li><a href="/moderntex/">ModernTex</a></li>
-            <li><a href="/outbound-veil/">Outbound Veil</a></li>
+            <li><a href="/penpause/">Penpause</a></li>
             <li><a href="/vitae/">Vitae</a></li>
             <li><a href="/legroom/">Legroom</a></li>
             <li><a href="/keyfeel/">Keyfeel</a></li>

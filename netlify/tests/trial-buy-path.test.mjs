@@ -215,7 +215,7 @@ function termsRefund(heading) {
   return li.replace(/<[^>]+>/g, "").replace(/&#39;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
 }
 const APPS = {
-  moderntex: "ModernTex", "outbound-veil": "Outbound Veil", legroom: "Legroom", keyfeel: "Keyfeel",
+  moderntex: "ModernTex", "outbound-veil": "Penpause", legroom: "Legroom", keyfeel: "Keyfeel",
   tapefolio: "Tapefolio", lenses: "Lenses", rubblefront: "RubbleFront", panely: "Panely", summonly: "Summonly", "app-suite": "Mac Suite", "paper-review-annual": "A year of reviews",
 };
 

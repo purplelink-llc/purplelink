@@ -95,6 +95,12 @@ Go-live order: set `LENSES_UPDATE_TOKEN` in Netlify (local copy `~/.config/purpl
   Eastern slot unless Ben decides otherwise.
 - The Lenses Stripe session metadata (`product=lenses`) is only exercised by tests, not by a real Checkout Session.
 
+## Hero loop on the product page
+
+`site/lenses/media/lenses-hero.*` is a 10-second silent loop made from the before and after stills (See-Through, edge margin,
+night tint). `motion.js` plays it, adds the pause button and leaves the poster still under Reduce Motion. The page names the
+profiles and "Use this display as my glasses" as the app does, and keep both in step.
+
 ## Video on the product page
 `site/lenses/index.html` embeds the v3 video, `7adUN-Zv-6M` (2026-11-06: before/after for seven settings, including
 See-Through Mode over a real photograph, 60 vs 120 Hz slowed 4x), with the click-to-load `yt-embed` block (youtube-nocookie,

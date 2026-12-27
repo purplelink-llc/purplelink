@@ -30,7 +30,7 @@
       "author": { "@type": "Person", "@id": "https://purplelink.llc/about/#person", "name": "Benjamin M. Ampel", "url": "https://purplelink.llc/about/" },
       "publisher": { "@type": "Organization", "@id": "https://purplelink.llc/#organization", "name": "Purplelink LLC", "url": "https://purplelink.llc/" },
       "datePublished": "2026-12-14",
-      "dateModified": "2026-12-14",
+      "dateModified": "2026-12-27",
       "image": "https://purplelink.llc/assets/og/purplelink-card.png",
       "mainEntityOfPage": "https://purplelink.llc/guides/icloud-drive-taking-up-space-on-mac/"
     },
@@ -165,13 +165,13 @@
         <p>Open iCloud Drive in Finder and look for the In iCloud icon. Items that have it are not on your Mac. The items without it should be on your Mac, and those are the ones Remove Download can free. To see sync progress, hold the pointer over iCloud Drive in the Finder sidebar and click the status icon that appears, as <a href="https://support.apple.com/guide/mac-help/mchl1a02d711/mac" rel="noopener">Apple describes</a>. I could not find a sourced way to read each item's size on disk, so I leave it out. Start with the folders you know are large.</p>
 
         <h2 id="legroom">Where Legroom fits</h2>
-        <p>Legroom is a menu-bar app that shows free space on the startup disk and cleans folders you choose. It is $9.99 once after a free 7-day trial, and I make it. For iCloud Drive it does less than you might hope, so here is exactly what it does.</p>
+        <p>Legroom is a menu-bar app that shows free space on the startup disk and cleans folders you choose. It is $9.99 once after a free 7-day trial, and I make it. Here is what it does with iCloud Drive.</p>
         <ul>
-          <li><strong>It does not remove or evict iCloud files.</strong> It cannot run Remove Download for you. Do that in Finder.</li>
-          <li><strong>It explains the folder.</strong> In version 1.15.1 its text for <code>Library/Mobile Documents</code> reads "Your iCloud Drive files on this Mac" and warns that deleting one there deletes it from iCloud and your other devices too.</li>
-          <li><strong>A whole-disk scan leaves that folder out.</strong> In 1.15.1 the Space Map does not measure <code>~/Library/Mobile Documents</code> when it scans the whole disk and treats it as not measured, so do not expect it to total iCloud Drive for you.</li>
+          <li><strong>It can remove this Mac's copy of files you have not opened.</strong> A rule called Unused iCloud Drive files looks in your iCloud Drive folder for files not opened in 60 days (the default) and asks macOS to remove the local copy. The files stay in iCloud and download again when you open them. It offloads only files that iCloud already holds, with nothing waiting to upload, and it deletes nothing. You add the rule yourself and approve a preview before it runs, and cleaning rules need a license after the trial.</li>
+          <li><strong>It explains the folder.</strong> Its text for <code>Library/Mobile Documents</code> reads "Your iCloud Drive files on this Mac" and warns that deleting one there removes it from iCloud and your other devices too.</li>
+          <li><strong>A whole-disk scan leaves that folder out.</strong> The Space Map does not measure <code>~/Library/Mobile Documents</code> when it scans the whole disk, so do not expect it to total iCloud Drive for you.</li>
         </ul>
-        <p>I read those lines from Legroom 1.15.1's code on December 14, 2026, not from the running app. Everything in this guide works with Finder and System Settings alone. <a href="/legroom/">Legroom's page</a> has the rest of what it does.</p>
+        <p>I read those lines from the code of Legroom 1.20.0 on December 27, 2026, and did not test them in the running app. Everything else in this guide works with Finder and System Settings alone. <a href="/legroom/">Legroom's page</a> has the rest of what it does.</p>
 
         <h2>Frequently asked</h2>
         <h3>Why is iCloud Drive taking up space on my Mac when the files are in iCloud?</h3>
@@ -185,7 +185,7 @@
         <ul>
           <li><a href="/guides/mac-storage-full-after-deleting-files/">Mac storage still full after deleting files: five reasons and how to check each</a>: when you did delete something and the space did not come back.</li>
           <li><a href="/guides/migration-assistant-not-enough-space/">Migration Assistant says there is not enough space: what it counts and what to do</a>: files kept only in iCloud and how they count.</li>
-          <li><a href="/guides/best-disk-space-analyzer-for-mac/">Best disk space analyzer and cleaner for Mac (2026)</a>: tools that show where the space went.</li>
+          <li><a href="/guides/mac-system-data-huge/">Why is System Data so big on my Mac?</a>: what fills it and what is safe to remove.</li>
           <li><a href="/legroom/">Legroom</a>, <a href="/products/">all products</a> and <a href="/guides/">all guides</a>.</li>
         </ul>
 
@@ -220,7 +220,7 @@
               <p class="footer-head">Products</p>
               <ul>
                 <li><a href="/moderntex/">ModernTex</a></li>
-                <li><a href="/outbound-veil/">Outbound Veil</a></li>
+                <li><a href="/penpause/">Penpause</a></li>
                 <li><a href="/vitae/">Vitae</a></li>
                 <li><a href="/legroom/">Legroom</a></li>
                 <li><a href="/keyfeel/">Keyfeel</a></li>

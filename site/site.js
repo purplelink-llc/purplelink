@@ -1070,8 +1070,8 @@
   const APPS = [
     { id: 'moderntex', name: 'ModernTex', href: '/moderntex/', icon: '/assets/moderntex-icon-2.webp', cta: 'Try it free',
       text: 'A native LaTeX editor for Mac. Free for 7 days, then $19.99 once, with every update included.', own: ['/moderntex/', '/suite/'] },
-    { id: 'outbound-veil', name: 'Outbound Veil', href: '/outbound-veil/', icon: '/assets/outbound-veil-icon.webp', cta: 'Try it free',
-      text: 'Checks what you type for personal information before you send it. Free 7-day trial, then $29.99.', own: ['/outbound-veil/', '/suite/'] },
+    { id: 'outbound-veil', name: 'Penpause', href: '/penpause/', icon: '/assets/outbound-veil-icon.webp', cta: 'Try it free',
+      text: 'Checks what you type for personal information before you send it. Free 7-day trial, then $29.99.', own: ['/penpause/', '/suite/'] },
     { id: 'legroom', name: 'Legroom', href: '/legroom/', icon: '/assets/legroom-icon.webp', cta: 'Try it free',
       text: 'Shows your free disk space and cleans the folders you choose, after you approve a preview. Free 7-day trial, then $9.99.', own: ['/legroom/', '/suite/'] },
     { id: 'keyfeel', name: 'Keyfeel', href: '/keyfeel/', icon: '/assets/keyfeel-icon-128.webp', cta: 'Try it free',
@@ -1093,7 +1093,7 @@
     { id: 'scholar-utility-belt', name: 'Scholar Utility Belt', href: '/scholar-utility-belt/', icon: '/assets/scholar-utility-belt-icon.webp', cta: 'Add to Chrome',
       text: 'Journal rankings, h-index and retraction alerts inside Google Scholar. A free Chrome extension.', own: ['/scholar-utility-belt/'] },
     { id: 'mac-suite', name: 'Mac Suite', href: '/suite/', icon: '/assets/moderntex-icon-2.webp', cta: 'See the bundle',
-      text: 'ModernTex, Outbound Veil, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae together for $99.99, once.', own: ['/suite/', '/moderntex/', '/outbound-veil/', '/legroom/', '/keyfeel/', '/tapefolio/', '/panely/', '/summonly/', '/nee/', '/lenses/', '/vitae/plus/'] },
+      text: 'ModernTex, Penpause, Legroom, Keyfeel, Tapefolio, Panely, Summonly, Née, Lenses, ModernPaper and Vitae together for $99.99, once.', own: ['/suite/', '/moderntex/', '/penpause/', '/legroom/', '/keyfeel/', '/tapefolio/', '/panely/', '/summonly/', '/nee/', '/lenses/', '/vitae/plus/'] },
     { id: 'globepin', name: 'GlobePin', href: '/globepin/', icon: '/assets/globepin-icon.webp', cta: 'Get it free',
       text: 'Mark every place you have been on a map. Free for iPhone.', own: ['/globepin/'] },
   ];

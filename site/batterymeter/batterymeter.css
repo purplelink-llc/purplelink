@@ -1,7 +1,35 @@
 /* /batterymeter/ page. External file so the strict CSP permits it. */
 
-.bm-hero-window .frame-soft { max-width: 640px; margin-inline: auto; }
-.bm-hero-window figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+/* Hero: the headline is a sentence, so the icon sits beside the name and the picture gets the wider column. */
+.bm-hero { padding-top: clamp(20px, 3vw, 40px); gap: clamp(28px, 4vw, 56px); }
+.bm-hero .app-hero-copy { max-width: 620px; }
+.bm-icon { width: 44px; height: 44px; border-radius: 10px; }
+.bm-brand { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; color: var(--ink); }
+.bm-headline { font-size: clamp(2.1rem, 3.7vw, 3.1rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
+.bm-hero .app-hero-tagline { margin-bottom: 24px; }
+.bm-hero .buy-assurance { margin-top: 12px; max-width: 56ch; }
+.bm-hero-window { margin: 0; min-width: 0; }
+.bm-hero-window figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); max-width: 60ch; }
+/* The shared .app-hero-window rules expect an icon column before the text. This hero has no such column. */
+.app-hero.bm-hero:has(.bm-hero-window) { grid-template-columns: minmax(0, 1fr); }
+.app-hero.bm-hero:has(.bm-hero-window) .bm-hero-window { grid-column: auto; max-width: 820px; }
+.bm-hero .bm-hero-window .frame-soft { transform: none; }
+@media (min-width: 1000px) {
+  .app-hero.bm-hero:has(.bm-hero-window) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+  .app-hero.bm-hero:has(.bm-hero-window) .bm-hero-window { max-width: none; }
+}
+/* On phones the picture comes right after the buttons. The figure holds no link or field. */
+@media (max-width: 720px) {
+  .app-hero.bm-hero:has(.bm-hero-window) { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .bm-hero .app-hero-copy { display: contents; }
+  .bm-hero .bm-hero-window { order: 1; margin: 24px 0; }
+  .bm-hero .buy-bundle, .bm-hero .hero-fine { order: 2; }
+}
+
+.bm-section { padding: clamp(48px, 7vw, 88px) clamp(24px, 6vw, 80px); border-bottom: 1px solid var(--line); }
+.bm-section h2 { font-family: var(--font-display); font-size: clamp(1.8rem, 3.4vw, 2.6rem); line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 24px; text-wrap: balance; }
+.bm-lede { margin: 0; max-width: 68ch; }
+.bm-lede + .bm-lede { margin-top: 16px; }
 
 .bm-hash { display: block; margin-top: 4px; font-size: 0.8rem; overflow-wrap: anywhere; word-break: break-all; }
 
@@ -13,26 +41,35 @@
 .bm-transcript p, .bm-transcript li { margin-top: 10px; }
 .bm-transcript ul { padding-left: 1.2em; }
 
-.bm-gallery .section-intro { max-width: 64ch; }
-.bm-gallery-grid {
-  display: grid;
-  gap: clamp(28px, 4vw, 48px);
-  grid-template-columns: 1fr;
-  margin-top: 28px;
-}
-@media (min-width: 900px) {
-  .bm-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.bm-shot { margin: 0; }
-.bm-shot h3 { margin: 0 0 10px; }
-.bm-shot .frame-soft { max-width: 100%; }
-.bm-shot figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+/* Three menu bar states, side by side. */
+.bm-states { list-style: none; margin: 0 0 32px; padding: 0; display: grid; gap: 32px clamp(24px, 3vw, 40px); max-width: 1160px; }
+@media (min-width: 760px) { .bm-states { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.bm-state img { display: block; width: 100%; max-width: 360px; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+.bm-state h3 { margin: 16px 0 6px; font-size: 1.15rem; }
+.bm-state p { margin: 0; color: var(--muted); max-width: 42ch; }
 
-.bm-steps-list { max-width: 64ch; padding-left: 1.4em; margin-top: 14px; }
-.bm-steps-list li { margin-top: 10px; }
+.bm-uses { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(40px, 5vw, 64px); max-width: 1160px; }
+.bm-use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.bm-use > * { min-width: 0; }
+.bm-use h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.bm-use p { margin: 0; color: var(--muted); max-width: 52ch; }
+.bm-use p + p { margin-top: 12px; }
+@media (max-width: 760px) { .bm-use { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.bm-shot { margin: 0; display: grid; gap: 10px; }
+.bm-watch .bm-video { margin-top: 24px; }
+.bm-shot img { display: block; width: 100%; max-width: 560px; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.bm-shot figcaption { color: var(--muted); font-size: 0.85rem; max-width: 60ch; }
 
-.bm-consumers .specs-more { max-width: 64ch; }
-.bm-consumers .bm-steps-list { list-style: disc; }
-.bm-consumers-shot { margin: 24px 0; }
-.bm-consumers-shot .frame-soft { max-width: 760px; }
-.bm-consumers-shot figcaption { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+.bm-steps-list { max-width: 64ch; padding-left: 1.4em; margin: 0; }
+.bm-steps-list li + li { margin-top: 10px; }
+
+.bm-facts { margin: 0; max-width: 1000px; display: grid; gap: 28px clamp(28px, 4vw, 56px); }
+@media (min-width: 700px) { .bm-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.bm-facts dt { font-weight: 700; color: var(--ink); }
+.bm-facts dd { margin: 6px 0 0; color: var(--muted); }
+
+/* Folded reference: the long tables open on demand. */
+.bm-reference { border-block: 1px solid var(--line); max-width: 1000px; margin-top: 32px; }
+.bm-reference summary { cursor: pointer; font-weight: 700; padding-block: 12px; color: var(--ink); }
+.bm-reference summary:hover { color: var(--purple); }
+

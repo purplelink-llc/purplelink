@@ -26,7 +26,7 @@ PAGES = [
     "products/",
     "moderntex/",
     "moderntex/mcp/",
-    "outbound-veil/",
+    "penpause/",
     "legroom/",
     "keyfeel/",
     "tapefolio/",

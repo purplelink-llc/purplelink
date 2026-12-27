@@ -43,6 +43,10 @@ if args[:2] == ["auth", "status"]:
     sys.exit(0)
 sid = args[args.index("--resume") + 1] if "--resume" in args else "sess-" + str(os.getpid())
 def out(e): print(json.dumps(e), flush=True)
+if "--resume" in args and sid == os.environ.get("FAKE_LOST_SESSION"):     # its transcript was archived
+    out({"type": "result", "subtype": "error_during_execution", "is_error": True, "num_turns": 0, "session_id": sid,
+         "total_cost_usd": 0, "errors": ["No conversation found with session ID: " + sid]})
+    sys.exit(1)
 if os.environ.get("FAKE_NOINIT"):                      # signed out: the CLI exits before its init event
     sys.exit(1)
 out({"type": "system", "subtype": "init", "session_id": sid, "apiKeySource": src, "model": "fake"})
@@ -70,6 +74,11 @@ for line in sys.stdin:
         continue
     out({"type": "assistant", "message": {"content": [{"type": "thinking", "thinking": "considering " + msg}]}})
     out({"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Edit", "input": {"file_path": "/x"}}]}})
+    msg = msg.split("Your task now:\n")[-1]         # after a hand-off, answer the task itself
+    if os.environ.get("FAKE_CTX"):                 # this model call's context, and a subagent's, which must not count
+        n = int(os.environ["FAKE_CTX"])
+        out({"type": "assistant", "message": {"content": [], "usage": {"input_tokens": 1, "cache_read_input_tokens": n - 1}}})
+        out({"type": "assistant", "parent_tool_use_id": "t1", "message": {"content": [], "usage": {"input_tokens": 9}}})
     reply = "did it"
     if "QUESTIONME" in msg:
         reply = "partial.\nNEEDS BEN: which colour?"
@@ -118,6 +127,11 @@ for line in sys.stdin:
     if "USAGELIMIT" in msg:                        # the plan is spent: the CLI's own one-turn error result
         out({"type": "result", "subtype": "success", "is_error": True, "session_id": sid, "num_turns": 1,
              "result": os.environ.get("FAKE_LIMIT_TEXT", "Claude AI usage limit reached|1797300000"),
+             "usage": {"output_tokens": 0}})
+        continue
+    if os.environ.get("FAKE_SIGNED_OUT") and os.path.exists(os.environ["FAKE_SIGNED_OUT"]):   # the sign-in expired
+        out({"type": "result", "subtype": "success", "is_error": True, "session_id": sid, "num_turns": 1,
+             "result": "Failed to authenticate: OAuth session expired and could not be refreshed",
              "usage": {"output_tokens": 0}})
         continue
     denials = []
@@ -922,6 +936,18 @@ class AutopilotWorkerTests(Base):
         finally:
             os.environ.pop("FAKE_SELF_REPLY")
 
+    def test_a_message_to_a_held_worker_does_not_stop_every_self_start(self):
+        o = self.o
+        o.cfg.update(self_start=True, self_start_gap_min=0)
+        gate_open(o)
+        o.workers["beta"].inbox.append("what are you on hold for?")    # sent to a held worker: it cannot be delivered
+        o.workers["beta"].held = True
+        os.environ["FAKE_SELF_REPLY"] = "NOTHING TO DO"
+        self.addCleanup(os.environ.pop, "FAKE_SELF_REPLY", None)
+        o.schedule()
+        self.assertTrue(wait(lambda: any(w.runs for w in o.workers.values())))
+        self.assertEqual((o.workers["beta"].runs, len(o.workers["beta"].inbox)), (0, 1))
+
     def test_self_start_nothing_to_do_and_switch(self):
         os.environ["FAKE_SELF_REPLY"] = "NOTHING TO DO"
         try:
@@ -1145,6 +1171,12 @@ class ManagerBase(GhBase):
                                                                                       "pushing"), 15))
         return self.o.jobs[0]
 
+    def report_again(self, n):
+        self.o.assign("alpha", "BRANCHWORK again")
+        self.assertTrue(wait(lambda: len(self.o.done) >= n and not self.o.workers["alpha"].running, 15))
+        time.sleep(0.3)
+        self.o.schedule()
+
     def mgr_runs(self):
         log = TMP / f"mgr-{self._testMethodName}" / "mgr.log"
         return len(log.read_text().splitlines()) if log.exists() else 0
@@ -1288,12 +1320,6 @@ class ManagerTests(ManagerBase):
         probs, _ = ap.prepush_problems(self.wt, "office/beta/fix", "beta", self.o.cfg, office.WORKTREES)
         self.assertTrue(any("worktree is on" in p for p in probs))
 
-    def report_again(self, n):
-        self.o.assign("alpha", "BRANCHWORK again")
-        self.assertTrue(wait(lambda: len(self.o.done) >= n and not self.o.workers["alpha"].running, 15))
-        time.sleep(0.3)
-        self.o.schedule()
-
     def test_repo_outside_the_list_is_blocked_without_a_review(self):
         self.commit("b.txt")
         self.o.cfg["repos"] = [str((TMP / "some-other-repo").resolve())]
@@ -1323,6 +1349,39 @@ class ManagerTests(ManagerBase):
         self.report_again(3)
         self.assertTrue(wait(lambda: self.mgr_runs() == 2 and j["state"] not in ("review", "reviewing", "push",
                                                                                   "pushing"), 15))
+
+    def commit_tasks(self):
+        return [i for i in self.o.backlog("alpha") if str(i.get("key") or "").startswith("commit:")]
+
+    def test_uncommitted_edits_go_back_once_then_the_branch_is_reviewed(self):
+        self.o.cfg["daily_cap"] = 0                          # the follow-up stays in the backlog
+        self.commit("b.txt")
+        (self.wt / "b.txt").write_text("more\n")
+        j = self.run_to_review_end()
+        self.assertEqual((j["state"], j["block"], self.mgr_runs()), ("blocked", "unfinished", 0))
+        self.assertEqual(len(self.commit_tasks()), 1)
+        self.assertIn("b.txt", self.commit_tasks()[0]["text"])
+        self.assertEqual(self.o.workers["alpha"].streak, 0)
+        self.report_again(2)                                 # still uncommitted: no second bounce, the review decides
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15))
+        self.assertEqual(len(self.commit_tasks()), 1)
+        self.assertEqual((self.wt / "b.txt").read_text(), "more\n")
+
+    def test_an_empty_branch_costs_no_review(self):
+        j = self.run_to_review_end()
+        self.assertEqual((j["state"], j["why"], self.mgr_runs()), ("blocked", "the branch has no commits", 0))
+        self.assertEqual(self.commit_tasks(), [])
+        self.o.recheck_blocked(force=True)                   # not lifted by the plain checks
+        self.assertEqual(j["state"], "blocked")
+        self.commit("b.txt")
+        self.report_again(2)
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15))
+
+    def test_a_report_that_names_no_branch_makes_no_job(self):
+        for v in ("none", "None (read only)", "n/a", "`none`"):
+            self.assertIsNone(ap.markers(f"BRANCH: {v}\nWORKTREE: {v}")["branch"], v)
+        m = ap.markers("BRANCH: office/a/none-left (no commits yet)\nWORKTREE: /x/y")
+        self.assertEqual((m["branch"], m["worktree"]), ("office/a/none-left", "/x/y"))
 
     def test_a_failed_push_is_retried_on_the_next_report(self):
         self.commit("b.txt")
@@ -1449,6 +1508,79 @@ class ManagerRaceTests(ManagerBase):
         self.assertEqual(j["state"], "blocked")
         self.o.done_action("reject", self.o.done[0]["id"])
         self.assertTrue(wait(lambda: self.gh_did("close"), 5))
+
+    def conflicted(self, name):
+        """A shipped PR; main then gains `name`, and GitHub reports a conflict."""
+        self.o.cfg["daily_cap"] = 0                                    # follow-ups stay in the backlog
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        (self.repo / name).write_text("from main\n")
+        git(self.repo, "add", name)
+        git(self.repo, "commit", "-qm", "Main moves")
+        git(self.repo, "push", "-q", "origin", "main")
+        self.assertTrue(wait(lambda: not self.o.workers["alpha"].running, 5))
+        self.view(j, mergeable="CONFLICTING", statusCheckRollup=[])
+        self.o.poll_prs()                                              # blocked and read again
+        self.assertEqual(j["state"], "blocked")
+        return j
+
+    def test_a_merge_that_is_clean_after_all_is_reviewed_and_pushed(self):
+        j = self.conflicted("c.txt")
+        old, n = j["sha"], self.mgr_runs()
+        self.o.poll_prs()
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15))
+        self.assertEqual(self.mgr_runs(), n + 1)                       # never pushed without a second review
+        self.assertNotEqual(j["sha"], old)
+        self.assertEqual(git(self.origin, "rev-parse", "office/alpha/fix"), j["sha"])
+        self.assertTrue((self.wt / "c.txt").exists())
+
+    def test_a_real_conflict_goes_back_to_the_worker_twice_at_most(self):
+        j = self.conflicted("b.txt")
+        n = self.mgr_runs()
+        self.o.poll_prs()
+        tasks = lambda: [i for i in self.o.backlog("alpha") if str(i.get("key") or "").startswith("conflict:")]
+        self.assertEqual((j["state"], j["conflicts"], len(tasks())), ("blocked", 1, 1))
+        self.assertIn("b.txt", tasks()[0]["text"])
+        self.assertIn("<<<<<<<", (self.wt / "b.txt").read_text())
+        self.o.poll_prs()                                              # the same commit is not tried again
+        self.assertEqual((j["conflicts"], len(tasks()), self.mgr_runs()), (1, 1, n))
+        (self.wt / "b.txt").write_text("both\n")                       # the worker settles it
+        git(self.wt, "add", "b.txt")
+        git(self.wt, "commit", "-qm", "Merge main")
+        self.report_again(2)
+        self.assertTrue(wait(lambda: j["state"] == "pr_open", 15))
+        self.assertEqual(self.mgr_runs(), n + 1)
+        j.update(state="blocked", why=office.CONFLICT, conflicts=office.CONFLICT_TRIES)
+        self.o._repair_conflict(j)
+        self.assertEqual((j["state"], len(tasks())), ("blocked", 1))   # out of tries: it stays for Ben
+
+    def test_a_conflict_is_left_alone_while_the_worktree_has_edits(self):
+        j = self.conflicted("b.txt")
+        (self.wt / "b.txt").write_text("in progress\n")
+        self.o.poll_prs()
+        self.assertEqual(j.get("conflicts", 0), 0)
+        self.assertEqual((self.wt / "b.txt").read_text(), "in progress\n")
+
+    def test_a_blocked_pr_is_read_again(self):
+        self.commit("b.txt")
+        j = self.run_to_review_end()
+        def again(**kw):
+            self.view(j, **kw)
+            j["reread"] = 0
+            self.o.poll_prs()
+            return j["state"]
+        self.assertEqual(again(mergeable="CONFLICTING", statusCheckRollup=[]), "blocked")
+        self.assertEqual(again(mergeable="UNKNOWN"), "blocked")
+        self.assertEqual(again(headRefOid="f" * 40), "blocked")       # a head nobody reviewed stays blocked
+        self.assertEqual(again(statusCheckRollup=[]), "pr_open")      # the conflict is gone: normal polling again
+        self.assertEqual(self.gh_did("merge"), [])
+        self.assertEqual(again(mergeable="CONFLICTING", statusCheckRollup=[]), "blocked")
+        n = len(self.o.done)
+        self.assertEqual(again(state="MERGED"), "merged")
+        self.assertEqual(self.o.done[0]["manager"], "merged by hand")
+        self.assertEqual(len(self.o.done), n)                         # not counted as one of the office's own merges
+        j.update(state="rejected", why="no")
+        self.assertEqual(again(state="CLOSED"), "closed")
 
     def test_a_review_that_keeps_dying_waits_and_then_stops(self):
         self.commit("b.txt")
@@ -2733,7 +2865,8 @@ class PartnerTests(Base):
         self.assertTrue(wait(lambda: any(x["to"] == "gamma" for x in o.links)))
         th = next(x for x in o.links if x["to"] == "gamma")
         self.assertEqual(th["project"], "launch")
-        self.assertTrue(wait(lambda: th["state"] == "answered"))
+        self.assertTrue(wait(lambda: th["state"] == "answered"
+                             and "Gamma answered" in (o.home / "projects" / "launch.md").read_text()))
         log = (o.home / "projects" / "launch.md").read_text()
         self.assertIn("started the list", log)                           # the body is kept
         self.assertIn("Alpha ASK Gamma: which directory first?", log)
@@ -4397,6 +4530,54 @@ class QuietMoreTests(Base):
         u = o.out_of_usage
         self.assertEqual(u["kind"], "session")
         self.assertTrue(time.time() < u["resets_at"] <= time.time() + 6 * 3600 + 5)    # never a day or a week away
+
+    def test_a_run_that_cannot_sign_in_goes_back_on_the_list_and_runs_after_the_sign_in(self):
+        o, flag = self.o, TMP / "signed-out-flag"
+        flag.write_text("")
+        self.addCleanup(flag.unlink, missing_ok=True)
+        os.environ["FAKE_SIGNED_OUT"] = str(flag)
+        self.addCleanup(os.environ.pop, "FAKE_SIGNED_OUT", None)
+        a, b = o.workers["alpha"], o.workers["beta"]
+        item = o.backlog_add("alpha", "Check the deadline page")
+        o.schedule()
+        self.assertTrue(wait(lambda: o.signed_out and a.held and not a.running))     # one failure is enough
+        self.assertEqual([x["id"] for x in o.backlog("alpha")], [item["id"]])          # the same item, not a copy
+        self.assertEqual(a.held_why, "signed-out")
+        self.assertEqual(list(o.done), [])                                                   # nothing is filed as finished
+        o.assign("beta", "Ben's own message")                                          # Ben's messages wait too
+        o.schedule()
+        time.sleep(0.4)
+        self.assertEqual((a.runs, b.runs), (1, 0))                                     # no restart loop
+        flag.unlink()
+        o.clear_signed_out()
+        self.assertFalse(a.held)
+        self.assertTrue(wait(lambda: a.last_result and a.last_result["ok"] and not a.running))
+        self.assertIn("Check the deadline page", a.last_result["task"])
+        self.assertTrue(wait(lambda: b.last_result and b.last_result["ok"] and not b.running))
+        self.assertEqual(o.backlog("alpha"), [])
+
+    def test_a_message_from_ben_survives_a_failed_sign_in(self):
+        o, flag = self.o, TMP / "signed-out-flag2"
+        flag.write_text("")
+        self.addCleanup(flag.unlink, missing_ok=True)
+        os.environ["FAKE_SIGNED_OUT"] = str(flag)
+        self.addCleanup(os.environ.pop, "FAKE_SIGNED_OUT", None)
+        w = o.workers["alpha"]
+        o.assign("alpha", "Fix the footer")
+        self.assertTrue(wait(lambda: o.signed_out and w.held and not w.running))
+        self.assertEqual(list(w.inbox), ["Fix the footer"])
+        self.assertEqual(list(o.done), [])
+
+    def test_only_the_clis_own_sign_in_error_counts(self):
+        for text, err, want in (
+                ("Failed to authenticate: OAuth session expired and could not be refreshed", True, True),
+                ("Failed to authenticate. API Error: 401 authentication_error", True, True),
+                ("Not logged in \u00b7 Please run /login", True, True),
+                ("Failed to authenticate: OAuth session expired and could not be refreshed", False, False),
+                ("The customer's app says: Failed to authenticate", True, False),
+                ("I checked the login page. It returned 401.", True, False),
+                ("", True, False), (None, True, False)):
+            self.assertEqual(ap.auth_failed(text, err), want, (text, err))
 
     def test_dated_items_ignore_wakes_and_parked_items_leave_room(self):
         o = self.o

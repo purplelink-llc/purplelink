@@ -90,7 +90,7 @@ FALLBACK_TAGS = ["macos", "mactips", "techtips"]
 
 # Content tag per app: what this video is about, after the two core tags (mac, macos).
 APP_TAGS = {
-    "moderntex": ["latex"], "legroom": ["macstorage"], "outbound-veil": ["dataprivacy"],
+    "moderntex": ["latex"], "legroom": ["macstorage"], "outbound-veil": ["dataprivacy"], "penpause": ["dataprivacy"],
     "panely": ["windowmanagement"], "summonly": ["spotlight"], "tapefolio": ["transcription"],
     "keyfeel": ["typingsounds"], "batterymeter": ["macbattery"], "vitae": ["academiclife"],
     "paper-review": ["academicwriting"], "scholar-utility-belt": ["googlescholar"],

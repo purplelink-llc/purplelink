@@ -141,7 +141,7 @@ SITES = [
                         ("haeaSignups", "haea waitlist signups"),
                         ("moderntexReleaseSignups", "ModernTex release-notes signups"),
                         ("trialDownloads", "trial downloads"),
-                        ("ovTrialDownloads", "Outbound Veil trial downloads"),
+                        ("ovTrialDownloads", "Penpause trial downloads"),
                         ("lgTrialDownloads", "Legroom trial downloads"),
                         ("kfTrialDownloads", "Keyfeel trial downloads"),
                         ("tfTrialDownloads", "Tapefolio trial downloads"),
@@ -183,8 +183,9 @@ SITES = [
             # weekly pageviews were silently excluded from the denominator the
             # whole time, so the site-wide checkout rate was overstated.
             "/moderntex/",
-            # Outbound Veil: buy button (pr-checkout-btn, data-product="outbound-veil"), added 2026-10-04.
-            "/outbound-veil/",
+            # Penpause: buy button (pr-checkout-btn, data-product="outbound-veil"), added 2026-10-04.
+            # The page was /outbound-veil/ until the rename; the window still holds views under that address.
+            "/penpause/", "/outbound-veil/",
             # Legroom: buy button (pr-checkout-btn, data-product="legroom").
             "/legroom/",
             # Keyfeel: buy button (pr-checkout-btn, data-product="keyfeel").
@@ -308,7 +309,7 @@ ADMOB_APPS = {
                      "appId": "ca-app-pub-6407975157274256~8000821000"},
 }
 ADMOB_DAYS = 7  # matches the Apple Search Ads manual reading, for a fair spend-vs-earnings comparison
-PRODUCT_PAGE_PATHS = {"/moderntex", "/outbound-veil", "/legroom", "/keyfeel", "/tapefolio", "/lenscrib", "/lenses", "/nee", "/panely", "/summonly", "/vitae", "/suite"}
+PRODUCT_PAGE_PATHS = {"/moderntex", "/penpause", "/outbound-veil", "/legroom", "/keyfeel", "/tapefolio", "/lenscrib", "/lenses", "/nee", "/panely", "/summonly", "/vitae", "/suite"}
 AD_FUNNEL_DAYS = 7  # window for the first-touch channel funnel (adFunnel in history.json)
 
 
@@ -1039,7 +1040,7 @@ def buddy_github_summary(entry: dict | None, today: dt.date | None = None) -> di
 SITE_DOWNLOAD_METRICS = {"moderntex": "trialDownloads", "outbound-veil": "ovTrialDownloads", "legroom": "lgTrialDownloads",
                          "keyfeel": "kfTrialDownloads", "tapefolio": "tfTrialDownloads", "lenscrib": "lcbTrialDownloads", "nee": "neeTrialDownloads", "lenses": "lensesTrialDownloads", "modernpaper": "mpTrialDownloads", "panely": "pnTrialDownloads",
                          "summonly": "smTrialDownloads", "vitae": "vitaeDownloads"}
-APP_LABELS = {"moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel",
+APP_LABELS = {"moderntex": "ModernTex", "outbound-veil": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel",
               "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "vitae": "Vitae",
               "modernpaper": "ModernPaper", "barroom": "Barroom"}
 
@@ -3615,7 +3616,7 @@ def site_card(s: dict) -> str:
 
 
 PRODUCT_LABELS = {
-    "scholar-belt": "Scholar Utility Belt Pro", "moderntex": "ModernTex", "outbound-veil": "Outbound Veil", "legroom": "Legroom", "keyfeel": "Keyfeel", "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "rubblefront": "RubbleFront", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "freeboard": "Legroom", "app-suite": "Mac Suite", "bundle-2": "Mac Suite bundle (any 2)", "bundle-3": "Mac Suite bundle (any 3)", "cover-letter": "Cover letter", "anonymity-check": "Anonymity check",
+    "scholar-belt": "Scholar Utility Belt Pro", "moderntex": "ModernTex", "outbound-veil": "Penpause", "legroom": "Legroom", "keyfeel": "Keyfeel", "tapefolio": "Tapefolio", "lenscrib": "Lenscrib", "lenses": "Lenses", "rubblefront": "RubbleFront", "nee": "Née", "panely": "Panely", "summonly": "Summonly", "freeboard": "Legroom", "app-suite": "Mac Suite", "bundle-2": "Mac Suite bundle (any 2)", "bundle-3": "Mac Suite bundle (any 3)", "cover-letter": "Cover letter", "anonymity-check": "Anonymity check",
     "citation-gap": "Citation gap", "revision-review": "Revision review",
     "response-review": "Response review", "resume-review": "Resume review",
     "kit-bundle": "Kit bundle", "kit-clip": "Clip pipeline kit",
@@ -4266,7 +4267,7 @@ METRICS_DAYS = 28
 PRODUCT_GROUPS = [
     ("ModernTex", "var(--purple)"),
     ("ModernPaper", "oklch(80% 0.11 0)"),
-    ("Outbound Veil", "oklch(66% 0.2 300)"),
+    ("Penpause", "oklch(66% 0.2 300)"),
     ("Scholar Utility Belt Pro", "oklch(72% 0.13 150)"),
     ("Legroom", "oklch(72% 0.14 215)"),
     ("Keyfeel", "oklch(74% 0.13 190)"),
@@ -4313,7 +4314,7 @@ def product_group(row: dict) -> str:
     if product == "modernpaper":
         return "ModernPaper"
     if product == "outbound-veil":
-        return "Outbound Veil"
+        return "Penpause"
     if product == "scholar-belt":
         return "Scholar Utility Belt Pro"
     if product in ("legroom", "freeboard"):  # Freeboard was its working name; Stripe still says so
@@ -5390,14 +5391,15 @@ def metrics_block(m: dict | None) -> str:
 
 
 def app_funnel_report(history: dict, *, page: str, metric: str, since: str, checkout_keys: tuple,
-                      ledger_match) -> dict | None:
+                      ledger_match, old_page: str | None = None) -> dict | None:
     """One app's funnel in one place: page views, downloads, buy clicks, orders.
 
     Page views and buy clicks come from the beacon's 30-day window (topPaths, checkoutByProduct);
     downloads are per day under `metric` (counted since `since`); orders come from the Stripe
     ledger rows `ledger_match` accepts. Search Console figures are the page's own row when it is
     in the top pages list. Downloads and orders are not linked to each other, so the rate is
-    orders over downloads across the same days, never a per-person conversion.
+    orders over downloads across the same days, never a per-person conversion. `old_page` is the address the page
+    had before a rename: its views are added to the new address, and its Search Console row stands in until the new one appears.
     """
     site = (history.get("sites") or {}).get("purplelink") or {}
     latest = site.get("latest") or {}
@@ -5412,15 +5414,21 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
         return int((by_day.get(d) or {}).get(metric, 0) or 0)
 
     last7 = [(today - dt.timedelta(days=i)).isoformat() for i in range(1, 8)]
-    views = {r["key"]: r.get("count", 0) for r in latest.get("topPaths", []) if str(r.get("key", "")).startswith(page)}
+    views: dict[str, int] = {}
+    for r in latest.get("topPaths", []):
+        key = str(r.get("key", ""))
+        if old_page and key.startswith(old_page):
+            key = page + key[len(old_page):]
+        if key.startswith(page):
+            views[key] = views.get(key, 0) + r.get("count", 0)
     clicks = sum(r.get("count", 0) for r in latest.get("checkoutByProduct", []) if r.get("key") in checkout_keys)
     now = dt.datetime.now().timestamp()
     rows = [r for r in (history.get("ledger") or {}).values() if ledger_match(r) and r.get("kind") != "refund"]
     rows30 = [r for r in rows if r.get("ts", 0) >= now - 30 * 86400]
     since_days = [d for d in day_keys if d >= since]
     orders_since = [r for r in rows if r.get("ts", 0) >= dt.datetime.fromisoformat(since).timestamp()]
-    gsc = next((r for r in (site.get("gsc") or {}).get("pages", [])
-                if f"purplelink.llc{page}" in str(r.get("key", "")) and "start" not in r["key"] and "success" not in r["key"]), None)
+    gsc = next((r for p in (page, old_page) if p for r in (site.get("gsc") or {}).get("pages", [])
+                if f"purplelink.llc{p}" in str(r.get("key", "")) and "start" not in r["key"] and "success" not in r["key"]), None)
     return {
         "views": views, "viewsTotal": sum(views.values()),
         "windowDays": int(latest.get("windowDays") or FETCH_DAYS),   # days views and clicks cover
@@ -5436,8 +5444,8 @@ def app_funnel_report(history: dict, *, page: str, metric: str, since: str, chec
 
 
 def outbound_veil_report(history: dict) -> dict | None:
-    """Outbound Veil: counted since 2026-10-04. `server` holds the download function's counters (from 2026-12-02)."""
-    r = app_funnel_report(history, page="/outbound-veil", metric="ovTrialDownloads", since="2026-10-04",
+    """Penpause: counted since 2026-10-04. `server` holds the download function's counters (from 2026-12-02)."""
+    r = app_funnel_report(history, page="/penpause", old_page="/outbound-veil", metric="ovTrialDownloads", since="2026-10-04",
                           checkout_keys=("outbound-veil",),
                           ledger_match=lambda r: r.get("product") == "outbound-veil" and r.get("kind") == "purchase")
     if r is not None:
@@ -5525,7 +5533,7 @@ def print_app_funnel(o: dict | None, title: str, page: str, *, start_note: str =
 
 
 def print_outbound_veil(o: dict | None) -> None:
-    print_app_funnel(o, "Outbound Veil (Mac app, $29.99, 7-day trial)", "/outbound-veil/", start_note="start")
+    print_app_funnel(o, "Penpause (Mac app, $29.99, 7-day trial)", "/penpause/", start_note="start")
     print_app_server_counts(o)
     if o:
         print("   Not measured: trial-to-paid by email")
@@ -5612,7 +5620,7 @@ def print_metrics(m: dict | None) -> None:
 
 PROFIT_DAYS = 7
 COSTS_PATH = Path.home() / ".config" / "purplelink" / "costs.json"
-PROFIT_LINES = ["ModernTex", "ModernPaper", "Outbound Veil", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Subscriptions", "MuscleOnGLP",
+PROFIT_LINES = ["ModernTex", "ModernPaper", "Penpause", "Scholar Utility Belt Pro", "Legroom", "Keyfeel", "Tapefolio", "Lenscrib", "Lenses", "Née", "Panely", "Summonly", "Vitae", "Mac Suite", "Paper Review & tools", "Kits", "Spreadsheets", "Photo prints (Etsy)", "Photo licenses & calendars", "Shower head holder (Etsy)", "Photo licensing", "Subscriptions", "MuscleOnGLP",
                 "GlobePin", "RubbleFront", "Other App Store apps", "Company"]
 
 
@@ -5623,7 +5631,10 @@ def load_costs() -> list[dict]:
         return []
 
 
-def profit_view(history: dict, manual_ads: dict, days: int = PROFIT_DAYS) -> dict | None:
+def profit_view(history: dict, manual_ads: dict, days: int = PROFIT_DAYS, sale_rows: list[dict] | None = None) -> dict | None:
+    """`sale_rows` is all_sales_rows' list. Only its Steam and photo licensing rows are used: those two sources are in
+    neither the order ledger nor the App Store days, so their sales were missing from the profit (2026-12-26). Estimated
+    rows (Getty downloads no statement has paid yet) are left out."""
     ledger = list((history.get("ledger") or {}).values())
     app_days = (history.get("appstore") or {}).get("days", {})
     if not ledger and not app_days:
@@ -5651,6 +5662,17 @@ def profit_view(history: dict, manual_ads: dict, days: int = PROFIT_DAYS) -> dic
             line = lines[appstore_group(appstore_other_label(sku, o, history.get("appstore")))]
             line["revenue"] += (o.get("proceeds") or {}).get("USD", 0.0)
             line["orders"] += int(o.get("paidUnits", 0) + o.get("iapUnits", 0))
+    for r in sale_rows or []:
+        if r.get("estimate") or not lo <= r["date"] <= today.isoformat():
+            continue
+        if r["source"] == SRC_STEAM:
+            line = lines[r["detail"] if r["detail"] in lines else "Company"]
+        elif r["source"] == "Photo licensing":
+            line = lines["Photo licensing"]
+        else:
+            continue
+        line["revenue"] += r["net"] / 100
+        line["orders"] += 1
     admob = (history.get("admob") or {}).get("globepin") or {}
     if admob.get("earnings") is not None and not admob.get("error"):
         gp["revenue"] += admob["earnings"] * days / (admob.get("days") or days)
@@ -5996,7 +6018,7 @@ def profit_block(p: dict | None, ch: dict | None, tax: dict | None = None) -> st
     <th class='num'>Claude API</th><th class='num'>Hosting</th><th class='num'>Fixed</th>
     <th class='num'>Profit</th><th class='num'>Margin</th></tr></thead><tbody>{body}</tbody></table>
   <p class="sales-foot">Net revenue is after Stripe's fee, refunds and Apple's cut; GlobePin adds
-    AdMob earnings. Claude API is the metered cost of {p['jobs']} paid job(s); hosting is Modal's
+    AdMob earnings. Steam is after returns, tax and Valve's 30%. Claude API is the metered cost of {p['jobs']} paid job(s); hosting is Modal's
     billing report per app; fixed costs are spread evenly per day.{fixed} Not measured: {gaps}.</p>
   {tax_block(tax)}
   {ch_html}
@@ -6045,9 +6067,8 @@ def print_profit(p: dict | None, ch: dict | None, tax: dict | None = None) -> No
 # Try the sibling-relative path first (correct when run from the repo), then
 # fall back to the canonical absolute repo path (correct when run from the
 # local cache with the SSD mounted). If neither exists -- SSD truly
-# unmounted -- _load_photo_dashboard_module's caller already degrades to
-# $0 for photo revenue that day, the same honest fallback every other
-# source here already has for its own outages.
+# unmounted -- _load_photo_data prints a warning and photo revenue falls
+# back to the per-sale ledgers that day.
 _PHOTO_DASHBOARD_CANDIDATES = [
     Path(__file__).resolve().parent.parent / "photo-dashboard.py",
     Path("/Volumes/Extreme SSD/Purplelink LLC/scripts/photo-dashboard.py"),
@@ -6067,7 +6088,36 @@ def _load_photo_dashboard_module():
     spec = importlib.util.spec_from_file_location("photo_dashboard", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    # Code comes from this checkout, data may not: photo-licensing-workspace is git-ignored, so a worktree (the daily
+    # update runs from jobs-ro) has none and photo revenue vanished from the page (2026-12-24). Read the shared
+    # checkout's data then. All paths move together: platform_money_asof also reads FAA_LEDGER.
+    if not module.SNAPSHOTS.exists():
+        for name in ("SNAPSHOTS", "FAA_LEDGER", "PAGE", "SUMMARY"):
+            setattr(module, name, PHOTO_AN / getattr(module, name).name)
+        module.AN = PHOTO_AN
     return module
+
+
+_photo_warned = False
+
+
+def _load_photo_data():
+    """(photo-dashboard module, its snapshots by date), or None when the snapshots cannot be read. None prints one
+    warning per run, because every caller carries on with a smaller photo figure."""
+    global _photo_warned
+    try:
+        pd = _load_photo_dashboard_module()
+        data = pd.load()   # sys.exit()s when there is no snapshots.csv
+        if data:
+            return pd, data
+        why = "snapshots.csv has no rows"
+    except (Exception, SystemExit) as exc:  # noqa: BLE001 - the rest of the page must still render
+        why = str(exc) or type(exc).__name__
+    if not _photo_warned:
+        _photo_warned = True
+        print(f"  ! photo balances unavailable, so photo revenue counts only the per-sale ledgers and may read low: "
+              f"{why[:300]}", file=sys.stderr)
+    return None
 
 
 def recent_months(n: int, today: dt.date | None = None) -> list[str]:
@@ -6126,7 +6176,7 @@ def marketplace_revenue_by_month(rows: list[dict], months: list[str]) -> dict[st
     return out
 
 
-def photo_revenue_by_month(months: list[str]) -> dict[str, float]:
+def photo_revenue_by_month(months: list[str], market_rows: list[dict] | None = None) -> dict[str, float]:
     """This month's real photo-licensing revenue, derived by diffing
     per-platform balances at each month's start and end (via the shared
     platform_money_asof helper) rather than reporting the running balance
@@ -6136,26 +6186,29 @@ def photo_revenue_by_month(months: list[str]) -> dict[str, float]:
     payout cleared it is 0 new revenue that period, not negative revenue.
     A platform with a per-sale ledger (photo_ledger_by_month) counts the
     larger of its balance diff and its ledger total for the month.
+
+    Etsy (2026-12-25): the shop's running total also holds every order already in market_rows, which the "Etsy,
+    Gumroad, Payhip" source counts, so December 2026 read $49.98 too high. Listed orders are taken off the running
+    total as of each date (not per month, because an order can come a day before the total moves). What is left is an
+    Etsy sale the order reader has not seen, the same rule as photo_balance_rows.
     """
     ledgers = photo_ledger_by_month(months)
+    etsy_label = MARKETPLACE_LABELS["etsy"]
+    etsy_orders = [(dt.date.fromtimestamp(r["ts"]).isoformat(), r["gross"]) for r in (market_rows or [])
+                   if r.get("market") == "etsy"]
     ledger_only = {m: round(sum(v.get(m, 0.0) for v in ledgers.values()), 2) for m in months}
-    try:
-        pd = _load_photo_dashboard_module()
-    except Exception as exc:
-        print(f"  ! photo revenue unavailable: {str(exc)[:100]}", file=sys.stderr)
+    loaded = _load_photo_data()
+    if loaded is None:
         return ledger_only
-    try:
-        data = pd.load()
-    except SystemExit:
-        # pd.load() itself sys.exit()s if snapshots.csv doesn't exist yet --
-        # a real, expected state (photo tracking not set up at all), not an
-        # error worth a stack trace.
-        return ledger_only
+    pd, data = loaded
     dates = sorted(data)
 
     def balances_asof(asof: str) -> dict[str, float]:
         _total_money, _total_sales, rows = pd.platform_money_asof(data, dates, asof)
-        return {label: (bal or 0.0) for label, bal, *_rest in rows}
+        got = {label: (bal or 0.0) for label, bal, *_rest in rows}
+        if etsy_label in got:
+            got[etsy_label] = max(0.0, got[etsy_label] - sum(g for d, g in etsy_orders if d <= asof) / 100.0)
+        return got
 
     out = {}
     for month in months:
@@ -6184,9 +6237,11 @@ def photo_ledger_by_month(months: list[str]) -> dict[str, dict[str, float]]:
 SRC_EXTENSION = "Chrome extension (ExtensionPay)"
 SRC_ADS = "Ad revenue (est.)"
 SRC_TIKTOK = "TikTok Creator Rewards (est.)"
+SRC_STEAM = "Steam"
 REVENUE_SOURCES = [
     ("sales", "Sales", "var(--purple)"),
     ("appstore", "App Store", "var(--good)"),
+    ("steam", SRC_STEAM, "oklch(72% 0.11 200)"),
     ("photo", "Photo licensing", "oklch(75% 0.14 230)"),
     ("marketplaces", "Etsy, Gumroad, Payhip", "oklch(70% 0.12 280)"),
     ("extpay", SRC_EXTENSION, "oklch(72% 0.13 150)"),
@@ -6377,13 +6432,42 @@ def extension_revenue_by_month(rows: list[dict], months: list[str]) -> dict[str,
     return marketplace_revenue_by_month([r for r in rows if r.get("market") == "extensionpay"], months)
 
 
+STEAM_SALES_PATH = OUT_DIR / "steam_sales.json"
+
+
+def steam_sale_rows(path: Path | None = None) -> list[dict]:
+    """Steam sales as all-sales rows, one per game and day, from record_steam.py's file. `net` is what is kept: after
+    returns, tax and Valve's 30%. A day whose sale Steam later took back stays as a zero row, so the archive follows."""
+    try:
+        games = json.loads((path or STEAM_SALES_PATH).read_text())["games"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    out = []
+    for game, days in games.items():
+        for d, v in days.items():
+            n, back = int(v["units"]), int(v["returned"])
+            item = f"{n} {'copy' if n == 1 else 'copies'}" + (f", {back} returned" if back else "")
+            out.append({"date": d, "source": SRC_STEAM, "detail": game, "item": item,
+                        "gross": _cents(v["netUsd"]), "net": int(v["keptCents"])})
+    return out
+
+
+def steam_revenue_by_month(months: list[str]) -> dict[str, float]:
+    out = {m: 0.0 for m in months}
+    for r in steam_sale_rows():
+        if r["date"][:7] in out:
+            out[r["date"][:7]] += r["net"] / 100.0
+    return out
+
+
 def revenue_series(sales, appstore, market_rows, admob, months: list[str]) -> dict[str, dict[str, float]]:
     rows = market_rows or []
     getty_est = getty_estimate_by_month(months)
-    photo = photo_revenue_by_month(months)
+    photo = photo_revenue_by_month(months, rows)
     return {
         "sales": sales_revenue_by_month(sales, months),
         "appstore": appstore_revenue_by_month(appstore, months),
+        "steam": steam_revenue_by_month(months),
         "photo": {m: photo.get(m, 0.0) + getty_est.get(m, 0.0) for m in months},
         "marketplaces": marketplace_revenue_by_month([r for r in rows if r.get("market") != "extensionpay"], months),
         "extpay": extension_revenue_by_month(rows, months),
@@ -6687,7 +6771,8 @@ def _statement_itemised_cents(label: str, listed: list[dict]) -> int:
                and r["detail"].lower().startswith(word) and r["date"] >= first)
 
 
-def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None) -> list[dict]:
+def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None,
+                       status: dict | None = None) -> list[dict]:
     """Sales of photo platforms that only report a balance, as the day-to-day rises of that balance.
 
     Walks every snapshot day with photo-dashboard's platform_money_asof (the carry-forward helper, so a failed
@@ -6695,10 +6780,19 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
     the balance, not negative revenue: the next rise is measured from the new, lower level. Platforms that already have
     a per-sale ledger in `listed` are skipped, except that statements from STATEMENT_ROWS_FROM on count for whatever the
     ledger does not already itemise. The monthly photo figure instead takes the net balance change over the
-    month, so across a month with a payout these rows can add up to more than it; they never add up to less."""
+    month, so across a month with a payout these rows can add up to more than it; they never add up to less.
+
+    `status`, when given, is filled in for archive_revenue_daily: `loaded` (the snapshots were read, so an empty result
+    means no sales and not missing data) and `matched` ({day: cents} of the Etsy rises left out because the order
+    ledger lists them, at the net they would have been booked for)."""
+    matched: dict[str, int] = {}
+    if status is not None:
+        status.update(loaded=False, matched={})
+    loaded = _load_photo_data()
+    if loaded is None:
+        return []
     try:
-        pd = _load_photo_dashboard_module()
-        data = pd.load()
+        pd, data = loaded
         dates = sorted(data)
         out: list[dict] = []
         prev: dict[str, float] = {}
@@ -6728,13 +6822,14 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
                                     "net": rise - used})
                     continue
                 if rise > 0 and not _photo_platform_has_ledger(label, listed):
-                    if label == "Etsy" and _take_matching_order(etsy_orders, day, rise):
-                        continue
                     if label == "Etsy":
                         # Etsy's figure is the sale price before Etsy's fees (Dot 12-18: a $24.99 sale was counted as
                         # $24.99 net). Keep price less 6.5% transaction + 3% processing + $0.25 per order.
                         n = new_sales or 1
                         kept = max(0, rise - round(rise * 0.095) - 25 * n)
+                        if _take_matching_order(etsy_orders, day, rise):
+                            matched[day] = kept
+                            continue
                         out.append({"date": day, "source": "Photo licensing", "detail": label,
                                     "item": f"Etsy sale{'s' if n != 1 else ''}, ${rise / 100:,.2f} before Etsy fees "
                                             "(6.5% + 3% + $0.25 an order)", "gross": rise, "net": kept})
@@ -6742,13 +6837,17 @@ def photo_balance_rows(listed: list[dict], marketplace: list[dict] | None = None
                     out.append({"date": day, "source": "Photo licensing", "detail": label,
                                 "item": "balance rose (sale not itemised by the platform)", "gross": None,
                                 "net": rise})
+        if status is not None and dates:
+            status.update(loaded=True, matched=matched)
         return out
-    except (Exception, SystemExit):  # noqa: BLE001 - photo tracking may be absent; the rest of the list must still render
+    except Exception as exc:  # noqa: BLE001 - the rest of the list must still render
+        print(f"  ! photo balance rises left out of the sales list: {type(exc).__name__}: {str(exc)[:100]}", file=sys.stderr)
         return []
 
 
 def all_sales_rows(ledger_rows: list[dict], appstore: dict | None, admob: dict | None = None,
-                   today: dt.date | None = None) -> list[dict]:
+                   today: dt.date | None = None, photo_status: dict | None = None) -> list[dict]:
+    """Every sale from every source, newest first. `photo_status` is passed on to photo_balance_rows."""
     rows: list[dict] = []
     for r in ledger_rows:
         # Marketplace and ExtensionPay rows are kind "order"; leaving that out hid every one of them from this list.
@@ -6780,9 +6879,10 @@ def all_sales_rows(ledger_rows: list[dict], appstore: dict | None, admob: dict |
                    ([f"{o['refunds']} refund(s)"] if o.get("refunds") else [])
             rows.append({"date": d, "source": "App Store", "detail": appstore_other_label(sku, o, appstore),
                          "item": ", ".join(bits) or "proceeds", "gross": None, "net": _cents(ousd)})
+    rows += steam_sale_rows()
     photo = photo_sale_rows()
     rows += photo
-    rows += photo_balance_rows(photo, rows)
+    rows += photo_balance_rows(photo, rows, photo_status)
     rows += tiktok_sale_rows()
     rows += admob_month_rows(admob, today)
     rows.sort(key=lambda r: (r["date"], r["source"]), reverse=True)
@@ -6805,7 +6905,7 @@ def all_sales_by_day(rows: list[dict], today: dt.date | None = None, days: int =
 REVENUE_DAILY_CSV = OUT_DIR / "revenue_daily.csv"
 
 
-def archive_revenue_daily(history: dict, rows: list[dict]) -> dict:
+def archive_revenue_daily(history: dict, rows: list[dict], photo_status: dict | None = None) -> dict:
     """Keep every day's revenue, per source, in history["revenueDaily"]: {date: {source: {"received": cents,
     "estimated": cents}}}, built from the all-sales rows (all_sales_rows) so it is the same money as the table.
 
@@ -6816,7 +6916,14 @@ def archive_revenue_daily(history: dict, rows: list[dict]) -> dict:
     A row marked monthTotal (AdMob, admob_month_rows) is the whole month to date, dated the day of the run while the
     month is running. It replaces that source on every other day of its month, so the month is counted once; kept on
     each day, October 2026's $1.36 added up to $7.73. Daily ad rows (adDay) replace their month the same way, so a
-    total archived before daily figures existed does not stay beside its own days."""
+    total archived before daily figures existed does not stay beside its own days.
+
+    `photo_status` (from photo_balance_rows) guards the photo cells, which add up several files (2026-12-24):
+    - Snapshots not loaded: the rows hold only part of the photo money, so a photo cell already archived is left alone
+      (2026-12-22 went from $4.08 to $0.33). A day with no photo cell yet still gets what is known.
+    - Snapshots loaded: a balance rise archived before its Etsy order reached the ledger is removed once the order
+      matches it, or the sale counts twice. Only a cell of exactly that amount goes; any other amount holds money from
+      a photo file that may just be missing this run."""
     fresh: dict[str, dict[str, dict[str, int]]] = {}
     for r in rows:
         if not re.match(r"^\d{4}-\d\d-\d\d$", r.get("date") or ""):
@@ -6824,8 +6931,20 @@ def archive_revenue_daily(history: dict, rows: list[dict]) -> dict:
         cell = fresh.setdefault(r["date"], {}).setdefault(r["source"], {"received": 0, "estimated": 0})
         cell["estimated" if r.get("estimate") else "received"] += int(r.get("net") or 0)
     archive = history.setdefault("revenueDaily", {})
+    photo_src = "Photo licensing"
+    if photo_status is not None and not photo_status.get("loaded"):
+        for day, by_src in fresh.items():
+            if photo_src in archive.get(day, {}):
+                by_src.pop(photo_src, None)
     for day, by_src in fresh.items():
         archive.setdefault(day, {}).update(by_src)
+    if photo_status is not None and photo_status.get("loaded"):
+        for day, cents in photo_status["matched"].items():
+            stale = {"received": cents, "estimated": 0}
+            if photo_src not in fresh.get(day, {}) and archive.get(day, {}).get(photo_src) == stale:
+                del archive[day][photo_src]
+                if not archive[day]:
+                    del archive[day]
     for r in rows:
         if not (r.get("monthTotal") or r.get("adDay")) or r.get("date") not in archive:
             continue
@@ -7105,12 +7224,14 @@ def daily_revenue_block(archive: dict | None, today: dt.date | None = None) -> s
 def photo_totals_only_note(listed: list[dict]) -> str:
     """Platforms that report a sales count and balance but no per-sale rows. Their balance rises are listed
     as photo rows (photo_balance_rows), so this names them and says how many sales the platform counts."""
+    loaded = _load_photo_data()
+    if loaded is None:
+        return ""
     try:
-        pd = _load_photo_dashboard_module()
-        data = pd.load()
+        pd, data = loaded
         dates = sorted(data)
         _t, _s, money_rows = pd.platform_money_asof(data, dates, dates[-1])
-    except (Exception, SystemExit):  # noqa: BLE001 - this note is a convenience; pd.load() exits when photo tracking has no snapshots yet
+    except Exception:  # noqa: BLE001 - this note is a convenience
         return ""
     ledger_labels = [r for r in listed if r["source"] == "Photo licensing" and not r["item"].startswith("balance rose")]
     bits = []
@@ -7124,7 +7245,7 @@ def photo_totals_only_note(listed: list[dict]) -> str:
 
 
 # Chip order for the all-sales list: sold or received sources first, estimates last.
-ALL_SALES_SOURCES = ["Card sales (Stripe)", "Etsy, Gumroad, Payhip", SRC_EXTENSION, "App Store", "Photo licensing", SRC_TIKTOK, SRC_ADS]
+ALL_SALES_SOURCES = ["Card sales (Stripe)", "Etsy, Gumroad, Payhip", SRC_EXTENSION, "App Store", SRC_STEAM, "Photo licensing", SRC_TIKTOK, SRC_ADS]
 
 
 def all_sales_block(ledger_rows: list[dict], appstore: dict | None, admob: dict | None = None,
@@ -7977,6 +8098,37 @@ def blobs_json(store: str, key: str):
     return json.loads(raw.decode("utf-8"))
 
 
+def blobs_json_many(store: str, keys: list[str]) -> list:
+    """blobs_json for many keys of one store, in order, over ONE reused connection. A day of page events is about 900 keys;
+    reading them with a new connection each over 16 threads got the connections reset every night from 2026-12-23. A dropped
+    connection is reopened and that key tried again, three tries in all; after that the read fails, so a day is never
+    stored short."""
+    base, hdr = _blobs_base(store)
+    u = urllib.parse.urlsplit(base)
+    hdr = {"User-Agent": "purplelink-traffic-dashboard", **hdr}
+    conn = http.client.HTTPSConnection(u.netloc, timeout=TIMEOUT, context=_ssl_context())
+    out = []
+    try:
+        for key in keys:
+            for attempt in range(3):
+                try:
+                    conn.request("GET", f"{u.path}/{urllib.parse.quote(key, safe=':/')}", headers=hdr)
+                    resp = conn.getresponse()
+                    status, raw = resp.status, resp.read()
+                    break
+                except (OSError, http.client.HTTPException):
+                    conn.close()              # the next request opens a new connection
+                    if attempt == 2:
+                        raise
+                    time.sleep(1 + attempt)
+            if status not in (200, 404):
+                raise OSError(f"blobs get HTTP {status}")
+            out.append(None if status == 404 else json.loads(raw.decode("utf-8")))
+    finally:
+        conn.close()
+    return out
+
+
 def tally_dl_keys(dl_keys: list[str], dlp_keys: list[str], prefix: str) -> dict:
     """One UTC day from its keys. `prefix` is dl/<store>/<day>/ ; a key is <prefix><kind>/<file>/<ts>-<id>.
     Same shape as the site's tallyDay: {public, buyer, people, files: {public: {file: n}, buyer: {file: n}}}."""
@@ -8074,7 +8226,7 @@ def _save_dl_cache(cache: dict) -> None:
         pass
 
 
-def consent_split_for_day(day: str, workers: int = 16, max_events: int = 20000) -> dict:
+def consent_split_for_day(day: str, max_events: int = 20000) -> dict:
     """One UTC day of raw page events (analytics store, ev/<day>/) counted by consent state. RAW: bots, the YouTube link
     scanner and any filter stats.mjs applies are NOT applied, so these figures do not match byDay.uniques; they say how the
     day's visitors split by `cs`. Two separate figures, never summed:
@@ -8084,10 +8236,7 @@ def consent_split_for_day(day: str, workers: int = 16, max_events: int = 20000) 
     keys = blobs_keys("analytics", f"ev/{day}/")
     if len(keys) > max_events:
         raise ValueError(f"{len(keys)} events on {day}; not read")
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        recs = list(ex.map(lambda k: blobs_json("analytics", k), keys))
-    return consent_split_of(recs, day)
+    return consent_split_of(blobs_json_many("analytics", keys), day)
 
 
 def consent_split_of(records: list, day: str) -> dict:
@@ -8409,12 +8558,14 @@ def funnel_step(history: dict, cfg: dict, today: dt.date | None = None, post_ok:
             fh[name] = {"status": "error", "detail": f"{type(exc).__name__}: {str(exc)[:80]}"}
             print(f"  ! funnel {name}: {type(exc).__name__}: {str(exc)[:80]}", file=sys.stderr)
 
-    block("consentSplitRead", lambda: {"status": "ok", "days": len(update_consent_split(history, today))})
+    # Small checks first (2026-12-25): the consent split reads every raw event of a day. On 2026-12-23 and 2026-12-25 that
+    # read, then 16 threads at once, ended in a connection reset, and the paid-order check and probe after it were refused.
     if token:
         block("reconcile", lambda: run_reconciliation(history, token, post_ok))
     else:
         fh["reconcile"] = {"status": "error", "detail": f"{SALES_TOKEN_ENV} not set"}
     block("probe", lambda: run_synthetic_probe(read_synthetic_secret(), post_ok))
+    block("consentSplitRead", lambda: {"status": "ok", "days": len(update_consent_split(history, today))})
     block("launchToDeliveryRun", lambda: {"status": "ok", "apps": len(update_launch_health(history, today))})
     fh["lines"] = funnel_observations(history)
     return fh
@@ -8455,10 +8606,13 @@ def funnel_observations(history: dict) -> list[str]:
     live = [k for k, e in (history.get("appStats") or {}).items() if (e.get("v2") or {}).get("live")]
     if not live:
         not_live.append("per-event download counts")
-    if not (history.get("consentSplit") or {}):
+    split_read = fh.get("consentSplitRead") or {}
+    if split_read.get("status") == "error":
+        out.append(f"Funnel check: the consent split could not be read ({split_read.get('detail')}).")
+    elif not (history.get("consentSplit") or {}):
         not_live.append("consent split")
     if not_live:
-        out.append(f"Funnel integrity, not live yet or no data yet: {', '.join(not_live)} (the site changes go live at the 2026-12-22 build).")
+        out.append(f"Funnel integrity, not live yet or no data yet: {', '.join(not_live)} (the site changes went live on {FUNNEL_GOLIVE}).")
     tel = history.get("appEventTelemetry")
     if tel and tel.get("instrumentedShare") is not None:
         out.append(f"App events: {round(tel['instrumentedShare'] * 100)}% of the window comes from builds that send an event id "
@@ -8894,21 +9048,28 @@ def main() -> int:
     chrome_web_store = history.get("chromeWebStore")
     manual_ads = load_manual_ads()
     metrics = revenue_metrics(history, summaries, manual_ads)
-    profit = profit_view(history, manual_ads)
     channels = channel_revenue(history)
-    tax = tax_view(profit, history)
     marketplaces = marketplace_summary(history)
     market_rows = [r for r in (history.get("ledger") or {}).values() if r.get("market")]
     # Every source's money per day, kept in the archive so the series outlives any one source file.
+    sale_rows = None
     try:
-        revenue_daily = archive_revenue_daily(
-            history, all_sales_rows(list((history.get("ledger") or {}).values()), appstore, history.get("admob")))
+        photo_status: dict = {}
+        sale_rows = all_sales_rows(list((history.get("ledger") or {}).values()), appstore, history.get("admob"),
+                                   photo_status=photo_status)
+        if not photo_status.get("loaded"):
+            print("  ! photo snapshots not loaded: archived photo days are kept as they are", file=sys.stderr)
+        revenue_daily = archive_revenue_daily(history, sale_rows, photo_status)
         if HISTORY_PATH.exists():
             HISTORY_PATH.write_text(json.dumps(history, indent=1, sort_keys=True))
         write_revenue_daily_csv(revenue_daily)
     except Exception as exc:  # noqa: BLE001 -- never let this sink the run
         revenue_daily = history.get("revenueDaily")
         print(f"  ! daily revenue not archived: {str(exc)[:100]}", file=sys.stderr)
+    profit = profit_view(history, manual_ads, sale_rows=sale_rows)
+    if profit and sale_rows is None:
+        profit["gaps"].append("Steam and photo sales (the sales list could not be built)")
+    tax = tax_view(profit, history)
     DASHBOARD_PATH.write_text(
         render(summaries, obs, generated, min(firsts) if firsts else None,
                sales, appstore, manual_ads, chrome_web_store, history.get("admob"), metrics,

@@ -2208,5 +2208,133 @@
   },
   "upload": "api",
   "abtest": "started"
+ },
+ {
+  "slug": "howto-crop-pdf-margins",
+  "app": "modernpaper",
+  "date": "2026-12-25",
+  "title": "Crop PDF margins on Mac when odd and even pages don't match",
+  "long_id": "sL2eTx0twMw",
+  "short_id": "8aeuuGnRzCk",
+  "link_arm": "A",
+  "link_utm_content": "howto-crop-pdf-margins",
+  "short_utm_content": "howto-crop-pdf-margins-short",
+  "affiliate": null,
+  "sources": [
+   "https://forum.keyboardmaestro.com/t/is-it-possible-to-write-a-macro-to-cut-out-the-white-margins-of-a-pdf-document/6230",
+   "https://discuss.logseq.com/t/pdf-custom-viewport-mode-and-adaptive-dpi/2068"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "sL2eTx0twMw",
+    "caption_id": "AUieDabbzbUQ2jWOYYPKPk5LZ-jaYltbWZ5jiYEaKKhXTqtq7-Z8Mb0R"
+   },
+   "short": {
+    "video_id": "8aeuuGnRzCk",
+    "caption_id": "AUieDaZFcML1HUulmf-h5qyo8xJy9slFRFlzMHGlYKSuA1tmPfuoiav9"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-crop-pdf-margins-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
+ },
+ {
+  "slug": "howto-grep-invalid-option-p-find-phone-numbers",
+  "app": "outbound-veil",
+  "date": "2026-12-26",
+  "title": "grep: invalid option -- P on Mac (find phone numbers with grep -E)",
+  "long_id": "KR9MGJmZq4o",
+  "short_id": "Z996rku8UeM",
+  "link_arm": "A",
+  "link_utm_content": "howto-grep-invalid-option-p-find-phone-numbers",
+  "short_utm_content": "howto-grep-invalid-option-p-find-phone-numbers-short",
+  "affiliate": null,
+  "sources": [
+   "https://github.com/parca-dev/parca-demo/issues/14",
+   "https://github.com/mkordas/hamcrest-to-assertj/issues/5",
+   "https://github.com/openziti/ziti/issues/1775"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "KR9MGJmZq4o",
+    "caption_id": "AUieDaZfpE35PRDoRLdaciy_ZVvnQ7l-gtnll1D8hLbEGS3ckM2YGxqB"
+   },
+   "short": {
+    "video_id": "Z996rku8UeM",
+    "caption_id": "AUieDabu7uG-CilmR6lm48iq6LbWEgbcnjBqTLmsmVFQlTURO5DvHJm0"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-grep-invalid-option-p-find-phone-numbers-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
+ },
+ {
+  "slug": "howto-rotate-only-landscape-pages",
+  "app": "modernpaper",
+  "date": "2026-12-26",
+  "title": "Rotate only the landscape pages in a PDF on Mac (Preview, free)",
+  "long_id": "wsbvGMfbmQc",
+  "short_id": "CAGLcdK71yM",
+  "link_arm": "A",
+  "link_utm_content": "howto-rotate-only-landscape-pages",
+  "short_utm_content": "howto-rotate-only-landscape-pages-short",
+  "affiliate": null,
+  "sources": [
+   "https://community.adobe.com/questions-9/mixed-page-orientation-1236608",
+   "https://blogs.mtu.edu/gradschool/2010/07/21/how-to-rotate-landscape-pages-in-a-pdf-file/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "wsbvGMfbmQc",
+    "caption_id": "AUieDaZaokvCb9FqBL8r9pXV6ri7kZWVhPh8D-ea1Fng43VMkdvM5bu-"
+   },
+   "short": {
+    "video_id": "CAGLcdK71yM",
+    "caption_id": "AUieDaYnOpGDpwW_NF3CDD53Vh3qIJlWZeAMgLVBBTjJskA4JbKiT34C"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-rotate-only-landscape-pages-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
+ },
+ {
+  "slug": "howto-extra-brace-or-forgotten-right-align-line-break",
+  "app": "moderntex",
+  "date": "2026-12-27",
+  "title": "Extra }, or forgotten \\right in LaTeX on Mac (add \\right. and \\left.)",
+  "long_id": "TxrBwtdbJRg",
+  "short_id": "b5EJHrLPLig",
+  "link_arm": "A",
+  "link_utm_content": "howto-extra-brace-or-forgotten-right-align-line-break",
+  "short_utm_content": "howto-extra-brace-or-forgotten-right-align-line-break-short",
+  "affiliate": null,
+  "sources": [
+   "https://www.physicsforums.com/threads/how-do-i-split-equations-in-latex.221803/"
+  ],
+  "captions": {
+   "long": {
+    "video_id": "TxrBwtdbJRg",
+    "caption_id": "AUieDabx2vhZfZEjQfiF5jGWCBZSw7U_F7C38SktVQGg4c3wufpfpFM0"
+   },
+   "short": {
+    "video_id": "b5EJHrLPLig",
+    "caption_id": "AUieDaYalBNXU-7G6_Hn4YSuOQ3wlfzS4g3BRiszWVhi46W7cWgx1w0X"
+   }
+  },
+  "instagram": {
+   "ok": true,
+   "utm_content": "howto-extra-brace-or-forgotten-right-align-line-break-reel"
+  },
+  "upload": "api",
+  "abtest": "started"
  }
 ]

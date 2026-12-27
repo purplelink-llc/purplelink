@@ -42,6 +42,10 @@ THUMB_LAYOUT = {
     "winter": {"x": 0.5, "y": 0.04, "align": "center"},
     "study": {"x": 0.5, "y": 0.05, "align": "center"},
     "racer": {"x": 0.5, "y": 0.05, "align": "center"},
+    "traveler": {"x": 0.5, "y": 0.04, "align": "center"},
+    "keeper": {"x": 0.5, "y": 0.04, "align": "center"},
+    "rain": {"x": 0.5, "y": 0.04, "align": "center"},
+    "desert": {"x": 0.5, "y": 0.04, "align": "center"},
 }
 
 
@@ -75,6 +79,12 @@ def make_thumbnail(theme_name: str, seconds: float, seed: int, out: Path, option
     tracks = lf.plan_tracks(cls, seconds, seed, lf.music_cfg(cls, sound))
     theme = cls(seed, seconds, bpm_at=lf.bpm_lookup(tracks), options=options or {})
     t = theme.progress(theme.thumb_at * seconds) * seconds
+    if getattr(cls, "thumb_crop", None):                             # a text-free thumbnail: a 16:9 cut of the art, 256 px wide unless a third number says
+        x, y, *wide = cls.thumb_crop
+        w = wide[0] if wide else 256                                # 256 or 320, so the enlargement to 1280 is exact
+        out = Path(out)
+        px.scale_up(theme.frame(t).crop((x, y, x + w, y + w * 9 // 16)), 1280 // w).convert("RGB").save(out, "JPEG", quality=92, subsampling=0, optimize=True)
+        return out
     art = px.scale_up(theme.frame(t), THUMB_SCALE).convert("RGBA")
     lay = THUMB_LAYOUT.get(theme_name, {"x": 0.5, "y": 0.05, "align": "center"})
     lines = list(cls.thumb_lines)
@@ -191,6 +201,62 @@ COPY = {
         "made": "the rush of wind", "chiptune_keywords": False,
         "category": "Music", "category_solo": "Entertainment", "hashtags": "#runningmusic #chiptune #8bit",
     },
+    "traveler": {
+        "scene": "a pixel-art snowy mountain clearing at night: a hooded traveler resting on a log beside a big campfire with a dog asleep next to them, rising embers, falling snow, layered pines and a crescent moon. Every few minutes the traveler feeds the fire or looks up, and now and then a shooting star crosses",
+        "sound_music": "the close crackle of the campfire and a light winter wind, with soft, sparse chiptune music under them",
+        "sound_solo": "the close crackle of the campfire and a light winter wind, with no music",
+        "picture": "The picture is an original 3D scene, built in Blender and turned into animated pixel art.",
+        "use": "sleeping, resting, reading or studying",
+        "tags": ["snowy campfire", "campfire ambience", "crackling fire", "winter ambience", "campfire sounds", "snow ambience", "pixel art", "cozy ambience"],
+        "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
+        "title_music": "Rest Here, Traveler | Snowy Campfire with Soft Chiptune Music, {dur}",
+        "title_solo": "Snowy Campfire Sounds, Crackling Fire and Winter Wind, No Music, {dur}",
+        "category": "Music", "category_solo": "Entertainment", "hashtags": "#campfire #winter #ambience",
+        "made": "the fire and wind",
+        "chiptune_keywords": False,      # the shared research is study-music phrases ("1 hour"), not this scene
+    },
+    "keeper": {
+        "scene": "a pixel-art beach on a quiet night: an old lighthouse keeper in a yellow oilskin on a driftwood log beside a big driftwood bonfire, with a cat curled up asleep next to them, a rowing boat pulled up on the sand, slow waves and a lighthouse on the headland. Every few minutes the keeper feeds the fire, sips from a mug or looks out to sea, the cat's ear and tail flick, and now and then a ship's light passes far out",
+        "sound_music": "the close crackle of the bonfire and soft, slow sea waves, with quiet, sparse chiptune music under them",
+        "sound_solo": "the close crackle of the bonfire and soft, slow sea waves, with no music",
+        "picture": "The picture is an original 3D scene, built in Blender and turned into animated pixel art.",
+        "use": "sleeping, resting, reading or studying",
+        "tags": ["beach campfire", "ocean waves", "crackling fire", "bonfire ambience", "campfire by the ocean", "lighthouse", "pixel art", "cozy ambience"],
+        "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
+        "title_music": "Sit With Me a While | Beach Bonfire, Ocean Waves and Soft Chiptune, {dur}",
+        "title_solo": "Beach Bonfire Sounds, Crackling Fire and Ocean Waves, No Music, {dur}",
+        "category": "Music", "category_solo": "Entertainment", "hashtags": "#campfire #oceanwaves #ambience",
+        "made": "the fire and waves",
+        "chiptune_keywords": False,
+    },
+    "rain": {
+        "scene": "a pixel-art forest on a rainy night: a traveling musician sits out the weather under a rock overhang beside a big campfire, with a fox curled up asleep across the fire and a lute standing against the pack, while rain falls on the pines and drips from the edge of the rock. Every few minutes the musician tips back a feathered hat to watch the rain, strums the lute without a sound or feeds the fire, and the fox flicks an ear or wakes, yawns and settles again",
+        "sound_music": "steady rain in the forest with close drops pattering overhead and the crackle of the campfire, with quiet, sparse chiptune music under it",
+        "sound_solo": "steady rain in the forest with close drops pattering overhead and the crackle of the campfire, with no music",
+        "picture": "The picture is an original 3D scene, built in Blender and turned into animated pixel art.",
+        "use": "sleeping, resting, reading or studying",
+        "tags": ["rainy campfire", "crackling fire", "campfire ambience", "rainy night", "forest ambience", "cozy campfire", "pixel art", "cozy ambience"],
+        "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
+        "title_music": "Come In Out of the Rain | Cozy Campfire Under the Rocks with Soft Chiptune, {dur}",
+        "title_solo": "Campfire Under the Rocks on a Rainy Night, Crackling Fire, No Music, {dur}",
+        "category": "Music", "category_solo": "Entertainment", "hashtags": "#campfire #rainynight #ambience",
+        "made": "the fire and rain",
+        "chiptune_keywords": False,
+    },
+    "desert": {
+        "scene": "a pixel-art night in the desert: a traveler leans back against a resting camel beside a big campfire with a glass of tea, under a sky full of stars and the Milky Way. Every so often the traveler sips the tea or tips their head back to watch the stars, now and then one falls, and the camel turns its head and chews or flicks an ear and blinks",
+        "sound_music": "a crackling campfire, wind in the mountains and night crickets, with quiet, sparse chiptune music under them",
+        "sound_solo": "a crackling campfire, wind in the mountains and night crickets, with no music",
+        "picture": "The picture is an original 3D scene, built in Blender and turned into animated pixel art.",
+        "use": "sleeping, resting, reading or studying",
+        "tags": ["desert ambience", "desert night", "campfire ambience", "crackling fire", "night crickets", "starry night", "camel", "pixel art", "cozy ambience"],
+        "tags_music": ["chiptune", "8-bit music", "relaxing chiptune", "sleep ambience"],
+        "title_music": "Rest Here Until Morning | Desert Campfire Under the Stars with Soft Chiptune, {dur}",
+        "title_solo": "Desert Campfire Under the Stars, Crackling Fire and Crickets, No Music, {dur}",
+        "category": "Music", "category_solo": "Entertainment", "hashtags": "#campfire #desertnight #ambience",
+        "made": "the fire, wind and crickets",
+        "chiptune_keywords": False,
+    },
 }
 
 DISCLOSURE = {
@@ -204,9 +270,24 @@ DISCLOSURE = {
 }
 
 
-TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway"}
+
+def recorded_disclosure(made: str) -> dict:
+    """The disclosure note for a scene whose ambience (`made`, such as "the fire and waves") is recorded."""
+    return {
+        "answer": DISCLOSURE["answer"],
+        "decision": DISCLOSURE["decision"],
+        "reasoning": (f"{made.capitalize()} are real recordings; the music is composed and synthesised by a program written by us, not by a trained model, and imitates "
+                      "no real person or recording, so a strict reading says no disclosure is required. Answering Yes costs a small label and removes any chance of a "
+                      "later dispute over the generated music. The picture is plainly animated pixel art. "
+                      "Source: https://support.google.com/youtube/answer/14328491, checked 2026-10-16."),
+    }
+
+TITLE_THEME = {"campfire": "Crackling Campfire", "halloween": "Halloween Porch", "winter": "Winter Cabin", "study": "Study Room", "racer": "Neon Highway", "traveler": "Snowy Traveler", "keeper": "Beach Keeper", "rain": "Rainy Camp", "desert": "Desert Camp"}
 SCENE_SHORT = {"campfire": "a pixel-art campfire at night", "halloween": "a pixel-art Halloween porch", "winter": "a pixel-art snowed-in cabin",
-               "study": "a pixel-art study room", "racer": "a pixel-art neon highway at night"}
+               "study": "a pixel-art study room", "racer": "a pixel-art neon highway at night", "traveler": "a pixel-art traveler by a campfire in the snow",
+               "keeper": "a pixel-art lighthouse keeper by a bonfire on a beach",
+               "rain": "a pixel-art musician by a campfire on a rainy night",
+               "desert": "a pixel-art traveler and camel by a campfire in the desert at night"}
 # title lead phrases per sound; the first is the default, the others win only if the keyword research ranks them higher
 LEADS = {"brown": ["Brown Noise"], "pink": ["Pink Noise"], "white": ["White Noise"],
          "binaural-alpha": ["Alpha Binaural Beats 10 Hz", "10 Hz Binaural Beats"], "binaural-theta": ["Theta Binaural Beats 6 Hz", "6 Hz Binaural Beats"],
@@ -224,8 +305,9 @@ WHAT_SHORT = {"brown": "Deep, smooth brown noise", "pink": "Smooth pink noise", 
 SOUND_HASH = {"brown": "#brownnoise", "pink": "#pinknoise", "white": "#whitenoise", "binaural-alpha": "#binauralbeats", "binaural-theta": "#binauralbeats",
               "binaural-delta": "#binauralbeats", "synth": "#ambientmusic", "lofi": "#lofi", "rain": "#rainsounds", "thunderstorm": "#thunderstorm",
               "fireplace": "#fireplace", "ocean": "#oceanwaves", "wind": "#windsounds", "fan": "#fansounds", "airplane": "#airplanesounds"}
-THEME_HASH = {"campfire": "#campfire", "halloween": "#halloween", "winter": "#cozycabin", "study": "#studywithme", "racer": "#runningmusic"}
-LAYER_WORDS = {"fire": "fire crackle", "wind": "wind", "hollow_wind": "a low hollow wind", "muffled_wind": "a muffled wind outside", "crickets": "crickets", "rain": "rain"}
+THEME_HASH = {"campfire": "#campfire", "halloween": "#halloween", "winter": "#cozycabin", "study": "#studywithme", "racer": "#runningmusic", "traveler": "#campfire",
+              "keeper": "#campfire", "rain": "#campfire", "desert": "#campfire"}
+LAYER_WORDS = {"fire": "fire crackle", "wind": "wind", "hollow_wind": "a low hollow wind", "muffled_wind": "a muffled wind outside", "crickets": "crickets", "rain": "rain", "surf": "sea waves"}
 SLEEP_SOUNDS = {"brown", "pink", "white", "rain", "thunderstorm", "ocean", "fan", "airplane", "wind", "fireplace", "binaural-delta"}
 MAX_TAGS, MAX_TAG_CHARS = 15, 470
 CHANNEL_LINE = ("This channel makes ambient videos in which every sound and every picture is generated by code. "
@@ -343,7 +425,7 @@ def sound_metadata(theme_name: str, seconds: float, slug: str, pomodoro: bool, s
         "optional_footer": "Typing while you listen? Keyfeel, a Mac app I make, plays real keyboard-switch sounds as you type: https://purplelink.llc/keyfeel/?utm_source=youtube&utm_medium=ambient&utm_campaign=" + slug + "&utm_content=keyfeel-" + slug,
         "tags": tags, "chapters": chapters, "category": "Music", "made_for_kids": False, "altered_or_synthetic_content": DISCLOSURE, "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time", "video_file": slug + ".mp4", "thumbnail_file": slug + "-thumb.jpg",
-        "render": {"theme": theme_name, "seed": seed, "seconds": seconds, "sound": sound, "dark_after_seconds": dark or None, "loudness_target_lufs": sp.lufs,
+        "render": {"theme": theme_name, "seed": seed, "seconds": seconds, "sound": sound, "dark_after_seconds": dark or None, "loudness_target_lufs": themes.loudness_target(theme_name, sound),
                    "loop_minutes": loop_min or None, "keywords_date": (kw or {}).get("date")},
     }
 
@@ -360,7 +442,7 @@ HOLIDAY_SCENE = {
 }
 HOLIDAY_SCENE_SHORT = {("winter", "fireplace"): "a pixel-art Christmas fireplace", ("winter", ""): "a pixel-art Christmas cabin",
                        ("study", ""): "a pixel-art Christmas study room"}
-SCENE_NAME = {"winter": "Snowy Cabin", "study": "Study Room", "campfire": "Crackling Campfire", "halloween": "Halloween Porch", "racer": "Neon Highway"}
+SCENE_NAME = {"desert": "Desert Camp", "traveler": "Snowy Traveler", "keeper": "Beach Keeper", "rain": "Rainy Camp", "winter": "Snowy Cabin", "study": "Study Room", "campfire": "Crackling Campfire", "halloween": "Halloween Porch", "racer": "Neon Highway"}
 
 
 def holiday_lead(cands: list, kind: str, kw: dict | None) -> str:
@@ -526,7 +608,7 @@ def holiday_metadata(theme_name: str, seconds: float, slug: str, music: bool, po
         "tags": tags, "chapters": [], "category": "Music", "made_for_kids": False, "altered_or_synthetic_content": DISCLOSURE, "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time", "video_file": slug + ".mp4", "thumbnail_file": slug + "-thumb.jpg",
         "render": {"theme": theme_name, "seed": seed, "seconds": seconds, "sound": sound, "season": season or None, "view": view or None, "uhd": uhd,
-                   "dark_after_seconds": dark or None, "loudness_target_lufs": sp.lufs, "loop_minutes": loop_min or None, "keywords_date": (kw or {}).get("date")},
+                   "dark_after_seconds": dark or None, "loudness_target_lufs": themes.loudness_target(theme_name, sound), "loop_minutes": loop_min or None, "keywords_date": (kw or {}).get("date")},
     }
 
 
@@ -537,6 +619,8 @@ def lf_clock(sec: float) -> str:
 def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomodoro: bool, seed: int, tracks: list | None = None,
                    loop_min: float = 0.0, sound: str = "chiptune", dark: float = 0.0, no_bed: bool = False, kw: dict | None = None,
                    uhd: bool = False, season: str = "", view: str = "") -> dict:
+    if themes.get(theme_name).recorded and (uhd or season in HOLIDAYS or sound != "chiptune"):     # those texts say nothing is recorded
+        raise ValueError(f"theme {theme_name!r} plays real recordings; only its standard chiptune description is written")
     if uhd or season in HOLIDAYS:                                    # 4K and holiday videos are titled for the TV app (see holiday_metadata)
         return holiday_metadata(theme_name, seconds, slug, music, pomodoro, seed, loop_min, sound, dark, no_bed, kw, uhd, season, view)
     if sound != "chiptune":
@@ -550,13 +634,16 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
     title = cp[key].format(dur=dur)
     snd = music_sound(theme_name, sound, music) if music else cp["sound_solo"]
     lines = [f"{dur} of {cp['scene']}.", "", f"Sound: {snd}.", ""]
-    if music and uses_studio(theme_name, sound, music):
+    if cls.recorded:
+        composed = "The music is original: a program composes every track from a random seed (melody, chords, bass and drums). " if music else "There is no music. "
+        lines += [f"{composed}{cp['made'].capitalize()} are real recordings. {cp['picture']}", ""]
+    elif music and uses_studio(theme_name, sound, music):
         lines += ["The music is original. A program composes every track from a random seed (melody, chords, bass and drums) and plays it partly on synthesised "
                   "voices and partly on instruments from Apple's GarageBand and Logic sound library. The same program draws the picture "
                   f"and synthesises {cp.get('made', 'the fire, wind and rain')}. No existing music, loops or recordings are used.", ""]
     elif music:
-        lines += ["The music is original. A program composes every track from a random seed (melody, chords, bass and drums), and the same program draws the picture "
-                  f"and synthesises {cp.get('made', 'the fire, wind and rain')}. Nothing in this video is sampled, recorded, or taken from a music, sound or image library.", ""]
+        lines += [f"The music is original. A program composes every track from a random seed (melody, chords, bass and drums), and the same program {'' if cp.get('picture') else 'draws the picture and '}"
+                  f"synthesises {cp.get('made', 'the fire, wind and rain')}. {cp['picture'] + ' ' if cp.get('picture') else ''}Nothing in this video is sampled, recorded, or taken from a music, sound or image library.", ""]
     else:
         lines += ["There is no music. A program synthesises every sound (fire, wind, crickets) from noise and sine waves and draws the picture. "
                   "Nothing in this video is sampled, recorded, or taken from a sound or image library.", ""]
@@ -572,6 +659,9 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
         lines += [f"{c['time']} {c['title']}" for c in chapters] + [""]
     lines += [cp["hashtags"]]
     ranked = (keywords.top(kw, "chiptune", 4) if cp.get("chiptune_keywords", True) else []) + keywords.top(kw, theme_name, 4)   # the shared chiptune research is study-music
+    if theme_name == "rain":   # its research is the searched "rain" phrases: rain is in this sound; thunder, a live stream and a black screen are not
+        ranked = [p for p in keywords.top(kw, "rain", 40) if honest_phrase(p, seconds / 3600, uhd, music, "rain")
+                  and not re.search(r"thunder|storm|black screen|dark screen|baby", p.lower())][:4]
     tags = merge_tags(ranked, cp["tags"], cp["tags_music"] if music else ["no music ambience", "ambient sounds"])
     return {
         "slug": slug,
@@ -582,7 +672,7 @@ def build_metadata(theme_name: str, seconds: float, slug: str, music: bool, pomo
         "chapters": chapters,
         "category": cp["category"] if music else cp["category_solo"],
         "made_for_kids": False,
-        "altered_or_synthetic_content": DISCLOSURE,
+        "altered_or_synthetic_content": recorded_disclosure(cp["made"]) if cls.recorded else DISCLOSURE,
         "language": "en",
         "visibility_on_upload": "private, until Ben has watched it and chosen a publish time",
         "video_file": slug + ".mp4",
@@ -639,8 +729,8 @@ def size_checks(info: dict) -> dict:
     return {"1080p_or_2160p": wh in SIZES_OK, **({"2160p": True} if wh == (3840, 2160) else {"1080p": wh == (1920, 1080)})}
 
 
-def verify(video: Path, frames_dir: Path | None, slug: str, fade_allowance: float = 12.0, quick: bool = False, sound: str = "chiptune") -> dict:
-    target = sounds.target_lufs(sound)
+def verify(video: Path, frames_dir: Path | None, slug: str, fade_allowance: float = 12.0, quick: bool = False, sound: str = "chiptune", theme: str = "") -> dict:
+    target = themes.loudness_target(theme, sound) if theme else sounds.target_lufs(sound)
     info = probe(video)
     if quick:
         report = {"file": video.name, **info, "quick": True,
@@ -689,6 +779,7 @@ def main(argv=None) -> None:
     m.add_argument("--out", required=True)
     v = sub.add_parser("verify")
     v.add_argument("--video", required=True)
+    v.add_argument("--theme", default="", help="the theme, for one with its own loudness target")
     v.add_argument("--frames-dir")
     v.add_argument("--out")
     v.add_argument("--sound", default="chiptune", choices=sounds.NAMES, help="the sound the video was rendered with: sets the loudness target it is checked against")
@@ -696,7 +787,7 @@ def main(argv=None) -> None:
     a = ap.parse_args(argv)
     if a.cmd == "verify":
         video = Path(a.video)
-        rep = verify(video, Path(a.frames_dir) if a.frames_dir else None, video.stem, quick=a.quick, sound=a.sound)
+        rep = verify(video, Path(a.frames_dir) if a.frames_dir else None, video.stem, quick=a.quick, sound=a.sound, theme=a.theme)
         text = json.dumps(rep, indent=2)
         if a.out:
             Path(a.out).write_text(text)

@@ -58,7 +58,7 @@ test("crockford round trip", () => {
   assert.deepEqual(crockfordDecode(crockfordEncode(bytes)).subarray(0, 68), bytes);
 });
 
-test("the suite entitles all three licensed apps (Outbound Veil, Legroom, Née, Lenses and ModernPaper); a single app only itself", () => {
+test("the suite entitles all three licensed apps (Penpause, Legroom, Née, Lenses and ModernPaper); a single app only itself", () => {
   assert.deepEqual(licensedSlugsFor("app-suite").sort(), ["legroom", "lenses", "modernpaper", "nee", "outbound-veil"]);
   assert.deepEqual(licensedSlugsFor("legroom"), ["legroom"]);
   assert.deepEqual(licensedSlugsFor("moderntex"), []);

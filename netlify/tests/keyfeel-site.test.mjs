@@ -56,15 +56,15 @@ test("after launch, the static page already shows the live wording and the trial
   }
   assert.doesNotMatch(html, /<button\b[^>]*id="checkout-btn"[^>]*\sdisabled/);
   assert.doesNotMatch(html, /Not released yet|opens at release/);
-  assert.match(html, /Version 1\.12\.0, released December 23, 2026\. 7 MB disk image\./);
+  assert.match(html, /Version 1\.13\.1, released December 27, 2026\. 7 MB disk image\./);
 });
 
 test("launch.js ships switched on with valid facts", () => {
   const src = read("keyfeel/launch.js");
   assert.match(src, /live: true,/);
-  assert.match(src, /version: "1\.12\.0",/);
+  assert.match(src, /version: "1\.13\.1",/);
   assert.match(src, /sizeMb: "7",/);
-  assert.match(src, /released: "2026-12-23"/);
+  assert.match(src, /released: "2026-12-27"/);
 });
 
 class FakeEl {
@@ -104,7 +104,7 @@ function runLaunch(config) {
 }
 
 test("with live false the gated controls stay dead and the sticky bar is removed", () => {
-  const { els } = runLaunch({ live: false, version: "1.0.0", sizeMb: "14", released: "2026-10-20" });
+  const { els } = runLaunch({ live: false, version: "1.0.0", sizeMb: "7", released: "2026-10-20" });
   assert.equal(els.trial.getAttribute("href"), null);
   assert.equal(els.trial.getAttribute("aria-disabled"), "true");
   assert.equal(els.buy.disabled, true);
@@ -113,7 +113,7 @@ test("with live false the gated controls stay dead and the sticky bar is removed
 });
 
 test("live true with every fact valid enables the trial link and Buy button and fills in the facts", () => {
-  const { els } = runLaunch({ live: true, version: "1.0.0", sizeMb: "14", released: "2026-10-20" });
+  const { els } = runLaunch({ live: true, version: "1.0.0", sizeMb: "7", released: "2026-10-20" });
   assert.equal(els.trial.getAttribute("href"), "/.netlify/functions/keyfeel-download?download=1");
   assert.equal(els.trial.getAttribute("aria-disabled"), null);
   assert.equal(els.trial.textContent, "Try it free for 7 days");
@@ -121,19 +121,19 @@ test("live true with every fact valid enables the trial link and Buy button and 
   assert.equal(els.buy.textContent, "Buy Keyfeel");
   assert.equal(els.live.hidden, false);
   assert.equal(els.pre.hidden, true);
-  assert.equal(els.facts.textContent, "Version 1.0.0, released October 20, 2026. 14 MB disk image.");
+  assert.equal(els.facts.textContent, "Version 1.0.0, released October 20, 2026. 7 MB disk image.");
   assert.ok(!els.sticky.removed);
 });
 
 test("live true with a missing or malformed fact stays switched off and says why", () => {
   for (const bad of [
-    { live: true, version: "", sizeMb: "14", released: "2026-10-20" },
-    { live: true, version: "1.0", sizeMb: "14", released: "2026-10-20" },
+    { live: true, version: "", sizeMb: "7", released: "2026-10-20" },
+    { live: true, version: "1.0", sizeMb: "7", released: "2026-10-20" },
     { live: true, version: "1.0.0", sizeMb: "", released: "2026-10-20" },
     { live: true, version: "1.0.0", sizeMb: "14 MB", released: "2026-10-20" },
-    { live: true, version: "1.0.0", sizeMb: "14", released: "" },
-    { live: true, version: "1.0.0", sizeMb: "14", released: "20 Oct 2026" },
-    { live: "true", version: "1.0.0", sizeMb: "14", released: "2026-10-20" },
+    { live: true, version: "1.0.0", sizeMb: "7", released: "" },
+    { live: true, version: "1.0.0", sizeMb: "7", released: "20 Oct 2026" },
+    { live: "true", version: "1.0.0", sizeMb: "7", released: "2026-10-20" },
   ]) {
     const { els, warnings } = runLaunch(bad);
     assert.equal(els.trial.getAttribute("href"), null, JSON.stringify(bad));
@@ -176,7 +176,21 @@ test("every image on the page exists, has a size and real alt text, and is small
     assert.match(tag, /\salt="[^"]*"/);
   }
   for (const [tag, src] of imgs.filter((m) => /\/keyfeel\/img\//.test(m[1]))) assert.match(tag, /\salt="[^"]{40,}"/, `${src} needs real alt text`);
-  assert.match(html, /not a screenshot/i, "illustrations are labelled as illustrations");
+  assert.match(html, /The pictures show the running app/, "the page says what its pictures are");
+});
+
+test("the sounds offered under Try it here all exist in the shared player, and typed text goes nowhere", () => {
+  const picks = [...read("keyfeel/index.html").matchAll(/<input type="radio" name="kf-sound" value="([a-z]+)"/g)].map((m) => m[1]);
+  assert.equal(picks.length, 5);
+  const ctx = { window: {} };
+  vm.runInNewContext(read("tools/mac-keyboard-tester/key-sounds.js"), ctx);
+  for (const p of picks) {
+    const set = ctx.window.KeySounds.sets[p];
+    assert.ok(set, `${p} is not in key-sounds.js`);
+    for (const f of [...set.down, ...set.up, ...set.space, ...set.spaceUp, ...set.enter]) assert.ok(existsSync(join(SITE, "tools/mac-keyboard-tester/sounds", f)), f);
+  }
+  const js = read("keyfeel/hear-it.js");
+  assert.doesNotMatch(js, /fetch|sendBeacon|XMLHttpRequest|localStorage|sessionStorage|field\.value|\.key\b/, "the page says the text is not sent or saved");
 });
 
 test("the share image is 1200 by 630 and the icon exists at both sizes", () => {

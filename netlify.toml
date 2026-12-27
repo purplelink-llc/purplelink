@@ -222,6 +222,13 @@
   status = 410
   force = true
 
+# Outbound Veil was renamed Penpause. Installed copies, receipts and old posts open these addresses, so they stay for good.
+[[redirects]]
+  from = "/outbound-veil/*"
+  to = "/penpause/:splat"
+  status = 301
+  force = true
+
 # Undershelf waitlist closed (product on hold). The old page now goes to the guide it grew out of.
 [[redirects]]
   from = "/undershelf/*"
@@ -277,7 +284,7 @@
 
 [[redirects]]
   from = "/li/outbound-veil"
-  to = "/outbound-veil/?utm_source=linkedin&utm_medium=social&utm_campaign=li-outbound-veil"
+  to = "/penpause/?utm_source=linkedin&utm_medium=social&utm_campaign=li-outbound-veil"
   status = 302
 
 [[redirects]]
@@ -362,7 +369,7 @@
 
 [[redirects]]
   from = "/bs/outbound-veil"
-  to = "/outbound-veil/?utm_source=bluesky&utm_medium=social&utm_campaign=bs-outbound-veil"
+  to = "/penpause/?utm_source=bluesky&utm_medium=social&utm_campaign=bs-outbound-veil"
   status = 302
 
 [[redirects]]
@@ -427,7 +434,7 @@
 
 [[redirects]]
   from = "/th/outbound-veil"
-  to = "/outbound-veil/?utm_source=threads&utm_medium=social&utm_campaign=th-outbound-veil"
+  to = "/penpause/?utm_source=threads&utm_medium=social&utm_campaign=th-outbound-veil"
   status = 302
 
 [[redirects]]
@@ -492,7 +499,7 @@
 
 [[redirects]]
   from = "/x/outbound-veil"
-  to = "/outbound-veil/?utm_source=x&utm_medium=social&utm_campaign=x-outbound-veil"
+  to = "/penpause/?utm_source=x&utm_medium=social&utm_campaign=x-outbound-veil"
   status = 302
 
 [[redirects]]
@@ -557,7 +564,7 @@
 
 [[redirects]]
   from = "/md/outbound-veil"
-  to = "/outbound-veil/?utm_source=mastodon&utm_medium=social&utm_campaign=md-outbound-veil"
+  to = "/penpause/?utm_source=mastodon&utm_medium=social&utm_campaign=md-outbound-veil"
   status = 302
 
 [[redirects]]
@@ -622,7 +629,7 @@
 
 [[redirects]]
   from = "/dev/outbound-veil"
-  to = "/outbound-veil/?utm_source=devto&utm_medium=social&utm_campaign=dev-outbound-veil"
+  to = "/penpause/?utm_source=devto&utm_medium=social&utm_campaign=dev-outbound-veil"
   status = 302
 
 [[redirects]]
@@ -1207,6 +1214,13 @@
 [[redirects]]
   from = "/photography/wallpapers/files/*"
   to = "/.netlify/functions/wallpaper-download?file=:splat"
+  status = 200
+  force = true
+
+# The Self-Running Garden, a free book on the unlisted page /garden/. garden-download streams the files from Blobs.
+[[redirects]]
+  from = "/garden/files/*"
+  to = "/.netlify/functions/garden-download?file=:splat"
   status = 200
   force = true
 

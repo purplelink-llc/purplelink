@@ -248,6 +248,32 @@ class StatResult:
     decision_error: bool
 
 
+# A multiplicity-adjusted p (p x m and the like) is larger than the two-tailed p of its statistic, and a
+# one-tailed p is half of it. Neither is a reporting error when the text beside the statistic says so.
+_ADJUSTED_P_CUE = re.compile(
+    r"bonferroni|\bholm\b|benjamini|hochberg|false discovery rate|\bFDR\b|\btukey|\bsidak\b|šidák|"
+    r"\bp(?:[- ]?values?)?\s+(?:(?:was|were)\s+)?(?:adjusted|corrected)\b|\b(?:adjusted|corrected)[- ]p\b|"
+    r"\bp_\{?adj|\bcorrect(?:ed|ion) for multiple\b|\bmultiple[- ]comparisons? correction",
+    re.IGNORECASE,
+)
+_ONE_TAILED_CUE = re.compile(r"\bone[- ](?:tailed|sided)\b", re.IGNORECASE)
+_CUE_WINDOW = 200  # characters either side of the statistic, never across a paragraph break
+
+
+def _nearby(text: str, start: int, end: int) -> str:
+    before = re.split(r"\n\s*\n", text[max(0, start - _CUE_WINDOW):start])[-1]
+    after = re.split(r"\n\s*\n", text[end:end + _CUE_WINDOW])[0]
+    return before + text[start:end] + after
+
+
+def _p_matches(computed: float, op: str, reported: float, decimals: int) -> bool:
+    if op == "<":
+        return computed < reported or _round(computed, max(decimals, 2)) <= reported
+    if op == ">":
+        return computed > reported or _round(computed, max(decimals, 2)) >= reported
+    return _round(computed, decimals) == _round(reported, decimals)
+
+
 def statcheck(raw_text: str) -> list[StatResult]:
     text = strip_math_delimiters(sanitize(raw_text))
     out: list[StatResult] = []
@@ -264,12 +290,15 @@ def statcheck(raw_text: str) -> list[StatResult]:
         if computed is None or not math.isfinite(computed):
             continue
         decimals = _decimal_places(m.group(6))
-        if p_op == "<":
-            consistent = computed < reported_p or _round(computed, max(decimals, 2)) <= reported_p
-        elif p_op == ">":
-            consistent = computed > reported_p or _round(computed, max(decimals, 2)) >= reported_p
-        else:
-            consistent = _round(computed, decimals) == _round(reported_p, decimals)
+        consistent = _p_matches(computed, p_op, reported_p, decimals)
+        excused = False
+        if not consistent:
+            context = _nearby(text, m.start(), m.end())
+            if _ONE_TAILED_CUE.search(context) and type_raw.lower() in ("t", "z", "r"):
+                excused = _p_matches(computed / 2, p_op, reported_p, decimals)
+            if not excused and p_op != "<" and reported_p > computed:
+                excused = bool(_ADJUSTED_P_CUE.search(context))
+            consistent = excused
         # significance claimed vs computed at alpha = .05
         if p_op == "<":
             claimed_sig = reported_p <= 0.05
